@@ -221,6 +221,27 @@ describe("declaration roll-up guard", () => {
         );
     });
 
+    it("reads the unpublished names from the kernel's own files, so a new one is covered", () => {
+        const { distDir, configPath } = dtsFixture(
+            "declare interface NewSurfaceOptions_2 {}\n" +
+                "export declare function build(options: NewSurfaceOptions_2): void;\n",
+        );
+        const kernelSource = join(temporaryDirectory(), "newSurface.ts");
+        writeFileSync(
+            kernelSource,
+            "export interface NewSurfaceOptions {}\nexport type NewSurface = object;\n",
+        );
+
+        expect(() =>
+            checkDts({
+                distDir,
+                configPath,
+                entries: ["index.d.ts"],
+                kernelTypeSources: [kernelSource],
+            }),
+        ).toThrow(/leaked kernel types: NewSurfaceOptions$/);
+    });
+
     it("passes a published handle type whose name starts like a kernel type's", () => {
         const { distDir, configPath } = dtsFixture(
             "export declare interface BpmnSurfaceHandle {}\n",

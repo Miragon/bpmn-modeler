@@ -32,15 +32,27 @@ const FORBIDDEN_CONTENT =
 
 // The kernel's surface and feature types stay unpublished until `/kernel` ships. A preset
 // facade that names one in a public signature would publish it early, so a facade takes its
-// surface through a module-private path instead.
-const UNPUBLISHED_KERNEL_TYPES =
-    /\b(?:BpmnSurface|ViewingSurface|EditingSurface|ModalSurface|BpmnFeature|FeatureEntry)\b/g;
+// surface through a module-private path instead. The names are read from the files that
+// declare them, so a new one is covered.
+const KERNEL_TYPE_SOURCES = ["src/kernel/port/bpmnSurface.ts", "src/kernel/domain/bpmnFeature.ts"];
+
+const EXPORTED_TYPE = /^export\s+(?:interface|type)\s+(\w+)/gm;
+
+function exportedTypeNames(sourcePath) {
+    return [...readFileSync(sourcePath, "utf8").matchAll(EXPORTED_TYPE)].map((match) => match[1]);
+}
+
+// API Extractor renames a colliding declaration to `Name_2`.
+function namedIn(dts, names) {
+    return names.filter((name) => new RegExp(`\\b${name}(?:_\\d+)?\\b`).test(dts));
+}
 
 export function checkDts({
     packageRoot = PACKAGE_ROOT,
     distDir = resolve(packageRoot, "dist"),
     configPath = resolve(packageRoot, "inlined-libraries.json"),
     entries = ENTRY_DTS,
+    kernelTypeSources = KERNEL_TYPE_SOURCES.map((source) => resolve(packageRoot, source)),
 } = {}) {
     // Every inlined workspace lib is a private name — none may survive as an
     // import in the flattened d.ts. Deriving the list from the build config
@@ -50,14 +62,16 @@ export function checkDts({
     // in the config and stay allowed.
     const privateLibs = JSON.parse(readFileSync(configPath, "utf8")).map((library) => library.name);
 
+    const kernelTypes = kernelTypeSources.flatMap(exportedTypeNames);
+
     for (const entry of entries) {
-        checkEntry(distDir, entry, privateLibs);
+        checkEntry(distDir, entry, privateLibs, kernelTypes);
     }
 
     return { checkedEntries: entries.length, privateLibs: privateLibs.length };
 }
 
-function checkEntry(distDir, fileName, privateLibs) {
+function checkEntry(distDir, fileName, privateLibs, kernelTypes) {
     const dtsPath = resolve(distDir, fileName);
     let dts;
     try {
@@ -73,9 +87,9 @@ function checkEntry(distDir, fileName, privateLibs) {
         failures.push(`leaked protocol symbols: ${[...new Set(contentHits)].join(", ")}`);
     }
 
-    const kernelTypes = [...dts.matchAll(UNPUBLISHED_KERNEL_TYPES)].map((m) => m[0]);
-    if (kernelTypes.length > 0) {
-        failures.push(`leaked kernel types: ${[...new Set(kernelTypes)].join(", ")}`);
+    const leakedKernelTypes = namedIn(dts, kernelTypes);
+    if (leakedKernelTypes.length > 0) {
+        failures.push(`leaked kernel types: ${leakedKernelTypes.join(", ")}`);
     }
 
     // Invalid-ambient guard: a function re-exported from a bundled lib can be
