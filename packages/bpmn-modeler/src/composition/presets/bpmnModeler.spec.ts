@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { NoModelerError } from "@miragon/bpmn-modeler-types";
 
+import { fakeSurface as fakePresetSurface } from "../../__fixtures__/fakeSurface";
 import type { ModalSurface } from "../../kernel/port/bpmnSurface";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { BpmnModeler, bpmnModelerOver } from "./bpmnModeler";
@@ -8,25 +9,7 @@ import { BpmnModeler, bpmnModelerOver } from "./bpmnModeler";
 const host = document.createElement("div");
 
 function fakeSurface(services: Record<string, unknown> = {}) {
-    let destroyed = false;
-    const listeners = new Map<string, (event: unknown) => void>();
-    const eventBus = {
-        on: (event: string, listener: (event: unknown) => void) => listeners.set(event, listener),
-        off: (event: string) => listeners.delete(event),
-    };
-    const injector = { get: (name: string) => services[name] ?? null };
-    const surface = {
-        getService: (name: string) => {
-            if (destroyed) {
-                throw new NoModelerError();
-            }
-            return name === "eventBus" ? eventBus : name === "injector" ? injector : services[name];
-        },
-        destroy: vi.fn(() => {
-            destroyed = true;
-        }),
-    };
-    return { surface: surface as unknown as ModalSurface, listeners, destroy: surface.destroy };
+    return fakePresetSurface<ModalSurface>(services);
 }
 
 function options(extra: Partial<CreateModelerOptions> = {}): CreateModelerOptions {

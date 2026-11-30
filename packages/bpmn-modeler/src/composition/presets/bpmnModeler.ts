@@ -36,7 +36,6 @@ import type { LintHandleMethods } from "../../kernel/service/lintHandle";
 import { wireContentSaved } from "../../kernel/service/contentSaved";
 import { createSurfaceLintHandle } from "../../kernel/service/editableSurface";
 import { createReporter, type SurfaceReporter } from "../../kernel/service/reporting";
-import type { SurfaceServices } from "../../kernel/service/surfaceCore";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
 import type {
     RootElementManager,
@@ -51,10 +50,7 @@ import type {
     ElementIdOptions,
 } from "../../modeler/port/publicApi";
 import type { ThemeMode } from "../../kernel/domain/themeMode";
-
-interface OptionalLookup {
-    get<T>(name: string, strict: false): T | null;
-}
+import { surfaceServicesOf } from "./surfaceServices";
 
 // A surface built without the layout feature never formats, so nothing to unsubscribe.
 const NO_SUBSCRIPTION = (): void => undefined;
@@ -64,14 +60,6 @@ const DEFAULT_SETTINGS: BpmnModelerSetting = {
     showTransactionBoundaries: true,
     colorTheme: "automatic",
 };
-
-function servicesOf(surface: ModalSurface): SurfaceServices {
-    return {
-        service: (name) => surface.getService(name),
-        optionalService: (name) =>
-            surface.getService<OptionalLookup>("injector").get(name, false) ?? undefined,
-    };
-}
 
 /** Carries the built surface into the constructor; module-private, so only the preset constructs. */
 class SurfaceHandoff {
@@ -131,7 +119,7 @@ export class BpmnModeler {
         }
         this.surface = wiring.surface;
         this.reporter = createReporter({ onWarning: options.onWarning, onError: options.onError });
-        this.lintHandle = createSurfaceLintHandle(servicesOf(this.surface), this.reporter);
+        this.lintHandle = createSurfaceLintHandle(surfaceServicesOf(this.surface), this.reporter);
     }
 
     private attach(): void {
