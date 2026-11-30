@@ -8,13 +8,13 @@ import bpmnLintingModule from "bpmn-js-bpmnlint";
 import "bpmn-js-bpmnlint/dist/assets/css/bpmn-js-bpmnlint.css";
 import "./bpmnlint/adapter/in/bpmnlint.css";
 
-import {
-    LintCallbacks,
-    LintConfigService,
-    LintTierInit,
-} from "./bpmnlint/service/LintConfigService";
 import { LintIssuePopover } from "./bpmnlint/adapter/in/LintIssuePopover";
 import { LintUpdateService } from "./bpmnlint/adapter/in/LintUpdateService";
+import { miragonLintRules } from "./bpmnlint/adapter/out/miragonLintRules";
+import { LINT_RULES, LINT_SERVICE } from "./bpmnlint/domain/lintNames";
+import type { LintTierInit } from "./bpmnlint/domain/lintTierMachine";
+import type { LintCallbacks } from "./bpmnlint/port/lintCallbacks";
+import { LintConfigService } from "./bpmnlint/service/LintConfigService";
 import type { ElementIdConvention } from "./modeler/port/publicApi";
 
 /** Builds the per-instance lint module for the consumer's `linting.module`. */
@@ -23,12 +23,13 @@ export function createLintModule(tier: LintTierInit, callbacks: LintCallbacks): 
         __depends__: [bpmnLintingModule],
         // Initialize eagerly so import.done starts linting without a getService call.
         // lintUpdate first: bpmnLintConfig may already request a relint while constructing.
-        __init__: ["lintUpdate", "bpmnLintConfig", "lintIssuePopover"],
+        __init__: ["lintUpdate", LINT_SERVICE, "lintIssuePopover"],
         lintUpdate: ["type", LintUpdateService],
-        bpmnLintConfig: ["type", LintConfigService],
+        [LINT_SERVICE]: ["type", LintConfigService],
         lintIssuePopover: ["type", LintIssuePopover],
         lintTier: ["value", tier],
         lintCallbacks: ["value", callbacks],
+        [LINT_RULES]: ["value", miragonLintRules],
     };
 }
 
@@ -43,5 +44,6 @@ export function createElementIdConvention(
     return new naming.ElementIdConvention(options);
 }
 
-export type { LintCallbacks, LintTierInit } from "./bpmnlint/service/LintConfigService";
+export type { LintTierInit } from "./bpmnlint/domain/lintTierMachine";
+export type { LintCallbacks } from "./bpmnlint/port/lintCallbacks";
 export type { LintConfigByMode, LintConfigOption } from "./bpmnlint/domain/lintConfigResolution";

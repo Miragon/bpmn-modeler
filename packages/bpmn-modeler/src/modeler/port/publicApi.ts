@@ -15,7 +15,8 @@ import type {
 } from "@miragon/bpmn-modeler-types";
 import type { ClipboardOptions } from "@miragon/bpmn-modeler-clipboard";
 import type { LayoutOutcome } from "@miragon/bpmn-modeler-layout";
-import type { LintCallbacks, LintTierInit } from "../../bpmnlint/service/LintConfigService";
+import type { LintTierInit } from "../../bpmnlint/domain/lintTierMachine";
+import type { LintCallbacks } from "../../bpmnlint/port/lintCallbacks";
 import type { LintConfigOption } from "../../bpmnlint/domain/lintConfigResolution";
 import type { ModelerCapabilities } from "./capabilities";
 import type { ModelerMode } from "../../kernel/domain/surfaceMode";

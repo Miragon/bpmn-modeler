@@ -1,9 +1,4 @@
-import type {
-    BpmnlintConfig,
-    LintResults,
-    LintRunEvent,
-    Translate,
-} from "@miragon/bpmn-modeler-types";
+import type { BpmnlintConfig, LintResults, Translate } from "@miragon/bpmn-modeler-types";
 import {
     type EditableSurfaceMode,
     ExecutionPlatformAttributes,
@@ -14,14 +9,15 @@ import {
     type SurfaceModeService,
 } from "@miragon/bpmn-modeler-types/domain";
 
-import type { LintHandleMethods } from "../../kernel/service/lintHandle";
-import { BrowserLinter } from "../adapter/out/browserLinter";
 import {
     type LintTierEffect,
     type LintTierEvent,
     type LintTierInit,
     LintTierMachine,
 } from "../domain/lintTierMachine";
+import type { LintCallbacks } from "../port/lintCallbacks";
+import type { Linter, LintRules } from "../port/lintRules";
+import type { LintAccessor } from "./lintAccessor";
 
 // bpmn-js-bpmnlint ships no types for this service.
 interface Linting {
@@ -55,25 +51,13 @@ interface OptionalInjector {
 // Below the default 1000, so the panel filter and the mode attribute follow a change first.
 const LINT_MODE_PRIORITY = 500;
 
-export type { LintTierInit } from "../domain/lintTierMachine";
-
-/**
- * The facade callbacks, registered as the `lintCallbacks` DI value.
- * `onLintResults` fires after every *in-page* run (never for an external push,
- * so a host feeding results does not echo them); `onLintingToggled` fires when
- * the user flips the in-canvas chrome, in every active tier.
- */
-export interface LintCallbacks {
-    onLintResults?: (event: LintRunEvent) => void;
-    onLintingToggled?: (enabled: boolean) => void;
-}
-
 // Override vendor lint() so every tier reuses its overlay rendering and update lifecycle.
-export class LintConfigService implements LintHandleMethods {
+export class LintConfigService implements LintAccessor {
     static $inject = [
         "linting",
         "lintTier",
         "lintCallbacks",
+        "lintRules",
         "translate",
         "canvas",
         "bpmnjs",
@@ -85,7 +69,7 @@ export class LintConfigService implements LintHandleMethods {
 
     private machine: LintTierMachine;
 
-    private browserLinter?: BrowserLinter;
+    private linter?: Linter;
 
     private results: LintResults = {};
 
@@ -99,13 +83,16 @@ export class LintConfigService implements LintHandleMethods {
         private readonly linting: Linting,
         tierInit: LintTierInit,
         private readonly callbacks: LintCallbacks,
+        private readonly rules: LintRules,
         private readonly translate: Translate,
         private readonly canvas: Canvas,
         private readonly bpmnjs: Bpmnjs,
         eventBus: EventBus,
         injector: OptionalInjector,
     ) {
-        const start = LintTierMachine.start(tierInit, this.isDiagramLoaded());
+        const start = LintTierMachine.start(tierInit, this.isDiagramLoaded(), (scope) =>
+            rules.defaultConfig(scope),
+        );
         this.machine = start.machine;
 
         this.linting.lint = () => this.runLint();
@@ -148,7 +135,7 @@ export class LintConfigService implements LintHandleMethods {
         for (const effect of effects) {
             switch (effect.kind) {
                 case "buildLinter":
-                    this.browserLinter = new BrowserLinter(effect.config);
+                    this.linter = this.rules.linterFor(effect.config);
                     break;
                 case "activateInPage":
                     this.activateInPage();
@@ -173,8 +160,8 @@ export class LintConfigService implements LintHandleMethods {
     }
 
     private async runLint(): Promise<LintResults> {
-        if (this.machine.lintsInPage() && this.browserLinter) {
-            const event = await this.browserLinter.run(this.bpmnjs.getDefinitions());
+        if (this.machine.lintsInPage() && this.linter) {
+            const event = await this.linter.run(this.bpmnjs.getDefinitions());
             this.callbacks.onLintResults?.(event);
             return event.results;
         }

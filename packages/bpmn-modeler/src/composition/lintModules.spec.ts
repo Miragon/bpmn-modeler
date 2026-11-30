@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BpmnlintConfig } from "@miragon/bpmn-modeler-types";
-import type { LintCallbacks, LintTierInit } from "../bpmnlint/service/LintConfigService";
+import type { LintTierInit } from "../bpmnlint/domain/lintTierMachine";
+import type { LintCallbacks } from "../bpmnlint/port/lintCallbacks";
 import type { ElementIdConvention, LintModule } from "../modeler/port/publicApi";
 import { buildLintModules, lintElementIdConvention } from "./lintModules";
 

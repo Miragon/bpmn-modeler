@@ -575,13 +575,7 @@ describe("bpmn-modeler warning sink", TREE_PARSE, () => {
 });
 
 /** Keyed by file and specifier; each names the change that removes it. */
-const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [
-    {
-        from: "bpmnlint/domain/lintTierMachine.ts",
-        to: "@miragon/bpmnlint-plugin-rules",
-        until: "#2249 step 2: lintTierMachine takes the default lint config as a value",
-    },
-];
+const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
 function impureDomainImportViolations(isPureModule: ModulePurity) {
     return (graph: ImportGraph): Violation[] =>
@@ -818,13 +812,7 @@ function kernelDiNameViolations(isAllowed: (name: string) => boolean) {
 }
 
 /** Keyed by file and DI name; each names the step that moves the lookup into its feature. */
-const KERNEL_DI_NAME_EXCEPTIONS: readonly KnownException[] = [
-    {
-        from: "kernel/service/editableSurface.ts",
-        to: "bpmnLintConfig",
-        until: "#2802 S5: the lint handle methods move into the lint() feature's accessor",
-    },
-];
+const KERNEL_DI_NAME_EXCEPTIONS: readonly KnownException[] = [];
 
 describe("bpmn-modeler kernel DI names", () => {
     const syntheticViolations = (text: string): string[] =>

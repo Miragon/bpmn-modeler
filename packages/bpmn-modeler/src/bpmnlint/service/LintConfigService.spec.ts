@@ -3,7 +3,9 @@ import { getDefaultLintConfig } from "@miragon/bpmnlint-plugin-rules";
 import { BpmnModdle } from "bpmn-moddle";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { LintConfigService, type LintTierInit } from "./LintConfigService";
+import { miragonLintRules } from "../adapter/out/miragonLintRules";
+import type { LintTierInit } from "../domain/lintTierMachine";
+import { LintConfigService } from "./LintConfigService";
 import {
     type EditableSurfaceMode,
     type ExecutionPlatformDefinitions,
@@ -156,6 +158,7 @@ function makeService(opts: {
             onLintResults: (event) => lintRuns.push(event),
             onLintingToggled: (enabled) => toggles.push(enabled),
         },
+        miragonLintRules,
         (template) => template,
         canvas,
         { getDefinitions: () => (imported ? (opts.diagram ?? definitions) : undefined) },
@@ -448,6 +451,7 @@ describe("LintConfigService: per-container scoping", () => {
             fakeLinting(),
             { tier: "external", engine: "c7", mode: "implement" },
             {},
+            miragonLintRules,
             (template) => template,
             canvasA,
             { getDefinitions: () => undefined },
