@@ -82,14 +82,14 @@
     "vscode.git": "https://open-vsx.org/api/vscode/git/1.95.3/file/vscode.git-1.95.3.vsix"
   },
   "devDependencies": {
-    "@electron/asar": "4.3.2",
+    "@electron/asar": "4.3.4",
     "@theia/application-package": "1.77.0",
     "@theia/bundle-plugin": "1.77.0",
     "@theia/cli": "1.77.0",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vscode/vsce": "4.1.1",
-    "electron": "44.9.1",
+    "electron": "44.11.6",
     "electron-builder": "26.18.0",
     "npm-run-all": "4.1.5",
     "rimraf": "6.1.4",
