@@ -7,12 +7,7 @@ import { createModeler } from "../createModeler";
 import type { BpmnModeler } from "./bpmnModeler";
 import { C7_SCRIPTS_XML, FAR_FROM_ORIGIN_XML, START_EVENT_XML } from "../../__fixtures__/bpmnXml";
 import { MODELER_MODDLE, declaringCamunda87Under } from "../../__fixtures__/modelerModdle";
-import {
-    animationFrames,
-    mountWithPanel,
-    removeMounts,
-    wait,
-} from "../../__fixtures__/surfaceMount";
+import { animationFrames, mountWithPanel, removeMounts, wait } from "../../testing/surfaceMount";
 
 /**
  * The modeler-only facade methods the webview bootstrap wires to host commands

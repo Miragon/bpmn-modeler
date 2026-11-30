@@ -5,7 +5,7 @@ import type { ClipboardBridge } from "@miragon/bpmn-modeler-clipboard";
 import { createModeler } from "./composition/createModeler";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { START_EVENT_XML } from "./__fixtures__/bpmnXml";
-import { mountWithPanel, removeMounts, trackDocumentListeners } from "./__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts, trackDocumentListeners } from "./testing/surfaceMount";
 
 /**
  * Two-instance element clipboard through the host bridge: copy in one modeler,

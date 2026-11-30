@@ -18,7 +18,7 @@ import {
     removeMounts,
     settleObserver,
     type SurfaceMount,
-} from "./__fixtures__/surfaceMount";
+} from "./testing/surfaceMount";
 
 /**
  * The host-command contract the modeler and the designer both expose (import fit, export, format,

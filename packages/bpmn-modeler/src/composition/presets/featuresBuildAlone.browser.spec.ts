@@ -30,7 +30,7 @@ import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popu
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { transactionBoundaries } from "../../transactionBoundaries/adapter/in/transactionBoundariesFeature";
-import { afterPaint, mountWithPanel, removeMounts } from "../../__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "../../testing/surfaceMount";
 import { createSurface } from "../createSurface";
 
 // Answers every member with a no-op, so a stub stands in for any service's calls at construction.

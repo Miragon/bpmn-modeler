@@ -30,13 +30,13 @@ import {
     mountWithPanel,
     removeMounts,
     type SurfaceMount,
-} from "../__fixtures__/surfaceMount";
+} from "../testing/surfaceMount";
 import {
     overridesOf,
     winningValueOf,
     type ModuleAssembly,
     type Override,
-} from "../__fixtures__/diModuleAssembly";
+} from "../testing/diModuleAssembly";
 import {
     ACME_MODDLE,
     bridge,
@@ -53,8 +53,8 @@ import {
     VALUE_ROLES,
     type OptionVariant,
 } from "../__fixtures__/presetPinOptions";
-import { optionDelta, renderPins, type SurfacePins } from "../__fixtures__/presetPinText";
-import { pinsOfSurface as pinsWithRoles, type BuiltSurface } from "../__fixtures__/presetPins";
+import { optionDelta, renderPins, type SurfacePins } from "../testing/presetPinText";
+import { pinsOfSurface as pinsWithRoles, type BuiltSurface } from "../testing/presetPins";
 
 type Build<O> = (mount: SurfaceMount, options: Partial<O>) => Promise<BuiltSurface>;
 

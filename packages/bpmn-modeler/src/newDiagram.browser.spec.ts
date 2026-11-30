@@ -12,7 +12,7 @@ import { createDesigner } from "./composition/createDesigner";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import type { BpmnDesigner } from "./design/service/designer";
 import { START_EVENT_XML } from "./__fixtures__/bpmnXml";
-import { mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * A stamped `newDiagram()` only round-trips through a real bpmn-js

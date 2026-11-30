@@ -13,7 +13,7 @@ import {
     openSelectablePane,
     selectedIds,
 } from "../__fixtures__/diffPane";
-import { removeMounts } from "../../__fixtures__/surfaceMount";
+import { removeMounts } from "../../testing/surfaceMount";
 
 afterEach(() => {
     destroyPanes();

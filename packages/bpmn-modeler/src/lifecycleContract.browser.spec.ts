@@ -28,7 +28,7 @@ import {
     trackColorSchemeListeners,
     trackDocumentListeners,
     wait,
-} from "./__fixtures__/surfaceMount";
+} from "./testing/surfaceMount";
 
 /**
  * One lifecycle contract, run against every surface (modeler, designer, viewer,

@@ -1,5 +1,5 @@
 import type { PositionedElement } from "../../kernel/domain/elementGeometry";
-import { mountCanvas } from "../../__fixtures__/surfaceMount";
+import { mountCanvas } from "../../testing/surfaceMount";
 import { DiffViewer, type DiffViewerOptions } from "../service/DiffViewer";
 import { COLLAPSED_SUBPROCESS_BEFORE_XML } from "./collapsedSubprocessDiff";
 

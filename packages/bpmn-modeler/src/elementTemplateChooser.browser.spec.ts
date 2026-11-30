@@ -5,7 +5,7 @@ import { createModeler } from "./composition/createModeler";
 import type { ModelerMode } from "./kernel/domain/surfaceMode";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { FAR_FROM_ORIGIN_XML } from "./__fixtures__/bpmnXml";
-import { afterPaint, mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the template chooser against the real properties panel and element

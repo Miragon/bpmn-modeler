@@ -7,7 +7,7 @@ import type {
 import { createModeler } from "./composition/createModeler";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { C7_SCRIPTS_XML, SCRIPTS_XML } from "./__fixtures__/bpmnXml";
-import { afterPaint, mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the inline-scripting modules against the real C7 context pad, keyboard

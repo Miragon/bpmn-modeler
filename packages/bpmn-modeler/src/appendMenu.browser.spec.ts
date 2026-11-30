@@ -17,7 +17,7 @@ import { createModeler } from "./composition/createModeler";
 import { createDesigner } from "./composition/createDesigner";
 import type { BpmnDesigner } from "./design/service/designer";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
-import { afterPaint } from "./__fixtures__/surfaceMount";
+import { afterPaint } from "./testing/surfaceMount";
 
 interface MenuPosition {
     x: number;

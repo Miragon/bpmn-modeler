@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { type Engine, UnsupportedEngineError } from "@miragon/bpmn-modeler-types";
 
-import { modelerOnlyFeatures } from "../../__fixtures__/presetPins";
+import { modelerOnlyFeatures } from "../../testing/presetPins";
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { canvasBasics, editingTools, engineBasics } from "./editingSegments";

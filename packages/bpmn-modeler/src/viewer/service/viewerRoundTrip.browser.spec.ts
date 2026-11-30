@@ -4,7 +4,7 @@ import { NoModelerError } from "@miragon/bpmn-modeler-types";
 import { createViewer } from "../../composition/createViewer";
 import type { BpmnViewer } from "./viewer";
 import { START_EVENT_XML } from "../../__fixtures__/bpmnXml";
-import { mountCanvas, removeMounts } from "../../__fixtures__/surfaceMount";
+import { mountCanvas, removeMounts } from "../../testing/surfaceMount";
 
 /**
  * The viewer's rendered round trip — load, select, export XML/SVG. Render-
