@@ -279,10 +279,8 @@ The package is a `hexagonal` workspace laid out like the core: the subpath entri
 `src/`, [the kernel](bpmn-modeler-kernel.md) in `kernel/`, feature folders with role folders
 inside, and the presets and module lists in `composition/`
 ([modeler package layout](role-folders.md#modeler-package-layout)). The export map and every
-exported name stayed as they were. `createModeler` and `createDesigner` run on the kernel
-([modeler preset](bpmn-modeler-kernel.md#the-modeler-preset),
-[designer preset](bpmn-modeler-kernel.md#the-designer-preset)). The template preview calls
-`createModeler`, so the role-folder rules list it as a known exception until #2802 S4d.
+exported name stayed as they were. Every preset runs on the kernel
+([modeler preset](bpmn-modeler-kernel.md#the-modeler-preset) and the sections after it).
 
 ## Consequences and enforcement
 

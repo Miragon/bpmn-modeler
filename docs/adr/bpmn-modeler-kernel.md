@@ -7,8 +7,8 @@
 
 `@miragon/bpmn-modeler` is moving to one minimal kernel. Every feature, built-in or plugin,
 reaches it through one `BpmnFeature` contract (#2802). The kernel sits next to the presets
-(`createModeler`, `createDesigner`, `createViewer`), and all three build on it; the template
-preview stays a `createModeler` caller until #2802 S4d. Surfaces, modes and the lifecycle contract
+(`createModeler`, `createDesigner`, `createViewer`, `createTemplatePreview`), and all four build on
+it. Surfaces, modes and the lifecycle contract
 are in [BPMN modeler](bpmn-modeler.md). The folder rules are in
 [Role folders](role-folders.md#modeler-package-layout).
 
@@ -169,6 +169,18 @@ costs:
   as moddle rejected it, and a moddle key set to nothing is left out.
 - **Construction settles first**, as on the designer: the canvas is in the container once
   `createViewer` resolves, not when the call returns.
+
+### The template preview preset
+
+`createTemplatePreview` builds each engine's modeler with `createModeler`, so a template previews
+on the list it is applied with, and its pins show no difference from `createModeler`'s. A surface
+of its own would have to copy the facade's `setElementTemplates` and its template error reporting.
+The preview's own logic (the offscreen canvas, the render queue, restoring the last template that
+rendered) sits in `templatePreview/service/` behind the `CreatePreviewModeler` port, and the preset
+in `composition/` supplies the modelers. The service names no preset, so the role rules need no
+exception for it. The cost: every `createModeler` change reaches the preview, and the port repeats
+the five handle members the preview calls; the typecheck keeps them in step, because the preset
+passes a `BpmnModeler` where the port expects a `PreviewModeler`.
 
 ### In-repo clients compose their own list
 
