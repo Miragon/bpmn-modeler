@@ -385,6 +385,8 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         const MODELER_PRESET = [
             "composition/createModeler.ts",
             "composition/presets/bpmnModeler.ts",
+            "composition/presets/createModelerFrom.ts",
+            "composition/presets/editingSegments.ts",
             "composition/presets/modelerFeatures.ts",
         ];
         const MODE_LESS_SURFACES = [DESIGN_SUBPATH, VIEWER_SUBPATH, MODE_SESSION_SUBPATH];
@@ -409,6 +411,35 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             MODELER_PRESET.filter((file) => reached.has(file)),
             `the /design, /viewer and /mode subpaths must not reach the modeler preset ` +
                 `(runtime mode is a createModeler-only concern)`,
+        ).toEqual([]);
+    });
+
+    it("the in-repo editing entry never reaches copy as image or the element templates' modules", () => {
+        // Orca composes its Implement list from this entry and leaves both features out of its
+        // bundle; a dynamic import still emits its chunk, so the walk follows those too. The
+        // facade's accessor (`elementTemplates/service/`) stays reachable: it holds no library.
+        const ENTRY = "unpublished.ts";
+        const DROPPED = ["copyAsImage/", "elementTemplates/adapter/"];
+        requireMatches(
+            ENTRY,
+            packageSources.filter(({ path }) => path === ENTRY),
+        );
+        const graph = buildImportGraph(packageSources);
+        const reached = new Set([ENTRY]);
+        const pending = [ENTRY];
+        for (let from = pending.pop(); from !== undefined; from = pending.pop()) {
+            for (const { to } of graph.edges.filter(
+                (edge) => edge.from === from && !edge.typeOnly,
+            )) {
+                if (to !== undefined && !reached.has(to)) {
+                    reached.add(to);
+                    pending.push(to);
+                }
+            }
+        }
+        expect(
+            [...reached].filter((path) => DROPPED.some((folder) => path.startsWith(folder))),
+            `${ENTRY} must not reach ${DROPPED.join(" or ")}: Orca's bundle leaves both out`,
         ).toEqual([]);
     });
 

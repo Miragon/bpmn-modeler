@@ -4,11 +4,7 @@ import type { ClipboardBridge } from "@miragon/bpmn-modeler-clipboard";
 import { createDesigner } from "../../composition/createDesigner";
 import type { BpmnDesigner } from "./designer";
 import { START_EVENT_XML } from "../../__fixtures__/bpmnXml";
-import {
-    mountWithPanel,
-    removeMounts,
-    trackDocumentListeners,
-} from "../../__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts, trackDocumentListeners } from "../../testing/surfaceMount";
 
 const CALL_ACTIVITY_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">

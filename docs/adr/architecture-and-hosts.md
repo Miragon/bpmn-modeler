@@ -128,7 +128,9 @@ sandboxed frames have no worker, network or file access, and a webview needs the
 protocol and the Node core, which a frame cannot run, so `apps/orca-plugin` composes
 `@miragon/bpmn-modeler` and `@miragon/dmn-modeler` directly for seeing what an agent
 writes and light modeling. Every capability port stays empty (no code links, navigation,
-definition search, form preview, scripting, workspace templates or deployment). Orca's
+definition search, form preview, scripting or deployment), and Implement is Orca's own
+feature list, without element templates and copy as image, so neither ships in its bundle
+([kernel](bpmn-modeler-kernel.md#in-repo-clients-compose-their-own-list)). Orca's
 document session is the document authority
 ([`syncDocument`](../../apps/orca-plugin/src/service/documentSync.ts)): imports run one
 at a time, an edit's export is sent only while no newer import replaced its source, and

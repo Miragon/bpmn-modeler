@@ -9,7 +9,7 @@ import { getDirectEditingContent } from "@miragon/bpmn-modeler-clipboard";
 import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
 
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
-import { mountCanvas, removeMounts } from "./__fixtures__/surfaceMount";
+import { mountCanvas, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the private upstream shapes the typed adapters (WP1) reach into against

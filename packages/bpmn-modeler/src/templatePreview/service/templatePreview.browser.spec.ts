@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { afterPaint, removeMounts } from "../../__fixtures__/surfaceMount";
+import { afterPaint, removeMounts } from "../../testing/surfaceMount";
 import { createTemplatePreview, type TemplatePreviewHandle } from "./createTemplatePreview";
 
 /**

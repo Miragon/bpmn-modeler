@@ -6,7 +6,7 @@ import { createModeler } from "./composition/createModeler";
 import { createDesigner } from "./composition/createDesigner";
 import { createViewer } from "./composition/createViewer";
 import { FAR_FROM_ORIGIN_XML } from "./__fixtures__/bpmnXml";
-import { afterPaint, mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 function moddleDescriptor(value: unknown): object {
     if (value === null || typeof value !== "object")

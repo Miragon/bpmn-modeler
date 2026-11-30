@@ -3416,6 +3416,7 @@ __metadata:
     "@miragon/modeler-shell": "npm:0.14.2"
     "@types/node": "npm:26.6.6"
     "@typescript/native": "npm:typescript@7.0.2"
+    "@vitest/browser-playwright": "npm:5.1.1"
     "@vitest/coverage-v8": "npm:5.1.1"
     bpmn-js: "npm:18.33.0"
     jsdom: "npm:31.0.0"

@@ -17,7 +17,7 @@ import {
     removeMounts,
     settleObserver,
     type SurfaceMount,
-} from "../../__fixtures__/surfaceMount";
+} from "../../testing/surfaceMount";
 
 /**
  * The #1490 view-state contract only reproduces against a real bpmn-js canvas

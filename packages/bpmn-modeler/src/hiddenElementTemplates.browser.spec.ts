@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createModeler } from "./composition/createModeler";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { FAR_FROM_ORIGIN_XML } from "./__fixtures__/bpmnXml";
-import { afterPaint, mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the offer filter against the real element templates service and the

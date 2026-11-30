@@ -1,0 +1,66 @@
+modules:
+- elementsRenderer=type(ElementsRenderer)
+- copyAsImageEditorActions=type(CopyAsImageEditorActions) copyAsImageKeyboardBindings=type(CopyAsImageKeyboardBindings) init[copyAsImageEditorActions, copyAsImageKeyboardBindings]
++ templateUnlinkOnReplace=type(TemplateUnlinkOnReplace) init[templateUnlinkOnReplace] (after […, createAppendKeyboardBindings])
+- elementTemplateCommands=type(ElementTemplatesCommands) init[elementTemplateCommands]
+- elementTemplatesReplaceBehavior=type(ReplaceBehavior) init[elementTemplatesReplaceBehavior]
+- elementTemplates=type(ElementTemplates) elementTemplatesLoader=type(ElementTemplatesLoader) init[elementTemplatesLoader]
+- elementTemplatesPropertiesProvider=type(ElementTemplatesPropertiesProvider) init[elementTemplatesPropertiesProvider]
+- depends[elementTemplates, elementTemplatesPropertiesProvider]
+- removeTemplateReplaceProvider=type(RemoveTemplateReplaceProvider) init[removeTemplateReplaceProvider]
+- elementTemplateChooser=type(ElementTemplateChooser) init[elementTemplateChooser]
+- replaceTemplatesTabProvider=type(ReplaceTemplatesTabProvider) init[replaceTemplatesTabProvider]
+- popupMenuModeFilter=type(PopupMenuModeFilter) init[popupMenuModeFilter]
+- elementTemplateOffer=type(ElementTemplateOffer) hiddenTemplatePopupFilter=type(HiddenTemplatePopupFilter) init[elementTemplateOffer, hiddenTemplatePopupFilter]
+- elementTemplateEngineRefresh=type(ElementTemplateEngineRefresh) init[elementTemplateEngineRefresh]
+- elementTemplatesAppendProvider=type(ElementTemplatesAppendProvider) init[elementTemplatesAppendProvider]
+- elementTemplatesCreateProvider=type(ElementTemplatesCreateProvider) init[elementTemplatesCreateProvider]
+- elementTemplatesReplaceProvider=type(ElementTemplatesReplaceProvider) init[elementTemplatesReplaceProvider]
+- depends[elementTemplatesAppendProvider, elementTemplatesCreateProvider, elementTemplatesReplaceProvider, removeTemplateReplaceProvider]
+- c7ExtendedElementTemplates=type(ExtendElementTemplates) c7TemplateElementFactory=type(TemplateElementFactory) c7ApplyTemplateOnShapeCreateBehavior=type(ApplyTemplateOnShapeCreateBehavior) init[c7ExtendedElementTemplates]
+providers:
+- c7ApplyTemplateOnShapeCreateBehavior: type(ApplyTemplateOnShapeCreateBehavior)
+- c7ExtendedElementTemplates: type(ExtendElementTemplates)
+- c7TemplateElementFactory: type(TemplateElementFactory)
+- copyAsImageEditorActions: type(CopyAsImageEditorActions)
+- copyAsImageKeyboardBindings: type(CopyAsImageKeyboardBindings)
+- elementTemplateChooser: type(ElementTemplateChooser)
+- elementTemplateCommands: type(ElementTemplatesCommands)
+- elementTemplateEngineRefresh: type(ElementTemplateEngineRefresh)
+- elementTemplateOffer: type(ElementTemplateOffer)
+- elementTemplates: type(ElementTemplates)
+- elementTemplatesAppendProvider: type(ElementTemplatesAppendProvider)
+- elementTemplatesCreateProvider: type(ElementTemplatesCreateProvider)
+- elementTemplatesLoader: type(ElementTemplatesLoader)
+- elementTemplatesPropertiesProvider: type(ElementTemplatesPropertiesProvider)
+- elementTemplatesReplaceBehavior: type(ReplaceBehavior)
+- elementTemplatesReplaceProvider: type(ElementTemplatesReplaceProvider)
+- elementsRenderer: type(ElementsRenderer)
+- hiddenTemplatePopupFilter: type(HiddenTemplatePopupFilter)
+- popupMenuModeFilter: type(PopupMenuModeFilter)
+- removeTemplateReplaceProvider: type(RemoveTemplateReplaceProvider)
+- replaceTemplatesTabProvider: type(ReplaceTemplatesTabProvider)
++ templateUnlinkOnReplace: type(TemplateUnlinkOnReplace)
+__init__:
+- copyAsImageEditorActions
+- copyAsImageKeyboardBindings @copyAsImageEditorActions
++ templateUnlinkOnReplace (after createAppendKeyboardBindings)
+- elementTemplateCommands
+- elementTemplatesReplaceBehavior
+- elementTemplatesLoader @elementTemplates
+- elementTemplatesPropertiesProvider
+- removeTemplateReplaceProvider
+- elementTemplateChooser
+- replaceTemplatesTabProvider
+- popupMenuModeFilter
+- elementTemplateOffer
+- hiddenTemplatePopupFilter @elementTemplateOffer
+- elementTemplateEngineRefresh
+- elementTemplatesAppendProvider
+- elementTemplatesCreateProvider
+- elementTemplatesReplaceProvider
+- c7ExtendedElementTemplates
+config:
+- popupMenu.defaultTab.id: "bpmn"
+- popupMenu.defaultTab.label: "BPMN"
++ templateUnlinking.engine: "c7"

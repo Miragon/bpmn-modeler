@@ -21,7 +21,7 @@ import {
     type SelectionService,
 } from "../__fixtures__/diffPane";
 import { FAR_FROM_ORIGIN_XML } from "../../__fixtures__/bpmnXml";
-import { removeMounts, settleObserver, wait } from "../../__fixtures__/surfaceMount";
+import { removeMounts, settleObserver, wait } from "../../testing/surfaceMount";
 
 /**
  * The diff pane's latch only matters against a real canvas: a `setViewport`

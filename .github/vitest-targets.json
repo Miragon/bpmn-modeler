@@ -159,7 +159,8 @@
                 "libs/element-ids/**",
                 "yarn.lock"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "form-webview": {
             "dir": "apps/form-webview",

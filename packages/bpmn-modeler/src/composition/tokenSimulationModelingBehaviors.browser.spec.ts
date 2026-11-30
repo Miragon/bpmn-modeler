@@ -15,7 +15,7 @@ import {
     mountWithPanel,
     removeMounts,
     type SurfaceMount,
-} from "../__fixtures__/surfaceMount";
+} from "../testing/surfaceMount";
 
 /**
  * bpmn-js's event-based gateway, boundary event and message flow modeling behaviours run on

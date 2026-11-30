@@ -13,7 +13,7 @@ import {
     removeMounts,
     settleObserver,
     type SurfaceMount,
-} from "../../__fixtures__/surfaceMount";
+} from "../../testing/surfaceMount";
 import { isEditableSurface, isModelerSurface } from "./surfaceCapabilities";
 import { createModeSession } from "./modeSession";
 import type { ContentSavedEvent } from "../../modeler/port/publicApi";

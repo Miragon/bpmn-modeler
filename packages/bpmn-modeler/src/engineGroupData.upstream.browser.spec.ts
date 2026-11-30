@@ -16,7 +16,7 @@ import {
     hasEngineGroups,
 } from "@miragon/bpmn-modeler-properties-panel/modeFilter/engineGroupData";
 
-import { mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the hand-copied engine group/entry ids in engineGroupData.ts against the

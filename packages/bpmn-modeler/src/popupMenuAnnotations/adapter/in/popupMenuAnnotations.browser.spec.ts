@@ -6,7 +6,7 @@ import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
 
 import { createModeler } from "../../../composition/createModeler";
 import { createDesigner } from "../../../composition/createDesigner";
-import { afterPaint, mountWithPanel, removeMounts } from "../../../__fixtures__/surfaceMount";
+import { afterPaint, mountWithPanel, removeMounts } from "../../../testing/surfaceMount";
 
 interface PopupEntry {
     readonly description?: string;

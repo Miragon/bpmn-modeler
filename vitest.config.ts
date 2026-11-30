@@ -7,7 +7,10 @@ export default defineConfig({
             "libs/*/vitest.config.ts",
             "packages/*/vitest.config.ts",
             "tools/*/vitest.config.ts",
-            // An aggregator of the two projects below, which nest no further.
+            // Each an aggregator of the two projects after it, which nest no further.
+            "!apps/orca-plugin/vitest.config.ts",
+            "apps/orca-plugin/vitest.unit.config.ts",
+            "apps/orca-plugin/vitest.browser.config.ts",
             "!packages/bpmn-modeler/vitest.config.ts",
             "packages/bpmn-modeler/vitest.unit.config.ts",
             "packages/bpmn-modeler/vitest.browser.config.ts",

@@ -6,7 +6,7 @@ import { BrowserLinter } from "./bpmnlint/adapter/out/browserLinter";
 import * as lintModule from "./lint";
 import { createModeler } from "./composition/createModeler";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
-import { animationFrames, mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { animationFrames, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 // Pinned values are today's behaviour, not targets: a fix that removes redundant work
 // updates its number in the same change, so improvements show up and regressions fail.

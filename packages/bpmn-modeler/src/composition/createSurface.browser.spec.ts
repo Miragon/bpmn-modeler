@@ -5,7 +5,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import { clipboard } from "../clipboard/adapter/in/clipboardFeature";
 import { FAR_FROM_ORIGIN_XML, START_EVENT_XML } from "../__fixtures__/bpmnXml";
-import { mountWithPanel, removeMounts, wait } from "../__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts, wait } from "../testing/surfaceMount";
 import type { EditingSurface, ModalSurface, ViewingSurface } from "../kernel/port/bpmnSurface";
 import { createSurface } from "./createSurface";
 

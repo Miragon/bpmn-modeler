@@ -5,7 +5,7 @@ import "./styles/themes.css";
 
 import { createModeler } from "./composition/createModeler";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
-import { mountWithPanel, removeMounts } from "./__fixtures__/surfaceMount";
+import { mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 interface TransactionBoundariesService {
     readonly active: boolean;
