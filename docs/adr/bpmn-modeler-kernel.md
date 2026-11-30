@@ -7,9 +7,8 @@
 
 `@miragon/bpmn-modeler` is moving to one minimal kernel. Every feature, built-in or plugin,
 reaches it through one `BpmnFeature` contract (#2802). The kernel sits next to the presets
-(`createModeler`, `createDesigner`, `createViewer`). `createModeler` and `createDesigner` build
-on it; the viewer keeps building its own bpmn-js instance until #2802 S4c, and the template
-preview stays a `createModeler` caller until S4d. Surfaces, modes and the lifecycle contract
+(`createModeler`, `createDesigner`, `createViewer`), and all three build on it; the template
+preview stays a `createModeler` caller until #2802 S4d. Surfaces, modes and the lifecycle contract
 are in [BPMN modeler](bpmn-modeler.md). The folder rules are in
 [Role folders](role-folders.md#modeler-package-layout).
 
@@ -143,10 +142,33 @@ Choices and their costs:
   popup-menu texts, where the designer ignored both.
 - **Construction settles first.** The kernel awaits its feature list before it builds, so the
   canvas is in the container once `createDesigner` resolves, not when the call returns.
-- **`neutralPanel()` imports the panel library's root entry**, as the designer did, and with it
-  the panel's stylesheet. Deep imports would drop a second copy of that sheet from a client's
-  design chunk (54 KB in Orca) and change which CSS a client loads. That waits for the viewer
-  (#2802 S4c), which cannot list the feature until it deep-imports.
+- **The designer imports the panel's stylesheet itself.** `neutralPanel()` deep-imports its two
+  modules so the viewer can list it, and `designerFeatures` imports the sheet the library's root
+  entry brought, so a client's design chunk keeps a second copy on top of `design.css`'s. Dropping
+  it would save 54 KB of CSS in Orca, but it moves the cascade, so it waits for a look at the
+  Design surface in each host, light and dark.
+
+### The viewer preset
+
+`createViewer` builds `viewerFeatures` on a `NavigatedViewer` surface and wraps it in `BpmnViewer`
+(`composition/presets/bpmnViewer.ts`), whose members delegate to the surface. It keeps the list it
+had, with the same private constructor and module function as the designer. Choices and their
+costs:
+
+- **Three readonly features.** `outline()` brings the selection and hover outlines
+  `NavigatedViewer` leaves out. `readonlyTokenSimulation()` is the simulator's viewer build, which
+  needs no `modeling`. `readonlyModelNavigation()` brings diagram-js's context pad, because
+  bpmn-js's needs modeling. The last two take their editing counterparts' ids, as variants of the
+  same feature; nothing stops a list from naming both. Each sits in a file of its own, so no editing
+  bundle reaches the viewer-only modules.
+- **The panel is the designer's two features.** The viewer now registers `propertiesPanelRoot`,
+  which nothing on a readonly surface reads.
+- **The kernel's rules reach the viewer.** The theme is set while the surface builds, a caller
+  module that provides `surfaceRoots` or `surfaceMode` fails the build (one providing
+  `surfaceMode` set the panel's mode filter before), a moddle prefix under two keys is rejected
+  as moddle rejected it, and a moddle key set to nothing is left out.
+- **Construction settles first**, as on the designer: the canvas is in the container once
+  `createViewer` resolves, not when the call returns.
 
 ### In-repo clients compose their own list
 
@@ -191,8 +213,7 @@ These two and the clipboard text polyfill install on `diagram.init`, after every
 and leave on `diagram.destroy`. The kernel also fires `diagram.destroy` when a constructor throws
 after its modules initialised (in bpmn-js's `attach` event), so no listener or `execCommand` patch
 survives. It handles the errors that listeners of a half-built instance throw then, so every
-listener runs and the console shows only the construction error. Until the viewer runs on the
-kernel (#2802 S4c), its facade takes these modules from composition.
+listener runs and the console shows only the construction error.
 
 ## Consequences and enforcement
 
@@ -201,10 +222,10 @@ guards rely on the handle holding only its kind's members.
 
 The [architecture spec](../../packages/bpmn-modeler/src/architecture.spec.ts) checks that
 `kernel/` imports nothing outside itself but `@miragon/bpmn-modeler-types`,
-`@miragon/bpmn-modeler-browser` and npm, with no exception left. Until #2802 S4c, the
-`presetWiring.ts` port hands the viewer facade the kernel's default modules. The engine-neutral
-rule for `/design` follows value imports from the entry, because the designer's features sit
-behind relative imports, where a rule on the entry's own imports would read nothing. The same spec reads every DI
+`@miragon/bpmn-modeler-browser` and npm, with no exception left. The engine-neutral
+rule for `/design` and the rule that keeps the panel library's root entry out of `/viewer` follow
+value imports from the entry, because the presets' features sit behind relative imports, where a
+rule on the entry's own imports would read nothing. The same spec reads every DI
 name the kernel spells out, in a lookup or an `$inject` list. It allows the names the bpmn-js base
 module trees, the diagram-js core and the kernel provide, and lists the `bpmnLintConfig` lookup as
 the one known exception, until #2802 S5. A name the kernel builds at runtime instead of writing as a

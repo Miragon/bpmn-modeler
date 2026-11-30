@@ -9,8 +9,8 @@ const BASE_MODDLE_PREFIXES = ["bpmn", "bpmndi", "dc", "di", "bioc", "color"];
  * The prefix two different keys carry once the features' moddle extensions merge
  * by key onto bpmn-js's own packages, as its `moddleExtensions` option merges;
  * moddle rejects such a pair, where the kernel's merge would keep the later
- * package. Only the editing presets keep that rejection, until plugins are
- * features (#2802 S8).
+ * package. Every preset keeps that rejection; a plugin's moddle prefix follows
+ * the kernel's rules instead.
  */
 export function moddlePrefixUnderTwoKeys(features: readonly BpmnFeature[]): string | undefined {
     const byKey: Record<string, object> = Object.assign(

@@ -1,9 +1,7 @@
-// The root entry, not deep imports as the sibling feature has: it also imports the panel's
-// stylesheet, which the designer's bundles have always loaded through this import.
-import {
-    NeutralPropertiesProviderModule,
-    PropertiesPanelModule,
-} from "@miragon/bpmn-modeler-properties-panel";
+// Deep imports: the library's root entry also imports the panel's stylesheet, and the
+// viewer entry imports no CSS. The designer loads that sheet through its own import.
+import NeutralPropertiesProviderModule from "@miragon/bpmn-modeler-properties-panel/provider/index";
+import PropertiesPanelModule from "@miragon/bpmn-modeler-properties-panel/render/index";
 
 import type { BpmnFeature } from "../../../kernel/domain/bpmnFeature";
 

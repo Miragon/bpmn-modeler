@@ -259,9 +259,9 @@ throws `NoModelerError` from each member that reaches the diagram or its service
 included; `setTheme` is the one exception. Host pushes for an optional capability (lint, code-link
 status, open script editors) no-op only when the surface was built without that capability, never
 because it was destroyed, so a use-after-destroy bug stays visible and hosts whose pushes can race
-teardown catch the error. The modeler and designer facades delegate shared plumbing to the
-kernel's surface, the viewer facade to an internal `SurfaceCore` until #2802 S4c. Their handles
-extend one type-only `BpmnSurfaceHandle`; each facade still owns its store and teardown order.
+teardown catch the error. The modeler, designer and viewer facades delegate shared plumbing to
+the kernel's surface. Their handles extend one type-only `BpmnSurfaceHandle`; the two editable
+facades still own their store and teardown order.
 
 **Content out.** Editable surfaces share debounced content-out (300 ms, 1000 ms max wait).
 `onContentSaved({ xml })` accepts and awaits `void | Promise<void>`; export and persistence failures

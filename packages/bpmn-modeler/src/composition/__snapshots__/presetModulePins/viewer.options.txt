@@ -9,7 +9,8 @@ modules:
 + feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer] (after debounceInput)
 + propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel] (after feelPopup)
 + neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider] (after propertiesPanel)
-+ propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter] (after neutralPropertiesProvider)
++ propertiesPanelRoot=value(HTMLDivElement#3) (after neutralPropertiesProvider)
++ propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter] (after propertiesPanelRoot)
 + customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups] (after propertiesPanelModeFilter)
 providers:
 + customPropertiesGroups: type(CustomGroupsRegistry)
@@ -19,6 +20,7 @@ providers:
 + neutralPropertiesProvider: type(NeutralPropertiesProvider)
 + propertiesPanel: type(PropertiesPanelRenderer)
 + propertiesPanelModeFilter: type(ModeFilterProvider)
++ propertiesPanelRoot: value(HTMLDivElement#3)
 ~ surfaceRoots: value([HTMLDivElement#2]) → value([HTMLDivElement#2, HTMLDivElement#3])
 __init__:
 + fn CommandInitializer (after the defaults)
@@ -68,7 +70,8 @@ modules:
 + feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer] (after debounceInput)
 + propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel] (after feelPopup)
 + neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider] (after propertiesPanel)
-+ propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter] (after neutralPropertiesProvider)
++ propertiesPanelRoot=value(HTMLDivElement#3) (after neutralPropertiesProvider)
++ propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter] (after propertiesPanelRoot)
 + customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups] (after propertiesPanelModeFilter)
 + scheduler=type(Scheduler) (after customPropertiesGroups)
 + contextPad=type(ContextPad) (after scheduler)
@@ -88,6 +91,7 @@ providers:
 + neutralPropertiesProvider: type(NeutralPropertiesProvider)
 + propertiesPanel: type(PropertiesPanelRenderer)
 + propertiesPanelModeFilter: type(ModeFilterProvider)
++ propertiesPanelRoot: value(HTMLDivElement#3)
 + scheduler: type(Scheduler)
 ~ surfaceRoots: value([HTMLDivElement#2]) → value([HTMLDivElement#2, HTMLDivElement#3])
 __init__:

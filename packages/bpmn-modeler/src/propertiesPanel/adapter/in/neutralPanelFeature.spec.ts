@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-    NeutralPropertiesProviderModule,
-    PropertiesPanelModule,
-} from "@miragon/bpmn-modeler-properties-panel";
+import NeutralPropertiesProviderModule from "@miragon/bpmn-modeler-properties-panel/provider/index";
+import PropertiesPanelModule from "@miragon/bpmn-modeler-properties-panel/render/index";
 
 import { neutralPanel } from "./neutralPanelFeature";
 

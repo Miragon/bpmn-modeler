@@ -225,7 +225,8 @@ modeler's pieces such as `engines`, `elementTemplates`, `propertiesPanel`, `appe
 `adapter/in/`, and a feature's factory that returns a `BpmnFeature` (`clipboard(bridge)`) sits
 there too, its typed accessor in `service/`. `composition/` holds `createSurface`, the kernel's
 default modules, the presets `createModeler`, `createDesigner` and `createViewer`, the lint module
-lists and, in `presets/`, the modeler's feature list and its `@internal` `BpmnModeler` facade.
+lists and, in `presets/`, each preset's feature list and facade (the modeler's `@internal`
+`BpmnModeler`, `BpmnDesigner`, `BpmnViewer`).
 `styles/` and `types/` hold CSS and declarations, which no rule reads.
 
 - **Ports:** `port/` holds contracts and no code: what a host or an embedder supplies (the

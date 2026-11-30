@@ -1,7 +1,7 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from "vitest";
 import { NoModelerError } from "@miragon/bpmn-modeler-types";
 import { createViewer } from "./createViewer";
-import type { BpmnViewer } from "../viewer/service/viewer";
+import type { BpmnViewer } from "./presets/bpmnViewer";
 
 /**
  * Readonly service absence needs no rendered diagram, so it can be checked
@@ -98,6 +98,17 @@ describe("createViewer (runtime, jsdom)", () => {
         expect(container.getAttribute("data-bpmn-theme")).toBe("dark");
     });
 
+    it("starts in the given theme, on the panel's parent too", async () => {
+        container = mount();
+        const parent = mount();
+
+        viewer = await createViewer(container, { theme: "dark", propertiesPanel: { parent } });
+
+        expect(container.getAttribute("data-bpmn-theme")).toBe("dark");
+        expect(parent.getAttribute("data-bpmn-theme")).toBe("dark");
+        parent.remove();
+    });
+
     it("throws NoModelerError from accessors after destroy", async () => {
         container = mount();
         viewer = await createViewer(container);
@@ -114,6 +125,25 @@ describe("createViewer (runtime, jsdom)", () => {
         viewer.destroy();
 
         await expect(viewer.exportDiagram()).rejects.toBeInstanceOf(NoModelerError);
+    });
+
+    it("rejects a moddle prefix that two keys carry, before it touches the container", async () => {
+        container = mount();
+        const acme = { prefix: "acme", uri: "a" };
+
+        await expect(
+            createViewer(container, { moddleExtensions: { acme, other: { ...acme, uri: "b" } } }),
+        ).rejects.toThrow("package with prefix <acme> already defined");
+        expect(container.childElementCount).toBe(0);
+    });
+
+    it("tolerates a moddle key set to nothing, as bpmn-js did", async () => {
+        container = mount();
+        const moddleExtensions = { acme: undefined } as unknown as Record<string, object>;
+
+        viewer = await createViewer(container, { moddleExtensions });
+
+        expect(viewer.getService("canvas")).toBeDefined();
     });
 
     describe("readonly properties panel (opt-in, #1443)", () => {
