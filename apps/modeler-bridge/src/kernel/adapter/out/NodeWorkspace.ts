@@ -30,7 +30,7 @@
  * `posix.join`, which drops the leading `//` of a UNC root.
  */
 
-import { watch } from "chokidar";
+import { ChokidarOptions, watch } from "chokidar";
 import { Dirent, promises as fs, watch as watchFs } from "node:fs";
 import { join, posix, relative } from "node:path";
 
@@ -76,15 +76,18 @@ function isIgnoredWatchPath(root: string, path: string): boolean {
     return relative(root, path).split(/[/\\]/).some(isIgnoredWatchDirName);
 }
 
-function platformWatchOptions() {
-    return {
-        usePolling: process.platform === "win32",
-        interval: 300,
-        binaryInterval: 300,
-    };
+function platformWatchOptions(): Partial<ChokidarOptions> {
+    return process.platform === "win32"
+        ? { backend: "polling", pollingInterval: 300, pollingBinaryInterval: 300 }
+        : {};
 }
 
-function watchWithChokidar(root: string, emit: WatchSubscriber, onArmed: () => void): { close(): unknown } {
+function watchWithChokidar(
+    root: string,
+    emit: WatchSubscriber,
+    onArmed: () => void,
+    onError: ((error: Error) => void) | undefined,
+): { close(): unknown } {
     return watch(root, {
         ignoreInitial: true,
         ignored: (path: string) => isIgnoredWatchPath(root, path),
@@ -94,7 +97,9 @@ function watchWithChokidar(root: string, emit: WatchSubscriber, onArmed: () => v
         .on("ready", onArmed)
         .on("add", emit.onAdd)
         .on("change", emit.onChange)
-        .on("unlink", emit.onUnlink);
+        .on("unlink", emit.onUnlink)
+        // An `error` without a listener throws inside chokidar's callback and ends the bridge.
+        .on("error", (error) => onError?.(error instanceof Error ? error : new Error(String(error))));
 }
 
 function watchChildFolders(folder: string, onChange: () => void): { close(): unknown } {
@@ -111,10 +116,10 @@ function isIgnoredWatchFolder(relativeFolder: string): boolean {
 }
 
 /**
- * chokidar calls `fs.watch` once per directory, and Bun backs every call on
- * macOS with its own FSEvents stream: on a repo with thousands of directories
- * arming them blocked the event loop for minutes and starved every RPC. A
- * single recursive watch is one stream, armed in milliseconds.
+ * Bun backs every per-directory `fs.watch` on macOS with its own FSEvents
+ * stream: on a repo with thousands of directories arming them blocked the
+ * event loop for minutes and starved every RPC. A single recursive watch is
+ * one stream, armed in milliseconds.
  */
 function watchRecursivelyWithFsEvents(root: string, emit: WatchSubscriber): { close(): unknown } {
     // FSEvents reports create, rewrite and delete alike as `rename`, and a
@@ -158,6 +163,8 @@ export class NodeWorkspace implements WorkspacePort, WorkspaceRoots {
     private readonly roots = new Map<string, number>();
 
     private readonly rootWatchers = new Map<string, SharedRootWatcher>();
+
+    constructor(private readonly onWatchError?: (error: Error) => void) {}
 
     registerRoot(root: string): void {
         this.roots.set(root, (this.roots.get(root) ?? 0) + 1);
@@ -379,7 +386,7 @@ export class NodeWorkspace implements WorkspacePort, WorkspaceRoots {
                     }
                 };
                 if (process.platform !== "darwin") {
-                    return watchWithChokidar(root, emit, reportFilesHeld);
+                    return watchWithChokidar(root, emit, reportFilesHeld, this.onWatchError);
                 }
                 const armed = watchRecursivelyWithFsEvents(root, emit);
                 reportFilesHeld();

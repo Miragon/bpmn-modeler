@@ -91,7 +91,7 @@ export function buildSharedDeps(
     // The element-templates pipeline is the *real* production stack: the only new
     // code is the two pure-fs/host-fed port adapters (NodeWorkspace/BridgeSettings).
     // This is what makes the status-bar template count genuine rather than a placeholder.
-    const nodeWorkspace = new NodeWorkspace();
+    const nodeWorkspace = new NodeWorkspace((error) => log(`workspace watcher: ${error.message}`));
     const settings = new BridgeSettings();
 
     const picker = new RpcPicker(rpc);
