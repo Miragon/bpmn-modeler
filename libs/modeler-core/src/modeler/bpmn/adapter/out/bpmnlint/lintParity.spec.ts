@@ -11,6 +11,7 @@ import { NodeBpmnLinter } from "./NodeBpmnLinter";
 // bpmn-webview app. modeler-core vitest runs in node and inlines the rules
 // plugin, so BrowserLinter runs here exactly as it does in the browser bundle.
 import { BrowserLinter } from "../../../../../../../../packages/bpmn-modeler/src/bpmnlint/adapter/out/browserLinter";
+import { miragonLintRules } from "../../../../../../../../packages/bpmn-modeler/src/bpmnlint/adapter/out/miragonLintRules";
 import { LintTierMachine } from "../../../../../../../../packages/bpmn-modeler/src/bpmnlint/domain/lintTierMachine";
 
 /**
@@ -61,6 +62,7 @@ function implementDefault(): BpmnlintConfig {
     const { effects } = LintTierMachine.start(
         { tier: "in-page", engine: PLATFORM, mode: "implement" },
         false,
+        miragonLintRules.defaultConfig,
     );
     const [built] = effects;
     if (built?.kind !== "buildLinter") {
