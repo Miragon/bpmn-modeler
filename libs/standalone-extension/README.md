@@ -18,7 +18,7 @@ user resets the workbench layout. The rebind needs `@theia/plugin-ext` in
 
 ## Why a separate package
 
-Theia's generator (`@theia/application-package`, Theia 1.76) discovers extensions only among an
+Theia's generator (`@theia/application-package`, Theia 1.77) discovers extensions only among an
 application's `dependencies` and `peerDependencies`, never in the application's own `theiaExtensions`.
 Keeping the extension separate also keeps its TypeScript build apart from the app's generated esbuild
 bundles. The React peers come from the app; the matching dev dependencies let the extension build on its

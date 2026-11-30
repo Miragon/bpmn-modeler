@@ -1,6 +1,9 @@
 import type { ApplicationShell, ExtractableWidget, Widget } from "@theia/core/lib/browser";
 import { Saveable } from "@theia/core/lib/browser/saveable";
-import type { SecondaryWindow } from "@theia/core/lib/browser/window/secondary-window-service";
+import type {
+    SecondaryWindow,
+    SecondaryWindowOptions,
+} from "@theia/core/lib/browser/window/secondary-window-service";
 import {
     extractSecondaryWindow,
     getAllWidgetsFromSecondaryWindow,
@@ -15,6 +18,7 @@ import { flushModelerWidget, isModelerWidget } from "./modeler-widget-flush";
 import {
     quiesceModelerWidget,
     restoreModelerWidgetOwnership,
+    runModelerWidgetTransition,
     runModelerWidgetTransitions,
 } from "./modeler-widget-lifecycle";
 
@@ -58,8 +62,9 @@ export class ModelerSecondaryWindowService extends ElectronSecondaryWindowServic
     override createSecondaryWindow(
         widget: ExtractableWidget,
         shell: ApplicationShell,
+        options?: SecondaryWindowOptions,
     ): Window | SecondaryWindow | undefined {
-        const newWindow = super.createSecondaryWindow(widget, shell);
+        const newWindow = super.createSecondaryWindow(widget, shell, options);
         if (newWindow) {
             this.initialWidgets.set(newWindow, widget);
             // A stalled about:blank popup must still be able to answer Electron's close request.
@@ -70,14 +75,36 @@ export class ModelerSecondaryWindowService extends ElectronSecondaryWindowServic
         return newWindow;
     }
 
+    // Not super: it would replace the close-request handler createSecondaryWindow installs.
     protected override windowCreated(
         newWindow: Window,
-        _widget: ExtractableWidget,
+        widget: ExtractableWidget,
         _shell: ApplicationShell,
     ): void {
         this.electronTheiaCore.setMenuBarVisible(false, newWindow.name);
         const zoomLevel = this.electronWindowPreferences.get(PREF_WINDOW_ZOOM_LEVEL, 0);
         this.electronTheiaCore.setZoomLevel(zoomLevel, newWindow.name);
+        void this.createCustomTitleBarForSecondaryWindow(newWindow, widget);
+    }
+
+    override async restoreWidget(
+        widget: Widget,
+        secondaryWindow: Window,
+        shell: ApplicationShell,
+    ): Promise<void> {
+        if (widget.isDisposed || !isModelerWidget(widget)) {
+            return super.restoreWidget(widget, secondaryWindow, shell);
+        }
+        await runModelerWidgetTransition(widget, async () => {
+            const releaseInteraction = quiesceModelerWidget(widget);
+            try {
+                if (await flushModelerWidget(this.commands, widget)) {
+                    await super.restoreWidget(widget, secondaryWindow, shell);
+                }
+            } finally {
+                releaseInteraction();
+            }
+        });
     }
 
     private async canCloseSecondaryWindow(

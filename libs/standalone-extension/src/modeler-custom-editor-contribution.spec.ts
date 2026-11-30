@@ -83,6 +83,7 @@ function customEditorWidget(options: TestWidgetOptions = {}) {
     });
     const focus = vi.fn();
     const dispatchKeyDown = vi.fn();
+    const dispatchNormalizedKeyDown = vi.fn();
     const pushEditOperations = vi.fn(
         (_beforeCursorState: null, edits: Array<{ text: string }>, _cursorStateComputer: null) => {
             content = edits[0].text;
@@ -113,7 +114,7 @@ function customEditorWidget(options: TestWidgetOptions = {}) {
             element: options.live === false ? undefined : { blur },
             id: "modeler",
             isDisposed: false,
-            keybindings: { dispatchKeyDown },
+            keybindings: { dispatchKeyDown, dispatchNormalizedKeyDown },
             modelRef: {
                 object: {
                     editorTextModel: {
@@ -137,6 +138,7 @@ function customEditorWidget(options: TestWidgetOptions = {}) {
         },
         blur,
         dispatchKeyDown,
+        dispatchNormalizedKeyDown,
         emitMessage,
         focus,
         getContent: () => content,
@@ -505,19 +507,36 @@ describe("ModelerCustomEditorContribution", () => {
         expect(widgetManager.getWidgets).toHaveBeenCalledTimes(1);
     });
 
+    // Theia's webview forwards each key from the iframe through both dispatchers.
+    function forwardWebviewKeyDown(
+        keybindings: ReturnType<typeof customEditorWidget>["widget"]["keybindings"],
+        input: object,
+        target: EventTarget,
+    ): void {
+        keybindings.dispatchNormalizedKeyDown(input, target);
+        keybindings.dispatchKeyDown(input, target, true);
+    }
+
     it("keeps modeler undo and redo inside the webview", () => {
         const candidate = customEditorWidget();
         const { contribution } = setup(candidate.widget);
         contribution.initialize();
+        const target = {} as EventTarget;
 
-        candidate.widget.keybindings.dispatchKeyDown({ key: "z", ctrlKey: true });
-        candidate.widget.keybindings.dispatchKeyDown({ key: "y", metaKey: true });
-        candidate.widget.keybindings.dispatchKeyDown({ key: "w", ctrlKey: true });
+        forwardWebviewKeyDown(candidate.widget.keybindings, { key: "z", ctrlKey: true }, target);
+        forwardWebviewKeyDown(candidate.widget.keybindings, { key: "y", metaKey: true }, target);
+        forwardWebviewKeyDown(candidate.widget.keybindings, { key: "w", ctrlKey: true }, target);
 
+        expect(candidate.dispatchNormalizedKeyDown).toHaveBeenCalledOnce();
+        expect(candidate.dispatchNormalizedKeyDown).toHaveBeenCalledWith(
+            { key: "w", ctrlKey: true },
+            target,
+        );
         expect(candidate.dispatchKeyDown).toHaveBeenCalledOnce();
         expect(candidate.dispatchKeyDown).toHaveBeenCalledWith(
             { key: "w", ctrlKey: true },
-            undefined,
+            target,
+            true,
         );
     });
 
@@ -525,9 +544,15 @@ describe("ModelerCustomEditorContribution", () => {
         const candidate = customEditorWidget({ viewType: "other.editor" });
         const { contribution } = setup(candidate.widget);
         contribution.initialize();
+        const target = {} as EventTarget;
 
-        candidate.widget.keybindings.dispatchKeyDown({ key: "z", ctrlKey: true });
+        forwardWebviewKeyDown(candidate.widget.keybindings, { key: "z", ctrlKey: true }, target);
 
-        expect(candidate.dispatchKeyDown).toHaveBeenCalledOnce();
+        expect(candidate.dispatchNormalizedKeyDown).toHaveBeenCalledOnce();
+        expect(candidate.dispatchKeyDown).toHaveBeenCalledWith(
+            { key: "z", ctrlKey: true },
+            target,
+            true,
+        );
     });
 });

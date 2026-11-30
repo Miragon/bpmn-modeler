@@ -14,7 +14,11 @@ vi.mock("@theia/core/lib/electron-browser/window/electron-secondary-window-servi
             return { dispose: vi.fn() };
         };
 
-        createSecondaryWindow(): Window {
+        readonly createdWithOptions: unknown[] = [];
+        readonly customTitleBars: Array<[Window, unknown]> = [];
+
+        createSecondaryWindow(_widget: unknown, _shell: unknown, options?: unknown): Window {
+            this.createdWithOptions.push(options);
             const listeners = new Map<string, EventListener[]>();
             const secondaryWindow = {
                 addEventListener: vi.fn((type: string, listener: EventListener) => {
@@ -48,6 +52,21 @@ vi.mock("@theia/core/lib/electron-browser/window/electron-secondary-window-servi
                     this.secondaryWindows.splice(index, 1);
                 }
             });
+        }
+
+        protected async createCustomTitleBarForSecondaryWindow(
+            secondaryWindow: Window,
+            widget: unknown,
+        ): Promise<void> {
+            this.customTitleBars.push([secondaryWindow, widget]);
+        }
+
+        async restoreWidget(
+            widget: unknown,
+            _secondaryWindow: Window,
+            shell: { addWidget(candidate: unknown): Promise<void> },
+        ): Promise<void> {
+            await shell.addWidget(widget);
         }
 
         protected async restoreWidgets(
@@ -402,5 +421,90 @@ describe("ModelerSecondaryWindowService", () => {
 
         expect(executeCommand).not.toHaveBeenCalled();
         expect(addWidget).toHaveBeenCalledOnce();
+    });
+    describe("Move View to Main Window", () => {
+        it("flushes a modeler before moving it back to the main window", async () => {
+            let finishFlush: (success: boolean) => void = () => undefined;
+            const executeCommand = vi.fn(
+                () =>
+                    new Promise<boolean>((resolve) => {
+                        finishFlush = resolve;
+                    }),
+            );
+            const addWidget = vi.fn().mockResolvedValue(undefined);
+            const service = new TestModelerSecondaryWindowService();
+            Object.assign(service, { commands: { executeCommand } });
+            const widget = modelerWidget("bpmn-modeler.bpmn", "bpmn");
+
+            const restoring = service.restoreWidget(widget, widget.secondaryWindow!, {
+                addWidget,
+            } as never);
+            await vi.waitFor(() => expect(executeCommand).toHaveBeenCalledOnce());
+
+            expect(addWidget).not.toHaveBeenCalled();
+            expect(widget.node.inert).toBe(true);
+
+            finishFlush(true);
+            await restoring;
+
+            expect(addWidget).toHaveBeenCalledWith(widget);
+            expect(widget.node.inert).toBe(false);
+        });
+
+        it("keeps a modeler in its secondary window when the host cannot confirm the flush", async () => {
+            const addWidget = vi.fn().mockResolvedValue(undefined);
+            const service = new TestModelerSecondaryWindowService();
+            Object.assign(service, {
+                commands: { executeCommand: vi.fn().mockResolvedValue(false) },
+            });
+            const widget = modelerWidget("bpmn-modeler.bpmn", "bpmn");
+
+            await service.restoreWidget(widget, widget.secondaryWindow!, { addWidget } as never);
+
+            expect(addWidget).not.toHaveBeenCalled();
+            expect(widget.node.inert).toBe(false);
+        });
+
+        it("moves other widgets back without the modeler command", async () => {
+            const executeCommand = vi.fn();
+            const addWidget = vi.fn().mockResolvedValue(undefined);
+            const service = new TestModelerSecondaryWindowService();
+            Object.assign(service, { commands: { executeCommand } });
+            const widget = modelerWidget("text-editor", "txt");
+
+            await service.restoreWidget(widget, widget.secondaryWindow!, { addWidget } as never);
+
+            expect(executeCommand).not.toHaveBeenCalled();
+            expect(addWidget).toHaveBeenCalledWith(widget);
+        });
+    });
+
+    it("gives a new secondary window Theia's custom title bar and the requested bounds", () => {
+        const previousElectronApi = (window as unknown as { electronTheiaCore?: unknown })
+            .electronTheiaCore;
+        (window as unknown as { electronTheiaCore: unknown }).electronTheiaCore = {
+            setMenuBarVisible: vi.fn(),
+            setSecondaryWindowCloseRequestHandler: vi.fn(),
+            setZoomLevel: vi.fn(),
+        };
+        try {
+            const service = new TestModelerSecondaryWindowService();
+            const widget = modelerWidget("bpmn-modeler.bpmn", "bpmn");
+            const shell = {} as ApplicationShell;
+            const options = { position: { x: 40, y: 80 } };
+
+            const secondaryWindow = service.createSecondaryWindow(widget, shell, options)!;
+            service.loaded(secondaryWindow, widget, shell);
+
+            const base = service as unknown as {
+                createdWithOptions: unknown[];
+                customTitleBars: Array<[Window, unknown]>;
+            };
+            expect(base.createdWithOptions).toEqual([options]);
+            expect(base.customTitleBars).toEqual([[secondaryWindow, widget]]);
+        } finally {
+            (window as unknown as { electronTheiaCore?: unknown }).electronTheiaCore =
+                previousElectronApi;
+        }
     });
 });
