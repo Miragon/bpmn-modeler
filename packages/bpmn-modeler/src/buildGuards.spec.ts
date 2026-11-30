@@ -12,6 +12,7 @@ import {
     missingViewerSurfaceControls,
     modulesOutsideViewerSurface,
 } from "../scripts/check-viewer-surface-bundle.mjs";
+import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
 
 const temporaryDirectories: string[] = [];
 
@@ -470,5 +471,28 @@ describe("viewer-surface bundle guard", () => {
         expect(dirs.some((dir) => dir.endsWith("/libs/bpmn-clipboard/"))).toBe(true);
         expect(dirs.some((dir) => dir.endsWith("/libs/modeler-browser/"))).toBe(false);
         expect(dirs.some((dir) => dir.endsWith("/libs/modeler-types/"))).toBe(false);
+    });
+});
+
+describe("content checks on emitted chunks", () => {
+    it.each([
+        { line: "// src/bpmnlint/service/lintAccessor.ts", kept: "" },
+        {
+            line: "// ../../libs/modeler-types/src/lint/domain/x.ts",
+            kept: "// ../../libs/modeler-types/src/lint/domain/x.ts",
+        },
+        {
+            line: "// ../../node_modules/bpmn-js-bpmnlint/dist/index.js",
+            kept: "// ../../node_modules/bpmn-js-bpmnlint/dist/index.js",
+        },
+        { line: 'import Linter from "bpmnlint";', kept: 'import Linter from "bpmnlint";' },
+        {
+            line: 'const name = "// src/bpmnlint/x.ts";',
+            kept: 'const name = "// src/bpmnlint/x.ts";',
+        },
+    ])("reads $line as $kept", ({ line, kept }) => {
+        expect(withoutOwnSourcePaths(`const a = 1;\n${line}\nconst b = 2;`)).toBe(
+            `const a = 1;\n${kept}\nconst b = 2;`,
+        );
     });
 });
