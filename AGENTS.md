@@ -70,6 +70,7 @@ corepack yarn workspace @miragon/bpmn-modeler-standalone dev   # Theia/Electron 
 corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker  # Packaged extension in a real VS Code, in a container; not part of `test`
 corepack yarn workspace @miragon/bpmn-modeler-orca test:e2e      # Orca plugin: build, then both editors in Chromium under Orca's frame CSP
 corepack yarn workspace @miragon/bpmn-modeler-orca test:orca:docker  # Orca plugin in a real Orca, in a container; not part of `test`
+corepack yarn workspace @miragon/bpmn-modeler-standalone test:smoke:docker  # Packaged Linux app: opens, New BPMN Model, in a container
 ```
 
 `watch` writes bundles to disk because the extension host reads them through
