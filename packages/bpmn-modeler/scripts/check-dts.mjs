@@ -30,6 +30,12 @@ const ENTRY_DTS = [
 const FORBIDDEN_CONTENT =
     /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-core/g;
 
+// The kernel's surface and feature types stay unpublished until `/kernel` ships. A preset
+// facade that names one in a public signature would publish it early, so a facade takes its
+// surface through a module-private path instead.
+const UNPUBLISHED_KERNEL_TYPES =
+    /\b(?:BpmnSurface|ViewingSurface|EditingSurface|ModalSurface|BpmnFeature|FeatureEntry)\b/g;
+
 export function checkDts({
     packageRoot = PACKAGE_ROOT,
     distDir = resolve(packageRoot, "dist"),
@@ -65,6 +71,11 @@ function checkEntry(distDir, fileName, privateLibs) {
     const contentHits = [...dts.matchAll(FORBIDDEN_CONTENT)].map((m) => m[0]);
     if (contentHits.length > 0) {
         failures.push(`leaked protocol symbols: ${[...new Set(contentHits)].join(", ")}`);
+    }
+
+    const kernelTypes = [...dts.matchAll(UNPUBLISHED_KERNEL_TYPES)].map((m) => m[0]);
+    if (kernelTypes.length > 0) {
+        failures.push(`leaked kernel types: ${[...new Set(kernelTypes)].join(", ")}`);
     }
 
     // Invalid-ambient guard: a function re-exported from a bundled lib can be

@@ -210,6 +210,25 @@ describe("declaration roll-up guard", () => {
         );
     });
 
+    it("rejects a kernel surface type, which stays unpublished", () => {
+        const { distDir, configPath } = dtsFixture(
+            "declare interface EditingSurface {}\n" +
+                "export declare function over(surface: EditingSurface): void;\n",
+        );
+
+        expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).toThrow(
+            /leaked kernel types: EditingSurface/,
+        );
+    });
+
+    it("passes a published handle type whose name starts like a kernel type's", () => {
+        const { distDir, configPath } = dtsFixture(
+            "export declare interface BpmnSurfaceHandle {}\n",
+        );
+
+        expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).not.toThrow();
+    });
+
     it("rejects an ambient declaration that carries a body", () => {
         const { distDir, configPath } = dtsFixture("declare function leaked(): void { return; }\n");
 
