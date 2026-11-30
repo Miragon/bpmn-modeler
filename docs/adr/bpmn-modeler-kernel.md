@@ -178,9 +178,10 @@ of its own would have to copy the facade's `setElementTemplates` and its templat
 The preview's own logic (the offscreen canvas, the render queue, restoring the last template that
 rendered) sits in `templatePreview/service/` behind the `CreatePreviewModeler` port, and the preset
 in `composition/` supplies the modelers. The service names no preset, so the role rules need no
-exception for it. The cost: every `createModeler` change reaches the preview, and the port repeats
-the five handle members the preview calls; the typecheck keeps them in step, because the preset
-passes a `BpmnModeler` where the port expects a `PreviewModeler`.
+exception for it. The cost: every `createModeler` change reaches the preview. The port picks four
+members from the kernel's `EditingSurface` and adds the facade's `setElementTemplates`; the
+typecheck keeps it in step, because the preset passes a `BpmnModeler` where the port expects a
+`PreviewModeler`.
 
 ### In-repo clients compose their own list
 

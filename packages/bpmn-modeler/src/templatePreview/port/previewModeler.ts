@@ -1,17 +1,15 @@
 import type { Engine } from "@miragon/bpmn-modeler-types";
 
 import type { ThemeMode } from "../../kernel/domain/themeMode";
-import type { CoreModelerServices } from "../../kernel/port/coreServices";
+import type { EditingSurface } from "../../kernel/port/bpmnSurface";
 
-/** The editing surface a preview renders a template on. */
-export interface PreviewModeler {
-    newDiagram(): Promise<unknown>;
+/** The editing surface a preview renders a template on, with the modeler's template setter. */
+export type PreviewModeler = Pick<
+    EditingSurface,
+    "newDiagram" | "getService" | "setTheme" | "destroy"
+> & {
     setElementTemplates(templates: object[]): void;
-    setTheme(theme: ThemeMode): void;
-    getService<K extends keyof CoreModelerServices>(name: K): CoreModelerServices[K];
-    getService<T = unknown>(name: string): T;
-    destroy(): void;
-}
+};
 
 export interface PreviewModelerRequest {
     /** Offscreen; nothing on it is ever shown or exported. */

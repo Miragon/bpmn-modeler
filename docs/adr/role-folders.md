@@ -231,7 +231,8 @@ lists and, in `presets/`, each preset's feature list and facade (the modeler's `
 `styles/` and `types/` hold CSS and declarations, which no rule reads.
 
 - **Ports:** `port/` holds contracts and no code: what a host or an embedder supplies (the
-  clipboard and lint injection options, `SurfaceFactories`, the capability ports) and the handle
+  clipboard and lint injection options, `SurfaceFactories`, the capability ports), what a preset
+  in `composition/` supplies to a feature's service (`CreatePreviewModeler`), and the handle
   types a host calls. `kernel/port/` holds the surface handle (`BpmnSurfaceHandle`,
   `PendingInputHandle`), the canvas managers' interfaces (`ViewportManager`, `SelectionManager`,
   `RootElementManager`) and `CoreModelerServices`; their implementations stay in
