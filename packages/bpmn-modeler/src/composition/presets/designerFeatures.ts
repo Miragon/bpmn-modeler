@@ -32,7 +32,7 @@ function lint(options: DesignerOptions): BpmnFeature {
 function capabilityFeatures({
     modelNavigation: navigation,
     definitionSearch: search,
-}: DesignerCapabilities = {}): BpmnFeature[] {
+}: DesignerCapabilities): BpmnFeature[] {
     const features: BpmnFeature[] = [];
     if (navigation) features.push(modelNavigation(navigation));
     if (search) features.push(definitionSearch(search));
@@ -57,7 +57,7 @@ export function designerFeatures(container: HTMLElement, options: DesignerOption
         minimap({ open: false }),
         tokenSimulation(),
         lint(options),
-        ...capabilityFeatures(options.capabilities),
+        ...capabilityFeatures(options.capabilities ?? {}),
         // Registered even with a bridge: the bridge module expects to disable it.
         nativeCopyPaste(),
         ...(options.clipboard ? [clipboard(options.clipboard)] : []),

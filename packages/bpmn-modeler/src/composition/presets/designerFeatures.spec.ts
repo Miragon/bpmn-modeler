@@ -61,6 +61,12 @@ describe("designerFeatures", () => {
         ]);
     });
 
+    it("lists no capability for a caller that passes null", () => {
+        const capabilities = null as unknown as DesignerOptions["capabilities"];
+
+        expect(idsOf({ capabilities })).toEqual([...EDITING, "nativeCopyPaste", "caller"]);
+    });
+
     it("renders the panel in the given parent, with FEEL popups inside the canvas container", () => {
         expect(featureOf("propertiesPanel").config).toEqual({
             propertiesPanel: { parent, feelPopupContainer: container },
@@ -76,10 +82,17 @@ describe("designerFeatures", () => {
         });
     });
 
-    it("registers no lint module without the linting option, and never nudges to add one", () => {
+    it("registers no lint module without the linting option, and never nudges to add one", async () => {
+        // The nudge fires once per module instance, so only a fresh one shows whether it would.
+        vi.resetModules();
         const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+        const fresh = await import("./designerFeatures");
 
-        expect(featureOf("lint").modules).toEqual([]);
+        const lint = fresh
+            .designerFeatures(container, { propertiesPanel: { parent } })
+            .find(({ id }) => id === "lint");
+
+        expect(lint?.modules).toEqual([]);
         expect(info).not.toHaveBeenCalled();
         info.mockRestore();
     });
