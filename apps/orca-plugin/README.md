@@ -7,7 +7,7 @@
 
 **See the BPMN processes and DMN decisions your agent writes, and edit them right next to it.**
 
-In [Orca](https://www.onorca.dev), a `.bpmn` or `.dmn` file opens as a diagram instead of XML, while your agent keeps reading and writing the plain file. It is experimental: it views, simulates and lightly models, has no deployment, code links, forms, diff or workspace element templates yet, and may change between releases.
+In [Orca](https://www.onorca.dev), a `.bpmn` or `.dmn` file opens as a diagram instead of XML, while your agent keeps reading and writing the plain file. It is experimental: it views, simulates and lightly models, has no deployment, code links, forms, diff or element templates yet, and may change between releases.
 
 ## What you get
 

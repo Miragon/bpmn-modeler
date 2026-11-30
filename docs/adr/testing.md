@@ -142,8 +142,9 @@ click coordinates, never the shell's chrome) in a workflow of its own on the
 newest Orca and the `engines.orca` floor, retrying each document up to twice
 because Orca's click lands before the BPMN modeler has rendered. Orca's
 `plugin check` warns on any `eval`/`Function(` call, which the smoke test treats
-as a failure; the build patches the known calls out of upstream modules and its
-assemble step fails on a new one or on a plugin over Orca's size limits.
+as a failure; the build patches the known calls out of upstream modules, fails on a
+patch no module matches, and its assemble step fails on a new call or on a plugin over
+Orca's size limits. A Chromium project beside the jsdom specs pins Orca's Implement list.
 
 ### Test-first for rules
 

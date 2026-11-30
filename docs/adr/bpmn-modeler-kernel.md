@@ -1,7 +1,7 @@
 # BPMN modeler kernel
 
 - Status: accepted
-- Last reviewed: 2026-11-27
+- Last reviewed: 2026-11-30
 
 ## Context
 
@@ -82,10 +82,12 @@ nothing.
 
 ### The modeler preset
 
-`createModeler` is a preset in `composition/`: it awaits `modelerFeatures` (the feature list,
-in `composition/presets/`), calls `createSurface({ base: Modeler, features, mode, extraRoots:
-[panel parent], … })` and wraps the surface in `BpmnModeler`
-(`composition/presets/bpmnModeler.ts`). Every `BpmnModeler` method delegates to the surface or an
+`createModeler` is a preset in `composition/`: `createModelerFrom` (in `composition/presets/`)
+over `modelerFeatures`. `createModelerFrom` awaits a feature list, calls `createSurface({ base:
+Modeler, features, mode, extraRoots: [panel parent], … })` and wraps the surface in `BpmnModeler`
+(`composition/presets/bpmnModeler.ts`). `modelerFeatures` is the three editing segments in
+`editingSegments.ts` (`canvasBasics`, `engineBasics`, `editingTools`) with copy as image after the
+first and the element templates after the second, so another in-repo list keeps the same order. Every `BpmnModeler` method delegates to the surface or an
 accessor; the settings fan-out stays in the facade, because the kernel keeps no settings bag.
 Options become features, and `additionalModules`/`moddleExtensions` one `caller` feature at the
 end. Plugins still arrive as those two options until #2802 S8. Choices and their costs:
@@ -97,10 +99,10 @@ end. Plugins still arrive as those two options until #2802 S8. Choices and their
   is a facade step between construction and the first diagram.
 - **The constructor stays public in the types.** Its 1.x signature (container, options, an opaque
   third argument) still compiles for `new` and `extends`, so the switch needs no major release. It
-  throws unless it receives the module-private surface handoff from `createModeler`, which keeps
+  throws unless it receives the module-private surface handoff from `createModelerFrom`, which keeps
   the kernel's surface types out of `index.d.ts`. The cost is a runtime error where 1.x returned
   an instance that never initialised.
-- **The preset awaits the features itself**, so a failed engine chunk rejects with its own error
+- **`createModelerFrom` awaits the features itself**, so a failed engine chunk rejects with its own error
   rather than the kernel's "feature #n failed to load". No handle exists yet, so no destroy guard
   is lost; the cost is that this preset skips the kernel's wrapping.
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
@@ -114,6 +116,29 @@ end. Plugins still arrive as those two options until #2802 S8. Choices and their
 - **The kernel moves `data-bpmn-mode`** after construction, so a caller's listener on
   `surface.mode.changed` at the default priority now runs before the attribute moves; the panel
   filter, lint and the host callback keep their order.
+
+### In-repo clients compose their own list
+
+Orca's Implement surface is `createModelerFrom` over Orca's own list
+(`apps/orca-plugin/src/adapter/out/implementFeatures.ts`): the three segments, without copy as
+image and the element templates. Orca loads no templates, and copy as image writes through
+`navigator.clipboard`, which Orca's frame denies. Leaving both out takes about 5.0 MB (18 %) off
+the assembled plugin.
+
+Orca reaches the segments and `createModelerFrom` through `@miragon/bpmn-modeler/unpublished`, a
+`tsconfig.base.json` path with no `package.json` export and no lib-build entry: Orca builds the
+package from source, so nothing is published. A `package.json` export would publish a subpath, a
+root `@internal` export would change `index.d.ts`, a relative import into the package's `src/`
+fails the repo check on unresolved relative imports, and `paths` in Orca's tsconfig would replace
+the base paths. `@miragon/bpmn-modeler/testing` lends the pin harness to Orca's spec the same way.
+#2217's published feature entries replace both paths.
+
+The cost: two import paths npm users do not have, which a contributor could take for published
+ones. In Orca, a templated element shows its engine's raw fields instead of "Template not found",
+can no longer be unlinked from the panel, and keeps its template reference when it is replaced,
+since no template behaviour unlinks it. Ctrl+Shift+C falls through to the element copy. The two
+template stylesheets (`element-templates.css` and the chooser's dark-theme overrides) still ship,
+because Orca's page imports the package's theme sheets.
 
 ### Defaults and failure
 
@@ -151,3 +176,12 @@ merge order and the failure rules. A type spec in `kernelSurface.spec.ts` pins t
 hold the order the modeler's feature list flattens to, and the
 [builds-alone](../../packages/bpmn-modeler/src/composition/presets/featuresBuildAlone.browser.spec.ts)
 spec builds each factory on the kernel by itself.
+
+Orca's [Implement pins](../../apps/orca-plugin/src/adapter/out/implementFeatures.browser.spec.ts)
+hold its flattened list for C7 and C8 and require its delta to `createModeler` to be exactly the
+removal of the two features' modules, DI names, `__init__` entries and config. The
+[dropped-feature check](../../apps/orca-plugin/scripts/check-dropped-features.mjs) runs in Orca's
+Vite build and fails on a module of the two features' libraries. It reads JavaScript module ids
+only, so a stylesheet that comes back through an `@import` passes it. The architecture spec keeps
+the import closure of `unpublished.ts`, dynamic imports included, away from `copyAsImage/` and
+`elementTemplates/adapter/`.

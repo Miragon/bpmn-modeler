@@ -9,7 +9,7 @@ This skill covers how the BPMN webview (`apps/bpmn-webview/`) uses the bpmn-js l
 
 ## Modeler Initialization
 
-The public `createModeler(container, options)` factory (`packages/bpmn-modeler/src/composition/createModeler.ts`) is a preset on the kernel: it awaits the feature list from `composition/presets/modelerFeatures.ts`, builds `bpmn-js/lib/Modeler` through `createSurface`, and wraps the surface in the `@internal` `BpmnModeler` class (`composition/presets/bpmnModeler.ts`), whose methods delegate to the surface and the features' typed accessors (`elementTemplatesOf`, `layoutOf`, `elementIdsOf`, …).
+The public `createModeler(container, options)` factory (`packages/bpmn-modeler/src/composition/createModeler.ts`) is a preset on the kernel: it hands the feature list from `composition/presets/modelerFeatures.ts` (the editing segments in `editingSegments.ts` plus copy as image and element templates) to `createModelerFrom`, which builds `bpmn-js/lib/Modeler` through `createSurface`, and wraps the surface in the `@internal` `BpmnModeler` class (`composition/presets/bpmnModeler.ts`), whose methods delegate to the surface and the features' typed accessors (`elementTemplatesOf`, `layoutOf`, `elementIdsOf`, …).
 
 ### Engine Variants
 
@@ -20,7 +20,7 @@ Each engine is a feature: `camunda7()` / `camunda8()` in `packages/bpmn-modeler/
 - **Camunda 7** — `camunda` moddle extension, plus the C7-late template modules and `transactionBoundaries()`.
 - **Camunda 8** — `zeebe` moddle extension, plus example data.
 
-Both variants share the other features in `modelerFeatures` — e.g. `tokenSimulation()`, `appendMenu()`, `createAppendAnything()`, plus translation, lint, layout and element IDs. Read the list for the full set.
+Both variants share the other features in `modelerFeatures` — e.g. `tokenSimulation()`, `appendMenu()`, `createAppendAnything()`, plus translation, lint, layout and element IDs. Read `editingSegments.ts` for the full set. Orca's Implement list (`apps/orca-plugin/src/adapter/out/implementFeatures.ts`) is the segments alone.
 
 ### Lifecycle
 
@@ -194,7 +194,7 @@ through `@miragon/dmn-modeler` with a `data-dmn-theme` attribute — [DMN modele
 ## Key Files
 
 - **Public factory**: `packages/bpmn-modeler/src/composition/createModeler.ts`
-- **Modeler preset**: `packages/bpmn-modeler/src/composition/presets/modelerFeatures.ts` (the feature list; the clipboard modules come from `clipboard()` in `src/clipboard/adapter/in/clipboardFeature.ts`) and the `@internal` facade `packages/bpmn-modeler/src/composition/presets/bpmnModeler.ts`
+- **Modeler preset**: `packages/bpmn-modeler/src/composition/presets/createModelerFrom.ts` (builds a modeler over a list), `modelerFeatures.ts` and `editingSegments.ts` (the feature list; the clipboard modules come from `clipboard()` in `src/clipboard/adapter/in/clipboardFeature.ts`) and the `@internal` facade `packages/bpmn-modeler/src/composition/presets/bpmnModeler.ts`
 - **Webview composition root and boot phases**: `apps/bpmn-webview/src/composition/bootstrap.ts` (entry: `main.ts`)
 - **Document session** (engine-reload latch, deferred language refresh and focus): `apps/bpmn-webview/src/service/documentSession.ts`, on top of the `WebviewDocumentSync` it shares with the DMN webview (host revisions, the serialized modeler-operation queue every import, refresh, mode switch and the engine-reload teardown runs on, debounced host import and outbound sync, flush handshake): `libs/shared/src/lib/webviewDocumentSync.ts`
 - **Surface document adapter** (view-preserving re-import, blank diagram, import warnings, align-to-origin after a sync): `apps/bpmn-webview/src/adapter/out/surfaceDocument.ts`
