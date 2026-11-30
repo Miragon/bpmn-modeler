@@ -107,11 +107,6 @@ const C8_SIGNAL_CATCH = definitions(
     EVENT_SHAPE("Catch_1"),
 );
 
-const SAME_TYPE_REPLACES = [
-    { engine: "c7", xml: C7_TEMPLATED_START, prefix: "camunda" },
-    { engine: "c8", xml: C8_WEBHOOK_START, prefix: "zeebe" },
-] as const;
-
 const mounted: HTMLElement[] = [];
 
 function mountCanvas() {
@@ -201,16 +196,16 @@ describe.each(ENGINES)("Orca's Implement surface on a templated task ($engine)",
     });
 });
 
-describe.each(SAME_TYPE_REPLACES)("Orca's Implement surface on a templated start event ($engine)", (case_) => {
+describe("Orca's Implement surface on a templated start event (c7)", () => {
     it("unlinks the template when the start event becomes a timer start event, and undo links it again", async () => {
-        const { canvas } = await openTemplated(case_.xml, "Start_1");
+        const { canvas } = await openTemplated(C7_TEMPLATED_START, "Start_1");
         const before = await canvas.exportText();
 
         await replaceWith("replace-with-timer-start");
 
         const xml = await canvas.exportText();
         expect(xml).toMatch(/<bpmn:startEvent id="Start_1"[^>]*>\s*<bpmn:timerEventDefinition/);
-        expect(xml).not.toContain(`${case_.prefix}:modelerTemplate`);
+        expect(xml).not.toContain("camunda:modelerTemplate");
 
         await undo(canvas);
 
@@ -219,13 +214,16 @@ describe.each(SAME_TYPE_REPLACES)("Orca's Implement surface on a templated start
 });
 
 describe("Orca's Implement surface on a templated message or signal event (c8)", () => {
-    it("drops the template's message when the replacement no longer refers to it", async () => {
+    it("unlinks the template and drops its message when the start event becomes a timer start event", async () => {
         const { canvas } = await openTemplated(C8_WEBHOOK_START, "Start_1");
         const before = await canvas.exportText();
 
         await replaceWith("replace-with-timer-start");
 
-        expect(await canvas.exportText()).not.toContain("<bpmn:message ");
+        const xml = await canvas.exportText();
+        expect(xml).toMatch(/<bpmn:startEvent id="Start_1"[^>]*>\s*<bpmn:timerEventDefinition/);
+        expect(xml).not.toContain("zeebe:modelerTemplate");
+        expect(xml).not.toContain("<bpmn:message ");
 
         await undo(canvas);
 

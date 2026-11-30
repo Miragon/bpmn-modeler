@@ -141,7 +141,9 @@ the base paths. `@miragon/bpmn-modeler/testing` lends the pin harness to Orca's 
 The cost: two import paths npm users do not have, which a contributor could take for published
 ones. In Orca, a templated element shows its engine's raw fields instead of "Template not found",
 and can no longer be unlinked from the panel. `templateUnlinking` copies the library's replace
-rule, so a library change to it is not followed until someone copies it again. Ctrl+Shift+C falls
+rule, so a library change to it is not followed until someone copies it again. It copies only that
+rule: on C8, deleting a templated element no longer removes its templated message or signal, and a
+pasted one shares the original's instead of getting its own copy. Ctrl+Shift+C falls
 through to the element copy. The two template stylesheets (`element-templates.css` and the
 chooser's dark-theme overrides) still ship, because Orca's page imports the package's theme sheets
 (#2836). Lending the pin harness through `src/testing/` rather than `src/__fixtures__/` puts about
