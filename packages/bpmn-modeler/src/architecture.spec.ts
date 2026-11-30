@@ -265,6 +265,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         const LINT_STACK = (spec: string): boolean =>
             spec === "bpmnlint" ||
             spec === "bpmn-js-bpmnlint" ||
+            spec === "@miragon/bpmnlint-plugin-rules" ||
             /^\.{1,2}\/(\.\.\/)*lint$/.test(spec); // the `/lint` entry
         const LINT_SUBPATH: Subpath = { folders: ["bpmnlint"], files: ["lint.ts"] };
         sourcesOf(LINT_SUBPATH);
@@ -437,6 +438,27 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             MODELER_PRESET.filter((file) => reached.has(file)),
             `the /design, /viewer and /mode subpaths must not reach the modeler preset ` +
                 `(runtime mode is a createModeler-only concern)`,
+        ).toEqual([]);
+    });
+
+    it("the root, /design and /mode entries reach no lint code but the accessor (#2802)", () => {
+        // The bundle content checks skip the package's own path comments, so this walk is what
+        // keeps the lint module, its UI and its adapters behind the injected /lint entry.
+        const ENTRIES = ["index.ts", "design.ts", "mode.ts"];
+        const ACCESSOR = "bpmnlint/service/lintAccessor.ts";
+        for (const entry of [...ENTRIES, ACCESSOR]) {
+            requireMatches(
+                entry,
+                packageSources.filter(({ path }) => path === entry),
+            );
+        }
+        const accessorClosure = reachedFrom([ACCESSOR], valueImport);
+        const offenders = [...reachedFrom(ENTRIES, valueImport)].filter(
+            (path) => path.startsWith("bpmnlint/") && !accessorClosure.has(path),
+        );
+        expect(
+            offenders,
+            `only lintOf and what it imports may reach the root, /design or /mode bundles`,
         ).toEqual([]);
     });
 

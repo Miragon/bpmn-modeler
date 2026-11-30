@@ -15,6 +15,7 @@ import {
     type LintTierInit,
     LintTierMachine,
 } from "../domain/lintTierMachine";
+import { LINT_CALLBACKS, LINT_RULES, LINT_TIER } from "../domain/lintNames";
 import type { LintCallbacks } from "../port/lintCallbacks";
 import type { Linter, LintRules } from "../port/lintRules";
 import type { LintAccessor } from "./lintAccessor";
@@ -55,9 +56,9 @@ const LINT_MODE_PRIORITY = 500;
 export class LintConfigService implements LintAccessor {
     static $inject = [
         "linting",
-        "lintTier",
-        "lintCallbacks",
-        "lintRules",
+        LINT_TIER,
+        LINT_CALLBACKS,
+        LINT_RULES,
         "translate",
         "canvas",
         "bpmnjs",

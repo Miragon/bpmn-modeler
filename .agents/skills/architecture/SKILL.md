@@ -186,7 +186,7 @@ in `port/`, `service/`, `adapter/`, `composition/` or `testing/` or imports a No
 `readModulePurity` decides it from structure. A library may therefore get role
 folders, and its entry stays pure while it re-exports only `domain/`. The core's
 domain imports pure modules directly, values included, instead of pinning a copy
-of their types. Which modules are pure today and the one known exception are in
+of their types. Which modules are pure today is in
 [domain imports](../../../docs/adr/role-folders.md#domain-imports). VS Code
 checks that a context reaches another only through `shared/`. The repo-level
 spec bans import cycles in and between every workspace and a dependency on a
@@ -303,8 +303,9 @@ kernel's port and domain types, never another feature, and declares what
 another feature must provide in `requires`; a helper it shares with the kernel
 goes into `@miragon/bpmn-modeler-browser`. The kernel looks up no feature's DI
 name either (package spec): a host reaches a feature only through the typed
-accessor in the feature's `service/` (`layoutOf(surface)`), which returns
-`undefined` without the feature and wraps helpers in the feature's library
+accessor in the feature's `service/` (`layoutOf(surface)`, `lintOf(surface)`),
+which returns `undefined` without the feature and wraps the feature's library
+helpers or its service
 ([kernel](../../../docs/adr/bpmn-modeler-kernel.md#kernel-di-names)). A type or
 constant two features share goes into `kernel/domain/`,
 not into one of them, or into
@@ -315,8 +316,8 @@ engine detection there (`ExecutionPlatformAttributes`). In this package a
 in `composition/` supplies to a feature's service (`CreatePreviewModeler`), or a
 handle type a host calls, whose implementation stays in `service/` (a package
 exception to the role table above). The surfaces' `port/publicApi.ts` files
-also carry their surface's option and factory types. Each known exception names
-the step of #2802 (formerly #2249 step 2) that removes it
+also carry their surface's option and factory types. The package keeps no known
+exception
 ([modeler package layout](../../../docs/adr/role-folders.md#modeler-package-layout)).
 
 A `diagram-js` or `flat` workspace holds no role folder (same spec). ESLint

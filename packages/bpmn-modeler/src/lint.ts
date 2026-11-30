@@ -11,7 +11,7 @@ import "./bpmnlint/adapter/in/bpmnlint.css";
 import { LintIssuePopover } from "./bpmnlint/adapter/in/LintIssuePopover";
 import { LintUpdateService } from "./bpmnlint/adapter/in/LintUpdateService";
 import { miragonLintRules } from "./bpmnlint/adapter/out/miragonLintRules";
-import { LINT_RULES, LINT_SERVICE } from "./bpmnlint/domain/lintNames";
+import { LINT_CALLBACKS, LINT_RULES, LINT_SERVICE, LINT_TIER } from "./bpmnlint/domain/lintNames";
 import type { LintTierInit } from "./bpmnlint/domain/lintTierMachine";
 import type { LintCallbacks } from "./bpmnlint/port/lintCallbacks";
 import { LintConfigService } from "./bpmnlint/service/LintConfigService";
@@ -27,8 +27,8 @@ export function createLintModule(tier: LintTierInit, callbacks: LintCallbacks): 
         lintUpdate: ["type", LintUpdateService],
         [LINT_SERVICE]: ["type", LintConfigService],
         lintIssuePopover: ["type", LintIssuePopover],
-        lintTier: ["value", tier],
-        lintCallbacks: ["value", callbacks],
+        [LINT_TIER]: ["value", tier],
+        [LINT_CALLBACKS]: ["value", callbacks],
         [LINT_RULES]: ["value", miragonLintRules],
     };
 }
