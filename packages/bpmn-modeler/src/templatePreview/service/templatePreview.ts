@@ -1,36 +1,14 @@
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { DEFAULT_THEME_MODE, type Engine } from "@miragon/bpmn-modeler-types";
 
-import { createModeler } from "../../composition/createModeler";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
-import { openTemplateGroups } from "./openTemplateGroups";
 import { previewTargetOf } from "../domain/previewTarget";
-
-export interface TemplatePreviewOptions {
-    /** Defaults to `"automatic"`. */
-    theme?: ThemeMode;
-    /** Page-global like the modeler's; omit to keep the host's current language. */
-    locale?: string;
-}
-
-export interface TemplatePreviewOutcome {
-    /** Whether the panel now shows this template; otherwise it keeps the last one that did. */
-    rendered: boolean;
-    /** Why the template was rejected or could not be shown. */
-    errors: string[];
-    /** The element type the preview cannot show yet, for a template that is otherwise fine. */
-    unsupportedType?: string;
-}
-
-/** The handle {@link createTemplatePreview} resolves to. */
-export interface TemplatePreviewHandle {
-    /** Renders the properties panel `template` produces on a fresh element of its type. */
-    show(template: object, engine: Engine): Promise<TemplatePreviewOutcome>;
-    setTheme(theme: ThemeMode): void;
-    /** Page-global; re-renders the shown template in the new language. */
-    setLocale(locale: string): void;
-    destroy(): void;
-}
+import type { CreatePreviewModeler, PreviewModeler } from "../port/previewModeler";
+import type {
+    TemplatePreviewHandle,
+    TemplatePreviewOptions,
+    TemplatePreviewOutcome,
+} from "../port/publicApi";
+import { openTemplateGroups } from "./openTemplateGroups";
 
 interface ElementTemplatesService {
     get(id: unknown, version?: unknown): object | null;
@@ -43,20 +21,20 @@ interface Shown {
     engine: Engine;
 }
 
-type BpmnModeler = Awaited<ReturnType<typeof createModeler>>;
-
 const SHAPE_POSITION = { x: 200, y: 150 };
 
 /**
- * Creates a properties-panel-only preview of element templates in `panelParent`.
- * The diagram behind it lives on an offscreen canvas and is never exported.
+ * A properties-panel-only preview of element templates in `panelParent`, on the
+ * modelers `createPreviewModeler` builds. The diagram behind it lives on an
+ * offscreen canvas and is never exported.
  */
-export async function createTemplatePreview(
+export function templatePreviewWith(
+    createPreviewModeler: CreatePreviewModeler,
     panelParent: HTMLElement,
-    options: TemplatePreviewOptions = {},
-): Promise<TemplatePreviewHandle> {
+    options: TemplatePreviewOptions,
+): TemplatePreviewHandle {
     let theme = options.theme ?? DEFAULT_THEME_MODE;
-    let current: { engine: Engine; modeler: BpmnModeler } | undefined;
+    let current: { engine: Engine; modeler: PreviewModeler } | undefined;
     let lastGood: Shown | undefined;
     let reportedErrors: unknown[] = [];
     // Each render re-imports the diagram, so overlapping calls must not interleave.
@@ -72,7 +50,7 @@ export async function createTemplatePreview(
         i18n.setLanguage(options.locale as SupportedLocale);
     }
 
-    async function modelerFor(engine: Engine): Promise<BpmnModeler> {
+    async function modelerFor(engine: Engine): Promise<PreviewModeler> {
         if (current?.engine === engine) {
             return current.modeler;
         }
@@ -81,11 +59,11 @@ export async function createTemplatePreview(
             current.modeler.destroy();
             current = undefined;
         }
-        const modeler = await createModeler(canvas, {
+        const modeler = await createPreviewModeler({
+            canvas,
             engine,
             theme,
-            propertiesPanel: { parent: panelParent },
-            linting: false,
+            panelParent,
             onElementTemplatesErrors: (errors) => {
                 reportedErrors.push(...errors);
             },

@@ -224,13 +224,15 @@ modeler's pieces such as `engines`, `elementTemplates`, `propertiesPanel`, `appe
 `transactionBoundaries`) have role folders inside; diagram-js and bpmn-js modules and DOM UI are
 `adapter/in/`, and a feature's factory that returns a `BpmnFeature` (`clipboard(bridge)`) sits
 there too, its typed accessor in `service/`. `composition/` holds `createSurface`, the kernel's
-default modules, the presets `createModeler`, `createDesigner` and `createViewer`, the lint module
+default modules, the presets `createModeler`, `createDesigner`, `createViewer` and
+`createTemplatePreview`, the lint module
 lists and, in `presets/`, each preset's feature list and facade (the modeler's `@internal`
 `BpmnModeler`, `BpmnDesigner`, `BpmnViewer`).
 `styles/` and `types/` hold CSS and declarations, which no rule reads.
 
 - **Ports:** `port/` holds contracts and no code: what a host or an embedder supplies (the
-  clipboard and lint injection options, `SurfaceFactories`, the capability ports) and the handle
+  clipboard and lint injection options, `SurfaceFactories`, the capability ports), what a preset
+  in `composition/` supplies to a feature's service (`CreatePreviewModeler`), and the handle
   types a host calls. `kernel/port/` holds the surface handle (`BpmnSurfaceHandle`,
   `PendingInputHandle`), the canvas managers' interfaces (`ViewportManager`, `SelectionManager`,
   `RootElementManager`) and `CoreModelerServices`; their implementations stay in
@@ -244,16 +246,15 @@ lists and, in `presets/`, each preset's feature list and facade (the modeler's `
   `kernel/service/`. Each surface's
   `port/publicApi.ts` also carries its surface's handle, option and factory types
   (`BpmnModelerHandle`, `ModelerOptions`, `CreateModeler`, `BpmnDesignerHandle`,
-  `BpmnViewerHandle`, `ModeSessionOptions`, `ModeSession`). Only the modeler port still imports
+  `BpmnViewerHandle`, `ModeSessionOptions`, `ModeSession`, `TemplatePreviewHandle`). Only the modeler port still imports
   a service, for `LintCallbacks`. No technology rule reads `service/`, because the kernel builds
   bpmn-js.
 - **Why:** as `diagram-js` the package was checked only for holding no role folder, and
   `convention-coverage` skipped it. A kind of its own would need rules of its own; these rules,
   `convention-coverage` and the purity rule exist already for the core.
-- **Cost:** 3 pairs stay role exceptions and one a purity exception, each naming the change of
+- **Cost:** 2 pairs stay role exceptions and one a purity exception, each naming the change of
   #2249 step 2 (now #2802) that removes it: `LintCallbacks` into the `LintModule` port (1), the
-  linter injected into `LintConfigService` (1), the template preview as a preset (1) and, for
-  purity, the default lint config as a value (1). The kernel rule has no exception left; the
+  linter injected into `LintConfigService` (1) and, for purity, the default lint config as a value (1). The kernel rule has no exception left; the
   [DI-name rule](bpmn-modeler-kernel.md#kernel-di-names) keeps the `bpmnLintConfig` lookup in
   `editableSurface.ts` until #2802 S5. A
   `new Modeler()` in a feature's `service/` passes every import rule; only review and the browser

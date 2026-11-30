@@ -20,7 +20,7 @@ import {
 import { createDesigner } from "./createDesigner";
 import { createModeler } from "./createModeler";
 import { createViewer } from "./createViewer";
-import { createTemplatePreview } from "../templatePreview/service/createTemplatePreview";
+import { createTemplatePreview } from "./createTemplatePreview";
 import { BpmnModeler } from "./presets/bpmnModeler";
 import type { CreateModelerOptions } from "../modeler/port/publicApi";
 import type { DesignerOptions } from "../design/port/publicApi";

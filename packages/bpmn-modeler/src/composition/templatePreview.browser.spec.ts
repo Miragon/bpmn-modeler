@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { afterPaint, removeMounts } from "../../testing/surfaceMount";
-import { createTemplatePreview, type TemplatePreviewHandle } from "./createTemplatePreview";
+import { afterPaint, removeMounts } from "../testing/surfaceMount";
+import type { TemplatePreviewHandle } from "../templatePreview/port/publicApi";
+import { createTemplatePreview } from "./createTemplatePreview";
 
 /**
  * Pins the preview against the real engine stacks: the template must pass the
