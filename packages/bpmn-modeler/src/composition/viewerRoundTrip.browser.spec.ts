@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { NoModelerError } from "@miragon/bpmn-modeler-types";
 
-import { createViewer } from "../../composition/createViewer";
-import type { BpmnViewer } from "./viewer";
-import { START_EVENT_XML } from "../../__fixtures__/bpmnXml";
-import { mountCanvas, removeMounts } from "../../testing/surfaceMount";
+import { createViewer } from "./createViewer";
+import type { BpmnViewer } from "./presets/bpmnViewer";
+import { START_EVENT_XML } from "../__fixtures__/bpmnXml";
+import { mountCanvas, removeMounts } from "../testing/surfaceMount";
 
 /**
  * The viewer's rendered round trip — load, select, export XML/SVG. Render-

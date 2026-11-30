@@ -2,7 +2,7 @@ import { describe, it, expect, expectTypeOf } from "vitest";
 import type { ModelNavigationPort } from "@miragon/bpmn-model-navigation";
 import type { ElementIdOptions as LibraryElementIdOptions } from "@miragon/bpmn-modeler-element-ids";
 import { BpmnModeler } from "./composition/presets/bpmnModeler";
-import { BpmnViewer } from "./viewer/service/viewer";
+import type { BpmnViewer } from "./composition/presets/bpmnViewer";
 import { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import type {
     BpmnModelerHandle,

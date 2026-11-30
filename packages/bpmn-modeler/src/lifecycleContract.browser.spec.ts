@@ -17,7 +17,7 @@ import type { ThemeMode } from "./kernel/domain/themeMode";
 import { createDesigner } from "./composition/createDesigner";
 import type { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import { createViewer } from "./composition/createViewer";
-import type { BpmnViewer } from "./viewer/service/viewer";
+import type { BpmnViewer } from "./composition/presets/bpmnViewer";
 import { DiffViewer } from "./diff/service/DiffViewer";
 import { FAR_FROM_ORIGIN_XML } from "./__fixtures__/bpmnXml";
 import {

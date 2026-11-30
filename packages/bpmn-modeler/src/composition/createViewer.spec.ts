@@ -1,7 +1,7 @@
 import { beforeAll, afterEach, describe, expect, it, vi } from "vitest";
 import { NoModelerError } from "@miragon/bpmn-modeler-types";
 import { createViewer } from "./createViewer";
-import type { BpmnViewer } from "../viewer/service/viewer";
+import type { BpmnViewer } from "./presets/bpmnViewer";
 
 /**
  * Readonly service absence needs no rendered diagram, so it can be checked
