@@ -1,7 +1,7 @@
 # Architecture enforcement
 
 - Status: accepted
-- Last reviewed: 2026-11-23
+- Last reviewed: 2026-11-30
 
 ## Context
 
@@ -28,7 +28,12 @@ Three parts, named after Böckeler's "Harness engineering for coding agent users
 1. **Rules for agents** (a guide): where code goes and how a rule is named, in the
    skills under `.agents/skills/`, read before the change. Agents do not always
    follow them; the fitness functions rely on them and say which skill rule they
-   check.
+   check. Claude Code also gets the rule of where a decision belongs once per
+   session and agent, on its first edit in a `service/` or `adapter/` folder
+   (`.claude/hooks/decision-home-reminder.mjs`, which reads the path only).
+   Reminding on every such edit would repeat it dozens of times a session, and
+   blocking the first edit was rejected because the rule is advice to read, not a
+   check. Codex has no hooks and reads only the skills.
 2. **Fitness functions** (computational sensors): deterministic checks of the
    result, either blocking ([architecture tests](#architecture-tests)) or reported
    ([fitness function report](#fitness-function-report)).
