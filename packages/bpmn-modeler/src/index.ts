@@ -12,12 +12,12 @@ import "../../../libs/modeler-browser/src/canvasOverlays.css";
 import "./styles/themes.css";
 
 export { createModeler } from "./composition/createModeler";
-export { createTemplatePreview } from "./templatePreview/service/createTemplatePreview";
+export { createTemplatePreview } from "./composition/createTemplatePreview";
 export type {
     TemplatePreviewHandle,
     TemplatePreviewOptions,
     TemplatePreviewOutcome,
-} from "./templatePreview/service/createTemplatePreview";
+} from "./templatePreview/port/publicApi";
 export type {
     ThemeMode,
     ModelerMode,

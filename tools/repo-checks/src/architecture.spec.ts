@@ -66,11 +66,6 @@ const ROLE_EXCEPTIONS: readonly KnownException[] = [
         "bpmnlint/adapter/out/browserLinter.ts",
         "#2249 step 2: the linter injected into LintConfigService",
     ),
-    bpmnModelerException(
-        "templatePreview/service/createTemplatePreview.ts",
-        "composition/createModeler.ts",
-        "#2249 step 2: the template preview a preset of its own in composition/",
-    ),
 ];
 
 /** Keyed by file and `<form> <name>`, such as `const OPEN`; each names the issue that removes it. */
