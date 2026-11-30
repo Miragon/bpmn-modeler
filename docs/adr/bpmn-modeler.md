@@ -1,7 +1,7 @@
 # BPMN modeler
 
 - Status: accepted
-- Last reviewed: 2026-11-25
+- Last reviewed: 2026-11-30
 
 ## Context
 
@@ -259,8 +259,9 @@ throws `NoModelerError` from each member that reaches the diagram or its service
 included; `setTheme` is the one exception. Host pushes for an optional capability (lint, code-link
 status, open script editors) no-op only when the surface was built without that capability, never
 because it was destroyed, so a use-after-destroy bug stays visible and hosts whose pushes can race
-teardown catch the error. The three facades delegate shared plumbing to an internal `SurfaceCore`
-and extend one type-only `BpmnSurfaceHandle`; each still owns its store and teardown order.
+teardown catch the error. The modeler and designer facades delegate shared plumbing to the
+kernel's surface, the viewer facade to an internal `SurfaceCore` until #2802 S4c. Their handles
+extend one type-only `BpmnSurfaceHandle`; each facade still owns its store and teardown order.
 
 **Content out.** Editable surfaces share debounced content-out (300 ms, 1000 ms max wait).
 `onContentSaved({ xml })` accepts and awaits `void | Promise<void>`; export and persistence failures
@@ -278,10 +279,10 @@ The package is a `hexagonal` workspace laid out like the core: the subpath entri
 `src/`, [the kernel](bpmn-modeler-kernel.md) in `kernel/`, feature folders with role folders
 inside, and the presets and module lists in `composition/`
 ([modeler package layout](role-folders.md#modeler-package-layout)). The export map and every
-exported name stayed as they were. `createModeler` runs on the kernel
-([modeler preset](bpmn-modeler-kernel.md#the-modeler-preset)). The designer facade still builds
-its bpmn-js instance and orchestrates it, and the template preview calls `createModeler`, so the
-role-folder rules list them as known exceptions until #2802 S4b and S4d.
+exported name stayed as they were. `createModeler` and `createDesigner` run on the kernel
+([modeler preset](bpmn-modeler-kernel.md#the-modeler-preset),
+[designer preset](bpmn-modeler-kernel.md#the-designer-preset)). The template preview calls
+`createModeler`, so the role-folder rules list it as a known exception until #2802 S4d.
 
 ## Consequences and enforcement
 

@@ -1,3 +1,5 @@
+// The root entry, not deep imports as the sibling feature has: it also imports the panel's
+// stylesheet, which the designer's bundles have always loaded through this import.
 import {
     NeutralPropertiesProviderModule,
     PropertiesPanelModule,

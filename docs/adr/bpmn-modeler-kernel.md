@@ -109,8 +109,9 @@ feature at the end. Plugins still arrive as those two options until #2802 S8. Ch
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
   keep the later package; moddle itself rejects the pair, and a plugin build relies on that throw
   to fall back without its plugins. `moddlePrefixUnderTwoKeys` (beside `createModeler`) keeps the
-  rejection until plugins are features (#2802 S8). A caller that lists another prefix under the
-  engine's key keeps both packages, where bpmn-js kept only the caller's.
+  rejection until plugins are features (#2802 S8). It counts bpmn-js's own six packages, so a
+  caller's package with one of their prefixes under another key still fails. A caller that lists
+  another prefix under the engine's key keeps both packages, where bpmn-js kept only the caller's.
 - **The caller feature is a built-in**, so it meets the built-in rules: providing `surfaceRoots` or
   `surfaceMode` fails the build instead of overriding silently, and a `diagramTemplate` it provides
   changes what `newDiagram` opens.
@@ -136,9 +137,16 @@ Choices and their costs:
   it needs no public constructor that throws, as `BpmnModeler` has. The surface reaches it
   through a module function, not a static method, which keeps the kernel's surface types out of
   `design.d.ts`; `check-dts` fails on one in any entry.
-- **The caller's modules meet the built-in rules**, as on the modeler: one that provides
-  `surfaceRoots` or `surfaceMode` fails the build, and a `diagramTemplate` it provides changes
-  what `newDiagram` opens. The designer ignored both before.
+- **The caller's modules meet the built-in rules**, as on the modeler. One that provides
+  `surfaceRoots` or `surfaceMode` fails the build, where it took effect before. One that provides
+  `diagramTemplate` or `popupMenuAnnotationOverrides` changes what `newDiagram` opens and the
+  popup-menu texts, where the designer ignored both.
+- **Construction settles first.** The kernel awaits its feature list before it builds, so the
+  canvas is in the container once `createDesigner` resolves, not when the call returns.
+- **`neutralPanel()` imports the panel library's root entry**, as the designer did, and with it
+  the panel's stylesheet. Deep imports would drop a second copy of that sheet from a client's
+  design chunk (54 KB in Orca) and change which CSS a client loads. That waits for the viewer
+  (#2802 S4c), which cannot list the feature until it deep-imports.
 
 ### In-repo clients compose their own list
 

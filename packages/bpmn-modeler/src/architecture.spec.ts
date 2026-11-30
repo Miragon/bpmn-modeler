@@ -407,10 +407,12 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
     it("the /design and /viewer subpaths never reach the runtime-mode code (#1442)", () => {
         // Design/implement mode is a runtime toggle on the engine-tagged
         // `createModeler` instance only. The `/design` and `/viewer` subpaths are
-        // separate, mode-less surfaces (their own factories), so keeping this code
-        // out of their closure by intent stops the mode wiring from leaking into
-        // the engine-neutral bundles. `check-design-pure-entry.mjs` backs the
-        // design side at the built-graph level; this is the source-level intent.
+        // separate, mode-less surfaces (their own factories), so keeping the modeler
+        // preset out of their closure by intent stops the mode wiring from leaking
+        // into the engine-neutral bundles. The kernel's own mode service is in the
+        // designer's closure, because one kernel builds every surface; it stays idle
+        // without a `mode`. `check-design-pure-entry.mjs` backs the design side at
+        // the built-graph level; this is the source-level intent.
         const MODELER_PRESET = [
             "composition/createModeler.ts",
             "composition/presets/bpmnModeler.ts",
