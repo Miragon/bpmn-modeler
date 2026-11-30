@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { BpmnFileQuery } from "@miragon/bpmn-modeler-shared";
+import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
 import { BpmnModelerService, BpmnModelerServiceOptions } from "./BpmnModelerService";
 import { EngineVersionStatusBarParticipant } from "./EngineVersionStatusBarParticipant";
@@ -249,8 +249,28 @@ describe("BpmnModelerService.display", () => {
         expect(host.picker.prompts).toEqual([{ method: "choose", args: [newModelEnginePrompt()] }]);
         expect(editor.content).toBe("");
         expect(editor.saveCount).toBe(0);
-        expect(editor.posted).toEqual([]);
         expect(host.notifier.errors).toEqual([]);
+    });
+
+    it("tells the page in the configured language that the platform prompt was dismissed", async () => {
+        const { service, editor } = createService("");
+
+        await service.display(editor.id);
+
+        expect(editor.posted).toEqual([new NewModelEngineDismissedQuery("de")]);
+    });
+
+    it("asks for the platform again when the page requests the file after a dismissal", async () => {
+        const { service, host, editor } = createService("");
+        await service.display(editor.id);
+        host.picker.promptAnswers.newModelEngine = "c8";
+
+        await service.display(editor.id);
+
+        expect(host.picker.prompts).toHaveLength(2);
+        expect(editor.content).toContain("modeler:executionPlatform");
+        const [file] = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery");
+        expect(file.engine).toBe("c8");
     });
 
     it("notifies and returns false on an unexpected error", async () => {
