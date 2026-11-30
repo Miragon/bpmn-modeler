@@ -53,9 +53,13 @@ describe("viewerFeatures", () => {
     it("adds model navigation after the panel, for the one capability a viewer takes", () => {
         const modelNavigation = { openReference: vi.fn() };
 
-        expect(
-            idsOf({ propertiesPanel: { parent }, capabilities: { modelNavigation } }),
-        ).toEqual([...READONLY, "neutralPanel", "propertiesPanel", "modelNavigation", "caller"]);
+        expect(idsOf({ propertiesPanel: { parent }, capabilities: { modelNavigation } })).toEqual([
+            ...READONLY,
+            "neutralPanel",
+            "propertiesPanel",
+            "modelNavigation",
+            "caller",
+        ]);
     });
 
     it("brings diagram-js's context pad with model navigation, which NavigatedViewer lacks", () => {

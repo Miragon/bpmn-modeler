@@ -361,7 +361,10 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         // `dist/viewer.css` instead; deep (file-level) imports stay fine.
         // The walk follows value imports, as the viewer lists its features from the presets.
         const BARREL = "@miragon/bpmn-modeler-properties-panel";
-        const reached = reachedFrom(sourcesOf(VIEWER_SUBPATH).map(({ path }) => path), valueImport);
+        const reached = reachedFrom(
+            sourcesOf(VIEWER_SUBPATH).map(({ path }) => path),
+            valueImport,
+        );
         const offenders: string[] = [];
         for (const file of packageSources.filter(({ path }) => reached.has(path))) {
             for (const spec of valueImportedModules(file)) {

@@ -17,7 +17,10 @@ export function viewerFeatures(container: HTMLElement, options: ViewerOptions): 
         minimap({ open: false }),
         readonlyTokenSimulation(),
         ...(panel
-            ? [neutralPanel(), propertiesPanel({ parent: panel.parent, feelPopupContainer: container })]
+            ? [
+                  neutralPanel(),
+                  propertiesPanel({ parent: panel.parent, feelPopupContainer: container }),
+              ]
             : []),
         ...(navigation ? [readonlyModelNavigation(navigation)] : []),
         callerFeature(options),
