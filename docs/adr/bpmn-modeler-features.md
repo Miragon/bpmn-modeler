@@ -114,7 +114,7 @@ reconnected flows.
   Classification, placement and HTML stay as upstream ships them.
 - The marks keep the upstream 2.0 geometry but are Miragon blue (`--cd-ui-interaktion`:
   #335DE5 light, #6B8AFF dark), set through `--transaction-boundary-background-color` in
-  `engineModeler.css` and the dark theme. Red read as an error, and the same colour now
+  `engineModelerWithoutElementTemplates.css` and the dark theme. Red read as an error, and the same colour now
   renders in bpmn-modeler, diagit, slidev-addon-diagram-js and the bpmnlint-rules docs.
   The package has no `--cd-ui-*` tokens, so the two hex values are duplicated here.
 - The patch covers only hosts built here. `camunda-transaction-boundaries` is external

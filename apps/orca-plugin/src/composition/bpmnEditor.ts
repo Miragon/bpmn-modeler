@@ -3,7 +3,7 @@ import "../../../../packages/bpmn-modeler/src/styles/default.css";
 import "../../../../libs/shared/src/lib/panelChrome.css";
 import "../../../../packages/bpmn-modeler/src/styles/diff.css";
 import "../../../../libs/modeler-browser/src/canvasOverlays.css";
-import "../../../../packages/bpmn-modeler/src/styles/themes.css";
+import "../../../../packages/bpmn-modeler/src/styles/themesWithoutElementTemplates.css";
 import "./orcaEditor.css";
 
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
