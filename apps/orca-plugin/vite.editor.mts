@@ -3,23 +3,19 @@ import { defineConfig, type Plugin } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 import { modelerBundlePreset } from "../../vite.shared";
+import { droppedFeaturesCheck } from "./scripts/check-dropped-features.mjs";
 
 /**
  * Orca's `plugin check` warns on any `eval`/`Function(` call in an editor's code,
  * and the smoke test fails on a warning. None of these runs in the editor; each
- * patch fails the build once its upstream text moved, so a bump gets looked at.
+ * patch fails the build once its upstream text moved or no module matches it any
+ * more, so a bump or a dropped library gets looked at.
  */
 const EVAL_FREE_PATCHES = [
     {
         module: /\/lodash\/_root\.js$/,
         find: "Function('return this')()",
         replace: "globalThis",
-    },
-    {
-        // preact-markup's inline `on*` handlers, which the templates never set.
-        module: /\/bpmn-js-element-templates\/dist\/index\.esm\.js$/,
-        find: "p = new Function(p)",
-        replace: "p = undefined",
     },
     {
         // dom-iterator's string selectors, which dmn-js never passes.
@@ -30,12 +26,23 @@ const EVAL_FREE_PATCHES = [
 ];
 
 function evalFree(): Plugin {
+    const applied = new Set<(typeof EVAL_FREE_PATCHES)[number]>();
     return {
         name: "orca-eval-free",
         enforce: "pre",
+        buildEnd(error) {
+            if (error) return;
+            const unused = EVAL_FREE_PATCHES.filter((patch) => !applied.has(patch));
+            if (unused.length > 0) {
+                this.error(
+                    `no module matched ${unused.map(({ module }) => module).join(", ")}: drop the patch`,
+                );
+            }
+        },
         transform(code, id) {
             const patch = EVAL_FREE_PATCHES.find(({ module }) => module.test(id));
             if (!patch) return null;
+            applied.add(patch);
             if (!code.includes(patch.find)) {
                 throw new Error(`${id} no longer holds "${patch.find}": review the patch`);
             }
@@ -68,7 +75,7 @@ export default defineConfig({
     // Chunks resolve against import.meta.url inside Orca's plugin frame.
     base: "./",
     cacheDir: "../../node_modules/.vite/orca-plugin",
-    plugins: [tsconfigPaths(), evalFree()],
+    plugins: [tsconfigPaths(), evalFree(), droppedFeaturesCheck()],
     css: { postcss: { plugins: [webFontsOnly()] } },
     ...modelerBundlePreset,
     build: {
