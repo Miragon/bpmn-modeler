@@ -5,7 +5,7 @@ import { NodeWorkspace } from "./NodeWorkspace";
 /**
  * Mocks chokidar to capture the options object `createWatcher` hands to
  * `watch(root, opts)`. The real-chokidar suite in `nodeAdapters.spec.ts`
- * cannot assert this: `usePolling` is `false` on the macOS/Linux CI it runs on,
+ * cannot assert this: polling is off on the macOS/Linux CI it runs on,
  * so the Windows lock fix would be unverified everywhere it actually
  * matters. Mocking makes the assertion deterministic on every OS — it pins that
  * the Windows branch sets stat-based polling instead of `fs.watch`.
@@ -87,15 +87,34 @@ describe("NodeWorkspace.createWatcher chokidar options", () => {
 
         const opts = capturedOptions();
 
-        expect(opts.usePolling).toBe(true);
-        expect(opts.interval).toBe(300);
-        expect(opts.binaryInterval).toBe(300);
+        expect(opts).toMatchObject({
+            backend: "polling",
+            pollingInterval: 300,
+            pollingBinaryInterval: 300,
+        });
+        expect(opts).not.toHaveProperty("usePolling");
+        expect(opts).not.toHaveProperty("interval");
+        expect(opts).not.toHaveProperty("binaryInterval");
     });
 
-    it("keeps native fs.watch on non-Windows platforms", () => {
+    it("keeps chokidar's native backend on non-Windows platforms", () => {
         vi.stubGlobal("process", { ...process, platform: "linux" });
 
-        expect(capturedOptions().usePolling).toBe(false);
+        const opts = capturedOptions();
+
+        expect(opts).not.toHaveProperty("backend");
+        expect(opts).not.toHaveProperty("usePolling");
+    });
+
+    it("hands a watch error to the error callback instead of throwing it", () => {
+        vi.stubGlobal("process", { ...process, platform: "linux" });
+        const onWatchError = vi.fn();
+        new NodeWorkspace(onWatchError).createWatcher("/repo", "**/*.json", {});
+        const error = Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+
+        (chokidarListeners.get("error") as unknown as (error: Error) => void)(error);
+
+        expect(onWatchError).toHaveBeenCalledWith(error);
     });
 
     it("prunes generated trees below the root but not the root's own ancestors", () => {
