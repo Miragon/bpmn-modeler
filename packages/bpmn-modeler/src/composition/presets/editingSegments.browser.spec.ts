@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { type Engine, UnsupportedEngineError } from "@miragon/bpmn-modeler-types";
 
+import { modelerOnlyFeatures } from "../../__fixtures__/presetPins";
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { canvasBasics, editingTools, engineBasics } from "./editingSegments";
@@ -43,12 +44,14 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
         "flatten with copy as image and element templates to modelerFeatures, for %s",
         async (_label, variant) => {
             const options = optionsFor(engine, variant);
+            const [copyAsImage, elementTemplates] = await idsOf(modelerOnlyFeatures(engine));
 
+            expect([copyAsImage, elementTemplates]).toEqual(["copyAsImage", "elementTemplates"]);
             expect(await idsOf(modelerFeatures(container, options))).toEqual([
                 ...(await idsOf(canvasBasics())),
-                "copyAsImage",
+                copyAsImage,
                 ...(await idsOf(engineBasics(options))),
-                "elementTemplates",
+                elementTemplates,
                 ...(await idsOf(editingTools(container, options))),
             ]);
         },

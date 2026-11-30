@@ -7,7 +7,6 @@
 // `-u` in the bump PR; `yarn.lock` selects this package's test target.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENGINES, type Engine } from "@miragon/bpmn-modeler-types";
-import { SURFACE_MODE_SERVICE, type SurfaceModeService } from "@miragon/bpmn-modeler-types/domain";
 
 import { BASE_POPUP_MENU_ANNOTATIONS } from "../popupMenuAnnotations/domain/baseAnnotations";
 import {
@@ -33,11 +32,8 @@ import {
     type SurfaceMount,
 } from "../__fixtures__/surfaceMount";
 import {
-    disagreementsWithInjector,
     overridesOf,
     winningValueOf,
-    type DidiInjector,
-    type DiModule,
     type ModuleAssembly,
     type Override,
 } from "../__fixtures__/diModuleAssembly";
@@ -57,22 +53,8 @@ import {
     VALUE_ROLES,
     type OptionVariant,
 } from "../__fixtures__/presetPinOptions";
-import {
-    optionDelta,
-    renderPins,
-    surfacePinsOf,
-    type ModdlePackage,
-    type SurfacePins,
-} from "../__fixtures__/presetPinText";
-
-interface BuiltSurface {
-    getService<T = unknown>(name: string): T;
-    destroy(): void;
-}
-
-interface OptionalLookup {
-    get<T>(name: string, strict: false): T | null;
-}
+import { optionDelta, renderPins, type SurfacePins } from "../__fixtures__/presetPinText";
+import { pinsOfSurface as pinsWithRoles, type BuiltSurface } from "../__fixtures__/presetPins";
 
 type Build<O> = (mount: SurfaceMount, options: Partial<O>) => Promise<BuiltSurface>;
 
@@ -150,16 +132,7 @@ const viewerBuild: Build<ViewerOptions & { withPanel: true }> = (
     });
 
 function pinsOfSurface(surface: BuiltSurface): SurfacePins {
-    const moddle = surface.getService<{ getPackages(): ModdlePackage[] }>("moddle");
-    const injector = surface.getService<DidiInjector & OptionalLookup>("injector");
-    const pins = surfacePinsOf(
-        surface.getService<{ modules: DiModule[] }>("config"),
-        moddle.getPackages(),
-        VALUE_ROLES,
-        injector.get<SurfaceModeService>(SURFACE_MODE_SERVICE, false)?.get(),
-    );
-    expect(disagreementsWithInjector(pins.assembly, injector)).toEqual([]);
-    return pins;
+    return pinsWithRoles(surface, VALUE_ROLES);
 }
 
 async function pinsOf<O>(
