@@ -28,6 +28,7 @@ import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
 import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
+import { templateUnlinking } from "../../templateUnlinking/adapter/in/templateUnlinkingFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { transactionBoundaries } from "../../transactionBoundaries/adapter/in/transactionBoundariesFeature";
 import { afterPaint, mountWithPanel, removeMounts } from "../../testing/surfaceMount";
@@ -61,6 +62,9 @@ const FEATURES: readonly (readonly [string, () => BpmnFeature | Promise<BpmnFeat
         (engine) => [`elementTemplates(${engine})`, () => elementTemplates(engine)] as const,
     ),
     ["createAppendAnything", createAppendAnything],
+    ...ENGINES.map(
+        (engine) => [`templateUnlinking(${engine})`, () => templateUnlinking(engine)] as const,
+    ),
     ["alignToOrigin", alignToOrigin],
     ["grid", grid],
     ["i18n", i18n],

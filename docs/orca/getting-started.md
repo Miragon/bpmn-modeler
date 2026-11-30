@@ -50,7 +50,8 @@ Light and dark follow Orca's theme, and the language follows Orca's.
 The plugin runs in Orca's sandbox, without file or network access. Everything that needs the rest of your workspace is
 left out: jumping to the code or the models a task refers to, element templates, copying the diagram as an image,
 form previews, inline script editing, deployment and the Form editor. A task with an applied element template shows
-its plain properties, and its template reference stays in the file. Copy and paste work within one editor tab only.
+its plain properties, and its template reference stays in the file until the task is replaced. Copy and paste work
+within one editor tab only.
 Use the [VS Code extension](/vscode/getting-started) for those.
 
 Linting uses the bundled rules for the Camunda version a diagram targets. A `.bpmnlintrc` in your workspace is not read,

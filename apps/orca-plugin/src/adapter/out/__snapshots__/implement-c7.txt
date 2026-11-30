@@ -117,6 +117,7 @@ createMenuProvider=type(CreateMenuProvider) createPaletteProvider=type(CreatePal
 createAppendEditorActions=type(CreateAppendEditorActions) init[createAppendEditorActions]
 createAppendKeyboardBindings=type(CreateAppendKeyboardBindings) init[createAppendKeyboardBindings]
 depends[appendMenuProvider, createMenuProvider, createAppendEditorActions, createAppendKeyboardBindings]
+templateUnlinkOnReplace=type(TemplateUnlinkOnReplace) init[templateUnlinkOnReplace]
 alignToOrigin=type(AlignToOrigin) init[alignToOrigin]
 grid=type(Grid) init[grid]
 customTranslator=value(CustomTranslator) translate=factory(translateFactory) init[customTranslator]
@@ -434,6 +435,7 @@ subprocessCompatibility: type(SubprocessCompatibility)
 surfaceKeyboardFocus: factory(surfaceKeyboardFocus)
 surfaceMode: factory(surfaceMode)
 surfaceRoots: value([HTMLDivElement#2, HTMLDivElement#3])
+templateUnlinkOnReplace: type(TemplateUnlinkOnReplace)
 textAnnotationBehavior: type(TextAnnotationBehavior)
 textClipboardBridge: value(Object: clipboard bridge)
 textRenderer: type(TextRenderer)
@@ -641,6 +643,7 @@ createMenuProvider
 createPaletteProvider @createMenuProvider
 createAppendEditorActions
 createAppendKeyboardBindings
+templateUnlinkOnReplace
 alignToOrigin
 grid
 customTranslator
@@ -719,6 +722,7 @@ propertiesPanel.feelPopupContainer: HTMLDivElement#2
 propertiesPanel.parent: HTMLDivElement#3
 propertiesPanel.tooltip.historyTimeToLive: fn historyTimeToLive
 propertiesPanelMode: "implement"
+templateUnlinking.engine: "c7"
 width: "100%"
 
 ## moddle packages (registration order)

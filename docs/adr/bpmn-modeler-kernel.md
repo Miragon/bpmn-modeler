@@ -125,6 +125,10 @@ Orca's Implement surface is `createModelerFrom` over Orca's own list
 image and the element templates. Orca offers neither: it loads no templates, and copy as image
 writes through `navigator.clipboard`, whose permission Orca's frame denies (see
 `memoryClipboard.ts`). Leaving both out takes about 5.0 MB (18 %) off the assembled plugin.
+In the templates' place Orca lists `templateUnlinking`, which unlinks a templated element when it
+is replaced, as the templates library does for a template it does not know: Orca keeps main's
+replace result without the library. So Orca's list is not removals only; its pins hold the one
+added module.
 
 Orca reaches the segments and `createModelerFrom` through `@miragon/bpmn-modeler/unpublished`, a
 `tsconfig.base.json` path with no `package.json` export and no lib-build entry: Orca builds the
@@ -136,12 +140,13 @@ the base paths. `@miragon/bpmn-modeler/testing` lends the pin harness to Orca's 
 
 The cost: two import paths npm users do not have, which a contributor could take for published
 ones. In Orca, a templated element shows its engine's raw fields instead of "Template not found",
-can no longer be unlinked from the panel, and keeps its template reference when it is replaced,
-since no template behaviour unlinks it. Ctrl+Shift+C falls through to the element copy. The two
-template stylesheets (`element-templates.css` and the chooser's dark-theme overrides) still ship,
-because Orca's page imports the package's theme sheets (#2836). Lending the pin harness through
-`src/testing/` rather than `src/__fixtures__/` puts about 730 lines of test harness under the size,
-complexity and coverage measures, which skip only fixture folders.
+and can no longer be unlinked from the panel. `templateUnlinking` copies the library's replace
+rule, so a library change to it is not followed until someone copies it again. Ctrl+Shift+C falls
+through to the element copy. The two template stylesheets (`element-templates.css` and the
+chooser's dark-theme overrides) still ship, because Orca's page imports the package's theme sheets
+(#2836). Lending the pin harness through `src/testing/` rather than `src/__fixtures__/` puts about
+730 lines of test harness under the size, complexity and coverage measures, which skip only fixture
+folders.
 
 ### Defaults and failure
 
@@ -181,8 +186,9 @@ hold the order the modeler's feature list flattens to, and the
 spec builds each factory on the kernel by itself.
 
 Orca's [Implement pins](../../apps/orca-plugin/src/adapter/out/implementFeatures.browser.spec.ts)
-hold its flattened list for C7 and C8 and require its delta to `createModeler` to be exactly the
-removal of the two features' modules, DI names, `__init__` entries and config. The
+hold its flattened list for C7 and C8 and its delta to `createModeler` (`implement-c7.delta.txt`,
+`implement-c8.delta.txt`), whose removals must be exactly the two features' modules, DI names,
+`__init__` entries and config; the additions are `templateUnlinking`'s. The
 [dropped-feature check](../../apps/orca-plugin/scripts/check-dropped-features.mjs) runs in Orca's
 Vite build and fails on a module of the two features' libraries. It reads JavaScript module ids
 only, so a stylesheet that comes back through an `@import` passes it. The architecture spec keeps

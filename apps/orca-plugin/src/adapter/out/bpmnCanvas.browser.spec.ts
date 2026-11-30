@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import { createBpmnCanvas } from "./bpmnCanvas";
+import { type BpmnCanvas, createBpmnCanvas } from "./bpmnCanvas";
 
 const clipboardWrites = vi.hoisted((): string[] => []);
 vi.mock("./memoryClipboard", () => ({
@@ -61,6 +61,57 @@ const ENGINES = [
     },
 ] as const;
 
+const PLATFORM_ATTRIBUTES = {
+    c7: 'xmlns:camunda="http://camunda.org/schema/1.0/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.22.0"',
+    c8: 'xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0"',
+};
+
+function definitions(engine: keyof typeof PLATFORM_ATTRIBUTES, body: string, shapes: string): string {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions ${NAMESPACES} ${PLATFORM_ATTRIBUTES[engine]}>
+  ${body}
+  <bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">${shapes}</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+}
+
+const EVENT_SHAPE = (id: string) =>
+    `<bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}"><dc:Bounds x="160" y="140" width="36" height="36" /></bpmndi:BPMNShape>`;
+
+const C7_TEMPLATED_START = definitions(
+    "c7",
+    `<bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:startEvent id="Start_1" camunda:modelerTemplate="io.example.start" camunda:modelerTemplateVersion="2" camunda:initiator="starter" />
+  </bpmn:process>`,
+    EVENT_SHAPE("Start_1"),
+);
+
+const C8_WEBHOOK_START = definitions(
+    "c8",
+    `<bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:startEvent id="Start_1" zeebe:modelerTemplate="io.example.webhook" zeebe:modelerTemplateVersion="2" zeebe:modelerTemplateIcon="${TEMPLATE_ICON}">
+      <bpmn:messageEventDefinition id="Definition_1" messageRef="Message_1" />
+    </bpmn:startEvent>
+  </bpmn:process>
+  <bpmn:message id="Message_1" name="Webhook" zeebe:modelerTemplate="io.example.webhook" />`,
+    EVENT_SHAPE("Start_1"),
+);
+
+const C8_SIGNAL_CATCH = definitions(
+    "c8",
+    `<bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:intermediateCatchEvent id="Catch_1" zeebe:modelerTemplate="io.example.signal" zeebe:modelerTemplateVersion="1">
+      <bpmn:signalEventDefinition id="Definition_1" signalRef="Signal_1" />
+    </bpmn:intermediateCatchEvent>
+  </bpmn:process>
+  <bpmn:signal id="Signal_1" name="Ready" zeebe:modelerTemplate="io.example.signal" />`,
+    EVENT_SHAPE("Catch_1"),
+);
+
+const SAME_TYPE_REPLACES = [
+    { engine: "c7", xml: C7_TEMPLATED_START, prefix: "camunda" },
+    { engine: "c8", xml: C8_WEBHOOK_START, prefix: "zeebe" },
+] as const;
+
 const mounted: HTMLElement[] = [];
 
 function mountCanvas() {
@@ -74,8 +125,8 @@ function mountCanvas() {
     return { container, panelParent, canvas };
 }
 
-function taskGraphics(container: HTMLElement): SVGGElement {
-    return container.querySelector<SVGGElement>('.djs-element[data-element-id="Task_1"]')!;
+function elementGraphics(container: HTMLElement, id = "Task_1"): SVGGElement {
+    return container.querySelector<SVGGElement>(`.djs-element[data-element-id="${id}"]`)!;
 }
 
 function panelGroups(panelParent: HTMLElement): (string | null)[] {
@@ -90,11 +141,29 @@ function nextFrame(): Promise<void> {
     return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 }
 
-async function openTemplated(xml: string) {
+async function openTemplated(xml: string, id = "Task_1") {
     const mount = mountCanvas();
     expect(await mount.canvas.importText(xml)).toBe(true);
-    await userEvent.click(taskGraphics(mount.container));
+    await userEvent.click(elementGraphics(mount.container, id));
     return mount;
+}
+
+async function replaceWith(actionId: string): Promise<HTMLElement> {
+    await userEvent.keyboard("r");
+    const popup = await vi.waitFor(() => {
+        const menu = document.querySelector<HTMLElement>(".djs-popup");
+        expect(menu).not.toBeNull();
+        return menu!;
+    });
+    const entry = popup.querySelector<HTMLElement>(`[data-id="${actionId}"]`);
+    expect(entry).not.toBeNull();
+    await userEvent.click(entry!);
+    return popup;
+}
+
+async function undo(canvas: BpmnCanvas): Promise<void> {
+    canvas.focusCanvas();
+    await userEvent.keyboard("{Control>}z{/Control}");
 }
 
 afterEach(() => {
@@ -114,23 +183,69 @@ describe.each(ENGINES)("Orca's Implement surface on a templated task ($engine)",
         expect(errors).not.toHaveBeenCalled();
     });
 
-    it("offers no template entry and keeps the template reference through a replace", async () => {
+    it("offers no template entry and unlinks the template when the task becomes a user task", async () => {
         const { canvas } = await openTemplated(case_.xml);
+        const before = await canvas.exportText();
 
-        await userEvent.keyboard("r");
-        const popup = await vi.waitFor(() => {
-            const menu = document.querySelector<HTMLElement>(".djs-popup");
-            expect(menu).not.toBeNull();
-            return menu!;
-        });
+        const popup = await replaceWith("replace-with-user-task");
+
         expect(popup.querySelectorAll('[data-id*="template" i]')).toHaveLength(0);
         expect(popup.textContent).not.toMatch(/template/i);
-        await userEvent.click(popup.querySelector('[data-id="replace-with-user-task"]')!);
+        const xml = await canvas.exportText();
+        expect(xml).toMatch(/<bpmn:userTask id="Task_1"/);
+        expect(xml).not.toContain(`${case_.prefix}:modelerTemplate`);
+
+        await undo(canvas);
+
+        expect(await canvas.exportText()).toBe(before);
+    });
+});
+
+describe.each(SAME_TYPE_REPLACES)("Orca's Implement surface on a templated start event ($engine)", (case_) => {
+    it("unlinks the template when the start event becomes a timer start event, and undo links it again", async () => {
+        const { canvas } = await openTemplated(case_.xml, "Start_1");
+        const before = await canvas.exportText();
+
+        await replaceWith("replace-with-timer-start");
 
         const xml = await canvas.exportText();
-        expect(xml).toMatch(
-            new RegExp(`<bpmn:userTask[^>]* ${case_.prefix}:modelerTemplate="io\\.example\\.`),
-        );
+        expect(xml).toMatch(/<bpmn:startEvent id="Start_1"[^>]*>\s*<bpmn:timerEventDefinition/);
+        expect(xml).not.toContain(`${case_.prefix}:modelerTemplate`);
+
+        await undo(canvas);
+
+        expect(await canvas.exportText()).toBe(before);
+    });
+});
+
+describe("Orca's Implement surface on a templated message or signal event (c8)", () => {
+    it("drops the template's message when the replacement no longer refers to it", async () => {
+        const { canvas } = await openTemplated(C8_WEBHOOK_START, "Start_1");
+        const before = await canvas.exportText();
+
+        await replaceWith("replace-with-timer-start");
+
+        expect(await canvas.exportText()).not.toContain("<bpmn:message ");
+
+        await undo(canvas);
+
+        expect(await canvas.exportText()).toBe(before);
+    });
+
+    it("keeps the signal a replacement still refers to, without the template", async () => {
+        const { canvas } = await openTemplated(C8_SIGNAL_CATCH, "Catch_1");
+        const before = await canvas.exportText();
+
+        await replaceWith("replace-with-signal-intermediate-throw");
+
+        const xml = await canvas.exportText();
+        expect(xml).toMatch(/<bpmn:intermediateThrowEvent id="Catch_1">\s*<bpmn:signalEventDefinition id="[^"]+" signalRef="Signal_1" \/>/);
+        expect(xml).toContain('<bpmn:signal id="Signal_1" name="Ready" />');
+        expect(xml).not.toContain("zeebe:modelerTemplate");
+
+        await undo(canvas);
+
+        expect(await canvas.exportText()).toBe(before);
     });
 });
 
@@ -147,7 +262,7 @@ describe("Orca's Implement surface keyboard and template icon (c8)", () => {
     it("draws no template icon on the task", async () => {
         const { container } = await openTemplated(C8_TEMPLATED);
 
-        expect(taskGraphics(container).querySelector("image")).toBeNull();
+        expect(elementGraphics(container).querySelector("image")).toBeNull();
     });
 });
 

@@ -41,6 +41,14 @@ async function pinsOf(build: Build, engine: Engine) {
     }
 }
 
+/** The delta's removals: its `+` lines and the headings left without a line dropped. */
+function removalsOf(delta: readonly string[]): string[] {
+    const removals = delta.filter((line) => !line.startsWith("+ "));
+    return removals.filter(
+        (line, index) => !line.endsWith(":") || removals[index + 1]?.startsWith("- ") === true,
+    );
+}
+
 describe.each(["c7", "c8"] as const)("Orca's Implement list (%s)", (engine) => {
     afterEach(removeMounts);
 
@@ -52,13 +60,15 @@ describe.each(["c7", "c8"] as const)("Orca's Implement list (%s)", (engine) => {
         );
     });
 
-    it("is createModeler's list without copy as image and the element templates, nothing moved or added", async () => {
+    it("is createModeler's list without copy as image and the element templates, plus template unlinking", async () => {
         const modeler = await pinsOf(createModeler, engine);
         const orca = await pinsOf(createImplementModeler, engine);
         const delta = optionDelta(modeler, orca);
 
-        expect(delta).not.toEqual([]);
-        expect(delta).toEqual(await removalDelta(modelerOnlyFeatures(engine), orca));
+        await expect(`${delta.join("\n")}\n`).toMatchFileSnapshot(
+            `./__snapshots__/implement-${engine}.delta.txt`,
+        );
+        expect(removalsOf(delta)).toEqual(await removalDelta(modelerOnlyFeatures(engine), orca));
         expect(overridesOf(orca.assembly)).toEqual(overridesOf(modeler.assembly));
     });
 });
