@@ -38,11 +38,13 @@ the field, and a malformed file yields an error and no targets, never a crashed 
 The [JSON schema](../../libs/shared/src/lib/deploymentTargets.schema.json) is registered
 for editor validation.
 
-Three copies that cannot import these homes are pinned to them: the schema's enums
-([schema tests](../../libs/modeler-core/src/deployment/domain/deploymentTargetsSchema.spec.ts)),
-the protocol's `AuthTypePayload` (a type-equality assertion in the `toTargetPayload`
-spec; an auth type only the protocol knows would otherwise fall back to no auth), and
-the form's `<option>` values ([form tests](../../apps/deployment-webview/src/adapter/in/form.spec.ts)).
+Three copies are pinned to these homes: the schema's enums
+([schema tests](../../libs/modeler-core/src/deployment/domain/deploymentTargetsSchema.spec.ts))
+and the form's `<option>` values ([form tests](../../apps/deployment-webview/src/adapter/in/form.spec.ts)),
+which cannot import them, and the protocol's `AuthTypePayload` (a type-equality assertion
+in the `toTargetPayload` spec; an auth type only the protocol knows would otherwise fall
+back to no auth), which moves to `modeler-types` the next time it changes
+([protocol copies](architecture-and-hosts.md#package-boundaries)).
 
 **Credentials** stay in the host secret store under `<targetsFilePath>::<name>`; the
 file path keeps same-named targets in different projects from sharing credentials

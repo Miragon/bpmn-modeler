@@ -90,7 +90,8 @@ The view (`apps/add-ons-webview`, surface `addOnsView`) has the shape of every o
 ([webview protocol](webview-protocol-and-sync.md#protocol)). Its messages sit in a feature file of
 `libs/shared` (`addOnsView.ts`), and `AddOnViewMessages` in the core maps the protocol for one page,
 so no host translates it; a host passes only a `post` and the page's commands.
-`AddOnViewMessages.spec.ts` pins the payloads to the core's model.
+`AddOnViewMessages.spec.ts` pins the payloads to the core's model until the model next changes;
+then it moves to `modeler-types` ([protocol copies](architecture-and-hosts.md#package-boundaries)).
 
 - The model holds workspace text (file, template and folder names), so the page builds its DOM with
   the DOM API and never with `innerHTML`.

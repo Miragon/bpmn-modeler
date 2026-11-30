@@ -1,7 +1,7 @@
 # Architecture and hosts
 
 - Status: accepted
-- Last reviewed: 2026-11-24
+- Last reviewed: 2026-11-30
 
 ## Context
 
@@ -49,10 +49,11 @@ and license notices still bind: document them in the package README). Do not pub
 each private library as an independently versioned API.
 
 **`modeler-types`.** A module belongs here only if it is free of the private protocol
-and is either a surface worth publishing (portable mode types, disposable primitives,
-engine versions, viewbox checks) or a pure rule that both browser code and the core
+and is a surface worth publishing (portable mode types, disposable primitives,
+engine versions, viewbox checks), a pure rule that both browser code and the core
 apply (script-surface addressing, the XML comment/CDATA scan, process-variable
-extraction, element-template folder rules). Browser code cannot import the core, whose
+extraction, element-template folder rules) or a model a message carries between them
+(**Protocol copies** below). Browser code cannot import the core, whose
 barrel exports Node-only modules, so such a rule has no other common home. The same holds
 for a pure rule two browser workspaces apply where neither should depend on the other,
 such as the polyline midpoint that bpmn-layout's label follow and the BPMN webview's
@@ -65,6 +66,21 @@ DOM code goes to `libs/modeler-browser`, which both packages inline.
 deliberately mixing private browser chrome with the protocol to avoid a workspace for a few
 helpers. Every editor page mounts `mountPanelChrome`, so host shells ship only an empty
 `#app` and the modeler packages' stylesheets do not lay out the page.
+
+**Protocol copies.** A model the core builds and browser code reads through a
+`libs/shared` message (the add-ons catalog, a merge pane's steps, their value sets) has
+one home that both sides import. `shared` imports neither the core nor the feature
+libraries, so the model lives in `modeler-types` and the message class refers to it.
+A pin (`expectTypeOf<Copy>().toEqualTypeOf<Home>()`, or a spec that reads the copy) is
+only for a copy that cannot import any home: another language, a manifest, a JSON schema,
+HTML or a published API snapshot. The TypeScript pins in place today (the add-ons view
+payloads, the merge pane types, `AuthTypePayload`) move the next time their type changes;
+nothing moves ahead of that. A pin keeps two spellings equal but does not make them one:
+every change still edits both files (`mergePaneView.ts` and `mergePaneMessages.ts` changed
+together in 6 PRs, 75 %), and no finding shows the pair. A threshold of pins per boundary
+was rejected because a count does not say whether the copy could import its home. The
+cost: `modeler-types` takes types not worth publishing on their own, and a `feat` or `fix`
+to one of them triggers both npm release lines.
 
 A public type that references a declaration in a private library publishes that
 declaration too, even unnamed. A consumer cannot import it, but editing it changes the
