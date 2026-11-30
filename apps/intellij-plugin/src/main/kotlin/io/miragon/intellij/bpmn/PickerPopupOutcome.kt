@@ -5,9 +5,9 @@ package io.miragon.intellij.bpmn
  * exactly one answer however often the popup is shown.
  *
  * A modal dialog that opens over the popup, such as Git's "Add File" dialog
- * after a new file, blocks the popup's input. The popup then closes as
- * interrupted and shows again once the dialog is gone, rather than answering a
- * dismissal the user never made.
+ * after a new file, closes or blocks it. A popup that closes without a choice
+ * after a modal dialog started is shown again once the dialog is gone, rather
+ * than answering a dismissal the user never made.
  */
 internal class PickerPopupOutcome {
     sealed interface Step {
@@ -19,11 +19,6 @@ internal class PickerPopupOutcome {
     }
 
     private var answered = false
-    private var interrupted = false
-
-    fun interruptedByDialog() {
-        interrupted = true
-    }
 
     fun chosen(index: Int): Step = answer(listOf(index))
 
@@ -31,13 +26,10 @@ internal class PickerPopupOutcome {
      * On a confirmed close the choice follows through [chosen]: the popup
      * reports the item only after it has closed.
      */
-    fun closed(confirmed: Boolean): Step =
+    fun closed(confirmed: Boolean, modalDialogStarted: Boolean): Step =
         when {
             confirmed || answered -> Step.Wait
-            interrupted -> {
-                interrupted = false
-                Step.ShowAgain
-            }
+            modalDialogStarted -> Step.ShowAgain
             else -> answer(null)
         }
 

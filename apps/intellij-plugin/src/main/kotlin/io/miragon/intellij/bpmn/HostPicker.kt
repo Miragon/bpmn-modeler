@@ -69,21 +69,22 @@ private class SingleChoicePopup(
 ) {
     private val outcome = PickerPopupOutcome()
 
-    // A popup shown again waits in this modality, so it returns only once the
-    // dialog that interrupted it has closed.
+    // A dialog enters its modality before its window shows, and the popup can close in
+    // between (the IDE frame loses activation), so a stricter modality marks the
+    // interruption whichever way the popup closed. A popup shown again waits in this
+    // modality, so it returns only once that dialog has closed.
     private val shownIn = ModalityState.current()
 
     fun show() {
         val popup = createPopup()
-        val dialogWatch = ModalDialogWatch {
-            outcome.interruptedByDialog()
-            popup.cancel()
-        }
+        // Closes a popup the dialog would otherwise leave open but unclickable.
+        val dialogWatch = ModalDialogWatch { popup.cancel() }
         popup.addListener(
             object : JBPopupListener {
                 override fun onClosed(event: LightweightWindowEvent) {
                     dialogWatch.dispose()
-                    act(outcome.closed(confirmed = event.isOk))
+                    val modalDialogStarted = ModalityState.current().dominates(shownIn)
+                    act(outcome.closed(confirmed = event.isOk, modalDialogStarted = modalDialogStarted))
                 }
             },
         )
