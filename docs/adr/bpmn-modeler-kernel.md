@@ -87,10 +87,11 @@ over `modelerFeatures`. `createModelerFrom` awaits a feature list, calls `create
 Modeler, features, mode, extraRoots: [panel parent], … })` and wraps the surface in `BpmnModeler`
 (`composition/presets/bpmnModeler.ts`). `modelerFeatures` is the three editing segments in
 `editingSegments.ts` (`canvasBasics`, `engineBasics`, `editingTools`) with copy as image after the
-first and the element templates after the second, so another in-repo list keeps the same order. Every `BpmnModeler` method delegates to the surface or an
-accessor; the settings fan-out stays in the facade, because the kernel keeps no settings bag.
-Options become features, and `additionalModules`/`moddleExtensions` one `caller` feature at the
-end. Plugins still arrive as those two options until #2802 S8. Choices and their costs:
+first and the element templates after the second. A client that lists the segments in this order
+gets the modeler's order without the two features. Every `BpmnModeler` method delegates to the
+surface or an accessor; the settings fan-out stays in the facade, because the kernel keeps no
+settings bag. Options become features, and `additionalModules`/`moddleExtensions` one `caller`
+feature at the end. Plugins still arrive as those two options until #2802 S8. Choices and their costs:
 
 - **Host callbacks through accessors, not factory options.** The design gave the factories their
   host contract (`elementTemplates(engine, { onErrors })`, `elementIds({ settings })`). An option
@@ -102,9 +103,9 @@ end. Plugins still arrive as those two options until #2802 S8. Choices and their
   throws unless it receives the module-private surface handoff from `createModelerFrom`, which keeps
   the kernel's surface types out of `index.d.ts`. The cost is a runtime error where 1.x returned
   an instance that never initialised.
-- **`createModelerFrom` awaits the features itself**, so a failed engine chunk rejects with its own error
-  rather than the kernel's "feature #n failed to load". No handle exists yet, so no destroy guard
-  is lost; the cost is that this preset skips the kernel's wrapping.
+- **`createModelerFrom` awaits the features itself**, so a failed engine chunk rejects with its
+  own error rather than the kernel's "feature #n failed to load". No handle exists yet, so no
+  destroy guard is lost; the cost is that this preset skips the kernel's wrapping.
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
   keep the later package; moddle itself rejects the pair, and a plugin build relies on that throw
   to fall back without its plugins. `moddlePrefixUnderTwoKeys` (beside `createModeler`) keeps the
@@ -121,9 +122,9 @@ end. Plugins still arrive as those two options until #2802 S8. Choices and their
 
 Orca's Implement surface is `createModelerFrom` over Orca's own list
 (`apps/orca-plugin/src/adapter/out/implementFeatures.ts`): the three segments, without copy as
-image and the element templates. Orca loads no templates, and copy as image writes through
-`navigator.clipboard`, which Orca's frame denies. Leaving both out takes about 5.0 MB (18 %) off
-the assembled plugin.
+image and the element templates. Orca offers neither: it loads no templates, and copy as image
+writes through `navigator.clipboard`, whose permission Orca's frame denies (see
+`memoryClipboard.ts`). Leaving both out takes about 5.0 MB (18 %) off the assembled plugin.
 
 Orca reaches the segments and `createModelerFrom` through `@miragon/bpmn-modeler/unpublished`, a
 `tsconfig.base.json` path with no `package.json` export and no lib-build entry: Orca builds the

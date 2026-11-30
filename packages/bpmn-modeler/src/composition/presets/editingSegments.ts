@@ -92,15 +92,17 @@ export function editingEngineOf({ engine }: CreateModelerOptions): Engine {
 /*
  * The modeler's features without copy as image and element templates, cut where those two
  * sit: `modelerFeatures` lists copy as image after `canvasBasics` and the templates after
- * `engineBasics`. In order, the engine feature's panel, behaviours and providers come first,
- * lint right after token simulation and the caller's last; the module pins hold the order
- * the modeler list flattens to.
+ * `engineBasics`. The segments are named for that cut, not for a theme. In order, the engine
+ * feature's panel, behaviours and providers come first, lint right after token simulation and
+ * the caller's last; the module pins hold the order the modeler list flattens to.
  */
 
+/** Minimap, the executable fix and native copy-paste: what precedes copy as image. */
 export function canvasBasics(): FeatureEntry[] {
     return [minimap(), executableFix(), nativeCopyPaste()];
 }
 
+/** The engine feature and create/append anything: what precedes the element templates. */
 export function engineBasics(options: CreateModelerOptions): FeatureEntry[] {
     const engine = editingEngineOf(options);
     return [
@@ -109,6 +111,7 @@ export function engineBasics(options: CreateModelerOptions): FeatureEntry[] {
     ];
 }
 
+/** Every editing tool after the templates, from align to origin to the caller's modules. */
 export function editingTools(
     container: HTMLElement,
     options: CreateModelerOptions,
