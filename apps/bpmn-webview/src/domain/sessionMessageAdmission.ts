@@ -2,6 +2,7 @@ import { FLUSH_QUERY_TYPES } from "@miragon/bpmn-modeler-shared";
 
 export type SessionMessageType =
     | "BpmnFileQuery"
+    | "NewModelEngineDismissedQuery"
     | "ElementTemplatesQuery"
     | "HiddenElementTemplatesQuery"
     | "BpmnPluginsQuery"

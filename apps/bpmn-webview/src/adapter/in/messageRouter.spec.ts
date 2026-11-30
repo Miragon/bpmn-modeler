@@ -66,6 +66,7 @@ function fakeSessionHandlers() {
         WorkspaceDefinitionsQuery: vi.fn(),
         FocusElementQuery: vi.fn(),
         TakeFocusQuery: vi.fn(),
+        NewModelEngineDismissedQuery: vi.fn(),
         FlushDocumentQuery: vi.fn(),
         ReleaseDocumentFlushQuery: vi.fn(),
         BpmnPluginsQuery: vi.fn(),

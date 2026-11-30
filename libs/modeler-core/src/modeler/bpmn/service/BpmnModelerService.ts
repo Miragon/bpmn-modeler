@@ -1,4 +1,4 @@
-import { BpmnFileQuery } from "@miragon/bpmn-modeler-shared";
+import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
@@ -97,10 +97,23 @@ export class BpmnModelerService {
             }
         } catch (error) {
             if (error instanceof UserCancelledError) {
-                return false;
+                return this.reportNewModelEngineDismissed(editorId);
             }
             return this.handleError(error as Error);
         }
+    }
+
+    /** The page has no diagram to show; it offers to ask again by requesting the file. */
+    private async reportNewModelEngineDismissed(editorId: string): Promise<false> {
+        try {
+            await this.editorStore.postUnlessHidden(
+                editorId,
+                new NewModelEngineDismissedQuery(this.settings.getLanguage()),
+            );
+        } catch (error) {
+            this.handleError(error as Error);
+        }
+        return false;
     }
 
     async sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {

@@ -13,6 +13,7 @@ import {
     INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
     installCanvasAutoFocus,
     LanguageQuery,
+    NewModelEngineDismissedQuery,
     PropertiesPanelStateQuery,
     ReleaseDocumentFlushQuery,
     TakeFocusQuery,
@@ -436,6 +437,66 @@ describe("bootstrap", () => {
             ]);
             expect(sentTypes(host)).not.toContain("RequestFocusCommand");
             expect(mocks.startPersisting).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("dismissed platform prompt", () => {
+        const chooseButton = () =>
+            [...document.querySelectorAll("button")].find(
+                (button) => button.textContent === "Choose execution platform",
+            );
+
+        it("offers to choose the platform again, in the host's language", async () => {
+            const host = makeHost();
+            boot(host);
+            await settle();
+
+            dispatch(new NewModelEngineDismissedQuery("de"));
+            await settle();
+
+            expect(i18n.getLocale()).toBe("de");
+            expect(document.getElementById("app")!.textContent).toContain(
+                "This BPMN file is empty.",
+            );
+            expect(chooseButton()).toBeDefined();
+        });
+
+        it("asks the host for the file again when the user chooses to pick the platform", async () => {
+            const host = makeHost();
+            boot(host);
+            await settle();
+            dispatch(new NewModelEngineDismissedQuery());
+            await settle();
+            host.postMessage.mockClear();
+
+            chooseButton()!.click();
+
+            expect(sentTypes(host)).toEqual(["GetBpmnFileCommand"]);
+        });
+
+        it("shows the offer once however often the prompt is dismissed", async () => {
+            boot(makeHost());
+            await settle();
+
+            dispatch(new NewModelEngineDismissedQuery());
+            dispatch(new NewModelEngineDismissedQuery());
+            await settle();
+
+            expect(document.querySelectorAll("button")).toHaveLength(1);
+        });
+
+        it("replaces the offer with the modeler once the file arrives", async () => {
+            mocks.createModeler.mockResolvedValue(makeModeler());
+            boot(makeHost());
+            await settle();
+            dispatch(new NewModelEngineDismissedQuery());
+            await settle();
+
+            dispatch(tagged());
+            await settle();
+
+            expect(chooseButton()).toBeUndefined();
+            expect(mocks.createModeler).toHaveBeenCalledOnce();
         });
     });
 

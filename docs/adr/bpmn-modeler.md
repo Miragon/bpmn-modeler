@@ -195,7 +195,10 @@ or engine namespace declarations; those are host scaffold policy. Designer creat
 stays neutral, and the host's new-file picker offers C7, C8 and neutral scaffolds
 through `BpmnDocument.forNewModel` (neutral means `isExecutable="false"` without
 engine metadata). Creating for a selected engine must produce XML that detects as that
-engine after reopening.
+engine after reopening. A dismissed picker writes nothing and the core sends
+`NewModelEngineDismissedQuery`: the page waits for its first file without a time limit, so
+without this message it would stay blank. Instead it offers to ask again by sending
+`GetBpmnFileCommand`. The cost is one more protocol message, which every BPMN page handles.
 
 ### Mode session and lifecycle
 

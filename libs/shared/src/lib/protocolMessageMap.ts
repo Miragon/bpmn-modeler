@@ -101,6 +101,7 @@ import type {
     HiddenElementTemplatesQuery,
     ImplementationStatusQuery,
     LanguageQuery,
+    NewModelEngineDismissedQuery,
     NavigateToImplementationCommand,
     NavigateToReferencedModelCommand,
     OpenAllScriptTasksQuery,
@@ -149,6 +150,7 @@ export type ProtocolQuery =
     | ReleaseDocumentFlushQuery
     | TakeFocusQuery
     | BpmnFileQuery
+    | NewModelEngineDismissedQuery
     | DmnFileQuery
     | FormFileQuery
     | FormInputValuesQuery

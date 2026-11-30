@@ -14,6 +14,10 @@ plugins {
 group = "io.miragon"
 version = providers.gradleProperty("pluginVersion").get()
 
+// The newest IDE the verifier checks, and the one the UI tests run in, with its build number.
+val uiTestIdeVersion = "2026.1.3"
+val uiTestIdeBuild = "261.25134.95"
+
 repositories {
     mavenCentral()
     intellijPlatform {
@@ -245,7 +249,7 @@ intellijPlatform {
             create(IntelliJPlatformType.IntellijIdeaCommunity, "2024.2.5")
             // Community stopped being published as a separate artifact in 2025.3;
             // newer releases resolve through the unified IntelliJ IDEA type.
-            create(IntelliJPlatformType.IntellijIdea, "2026.1.3")
+            create(IntelliJPlatformType.IntellijIdea, uiTestIdeVersion)
         }
     }
 
@@ -448,4 +452,39 @@ tasks.named<ProcessResources>("processResources") {
 // dependency explicit so a clean `runIde` always stages the bundles first.
 tasks.withType<PrepareSandboxTask>().configureEach {
     dependsOn(copyWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
+}
+
+// UI tests: Starter launches a real IDE with the built plugin and Driver steers its Swing UI.
+// They run on the newest IDE the verifier checks, not the 242 floor, because Driver needs a
+// recent platform. `corepack yarn intellij:test:ui:docker` runs them in a container under Xvfb.
+// The source set is not named `uiTest`: the task creates a source set under its own name and
+// adds Starter for the 242 floor to it, which would win over the version pinned here.
+val uiTestSourceSet = sourceSets.create("integrationTest")
+
+val integrationTestImplementation by configurations.getting
+
+dependencies {
+    intellijPlatform {
+        testFramework(TestFrameworkType.Starter, uiTestIdeBuild, "integrationTestImplementation")
+    }
+    // The test runs in its own JVM, not on the IDE's bundled stdlib like the plugin.
+    integrationTestImplementation(kotlin("stdlib"))
+    integrationTestImplementation(platform(libs.junit.bom))
+    integrationTestImplementation(libs.junit.jupiter)
+    integrationTestImplementation(libs.kodein.di)
+    integrationTestImplementation(libs.kotlinx.coroutines)
+    "integrationTestRuntimeOnly"(libs.junit.platform.launcher)
+}
+
+val uiTest by intellijPlatformTesting.testIdeUi.registering {
+    type = IntelliJPlatformType.IntellijIdea
+    version = uiTestIdeVersion
+    task {
+        description = "Runs the UI tests in a real IDE with the plugin installed."
+        testClassesDirs = uiTestSourceSet.output.classesDirs
+        classpath = uiTestSourceSet.runtimeClasspath
+        useJUnitPlatform()
+        testLogging { exceptionFormat = TestExceptionFormat.FULL }
+        doFirst { systemProperty("miragon.uiTestIdePath", platformPath.toString()) }
+    }
 }

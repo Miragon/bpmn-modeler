@@ -6,6 +6,7 @@
  *
  * Queries (extension host → webview):
  * - {@link BpmnFileQuery}                 — deliver BPMN XML and detected engine type for rendering
+ * - {@link NewModelEngineDismissedQuery}  — the file is empty and the platform prompt was dismissed
  * - {@link DmnFileQuery}                  — deliver DMN XML for rendering
  * - {@link FormFileQuery}                 — deliver Camunda Form JSON for rendering
  * - {@link ElementTemplateFileQuery}      — deliver element-template JSON for the preview
@@ -157,6 +158,21 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
         this.locale = hostOffer.locale;
         this.hostElementIdReview = hostOffer.hostElementIdReview;
         this.modeSwitch = hostOffer.modeSwitch;
+    }
+}
+
+/**
+ * The file is empty and the user dismissed the execution platform prompt, so
+ * there is no diagram to send. The page offers to ask again, which it does by
+ * posting {@link GetBpmnFileCommand} once more.
+ */
+export class NewModelEngineDismissedQuery extends Query<"NewModelEngineDismissedQuery"> {
+    /** The configured UI locale: no {@link BpmnFileQuery} has seeded it yet. */
+    public readonly locale?: string;
+
+    constructor(locale?: string) {
+        super("NewModelEngineDismissedQuery");
+        this.locale = locale;
     }
 }
 

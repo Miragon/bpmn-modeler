@@ -589,6 +589,8 @@ const dictionary: Record<string, string> = {
     "It would change the decisions on {elements}.": "{elements} の決定が変わります。",
     "It is no longer picked on the side you merged it for.":
         "マージした側ではもう選択されていません。",
+    "This BPMN file is empty.": "この BPMN ファイルは空です。",
+    "Choose execution platform": "実行プラットフォームを選択",
 };
 
 export default dictionary;
