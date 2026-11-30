@@ -1,13 +1,11 @@
 import { defineConfig } from "vitest/config";
 
-import { coveragePreset, workspaceAliases } from "../../vitest.shared";
+import { coveragePreset } from "../../vitest.shared";
 
+// One run over both projects, so the jsdom and Chromium coverage merge into one report.
 export default defineConfig({
-    resolve: { alias: workspaceAliases },
     test: {
-        name: "orca-plugin",
-        environment: "jsdom",
-        include: ["src/**/*.spec.ts"],
+        projects: ["./vitest.unit.config.ts", "./vitest.browser.config.ts"],
         coverage: {
             // Entries, wiring and the canvases around the modelers run in Chromium: test/e2e.
             ...coveragePreset(__dirname, {

@@ -1,0 +1,173 @@
+// Orca's Implement surface on a model whose task carries a template Orca never loads.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { createBpmnCanvas } from "./bpmnCanvas";
+
+const clipboardWrites = vi.hoisted((): string[] => []);
+vi.mock("./memoryClipboard", () => ({
+    memoryClipboard: () => ({
+        requestClipboard: () => Promise.resolve(clipboardWrites.at(-1) ?? ""),
+        writeClipboard: (text: string) => {
+            clipboardWrites.push(text);
+        },
+    }),
+}));
+
+const DIAGRAM = `<bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+    <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1"><dc:Bounds x="160" y="120" width="100" height="80" /></bpmndi:BPMNShape>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>`;
+
+const NAMESPACES =
+    'xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" ' +
+    'xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" ' +
+    'xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" ' +
+    'xmlns:modeler="http://camunda.org/schema/modeler/1.0" ' +
+    'id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn"';
+
+const C7_TEMPLATED = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions ${NAMESPACES} xmlns:camunda="http://camunda.org/schema/1.0/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.22.0">
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:serviceTask id="Task_1" name="Send mail" camunda:modelerTemplate="io.example.mail" camunda:modelerTemplateVersion="1" camunda:class="com.example.Mail" />
+  </bpmn:process>
+  ${DIAGRAM}
+</bpmn:definitions>`;
+
+const TEMPLATE_ICON =
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3C/svg%3E";
+
+const C8_TEMPLATED = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions ${NAMESPACES} xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:serviceTask id="Task_1" name="Call REST" zeebe:modelerTemplate="io.example.rest" zeebe:modelerTemplateVersion="1" zeebe:modelerTemplateIcon="${TEMPLATE_ICON}">
+      <bpmn:extensionElements><zeebe:taskDefinition type="io.camunda:http-json:1" /></bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  ${DIAGRAM}
+</bpmn:definitions>`;
+
+const ENGINES = [
+    {
+        engine: "c7",
+        xml: C7_TEMPLATED,
+        prefix: "camunda",
+        engineGroups: ["group-CamundaPlatform__Implementation", "group-CamundaPlatform__Input"],
+    },
+    {
+        engine: "c8",
+        xml: C8_TEMPLATED,
+        prefix: "zeebe",
+        engineGroups: ["group-taskDefinition", "group-inputs", "group-headers"],
+    },
+] as const;
+
+const mounted: HTMLElement[] = [];
+
+function mountCanvas() {
+    const container = document.createElement("div");
+    container.style.cssText = "position:absolute;left:0;top:0;width:800px;height:600px";
+    const panelParent = document.createElement("div");
+    panelParent.style.cssText = "position:absolute;left:820px;top:0;width:320px";
+    document.body.append(container, panelParent);
+    mounted.push(container, panelParent);
+    const canvas = createBpmnCanvas({ container, panelParent, readOnly: false, theme: "light" });
+    return { container, panelParent, canvas };
+}
+
+function taskGraphics(container: HTMLElement): SVGGElement {
+    return container.querySelector<SVGGElement>('.djs-element[data-element-id="Task_1"]')!;
+}
+
+function panelGroups(panelParent: HTMLElement): (string | null)[] {
+    return [...panelParent.querySelectorAll(".bio-properties-panel-group")].map((group) =>
+        group.getAttribute("data-group-id"),
+    );
+}
+
+// The bridged clipboard focuses the canvas a frame after each import, which throws once a new
+// engine's session destroyed it; Orca's own switches are an agent's edits apart.
+function nextFrame(): Promise<void> {
+    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+async function openTemplated(xml: string) {
+    const mount = mountCanvas();
+    expect(await mount.canvas.importText(xml)).toBe(true);
+    await userEvent.click(taskGraphics(mount.container));
+    return mount;
+}
+
+afterEach(() => {
+    mounted.splice(0).forEach((node) => node.remove());
+    clipboardWrites.length = 0;
+    vi.restoreAllMocks();
+});
+
+describe.each(ENGINES)("Orca's Implement surface on a templated task ($engine)", (case_) => {
+    it("shows the engine's own groups, no template group and no error", async () => {
+        const errors = vi.spyOn(console, "error");
+        const { panelParent } = await openTemplated(case_.xml);
+
+        await vi.waitFor(() => expect(panelGroups(panelParent)).toEqual(expect.arrayContaining([...case_.engineGroups])));
+        expect(panelGroups(panelParent)).not.toContain("group-ElementTemplates__Template");
+        expect(panelParent.querySelector(".bio-properties-panel-templates-group")).toBeNull();
+        expect(errors).not.toHaveBeenCalled();
+    });
+
+    it("offers no template entry and keeps the template reference through a replace", async () => {
+        const { canvas } = await openTemplated(case_.xml);
+
+        await userEvent.keyboard("r");
+        const popup = await vi.waitFor(() => {
+            const menu = document.querySelector<HTMLElement>(".djs-popup");
+            expect(menu).not.toBeNull();
+            return menu!;
+        });
+        expect(popup.querySelectorAll('[data-id*="template" i]')).toHaveLength(0);
+        expect(popup.textContent).not.toMatch(/template/i);
+        await userEvent.click(popup.querySelector('[data-id="replace-with-user-task"]')!);
+
+        const xml = await canvas.exportText();
+        expect(xml).toMatch(
+            new RegExp(`<bpmn:userTask[^>]* ${case_.prefix}:modelerTemplate="io\\.example\\.`),
+        );
+    });
+});
+
+describe("Orca's Implement surface keyboard and template icon (c8)", () => {
+    it("copies the selected task with Ctrl+Shift+C as Ctrl+C does", async () => {
+        await openTemplated(C8_TEMPLATED);
+
+        await userEvent.keyboard("{Control>}{Shift>}c{/Shift}{/Control}");
+
+        expect(clipboardWrites).toHaveLength(1);
+        expect(clipboardWrites[0]).toMatch(/^bpmn-js-clip----.*io\.example\.rest/s);
+    });
+
+    it("draws no template icon on the task", async () => {
+        const { container } = await openTemplated(C8_TEMPLATED);
+
+        expect(taskGraphics(container).querySelector("image")).toBeNull();
+    });
+});
+
+describe("Orca's Implement surface without the two features", () => {
+    it("keeps every canvas call Orca makes working", async () => {
+        const { canvas } = mountCanvas();
+
+        expect(await canvas.importText(C7_TEMPLATED)).toBe(true);
+        expect(await canvas.importText(C7_TEMPLATED.replace("Send mail", "Send letter"))).toBe(true);
+        canvas.setTheme("dark");
+        await canvas.applyPendingInput();
+        canvas.focusCanvas();
+        expect(canvas.isCanvasFocused()).toBe(true);
+        expect(await canvas.exportText()).toContain('name="Send letter"');
+
+        await nextFrame();
+        expect(await canvas.importText(C8_TEMPLATED)).toBe(true);
+        expect(await canvas.exportText()).toContain('zeebe:modelerTemplate="io.example.rest"');
+        await nextFrame();
+        expect(await canvas.importText("")).toBe(true);
+        expect(await canvas.exportText()).toContain("<bpmn:process");
+    });
+});
