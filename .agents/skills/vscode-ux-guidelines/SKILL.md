@@ -199,8 +199,8 @@ options = { bridge: elementChannel.bridge, text: textChannel.bridge };
 
 The `clipboard()` feature turns that into
 `createClipboardModules({ element: clip.bridge, text: clip.text })` and installs
-the FEEL/contenteditable polyfill off `text ?? bridge`; `BpmnDesigner`
-(`packages/bpmn-modeler/src/design/service/designer.ts`) does the same.
+the FEEL/contenteditable polyfill off `text ?? bridge`. The modeler and the
+designer both list it.
 
 `resolveClipboard` returns no `clipboard` option (native path) for dev builds and
 for a `clipboard: "native"` caller; a real host gets the protocol bridge above. A

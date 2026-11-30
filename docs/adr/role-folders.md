@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-11-25
+- Last reviewed: 2026-11-30
 
 ## Context
 
@@ -249,11 +249,10 @@ lists and, in `presets/`, the modeler's feature list and its `@internal` `BpmnMo
 - **Why:** as `diagram-js` the package was checked only for holding no role folder, and
   `convention-coverage` skipped it. A kind of its own would need rules of its own; these rules,
   `convention-coverage` and the purity rule exist already for the core.
-- **Cost:** 6 pairs stay role exceptions and one a purity exception, each naming the change of
-  #2249 step 2 (now #2802) that removes it: construction out of the designer facade (3),
-  `LintCallbacks` into the `LintModule` port (1), the linter injected into `LintConfigService`
-  (1), the template preview as a preset (1) and, for purity, the default lint config as a value
-  (1). The kernel rule has no exception left; the
+- **Cost:** 3 pairs stay role exceptions and one a purity exception, each naming the change of
+  #2249 step 2 (now #2802) that removes it: `LintCallbacks` into the `LintModule` port (1), the
+  linter injected into `LintConfigService` (1), the template preview as a preset (1) and, for
+  purity, the default lint config as a value (1). The kernel rule has no exception left; the
   [DI-name rule](bpmn-modeler-kernel.md#kernel-di-names) keeps the `bpmnLintConfig` lookup in
   `editableSurface.ts` until #2802 S5. A
   `new Modeler()` in a feature's `service/` passes every import rule; only review and the browser

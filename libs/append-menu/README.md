@@ -3,7 +3,7 @@
 Replaces the dropdown of `bpmn-js-create-append-anything` (**Append element** on the context pad or `A`,
 **Create element** in the palette or `N`) with a two-panel Preact overlay: element templates on the left,
 BPMN elements by category with pinned favourites on the right. `@miragon/bpmn-modeler` registers it on
-the modeler (the `appendMenu()` feature) and the design surface (`src/design/service/designer.ts`).
+the modeler and the design surface (the `appendMenu()` feature).
 
 Internal workspace, not published on its own.
 
