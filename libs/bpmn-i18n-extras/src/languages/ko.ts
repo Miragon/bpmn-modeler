@@ -577,6 +577,8 @@ const dictionary: Record<string, string> = {
     "It would change the decisions on {elements}.": "{elements}에 대한 결정이 변경됩니다.",
     "It is no longer picked on the side you merged it for.":
         "병합한 쪽에서 더 이상 선택되어 있지 않습니다.",
+    "This BPMN file is empty.": "이 BPMN 파일은 비어 있습니다.",
+    "Choose execution platform": "실행 플랫폼 선택",
 };
 
 export default dictionary;

@@ -31,6 +31,7 @@ import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";
 import { mountEditorChrome } from "../adapter/in/editorChrome";
+import { createNewModelOffer, type NewModelOffer } from "../adapter/in/newModelOffer";
 import type { Translator } from "../port/documentSessionPorts";
 import type { BpmnWebviewHost, DiffPaneChannel, HostChannel } from "../port/hostChannel";
 import { createLintBridge } from "../adapter/out/lintBridge";
@@ -186,6 +187,17 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         pageInertLocks,
     });
 
+    let offer: NewModelOffer | undefined;
+    function newModelOffer(): NewModelOffer | undefined {
+        const root = document.getElementById("app");
+        if (!offer && root) {
+            offer = createNewModelOffer(root, () =>
+                editorHost.postMessage(new GetBpmnFileCommand()),
+            );
+        }
+        return offer;
+    }
+
     const sessionMessages = createSessionMessageRouter(
         editorHost,
         {
@@ -193,6 +205,10 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             PropertiesPanelStateQuery: (query) => panelStateResolver.done(query),
             BpmnPluginsQuery: (query) => pluginsResolver.done(query),
             TakeFocusQuery: () => takeFocus(focusCanvas),
+            NewModelEngineDismissedQuery: (query) => {
+                if (query.locale) translator.setLanguage(query.locale);
+                newModelOffer()?.show();
+            },
             ...session.handlers,
             ...surfaceRequests.handlers,
             ...elementIdReview.handlers,
@@ -244,6 +260,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         }
 
         const bpmnFileQuery = await session.waitForInitialHostFile();
+        offer?.remove();
 
         // Before any surface exists, so the matching LanguageQuery later skips the re-import.
         if (bpmnFileQuery?.locale) {

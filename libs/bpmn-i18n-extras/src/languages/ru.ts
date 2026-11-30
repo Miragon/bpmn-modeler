@@ -600,6 +600,8 @@ const dictionary: Record<string, string> = {
     "It would change the decisions on {elements}.": "Это изменило бы решения по {elements}.",
     "It is no longer picked on the side you merged it for.":
         "Он больше не выбран на стороне, для которой вы его объединяли.",
+    "This BPMN file is empty.": "Этот файл BPMN пуст.",
+    "Choose execution platform": "Выбрать платформу исполнения",
 };
 
 export default dictionary;

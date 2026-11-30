@@ -533,6 +533,8 @@ const dictionary: Record<string, string> = {
     "It would change the decisions on {elements}.": "这会更改对 {elements} 的决定。",
     "It is no longer picked on the side you merged it for.":
         "它已不再在您合并时所针对的一方被选择。",
+    "This BPMN file is empty.": "此 BPMN 文件为空。",
+    "Choose execution platform": "选择执行平台",
 };
 
 export default dictionary;

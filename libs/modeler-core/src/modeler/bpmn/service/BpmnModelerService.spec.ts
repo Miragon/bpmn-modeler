@@ -261,9 +261,10 @@ describe("BpmnModelerService.display", () => {
     });
 
     it("asks for the platform again when the page requests the file after a dismissal", async () => {
-        const { service, host, editor } = createService("");
+        const answers: Record<string, unknown> = {};
+        const { service, host, editor } = createService("", answers);
         await service.display(editor.id);
-        host.picker.promptAnswers.newModelEngine = "c8";
+        answers.newModelEngine = "c8";
 
         await service.display(editor.id);
 

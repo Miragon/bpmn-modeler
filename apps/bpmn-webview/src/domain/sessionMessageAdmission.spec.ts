@@ -31,6 +31,7 @@ const sessionMessageTypes = Object.keys({
     WorkspaceDefinitionsQuery: true,
     FocusElementQuery: true,
     TakeFocusQuery: true,
+    NewModelEngineDismissedQuery: true,
     FlushDocumentQuery: true,
     ReleaseDocumentFlushQuery: true,
     BpmnPluginsQuery: true,

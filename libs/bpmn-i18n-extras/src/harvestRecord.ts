@@ -1,6 +1,6 @@
 // One file per harvest: the C7 modeler, the dmn-js views, the element template
 // editor, the merge view, the diff panes, the modeler's features no driver
-// reaches and the linked form preview request mostly disjoint strings, and all of them are needed.
+// reaches, the linked form preview and the new model offer request mostly disjoint strings, and all of them are needed.
 export const HARVEST_FILES = [
     "harvested.json",
     "harvested-dmn.json",
@@ -10,6 +10,7 @@ export const HARVEST_FILES = [
     "harvested-dmn-diff.json",
     "harvested-modeler-features.json",
     "harvested-form-preview.json",
+    "harvested-new-model-offer.json",
 ] as const;
 
 /** A record in `tools/` that `readHarvestedKeys` reads. */
