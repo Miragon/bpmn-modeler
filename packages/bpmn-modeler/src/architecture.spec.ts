@@ -140,7 +140,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         expect(offenders).toEqual([]);
     });
 
-    it.each(["engineModeler", "design", "viewer"])(
+    it.each(["engineModelerWithoutElementTemplates", "design", "viewer"])(
         "ships navigation controls through the %s stylesheet",
         (surface) => {
             const file = join(PKG_SRC, "styles", `${surface}.css`);
