@@ -53,6 +53,15 @@ describe("the modeler's feature factories", () => {
         expect(factory()).toEqual({ id, modules });
     });
 
+    it("minimap starts open or closed only when told", () => {
+        expect(minimap({ open: false })).toEqual({
+            id: "minimap",
+            modules: [MinimapModule],
+            config: { minimap: { open: false } },
+        });
+        expect(minimap()).not.toHaveProperty("config");
+    });
+
     it("appendMenu requires the upstream append menu it replaces", () => {
         expect(appendMenu()).toEqual({
             id: "appendMenu",

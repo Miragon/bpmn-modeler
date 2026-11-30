@@ -1,11 +1,7 @@
-// Each modeler feature builds on the kernel with only stubs for the names it declares in
+// Each feature builds on the kernel with only stubs for the names it declares in
 // `requires`: a name it injects from another feature without declaring it fails here.
 import Modeler from "bpmn-js/lib/Modeler";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-    NeutralPropertiesProviderModule,
-    PropertiesPanelModule,
-} from "@miragon/bpmn-modeler-properties-panel";
 import { ENGINES } from "@miragon/bpmn-modeler-types";
 
 import { alignToOrigin } from "../../alignToOrigin/adapter/in/alignToOriginFeature";
@@ -27,6 +23,7 @@ import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
 import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
+import { neutralPanel } from "../../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { templateUnlinking } from "../../templateUnlinking/adapter/in/templateUnlinkingFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
@@ -74,6 +71,7 @@ const FEATURES: readonly (readonly [string, () => BpmnFeature | Promise<BpmnFeat
     ["flowNavigation", flowNavigation],
     ["layout", layout],
     ["elementIds", elementIds],
+    ["neutralPanel", neutralPanel],
     ["propertiesPanel", () => propertiesPanel({ parent: document.createElement("div") })],
     ["transactionBoundaries", transactionBoundaries],
     ["modelNavigation", () => modelNavigation({ openReference: vi.fn() })],
@@ -86,7 +84,7 @@ const FEATURES: readonly (readonly [string, () => BpmnFeature | Promise<BpmnFeat
     ["clipboard", () => clipboard({ bridge })],
 ];
 
-describe("each modeler feature builds alone", () => {
+describe("each feature builds alone", () => {
     afterEach(removeMounts);
 
     it.each(FEATURES)("%s", async (_label, build) => {
@@ -106,15 +104,10 @@ describe("each modeler feature builds alone", () => {
 
     it("fails element templates on the forked panel, which no engine renders in", async () => {
         const { container, panel } = mountWithPanel();
-        const forkedPanel: BpmnFeature = {
-            id: "forkedPanel",
-            modules: [PropertiesPanelModule, NeutralPropertiesProviderModule],
-        };
-
         await expect(
             createSurface(container, {
                 base: Modeler,
-                features: [forkedPanel, await elementTemplates("c7")],
+                features: [neutralPanel(), await elementTemplates("c7")],
                 extraRoots: [panel],
             }),
         ).rejects.toThrow('feature "elementTemplates" requires "bpmnPropertiesProvider"');
