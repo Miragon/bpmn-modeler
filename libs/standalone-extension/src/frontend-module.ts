@@ -11,7 +11,8 @@
  *   - Wire `MiragonThemeContribution` which registers the Miragon Light/Dark
  *     color themes and shows the first-run picker.
  *   - Override Theia's default-editor resolution for the modeler's source toggle.
- *   - Flush pending modeler changes before a secondary window is re-docked.
+ *   - Flush pending modeler changes before a secondary window is re-docked,
+ *     and keep modeler tabs from being dragged between windows.
  *   - Rebind `PluginViewRegistry` so a restored plugin view container shows
  *     the title and icon its plugin contributes now, not a stored one.
  *   - Load the brand stylesheet (`./styles/miragon.css`) for small UI
@@ -30,6 +31,7 @@ import { ContainerModule } from "@theia/core/shared/inversify";
 import { FrontendApplicationContribution } from "@theia/core/lib/browser";
 import { CommandContribution } from "@theia/core/lib/common";
 import { SecondaryWindowHandler } from "@theia/core/lib/browser/secondary-window-handler";
+import { NativeTabDragService } from "@theia/core/lib/browser/shell/native-tab-drag-service";
 import { SecondaryWindowService } from "@theia/core/lib/browser/window/secondary-window-service";
 import { WindowService } from "@theia/core/lib/browser/window/window-service";
 import { PluginViewRegistry } from "@theia/plugin-ext/lib/main/browser/view/plugin-view-registry";
@@ -37,6 +39,7 @@ import { CurrentTitlePluginViewRegistry } from "./current-title-plugin-view-regi
 import { HideBuiltinViewsContribution } from "./hide-builtin-views-contribution";
 import { MiragonThemeContribution } from "./miragon-theme-contribution";
 import { ModelerCustomEditorContribution } from "./modeler-custom-editor-contribution";
+import { ModelerNativeTabDragService } from "./modeler-native-tab-drag-service";
 import { ModelerSecondaryWindowCloseContribution } from "./modeler-secondary-window-close-contribution";
 import { ModelerSecondaryWindowHandler } from "./modeler-secondary-window-handler";
 import { ModelerSecondaryWindowService } from "./modeler-secondary-window-service";
@@ -53,6 +56,9 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
 
     bind(ModelerSecondaryWindowService).toSelf().inSingletonScope();
     rebind(SecondaryWindowService).toService(ModelerSecondaryWindowService);
+
+    bind(ModelerNativeTabDragService).toSelf().inSingletonScope();
+    rebind(NativeTabDragService).toService(ModelerNativeTabDragService);
 
     bind(ModelerWindowService).toSelf().inSingletonScope();
     rebind(WindowService).toService(ModelerWindowService);

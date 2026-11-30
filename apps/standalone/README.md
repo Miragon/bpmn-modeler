@@ -19,7 +19,7 @@ A desktop app for macOS, Windows and Linux that opens `.bpmn`, `.dmn` and `.form
 
 | System                | Package                                                     | Updates          |
 | --------------------- | ----------------------------------------------------------- | ---------------- |
-| macOS (Apple silicon) | Signed `.dmg`, or Homebrew                                  | In-app updater   |
+| macOS 13+ (Apple silicon) | Signed `.dmg`, or Homebrew                              | In-app updater   |
 | Windows               | `.exe` installer                                            | In-app updater   |
 | Linux x86_64          | Flatpak from the Miragon repository, or a `.flatpak` bundle | `flatpak update` |
 

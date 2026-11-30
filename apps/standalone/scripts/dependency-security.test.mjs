@@ -87,37 +87,41 @@ for (const parent of ["node-gyp", "app-builder-lib"]) {
     });
 }
 
-for (const parent of ["@theia/cli", "@theia/plugin-ext", "@theia/plugin-ext-vscode"]) {
-    test(`${parent} reads and extracts VSIX archives through CommonJS`, async (t) => {
-        const directory = await temporaryDirectory(t);
-        const decompress = dependencyOf(parent, "decompress");
-        const files = await decompress(extensionArchive, {
-            filter: (file) => file.path === "extension/package.json",
-        });
-        assert.equal(JSON.parse(files[0].data.toString()).name, "safe-extension");
-        await decompress(extensionArchive, directory);
-        assert.equal(
-            JSON.parse(await readFile(path.join(directory, "extension/package.json"), "utf8")).name,
-            "safe-extension",
-        );
-    });
+const archiveExtractors = {
+    "@theia/cli download:plugins": (input, destination) =>
+        require("@theia/cli/lib/extract-archive").extractArchive(input, destination, "tgz"),
+    "@theia/filesystem plugin deployment": (input, destination) => {
+        const {
+            ArchiveExtractorImpl,
+        } = require("@theia/filesystem/lib/node/archive/archive-extractor");
+        return new ArchiveExtractorImpl().extract(input, destination);
+    },
+};
 
+for (const [extractor, extract] of Object.entries(archiveExtractors)) {
     for (const type of ["SymbolicLink", "Link"]) {
-        test(`${parent} rejects ${type} targets outside the output directory`, async (t) => {
+        test(`${extractor} skips ${type} entries that point outside the output directory`, async (t) => {
             const directory = await temporaryDirectory(t);
             const outside = path.join(directory, "out-sibling");
+            const destination = path.join(directory, "out");
             await writeFile(outside, "unchanged");
-            const input = archive([{ path: "escape", type, linkpath: "../out-sibling" }]);
-            await assert.rejects(
-                dependencyOf(parent, "decompress")(input, path.join(directory, "out")),
-                /outside/,
-            );
+            const input = gzipSync(archive([{ path: "escape", type, linkpath: "../out-sibling" }]));
+            t.mock.method(console, "warn", () => undefined);
+            await extract(input, destination);
+            await assert.rejects(stat(path.join(destination, "escape")), { code: "ENOENT" });
             assert.equal(await readFile(outside, "utf8"), "unchanged");
         });
     }
+
+    test(`${extractor} rejects entries whose path leaves the output directory`, async (t) => {
+        const directory = await temporaryDirectory(t);
+        const input = gzipSync(archive([{ path: "../escape", data: Buffer.from("escaped") }]));
+        await assert.rejects(extract(input, path.join(directory, "out")), /leaves/);
+        await assert.rejects(stat(path.join(directory, "escape")), { code: "ENOENT" });
+    });
 }
 
-test("Theia plugin deployment and extension identity use the replacement extractor", async (t) => {
+test("Theia plugin deployment and extension identity extract VSIX archives", async (t) => {
     const directory = await temporaryDirectory(t);
     const source = path.join(directory, "extension.vsix");
     await writeFile(source, extensionArchive);

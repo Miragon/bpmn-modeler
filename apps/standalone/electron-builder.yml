@@ -62,6 +62,8 @@ mac:
   target:
     - dmg
   icon: resources/icon.png
+  # Electron 44 supports macOS 13 and later.
+  minimumSystemVersion: "13.0"
   identity: "Miragon GmbH (G5JZQ328LJ)"
   hardenedRuntime: true
   notarize: true

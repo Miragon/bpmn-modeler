@@ -1,6 +1,7 @@
 import type { ExtractableWidget, SaveableWidget, Widget } from "@theia/core/lib/browser";
 import { SecondaryWindowHandler } from "@theia/core/lib/browser/secondary-window-handler";
 import type { TheiaDockPanel } from "@theia/core/lib/browser/shell/theia-dock-panel";
+import type { SecondaryWindowOptions } from "@theia/core/lib/browser/window/secondary-window-service";
 import { CommandService } from "@theia/core/lib/common/command";
 import { inject, injectable } from "@theia/core/shared/inversify";
 import { flushModelerWidget, isModelerWidget } from "./modeler-widget-flush";
@@ -26,9 +27,12 @@ export class ModelerSecondaryWindowHandler extends SecondaryWindowHandler {
         );
     }
 
-    override async moveWidgetToSecondaryWindow(widget: ExtractableWidget): Promise<void> {
+    override async moveWidgetToSecondaryWindow(
+        widget: ExtractableWidget,
+        options?: SecondaryWindowOptions,
+    ): Promise<void> {
         if (!isModelerWidget(widget)) {
-            super.moveWidgetToSecondaryWindow(widget);
+            super.moveWidgetToSecondaryWindow(widget, options);
             return;
         }
 
@@ -94,7 +98,7 @@ export class ModelerSecondaryWindowHandler extends SecondaryWindowHandler {
                     }
                 });
                 const windowsBefore = new Set(this.secondaryWindowService.getWindows());
-                super.moveWidgetToSecondaryWindow(widget);
+                super.moveWidgetToSecondaryWindow(widget, options);
                 if (interactionRestored) {
                     return;
                 }
@@ -158,6 +162,11 @@ export class ModelerSecondaryWindowHandler extends SecondaryWindowHandler {
             return;
         }
         this.applicationShell.mainPanel.addWidget(widget, { ...options, ref: undefined });
+    }
+
+    // Lumino re-parents a dropped tab synchronously, leaving no point to flush the modeler first.
+    protected override canDropInSecondaryWindow(widget: Widget): boolean {
+        return !isModelerWidget(widget) && super.canDropInSecondaryWindow(widget);
     }
 
     protected override removeWidget(widget: Widget, win: Window): void {

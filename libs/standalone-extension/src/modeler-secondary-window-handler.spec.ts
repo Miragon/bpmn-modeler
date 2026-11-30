@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@theia/core/lib/browser/secondary-window-handler", () => ({
     SecondaryWindowHandler: class {
         readonly movedWidgets: unknown[] = [];
+        readonly moveOptions: unknown[] = [];
         readonly windows: Window[] = [];
         autoAddWidget = true;
         private readonly willAddListeners: Array<(event: [unknown, Window]) => void> = [];
@@ -39,7 +40,8 @@ vi.mock("@theia/core/lib/browser/secondary-window-handler", () => ({
             };
         };
 
-        moveWidgetToSecondaryWindow(widget: unknown): void {
+        moveWidgetToSecondaryWindow(widget: unknown, options?: unknown): void {
+            this.moveOptions.push(options);
             const newWindow = { close: vi.fn() } as unknown as Window;
             this.windows.push(newWindow);
             if (this.autoAddWidget) {
@@ -59,6 +61,10 @@ vi.mock("@theia/core/lib/browser/secondary-window-handler", () => ({
 
         closeWindow(window = this.windows.at(-1)!): void {
             this.windowClosedListeners.forEach((listener) => listener(window));
+        }
+
+        protected canDropInSecondaryWindow(_widget: unknown): boolean {
+            return true;
         }
 
         protected removeWidget(widget: unknown, _window: Window): void {
@@ -441,5 +447,35 @@ describe("ModelerSecondaryWindowHandler", () => {
         expect(executeCommand).not.toHaveBeenCalled();
         expect((handler as unknown as { movedWidgets: unknown[] }).movedWidgets).toEqual([widget]);
         expect(widget.node.inert).toBe(false);
+    });
+    it.each([
+        ["a modeler", "bpmn-modeler.bpmn", "bpmn"],
+        ["an unrelated", "text-editor", "txt"],
+    ])(
+        "opens %s tab dragged onto the desktop where it was dropped",
+        async (_kind, viewType, extension) => {
+            const handler = new ModelerSecondaryWindowHandler();
+            Object.assign(handler, {
+                commands: { executeCommand: vi.fn().mockResolvedValue(true) },
+            });
+            const options = { position: { x: 40, y: 80 } };
+
+            await handler.moveWidgetToSecondaryWindow(modelerWidget(viewType, extension), options);
+
+            expect((handler as unknown as { moveOptions: unknown[] }).moveOptions).toEqual([
+                options,
+            ]);
+        },
+    );
+
+    it("keeps a dragged modeler tab out of a secondary window that is already open", () => {
+        const handler = new ModelerSecondaryWindowHandler() as unknown as {
+            canDropInSecondaryWindow(widget: unknown): boolean;
+        };
+
+        expect(handler.canDropInSecondaryWindow(modelerWidget("bpmn-modeler.bpmn", "bpmn"))).toBe(
+            false,
+        );
+        expect(handler.canDropInSecondaryWindow(modelerWidget("text-editor", "txt"))).toBe(true);
     });
 });

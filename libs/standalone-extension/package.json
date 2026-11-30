@@ -22,10 +22,10 @@
     "clean": "rimraf lib"
   },
   "dependencies": {
-    "@theia/core": "1.76.0",
-    "@theia/editor": "1.76.0",
-    "@theia/monaco": "1.76.0",
-    "@theia/plugin-ext": "1.76.0"
+    "@theia/core": "1.77.0",
+    "@theia/editor": "1.77.0",
+    "@theia/monaco": "1.77.0",
+    "@theia/plugin-ext": "1.77.0"
   },
   "peerDependencies": {
     "react": "^19.0.0",

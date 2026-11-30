@@ -1,5 +1,5 @@
 import { StopReason } from "@theia/core/lib/common/frontend-application-state";
-import * as dialogs from "@theia/core/lib/browser/dialogs";
+import { confirmExit } from "@theia/core/lib/browser/dialogs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.hoisted(() => {
@@ -13,9 +13,12 @@ vi.mock("@theia/core/lib/browser/widget-manager", () => ({
     WidgetManager: class {},
 }));
 
-import { ModelerWindowService } from "./modeler-window-service";
+vi.mock("@theia/core/lib/browser/dialogs", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@theia/core/lib/browser/dialogs")>()),
+    confirmExit: vi.fn().mockResolvedValue(true),
+}));
 
-const confirmExit = vi.spyOn(dialogs, "confirmExit").mockResolvedValue(true);
+import { ModelerWindowService } from "./modeler-window-service";
 
 function modelerWidget(live = true) {
     return {
@@ -55,7 +58,7 @@ function setup(
 
 describe("ModelerWindowService", () => {
     afterEach(() => {
-        confirmExit.mockClear();
+        vi.mocked(confirmExit).mockClear();
     });
 
     it("flushes modelers even when exit confirmation is disabled", async () => {
