@@ -65,6 +65,7 @@ corepack yarn workspace vs-code-bpmn-modeler build                           # O
 
 corepack yarn intellij:run      # Build webview/bridge artefacts, launch a sandbox IntelliJ
 corepack yarn intellij:build    # Refresh the artefacts only, after a webview change
+corepack yarn intellij:test:ui:docker  # IntelliJ UI tests (Starter + Driver) in a real IDE, in a container; not part of `test`
 corepack yarn workspace @miragon/bpmn-modeler-standalone dev   # Theia/Electron app, full chain
 corepack yarn workspace vs-code-bpmn-modeler test:vscode:docker  # Packaged extension in a real VS Code, in a container; not part of `test`
 corepack yarn workspace @miragon/bpmn-modeler-orca test:e2e      # Orca plugin: build, then both editors in Chromium under Orca's frame CSP

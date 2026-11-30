@@ -32,6 +32,7 @@
         "intellij:build": "npm-run-all -s build:libs -p build:bpmn-webview build:deployment-webview build:add-ons-webview build:bridge:compile",
         "intellij:runide": "cd apps/intellij-plugin && ./gradlew runIde",
         "intellij:run": "npm-run-all -s intellij:build intellij:runide",
+        "intellij:test:ui:docker": "node apps/intellij-plugin/test/ui/run-in-container.mjs",
         "dev:libs": "npm-run-all dev:lib:shared dev:lib:modeler-core",
         "dev:lib:shared": "corepack yarn workspace @miragon/bpmn-modeler-shared dev",
         "dev:lib:modeler-core": "corepack yarn workspace @miragon/bpmn-modeler-core dev",

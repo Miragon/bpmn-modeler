@@ -145,6 +145,23 @@ because Orca's click lands before the BPMN modeler has rendered. Orca's
 as a failure; the build patches the known calls out of upstream modules and its
 assemble step fails on a new one or on a plugin over Orca's size limits.
 
+The IntelliJ plugin has one real-host layer, the
+[UI test](../../apps/intellij-plugin/src/integrationTest) (`./gradlew uiTest`). JetBrains'
+Starter framework starts a real IDE with the built plugin, and its Driver works
+the IDE's Swing UI: actions, dialogs, popups. It covers what the JUnit tests
+cannot reach, host UI that only goes wrong when the IDE's other windows join in,
+such as a modal dialog opening over the engine picker. It runs on the newest IDE
+the verifier checks, not the 242 floor, because Driver needs a recent platform.
+It never looks inside the JCEF page and reads the result from disk, as a page's
+DOM is the browser specs' job. A test sets up the order of windows itself rather
+than waiting for the IDE: Git's "Add File" dialog opens before or after the
+picker depending on how fast the page loads, so the picker test opens Settings
+over it. Locally it runs in a Linux container under Xvfb
+(`corepack yarn intellij:test:ui:docker`), for the same reason as the VS Code
+smoke test, with the IDE run by a user other than root because IntelliJ suspends
+JCEF for root. It is in no CI workflow yet. The cost is a second IDE of about
+1.5 GB in the Gradle cache, and a Driver API JetBrains still marks experimental.
+
 ### Test-first for rules
 
 A new or changed decision (business rule, state transition, validation or

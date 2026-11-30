@@ -241,6 +241,20 @@ loopback answers by a router's rule, the router test runs the same rows from
 rule changes those rows, and the loopback with them. The engineering-practices
 ADR lists the rules with rows and the ones without.
 
+### UI tests
+
+```bash
+corepack yarn intellij:test:ui:docker
+```
+
+The UI tests in `src/integrationTest` start a real IntelliJ IDEA with the built
+plugin and drive its Swing UI with JetBrains' Starter and Driver. The command
+builds the webviews and the bridge and runs `./gradlew uiTest` in a Linux
+container under Xvfb, so no IDE window opens on your machine. The first run
+downloads the IDE (about 1.5 GB) into a Docker volume. The IDE's logs, freeze
+dumps and screenshots land in `test-results/intellij-ui/ide`, the test report in
+`test-results/intellij-ui/report`. `check` does not run them, and neither does CI yet.
+
 ### Verifying the dark-mode Token Simulation fix
 
 Token Simulation used to break the diagram in dark mode (white shapes, vanished
