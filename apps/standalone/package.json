@@ -92,6 +92,7 @@
     "electron": "44.9.1",
     "electron-builder": "26.18.0",
     "npm-run-all": "4.1.5",
+    "playwright-core": "1.65.1",
     "rimraf": "6.1.4",
     "semver": "7.8.6",
     "yaml": "2.9.1"
@@ -101,6 +102,8 @@
     "test:packaged": "node --test scripts/packaged-runtime.test.mjs",
     "test:packaged-search": "node --test scripts/packaged-search.test.mjs",
     "test:security": "node --test scripts/dependency-security.test.mjs",
+    "test:smoke": "node --test test/smoke/standalone.smoke.test.mjs",
+    "test:smoke:docker": "node test/smoke/run-in-container.mjs",
     "bundle": "node scripts/bundle-extension.mjs",
     "clean": "theia clean && rimraf node_modules lib src-gen dist",
     "clean:dist": "rimraf dist",
