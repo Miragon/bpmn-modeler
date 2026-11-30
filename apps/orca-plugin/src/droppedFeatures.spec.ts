@@ -18,7 +18,14 @@ const KEPT = [
 const KEPT_CSS = [
     ".djs-container { position: relative; }",
     ".bio-properties-panel-header { display: flex; }",
+    ".djs-overlay .transaction-boundary { --transaction-boundary-background-color: #335de5; }",
+    '[data-bpmn-theme="dark"] .djs-minimap { background: #1e1e1e; }',
     '[data-bpmn-theme="dark"] .bio-properties-panel-select-template-button { cursor: pointer; }',
+].join("\n");
+
+const DMN_CSS = [
+    ".djs-container { position: relative; }",
+    ".bio-properties-panel-header { display: flex; }",
 ].join("\n");
 
 function chunk(moduleIds: string[]) {
@@ -102,13 +109,25 @@ describe("Orca's dropped-feature stylesheet check", () => {
 
     it("reports a missing control selector, so a renamed or inlined stylesheet cannot pass silently", () => {
         expect(missingStyleControls([KEPT_CSS])).toEqual([]);
-        expect(missingStyleControls([".djs-container {}"])).toEqual([
-            ".bio-properties-panel-header",
+        expect(missingStyleControls([".djs-overlay .transaction-boundary {}"])).toEqual([
+            '[data-bpmn-theme="dark"] .djs-minimap',
         ]);
         expect(missingStyleControls([])).toEqual([
-            ".djs-container",
-            ".bio-properties-panel-header",
+            ".transaction-boundary",
+            '[data-bpmn-theme="dark"] .djs-minimap',
         ]);
+    });
+
+    it("fails the build when only the DMN sheet is read, so a renamed BPMN sheet cannot pass", () => {
+        expect(() =>
+            generateBundle({
+                "main.js": chunk(KEPT),
+                "editor/shared/dmn-x.css": stylesheet(DMN_CSS),
+                "editor/shared/bpmn-x.txt": stylesheet(
+                    `${KEPT_CSS}\n.bio-properties-panel-remove-template {}`,
+                ),
+            }),
+        ).toThrow("no stylesheet holds .transaction-boundary");
     });
 
     it("fails the build on an emitted stylesheet holding a dropped sheet's rule", () => {
@@ -125,6 +144,8 @@ describe("Orca's dropped-feature stylesheet check", () => {
                 "main.js": chunk(KEPT),
                 "editor/bpmn/index.html": stylesheet(KEPT_CSS),
             }),
-        ).toThrow("no stylesheet holds .djs-container, .bio-properties-panel-header");
+        ).toThrow(
+            'no stylesheet holds .transaction-boundary, [data-bpmn-theme="dark"] .djs-minimap',
+        );
     });
 });

@@ -144,14 +144,13 @@ and can no longer be unlinked from the panel. `templateUnlinking` copies the lib
 rule, so a library change to it is not followed until someone copies it again. It copies only that
 rule: on C8, deleting a templated element no longer removes its templated message or signal, and a
 pasted one shares the original's instead of getting its own copy. Ctrl+Shift+C falls
-through to the element copy. Orca's page loads `themesWithoutElementTemplates.css`, which repeats
-`themes.css` without `element-templates.css` and the chooser's dark-theme overrides; no build entry
-reaches it, and a spec keeps it equal to `themes.css` minus those two sheets. For the split,
-`engineModeler.css` and the dark overrides import a template-free sheet and add the template sheet
-after it, so the published sheets hold the same rules, with the template rules moved behind rules
-that set none of their properties. The two template-button rules of
-`dark-theme/properties-panel.css` still reach Orca: `viewer.css` and `design.css` import that sheet
-too, and Orca's DMN sheet carries the same rules. Lending the pin harness through `src/testing/`
+through to the element copy. Orca's page loads `themesWithoutElementTemplates.css`, `themes.css`
+without `element-templates.css` and the chooser's dark-theme overrides. No package build entry or
+export reaches it, so it is not published; it repeats the theme list, and a spec keeps it equal to
+`themes.css` minus those two sheets. The published sheets keep the same rules, but the template
+rules now come after rules that never style the same elements. The two template-button rules of
+`dark-theme/properties-panel.css` still reach Orca, because `viewer.css` and `design.css` import
+that sheet too and leaving them out would split it three ways. Lending the pin harness through `src/testing/`
 rather than `src/__fixtures__/` puts about 730 lines of test harness under the size, complexity and
 coverage measures, which skip only fixture folders.
 

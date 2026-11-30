@@ -20,12 +20,14 @@ const CONTROLS = [
     "/node_modules/bpmn-js-properties-panel/",
 ];
 
-// Each by a selector only that sheet declares; the controls are rules every Orca build holds.
+// Each by a selector only that sheet declares.
 const DROPPED_STYLESHEETS = [
     { sentinel: ".bio-properties-panel-remove-template", sheet: "element-templates.css" },
     { sentinel: ".etc-overlay-root", sheet: "the element-template chooser" },
 ];
-const STYLE_CONTROLS = [".djs-container", ".bio-properties-panel-header"];
+// Declared only by the BPMN theme sheets that sit next to the dropped ones, so a BPMN stylesheet the
+// check stops reading fails it; the DMN and lint sheets hold the panel and canvas selectors too.
+const STYLE_CONTROLS = [".transaction-boundary", '[data-bpmn-theme="dark"] .djs-minimap'];
 
 const posix = (id) => id.replaceAll("\\", "/");
 
