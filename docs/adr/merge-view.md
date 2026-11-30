@@ -156,7 +156,8 @@ and `mergeNavigationOrder` (current's flow, an element only incoming's flow plac
 nearest predecessor there, both flow orders kept in `MergeSources`), `hasNoShape` (no version
 drawn, or the process or collaboration that owns the root plane). The core's `domain/` cannot
 import the library, so `MergeDecisionService` only maps them onto `ApplyMergeStatesQuery`, whose
-step and shape-less copies a spec pins to the library's types. The webview paints and counts
+step and shape-less copies a spec pins to the library's types; they move to `modeler-types` the
+next time they change ([protocol copies](architecture-and-hosts.md#package-boundaries)). The webview paints and counts
 what it gets: it skips an id its canvas lacks and decides no marker. The one look it derives
 itself is that of a version merged by hand (`mergeMarkLooks`, see the markers above). The
 menu's own list gives a

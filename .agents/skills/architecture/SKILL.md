@@ -59,10 +59,15 @@ to read, not limits: message classes, or a long table beside a helper or built
 by a call, run code and are large but hold no rule.
 
 A value set (auth types, theme modes, languages) has one home. Every other use
-imports it. A TypeScript copy that cannot (a protocol type behind a package
-boundary) is pinned to it by `expectTypeOf<Copy>().toEqualTypeOf<Home>()` in
-the spec of the code that maps between them, as `DeploymentTargetService.spec.ts`
-pins `AuthTypePayload` to `TargetAuthType`. A copy outside TypeScript (a
+imports it. A model or value set that a `libs/shared` message carries between
+the core and browser code lives in `libs/modeler-types`, which both import,
+because `shared` cannot import the core or a feature library
+([protocol copies](../../../docs/adr/architecture-and-hosts.md#package-boundaries)).
+A TypeScript copy pinned with `expectTypeOf<Copy>().toEqualTypeOf<Home>()`, as
+`DeploymentTargetService.spec.ts` pins `AuthTypePayload` to `TargetAuthType`,
+predates that rule: it moves to `modeler-types` the next time its type changes,
+and a new copy gets no pin. A pin stays only for a copy that cannot import any
+home. A copy outside TypeScript (a
 manifest, a JSON schema, Kotlin) is pinned by a spec that reads it and compares
 it with the home's runtime list, as `apps/vscode-plugin/src/manifest.contract.spec.ts`
 pins the languages and the default modes, and `deploymentTargetsSchema.spec.ts`
