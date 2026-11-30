@@ -14,6 +14,13 @@ describe("callerFeature", () => {
         });
     });
 
+    it("leaves out a package the caller set to nothing, as bpmn-js tolerates one", () => {
+        const acme = { prefix: "acme", uri: "http://acme.example/bpmn" };
+        const moddleExtensions = { acme, off: undefined } as unknown as Record<string, object>;
+
+        expect(callerFeature({ moddleExtensions }).moddleExtensions).toStrictEqual({ acme });
+    });
+
     it("is an empty feature without either option", () => {
         expect(callerFeature({})).toEqual({ id: "caller", modules: [] });
     });
