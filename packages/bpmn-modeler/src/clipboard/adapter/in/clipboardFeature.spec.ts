@@ -3,7 +3,7 @@ import { Injector, type ModuleDeclaration } from "didi";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SURFACE_ROOTS } from "../../../kernel/domain/kernelNames";
-import { clipboard, clipboardModulesOf } from "./clipboardFeature";
+import { clipboard } from "./clipboardFeature";
 
 const originalExecCommand = Object.getOwnPropertyDescriptor(Document.prototype, "execCommand");
 beforeAll(() => {
@@ -80,19 +80,5 @@ describe("clipboard", () => {
 
         expect(text.requestClipboard).toHaveBeenCalledOnce();
         expect(bridge.requestClipboard).not.toHaveBeenCalled();
-    });
-});
-
-describe("clipboardModulesOf", () => {
-    it("is empty without a clipboard option, so the native browser clipboard applies", () => {
-        expect(clipboardModulesOf(undefined)).toEqual([]);
-    });
-
-    it("is the feature's modules with one", () => {
-        const bridge = makeBridge();
-
-        expect(providerNames(clipboardModulesOf({ bridge }))).toEqual(
-            providerNames(clipboard({ bridge }).modules),
-        );
     });
 });

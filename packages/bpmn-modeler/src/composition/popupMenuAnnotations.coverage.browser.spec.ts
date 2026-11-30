@@ -17,7 +17,7 @@ import {
     C7_POPUP_MENU_ANNOTATIONS,
     C8_POPUP_MENU_ANNOTATIONS,
 } from "../engines/domain/popupMenuAnnotationOverrides";
-import { createPopupMenuAnnotationsModule } from "../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
+import { BASE_POPUP_MENU_ANNOTATIONS } from "../popupMenuAnnotations/domain/baseAnnotations";
 import type { PopupMenuAnnotations } from "../popupMenuAnnotations/domain/popupMenuAnnotations";
 import type { PopupMenuAnnotationOverrides } from "../kernel/domain/popupMenus";
 
@@ -55,8 +55,7 @@ const SURFACE_OVERRIDES: readonly (readonly [
 ];
 
 function annotationsWith(overrides: PopupMenuAnnotationOverrides): PopupMenuAnnotations {
-    return createPopupMenuAnnotationsModule(overrides)
-        .popupMenuAnnotations[1] as PopupMenuAnnotations;
+    return BASE_POPUP_MENU_ANNOTATIONS.withOverrides(overrides);
 }
 
 // The translator looks keys up verbatim, so a casing variant of a dictionary key stays English.

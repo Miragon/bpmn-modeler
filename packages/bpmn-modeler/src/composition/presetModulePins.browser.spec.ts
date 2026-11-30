@@ -175,10 +175,11 @@ async function expectPins(file: string, title: string, pins: SurfacePins): Promi
     await expect(renderPins(title, pins)).toMatchFileSnapshot(`${PINS}/${file}.txt`);
 }
 
-// The pins print a class instance by its type, so the designer's value is checked by content.
-function expectPopupMenuAnnotationsOf(assembly: ModuleAssembly): void {
+// The pins print the annotations' factory by name, so the designer's are checked by content:
+// no engine feature registers overrides there.
+function expectBaseAnnotationsOf(surface: BuiltSurface): void {
     expect
-        .soft(winningValueOf(assembly, "popupMenuAnnotations"))
+        .soft(surface.getService("popupMenuAnnotations"))
         .toEqual(BASE_POPUP_MENU_ANNOTATIONS.withOverrides({}));
 }
 
@@ -303,10 +304,9 @@ describe("preset module pins", () => {
 
     describe("createDesigner", () => {
         it("pins the module order, winning providers, __init__ order, config and moddle of the defaults", async () => {
-            const pins = await pinsOf(designerBuild);
+            const pins = await pinsOf(designerBuild, {}, expectBaseAnnotationsOf);
 
             expect.soft(overridesOf(pins.assembly)).toEqual(EDITING_OVERRIDES);
-            expectPopupMenuAnnotationsOf(pins.assembly);
             await expectPins("designer", "createDesigner, default options", pins);
         });
 

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createElementIdConvention } from "./lint";
 import { createModeler } from "./composition/createModeler";
 import { createDesigner } from "./composition/createDesigner";
-import type { BpmnDesigner } from "./design/service/designer";
+import type { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import type { ElementIdConvention } from "./modeler/port/publicApi";
 import { afterPaint, mountWithPanel, removeMounts } from "./testing/surfaceMount";

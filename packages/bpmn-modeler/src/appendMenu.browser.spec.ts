@@ -15,7 +15,7 @@ import { PLAIN_ENTRY_ACTION_BY_BPMN_TYPE } from "@miragon/bpmn-modeler-append-me
 
 import { createModeler } from "./composition/createModeler";
 import { createDesigner } from "./composition/createDesigner";
-import type { BpmnDesigner } from "./design/service/designer";
+import type { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { afterPaint } from "./testing/surfaceMount";
 
