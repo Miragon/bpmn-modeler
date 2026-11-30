@@ -144,11 +144,16 @@ and can no longer be unlinked from the panel. `templateUnlinking` copies the lib
 rule, so a library change to it is not followed until someone copies it again. It copies only that
 rule: on C8, deleting a templated element no longer removes its templated message or signal, and a
 pasted one shares the original's instead of getting its own copy. Ctrl+Shift+C falls
-through to the element copy. The two template stylesheets (`element-templates.css` and the
-chooser's dark-theme overrides) still ship, because Orca's page imports the package's theme sheets
-(#2836). Lending the pin harness through `src/testing/` rather than `src/__fixtures__/` puts about
-730 lines of test harness under the size, complexity and coverage measures, which skip only fixture
-folders.
+through to the element copy. Orca's page loads `themesWithoutElementTemplates.css`, which repeats
+`themes.css` without `element-templates.css` and the chooser's dark-theme overrides; no build entry
+reaches it, and a spec keeps it equal to `themes.css` minus those two sheets. For the split,
+`engineModeler.css` and the dark overrides import a template-free sheet and add the template sheet
+after it, so the published sheets hold the same rules, with the template rules moved behind rules
+that set none of their properties. The two template-button rules of
+`dark-theme/properties-panel.css` still reach Orca: `viewer.css` and `design.css` import that sheet
+too, and Orca's DMN sheet carries the same rules. Lending the pin harness through `src/testing/`
+rather than `src/__fixtures__/` puts about 730 lines of test harness under the size, complexity and
+coverage measures, which skip only fixture folders.
 
 ### Defaults and failure
 
@@ -192,7 +197,7 @@ hold its flattened list for C7 and C8 and its delta to `createModeler` (`impleme
 `implement-c8.delta.txt`), whose removals must be exactly the two features' modules, DI names,
 `__init__` entries and config; the additions are `templateUnlinking`'s. The
 [dropped-feature check](../../apps/orca-plugin/scripts/check-dropped-features.mjs) runs in Orca's
-Vite build and fails on a module of the two features' libraries. It reads JavaScript module ids
-only, so a stylesheet that comes back through an `@import` passes it. The architecture spec keeps
-the import closure of `unpublished.ts`, dynamic imports included, away from `copyAsImage/` and
-`elementTemplates/adapter/`.
+Vite build and fails on a module of the two features' libraries, or on an emitted stylesheet that
+holds a selector only `element-templates.css` or the element-template chooser declares. The
+architecture spec keeps the import closure of `unpublished.ts`, dynamic imports included, away from
+`copyAsImage/` and `elementTemplates/adapter/`.
