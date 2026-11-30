@@ -13,9 +13,8 @@ import {
     removeMounts,
     renderPins,
 } from "@miragon/bpmn-modeler/testing";
-import { createModelerFrom } from "@miragon/bpmn-modeler/unpublished";
 
-import { implementFeatures } from "./implementFeatures";
+import { createImplementModeler } from "./implementFeatures";
 import { memoryClipboard } from "./memoryClipboard";
 
 type Engine = "c7" | "c8";
@@ -23,9 +22,6 @@ type Build = typeof createModeler;
 
 const bridge = memoryClipboard();
 const ROLES = new Map<object, string>([[bridge, "clipboard bridge"]]);
-
-const orcaBuild: Build = (container, options) =>
-    createModelerFrom(container, options, implementFeatures(container, options));
 
 async function pinsOf(build: Build, engine: Engine) {
     const { container, panel } = mountWithPanel();
@@ -49,7 +45,7 @@ describe.each(["c7", "c8"] as const)("Orca's Implement list (%s)", (engine) => {
     afterEach(removeMounts);
 
     it("pins the module order, winning providers, __init__ order, config and moddle", async () => {
-        const pins = await pinsOf(orcaBuild, engine);
+        const pins = await pinsOf(createImplementModeler, engine);
 
         await expect(renderPins(`Orca's Implement list (${engine})`, pins)).toMatchFileSnapshot(
             `./__snapshots__/implement-${engine}.txt`,
@@ -58,7 +54,7 @@ describe.each(["c7", "c8"] as const)("Orca's Implement list (%s)", (engine) => {
 
     it("is createModeler's list without copy as image and the element templates, nothing moved or added", async () => {
         const modeler = await pinsOf(createModeler, engine);
-        const orca = await pinsOf(orcaBuild, engine);
+        const orca = await pinsOf(createImplementModeler, engine);
         const delta = optionDelta(modeler, orca);
 
         expect(delta).not.toEqual([]);

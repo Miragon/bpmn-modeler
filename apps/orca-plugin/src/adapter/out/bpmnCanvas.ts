@@ -47,19 +47,15 @@ function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions)
             });
         },
         implement: async ({ container, theme, mode, engine }) => {
-            const [{ createModelerFrom }, { implementFeatures }] = await Promise.all([
-                import("@miragon/bpmn-modeler/unpublished"),
-                import("./implementFeatures"),
-            ]);
-            const options = {
+            const { createImplementModeler } = await import("./implementFeatures");
+            return createImplementModeler(container, {
                 engine,
                 mode,
                 theme,
                 clipboard,
                 propertiesPanel: { parent: panelParent },
                 ...(await linting()),
-            };
-            return createModelerFrom(container, options, implementFeatures(container, options));
+            });
         },
     };
 }
