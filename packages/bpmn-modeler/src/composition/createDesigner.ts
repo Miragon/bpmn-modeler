@@ -1,18 +1,17 @@
+import Modeler from "bpmn-js/lib/Modeler";
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
-import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
-import { DEFAULT_THEME_MODE } from "@miragon/bpmn-modeler-types";
-import { BpmnDesigner } from "../design/service/designer";
+
 import type { DesignerOptions } from "../design/port/publicApi";
-import { clipboardModulesOf } from "../clipboard/adapter/in/clipboardFeature";
 import { initOrTeardown } from "../kernel/service/surfaceLifecycle";
-import { kernelDefaultModules } from "./kernelDefaults";
+import { createSurface } from "./createSurface";
+import { requireOneKeyPerModdlePrefix } from "./moddlePrefixUnderTwoKeys";
+import { type BpmnDesigner, bpmnDesignerOver } from "./presets/bpmnDesigner";
+import { designerFeatures } from "./presets/designerFeatures";
 
 /**
- * Stands up one independent engine-neutral designer bound to `container` and its
- * own `propertiesPanel.parent`, then engages theming and the locale. Mirrors
- * {@link createModeler} minus the engine-bound setup (element templates,
- * settings) — Design mode has no execution platform — while keeping the i18n
- * merge, because Design mode (unlike the readonly viewer) has translatable UI.
+ * Creates an independent engine-neutral designer in `container` with its own
+ * properties panel: an editing surface without a mode, since Design has no
+ * execution platform. Applies the theme and the locale before returning.
  *
  * Async for API-stability symmetry with {@link createModeler}.
  */
@@ -20,26 +19,20 @@ export async function createDesigner(
     container: HTMLElement,
     options: DesignerOptions,
 ): Promise<BpmnDesigner> {
-    // Merge the modeler's internal / dmn-js strings onto the shared library's
-    // dictionaries before anything translates. Idempotent, so a second instance
-    // (or the bootstrap's own call) re-invoking it is harmless.
-    i18n.extend(i18nExtras);
-
+    const features = designerFeatures(container, options);
+    requireOneKeyPerModdlePrefix(features);
+    const surface = await createSurface(container, {
+        base: Modeler,
+        features,
+        extraRoots: [options.propertiesPanel.parent],
+        theme: options.theme,
+        onError: options.onError,
+    });
+    const designer = await bpmnDesignerOver(surface, options);
     return initOrTeardown(
-        () =>
-            new BpmnDesigner(container, options, {
-                defaultModules: kernelDefaultModules(),
-                clipboardModules: clipboardModulesOf(options.clipboard),
-            }),
-        async (designer) => {
-            await designer.init();
-
-            // Always engage theming so the per-instance `data-bpmn-theme` attribute is
-            // set from the first frame; `"automatic"` then follows `prefers-color-scheme`.
-            designer.setTheme(options.theme ?? DEFAULT_THEME_MODE);
-            // The i18n instance is a page-global singleton, so a locale set here is
-            // page-wide; only touch it when the caller is explicit, or a default call
-            // would stomp a language the host already set.
+        () => designer,
+        () => {
+            // Locale is page-global; an omitted option must preserve the host's existing language.
             if (options.locale) {
                 i18n.setLanguage(options.locale as SupportedLocale);
             }

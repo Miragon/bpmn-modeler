@@ -11,16 +11,6 @@ interface OverridesInjector {
     get<T>(name: string, strict: false): T | null;
 }
 
-export function createPopupMenuAnnotationsModule(
-    engineOverrides: PopupMenuAnnotationOverrides = {},
-) {
-    return {
-        __init__: ["popupMenuAnnotationProvider"],
-        popupMenuAnnotations: ["value", BASE_POPUP_MENU_ANNOTATIONS.withOverrides(engineOverrides)],
-        popupMenuAnnotationProvider: ["type", PopupMenuAnnotationProvider],
-    };
-}
-
 function popupMenuAnnotationsFactory(injector: OverridesInjector): PopupMenuAnnotations {
     return BASE_POPUP_MENU_ANNOTATIONS.withOverrides(
         injector.get<PopupMenuAnnotationOverrides>(POPUP_MENU_ANNOTATION_OVERRIDES, false) ?? {},

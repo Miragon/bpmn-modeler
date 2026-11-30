@@ -6,7 +6,7 @@ import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { createSurface } from "../createSurface";
-import { moddlePrefixUnderTwoKeys } from "../moddlePrefixUnderTwoKeys";
+import { requireOneKeyPerModdlePrefix } from "../moddlePrefixUnderTwoKeys";
 import { type BpmnModeler, bpmnModelerOver } from "./bpmnModeler";
 
 /** A `BpmnModeler` over `featureEntries`, with the options applied as `createModeler` applies them. */
@@ -18,10 +18,7 @@ export async function createModelerFrom(
     // Awaited here, so a failed engine chunk rejects with its own error, not the kernel's wrapper.
     const features = await Promise.all(featureEntries);
     // The kernel would keep the later package; plugins rely on moddle's rejection to fall back.
-    const prefix = moddlePrefixUnderTwoKeys(features);
-    if (prefix !== undefined) {
-        throw new Error(`package with prefix <${prefix}> already defined`);
-    }
+    requireOneKeyPerModdlePrefix(features);
     const surface = await createSurface(container, {
         base: Modeler,
         features,

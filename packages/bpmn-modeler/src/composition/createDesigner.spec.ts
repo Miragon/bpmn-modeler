@@ -1,105 +1,134 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
- * The mocked matrix below proves the failure contract (`createDesigner`
- * destroys a partially-initialised surface when a post-allocation step throws,
- * #1495) without a live bpmn-js instance. The runtime editable-services
- * contract runs against real bpmn-js in `designerContract.browser.spec.ts`
- * (see docs/adr/testing.md#test-environments); type-level
- * conformance stays in `publicApi.spec.ts`.
+ * The factory's wiring and failure contract (#1495), without a live bpmn-js
+ * instance. The runtime contract runs against real bpmn-js in
+ * `designerContract.browser.spec.ts` (see docs/adr/testing.md#test-environments);
+ * type-level conformance stays in `publicApi.spec.ts`.
  */
 
 const mocks = vi.hoisted(() => ({
-    extend: vi.fn(),
     setLanguage: vi.fn(),
-    extras: { overlay: true },
-    instances: [] as Array<Record<string, ReturnType<typeof vi.fn>>>,
-    impls: {} as Record<string, () => void | Promise<void>>,
+    createSurface: vi.fn(),
+    designerFeatures: vi.fn(),
+    over: vi.fn(),
 }));
 
-vi.mock("@miragon/bpmn-modeler-i18n", () => ({
-    i18n: { extend: mocks.extend, setLanguage: mocks.setLanguage },
-}));
-vi.mock("@miragon/bpmn-modeler-i18n-extras", () => ({ extras: mocks.extras }));
-vi.mock("../design/service/designer", () => ({
-    BpmnDesigner: class {
-        init = vi.fn(() => Promise.resolve(mocks.impls.init?.()));
-        setTheme = vi.fn(() => mocks.impls.setTheme?.());
-        destroy = vi.fn(() => mocks.impls.destroy?.());
-        constructor(
-            public readonly container: HTMLElement,
-            public readonly options: unknown,
-        ) {
-            mocks.instances.push(this as unknown as Record<string, ReturnType<typeof vi.fn>>);
-        }
-    },
-}));
+vi.mock("@miragon/bpmn-modeler-i18n", () => ({ i18n: { setLanguage: mocks.setLanguage } }));
+vi.mock("bpmn-js/lib/Modeler", () => ({ default: class Modeler {} }));
+vi.mock("./createSurface", () => ({ createSurface: mocks.createSurface }));
+vi.mock("./presets/designerFeatures", () => ({ designerFeatures: mocks.designerFeatures }));
+vi.mock("./presets/bpmnDesigner", () => ({ bpmnDesignerOver: mocks.over }));
 
+import Modeler from "bpmn-js/lib/Modeler";
+import type { DesignerOptions } from "../design/port/publicApi";
+import type { BpmnFeature } from "../kernel/domain/bpmnFeature";
 import { createDesigner } from "./createDesigner";
 
-const baseOptions = () => ({
-    propertiesPanel: { parent: document.createElement("aside") },
-    locale: "de",
-});
+const SURFACE = { surface: true };
+const FEATURES: BpmnFeature[] = [{ id: "i18n", modules: [] }];
 
-function lastInstance() {
-    return mocks.instances[mocks.instances.length - 1];
+function options(extra: Partial<DesignerOptions> = {}): DesignerOptions {
+    return { propertiesPanel: { parent: document.createElement("aside") }, locale: "de", ...extra };
+}
+
+function arrange(features: BpmnFeature[] = FEATURES) {
+    const designer = { destroy: vi.fn() };
+    mocks.designerFeatures.mockReturnValue(features);
+    mocks.createSurface.mockResolvedValue(SURFACE);
+    mocks.over.mockResolvedValue(designer);
+    return designer;
 }
 
 afterEach(() => {
-    mocks.impls = {};
-    mocks.instances.length = 0;
-    vi.clearAllMocks();
+    vi.resetAllMocks();
 });
 
-describe("createDesigner (mocked failure contract, #1495)", () => {
-    it("engages theming and locale and returns the handle on success", async () => {
-        const handle = await createDesigner(document.createElement("main"), baseOptions() as never);
+describe("createDesigner", () => {
+    it("builds an editing surface without a mode from the designer's features", async () => {
+        arrange();
+        const container = document.createElement("main");
+        const onError = vi.fn();
+        const opts = options({ theme: "dark", onError });
 
-        expect(handle).toBe(lastInstance());
-        expect(lastInstance().setTheme).toHaveBeenCalledWith("automatic");
+        await createDesigner(container, opts);
+
+        expect(mocks.designerFeatures).toHaveBeenCalledWith(container, opts);
+        expect(mocks.createSurface).toHaveBeenCalledWith(container, {
+            base: Modeler,
+            features: FEATURES,
+            extraRoots: [opts.propertiesPanel.parent],
+            theme: "dark",
+            onError,
+        });
+        expect(mocks.over).toHaveBeenCalledWith(SURFACE, opts);
+    });
+
+    it("sets the locale and returns the designer", async () => {
+        const designer = arrange();
+
+        await expect(createDesigner(document.createElement("main"), options())).resolves.toBe(
+            designer,
+        );
         expect(mocks.setLanguage).toHaveBeenCalledWith("de");
-        expect(lastInstance().destroy).not.toHaveBeenCalled();
+        expect(designer.destroy).not.toHaveBeenCalled();
     });
 
-    const phases = ["init", "setTheme"] as const;
+    it("leaves the page's language alone without a locale", async () => {
+        arrange();
 
-    it.each(phases)("destroys and rejects with the original error when %s fails", async (phase) => {
-        const error = new Error(`${phase} boom`);
-        mocks.impls[phase] = () => {
-            throw error;
-        };
+        await createDesigner(document.createElement("main"), options({ locale: undefined }));
 
-        await expect(
-            createDesigner(document.createElement("main"), baseOptions() as never),
-        ).rejects.toBe(error);
-        expect(lastInstance().destroy).toHaveBeenCalledOnce();
+        expect(mocks.setLanguage).not.toHaveBeenCalled();
     });
 
-    it("destroys and rejects when setting the locale fails", async () => {
+    it("rejects a moddle prefix that two keys carry, as moddle does", async () => {
+        const acme = { prefix: "acme", uri: "a" };
+        arrange([
+            {
+                id: "caller",
+                modules: [],
+                moddleExtensions: { acme, other: { ...acme, uri: "b" } },
+            },
+        ]);
+
+        await expect(createDesigner(document.createElement("main"), options())).rejects.toThrow(
+            "package with prefix <acme> already defined",
+        );
+        expect(mocks.createSurface).not.toHaveBeenCalled();
+    });
+
+    it("rejects with the surface's own error when it fails to build", async () => {
+        arrange();
+        const error = new Error("construction boom");
+        mocks.createSurface.mockRejectedValue(error);
+
+        await expect(createDesigner(document.createElement("main"), options())).rejects.toBe(error);
+        expect(mocks.over).not.toHaveBeenCalled();
+    });
+
+    it("destroys and rejects with the original error when setting the locale fails", async () => {
+        const designer = arrange();
         const error = new Error("locale boom");
-        mocks.setLanguage.mockImplementationOnce(() => {
+        mocks.setLanguage.mockImplementation(() => {
             throw error;
         });
 
-        await expect(
-            createDesigner(document.createElement("main"), baseOptions() as never),
-        ).rejects.toBe(error);
-        expect(lastInstance().destroy).toHaveBeenCalledOnce();
+        await expect(createDesigner(document.createElement("main"), options())).rejects.toBe(error);
+        expect(designer.destroy).toHaveBeenCalledOnce();
     });
 
     it("surfaces the original error even when destroy also throws", async () => {
-        const error = new Error("init boom");
-        mocks.impls.init = () => {
+        const designer = arrange();
+        const error = new Error("locale boom");
+        mocks.setLanguage.mockImplementation(() => {
             throw error;
-        };
-        mocks.impls.destroy = () => {
+        });
+        designer.destroy.mockImplementation(() => {
             throw new Error("teardown failure");
-        };
+        });
 
-        await expect(
-            createDesigner(document.createElement("main"), baseOptions() as never),
-        ).rejects.toBe(error);
-        expect(lastInstance().destroy).toHaveBeenCalledOnce();
+        await expect(createDesigner(document.createElement("main"), options())).rejects.toBe(error);
+        expect(designer.destroy).toHaveBeenCalledOnce();
     });
 });

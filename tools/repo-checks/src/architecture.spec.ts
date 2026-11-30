@@ -45,7 +45,6 @@ const SKIP_DIRS = ["node_modules", "dist", "coverage"];
 const STABILITY_EXCEPTIONS: readonly KnownException[] = [];
 
 const BPMN_MODELER = "packages/bpmn-modeler/src";
-const CONSTRUCTION_OUT_OF_THE_FACADES = "#2249 step 2: construction out of the facades";
 
 function bpmnModelerException(from: string, to: string, until: string): KnownException {
     return { from: `${BPMN_MODELER}/${from}`, to: `${BPMN_MODELER}/${to}`, until };
@@ -57,13 +56,6 @@ function bpmnModelerException(from: string, to: string, until: string): KnownExc
  * step of it that removes it.
  */
 const ROLE_EXCEPTIONS: readonly KnownException[] = [
-    ...[
-        "composition/lintModules.ts",
-        "popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule.ts",
-        "tokenSimulation/adapter/in/tokenSimulationBehaviorNamesModule.ts",
-    ].map((to) =>
-        bpmnModelerException("design/service/designer.ts", to, CONSTRUCTION_OUT_OF_THE_FACADES),
-    ),
     bpmnModelerException(
         "modeler/port/publicApi.ts",
         "bpmnlint/service/LintConfigService.ts",

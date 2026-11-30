@@ -3,7 +3,7 @@ import type { ModelNavigationPort } from "@miragon/bpmn-model-navigation";
 import type { ElementIdOptions as LibraryElementIdOptions } from "@miragon/bpmn-modeler-element-ids";
 import { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { BpmnViewer } from "./viewer/service/viewer";
-import { BpmnDesigner } from "./design/service/designer";
+import { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import type {
     BpmnModelerHandle,
     ClipboardOptions,

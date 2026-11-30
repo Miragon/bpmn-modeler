@@ -31,6 +31,7 @@ import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPane
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { transactionBoundaries } from "../../transactionBoundaries/adapter/in/transactionBoundariesFeature";
 import { buildLintModules } from "../lintModules";
+import { callerFeature } from "./callerFeature";
 
 const ENGINE_FEATURES: Record<Engine, typeof camunda7> = { c7: camunda7, c8: camunda8 };
 
@@ -71,14 +72,6 @@ function capabilityFeatures(engine: Engine, capabilities: ModelerCapabilities = 
         features.push(inlineScripting(scripting));
     }
     return features;
-}
-
-function callerFeature({ additionalModules, moddleExtensions }: CreateModelerOptions): BpmnFeature {
-    return {
-        id: "caller",
-        modules: (additionalModules as unknown[] | undefined) ?? [],
-        moddleExtensions: moddleExtensions as Record<string, object> | undefined,
-    };
 }
 
 /** Throws before any factory loads a chunk, so an unknown engine fails with its own error. */

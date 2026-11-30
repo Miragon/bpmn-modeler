@@ -3,6 +3,7 @@ export interface CheckDtsOptions {
     distDir?: string;
     configPath?: string;
     entries?: string[];
+    kernelTypeSources?: string[];
 }
 
 export function checkDts(options?: CheckDtsOptions): {

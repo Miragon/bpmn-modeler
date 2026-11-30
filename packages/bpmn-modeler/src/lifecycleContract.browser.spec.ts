@@ -15,7 +15,7 @@ import { modelerFeatures } from "./composition/presets/modelerFeatures";
 import { KernelSurface } from "./kernel/service/kernelSurface";
 import type { ThemeMode } from "./kernel/domain/themeMode";
 import { createDesigner } from "./composition/createDesigner";
-import type { BpmnDesigner } from "./design/service/designer";
+import type { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import { createViewer } from "./composition/createViewer";
 import type { BpmnViewer } from "./viewer/service/viewer";
 import { DiffViewer } from "./diff/service/DiffViewer";

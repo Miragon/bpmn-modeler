@@ -24,8 +24,3 @@ export function clipboard({ bridge, text }: ClipboardOptions): BpmnFeature {
         requires: ["nativeCopyPaste"],
     };
 }
-
-/** The modules a preset registers for its `clipboard` option; none without one. */
-export function clipboardModulesOf(options: ClipboardOptions | undefined): unknown[] {
-    return options ? [...clipboard(options).modules] : [];
-}

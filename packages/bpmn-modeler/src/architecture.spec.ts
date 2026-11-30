@@ -13,6 +13,7 @@ import {
     workspaceOfSpecifier,
 } from "@miragon/architecture-testing";
 import type {
+    ImportEdge,
     ImportGraph,
     KnownException,
     ModulePurity,
@@ -107,6 +108,29 @@ function sourcesOf(subpath: Subpath): SourceFile[] {
     }
     return sources;
 }
+
+/** Every package file `roots` reach through imports, static and dynamic, that `follows` accepts. */
+function reachedFrom(
+    roots: readonly string[],
+    follows: (edge: ImportEdge) => boolean = () => true,
+): Set<string> {
+    const { edges } = buildImportGraph(packageSources);
+    const reached = new Set(roots);
+    const pending = [...roots];
+    for (let from = pending.pop(); from !== undefined; from = pending.pop()) {
+        for (const edge of edges) {
+            if (edge.from === from && edge.to !== undefined && follows(edge)) {
+                if (!reached.has(edge.to)) {
+                    reached.add(edge.to);
+                    pending.push(edge.to);
+                }
+            }
+        }
+    }
+    return reached;
+}
+
+const valueImport = ({ typeOnly }: ImportEdge): boolean => !typeOnly;
 
 function resolvesInto(folder: string, { path }: SourceFile, specifier: string): boolean {
     return (
@@ -259,7 +283,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
-    it("the design subpath value-imports only the engine-neutral set (#1196)", () => {
+    it("the design subpath reaches only the engine-neutral set by value imports (#1196)", () => {
         // The `/design` subpath must stay free of the Camunda engine stack at the
         // module-graph level. Unlike `/viewer` it legitimately ships the
         // engine-neutral properties panel and append/create menu, so those (plus
@@ -267,48 +291,53 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         // moddles or behaviors, element templates, transaction boundaries, or the lint
         // stack here is exactly what a single-file bundler
         // would inline into a design-only consumer. `import type` stays fine. The
-        // runtime graph is gated separately by `check-design-pure-entry.mjs`.
-        const isAllowed = (spec: string): boolean =>
-            spec.startsWith(".") ||
-            spec === "bpmn-js" ||
-            spec.startsWith("bpmn-js/") ||
-            spec === "diagram-js" ||
-            spec.startsWith("diagram-js/") ||
-            spec === "@miragon/bpmn-modeler-properties-panel" ||
-            spec === "bpmn-js-create-append-anything" ||
-            spec === "diagram-js-minimap" ||
+        // designer's features sit behind relative imports, so the rule reads every
+        // file the subpath reaches. The runtime graph is gated separately by
+        // `check-design-pure-entry.mjs`.
+        const NEUTRAL_PACKAGES = [
+            "bpmn-js",
+            "diagram-js",
+            "@miragon/bpmn-modeler-properties-panel",
+            "bpmn-js-create-append-anything",
+            "diagram-js-minimap",
             // Engine-neutral canvas chrome shared by every surface:
             // plain bpmn-js simulation, no Camunda stack behind it.
-            spec === "bpmn-js-token-simulation" ||
+            "bpmn-js-token-simulation",
             // Engine-neutral browser clipboard, as the C7/C8 stacks load it.
             // Plain bpmn-js extension, no Camunda stack; the bridge module
             // overrides its `nativeCopyPaste` service in sandboxed hosts.
-            spec === "bpmn-js-native-copy-paste" ||
-            spec === "@miragon/bpmn-modeler-types" ||
-            spec === "@miragon/bpmn-modeler-i18n" ||
-            spec === "@miragon/bpmn-modeler-i18n-extras" ||
-            spec === "@miragon/bpmn-modeler-append-menu" ||
-            spec === "@miragon/bpmn-modeler-flow-navigation" ||
-            spec === "@miragon/bpmn-modeler-clipboard" ||
-            // Engine-neutral navigation capability (#1444): designer.ts value-imports
-            // createModelNavigationModule. The lib's only bare runtime import is
-            // bpmn-js/lib/util/ModelUtil, so it drags in no Camunda stack.
-            spec === "@miragon/bpmn-model-navigation" ||
-            // Engine-neutral definition search: designer.ts value-imports
-            // createDefinitionSearchModule; its runtime imports are bpmn-js utils
+            "bpmn-js-native-copy-paste",
+            "@miragon/bpmn-modeler-types",
+            // DOM helpers the kernel and the clipboard use; no bpmn-js extension behind them.
+            "@miragon/bpmn-modeler-browser",
+            "@miragon/bpmn-modeler-i18n",
+            "@miragon/bpmn-modeler-i18n-extras",
+            "@miragon/bpmn-modeler-append-menu",
+            "@miragon/bpmn-modeler-flow-navigation",
+            "@miragon/bpmn-modeler-clipboard",
+            // Engine-neutral navigation capability (#1444). The lib's only bare runtime
+            // import is bpmn-js/lib/util/ModelUtil, so it drags in no Camunda stack.
+            "@miragon/bpmn-model-navigation",
+            // Engine-neutral definition search; its runtime imports are bpmn-js utils
             // and the panel's own preact.
-            spec === "@miragon/bpmn-modeler-definition-search" ||
-            // Engine-neutral formatting/cleanup (#1477): designer.ts value-imports
-            // createBpmnLayoutModule. Layout is pure geometry — the lib's runtime
-            // imports are bpmn-auto-layout and bpmn-moddle, neither of which
-            // carries a Camunda stack.
-            spec === "@miragon/bpmn-modeler-layout" ||
-            // Engine-neutral IDs from names: designer.ts value-imports
-            // ElementIdsModule; its runtime imports are preact, the panel's own
-            // preact and @miragon/bpmn-modeler-types.
-            spec === "@miragon/bpmn-modeler-element-ids";
+            "@miragon/bpmn-modeler-definition-search",
+            // Engine-neutral formatting/cleanup (#1477). Layout is pure geometry — the
+            // lib's runtime imports are bpmn-auto-layout and bpmn-moddle, neither of
+            // which carries a Camunda stack.
+            "@miragon/bpmn-modeler-layout",
+            // Engine-neutral IDs from names; its runtime imports are preact, the panel's
+            // own preact and @miragon/bpmn-modeler-types.
+            "@miragon/bpmn-modeler-element-ids",
+        ];
+        const isAllowed = (spec: string): boolean =>
+            spec.startsWith(".") ||
+            NEUTRAL_PACKAGES.some((name) => spec === name || spec.startsWith(`${name}/`));
+        const reached = reachedFrom(
+            sourcesOf(DESIGN_SUBPATH).map(({ path }) => path),
+            valueImport,
+        );
         const offenders: string[] = [];
-        for (const file of sourcesOf(DESIGN_SUBPATH)) {
+        for (const file of packageSources.filter(({ path }) => reached.has(path))) {
             for (const spec of valueImportedModules(file)) {
                 if (!isAllowed(spec)) {
                     offenders.push(`${file.path} → ${spec}`);
@@ -378,10 +407,12 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
     it("the /design and /viewer subpaths never reach the runtime-mode code (#1442)", () => {
         // Design/implement mode is a runtime toggle on the engine-tagged
         // `createModeler` instance only. The `/design` and `/viewer` subpaths are
-        // separate, mode-less surfaces (their own factories), so keeping this code
-        // out of their closure by intent stops the mode wiring from leaking into
-        // the engine-neutral bundles. `check-design-pure-entry.mjs` backs the
-        // design side at the built-graph level; this is the source-level intent.
+        // separate, mode-less surfaces (their own factories), so keeping the modeler
+        // preset out of their closure by intent stops the mode wiring from leaking
+        // into the engine-neutral bundles. The kernel's own mode service is in the
+        // designer's closure, because one kernel builds every surface; it stays idle
+        // without a `mode`. `check-design-pure-entry.mjs` backs the design side at
+        // the built-graph level; this is the source-level intent.
         const MODELER_PRESET = [
             "composition/createModeler.ts",
             "composition/presets/bpmnModeler.ts",
@@ -390,23 +421,13 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             "composition/presets/modelerFeatures.ts",
         ];
         const MODE_LESS_SURFACES = [DESIGN_SUBPATH, VIEWER_SUBPATH, MODE_SESSION_SUBPATH];
-        const graph = buildImportGraph(packageSources);
         for (const file of MODELER_PRESET) {
             requireMatches(
                 file,
                 packageSources.filter(({ path }) => path === file),
             );
         }
-        const reached = new Set(MODE_LESS_SURFACES.flatMap(sourcesOf).map(({ path }) => path));
-        const pending = [...reached];
-        for (let from = pending.pop(); from !== undefined; from = pending.pop()) {
-            for (const { to } of graph.edges.filter((edge) => edge.from === from)) {
-                if (to !== undefined && !reached.has(to)) {
-                    reached.add(to);
-                    pending.push(to);
-                }
-            }
-        }
+        const reached = reachedFrom(MODE_LESS_SURFACES.flatMap(sourcesOf).map(({ path }) => path));
         expect(
             MODELER_PRESET.filter((file) => reached.has(file)),
             `the /design, /viewer and /mode subpaths must not reach the modeler preset ` +
@@ -424,19 +445,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             ENTRY,
             packageSources.filter(({ path }) => path === ENTRY),
         );
-        const graph = buildImportGraph(packageSources);
-        const reached = new Set([ENTRY]);
-        const pending = [ENTRY];
-        for (let from = pending.pop(); from !== undefined; from = pending.pop()) {
-            for (const { to } of graph.edges.filter(
-                (edge) => edge.from === from && !edge.typeOnly,
-            )) {
-                if (to !== undefined && !reached.has(to)) {
-                    reached.add(to);
-                    pending.push(to);
-                }
-            }
-        }
+        const reached = reachedFrom([ENTRY], valueImport);
         expect(
             [...reached].filter((path) => DROPPED.some((folder) => path.startsWith(folder))),
             `${ENTRY} must not reach ${DROPPED.join(" or ")}: Orca's bundle leaves both out`,

@@ -101,6 +101,7 @@ debounceInput=factory(debounceInputFactory)
 feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer]
 propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel]
 neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider]
+propertiesPanelRoot=value(HTMLDivElement#3)
 propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter]
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 appendMenuProvider=type(AppendMenuProvider) appendContextPadProvider=type(AppendContextPadProvider) appendRules=type(AppendRules) init[appendMenuProvider, appendContextPadProvider, appendRules]
@@ -109,7 +110,7 @@ createAppendEditorActions=type(CreateAppendEditorActions) init[createAppendEdito
 createAppendKeyboardBindings=type(CreateAppendKeyboardBindings) init[createAppendKeyboardBindings]
 depends[appendMenuProvider, createMenuProvider, createAppendEditorActions, createAppendKeyboardBindings]
 appendMenuOverride=type(AppendMenuOverride) init[appendMenuOverride]
-popupMenuAnnotations=value(PopupMenuAnnotations) popupMenuAnnotationProvider=type(PopupMenuAnnotationProvider) init[popupMenuAnnotationProvider]
+popupMenuAnnotations=factory(popupMenuAnnotationsFactory) popupMenuAnnotationProvider=type(PopupMenuAnnotationProvider) init[popupMenuAnnotationProvider]
 flowNavigation=type(FlowNavigation) deleteSelectionBehavior=type(DeleteSelectionBehavior) contextPadKeyboard=type(ContextPadKeyboard) planeNavigation=type(PlaneNavigation) linkNavigation=type(LinkNavigation) init[flowNavigation, deleteSelectionBehavior, contextPadKeyboard, planeNavigation, linkNavigation]
 bpmnLayoutCommands=type(LayoutCommandInitializer) bpmnLayouter=type(Layouter) bpmnCleanup=type(CleanupService) layoutEngine=value(BpmnAutoLayoutEngine) layoutKeyboard=type(LayoutKeyboard) layoutPaletteProvider=type(LayoutPaletteProvider) init[bpmnLayoutCommands, layoutKeyboard, layoutPaletteProvider]
 elementIdCommands=type(ElementIdCommands) elementIds=type(ElementIdsService) followNameBehavior=type(FollowNameBehavior) idFromNamePropertiesProvider=type(IdFromNamePropertiesProvider) init[elementIdCommands, followNameBehavior, idFromNamePropertiesProvider]
@@ -330,11 +331,12 @@ pauseSimulation: type(PauseSimulation)
 planeNavigation: type(PlaneNavigation)
 popupMenu: type(PopupMenu)
 popupMenuAnnotationProvider: type(PopupMenuAnnotationProvider)
-popupMenuAnnotations: value(PopupMenuAnnotations)
+popupMenuAnnotations: factory(popupMenuAnnotationsFactory)
 previewSupport: type(PreviewSupport)
 processBehavior: type(ProcessBehavior)
 propertiesPanel: type(PropertiesPanelRenderer)
 propertiesPanelModeFilter: type(ModeFilterProvider)
+propertiesPanelRoot: value(HTMLDivElement#3)
 removeElementBehavior: type(RemoveElementBehavior)
 removeEmbeddedLabelBoundsBehavior: type(RemoveEmbeddedLabelBoundsBehavior)
 removeParticipantBehavior: type(RemoveParticipantBehavior)

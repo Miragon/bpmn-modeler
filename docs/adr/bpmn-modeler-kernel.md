@@ -7,8 +7,8 @@
 
 `@miragon/bpmn-modeler` is moving to one minimal kernel. Every feature, built-in or plugin,
 reaches it through one `BpmnFeature` contract (#2802). The kernel sits next to the presets
-(`createModeler`, `createDesigner`, `createViewer`). `createModeler` builds on it; the designer
-and the viewer keep building their own bpmn-js instance until #2802 S4b and S4c, and the template
+(`createModeler`, `createDesigner`, `createViewer`). `createModeler` and `createDesigner` build
+on it; the viewer keeps building its own bpmn-js instance until #2802 S4c, and the template
 preview stays a `createModeler` caller until S4d. Surfaces, modes and the lifecycle contract
 are in [BPMN modeler](bpmn-modeler.md). The folder rules are in
 [Role folders](role-folders.md#modeler-package-layout).
@@ -109,14 +109,44 @@ feature at the end. Plugins still arrive as those two options until #2802 S8. Ch
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
   keep the later package; moddle itself rejects the pair, and a plugin build relies on that throw
   to fall back without its plugins. `moddlePrefixUnderTwoKeys` (beside `createModeler`) keeps the
-  rejection until plugins are features (#2802 S8). A caller that lists another prefix under the
-  engine's key keeps both packages, where bpmn-js kept only the caller's.
+  rejection until plugins are features (#2802 S8). It counts bpmn-js's own six packages, so a
+  caller's package with one of their prefixes under another key still fails. A caller that lists
+  another prefix under the engine's key keeps both packages, where bpmn-js kept only the caller's.
 - **The caller feature is a built-in**, so it meets the built-in rules: providing `surfaceRoots` or
   `surfaceMode` fails the build instead of overriding silently, and a `diagramTemplate` it provides
   changes what `newDiagram` opens.
 - **The kernel moves `data-bpmn-mode`** after construction, so a caller's listener on
   `surface.mode.changed` at the default priority now runs before the attribute moves; the panel
   filter, lint and the host callback keep their order.
+
+### The designer preset
+
+`createDesigner` builds `designerFeatures` on an editing surface without a `mode` and wraps it in
+`BpmnDesigner` (`composition/presets/bpmnDesigner.ts`), whose methods delegate to the surface or
+an accessor, as the modeler facade's do. It keeps the list it had and the moddle rejection above.
+Choices and their costs:
+
+- **The panel is two features.** `neutralPanel()` is the forked renderer with the plain-BPMN
+  provider. The shared `propertiesPanel()` adds where the panel renders, the mode filter and the
+  custom groups, as on the modeler, so an engine-free kernel client lists the same two. The cost
+  is that the designer now registers `propertiesPanelRoot`, which nothing on that surface reads.
+- **The popup-menu annotations are the shared feature's.** Its factory looks for the engine's
+  overrides and finds none on the designer, so the content is the same. The pin shows a factory
+  where it showed a value.
+- **The constructor is private.** No entry exports the class, so no 1.x code constructs it, and
+  it needs no public constructor that throws, as `BpmnModeler` has. The surface reaches it
+  through a module function, not a static method, which keeps the kernel's surface types out of
+  `design.d.ts`; `check-dts` fails on one in any entry.
+- **The caller's modules meet the built-in rules**, as on the modeler. One that provides
+  `surfaceRoots` or `surfaceMode` fails the build, where it took effect before. One that provides
+  `diagramTemplate` or `popupMenuAnnotationOverrides` changes what `newDiagram` opens and the
+  popup-menu texts, where the designer ignored both.
+- **Construction settles first.** The kernel awaits its feature list before it builds, so the
+  canvas is in the container once `createDesigner` resolves, not when the call returns.
+- **`neutralPanel()` imports the panel library's root entry**, as the designer did, and with it
+  the panel's stylesheet. Deep imports would drop a second copy of that sheet from a client's
+  design chunk (54 KB in Orca) and change which CSS a client loads. That waits for the viewer
+  (#2802 S4c), which cannot list the feature until it deep-imports.
 
 ### In-repo clients compose their own list
 
@@ -161,8 +191,8 @@ These two and the clipboard text polyfill install on `diagram.init`, after every
 and leave on `diagram.destroy`. The kernel also fires `diagram.destroy` when a constructor throws
 after its modules initialised (in bpmn-js's `attach` event), so no listener or `execCommand` patch
 survives. It handles the errors that listeners of a half-built instance throw then, so every
-listener runs and the console shows only the construction error. Until the designer and the
-viewer run on the kernel (#2802 S4b, S4c), their facades take these modules from composition.
+listener runs and the console shows only the construction error. Until the viewer runs on the
+kernel (#2802 S4c), its facade takes these modules from composition.
 
 ## Consequences and enforcement
 
@@ -171,9 +201,10 @@ guards rely on the handle holding only its kind's members.
 
 The [architecture spec](../../packages/bpmn-modeler/src/architecture.spec.ts) checks that
 `kernel/` imports nothing outside itself but `@miragon/bpmn-modeler-types`,
-`@miragon/bpmn-modeler-browser` and npm, with no exception left. Until #2802 S4b and S4c, the
-`presetWiring.ts` port names the clipboard feature's modules for the designer and viewer facades;
-its imports pass the check. The same spec reads every DI
+`@miragon/bpmn-modeler-browser` and npm, with no exception left. Until #2802 S4c, the
+`presetWiring.ts` port hands the viewer facade the kernel's default modules. The engine-neutral
+rule for `/design` follows value imports from the entry, because the designer's features sit
+behind relative imports, where a rule on the entry's own imports would read nothing. The same spec reads every DI
 name the kernel spells out, in a lookup or an `$inject` list. It allows the names the bpmn-js base
 module trees, the diagram-js core and the kernel provide, and lists the `bpmnLintConfig` lookup as
 the one known exception, until #2802 S5. A name the kernel builds at runtime instead of writing as a
