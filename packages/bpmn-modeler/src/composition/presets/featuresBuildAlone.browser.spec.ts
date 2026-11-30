@@ -1,6 +1,7 @@
 // Each feature builds on the kernel with only stubs for the names it declares in
 // `requires`: a name it injects from another feature without declaring it fails here.
 import Modeler from "bpmn-js/lib/Modeler";
+import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENGINES } from "@miragon/bpmn-modeler-types";
 
@@ -22,10 +23,13 @@ import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
+import { readonlyModelNavigation } from "../../modelNavigation/adapter/in/readonlyModelNavigationFeature";
+import { outline } from "../../outline/adapter/in/outlineFeature";
 import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
 import { neutralPanel } from "../../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { templateUnlinking } from "../../templateUnlinking/adapter/in/templateUnlinkingFeature";
+import { readonlyTokenSimulation } from "../../tokenSimulation/adapter/in/readonlyTokenSimulationFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { transactionBoundaries } from "../../transactionBoundaries/adapter/in/transactionBoundariesFeature";
 import { afterPaint, mountWithPanel, removeMounts } from "../../testing/surfaceMount";
@@ -84,6 +88,16 @@ const FEATURES: readonly (readonly [string, () => BpmnFeature | Promise<BpmnFeat
     ["clipboard", () => clipboard({ bridge })],
 ];
 
+// The readonly variants build on the viewer base, which lacks what their editing twins rely on.
+const READONLY_FEATURES: readonly (readonly [string, () => BpmnFeature])[] = [
+    ["outline", outline],
+    ["readonlyTokenSimulation", readonlyTokenSimulation],
+    ["readonlyModelNavigation", () => readonlyModelNavigation({ openReference: vi.fn() })],
+    ["minimap", minimap],
+    ["neutralPanel", neutralPanel],
+    ["propertiesPanel", () => propertiesPanel({ parent: document.createElement("div") })],
+];
+
 describe("each feature builds alone", () => {
     afterEach(removeMounts);
 
@@ -98,6 +112,21 @@ describe("each feature builds alone", () => {
         });
 
         expect(surface.base).toBe("modeler");
+        await afterPaint();
+        surface.destroy();
+    });
+
+    it.each(READONLY_FEATURES)("%s on the viewer base", async (_label, build) => {
+        const feature = build();
+        const { container, panel } = mountWithPanel();
+
+        const surface = await createSurface(container, {
+            base: NavigatedViewer,
+            features: [stubsFor(feature), feature],
+            extraRoots: [panel],
+        });
+
+        expect(surface.base).toBe("viewer");
         await afterPaint();
         surface.destroy();
     });

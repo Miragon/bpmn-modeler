@@ -353,7 +353,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
-    it("the /viewer subpath deep-imports the neutral panel, never its barrel (#1443)", () => {
+    it("the /viewer subpath imports no CSS and never the neutral panel's barrel (#1443)", () => {
         // The lib barrel (`libs/properties-panel/src/index.ts`) side-effect
         // imports its CSS, and the viewer entry must import no CSS —
         // `cssCodeSplit: false` on the lib build would fold any reachable sheet
@@ -368,16 +368,16 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         const offenders: string[] = [];
         for (const file of packageSources.filter(({ path }) => reached.has(path))) {
             for (const spec of valueImportedModules(file)) {
-                if (spec === BARREL) {
+                if (spec === BARREL || spec.endsWith(".css")) {
                     offenders.push(`${file.path} → ${spec}`);
                 }
             }
         }
         expect(
             offenders,
-            `the /viewer subpath must deep-import ` +
-                `@miragon/bpmn-modeler-properties-panel/* (the barrel imports ` +
-                `CSS, and the viewer entry must stay CSS-free):\n${offenders.join("\n")}`,
+            `the /viewer subpath must stay CSS-free: no stylesheet import, and ` +
+                `@miragon/bpmn-modeler-properties-panel/* deep imports instead of ` +
+                `the barrel, which imports CSS:\n${offenders.join("\n")}`,
         ).toEqual([]);
     });
 

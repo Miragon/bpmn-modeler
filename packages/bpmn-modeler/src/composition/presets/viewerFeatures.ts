@@ -1,6 +1,6 @@
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
-import { readonlyModelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
+import { readonlyModelNavigation } from "../../modelNavigation/adapter/in/readonlyModelNavigationFeature";
 import { outline } from "../../outline/adapter/in/outlineFeature";
 import { neutralPanel } from "../../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";

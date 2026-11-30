@@ -158,13 +158,17 @@ costs:
 - **Three readonly features.** `outline()` brings the selection and hover outlines
   `NavigatedViewer` leaves out. `readonlyTokenSimulation()` is the simulator's viewer build, which
   needs no `modeling`. `readonlyModelNavigation()` brings diagram-js's context pad, because
-  bpmn-js's needs modeling. The last two share their editing counterparts' ids, so a list holds one
-  of each pair; the viewer-only modules sit in files of their own, so no editing bundle reaches them.
+  bpmn-js's needs modeling. The last two take their editing counterparts' ids, as variants of the
+  same feature; nothing stops a list from naming both. Each sits in a file of its own, so no editing
+  bundle reaches the viewer-only modules.
 - **The panel is the designer's two features.** The viewer now registers `propertiesPanelRoot`,
   which nothing on a readonly surface reads.
 - **The kernel's rules reach the viewer.** The theme is set while the surface builds, a caller
-  module that provides `surfaceRoots` fails the build, a moddle prefix under two keys is rejected
-  as on the other presets, and a moddle key set to nothing is left out.
+  module that provides `surfaceRoots` or `surfaceMode` fails the build (one providing
+  `surfaceMode` set the panel's mode filter before), a moddle prefix under two keys is rejected
+  as moddle rejected it, and a moddle key set to nothing is left out.
+- **Construction settles first**, as on the designer: the canvas is in the container once
+  `createViewer` resolves, not when the call returns.
 
 ### In-repo clients compose their own list
 
