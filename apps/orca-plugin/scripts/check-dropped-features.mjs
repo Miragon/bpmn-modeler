@@ -1,6 +1,7 @@
 // Orca's Implement list leaves out element templates and copy as image. This fails the build
-// when a module of their libraries, or of one only they pull in, reaches Orca's bundle. It reads
-// module ids rather than text, because the sourcemaps still name the libraries in comments.
+// when a JavaScript module of their libraries, or of one only they pull in, reaches Orca's bundle.
+// It reads the module ids of JavaScript chunks rather than text, because the sourcemaps still name
+// the libraries in comments. It cannot see CSS: the template stylesheets still ship (#2836).
 const DROPPED_PACKAGES = [
     // element templates
     "bpmn-js-element-templates",

@@ -139,7 +139,9 @@ ones. In Orca, a templated element shows its engine's raw fields instead of "Tem
 can no longer be unlinked from the panel, and keeps its template reference when it is replaced,
 since no template behaviour unlinks it. Ctrl+Shift+C falls through to the element copy. The two
 template stylesheets (`element-templates.css` and the chooser's dark-theme overrides) still ship,
-because Orca's page imports the package's theme sheets.
+because Orca's page imports the package's theme sheets (#2836). Lending the pin harness through
+`src/testing/` rather than `src/__fixtures__/` puts about 730 lines of test harness under the size,
+complexity and coverage measures, which skip only fixture folders.
 
 ### Defaults and failure
 
