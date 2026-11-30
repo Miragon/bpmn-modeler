@@ -5,7 +5,6 @@ import {
     type Engine,
     type LintResults,
 } from "@miragon/bpmn-modeler-types/domain";
-import { getDefaultLintConfig } from "@miragon/bpmnlint-plugin-rules";
 
 import type { LintConfigByMode, LintConfigOption } from "./lintConfigResolution";
 
@@ -22,6 +21,12 @@ export interface LintTierInit {
     mode: EditableSurfaceMode;
     config?: LintConfigOption;
 }
+
+/** The rules a surface lints with when nobody hands in a config; the engine layer only with an `engine`. */
+export type DefaultLintConfig = (scope: {
+    engine?: Engine;
+    engineVersion?: string;
+}) => BpmnlintConfig;
 
 // "in-page-disabled" remembers a user toggle-off, so a re-import cannot silently reactivate linting.
 type LintTier = "external" | "in-page" | "in-page-disabled";
@@ -75,16 +80,26 @@ export class LintTierMachine {
 
     private static readonly RENDER_DISABLED: LintTierEffect = { kind: "renderDisabled" };
 
-    constructor(readonly state: LintTierState) {}
+    constructor(
+        readonly state: LintTierState,
+        private readonly defaults: DefaultLintConfig,
+    ) {}
 
-    static start(init: LintTierInit, diagramLoaded: boolean): LintTierTransition {
-        const machine = new LintTierMachine({
-            // Untyped consumers can pass any tier; everything but "in-page" paints host results.
-            tier: init.tier === "in-page" ? "in-page" : "external",
-            mode: init.mode,
-            engine: init.engine,
-            explicitConfig: init.config,
-        });
+    static start(
+        init: LintTierInit,
+        diagramLoaded: boolean,
+        defaults: DefaultLintConfig,
+    ): LintTierTransition {
+        const machine = new LintTierMachine(
+            {
+                // Untyped consumers can pass any tier; everything but "in-page" paints host results.
+                tier: init.tier === "in-page" ? "in-page" : "external",
+                mode: init.mode,
+                engine: init.engine,
+                explicitConfig: init.config,
+            },
+            defaults,
+        );
         return { machine, effects: machine.lintsInPage() ? machine.lintInPage(diagramLoaded) : [] };
     }
 
@@ -202,9 +217,9 @@ export class LintTierMachine {
     private defaultConfig(): BpmnlintConfig {
         const { mode, engine, engineVersion } = this.state;
         if (!surfaceModeSupports(mode, "engineLintRules")) {
-            return getDefaultLintConfig({ preset: "modeling" });
+            return this.defaults({});
         }
-        return getDefaultLintConfig({ engine, engineVersion, preset: "modeling" });
+        return this.defaults({ engine, engineVersion });
     }
 
     // A BpmnlintConfig has neither key, so either one marks the by-mode map.
@@ -213,7 +228,7 @@ export class LintTierMachine {
     }
 
     private with(changes: Partial<LintTierState>): LintTierMachine {
-        return new LintTierMachine({ ...this.state, ...changes });
+        return new LintTierMachine({ ...this.state, ...changes }, this.defaults);
     }
 
     private moveTo(
