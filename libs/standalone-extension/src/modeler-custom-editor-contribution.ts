@@ -24,8 +24,11 @@ const SYNC_QUIET_MS = DOCUMENT_SYNC_DEBOUNCE_MS + 100;
 const HOST_SYNC_POLL_MS = 10;
 
 interface KeybindingDispatcher {
-    dispatchKeyDown(input: unknown, target?: EventTarget): void;
+    dispatchKeyDown(input: unknown, target?: EventTarget, alreadyHandled?: boolean): void;
+    dispatchNormalizedKeyDown(input: unknown, target?: EventTarget, ...rest: unknown[]): void;
 }
+
+const KEY_DOWN_DISPATCHERS = new Set<PropertyKey>(["dispatchKeyDown", "dispatchNormalizedKeyDown"]);
 
 interface TextModel {
     getFullModelRange(): unknown;
@@ -102,12 +105,16 @@ export class ModelerCustomEditorContribution
 
         customEditor.keybindings = new Proxy(keybindings, {
             get: (target, property) => {
-                if (property === "dispatchKeyDown") {
-                    return (input: unknown, eventTarget?: EventTarget): void => {
+                if (KEY_DOWN_DISPATCHERS.has(property)) {
+                    const dispatch = Reflect.get(target, property, target) as (
+                        input: unknown,
+                        ...rest: unknown[]
+                    ) => void;
+                    return (input: unknown, ...rest: unknown[]): void => {
                         if (isModelerViewType(customEditor.viewType) && isUndoRedoShortcut(input)) {
                             return;
                         }
-                        target.dispatchKeyDown(input, eventTarget);
+                        dispatch.call(target, input, ...rest);
                     };
                 }
 

@@ -14,8 +14,9 @@ The plugin bundles `@miragon/bpmn-modeler` and `@miragon/dmn-modeler` from sourc
 editor frames are sandboxed and have no worker, network or file access, so every host capability (code links,
 navigation, definition search, form preview, scripting, deployment) stays off. Implement is built from the
 modeler's editing segments without element templates and copy as image (`src/adapter/out/implementFeatures.ts`),
-and the build fails when either library reaches the bundle (`scripts/check-dropped-features.mjs`). Why it looks the
-way it does is in the [architecture ADR](../../docs/adr/architecture-and-hosts.md#host-integrations).
+and the build fails when either library or the template stylesheets reach the bundle
+(`scripts/check-dropped-features.mjs`). Why it looks the way it does is in the
+[architecture ADR](../../docs/adr/architecture-and-hosts.md#host-integrations).
 
 ## Layout
 

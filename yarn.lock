@@ -769,10 +769,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/runtime@npm:^7.20.13, @babel/runtime@npm:^7.29.7":
-  version: 7.29.7
-  resolution: "@babel/runtime@npm:7.29.7"
-  checksum: 10c0/ca11572f7146b21e0bde6a9ed4bb6a89eafbee5f0944c7eb54d0d8a2dac962c33638a1d611e14faa71dfbb92b4b5f9236232208568a6b7d5c6f3f39ddb91771e
+"@babel/runtime@npm:^7.20.13, @babel/runtime@npm:^7.29.10":
+  version: 7.29.16
+  resolution: "@babel/runtime@npm:7.29.16"
+  checksum: 10c0/5f75bf58c223c4d0f053e871dcec273bede6dfa988dcb0234a5e34be9a8ddb175b0851b5d019ac683e5496f5a56bb0f4babf59a61044826bcd2dd103db904b09
   languageName: node
   linkType: hard
 
@@ -833,13 +833,6 @@ __metadata:
   version: 1.10.0
   resolution: "@blazediff/core@npm:1.10.0"
   checksum: 10c0/4b6095d39338fccd09964fff06f6c5a75628e6296cb2d598149376a876b5c390e083a3769e6ebdaeaa53550f29f1ed5744688df66e4f10b0be0bbc41e9393c8c
-  languageName: node
-  linkType: hard
-
-"@borewit/text-codec@npm:^0.2.1":
-  version: 0.2.2
-  resolution: "@borewit/text-codec@npm:0.2.2"
-  checksum: 10c0/2d3fb132bc6a132914a8fbf8e9ff2fa1ead210ecc395b28bb7355bd7719548a5e351ffe39f21c3bee8048f6cabd99eabd404bb5cc809cad9cba25abed19d271f
   languageName: node
   linkType: hard
 
@@ -1647,7 +1640,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@electron/rebuild@npm:^4.2.0, @electron/rebuild@npm:^4.2.1":
+"@electron/rebuild@npm:^4.2.1":
   version: 4.2.1
   resolution: "@electron/rebuild@npm:4.2.1"
   dependencies:
@@ -3495,10 +3488,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-standalone-extension@workspace:libs/standalone-extension"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
-    "@theia/plugin-ext": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
+    "@theia/plugin-ext": "npm:1.77.0"
     "@types/react": "npm:19.3.0"
     "@types/react-dom": "npm:19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -3522,33 +3515,33 @@ __metadata:
   dependencies:
     "@electron/asar": "npm:4.3.2"
     "@miragon/bpmn-modeler-standalone-extension": "workspace:*"
-    "@theia/application-package": "npm:1.76.0"
-    "@theia/bundle-plugin": "npm:1.76.0"
-    "@theia/cli": "npm:1.76.0"
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/electron": "npm:1.76.0"
-    "@theia/file-search": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/keymaps": "npm:1.76.0"
-    "@theia/messages": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
-    "@theia/navigator": "npm:1.76.0"
-    "@theia/output": "npm:1.76.0"
-    "@theia/plugin-ext": "npm:1.76.0"
-    "@theia/plugin-ext-vscode": "npm:1.76.0"
-    "@theia/preferences": "npm:1.76.0"
-    "@theia/process": "npm:1.76.0"
-    "@theia/scm": "npm:1.76.0"
-    "@theia/search-in-workspace": "npm:1.76.0"
-    "@theia/secondary-window": "npm:1.76.0"
-    "@theia/terminal": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/application-package": "npm:1.77.0"
+    "@theia/bundle-plugin": "npm:1.77.0"
+    "@theia/cli": "npm:1.77.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/electron": "npm:1.77.0"
+    "@theia/file-search": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/keymaps": "npm:1.77.0"
+    "@theia/messages": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
+    "@theia/navigator": "npm:1.77.0"
+    "@theia/output": "npm:1.77.0"
+    "@theia/plugin-ext": "npm:1.77.0"
+    "@theia/plugin-ext-vscode": "npm:1.77.0"
+    "@theia/preferences": "npm:1.77.0"
+    "@theia/process": "npm:1.77.0"
+    "@theia/scm": "npm:1.77.0"
+    "@theia/search-in-workspace": "npm:1.77.0"
+    "@theia/secondary-window": "npm:1.77.0"
+    "@theia/terminal": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     "@types/react": "npm:19.3.0"
     "@types/react-dom": "npm:19.3.0"
     "@vscode/vsce": "npm:4.1.1"
-    electron: "npm:42.11.18"
+    electron: "npm:44.9.1"
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
     npm-run-all: "npm:4.1.5"
@@ -3851,7 +3844,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@modelcontextprotocol/sdk@npm:^1.30.0":
+"@modelcontextprotocol/sdk@npm:^1.32.1":
   version: 1.32.2
   resolution: "@modelcontextprotocol/sdk@npm:1.32.2"
   dependencies:
@@ -5290,61 +5283,63 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@theia/ai-core-ui@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/ai-core-ui@npm:1.76.0"
+"@theia/ai-core-ui@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/ai-core-ui@npm:1.77.0"
   dependencies:
-    "@theia/ai-core": "npm:1.76.0"
-    "@theia/core": "npm:1.76.0"
-    "@theia/preferences": "npm:1.76.0"
+    "@theia/ai-core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/preferences": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/35877bfb139685be67442dae75ca2bb767dd85001a41a68611cb6a19ebb424347ff37dcac3099126c763786ad48c2feec13122277f06e8d577473cabf76debce
+  checksum: 10c0/1887b118cf272ede14410d34f6a0f0bb0842275c3d0b8eac6094d2265ee811d86d4884a6c93704917f194aa676dc4d7595585541f8399aaa126ca2496281d06f
   languageName: node
   linkType: hard
 
-"@theia/ai-core@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/ai-core@npm:1.76.0"
+"@theia/ai-core@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/ai-core@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/output": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/output": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     "@types/js-yaml": "npm:^4.0.9"
     fast-deep-equal: "npm:^3.1.3"
+    fast-json-stable-stringify: "npm:^2.1.0"
     js-yaml: "npm:^4.3.2"
     tslib: "npm:^2.8.1"
     undici: "npm:^7.29.1"
-  checksum: 10c0/02a04298360d7a73a8c6236cf6e84d2edf90ca67b3ba5aaf56660b06ada682ea63e34d74f7864d398e8e077824617757c7ddab56f3ab487fc279c64ce7a08cc8
+  checksum: 10c0/c5b2274fb23cc91231421abbe7cd6a6226c0b111bca6e8e8e3ecb89d56a1d8da2e1a72be189a8d0c0bd205da54b3075aa64de02fe0843bc9c56c9f378d342bee
   languageName: node
   linkType: hard
 
-"@theia/ai-mcp@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/ai-mcp@npm:1.76.0"
+"@theia/ai-mcp@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/ai-mcp@npm:1.77.0"
   dependencies:
-    "@modelcontextprotocol/sdk": "npm:^1.30.0"
-    "@theia/ai-core": "npm:1.76.0"
-    "@theia/ai-core-ui": "npm:1.76.0"
-    "@theia/core": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
-  checksum: 10c0/cbd9a49f19a9f8a13ed14b143bfe7028eee05bc45a3549e12acaef3370f905082b3a221570d7c79ac22eed80440f6a62f8cd07c39ac560ce9c40391922689af4
+    "@modelcontextprotocol/sdk": "npm:^1.32.1"
+    "@theia/ai-core": "npm:1.77.0"
+    "@theia/ai-core-ui": "npm:1.77.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
+    tslib: "npm:^2.8.1"
+  checksum: 10c0/e70bb0a41789d092cb881999bebc71c2de0ccc426e5c3f1dc8f4a4568938cd386c577a51fe9f579ba21882c90ab2fff7aee60dd48e11cc16629cd9f130806e75
   languageName: node
   linkType: hard
 
-"@theia/application-manager@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/application-manager@npm:1.76.0"
+"@theia/application-manager@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/application-manager@npm:1.77.0"
   dependencies:
-    "@electron/rebuild": "npm:^4.2.0"
-    "@theia/application-package": "npm:1.76.0"
-    "@theia/bundle-plugin": "npm:1.76.0"
-    "@theia/ffmpeg": "npm:1.76.0"
-    "@theia/plugin-utils": "npm:1.76.0"
+    "@electron/rebuild": "npm:^4.2.1"
+    "@theia/application-package": "npm:1.77.0"
+    "@theia/bundle-plugin": "npm:1.77.0"
+    "@theia/ffmpeg": "npm:1.77.0"
+    "@theia/plugin-utils": "npm:1.77.0"
     "@types/fs-extra": "npm:^4.0.15"
     "@types/semver": "npm:^7.8.0"
     esbuild: "npm:^0.28.2"
@@ -5360,15 +5355,15 @@ __metadata:
   peerDependenciesMeta:
     "@theia/electron":
       optional: true
-  checksum: 10c0/f7005685b68b16ca512417a0ef055863fce7f7d389660964199776035f0b17308ea54f44eff9afb39cfec4633086ead8d8092db982a89395a8c177922e7e7f3e
+  checksum: 10c0/a2bd5f01458f88d466971acb0eb455be2186d0f3cea52a493345fa348f86e2b1a0aff97959215891603f383eec09c7afc19bd1c60611d061f93bf0a3616ddca7
   languageName: node
   linkType: hard
 
-"@theia/application-package@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/application-package@npm:1.76.0"
+"@theia/application-package@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/application-package@npm:1.77.0"
   dependencies:
-    "@theia/request": "npm:1.76.0"
+    "@theia/request": "npm:1.77.0"
     "@types/fs-extra": "npm:^4.0.15"
     "@types/semver": "npm:^7.8.0"
     "@types/write-json-file": "npm:^2.2.1"
@@ -5380,64 +5375,65 @@ __metadata:
     semver: "npm:^7.8.5"
     tslib: "npm:^2.8.1"
     write-json-file: "npm:^2.3.0"
-  checksum: 10c0/b24288ae59512ef361c0376611e48c573ae19d5d61e4b8dfa31b10ce6485b3fc5548f7cd48b6c933a61aee9d35206f917e84b429996cd64aeeaf252435b952cc
+  checksum: 10c0/8639fad44a98d0aa8fc8c59c4719a7143607f4e1cca62c408c15c0880a82c1bc6e46232cc414e8a8925d494c7391825fe1286664c42c7d89711a6f039c41fc66
   languageName: node
   linkType: hard
 
-"@theia/bulk-edit@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/bulk-edit@npm:1.76.0"
+"@theia/bulk-edit@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/bulk-edit@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/workspace": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/0822904261e03978fd8bc5fb1167faee6c83be26e6b1a37cc89dbd2fbbed124421aedc683cd112938bed46edaa610c41718192b5ef9be10f563d909849ade76c
+  checksum: 10c0/b50349d646406abe41cfdce2eae283228cdca799b636de3032612243e45afbc09ac8227b635b18bf623cf0e79517c3e42e1f44f65bdfe5fe9d8b4a421b90901a
   languageName: node
   linkType: hard
 
-"@theia/bundle-plugin@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/bundle-plugin@npm:1.76.0"
+"@theia/bundle-plugin@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/bundle-plugin@npm:1.77.0"
   dependencies:
     detect-libc: "npm:^2.1.2"
     resolve-package-path: "npm:^4.0.3"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/ce9e3ddedac530164f4f5dd8a24cfcfd8da5ad0d1f36585720be2f5bab45fa5171a0bf19ad7d52f72d354d13b00b908489058dea46e7acfe8ab8eb82b5da488a
+  checksum: 10c0/85e6ec46ee58008750fd01c198ff9b1a13730c032818a789e52d1f5c78f7eabf056a8aa9e4c778e1d7fb63c7a7e9e23530c62dbfca7147cb6e4f9ae970822c40
   languageName: node
   linkType: hard
 
-"@theia/callhierarchy@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/callhierarchy@npm:1.76.0"
+"@theia/callhierarchy@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/callhierarchy@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
     ts-md5: "npm:^1.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/7ed6bc2865da5a2067263db128806fffb1e0b4eb1e7a63c7c5ef0e8ff28fb3a78bef0c3491c46e6d422ada8378eb16373fb7b5684bb99cb6ee3b86e58ef23865
+  checksum: 10c0/d82cd0e96ad0f3732a24859709a0b25446cec3cd31787dae57817b1deaadb5c8d482f23bd12a4558f9785806817e17ed569cca0c0beba2ec98fbf7e06a2db569
   languageName: node
   linkType: hard
 
-"@theia/cli@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/cli@npm:1.76.0"
+"@theia/cli@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/cli@npm:1.77.0"
   dependencies:
-    "@theia/application-manager": "npm:1.76.0"
-    "@theia/application-package": "npm:1.76.0"
-    "@theia/ffmpeg": "npm:1.76.0"
-    "@theia/localization-manager": "npm:1.76.0"
-    "@theia/ovsx-client": "npm:1.76.0"
-    "@theia/request": "npm:1.76.0"
+    "@theia/application-manager": "npm:1.77.0"
+    "@theia/application-package": "npm:1.77.0"
+    "@theia/ffmpeg": "npm:1.77.0"
+    "@theia/localization-manager": "npm:1.77.0"
+    "@theia/ovsx-client": "npm:1.77.0"
+    "@theia/request": "npm:1.77.0"
     "@types/chai": "npm:^4.3.0"
     "@types/mocha": "npm:^10.0.10"
     "@types/node-fetch": "npm:^2.6.13"
+    "@types/tar-stream": "npm:^3.1.5"
+    "@types/yauzl": "npm:^3.4.0"
     chai: "npm:^4.3.10"
     chalk: "npm:4.0.0"
-    decompress: "npm:^4.2.1"
     escape-string-regexp: "npm:4.0.0"
     glob: "npm:^8.1.0"
     http-server: "npm:^14.1.1"
@@ -5448,35 +5444,37 @@ __metadata:
     puppeteer: "npm:25.1.0"
     puppeteer-core: "npm:25.1.0"
     puppeteer-to-istanbul: "npm:1.4.0"
+    tar-stream: "npm:^3.2.2"
     temp: "npm:^0.9.4"
     tslib: "npm:^2.8.1"
     yargs: "npm:^17.7.3"
+    yauzl: "npm:^3.4.0"
   bin:
     theia: bin/theia.js
     theia-patch: bin/theia-patch.js
-  checksum: 10c0/cfb1a22da7168d0e8533e4c199bccd58f072fc11758735bcf73e0fabf0e220d8a8fec311d5cccd6b4cb1f361945569950d5f6dc1257994afe3138178c2bc2751
+  checksum: 10c0/b7bd99898af4b97a0cb45cec2e8a15d9e1a5a58d84d8658bc0faca57e8785f45cb44c619dd203e0b90833374a50e147ab4f53157cc77ef524fdefd0fa6a1b405
   languageName: node
   linkType: hard
 
-"@theia/console@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/console@npm:1.76.0"
+"@theia/console@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/console@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
     anser: "npm:^2.3.5"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/f322a7df8abc4c3d5c240ce248267e71560032c7587c95665fd47f567aa2492aebdf98506caa9bc03cacfc08cfb9e7c46977793c1ac5b2b919b60f16406537d3
+  checksum: 10c0/de4a32937656b896ad9310bc31088abb6ba11593bcad790d06289cebae761bc91959a50bb63a670d297c6421d3aef89117d86a7bc9dd3acde95461c91e65f9c7
   languageName: node
   linkType: hard
 
-"@theia/core@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/core@npm:1.76.0"
+"@theia/core@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/core@npm:1.77.0"
   dependencies:
-    "@babel/runtime": "npm:^7.29.7"
+    "@babel/runtime": "npm:^7.29.10"
     "@lumino/algorithm": "npm:^2.0.5"
     "@lumino/commands": "npm:^2.3.4"
     "@lumino/coreutils": "npm:^2.2.3"
@@ -5488,8 +5486,8 @@ __metadata:
     "@lumino/virtualdom": "npm:^2.0.5"
     "@lumino/widgets": "npm:2.7.5"
     "@parcel/watcher": "npm:^2.6.0"
-    "@theia/application-package": "npm:1.76.0"
-    "@theia/request": "npm:1.76.0"
+    "@theia/application-package": "npm:1.77.0"
+    "@theia/request": "npm:1.77.0"
     "@types/body-parser": "npm:^1.19.6"
     "@types/express": "npm:^4.17.25"
     "@types/fs-extra": "npm:^4.0.15"
@@ -5499,16 +5497,16 @@ __metadata:
     "@types/markdown-it-emoji": "npm:^3.0.1"
     "@types/route-parser": "npm:^0.1.7"
     "@types/safer-buffer": "npm:^2.1.3"
-    "@types/ws": "npm:^8.18.1"
+    "@types/ws": "npm:^8.18.2"
     "@types/yargs": "npm:^17.0.35"
     "@vscode/codicons": "npm:0.0.45"
     ajv: "npm:^6.15.0"
     async-mutex: "npm:^0.4.1"
     body-parser: "npm:^1.20.8"
     cookie: "npm:^1.1.1"
-    dompurify: "npm:^3.4.15"
+    dompurify: "npm:^3.4.16"
     drivelist: "npm:^12.0.2"
-    express: "npm:^4.22.2"
+    express: "npm:^4.22.3"
     fast-json-stable-stringify: "npm:^2.1.0"
     file-icons-js: "npm:~1.0.3"
     font-awesome: "npm:^4.7.0"
@@ -5522,7 +5520,7 @@ __metadata:
     keytar: "npm:7.9.0"
     lodash.debounce: "npm:^4.0.8"
     lodash.throttle: "npm:^4.1.1"
-    markdown-it: "npm:^14.3.1"
+    markdown-it: "npm:^14.3.2"
     markdown-it-anchor: "npm:^9.2.1"
     markdown-it-emoji: "npm:^3.1.0"
     msgpackr: "npm:^1.12.1"
@@ -5533,13 +5531,13 @@ __metadata:
     reflect-metadata: "npm:^0.2.2"
     route-parser: "npm:^0.0.5"
     safer-buffer: "npm:^2.1.2"
-    socket.io: "npm:^4.8.3"
-    socket.io-client: "npm:^4.8.3"
+    socket.io: "npm:^4.8.4"
+    socket.io-client: "npm:^4.8.4"
     tslib: "npm:^2.8.1"
     uuid: "npm:^11.1.1"
     vscode-languageserver-protocol: "npm:3.17.5"
     vscode-uri: "npm:3.0.8"
-    ws: "npm:^8.21.3"
+    ws: "npm:^8.22.0"
     yargs: "npm:^17.7.3"
   peerDependencies:
     "@theia/electron": "*"
@@ -5554,145 +5552,148 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/5f425abd84f83f295a4b08d4dc9c05c557e7fd8d48a83ae0cb687570af143a93b293407b919ca96f4a6698bc464ad04467f0e8675a1370d445c33fcf76cf4118
+  checksum: 10c0/d80f99ed85a4294f00a7fc0f6e60071bfc06c5a07036687b508c1927c0eae519f71c0c51129ebb2f4577a61d4d95790d7e704603c1fdad8bb8695708c8d19c41
   languageName: node
   linkType: hard
 
-"@theia/debug@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/debug@npm:1.76.0"
+"@theia/debug@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/debug@npm:1.77.0"
   dependencies:
-    "@theia/console": "npm:1.76.0"
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/markers": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/console": "npm:1.77.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/markers": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/output": "npm:1.76.0"
-    "@theia/process": "npm:1.76.0"
-    "@theia/task": "npm:1.76.0"
-    "@theia/terminal": "npm:1.76.0"
-    "@theia/test": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/output": "npm:1.77.0"
+    "@theia/process": "npm:1.77.0"
+    "@theia/task": "npm:1.77.0"
+    "@theia/terminal": "npm:1.77.0"
+    "@theia/test": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     "@vscode/debugprotocol": "npm:^1.68.0"
     fast-deep-equal: "npm:^3.1.3"
     jsonc-parser: "npm:^3.3.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/04a2ea0f439471f23abe4a433b625c556f058b27db52e440ec00e28f511e006a5a785e1675bd4b765aa1dba1ad56cfa04edde5322eaefac6387e1f03f5b28037
+  checksum: 10c0/71fa03f4ea26c35d33d83309a3dacf1280daf61a0392bb9a69572dd9242c982857131c56aa0946fadfadb9fffa3145494b388a031c9d057bcab9f62273f75b21
   languageName: node
   linkType: hard
 
-"@theia/editor-preview@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/editor-preview@npm:1.76.0"
+"@theia/editor-preview@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/editor-preview@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/navigator": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/navigator": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/757b8d7f9cdfabd9f7c9531064097d4b5cfe14bfe0aa3ba6ef92dacceccf54433ffd5019bc7f56b5d8e640b66d2f67b97f21349bc2551d09565bd82316da3ffd
+  checksum: 10c0/b670bb228bf50755c0bfa42fe4b338da63da7880f877a29650821629ab894b563821e456e52b49eddfd65c8fe79b4532c3b296c406ead025c599458d21e6b7f5
   languageName: node
   linkType: hard
 
-"@theia/editor@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/editor@npm:1.76.0"
+"@theia/editor@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/editor@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/855f54aa4481e916b9e307532ee8b681e5e22adf387ce0b5ec4762bce9233d084d164c1621801deb43b2267f1dfea26b77a0bbb23c845cc9658174e44e1db21f
+  checksum: 10c0/25c1ad20c12c70f131a5bfe7da84b2a33b6d29bc34d0296f26175154cadbc45834fd3733afa1ffbb6c47381e275a3eaf17fd177d4123bf2e93446e265d804045
   languageName: node
   linkType: hard
 
-"@theia/electron@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/electron@npm:1.76.0"
+"@theia/electron@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/electron@npm:1.77.0"
   dependencies:
     electron-store: "npm:^8.2.0"
     fix-path: "npm:^4.0.0"
     native-keymap: "npm:^2.5.0"
+    tslib: "npm:^2.8.1"
   peerDependencies:
-    electron: 42.8.1
-  checksum: 10c0/cb1ce40a979197f0b8d05556147def8ff271a4382e65f7120d71419044e444bc110aaf90712269d769fc61cb9c4c4ac63c1fad1b3a0ff4913916fbe38ebc9d41
+    electron: 44.9.1
+  checksum: 10c0/fbb2c83c44ffe280f0aea58bc418c4aa744f86097b4ce940292f8b61cac25580eaf8fcfc7b8e96b67cfd9fa992f6202bbd294323a86eae4865a85d1b6fb766b2
   languageName: node
   linkType: hard
 
-"@theia/ffmpeg@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/ffmpeg@npm:1.76.0"
+"@theia/ffmpeg@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/ffmpeg@npm:1.77.0"
   dependencies:
     "@electron/get": "npm:^2.0.3"
     node-gyp: "npm:latest"
     tslib: "npm:^2.8.1"
     unzipper: "npm:^0.9.15"
-  checksum: 10c0/58fd1e01b5f00395b64adcd75eca99ff7f825062adbaec69a9b84ec8ede9ee8b282dcc6a8e1891e83e993663c50ebb139d2193d5d55153dd22bc319bfe6a5253
+  checksum: 10c0/e134e621719f248bf90d906f0833442154a9d10de897f1d9925012c311a5bd28bdc9f2012e044429a32185b5aff078b23e853480b918c31d4e1d2c1d5c22ec8d
   languageName: node
   linkType: hard
 
-"@theia/file-search@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/file-search@npm:1.76.0"
+"@theia/file-search@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/file-search@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/process": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/process": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     "@vscode/ripgrep": "npm:^1.18.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/d9ec43552e7a9da79683807c85d440cb639e0790453d552c6c4615bc869b602e8fbe88baaf7d176cfe316c2131603d4ba620407f53086a253db8822aa592af3a
+  checksum: 10c0/bd9dddca74952346bde2328386ab5dd90ce2bb61ba0247bb6aa60ce515d857b663c0be32c9b76d3bc71b1a08e77ca674f3fa50c248ccbbe08e8c184a096510df
   languageName: node
   linkType: hard
 
-"@theia/filesystem@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/filesystem@npm:1.76.0"
+"@theia/filesystem@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/filesystem@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
     "@types/body-parser": "npm:^1.19.6"
     "@types/multer": "npm:^1.4.13"
     "@types/tar-fs": "npm:^1.16.3"
-    "@types/tar-stream": "npm:^3.1.4"
+    "@types/tar-stream": "npm:^3.1.5"
+    "@types/yauzl": "npm:^3.4.0"
     async-mutex: "npm:^0.3.2"
     body-parser: "npm:^1.20.8"
     http-status-codes: "npm:^1.4.0"
     ignore: "npm:^6.0.2"
     minimatch: "npm:^10.2.6"
-    multer: "npm:^2.3.0"
+    multer: "npm:^2.4.0"
     opfs-worker: "npm:1.3.1"
     rimraf: "npm:^5.0.10"
     stat-mode: "npm:^1.0.0"
     tar-fs: "npm:^3.1.3"
-    tar-stream: "npm:^3.2.1"
+    tar-stream: "npm:^3.2.2"
     trash: "npm:^7.2.0"
     tslib: "npm:^2.8.1"
-    vscode-languageserver-textdocument: "npm:^1.0.14"
-  checksum: 10c0/2de2a2a5bdcb8d43383a06a3a3d5935d282dcb37984efc73db8426a6635e974ad07c28a935dcaa8c2bb1bcdf7259aae5bc86443485a3d61dab7983dccdf93e29
+    vscode-languageserver-textdocument: "npm:^1.0.15"
+    yauzl: "npm:^3.4.0"
+  checksum: 10c0/be4849b123d0bdb2dc822b056a54462563a62d882bfc282bafc2889793e42f505b8ec719748843b5da51016dd32c3d1ced892bfdea804ec193fe76b89ab891eb
   languageName: node
   linkType: hard
 
-"@theia/keymaps@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/keymaps@npm:1.76.0"
+"@theia/keymaps@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/keymaps@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/preferences": "npm:1.76.0"
-    "@theia/userstorage": "npm:1.76.0"
+    "@theia/preferences": "npm:1.77.0"
+    "@theia/userstorage": "npm:1.77.0"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/2b2573e3bbf9ceeeb69a67be2f47093db8c30410df3d871e008e226fae2e32a2429c8f2179707c963fbecc53f545e362e5d9c8796f7d476cf300bbb2015af25a
+  checksum: 10c0/19c4788e292efca741efa5fe13a3d45c6ad87c2b16589f525a68685a3580b6463d2252d54a299913860ed3d203a59f7a22c049a2859e3fb4add0a36ef66d6d07
   languageName: node
   linkType: hard
 
-"@theia/localization-manager@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/localization-manager@npm:1.76.0"
+"@theia/localization-manager@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/localization-manager@npm:1.77.0"
   dependencies:
     "@types/bent": "npm:^7.3.8"
     "@types/fs-extra": "npm:^4.0.15"
@@ -5703,32 +5704,32 @@ __metadata:
     glob: "npm:^7.2.3"
     limiter: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
-    typescript: "npm:~5.9.3"
-  checksum: 10c0/4e4f57d84d333e15f8ba81cd366070cb49135f25ebebfb2918389bedac6666678997f25ef07d6db096b76e04ad1cc7d8318327e9b28d21f50195779d67dd14ae
+    typescript: "npm:~6.0.3"
+  checksum: 10c0/1fafe91b8e822e90ca7d0e253af2eba1428d2f5852459aee30b9112462e5ba16b2d9e7bc5ce0ac7c3e032c7ab8b90d9fb3c0f6c1f47b8cbc7e735be51a222884
   languageName: node
   linkType: hard
 
-"@theia/markers@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/markers@npm:1.76.0"
+"@theia/markers@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/markers@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/f9105def1841cf02924b6b1523c82ed942a75c2dad442f5c0a2578eb349fef3f09984a9f5a829e28484a09aa48c89e74195782657362e4d1b099f2c0f84293ec
+  checksum: 10c0/6fb377b4ce83569b0e2b9b4c856c471177154a4cef526090761385e3c4cb84a6c4bddf3f3251f5aab9f62b627880e89cfe4811a46e30f436e8165c0ad54f2525
   languageName: node
   linkType: hard
 
-"@theia/messages@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/messages@npm:1.76.0"
+"@theia/messages@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/messages@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
     react-perfect-scrollbar: "npm:^1.5.8"
     ts-md5: "npm:^1.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/a277fade20f8711e12f28f9b4378fa06bf005e4e38f9bb580ae34a176267e92b17a1bbd6da0caa4726e35fd6e46e4c74fd42f5079f022fbcb63c9aa6ed9f5179
+  checksum: 10c0/7a54a6d2e13d7a98271e7392b62bac2c8f21cd31a542c333e248eb2f82f099bca69be807846ddbcacb16e84a820ef4a11bfde44eb2ee6a0a71da7d84578705df
   languageName: node
   linkType: hard
 
@@ -5742,160 +5743,158 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@theia/monaco@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/monaco@npm:1.76.0"
+"@theia/monaco@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/monaco@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/markers": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/markers": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/outline-view": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/outline-view": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     fast-plist: "npm:^0.1.3"
     idb: "npm:^4.0.5"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
     vscode-oniguruma: "npm:2.0.1"
     vscode-textmate: "npm:^9.3.2"
-  checksum: 10c0/dcbe4cd5dd23c471e3f055fda2b3bd540f3e463cf4e06412a743f8339beefa54f52aaac6019ccfca84f27c19d73c925fc91b75bad0f85da8ee4981182d1262b1
+  checksum: 10c0/55bff76c17fd8966d8061d84acc28c7c46995e20e7d24a8ce7134b6caadfbad42aba821104afc9cfd8a4577f1781abba94c25a59db181f938970944a1076fa2c
   languageName: node
   linkType: hard
 
-"@theia/navigator@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/navigator@npm:1.76.0"
+"@theia/navigator@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/navigator@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     minimatch: "npm:^10.2.6"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/fa3450a553028f22a04004ad90683308203df5552007c0c19f5ddd1441b12670afa4eeb94b1ed925f78825875745efa746fd2b0bbffbbb439fab5cb4358c47b6
+  checksum: 10c0/40c36a8eb592722b2f51ffa2ea2b087ef35c1b834c23a890d9ca2921d8ed93c33a36bd52d0a257bd1b57d15a9cb907a335b90f698f1388257d1b399a5a6041fd
   languageName: node
   linkType: hard
 
-"@theia/notebook@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/notebook@npm:1.76.0"
+"@theia/notebook@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/notebook@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/outline-view": "npm:1.76.0"
+    "@theia/outline-view": "npm:1.77.0"
     advanced-mark.js: "npm:^2.7.1"
     react-perfect-scrollbar: "npm:^1.5.8"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/95a33b14b2fd2f82740813a89003b41374f06ba6f5c657341a969bdfa033684a8258cc63892e21cc11265620ac5bd8b309acebc44853e28c5a3fd44ee5ab43e9
+  checksum: 10c0/d906ff406919262af487d475f12f2021a5c67b4191c27064140569d32cb5f86fec8633924206c45f9b8fb1a16a53a8ccd0eadb98a9e463fd1f85ad3afc7b2fbb
   languageName: node
   linkType: hard
 
-"@theia/outline-view@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/outline-view@npm:1.76.0"
+"@theia/outline-view@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/outline-view@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/06f06a1d57e2664cfe6f4ef6988faae5d5b20a575bddb217f70ef7ee33e56f04879695dbbed0219d5d2a37c54dfd7e85428d3ac3a58677aa495bf18e10878442
+  checksum: 10c0/33d3a5e8981e009e4a464e1c262546810321139c62fe2b696cedefb61005bcbb60df2e2500996f3f6da892d80d6e46af741850a173694a603781ff46361ed8a7
   languageName: node
   linkType: hard
 
-"@theia/output@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/output@npm:1.76.0"
+"@theia/output@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/output@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
     p-queue: "npm:^8.1.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/2eec0e0850c67e7fbf87688b8197b44eb2c9d444376c32950cb30054e5d11f4c49c3562e676d38eda742aaa4dfdc865b6fa2ddbe59f0736a684809a26ffc036a
+  checksum: 10c0/dbf7f01c6cdd78dd97dffe3ac419c5c81786105fa87a0bdc07667a966c40f18f3eb1f87f5b3c48a2698c78ab6bf85aa5e31b24181a379cd1723e1c78c8dce667
   languageName: node
   linkType: hard
 
-"@theia/ovsx-client@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/ovsx-client@npm:1.76.0"
+"@theia/ovsx-client@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/ovsx-client@npm:1.77.0"
   dependencies:
-    "@theia/request": "npm:1.76.0"
+    "@theia/request": "npm:1.77.0"
     limiter: "npm:^2.1.0"
     semver: "npm:^7.8.5"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/0546f21f82ab215bf696864da4e5670cb7c8a194d81b2006a2bfb4d5a76185e68b2dc6b73077fdcece0e5e1045c2441428bdf934eec8531130ccc7717da3e9b5
+  checksum: 10c0/8cc2529b68e468aee8cf1c1a5fbcd0d9c53d2d56ac0e2d4102408ea0ac3ef2f97f8932894e174004db6a9f010c2a80a9e375312a03514b3c99050521ba43336c
   languageName: node
   linkType: hard
 
-"@theia/plugin-ext-vscode@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/plugin-ext-vscode@npm:1.76.0"
+"@theia/plugin-ext-vscode@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/plugin-ext-vscode@npm:1.77.0"
   dependencies:
-    "@theia/callhierarchy": "npm:1.76.0"
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/callhierarchy": "npm:1.77.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/navigator": "npm:1.76.0"
-    "@theia/outline-view": "npm:1.76.0"
-    "@theia/plugin": "npm:1.76.0"
-    "@theia/plugin-ext": "npm:1.76.0"
-    "@theia/plugin-utils": "npm:1.76.0"
-    "@theia/scm": "npm:1.76.0"
-    "@theia/terminal": "npm:1.76.0"
-    "@theia/typehierarchy": "npm:1.76.0"
-    "@theia/userstorage": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
-    decompress: "npm:^4.2.1"
+    "@theia/navigator": "npm:1.77.0"
+    "@theia/outline-view": "npm:1.77.0"
+    "@theia/plugin": "npm:1.77.0"
+    "@theia/plugin-ext": "npm:1.77.0"
+    "@theia/plugin-utils": "npm:1.77.0"
+    "@theia/scm": "npm:1.77.0"
+    "@theia/terminal": "npm:1.77.0"
+    "@theia/typehierarchy": "npm:1.77.0"
+    "@theia/userstorage": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     filenamify: "npm:^4.3.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/01a9571e39f18bd69565a4ac05aaf45ed64a7bedcdd231e6eb464ce1337c1d49c00d0cd6e690481ca76d15f7ae9594dead56340eef1ebd6e082701b5583554fd
+  checksum: 10c0/5f76cee2dd19bebc20ebec72a94c58e3a7f9c7451a0ed32e90c84d867b3839e4a469d9faea617e00f56612d6b986d365a559f8563ebc33eeeaa1e5ea16bef8e8
   languageName: node
   linkType: hard
 
-"@theia/plugin-ext@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/plugin-ext@npm:1.76.0"
+"@theia/plugin-ext@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/plugin-ext@npm:1.77.0"
   dependencies:
-    "@theia/ai-core": "npm:1.76.0"
-    "@theia/ai-mcp": "npm:1.76.0"
-    "@theia/bulk-edit": "npm:1.76.0"
-    "@theia/callhierarchy": "npm:1.76.0"
-    "@theia/console": "npm:1.76.0"
-    "@theia/core": "npm:1.76.0"
-    "@theia/debug": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/editor-preview": "npm:1.76.0"
-    "@theia/file-search": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/markers": "npm:1.76.0"
-    "@theia/messages": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/ai-core": "npm:1.77.0"
+    "@theia/ai-mcp": "npm:1.77.0"
+    "@theia/bulk-edit": "npm:1.77.0"
+    "@theia/callhierarchy": "npm:1.77.0"
+    "@theia/console": "npm:1.77.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/debug": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/editor-preview": "npm:1.77.0"
+    "@theia/file-search": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/markers": "npm:1.77.0"
+    "@theia/messages": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/navigator": "npm:1.76.0"
-    "@theia/notebook": "npm:1.76.0"
-    "@theia/output": "npm:1.76.0"
-    "@theia/plugin": "npm:1.76.0"
-    "@theia/plugin-utils": "npm:1.76.0"
-    "@theia/preferences": "npm:1.76.0"
-    "@theia/scm": "npm:1.76.0"
-    "@theia/search-in-workspace": "npm:1.76.0"
-    "@theia/task": "npm:1.76.0"
-    "@theia/telemetry": "npm:1.76.0"
-    "@theia/terminal": "npm:1.76.0"
-    "@theia/test": "npm:1.76.0"
-    "@theia/timeline": "npm:1.76.0"
-    "@theia/typehierarchy": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/navigator": "npm:1.77.0"
+    "@theia/notebook": "npm:1.77.0"
+    "@theia/output": "npm:1.77.0"
+    "@theia/plugin": "npm:1.77.0"
+    "@theia/plugin-utils": "npm:1.77.0"
+    "@theia/preferences": "npm:1.77.0"
+    "@theia/scm": "npm:1.77.0"
+    "@theia/search-in-workspace": "npm:1.77.0"
+    "@theia/task": "npm:1.77.0"
+    "@theia/telemetry": "npm:1.77.0"
+    "@theia/terminal": "npm:1.77.0"
+    "@theia/test": "npm:1.77.0"
+    "@theia/timeline": "npm:1.77.0"
+    "@theia/typehierarchy": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     "@types/mime": "npm:^2.0.3"
     "@vscode/debugprotocol": "npm:^1.68.0"
     "@vscode/proxy-agent": "npm:^0.13.2"
     async-mutex: "npm:^0.4.1"
-    decompress: "npm:^4.2.1"
     escape-html: "npm:^1.0.3"
     filenamify: "npm:^4.3.0"
     is-electron: "npm:^2.2.2"
@@ -5908,79 +5907,79 @@ __metadata:
     tslib: "npm:^2.8.1"
     vhost: "npm:^3.0.2"
     vscode-textmate: "npm:^9.3.2"
-  checksum: 10c0/b6ae05945d501284fb84948a5801965ef7da11d34cb6b36f65b17cbf58a6b00c0b19464e0344c517c69b88518ace80b767b4b1e74aa8357cc2710f35070a3ef1
+  checksum: 10c0/bfe0081c503b6ac9dfb546c91950c98f4f0733fc587a46911e04f212c47f077fd1921272e71fd50b9aac05c9c26881f510213066a42b2934f9c3a1a7e5ac97af
   languageName: node
   linkType: hard
 
-"@theia/plugin-utils@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/plugin-utils@npm:1.76.0"
+"@theia/plugin-utils@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/plugin-utils@npm:1.77.0"
   dependencies:
     "@types/fs-extra": "npm:^4.0.15"
     fs-extra: "npm:^4.0.3"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/4df9a8beb5726e264c5dbbb852608106f59216392c510634a2ea04f238e8dd12e359dd8609812d465f0ebd1741caab95040193dab19e7883ef9905217839dcbb
+  checksum: 10c0/03aa84475f73322a89ba36d370188b63d698e3dfa6fbe16a7bdbb2bbc55c81d5d148628f1cd0e02b9bc89c27ce4e222d64c88223852d09ce7d94116ede219e8a
   languageName: node
   linkType: hard
 
-"@theia/plugin@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/plugin@npm:1.76.0"
-  checksum: 10c0/9fec1d8d318672736df7301750cbe7a434a08f2d9a8205585f575e1f1a61196729d7d34f1e2f45b4c5fe0ed8c1f54bb307974a3d1d9de1593a74e25a93e4a445
+"@theia/plugin@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/plugin@npm:1.77.0"
+  checksum: 10c0/eeb55e8d8d3d5fab13c3035ebc9b55754f2dcd1b513b8bd0390723a83c42b68929de92d6ca96d2f918776ea821ff044751cf49554129fce4eabff74080857440
   languageName: node
   linkType: hard
 
-"@theia/preferences@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/preferences@npm:1.76.0"
+"@theia/preferences@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/preferences@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/userstorage": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/userstorage": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     async-mutex: "npm:^0.3.2"
     fast-deep-equal: "npm:^3.1.3"
     jsonc-parser: "npm:^3.3.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/f43992c70d3dd0fe974888e1c507a5e06b5b41b5247b498ddef770e86ff64dea95a94c759125477f536f079203aca2cb098e5b65c8cc8a77d5a98e495b2ca600
+  checksum: 10c0/29e2db5fea40abfecdc3727aedc59417d1e5999828e653485afc159f285ca34d6b1d8b4f31340e718e160275623a481f447c98765c37cea20618ac436a5e00c0
   languageName: node
   linkType: hard
 
-"@theia/process@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/process@npm:1.76.0"
+"@theia/process@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/process@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
     node-pty: "npm:1.2.0-beta.12"
     string-argv: "npm:^0.1.2"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/dc5132ef55eb8fbd0f9a578ce1b1b3aca5056489fc680fa2d0e6d246428c13fb86d8ada9831a75d502231ce6f9e98377323e09dea036c674abeeba1309518e87
+  checksum: 10c0/61de34014009ef848d16b366bd709ba9d31457647065fc2560cbff4c76432c2c4b7492d120546ddba4edcae83640e1f2b15fdb203372a9dd7af11e2595ae0350
   languageName: node
   linkType: hard
 
-"@theia/request@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/request@npm:1.76.0"
+"@theia/request@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/request@npm:1.77.0"
   dependencies:
     tslib: "npm:^2.8.1"
     undici: "npm:^7.29.1"
-  checksum: 10c0/836f55f5d525669e20f5060972382f3319c20722a570de105e2a32a6d014dd2a1cc937dca5183d492035baed4445ed8bd520f4ee980a86191a137f9552ec0c59
+  checksum: 10c0/7c2d66e0d0d26086e6a55a7e30949a532517ac9664a813705f539e75b8116207c69c82c5b97fdbefc51a20a9c093d015a74ce779bb40d4c1f61d2742a1aeecb6
   languageName: node
   linkType: hard
 
-"@theia/scm@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/scm@npm:1.76.0"
+"@theia/scm@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/scm@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
     "@types/diff": "npm:^5.2.3"
     diff: "npm:^5.2.2"
@@ -5988,177 +5987,163 @@ __metadata:
     react-textarea-autosize: "npm:^8.5.9"
     ts-md5: "npm:^1.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/de3059fd5f888734c1161d210b81b7a6dba634b833f470941f2f3613db469f3f126690e2824d5a919725c206813b9afbe541e44356a7c2ee5c853a9f9d29760e
+  checksum: 10c0/96dbff5a25096ec5acb1b3f213220b303e24ee4a3ed4ad121d82d97f21fa5d9452ab0ef75cdcf1d84fe238b9d28670cb2963c1cb9e19512e4374a3dd759ec3ab
   languageName: node
   linkType: hard
 
-"@theia/search-in-workspace@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/search-in-workspace@npm:1.76.0"
+"@theia/search-in-workspace@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/search-in-workspace@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/navigator": "npm:1.76.0"
-    "@theia/process": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/navigator": "npm:1.77.0"
+    "@theia/process": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     "@vscode/ripgrep": "npm:^1.18.0"
     minimatch: "npm:^10.2.6"
     react-textarea-autosize: "npm:^8.5.9"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/b4b8a6a8ae60a50dfce79ed130263a243a140e1aa2e11bc3474091c4ac56b80e3c769f1b325f28e6ae9da0ddc42db221976ce1fa1373e5127c04f27215279e75
+  checksum: 10c0/90ed4ff2dd433f00f94662d2459da5103d0c838d41d47f1488f5cdea2132156750ccd0363faea7e3ea9c19836f625739cf83d421d18ed37557d2bcc73b5e5bd5
   languageName: node
   linkType: hard
 
-"@theia/secondary-window@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/secondary-window@npm:1.76.0"
+"@theia/secondary-window@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/secondary-window@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/019dcd3dea39aa126575f8d64508895df915e6b68cdcef2401222a427919bcd83f78541d706685d2767902675c1b96b292b51fdb1f6290415d8b781ebead2736
+  checksum: 10c0/dea6ac2dfde3a890484c360662ba2f9cb3c0816a140e54bf9f68977f8f6a78fe6d1674975a3a599c109dee4fa790188e7752a8f30dcc9e872407779f9fdd56bb
   languageName: node
   linkType: hard
 
-"@theia/task@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/task@npm:1.76.0"
+"@theia/task@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/task@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/markers": "npm:1.76.0"
-    "@theia/monaco": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/markers": "npm:1.77.0"
+    "@theia/monaco": "npm:1.77.0"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/process": "npm:1.76.0"
-    "@theia/terminal": "npm:1.76.0"
-    "@theia/userstorage": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/process": "npm:1.77.0"
+    "@theia/terminal": "npm:1.77.0"
+    "@theia/userstorage": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
     async-mutex: "npm:^0.3.2"
     jsonc-parser: "npm:^3.3.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/26a4be84bc5feb06e4bd1409077af0c27bfc56b2b4df8ca4404a134520afa4fd3c3ad68ff7312d321410faf394f9ebccb5aeed755f755cde40960db5e9dd5fb7
+  checksum: 10c0/21c8470a5a84f246391334bd679efb3582f4228104bd148ad1ed720d17eee10eeaec68ba87b1a95dd77a696b85c5a16d6ae710d8e520b1e77791a816733ccd03
   languageName: node
   linkType: hard
 
-"@theia/telemetry@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/telemetry@npm:1.76.0"
+"@theia/telemetry@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/telemetry@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/cae80d6f17a8ce95d2ee42e34264230dd7ad1376618fca5188bf7071b6d13e84030745c96c857be83aa43a14906661f896670577f327a3db706d9d3083267b75
+  checksum: 10c0/592a784f5a4fcc754738724f2bbad212826a0973ec7b4cbe429027e6b1cce30066ec04830b33c0185b2d0fd7f7fa23fb4cc1084b7af09bd897e57d4220730adc
   languageName: node
   linkType: hard
 
-"@theia/terminal@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/terminal@npm:1.76.0"
+"@theia/terminal@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/terminal@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/file-search": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/process": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
-    "@theia/workspace": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/file-search": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/process": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.0"
+    p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
     xterm: "npm:^5.3.0"
     xterm-addon-fit: "npm:^0.8.0"
     xterm-addon-search: "npm:^0.13.0"
     xterm-addon-webgl: "npm:^0.16.0"
-  checksum: 10c0/c40fbab55454edd8d502012d23f5bc1bd43eb9cb394f5370af51d2b8671cff915a07aad24c030ceb66e5a3d447885aeb27a2d55f91291965c59cf7b7a3a0a5d9
+  checksum: 10c0/87504fd4b95b059ec62d94a97cf3f42e553df4a8e107758306b97e8941a23369e4b367e0e2a13430f96d48841dcf2c6ace98d65163b63c7c690466b10218d105
   languageName: node
   linkType: hard
 
-"@theia/test@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/test@npm:1.76.0"
+"@theia/test@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/test@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/navigator": "npm:1.76.0"
-    "@theia/terminal": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/navigator": "npm:1.77.0"
+    "@theia/terminal": "npm:1.77.0"
+    p-debounce: "npm:^2.1.0"
+    tslib: "npm:^2.8.1"
     xterm: "npm:^5.3.0"
     xterm-addon-fit: "npm:^0.8.0"
-  checksum: 10c0/477c4dc41409458768c54d11b75334b4aa5ce4af49878d9319ea5f1c6d5d84dd824dcb0d16151fb0fc253dca2a9d91891a892506d4d95165db25dd3d70eed62a
+  checksum: 10c0/adeddc15725219e21d9546a9f64006706b00cbba28d32b67825559edd24b4bb08a4e8d04ff355cd627adf9c1371c4022e63b6be77f347becd82c47dfb31fd527
   languageName: node
   linkType: hard
 
-"@theia/timeline@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/timeline@npm:1.76.0"
+"@theia/timeline@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/timeline@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/navigator": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/navigator": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/742d2ce211f7071c01262879d2651fb9b64245292ea0194ed556f1a1da1b7ed061021f98641443d19d7a466a2b0c8153895ca7c597d5f07f2ecd1f3cb3adbefb
+  checksum: 10c0/6b5724668f86693c031c0a968f36cd289eb754436516f9b03695a0ddfa833d4fc9d3b31739a74db94a31423fbf2a99004f8795a9352fdfc7f69b20002442fc16
   languageName: node
   linkType: hard
 
-"@theia/typehierarchy@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/typehierarchy@npm:1.76.0"
+"@theia/typehierarchy@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/typehierarchy@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/editor": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/editor": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/60bba618159c807bf37b96b7957c8e598df5108ed8f42aced231f15015b2a9f4309bbfd30202679ebc3faede361216a63f26a984b6b67934484b229b5d29bb15
+  checksum: 10c0/bbde8c6cd7eb9f6a43158f88822190e686a618a4d36f82dc6e6159998dcc8647e45296e4899879dc00f9ff5e2830a678715fe7b0bb8f0f3f21f5718be18099d4
   languageName: node
   linkType: hard
 
-"@theia/userstorage@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/userstorage@npm:1.76.0"
+"@theia/userstorage@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/userstorage@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/fa9acf67e86e9ecb0b4749f4615f36b145cb307527a2eeafbd0427ab91f14edb88d9f5fdac680aa19a6f314d997dd79ca528271fcd5025813a51009b4540737e
+  checksum: 10c0/d94033cbf992affb92223929ea3015387912f6d06ab1c32653d9df448775df42058699347f4e114f639a7fe7c90e3880b0287cc063175e718e2c572453e81e05
   languageName: node
   linkType: hard
 
-"@theia/variable-resolver@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/variable-resolver@npm:1.76.0"
+"@theia/variable-resolver@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/variable-resolver@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/5f9faf37fda14317fac432f8236f88310fbbeab9ef8e8b906b77fd8c0d5f6f250cd381a67dba9963e62d021f0b7c9f0214093b6154abce5da36270bfef61fd88
+  checksum: 10c0/9170f34441805dd98183b3b6fceecde5b8a69694f60d2d912432807a392275d78e544338b0f5ae52da89b278b72067419b73dc89f46fe213780a19171ba9c8ef
   languageName: node
   linkType: hard
 
-"@theia/workspace@npm:1.76.0":
-  version: 1.76.0
-  resolution: "@theia/workspace@npm:1.76.0"
+"@theia/workspace@npm:1.77.0":
+  version: 1.77.0
+  resolution: "@theia/workspace@npm:1.77.0"
   dependencies:
-    "@theia/core": "npm:1.76.0"
-    "@theia/filesystem": "npm:1.76.0"
-    "@theia/variable-resolver": "npm:1.76.0"
+    "@theia/core": "npm:1.77.0"
+    "@theia/filesystem": "npm:1.77.0"
+    "@theia/variable-resolver": "npm:1.77.0"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
     valid-filename: "npm:^2.0.1"
-  checksum: 10c0/bbcc82be452137ad22be08ca94d3d975f3cd646e2f95cfeb23b0ff460ac3930a16d6859e9386228221283fb956f80520e6bcc9607d8faf99e891cb01533e7e13
-  languageName: node
-  linkType: hard
-
-"@tokenizer/inflate@npm:^0.4.1":
-  version: 0.4.1
-  resolution: "@tokenizer/inflate@npm:0.4.1"
-  dependencies:
-    debug: "npm:^4.4.3"
-    token-types: "npm:^6.1.1"
-  checksum: 10c0/9817516efe21d1ce3bdfb80a1f94efc8981064ce3873448ba79f4d81d96c0694c484c289bd042d346ae5536cf77f5aa9a367d39c3df700eb610761b7c306b4de
-  languageName: node
-  linkType: hard
-
-"@tokenizer/token@npm:^0.3.0":
-  version: 0.3.0
-  resolution: "@tokenizer/token@npm:0.3.0"
-  checksum: 10c0/7ab9a822d4b5ff3f5bca7f7d14d46bdd8432528e028db4a52be7fbf90c7f495cc1af1324691dda2813c6af8dc4b8eb29de3107d4508165f9aa5b53e7d501f155
+  checksum: 10c0/4433cfa44649be6e2edcc37f7d492de51f4e15823c3fd64c5e8b076324bd3c108c62bc72a6e8a4404b7a694fab3c4ebca34a20bcb72ba7ce2c56c34c589ab665
   languageName: node
   linkType: hard
 
@@ -6959,12 +6944,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/tar-stream@npm:*, @types/tar-stream@npm:^3.1.4":
-  version: 3.1.4
-  resolution: "@types/tar-stream@npm:3.1.4"
+"@types/tar-stream@npm:*, @types/tar-stream@npm:^3.1.5":
+  version: 3.1.5
+  resolution: "@types/tar-stream@npm:3.1.5"
   dependencies:
     "@types/node": "npm:*"
-  checksum: 10c0/1ee17888b0532f9907788e3e9d60ef25fd5e376c4a09b40aa6ece407fa67ad3d11d25780914ed6360e50451d3039a4e248696c780dcba410779c2d37842afd19
+  checksum: 10c0/15fb31e5641892e8a9b85663879fdbe000bfd5d6fd91ce67fec98859bfea702d43e1cb9a0793e9b65006ddb86556248eab0672190abfa86910aabed67db93cf8
   languageName: node
   linkType: hard
 
@@ -7010,12 +6995,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/ws@npm:^8.18.1, @types/ws@npm:^8.5.12":
-  version: 8.18.1
-  resolution: "@types/ws@npm:8.18.1"
+"@types/ws@npm:^8.18.2, @types/ws@npm:^8.5.12":
+  version: 8.18.2
+  resolution: "@types/ws@npm:8.18.2"
   dependencies:
     "@types/node": "npm:*"
-  checksum: 10c0/61aff1129143fcc4312f083bc9e9e168aa3026b7dd6e70796276dcfb2c8211c4292603f9c4864fae702f2ed86e4abd4d38aa421831c2fd7f856c931a481afbab
+  checksum: 10c0/8cf79499d26df06ffc27109fc86f1400371a5932082a4c1269be3f11e22b9e5a403a4ba2c1a3245d5fae420c270571aa833142a3d7fdce8f6cd24a45c52a98e4
   languageName: node
   linkType: hard
 
@@ -7032,6 +7017,15 @@ __metadata:
   dependencies:
     "@types/yargs-parser": "npm:*"
   checksum: 10c0/609557826a6b85e73ccf587923f6429850d6dc70e420b455bab4601b670bfadf684b09ae288bccedab042c48ba65f1666133cf375814204b544009f57d6eef63
+  languageName: node
+  linkType: hard
+
+"@types/yauzl@npm:^3.4.0":
+  version: 3.4.0
+  resolution: "@types/yauzl@npm:3.4.0"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10c0/9992cf7bf129466016baa4e99e05ad524afe2ff6e5d84e7408f2a7123bc4af3b4bfb639237308574b80e7e435571b6e1af6113910d166e8ea8b80da422ba8ecb
   languageName: node
   linkType: hard
 
@@ -7261,7 +7255,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@typescript/old@npm:typescript@^6, typescript@npm:6.0.3":
+"@typescript/old@npm:typescript@^6, typescript@npm:6.0.3, typescript@npm:~6.0.3":
   version: 6.0.3
   resolution: "typescript@npm:6.0.3"
   bin:
@@ -8334,66 +8328,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@xhmikosr/decompress-tar@npm:^9.0.0, @xhmikosr/decompress-tar@npm:^9.0.1, @xhmikosr/decompress-tar@npm:^9.0.2":
-  version: 9.0.2
-  resolution: "@xhmikosr/decompress-tar@npm:9.0.2"
-  dependencies:
-    file-type: "npm:^21.3.4"
-    is-stream: "npm:^4.0.1"
-    tar-stream: "npm:3.1.7"
-  checksum: 10c0/c3551f0a9e660c952c63e4bc1349da99444662231df59306d019a8be150250ebb65729e1b4d6f9e494ca6da70414c31265fe4b3a68922867b53891cc7936f4e7
-  languageName: node
-  linkType: hard
-
-"@xhmikosr/decompress-tarbz2@npm:^9.0.2":
-  version: 9.0.2
-  resolution: "@xhmikosr/decompress-tarbz2@npm:9.0.2"
-  dependencies:
-    "@xhmikosr/decompress-tar": "npm:^9.0.1"
-    file-type: "npm:^21.3.4"
-    is-stream: "npm:^4.0.1"
-    seek-bzip: "npm:^2.0.0"
-    unbzip2-stream: "npm:^1.4.3"
-  checksum: 10c0/42b4e70fc794407a0321ae25ffdc214b06ba3a57c40c4612031cf2977920e9a75da847168a05a46864167cc206bde5c5e70b9376f8273204ba258f814d6429dc
-  languageName: node
-  linkType: hard
-
-"@xhmikosr/decompress-targz@npm:^9.0.1":
-  version: 9.0.1
-  resolution: "@xhmikosr/decompress-targz@npm:9.0.1"
-  dependencies:
-    "@xhmikosr/decompress-tar": "npm:^9.0.0"
-    file-type: "npm:^21.3.0"
-    is-stream: "npm:^4.0.1"
-  checksum: 10c0/569c3a66b98a8be4331b5c9c7981f35d06c8e8f04509db7650f62bfb318a8552a3c61da06da5df86422d7693ee4471ac4ac9181c274c3261781a072900b14662
-  languageName: node
-  linkType: hard
-
-"@xhmikosr/decompress-unzip@npm:^8.2.1":
-  version: 8.2.1
-  resolution: "@xhmikosr/decompress-unzip@npm:8.2.1"
-  dependencies:
-    file-type: "npm:^21.3.4"
-    get-stream: "npm:^9.0.1"
-    yauzl: "npm:^3.4.0"
-  checksum: 10c0/5f6f6701d4c10983f2fb602f2d8cf0574894195f68d1977e6c9cab92f27e8c9130c47e6955538c8b4aa50966071cfa46b5ec20685dda9c04acdbca59bc116c11
-  languageName: node
-  linkType: hard
-
-"@xhmikosr/decompress@npm:11.1.4":
-  version: 11.1.4
-  resolution: "@xhmikosr/decompress@npm:11.1.4"
-  dependencies:
-    "@xhmikosr/decompress-tar": "npm:^9.0.2"
-    "@xhmikosr/decompress-tarbz2": "npm:^9.0.2"
-    "@xhmikosr/decompress-targz": "npm:^9.0.1"
-    "@xhmikosr/decompress-unzip": "npm:^8.2.1"
-    graceful-fs: "npm:^4.2.11"
-    strip-dirs: "npm:^3.0.0"
-  checksum: 10c0/954d6d3cecadd2cb23243d8d9893f6ad1eebcd6cb616c6b8e3df874db4851275123b5f98979bf2ed3a607f3dd3efe624081f9c0e592950ca9271fa9ac32ead36
-  languageName: node
-  linkType: hard
-
 "@xmldom/xmldom@npm:^0.8.8":
   version: 0.8.15
   resolution: "@xmldom/xmldom@npm:0.8.15"
@@ -8988,15 +8922,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"b4a@npm:^1.6.4":
-  version: 1.8.0
-  resolution: "b4a@npm:1.8.0"
+"b4a@npm:^1.6.4, b4a@npm:^1.9.0":
+  version: 1.9.0
+  resolution: "b4a@npm:1.9.0"
   peerDependencies:
     react-native-b4a: "*"
   peerDependenciesMeta:
     react-native-b4a:
       optional: true
-  checksum: 10c0/27eab5c50ea1f1314f36256f160d2e6d6950f55f02ee4942732ecafd8bcc4b3a2ed209fab532b288770d41df2befa97a2745175c06471875b716eb87abf31519
+  checksum: 10c0/6a337fd6d11dc2f110153a38ad9a981081fc28758605eb1c9f49ec9a9ffbe17a6cb96a9d8f440d1def04030ccd41152cde359d35e73ba944583af1687106b6b2
   languageName: node
   linkType: hard
 
@@ -9026,9 +8960,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bare-fs@npm:^4.0.1, bare-fs@npm:^4.5.5":
-  version: 4.7.1
-  resolution: "bare-fs@npm:4.7.1"
+"bare-fs@npm:^4.0.1, bare-fs@npm:^4.8.2":
+  version: 4.8.7
+  resolution: "bare-fs@npm:4.8.7"
   dependencies:
     bare-events: "npm:^2.5.4"
     bare-path: "npm:^3.0.0"
@@ -9040,7 +8974,7 @@ __metadata:
   peerDependenciesMeta:
     bare-buffer:
       optional: true
-  checksum: 10c0/4dc67f6dd0264b817941c2b8cbfc42b6abc3980984cdfd129c4d1f22517cb29f6b99a69fc1e3e87f3a9c997e8c94114604bb67fff10574b2adf0966510cf0222
+  checksum: 10c0/4828f40ffbd0a8bffddb792347dc29e6a7c2e66e4fb914e0e17d8d247040f4ea75a52d120ed2229636225a08c55a5c7c66a80299c2c2977f31655cafc73de9d2
   languageName: node
   linkType: hard
 
@@ -9642,7 +9576,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"buffer@npm:^5.2.1, buffer@npm:^5.5.0":
+"buffer@npm:^5.5.0":
   version: 5.7.1
   resolution: "buffer@npm:5.7.1"
   dependencies:
@@ -10423,13 +10357,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"commander@npm:^6.0.0":
-  version: 6.2.1
-  resolution: "commander@npm:6.2.1"
-  checksum: 10c0/85748abd9d18c8bc88febed58b98f66b7c591d9b5017cad459565761d7b29ca13b7783ea2ee5ce84bf235897333706c4ce29adf1ce15c8252780e7000e2ce9ea
-  languageName: node
-  linkType: hard
-
 "compare-version@npm:^0.1.2":
   version: 0.1.2
   resolution: "compare-version@npm:0.1.2"
@@ -11185,20 +11112,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"decompress@patch:@xhmikosr/decompress@npm%3A11.1.4#~/.yarn/patches/xhmikosr-decompress-npm-11.1.4-commonjs.patch":
-  version: 11.1.4
-  resolution: "decompress@patch:@xhmikosr/decompress@npm%3A11.1.4#~/.yarn/patches/xhmikosr-decompress-npm-11.1.4-commonjs.patch::version=11.1.4&hash=2e3126"
-  dependencies:
-    "@xhmikosr/decompress-tar": "npm:^9.0.2"
-    "@xhmikosr/decompress-tarbz2": "npm:^9.0.2"
-    "@xhmikosr/decompress-targz": "npm:^9.0.1"
-    "@xhmikosr/decompress-unzip": "npm:^8.2.1"
-    graceful-fs: "npm:^4.2.11"
-    strip-dirs: "npm:^3.0.0"
-  checksum: 10c0/885b12f107ee543ed02f85f55bf3520f8d48e6b42ef330c056d2f6258809f3c57bdc0f4199a29c7cf44d916c4d42e559705cd9f4c8064babecf17a367115ee56
-  languageName: node
-  linkType: hard
-
 "deep-eql@npm:^4.1.3":
   version: 4.1.4
   resolution: "deep-eql@npm:4.1.4"
@@ -11669,15 +11582,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:^3.4.15, dompurify@npm:^3.4.17":
-  version: 3.4.17
-  resolution: "dompurify@npm:3.4.17"
+"dompurify@npm:^3.4.16, dompurify@npm:^3.4.17":
+  version: 3.5.0
+  resolution: "dompurify@npm:3.5.0"
   dependencies:
     "@types/trusted-types": "npm:^2.0.7"
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 10c0/6a12251ef5e700fc91b6d96d33e9f8b5fd590c55276f632cf42d182c5808e9f48d5bef435ab26eac235dfcc05ed8fe95e1c8308dcc502bf1050e561f14d0361a
+  checksum: 10c0/e01e1ee94c70f30da9ba923f34d07aa1e4135e57d0f6c5da5b7e0de6a5ff9bed15bb3af0996cf112786768b7e9aea3408fb5b5c776c42739ad4871c5216b8df5
   languageName: node
   linkType: hard
 
@@ -11860,9 +11773,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron@npm:42.11.18":
-  version: 42.11.18
-  resolution: "electron@npm:42.11.18"
+"electron@npm:44.9.1":
+  version: 44.9.1
+  resolution: "electron@npm:44.9.1"
   dependencies:
     "@electron-internal/extract-zip": "npm:^1.0.1"
     "@electron/get": "npm:^5.0.0"
@@ -11870,7 +11783,7 @@ __metadata:
   bin:
     electron: cli.js
     install-electron: install.js
-  checksum: 10c0/f26a5e78e36160ad0e5097592ccad9296e059d8279577b8f94dbda070bd568278f973158f5fc0170dad9b63aa8c7d6e2c8a5f987bf0304edd9797018de54bf6b
+  checksum: 10c0/a0c0ba1aef88a594613f04fcc2d378818395f369fcbb7b97ba3433309a9dbeec9068fa23b34d2f386c33630f9659aca3dd59e3cdfb21b2bd2c509295fd01be8b
   languageName: node
   linkType: hard
 
@@ -12708,7 +12621,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express@npm:^4.22.2":
+"express@npm:^4.22.3":
   version: 4.22.3
   resolution: "express@npm:4.22.3"
   dependencies:
@@ -12797,7 +12710,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-fifo@npm:^1.2.0, fast-fifo@npm:^1.3.2":
+"fast-fifo@npm:^1.3.2":
   version: 1.3.2
   resolution: "fast-fifo@npm:1.3.2"
   checksum: 10c0/d53f6f786875e8b0529f784b59b4b05d4b5c31c651710496440006a398389a579c8dbcd2081311478b5bf77f4b0b21de69109c5a4eabea9d8e8783d1eb864e4c
@@ -12948,18 +12861,6 @@ __metadata:
   version: 1.0.3
   resolution: "file-icons-js@npm:1.0.3"
   checksum: 10c0/8ae7af2bd85d8b6326454e4a41514c853253609b3589c62e70dd37eb56d87642c4307a8f20e745f1a15897b5d1d4f5f32e816dfb08f44bdba6194a064b038ccc
-  languageName: node
-  linkType: hard
-
-"file-type@npm:^21.3.0, file-type@npm:^21.3.4":
-  version: 21.3.4
-  resolution: "file-type@npm:21.3.4"
-  dependencies:
-    "@tokenizer/inflate": "npm:^0.4.1"
-    strtok3: "npm:^10.3.4"
-    token-types: "npm:^6.1.1"
-    uint8array-extras: "npm:^1.4.0"
-  checksum: 10c0/6f15e7538c5d73f9308d2e897365d253a6647a6751bb1b0d85c78aebc02b8976afb7c6c9b3759687a064b1b3d60246e5504746b8f11e38b0d5a1b339087e00d2
   languageName: node
   linkType: hard
 
@@ -13459,7 +13360,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"get-stream@npm:^9.0.0, get-stream@npm:^9.0.1":
+"get-stream@npm:^9.0.0":
   version: 9.0.1
   resolution: "get-stream@npm:9.0.1"
   dependencies:
@@ -14075,7 +13976,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ieee754@npm:^1.1.13, ieee754@npm:^1.2.1":
+"ieee754@npm:^1.1.13":
   version: 1.2.1
   resolution: "ieee754@npm:1.2.1"
   checksum: 10c0/b0782ef5e0935b9f12883a2e2aa37baa75da6e66ce6515c168697b42160807d9330de9a32ec1ed73149aea02e0d822e572bca6f1e22bdcbd2149e13b050b17bb
@@ -14220,15 +14121,6 @@ __metadata:
   version: 1.3.8
   resolution: "ini@npm:1.3.8"
   checksum: 10c0/ec93838d2328b619532e4f1ff05df7909760b6f66d9c9e2ded11e5c1897d6f2f9980c54dd638f88654b00919ce31e827040631eab0a3969e4d1abefa0719516a
-  languageName: node
-  linkType: hard
-
-"inspect-with-kind@npm:^1.0.5":
-  version: 1.0.5
-  resolution: "inspect-with-kind@npm:1.0.5"
-  dependencies:
-    kind-of: "npm:^6.0.2"
-  checksum: 10c0/4a7ca641927d24b5f0fabbad48ed940cffa840d6cfa07b6bc475593f6e0679b4d30ec1714de289cb17b10214a36e6bdccc257262a1163e33741425e5d311e8d1
   languageName: node
   linkType: hard
 
@@ -14503,7 +14395,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"is-plain-obj@npm:^1.0.0, is-plain-obj@npm:^1.1.0":
+"is-plain-obj@npm:^1.0.0":
   version: 1.1.0
   resolution: "is-plain-obj@npm:1.1.0"
   checksum: 10c0/daaee1805add26f781b413fdf192fc91d52409583be30ace35c82607d440da63cc4cac0ac55136716688d6c0a2c6ef3edb2254fecbd1fe06056d6bd15975ee8c
@@ -15745,7 +15637,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"markdown-it@npm:^14.3.1":
+"markdown-it@npm:^14.3.2":
   version: 14.3.3
   resolution: "markdown-it@npm:14.3.3"
   dependencies:
@@ -16473,7 +16365,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"multer@npm:^2.3.0":
+"multer@npm:^2.4.0":
   version: 2.5.0
   resolution: "multer@npm:2.5.0"
   dependencies:
@@ -16602,20 +16494,20 @@ __metadata:
   linkType: hard
 
 "node-abi@npm:^3.3.0":
-  version: 3.89.0
-  resolution: "node-abi@npm:3.89.0"
+  version: 3.104.0
+  resolution: "node-abi@npm:3.104.0"
   dependencies:
     semver: "npm:^7.3.5"
-  checksum: 10c0/73abbee70833fbf91c7a0bb52bef9f1ccde190b1597f0bf8f15226b3aef8a4ade78605488fbd0aa47ec4fefe20e748672ba045c9075c58a56416bde8d9097586
+  checksum: 10c0/0e9cc88a63f41e4ac189cb66f1f69d0fc295107a1198207de8c48c0e4988def2447a33bc3f77b52dfea716b1a10290703dd9d62c6cdc76b136b709c024b5640d
   languageName: node
   linkType: hard
 
 "node-abi@npm:^4.2.0":
-  version: 4.28.0
-  resolution: "node-abi@npm:4.28.0"
+  version: 4.43.0
+  resolution: "node-abi@npm:4.43.0"
   dependencies:
     semver: "npm:^7.6.3"
-  checksum: 10c0/d734dc7d25247fdd7bba7f1f12ddadc23c6ada9c639cf2cd2b11a6e568591c82f609e41bf740077b838f2eb88ff4d9489eb111eef4e530c8dbdb41355e6f0343
+  checksum: 10c0/605330ad8d02e3deacd9a287070fe8922d5f860f1b81652d2baf66951a5bdf28bf9c3cbe18f61849ddbb4ca0cc709d3be1b9ec65d8279261a12767775b7f5832
   languageName: node
   linkType: hard
 
@@ -18928,18 +18820,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"seek-bzip@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "seek-bzip@npm:2.0.0"
-  dependencies:
-    commander: "npm:^6.0.0"
-  bin:
-    seek-bunzip: bin/seek-bunzip
-    seek-table: bin/seek-bzip-table
-  checksum: 10c0/bca70b60aed2aa333b3c4f1f46a1306d3edc68aa6ac0e700c32fe40428bc9bdb8d38d7eacbf4bc276a062da25c761dccb926a91e8a02086e9897779626e9171d
-  languageName: node
-  linkType: hard
-
 "selection-ranges@npm:^4.1.1":
   version: 4.1.1
   resolution: "selection-ranges@npm:4.1.1"
@@ -19375,7 +19255,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"socket.io-client@npm:^4.8.3":
+"socket.io-client@npm:^4.8.4":
   version: 4.8.4
   resolution: "socket.io-client@npm:4.8.4"
   dependencies:
@@ -19397,7 +19277,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"socket.io@npm:^4.8.3":
+"socket.io@npm:^4.8.4":
   version: 4.8.4
   resolution: "socket.io@npm:4.8.4"
   dependencies:
@@ -19596,14 +19476,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"streamx@npm:^2.12.5, streamx@npm:^2.15.0, streamx@npm:^2.25.0":
-  version: 2.25.0
-  resolution: "streamx@npm:2.25.0"
+"streamx@npm:^2.12.5, streamx@npm:^2.25.0, streamx@npm:^2.28.1":
+  version: 2.28.1
+  resolution: "streamx@npm:2.28.1"
   dependencies:
     events-universal: "npm:^1.0.0"
     fast-fifo: "npm:^1.3.2"
     text-decoder: "npm:^1.1.0"
-  checksum: 10c0/1ecc4b722050e9088b99cde59d035e846ac97cedc3ef14a00b196d9c0b6f47d9fd18df454a19f56f0f586ab4f23fb7229069b9e8eaf22072a21bd9c909d4e0ea
+  checksum: 10c0/90871d76712ad9e00f555ffcb0d33bcbf6823cc2237e8868dcb30666ec76ae34157049042e3cd3251698278ebedf153291026eec7c87ad05c746178a35405f64
   languageName: node
   linkType: hard
 
@@ -19760,16 +19640,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strip-dirs@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "strip-dirs@npm:3.0.0"
-  dependencies:
-    inspect-with-kind: "npm:^1.0.5"
-    is-plain-obj: "npm:^1.1.0"
-  checksum: 10c0/136cc8f3543f8785c5c59dc270d98106fb6625142e34304ea66a118338e5d5051681d650484a6737bee9bcfafd259fa5c044f4dda0f3bb5a5ffebf4e77effa11
-  languageName: node
-  linkType: hard
-
 "strip-final-newline@npm:^2.0.0":
   version: 2.0.0
   resolution: "strip-final-newline@npm:2.0.0"
@@ -19811,15 +19681,6 @@ __metadata:
   dependencies:
     escape-string-regexp: "npm:^1.0.2"
   checksum: 10c0/c0f38e6f37563d878a221b1c76f0822f180ec5fc39be5ada30ee637a7d5b59d19418093bad2b4db1e69c40d7a7a7ac50828afce07276cf3d51ac8965cb140dfb
-  languageName: node
-  linkType: hard
-
-"strtok3@npm:^10.3.4":
-  version: 10.3.5
-  resolution: "strtok3@npm:10.3.5"
-  dependencies:
-    "@tokenizer/token": "npm:^0.3.0"
-  checksum: 10c0/8d2477b239054c9f1f5b14a65d531147ca158ab9887fdc2d0938e77b7ec8891fb683b58254c7643afd5d98a421a59207534d491762b111f58c795071ecbe9fd1
   languageName: node
   linkType: hard
 
@@ -19970,17 +19831,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar-stream@npm:3.1.7":
-  version: 3.1.7
-  resolution: "tar-stream@npm:3.1.7"
-  dependencies:
-    b4a: "npm:^1.6.4"
-    fast-fifo: "npm:^1.2.0"
-    streamx: "npm:^2.15.0"
-  checksum: 10c0/a09199d21f8714bd729993ac49b6c8efcb808b544b89f23378ad6ffff6d1cb540878614ba9d4cfec11a64ef39e1a6f009a5398371491eb1fda606ffc7f70f718
-  languageName: node
-  linkType: hard
-
 "tar-stream@npm:^2.1.4":
   version: 2.2.0
   resolution: "tar-stream@npm:2.2.0"
@@ -19994,15 +19844,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar-stream@npm:^3.1.5, tar-stream@npm:^3.2.1":
-  version: 3.2.1
-  resolution: "tar-stream@npm:3.2.1"
+"tar-stream@npm:^3.1.5, tar-stream@npm:^3.2.2":
+  version: 3.3.0
+  resolution: "tar-stream@npm:3.3.0"
   dependencies:
-    b4a: "npm:^1.6.4"
-    bare-fs: "npm:^4.5.5"
-    fast-fifo: "npm:^1.2.0"
-    streamx: "npm:^2.15.0"
-  checksum: 10c0/0fef57b5e8bf15698f9b4bde4125ab690422cd98ff59cddd76addfb23a6999ad32bddbeeea0858e2756f8a0f36ef4e636a51efe5e8ef4c0a3dac4c2df5714858
+    b4a: "npm:^1.9.0"
+    bare-fs: "npm:^4.8.2"
+    fast-fifo: "npm:^1.3.2"
+    streamx: "npm:^2.28.1"
+  checksum: 10c0/ef81816bf406127d4b1e7fcf48f4f9a78456322650085da6e128adf8a74ccb83e3247b57be6c716ad663234a2e0feb39cb5c5a2c5db68761cfa44082909809fb
   languageName: node
   linkType: hard
 
@@ -20112,13 +19962,6 @@ __metadata:
   dependencies:
     editions: "npm:^6.21.0"
   checksum: 10c0/6077ca91af65d8067007973635d9e22c712c08cc06004cf2fa91f221239f0a833ededa18bf977131b45649be4a34fe44a7d1cb7b3f6c6c49d5677a197a10b0e0
-  languageName: node
-  linkType: hard
-
-"through@npm:^2.3.8":
-  version: 2.3.8
-  resolution: "through@npm:2.3.8"
-  checksum: 10c0/4b09f3774099de0d4df26d95c5821a62faee32c7e96fb1f4ebd54a2d7c11c57fe88b0a0d49cf375de5fee5ae6bf4eb56dbbf29d07366864e2ee805349970d3cc
   languageName: node
   linkType: hard
 
@@ -20240,17 +20083,6 @@ __metadata:
   version: 1.0.1
   resolution: "toidentifier@npm:1.0.1"
   checksum: 10c0/93937279934bd66cc3270016dd8d0afec14fb7c94a05c72dc57321f8bd1fa97e5bea6d1f7c89e728d077ca31ea125b78320a616a6c6cd0e6b9cb94cb864381c1
-  languageName: node
-  linkType: hard
-
-"token-types@npm:^6.1.1":
-  version: 6.1.2
-  resolution: "token-types@npm:6.1.2"
-  dependencies:
-    "@borewit/text-codec": "npm:^0.2.1"
-    "@tokenizer/token": "npm:^0.3.0"
-    ieee754: "npm:^1.2.1"
-  checksum: 10c0/8786e28e3cb65b9e890bc3c38def98e6dfe4565538237f8c0e47dbe549ed8f5f00de8dc464717868308abb4729f1958f78f69e1c4c3deebbb685729113a6fee8
   languageName: node
   linkType: hard
 
@@ -20603,17 +20435,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@npm:~5.9.3":
-  version: 5.9.3
-  resolution: "typescript@npm:5.9.3"
-  bin:
-    tsc: bin/tsc
-    tsserver: bin/tsserver
-  checksum: 10c0/6bd7552ce39f97e711db5aa048f6f9995b53f1c52f7d8667c1abdc1700c68a76a308f579cd309ce6b53646deb4e9a1be7c813a93baaf0a28ccd536a30270e1c5
-  languageName: node
-  linkType: hard
-
-"typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>":
+"typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>, typescript@patch:typescript@npm%3A~6.0.3#optional!builtin<compat/typescript>":
   version: 6.0.3
   resolution: "typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>::version=6.0.3&hash=5786d5"
   bin:
@@ -20634,16 +20456,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@patch:typescript@npm%3A~5.9.3#optional!builtin<compat/typescript>":
-  version: 5.9.3
-  resolution: "typescript@patch:typescript@npm%3A5.9.3#optional!builtin<compat/typescript>::version=5.9.3&hash=5786d5"
-  bin:
-    tsc: bin/tsc
-    tsserver: bin/tsserver
-  checksum: 10c0/ad09fdf7a756814dce65bc60c1657b40d44451346858eea230e10f2e95a289d9183b6e32e5c11e95acc0ccc214b4f36289dcad4bf1886b0adb84d711d336a430
-  languageName: node
-  linkType: hard
-
 "uc.micro@npm:^2.0.0, uc.micro@npm:^2.1.0":
   version: 2.1.0
   resolution: "uc.micro@npm:2.1.0"
@@ -20655,13 +20467,6 @@ __metadata:
   version: 1.6.4
   resolution: "ufo@npm:1.6.4"
   checksum: 10c0/3a2b29e7e3d772fbf6893d7d23bf442981457adb2fe122828abdbda89bedcb81aafd0dcc080e41b45f9a877db00cb42cbfee9639753a19d9b9bd39b5627039cf
-  languageName: node
-  linkType: hard
-
-"uint8array-extras@npm:^1.4.0":
-  version: 1.5.0
-  resolution: "uint8array-extras@npm:1.5.0"
-  checksum: 10c0/0e74641ac7dadb02eadefc1ccdadba6010e007757bda824960de3c72bbe2b04e6d3af75648441f412148c4103261d54fcb60be45a2863beb76643a55fddba3bd
   languageName: node
   linkType: hard
 
@@ -20681,16 +20486,6 @@ __metadata:
     has-symbols: "npm:^1.0.3"
     which-boxed-primitive: "npm:^1.0.2"
   checksum: 10c0/81ca2e81134167cc8f75fa79fbcc8a94379d6c61de67090986a2273850989dd3bae8440c163121b77434b68263e34787a675cbdcb34bb2f764c6b9c843a11b66
-  languageName: node
-  linkType: hard
-
-"unbzip2-stream@npm:^1.4.3":
-  version: 1.4.3
-  resolution: "unbzip2-stream@npm:1.4.3"
-  dependencies:
-    buffer: "npm:^5.2.1"
-    through: "npm:^2.3.8"
-  checksum: 10c0/2ea2048f3c9db3499316ccc1d95ff757017ccb6f46c812d7c42466247e3b863fb178864267482f7f178254214247779daf68e85f50bd7736c3c97ba2d58b910a
   languageName: node
   linkType: hard
 
@@ -21431,10 +21226,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vscode-languageserver-textdocument@npm:^1.0.14":
-  version: 1.0.15
-  resolution: "vscode-languageserver-textdocument@npm:1.0.15"
-  checksum: 10c0/b2e5c47fe9b0c3278855aa9ef99a3de7306fe5d45399bf0f6d59f5fb4daebff6dcbadf041e991296560b0c9367627f0014f1d7e40136d2b459f21c19b671df10
+"vscode-languageserver-textdocument@npm:^1.0.15":
+  version: 1.0.16
+  resolution: "vscode-languageserver-textdocument@npm:1.0.16"
+  checksum: 10c0/b21f9d0b6fa84856fc62eb83342f6459264c3832ce5c855a8cc85b86c8230e07ad7662dde0cfa7664c2855c62cd7926874551382aec1f075efe93f8ef697da16
   languageName: node
   linkType: hard
 
@@ -21871,9 +21666,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:^8.21.0, ws@npm:^8.21.3, ws@npm:^8.22.1":
-  version: 8.23.0
-  resolution: "ws@npm:8.23.0"
+"ws@npm:^8.21.0, ws@npm:^8.22.0, ws@npm:^8.22.1":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -21882,7 +21677,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10c0/1de9b70701c03cdb1b22abd17a1488dc6d22b4dc36a8c32b173d955356ea3634e78aea8ec734a78201dbb34f5a402d9603df32ef267bd477228cd54ae158e2f8
+  checksum: 10c0/32af99bf5f81d55a76446de997d4335e4a2597f2d70ed6e1955fad2df397f48ed076ccc26595980890b71da68e72bfa87f7a99f7a8d2e8f65f2a998ea32b8c68
   languageName: node
   linkType: hard
 

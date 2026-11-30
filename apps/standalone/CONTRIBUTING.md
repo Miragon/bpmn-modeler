@@ -23,8 +23,9 @@ This workspace is **opt-in**. It is intentionally *not* included in the root
 
 - Node.js **>= 22** (matches Theia Blueprint)
 - Yarn 4 via corepack (repo-wide `packageManager` setting)
-- macOS, Linux, or Windows with native-module build toolchain
-  (Xcode Command Line Tools / build-essential / MSVC Build Tools)
+- macOS 13 or later, Linux, or Windows with native-module build toolchain
+  (Xcode Command Line Tools / build-essential / MSVC Build Tools). Electron 44
+  needs GCC 13 or later, or clang, on Linux.
 
 ## Local workflow (dev mode)
 
