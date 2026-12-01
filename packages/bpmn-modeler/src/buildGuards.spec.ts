@@ -1,7 +1,19 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { workspaceAliases } from "../../../vitest.shared";
+import themesConfig from "../vite.themes.config.mjs";
+import viewerCssConfig from "../vite.viewer-css.config.mjs";
 import { checkConsumerTypes } from "../scripts/check-consumer-types.mjs";
 import { checkDts } from "../scripts/check-dts.mjs";
 import { checkExternals, collectModuleSpecifiers } from "../scripts/check-externals.mjs";
@@ -20,7 +32,10 @@ import {
     PUBLISHED_STYLESHEETS,
     sourcePath,
 } from "../scripts/publishedEntries.mjs";
+import { sheetsWithRules } from "../scripts/sheetsWithRules.mjs";
 import { COVERED_THROUGH } from "./testing/featureCatalog";
+
+const requireFromPackage = createRequire(__filename);
 
 const temporaryDirectories: string[] = [];
 
@@ -642,6 +657,13 @@ describe("content checks on emitted chunks", () => {
     });
 });
 
+const factorySubpathNames = Object.keys(import.meta.glob("./*/adapter/in/*Feature.ts"))
+    .map((path) => basename(path, ".ts"))
+    .filter((fileName) => !(fileName in COVERED_THROUGH))
+    .map((fileName) =>
+        fileName.replace(/Feature$/, "").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+    );
+
 describe("published entry list", () => {
     const packageFile = (path: string) => join(__dirname, "..", path);
     const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -706,18 +728,87 @@ describe("published entry list", () => {
     });
 
     it("names each feature entry after a factory file", () => {
-        const factoryNames = Object.keys(import.meta.glob("./*/adapter/in/*Feature.ts"))
-            .map((path) => basename(path, ".ts"))
-            .filter((fileName) => !(fileName in COVERED_THROUGH))
-            .map((fileName) =>
-                fileName.replace(/Feature$/, "").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
-            );
         const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
             subpath.startsWith("./features/"),
         ).map((subpath) => subpath.slice("./features/".length));
 
-        expect(factoryNames).toContain("readonly-token-simulation");
-        expect(factoryNames).not.toContain("engine");
-        expect(featureEntries.filter((name) => !factoryNames.includes(name))).toEqual([]);
+        expect(factorySubpathNames).toContain("readonly-token-simulation");
+        expect(factorySubpathNames).not.toContain("engine");
+        expect(featureEntries.filter((name) => !factorySubpathNames.includes(name))).toEqual([]);
     });
 });
+
+describe("feature sheets", () => {
+    const featureSheetsDir = join(__dirname, "styles/features");
+    const featureSheets = readdirSync(featureSheetsDir).filter((fileName) =>
+        fileName.endsWith(".css"),
+    );
+    const packageRelative = (path: string) => relative(join(__dirname, ".."), path);
+
+    it("names each feature sheet after a factory file", () => {
+        expect(featureSheets).toContain("readonly-token-simulation.css");
+        expect(
+            featureSheets.filter(
+                (fileName) => !factorySubpathNames.includes(basename(fileName, ".css")),
+            ),
+        ).toEqual([]);
+    });
+
+    // A feature sheet may only cut rules from sheets a surface ships today, so building it
+    // adds no CSS that no surface carries.
+    it("holds only sheets that a surface sheet already carries", () => {
+        const shippedSheets = new Set(
+            [...surfaceEntrySheets(), ...sheetsImportedFromCode()].flatMap((sheet) =>
+                sheetsWithRules(sheet),
+            ),
+        );
+
+        const offenders = featureSheets.flatMap((fileName) => {
+            const leaves = sheetsWithRules(join(featureSheetsDir, fileName));
+            if (leaves.length === 0) return [`${fileName} holds no rules`];
+            return leaves
+                .filter((leaf) => !shippedSheets.has(leaf))
+                .map((leaf) => `${fileName} → ${packageRelative(leaf)}`);
+        });
+
+        expect(offenders).toEqual([]);
+    });
+});
+
+/** The sheet entries of the CSS builds whose output a surface ships. */
+function surfaceEntrySheets(): string[] {
+    return [themesConfig, viewerCssConfig].flatMap((config) =>
+        Object.values(config.build?.rollupOptions?.input as Record<string, string>),
+    );
+}
+
+/** Sheets that package and inlined library code import; the lib build merges them into `styles.css`. */
+function sheetsImportedFromCode(): string[] {
+    const packageDir = join(__dirname, "..");
+    const sourceRoots = [
+        __dirname,
+        ...(
+            JSON.parse(readFileSync(join(packageDir, "inlined-libraries.json"), "utf8")) as {
+                sourceRoot: string;
+            }[]
+        ).map(({ sourceRoot }) => join(packageDir, sourceRoot)),
+    ];
+    return sourceRoots.flatMap((root) =>
+        readdirSync(root, { recursive: true, encoding: "utf8" })
+            .filter((path) => /\.tsx?$/.test(path) && !/\.spec\.tsx?$/.test(path))
+            .flatMap((path) => {
+                const file = join(root, path);
+                return [...readFileSync(file, "utf8").matchAll(/^import\s+"([^"]+\.css)";$/gm)].map(
+                    ([, specifier]) => resolveCssImport(specifier, file),
+                );
+            }),
+    );
+}
+
+function resolveCssImport(specifier: string, importer: string): string {
+    if (specifier.startsWith(".")) return join(dirname(importer), specifier);
+    const alias = workspaceAliases.find(({ find }) => (find as RegExp).test(specifier));
+    return alias
+        ? specifier.replace(alias.find, alias.replacement)
+        : requireFromPackage.resolve(specifier);
+}
