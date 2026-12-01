@@ -74,10 +74,11 @@
     },
     "scripts": {
         "typecheck": "tsc --noEmit",
-        "build": "npm-run-all -s check:inlined-peers typecheck build:lib check:externals build:themes build:viewer-css check:dts check:diff-node check:lint-free check:plugins-free check:design-pure check:mode-pure check:viewer-base check:dep-alignment",
+        "build": "npm-run-all -s check:inlined-peers typecheck build:lib check:externals build:themes build:viewer-css build:features-css check:dts check:diff-node check:lint-free check:plugins-free check:design-pure check:mode-pure check:viewer-base check:dep-alignment",
         "build:lib": "vite build",
         "build:themes": "vite build -c vite.themes.config.mts",
         "build:viewer-css": "vite build -c vite.viewer-css.config.mts",
+        "build:features-css": "vite build -c vite.features-css.config.mts",
         "check:inlined-peers": "node scripts/check-inlined-peers.mjs",
         "check:externals": "node scripts/check-externals.mjs",
         "check:dts": "node scripts/check-dts.mjs",

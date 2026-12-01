@@ -1,5 +1,3 @@
-@import "colors.css";
-
 [data-bpmn-theme="dark"] .djs-minimap {
     background-color: var(--dt-surface-a10) !important;
     color: var(--dt-primary-a50) !important;
