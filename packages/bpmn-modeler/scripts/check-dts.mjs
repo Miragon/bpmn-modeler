@@ -43,8 +43,8 @@ const KERNEL_TYPE_SOURCES = [
 
 const EXPORTED_TYPE = /^export\s+(?:interface|type)\s+(\w+)/gm;
 
-// Each entry's roll-up declares the kernel types again, and two declarations of one class or
-// enum are not assignable to each other: a feature from one entry would not fit another's surface.
+// Each entry's roll-up declares the kernel types again. An enum, or a class with a private member,
+// compares nominally, so a feature from one entry would not fit another's surface.
 const EXPORTED_CLASS_OR_ENUM =
     /^export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:const\s+)?(?:class|enum)\s+(\w+)/m;
 
