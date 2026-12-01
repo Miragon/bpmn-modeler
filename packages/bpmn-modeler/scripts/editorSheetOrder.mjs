@@ -77,9 +77,11 @@ export default function editorSheetOrder({ rootEntry, sheets = EDITOR_SHEET_ORDE
             }
             if (!isScriptStyleImport(source, importer)) return null;
             const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+            // Vite reports the unresolved import itself.
+            if (!resolved) return null;
             // An alias plugin resolves the mapped path through this hook again, which
             // already recorded the real sheet and hands back the emptied one.
-            const sheet = resolved && resolved.id !== EMPTIED_SHEET ? shown(resolved.id) : null;
+            const sheet = resolved.id !== EMPTIED_SHEET ? shown(resolved.id) : null;
             if (sheet && !importedSheets.has(sheet)) importedSheets.set(sheet, shown(importer));
             return EMPTIED_SHEET;
         },
