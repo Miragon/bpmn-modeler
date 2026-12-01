@@ -1081,11 +1081,86 @@ await surface.loadDiagram(xml);
 - **Types.** `/kernel` exports the surface, option and feature types. Types the root entry already
   publishes, such as `ThemeMode` or `CoreModelerServices`, stay there.
 
-The ready-made features are not published yet; until they are, a kernel client brings its own. A
-feature written against `diagram-js/lib/*` needs `diagram-js` installed in your project, because
-this package's copy may not be reachable from your code. Install the version this package pins
-(see its `package.json`): in a nested install yours is a second copy beside the one bpmn-js uses,
-so a different version can break modules that both copies share.
+A feature you write yourself against `diagram-js/lib/*` needs `diagram-js` installed in your
+project, because this package's copy may not be reachable from your code. Install the version this
+package pins (see its `package.json`): in a nested install yours is a second copy beside the one
+bpmn-js uses, so a different version can break modules that both copies share.
+
+### Features (experimental)
+
+The presets' features are published one per subpath, `@miragon/bpmn-modeler/features/<name>`, under
+the same experimental rule as `/kernel`. Each exports its factory, which returns a `BpmnFeature`
+(or a promise of one) for `features`, and, where a host talks to the feature, an accessor named
+`<feature>Of(surface)` that returns `undefined` on a surface built without it. There is no barrel:
+import each feature you list, and the others stay out of your bundle.
+
+```ts
+import { createSurface, modelerBase } from "@miragon/bpmn-modeler/kernel";
+import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
+import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
+import { layout, layoutOf } from "@miragon/bpmn-modeler/features/layout";
+import { minimap } from "@miragon/bpmn-modeler/features/minimap";
+import "@miragon/bpmn-modeler/kernel.css";
+import "@miragon/bpmn-modeler/features/camunda8.css";
+import "@miragon/bpmn-modeler/features/properties-panel.css";
+import "@miragon/bpmn-modeler/features/minimap.css";
+
+const surface = await createSurface(canvas, {
+    base: modelerBase,
+    features: [await camunda8(), propertiesPanel({ parent: panel }), layout(), minimap()],
+    extraRoots: [panel],
+});
+await surface.newDiagram();
+await layoutOf(surface)?.formatDiagram();
+```
+
+| Subpath (`features/…`) | Factory | Accessor and types | Needs | Sheet |
+| --- | --- | --- | --- | --- |
+| `camunda7`, `camunda8` | `camunda7(options?)`, `camunda8(options?)`, async | `EngineFeatureOptions` | modeler base | yes |
+| `properties-panel` | `propertiesPanel({ parent, feelPopupContainer?, mode? })` | `PropertiesPanelFeatureOptions` | an engine feature or `neutral-panel` | yes |
+| `neutral-panel` | `neutralPanel()`, the panel of a surface without an engine | | `properties-panel` for its parent | yes |
+| `element-templates` | `elementTemplates(engine)`, async | `elementTemplatesOf`, `ElementTemplatesAccessor` | `camunda7` or `camunda8`, `properties-panel` | yes |
+| `definition-search` | `definitionSearch(port)` | `DefinitionSearchPort` (root) | a panel | yes |
+| `create-append-anything` | `createAppendAnything()` | | modeler base | no |
+| `append-menu` | `appendMenu()` | `appendMenuOf`, `AppendMenuAccessor` | `create-append-anything` | yes |
+| `clipboard` | `clipboard({ bridge, text? })` | `ClipboardOptions` (root) | `native-copy-paste` | no |
+| `native-copy-paste` | `nativeCopyPaste()` | | modeler base | no |
+| `code-link` | `codeLink(port)` | `codeLinkOf`, `CodeLinkAccessor`, `CodeLinkPort` | modeler base | no |
+| `model-navigation` | `modelNavigation(port)` | `ModelNavigationPort` (root) | modeler base | yes |
+| `readonly-model-navigation` | `readonlyModelNavigation(port)` | `ModelNavigationPort` (root) | viewer base | yes |
+| `element-ids` | `elementIds()` | `elementIdsOf`, `ElementIdsAccessor` | modeler base | yes |
+| `layout` | `layout()` | `layoutOf`, `LayoutAccessor` | modeler base | no |
+| `align-to-origin` | `alignToOrigin()` | `alignToOriginOf`, `AlignToOriginAccessor` | modeler base | no |
+| `transaction-boundaries` | `transactionBoundaries()`, async, Camunda 7 only | `transactionBoundariesOf`, `TransactionBoundariesAccessor` | modeler base | yes |
+| `token-simulation` | `tokenSimulation()` | | modeler base | yes |
+| `readonly-token-simulation` | `readonlyTokenSimulation()` | | viewer base | yes |
+| `minimap` | `minimap({ open? })` | `MinimapFeatureOptions` | either base | yes |
+| `outline` | `outline()`, selection and hover outlines | | viewer base (a modeler has them) | no |
+| `grid` | `grid()` | | either base | no |
+| `copy-as-image` | `copyAsImage()` | | modeler base | no |
+| `drilldown-fit` | `drilldownFit()`, fits a sub-process the first time you open it | | either base | no |
+| `executable-fix` | `executableFix()` | | modeler base | no |
+| `flow-navigation` | `flowNavigation()` | | either base | no |
+| `i18n` | `i18n()`, the translator with this package's extra strings | | either base | no |
+| `popup-menu-annotations` | `popupMenuAnnotations()` | | modeler base | no |
+
+- **Needs.** A feature that needs another names its DI services in `requires`, and `createSurface`
+  fails if no listed feature provides them. Types marked (root) come from
+  `@miragon/bpmn-modeler`, under semver.
+- **Stylesheets.** A sheet is `@miragon/bpmn-modeler/features/<name>.css`. Load `kernel.css` first,
+  then one sheet per feature that has one; the features marked "no" carry no rules of their own.
+  Never load them together with `styles.css`, `viewer.css` or `design.css`. A feature sheet may
+  change in a minor release with its entry. For now some rules sit in other sheets: the dark grid
+  and transaction-boundary colours come with `kernel.css`, while the wider popups of the create,
+  append and replace menus and the light transaction-boundary colour are only in `styles.css`, so
+  a kernel client gets bpmn-js's defaults for them.
+- **Known DOM escapes.** A feature renders only into the canvas container and the roots you pass
+  in `extraRoots`, with two known exceptions: the append menu mounts its overlay on
+  `document.body` ([#2873](https://github.com/Miragon/bpmn-modeler/issues/2873)), and the element
+  template chooser's overlay covers the viewport
+  ([#2874](https://github.com/Miragon/bpmn-modeler/issues/2874)).
+- **Not published yet.** Linting, inline scripting and template unlinking have no feature entry; use
+  the presets for them.
 
 ## Caveats
 

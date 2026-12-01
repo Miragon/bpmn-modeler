@@ -24,6 +24,15 @@ types, the DI names below and two base loaders. Types the root entry publishes s
 declaration is never experimental in one entry and semver in another. Plugin loading
 (`loadPluginFeatures`) is held back ([add-ons](bpmn-plugins.md#ownership)).
 
+Each factory file is published as its own experimental `@miragon/bpmn-modeler/features/<kebab>`
+entry (`src/features/<kebab>.ts`) with its accessor and the option and port types the root does not
+publish, and its sheet, if it has one, as `features/<kebab>.css`. There is no barrel, so leaving a
+feature out keeps it out of the bundle whatever the bundler's tree shaking. `lint` (its options
+repeat the surface's mode), `inline-scripting` (#2878) and `templateUnlinking` (only Orca composes
+it) are held back; `append-menu` and `element-templates` ship with their known DOM escapes (#2873,
+#2874). The cost: the lib build has 28 more entries and takes about twice as long, and the root and
+preset entries now load the same code from more, smaller chunks.
+
 A kernel client that loads a tagged model on a modeler base without that engine's feature gets one
 `onWarning` per engine (`reportMissingEngineModdle`, on by default). A viewer base never warns:
 moddle keeps the engine's attributes and extension elements as generic ones, so nothing is lost. The
@@ -232,7 +241,9 @@ export and no lib-build entry: Orca builds the package from source, so nothing i
 `package.json` export would publish a subpath, a root `@internal` export would change `index.d.ts`,
 a relative import into the package's `src/` fails the repo check on unresolved relative imports, and
 `paths` in Orca's tsconfig would replace the base paths. `@miragon/bpmn-modeler/testing` lends the
-pin harness to Orca's spec the same way. #2217's published feature entries replace both paths.
+pin harness to Orca's spec the same way. Both paths stay now that `/features/*` is published:
+Orca's lists are temporary until it loads the shared webview (#2366), and publishing for it would
+freeze an API around them (#2217).
 
 The cost: two import paths npm users do not have, which a contributor could take for published ones.
 In Orca, a templated element shows its engine's raw fields instead of "Template not found", and can
@@ -273,8 +284,10 @@ The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surf
 builds a viewer-only client of `src/kernel.ts` on `viewerBase` and allows no `Modeler`, no
 prebuilt `bpmn-modeler` bundle, no `diagram-js` feature library and no package file outside the
 kernel's own closure. The packed-package smoke ([release and
-publishing](release-and-publishing.md#packing-and-publishing)) checks only that a viewer client of
-the published entry bundles no `Modeler`. The [feature merge
+publishing](release-and-publishing.md#packing-and-publishing)) renders three sample clients of the
+published entries and checks that each bundles only the base and the features it lists. The
+architecture spec lets each `src/features/<kebab>.ts` re-export only from `kernel/` and the folder
+holding the factory file it is named after, so an entry cannot publish another feature. The [feature merge
 spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order and
 the failure rules. The [preset module
 pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts) hold the order
