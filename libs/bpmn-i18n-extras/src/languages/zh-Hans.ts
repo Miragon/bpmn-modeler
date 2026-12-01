@@ -577,23 +577,6 @@ const dictionary: Record<string, string> = {
         "违反 ANY 命中策略：匹配的规则产生了不同的输出",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "{policy} 命中策略：未定义可用于排序的输出值，改按规则顺序排列",
-    "Rules may overlap. The first matching rule will be chosen":
-        "规则可以重叠。将选择第一条匹配的规则",
-    "Rules may overlap. The one with the highest priority will be chosen":
-        "规则可以重叠。将选择优先级最高的规则",
-    "Rules may overlap. Their output have to match": "规则可以重叠。它们的输出必须一致",
-    "Collects the values of all matching rules": "收集所有匹配规则的值",
-    "Collects the values of all matching rules and sums up to a single value":
-        "收集所有匹配规则的值并求和得到单个值",
-    "Collects the values of all matching rules and uses the lowest value":
-        "收集所有匹配规则的值并取最小值",
-    "Collects the values of all matching rules and uses the highest value":
-        "收集所有匹配规则的值并取最大值",
-    "Collects the values of all matching rules and counts the number of them":
-        "收集所有匹配规则的值并统计其数量",
-    "Collects the values of all matching rules in rule order": "按规则顺序收集所有匹配规则的值",
-    "Collects the values of all matching rules in decreasing output priority order":
-        "按输出优先级降序收集所有匹配规则的值",
 };
 
 export default dictionary;

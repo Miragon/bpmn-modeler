@@ -647,26 +647,6 @@ const dictionary: Record<string, string> = {
         "Política de acerto ANY violada: as regras correspondentes produziram saídas diferentes",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "Política de acerto {policy}: nenhum valor de saída definido para ordenar — usando a ordem das regras",
-    "Rules may overlap. The first matching rule will be chosen":
-        "As regras podem se sobrepor. A primeira regra correspondente será escolhida",
-    "Rules may overlap. The one with the highest priority will be chosen":
-        "As regras podem se sobrepor. A de maior prioridade será escolhida",
-    "Rules may overlap. Their output have to match":
-        "As regras podem se sobrepor. Suas saídas devem ser iguais",
-    "Collects the values of all matching rules":
-        "Coleta os valores de todas as regras correspondentes",
-    "Collects the values of all matching rules and sums up to a single value":
-        "Coleta os valores de todas as regras correspondentes e os soma em um único valor",
-    "Collects the values of all matching rules and uses the lowest value":
-        "Coleta os valores de todas as regras correspondentes e usa o menor valor",
-    "Collects the values of all matching rules and uses the highest value":
-        "Coleta os valores de todas as regras correspondentes e usa o maior valor",
-    "Collects the values of all matching rules and counts the number of them":
-        "Coleta os valores de todas as regras correspondentes e conta a quantidade deles",
-    "Collects the values of all matching rules in rule order":
-        "Coleta os valores de todas as regras correspondentes na ordem das regras",
-    "Collects the values of all matching rules in decreasing output priority order":
-        "Coleta os valores de todas as regras correspondentes em ordem decrescente de prioridade de saída",
 };
 
 export default dictionary;
