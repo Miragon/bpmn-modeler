@@ -217,13 +217,16 @@ vocabulary two features meet on (`ThemeMode`, `ELEMENT_POPUP_MENUS`). Vocabulary
 needs too, the mode type and the `surface.mode.changed` event name, lives in
 `libs/modeler-types`. `ExecutionPlatformAttributes` moves there as well, into `engine/domain`,
 because it reads the platform with the engine detection beside it
-(`executionPlatformAttributeNames`, `MODELER_NAMESPACE_URI`). The features (the surfaces
-`modeler`, `design`, `viewer`, `diff`, `modeSession`, `templatePreview` and `plugins`, and the
-modeler's pieces such as `engines`, `elementTemplates`, `propertiesPanel`, `appendMenu`, `layout`,
-`elementIds`, `clipboard`, `bpmnlint`, `popupMenuAnnotations`, `tokenSimulation` and
-`transactionBoundaries`) have role folders inside; diagram-js and bpmn-js modules and DOM UI are
-`adapter/in/`, and a feature's factory that returns a `BpmnFeature` (`clipboard(bridge)`) sits
-there too, its typed accessor in `service/`. `composition/` holds `createSurface`, the kernel's
+(`executionPlatformAttributeNames`, `MODELER_NAMESPACE_URI`). Every other folder but
+`composition/` and `testing/` is a feature with role folders inside; diagram-js and bpmn-js
+modules and DOM UI are `adapter/in/`, and a feature's factory that returns a `BpmnFeature`
+(`clipboard(bridge)`) sits there too, its typed accessor in `service/`. A feature reaches another
+folder only through `kernel/`, never by the package's own name, so features meet through
+the kernel DI names, `requires`, optional lookups and the vocabulary in `kernel/domain/`,
+never an import; an accessor is for hosts and presets. A surface (`modeler`, `design`, `viewer`, `modeSession`,
+`templatePreview`), the folder that holds a `port/publicApi.ts`, is the exception: its handle and
+options name what the features behind it offer, so it may import another folder's `port/` and
+`domain/` types, type-only. `composition/` holds `createSurface`, the kernel's
 default modules, the presets `createModeler`, `createDesigner`, `createViewer` and
 `createTemplatePreview`, the lint module
 lists and, in `presets/`, each preset's feature list and facade (the modeler's `@internal`
@@ -251,8 +254,10 @@ lists and, in `presets/`, each preset's feature list and facade (the modeler's `
 - **Why:** as `diagram-js` the package was checked only for holding no role folder, and
   `convention-coverage` skipped it. A kind of its own would need rules of its own; these rules,
   `convention-coverage` and the purity rule exist already for the core.
-- **Cost:** no role, purity, kernel or [DI-name](bpmn-modeler-kernel.md#kernel-di-names)
-  exception is left in the package. A `new Modeler()` in a feature's `service/` passes every
+- **Cost:** no role, purity, kernel, feature or
+  [DI-name](bpmn-modeler-kernel.md#kernel-di-names) exception is left in the package. A feature
+  folder that gains a `port/publicApi.ts` becomes a surface and may name other features' types;
+  the spec pins the surface list, so that change shows in review. A `new Modeler()` in a feature's `service/` passes every
   import rule; only review and the browser specs catch it. The bundle checks read `bpmnlint`
   anywhere in a chunk but skip the package's own `// src/…` path comments, so the root and
   `/design` may reach lint's accessor and its DI names in `bpmnlint/`. A path comment of an

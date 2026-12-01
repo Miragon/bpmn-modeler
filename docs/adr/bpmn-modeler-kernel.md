@@ -32,8 +32,9 @@ without a `mode` (and `setMode`) share `base: "modeler"`, so mode guards narrow 
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__`
 sees it), and the `debounceInput` and optional `diagramTemplate` slots (`newDiagram` asks the
 latter before `createDiagram`). Only the kernel provides the first two. It owns `data-bpmn-theme`
-and, with a mode, `data-bpmn-mode` on the roots. Besides the names, a feature imports only the
-kernel's port and domain types. A helper that features and the kernel share, such as
+and, with a mode, `data-bpmn-mode` on the roots. Besides the names, a feature reaches another folder only through
+`kernel/`; a surface may also name other folders' `port/` and `domain/` types
+([role folders](role-folders.md#modeler-package-layout)). A helper that features and the kernel share, such as
 `installForDiagramLifetime`, lives in `@miragon/bpmn-modeler-browser`, so publishing a feature
 does not make kernel internals part of the export map.
 
@@ -90,7 +91,7 @@ first and the element templates after the second. A client that lists the segmen
 gets the modeler's order without the two features. Every `BpmnModeler` method delegates to the
 surface or an accessor; the settings fan-out stays in the facade, because the kernel keeps no
 settings bag. Options become features, and `additionalModules`/`moddleExtensions` one `caller`
-feature at the end. Plugins still arrive as those two options until #2802 S8. Choices and their costs:
+feature at the end. Plugins still arrive as those two options until #2803. Choices and their costs:
 
 - **Host callbacks through accessors, not factory options.** The design gave the factories their
   host contract (`elementTemplates(engine, { onErrors })`, `elementIds({ settings })`). An option
@@ -108,7 +109,7 @@ feature at the end. Plugins still arrive as those two options until #2802 S8. Ch
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
   keep the later package; moddle itself rejects the pair, and a plugin build relies on that throw
   to fall back without its plugins. `moddlePrefixUnderTwoKeys` (beside `createModeler`) keeps the
-  rejection until plugins are features (#2802 S8). It counts bpmn-js's own six packages, so a
+  rejection until plugins are features (#2803). It counts bpmn-js's own six packages, so a
   caller's package with one of their prefixes under another key still fails. A caller that lists
   another prefix under the engine's key keeps both packages, where bpmn-js kept only the caller's.
 - **The caller feature is a built-in**, so it meets the built-in rules: providing `surfaceRoots` or

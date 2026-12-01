@@ -773,6 +773,158 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
     });
 });
 
+/** The folders beside the features: the kernel they meet on, the wiring and the test kit. */
+const NON_FEATURE_FOLDERS: ReadonlySet<string> = new Set(["kernel", "composition", "testing"]);
+
+/** A surface's handle, option and factory types; a folder holding one is a surface. */
+const SURFACE_API = "port/publicApi.ts";
+
+/** The role folders a surface may name another folder's types from. */
+const SURFACE_READABLE_ROLES: ReadonlySet<string> = new Set(["port", "domain"]);
+
+function topFolder(path: string): string | undefined {
+    const [first, ...rest] = path.split("/");
+    return rest.length > 0 ? first : undefined;
+}
+
+function surfacesIn(sources: readonly SourceFile[]): string[] {
+    return sources
+        .filter(({ path }) => path.endsWith(`/${SURFACE_API}`))
+        .map(({ path }) => path.slice(0, -SURFACE_API.length - 1))
+        .filter((folder) => !folder.includes("/"))
+        .sort();
+}
+
+/** Keyed by file and target; each names the step that removes it. */
+const FEATURE_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
+
+function featureImportViolations(surfaces: readonly string[]) {
+    return ({ edges }: ImportGraph): Violation[] =>
+        edges.flatMap(({ from, specifier, to, typeOnly }): Violation[] => {
+            const source = topFolder(from);
+            if (source === undefined || NON_FEATURE_FOLDERS.has(source)) {
+                return [];
+            }
+            // The package's own name resolves to an entry, which reaches every folder.
+            if (to === undefined) {
+                return PACKAGE_SELF.test(specifier) ? [{ from, to: specifier }] : [];
+            }
+            const target = topFolder(to);
+            if (target === undefined || source === target || NON_FEATURE_FOLDERS.has(target)) {
+                return [];
+            }
+            const surfaceReadsTypes =
+                surfaces.includes(source) &&
+                typeOnly &&
+                SURFACE_READABLE_ROLES.has(to.split("/")[1] ?? "");
+            return surfaceReadsTypes ? [] : [{ from, to }];
+        });
+}
+
+describe("bpmn-modeler feature imports", TREE_PARSE, () => {
+    // The importing file sits one level deep, so the vitest-target check reads these specifiers as inside the package.
+    const syntheticViolations = (text: string, from = "grid/x.ts"): string[] =>
+        featureImportViolations(["modeler"])(
+            buildImportGraph([
+                { path: from, text },
+                { path: "grid/domain/y.ts", text: "" },
+                { path: "kernel/domain/k.ts", text: "" },
+                { path: "layout/port/p.ts", text: "" },
+                { path: "layout/domain/d.ts", text: "" },
+                { path: "layout/service/s.ts", text: "" },
+                { path: "modeler/port/publicApi.ts", text: "" },
+                { path: "composition/z.ts", text: "" },
+            ]),
+        ).map(describeViolation);
+
+    it.each([
+        {
+            name: "a feature file that imports its own folder",
+            text: 'import { y } from "./domain/y";',
+        },
+        {
+            name: "a feature file that imports the kernel",
+            text: 'import { k } from "../kernel/domain/k";',
+        },
+        {
+            name: "a surface that names a feature's port type",
+            from: "modeler/x.ts",
+            text: 'import type { P } from "../layout/port/p";',
+        },
+        {
+            name: "a surface that names a feature's domain type",
+            from: "modeler/x.ts",
+            text: 'export type { D } from "../layout/domain/d";',
+        },
+        {
+            name: "a composition file that imports a feature",
+            from: "composition/w.ts",
+            text: 'import { s } from "../layout/service/s";',
+        },
+    ])("pass $name", ({ text, from }) => {
+        expect(syntheticViolations(text, from)).toEqual([]);
+    });
+
+    it.each([
+        {
+            name: "a feature that names another feature's port type",
+            text: 'import type { P } from "../layout/port/p";',
+            violation: "grid/x.ts -> layout/port/p.ts",
+        },
+        {
+            name: "a feature that names a surface's type",
+            text: 'import type { M } from "../modeler/port/publicApi";',
+            violation: "grid/x.ts -> modeler/port/publicApi.ts",
+        },
+        {
+            name: "a surface that value-imports a feature",
+            from: "modeler/x.ts",
+            text: 'import { P } from "../layout/port/p";',
+            violation: "modeler/x.ts -> layout/port/p.ts",
+        },
+        {
+            name: "a surface that names a type from a feature's service",
+            from: "modeler/x.ts",
+            text: 'import type { S } from "../layout/service/s";',
+            violation: "modeler/x.ts -> layout/service/s.ts",
+        },
+        {
+            name: "a feature that imports this package by name",
+            text: 'import { createViewer } from "@miragon/bpmn-modeler/viewer";',
+            violation: "grid/x.ts -> @miragon/bpmn-modeler/viewer",
+        },
+        {
+            name: "a surface that names a type through this package's name",
+            from: "modeler/x.ts",
+            text: 'import type { LintCallbacks } from "@miragon/bpmn-modeler/lint";',
+            violation: "modeler/x.ts -> @miragon/bpmn-modeler/lint",
+        },
+    ])("flag $name", ({ text, from, violation }) => {
+        expect(syntheticViolations(text, from)).toEqual([violation]);
+    });
+
+    const surfaces = surfacesIn(packageSources);
+    const violations = featureImportViolations(surfaces)(buildImportGraph(packageSources));
+
+    it("reads the surfaces from their public API files", () => {
+        expect(surfaces).toEqual(["design", "modeSession", "modeler", "templatePreview", "viewer"]);
+    });
+
+    it("a feature reaches another folder only through kernel/; a surface names other folders' port and domain types", () => {
+        expect(
+            unexcusedViolations(violations, FEATURE_IMPORT_EXCEPTIONS).map(describeViolation),
+        ).toEqual([]);
+    });
+
+    it("lists no exception the code no longer needs", () => {
+        expect(staleExceptions(violations, FEATURE_IMPORT_EXCEPTIONS)).toEqual([]);
+    });
+
+    it("names the issue that removes each exception", () => {
+        expect(exceptionsWithoutIssue(FEATURE_IMPORT_EXCEPTIONS)).toEqual([]);
+    });
+});
+
 interface DiModule {
     readonly [name: string]: unknown;
     readonly __depends__?: readonly DiModule[];
