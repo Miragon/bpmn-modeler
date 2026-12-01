@@ -984,6 +984,7 @@ import {
 import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
 import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
 
+let unsaved = false;
 const session = await createSurfaceModeSession( {
     container,
     engine: detectEngine( xml ),
@@ -999,7 +1000,18 @@ const session = await createSurfaceModeSession( {
                 mode, // a modal surface: Design↔Implement toggles live
             } ),
     },
-    beforeDestroy: async () => saveMyDiagram( await session.getHandle().exportDiagram() ),
+    beforeDestroy: async () => {
+        if (!unsaved) return;
+        await saveMyDiagram( await session.getHandle().exportDiagram() );
+        unsaved = false;
+    },
+    // Fires after a rebuild's import, so a change the import reports is not an edit.
+    onModeChanged: ( mode, transition ) => {
+        if (transition !== "toggle") unsaved = false;
+    },
+} );
+session.onContentChanged( () => {
+    unsaved = true;
 } );
 await session.getHandle().loadDiagram( xml );
 ```
@@ -1010,17 +1022,21 @@ await session.getHandle().loadDiagram( xml );
   and lint follow. Build it without a mode and the session rebuilds it with `ctx.mode` set to the
   target, so you can pick different features per mode at the cost of the undo history. Prefer the
   modal surface.
-- **Set the mode on `createSurface`.** Pass `ctx.mode` to `createSurface`, not to
-  `propertiesPanel`: the surface mode wins over the panel's.
+- **Where the mode goes.** On a modal surface pass `ctx.mode` to `createSurface`: the surface mode
+  wins over the panel's. On a surface built without a mode pass it to
+  `propertiesPanel( { parent, mode } )`, or the panel shows only Design entries in Implement.
 - **Narrow with `base`, not the `/mode` guards.** `isEditableSurface` and `isModelerSurface` suit
   preset handles only: they accept a kernel surface and narrow it to `never`. Use
   `surface.base === "modeler"` for an editing surface and `"setMode" in surface` for a modal one.
 - **Accessor settings.** A rebuild builds a new surface, so a setting made through an accessor such
   as `elementTemplatesOf(surface)?.setHidden(...)` is gone. Apply it again in `onSurfaceCreated`.
 - **Your save.** A kernel surface has no `onContentSaved`, so the session has no pending save to
-  deliver before a rebuild. `beforeDestroy` takes no arguments: call
-  `session.getHandle().exportDiagram()` there and save the result. The handle is still the outgoing
-  surface, and the panel's pending input is already applied.
+  deliver before a rebuild. `beforeDestroy` takes no arguments and runs on every rebuild, edited or
+  not: save there only when the outgoing surface has unsaved edits. Set a flag in
+  `session.onContentChanged`, clear it after your save and in `onModeChanged` for any transition but
+  `"toggle"`, which fires after the rebuilt surface's import (`onSurfaceCreated` fires before it).
+  In `beforeDestroy`, `session.getHandle()` is still the outgoing surface and the panel's pending
+  input is already applied.
 
 ## Lint
 

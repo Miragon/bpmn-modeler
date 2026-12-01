@@ -34,11 +34,13 @@ const DRILLED_IN_VIEWPORT = { x: 1700, y: 1900, width: 1200, height: 900 };
 
 interface FactoryOptions {
     modal?: boolean;
+    /** On a surface built without a mode, hand `ctx.mode` to the panel. */
+    panelMode?: boolean;
     onKernelModeChanged?: (mode: string) => void;
 }
 
 function kernelSurfaces(mount: SurfaceMount, factory: FactoryOptions = {}): SurfaceModeFactories {
-    const { modal = true, onKernelModeChanged } = factory;
+    const { modal = true, panelMode = false, onKernelModeChanged } = factory;
     const panelRoots = { extraRoots: [mount.panel] };
     return {
         view: ({ container, theme }) =>
@@ -46,7 +48,11 @@ function kernelSurfaces(mount: SurfaceMount, factory: FactoryOptions = {}): Surf
         design: ({ container, theme }) =>
             createSurface(container, { base: modelerBase, features: [], theme }),
         implement: async ({ container, theme, mode }) => {
-            const features = [await camunda8(), propertiesPanel({ parent: mount.panel })];
+            const panel = propertiesPanel({
+                parent: mount.panel,
+                mode: panelMode ? mode : undefined,
+            });
+            const features = [await camunda8(), panel];
             return modal
                 ? createSurface(container, {
                       base: modelerBase,
@@ -195,6 +201,23 @@ describe("createSurfaceModeSession over real kernel surfaces", () => {
         );
     });
 
+    it("shows Implement entries on a rebuilt surface whose panel gets ctx.mode", async () => {
+        const mount = mountWithPanel();
+        const opened = await open(
+            mount,
+            { engine: "c8", initialMode: "design" },
+            { modal: false, panelMode: true },
+        );
+        await opened.getHandle().loadDiagram(tagAsCamunda8(FAR_FROM_ORIGIN_XML));
+
+        await opened.requestMode("implement");
+        opened.getHandle().selection.selectElementsByIds(["Task_1"]);
+        await afterPaint();
+
+        expect("setMode" in opened.getHandle()).toBe(false);
+        await expect.poll(() => mount.panel.querySelector(IMPLEMENT_ONLY_GROUP)).not.toBeNull();
+    });
+
     it("applies a value the panel still debounces and forwards edits through Design → Implement → View and back", async () => {
         const mount = mountWithPanel();
         const onError = vi.fn();
@@ -229,6 +252,38 @@ describe("createSurfaceModeSession over real kernel surfaces", () => {
         await expect(opened.getHandle().exportDiagram()).resolves.toContain(
             'name="Renamed after the round trip"',
         );
+    });
+
+    it("saves in beforeDestroy only when the outgoing surface has unsaved edits", async () => {
+        const mount = mountWithPanel();
+        const saved: string[] = [];
+        let unsaved = false;
+        const opened: SurfaceModeSession = await open(mount, {
+            engine: "c8",
+            initialMode: "view",
+            beforeDestroy: async () => {
+                if (!unsaved) return;
+                saved.push(await opened.getHandle().exportDiagram());
+                unsaved = false;
+            },
+            // Fires after a rebuild's import; onSurfaceCreated fires before it.
+            onModeChanged: (_mode, transition) => {
+                if (transition !== "toggle") unsaved = false;
+            },
+        });
+        opened.onContentChanged(() => {
+            unsaved = true;
+        });
+        await opened.getHandle().loadDiagram(tagAsCamunda8(FAR_FROM_ORIGIN_XML));
+
+        await opened.requestMode("implement");
+        renameTask(editingSurfaceOf(opened), "Renamed in Implement");
+        await opened.requestMode("view");
+        await opened.requestMode("implement");
+        await opened.requestMode("view");
+
+        expect(saved).toHaveLength(1);
+        expect(saved[0]).toContain('name="Renamed in Implement"');
     });
 
     it("hands an untagged model between Design and View and offers no Implement", async () => {
