@@ -29,6 +29,9 @@
             "@miragon/bpmn-modeler/mode": ["./packages/bpmn-modeler/src/mode.ts"],
             "@miragon/bpmn-modeler/plugins": ["./packages/bpmn-modeler/src/plugins.ts"],
             "@miragon/bpmn-modeler/unpublished": ["./packages/bpmn-modeler/src/unpublished.ts"],
+            "@miragon/bpmn-modeler/unpublished-plugins": [
+                "./packages/bpmn-modeler/src/unpublishedPlugins.ts"
+            ],
             "@miragon/bpmn-modeler/testing": ["./packages/bpmn-modeler/src/testing/index.ts"],
             "@miragon/dmn-modeler": ["./packages/dmn-modeler/src/index.ts"],
             "@miragon/bpmn-modeler-shared": ["./libs/shared/src/index.ts"],

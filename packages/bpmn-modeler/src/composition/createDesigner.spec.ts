@@ -24,6 +24,7 @@ import Modeler from "bpmn-js/lib/Modeler";
 import type { DesignerOptions } from "../design/port/publicApi";
 import type { BpmnFeature } from "../kernel/domain/bpmnFeature";
 import { createDesigner } from "./createDesigner";
+import type { SurfacePluginOptions } from "./presets/surfacePluginOptions";
 
 const SURFACE = { surface: true };
 const FEATURES: BpmnFeature[] = [{ id: "i18n", modules: [] }];
@@ -45,6 +46,21 @@ afterEach(() => {
 });
 
 describe("createDesigner", () => {
+    it("hands an in-repo caller's add-ons and warning sink to the kernel", async () => {
+        arrange();
+        const addOn = { id: "acme", modules: [] };
+        const onWarning = vi.fn();
+        const opts: DesignerOptions & SurfacePluginOptions = options();
+        Object.assign(opts, { plugins: [addOn], onWarning });
+
+        await createDesigner(document.createElement("main"), opts);
+
+        expect(mocks.createSurface.mock.calls[0]?.[1]).toMatchObject({
+            plugins: [addOn],
+            onWarning,
+        });
+    });
+
     it("builds an editing surface without a mode from the designer's features", async () => {
         arrange();
         const container = document.createElement("main");

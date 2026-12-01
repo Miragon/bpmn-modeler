@@ -7,6 +7,7 @@ import { createSurface } from "./createSurface";
 import { requireOneKeyPerModdlePrefix } from "./moddlePrefixUnderTwoKeys";
 import { type BpmnDesigner, bpmnDesignerOver } from "./presets/bpmnDesigner";
 import { designerFeatures } from "./presets/designerFeatures";
+import type { SurfacePluginOptions } from "./presets/surfacePluginOptions";
 
 /**
  * Creates an independent engine-neutral designer in `container` with its own
@@ -15,17 +16,27 @@ import { designerFeatures } from "./presets/designerFeatures";
  *
  * Async for API-stability symmetry with {@link createModeler}.
  */
-export async function createDesigner(
+export function createDesigner(
     container: HTMLElement,
     options: DesignerOptions,
+): Promise<BpmnDesigner> {
+    return designerFrom(container, options);
+}
+
+// An in-repo caller may pass the add-ons and a warning sink no published type declares.
+async function designerFrom(
+    container: HTMLElement,
+    options: DesignerOptions & SurfacePluginOptions,
 ): Promise<BpmnDesigner> {
     const features = designerFeatures(container, options);
     requireOneKeyPerModdlePrefix(features);
     const surface = await createSurface(container, {
         base: Modeler,
         features,
+        plugins: options.plugins,
         extraRoots: [options.propertiesPanel.parent],
         theme: options.theme,
+        onWarning: options.onWarning,
         onError: options.onError,
     });
     const designer = await bpmnDesignerOver(surface, options);

@@ -6,22 +6,28 @@ import {
     pluginLoadReport,
     pluginsUnansweredReport,
 } from "@miragon/bpmn-modeler-types";
-import type { PluginModules } from "@miragon/bpmn-modeler/plugins";
+import type { PluginOpening } from "@miragon/bpmn-modeler/unpublished-plugins";
 import { type BpmnPluginAsset, LogWarningCommand, ShowInfoCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { HostChannel } from "../../port/hostChannel";
 
-/** The loaded plugins a surface factory builds its model's surface with. */
+/** The loaded plugins a surface factory opens its model's surface with. */
 export interface SurfacePlugins {
-    build<Surface>(
+    /**
+     * Builds through `opening` with the plugins for `engine`, and without them
+     * when they break the construction or the diagram `opening.open` opens.
+     * `onWarning` takes the kept surface's warnings.
+     */
+    open<Surface extends { destroy(): void }>(
         engine: Engine | undefined,
-        build: (modules: PluginModules) => Promise<Surface>,
+        opening: PluginOpening<Surface>,
+        onWarning: (message: string) => void,
     ): Promise<Surface>;
 }
 
-// Not imported from `/plugins`: a value import would pull its lazy chunk into the main bundle.
+// Not imported from the loader's alias: a value import would pull its lazy chunk into the main bundle.
 export const NO_PLUGINS: SurfacePlugins = {
-    build: (_engine, build) => build({ additionalModules: [], moddleExtensions: {} }),
+    open: (_engine, opening, onWarning) => opening.build({ plugins: [], onWarning }),
 };
 
 /**
@@ -37,16 +43,20 @@ export async function loadSurfacePlugins(
         return NO_PLUGINS;
     }
     try {
-        const { buildWithPluginsOrWithout, loadPlugins } = await import(
-            "@miragon/bpmn-modeler/plugins"
+        const { loadPluginFeatures, openWithPluginsOrWithout } = await import(
+            "@miragon/bpmn-modeler/unpublished-plugins"
         );
-        const loaded = await loadPlugins(assets);
+        const loaded = await loadPluginFeatures(assets);
         reportToHost(host, pluginLoadReport(loaded));
         return {
-            build: (engine, build) =>
-                buildWithPluginsOrWithout(loaded, engine, build, (error) =>
-                    reportToHost(host, pluginConstructionFailureReport(error)),
-                ),
+            open: async (engine, opening, onWarning) => {
+                // Every build probes: a switch carries edits an earlier probe never opened.
+                const opened = await openWithPluginsOrWithout(loaded, engine, opening, {
+                    onWarning,
+                    onFallback: (error) => reportToHost(host, pluginConstructionFailureReport(error)),
+                });
+                return opened.surface;
+            },
         };
     } catch (error) {
         reportToHost(host, pluginLoaderFailureReport(error));

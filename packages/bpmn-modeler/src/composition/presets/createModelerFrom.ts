@@ -8,21 +8,23 @@ import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { createSurface } from "../createSurface";
 import { requireOneKeyPerModdlePrefix } from "../moddlePrefixUnderTwoKeys";
 import { type BpmnModeler, bpmnModelerOver } from "./bpmnModeler";
+import type { SurfacePluginOptions } from "./surfacePluginOptions";
 
 /** A `BpmnModeler` over `featureEntries`, with the options applied as `createModeler` applies them. */
 export async function createModelerFrom(
     container: HTMLElement,
-    options: CreateModelerOptions,
+    options: CreateModelerOptions & SurfacePluginOptions,
     featureEntries: readonly FeatureEntry[],
 ): Promise<BpmnModeler> {
     // Awaited here, so a failed engine chunk rejects with its own error, not the kernel's wrapper.
     const features = await Promise.all(featureEntries);
-    // The kernel would keep the later package where moddle rejects the caller's pair; add-ons
-    // passed as caller options rely on that throw to fall back without them.
+    // The kernel would keep the later package where moddle rejects the caller's pair, and the
+    // published plugin fallback relies on that throw.
     requireOneKeyPerModdlePrefix(features);
     const surface = await createSurface(container, {
         base: Modeler,
         features,
+        plugins: options.plugins,
         mode: normalizeMode(options.mode),
         extraRoots: [options.propertiesPanel.parent],
         theme: options.theme,

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { Engine } from "@miragon/bpmn-modeler-types";
 
-import { ignoredRegistrations, type LoadedPlugin, pluginModulesFor } from "./pluginRegistrations";
+import {
+    ignoredRegistrations,
+    type LoadedPlugin,
+    pluginFeaturesFor,
+    pluginModulesFor,
+} from "./pluginRegistrations";
 
 const neutralModule = { __init__: ["neutral"] };
 const platformModule = { __init__: ["platform"] };
@@ -105,5 +110,41 @@ describe("ignoredRegistrations", () => {
             { plugin: "broken", type: "bpmn.modeler.moddleExtension" },
         ]);
         expect(pluginModulesFor([plugin], "c7").moddleExtensions).toEqual({});
+    });
+});
+
+describe("pluginFeaturesFor", () => {
+    const platformOnly: LoadedPlugin = {
+        name: "platform-only",
+        registrations: [
+            { type: "bpmn.platform.modeler.additionalModules", plugin: platformModule },
+        ],
+    };
+
+    it("gives one descriptor per plugin, named after it, with what the engine gets", () => {
+        expect(pluginFeaturesFor([everyRegistration, platformOnly], "c7")).toEqual([
+            {
+                id: "acme",
+                modules: [neutralModule, platformModule],
+                moddleExtensions: { acme: neutralModdle, acme7: platformModdle },
+            },
+            { id: "platform-only", modules: [platformModule] },
+        ]);
+    });
+
+    it.each<Engine | undefined>(["c8", undefined])(
+        "leaves out a plugin that registers nothing a %s model gets",
+        (engine) => {
+            expect(pluginFeaturesFor([platformOnly], engine)).toEqual([]);
+        },
+    );
+
+    it("gives the same modules and moddle as the flat list, in the same order", () => {
+        const plugins = [everyRegistration, platformOnly];
+        const features = pluginFeaturesFor(plugins, "c7");
+
+        expect(features.flatMap(({ modules }) => modules)).toEqual(
+            pluginModulesFor(plugins, "c7").additionalModules,
+        );
     });
 });

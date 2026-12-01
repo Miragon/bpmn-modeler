@@ -70,7 +70,7 @@ A plugin script registers itself on `window.plugins`, the contract of [`camunda-
 | `bpmn.platform.modeler.moddleExtension` | `registerPlatformBpmnJSModdleExtension` | Camunda 7 diagrams |
 | `bpmn.cloud.modeler.moddleExtension` | `registerCloudBpmnJSModdleExtension` | Camunda 8 diagrams |
 
-A diagram without an execution platform gets only the registrations for every diagram. A moddle extension needs a `prefix`. Any other registration type, such as `lintRules.*` and `dmn.*`, is skipped and named in the output channel.
+A diagram without an execution platform gets only the registrations for every diagram. A moddle extension needs a `prefix` and a `uri`. A plugin whose moddle extension uses a prefix or URI that the editor or an earlier plugin already has is left out and named in the output channel. Any other registration type, such as `lintRules.*` and `dmn.*`, is skipped and named in the output channel.
 
 A plugin built against the helpers' `vendor` modules, such as a properties panel extension or a `client` extension (the Camunda Modeler's React UI), needs globals that only the Camunda Modeler defines. Its script throws before it registers anything, so it is left out like a broken plugin.
 
@@ -116,7 +116,7 @@ The allowance is the control. Neither the webview's sandbox nor its Content Secu
 ## When a plugin breaks
 
 - A script that cannot be loaded or throws while it runs is left out, and the other plugins still load. A notification says how many were left out, and the output channel says why.
-- If the plugins keep the editor from being built, or the editor cannot load its plugin loader, the editor opens without any plugin and tells you so. A broken plugin never keeps a diagram from opening.
+- If the plugins keep the editor from being built or from opening the diagram, or the editor cannot load its plugin loader, the editor opens without any plugin and tells you so. A broken plugin never keeps a diagram from opening. A diagram that cannot be opened without the plugins either is not blamed on them: the plugins stay, and the output channel says why the diagram did not open.
 
 ## Camunda Modeler plugins we tested
 

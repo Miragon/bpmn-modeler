@@ -97,7 +97,7 @@ first and the element templates after the second. A client that lists the segmen
 gets the modeler's order without the two features. Every `BpmnModeler` method delegates to the
 surface or an accessor; the settings fan-out stays in the facade, because the kernel keeps no
 settings bag. Options become features, and `additionalModules`/`moddleExtensions` one `caller`
-feature at the end. Plugins still arrive as those two options until #2803. Choices and their costs:
+feature at the end. An in-repo caller's `plugins` go to the kernel's `plugins` list ([add-ons](bpmn-plugins.md#ownership)). Choices and their costs:
 
 - **Host callbacks through accessors, not factory options.** The design gave the factories their
   host contract (`elementTemplates(engine, { onErrors })`, `elementIds({ settings })`). An option
@@ -114,10 +114,10 @@ feature at the end. Plugins still arrive as those two options until #2803. Choic
   destroy guard is lost; the cost is that this preset skips the kernel's wrapping.
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
   keep the later package; moddle itself rejects the pair, and `moddlePrefixUnderTwoKeys` (beside
-  `createModeler`) keeps that rejection for the caller's options. Until #2803 the webview's add-ons
-  arrive as those options too, and their build falls back without them on that throw; only what
-  the kernel's `plugins` list carries follows the merge's moddle rules. The check counts bpmn-js's
-  own six packages, so a
+  `createModeler`) keeps that rejection for the caller's options. Add-ons come through the kernel's
+  `plugins` list and follow the merge's moddle rules instead; an npm caller who still passes
+  `/plugins`' modules as options keeps the throw and its fallback. The check counts bpmn-js's own
+  six packages, so a
   caller's package with one of their prefixes under another key still fails. A caller that lists
   another prefix under the engine's key keeps both packages, where bpmn-js kept only the caller's.
 - **The caller feature is a built-in**, so it meets the built-in rules: providing `surfaceRoots` or
