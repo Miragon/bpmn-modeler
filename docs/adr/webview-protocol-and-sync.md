@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -46,7 +46,7 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   it has no handshake: its bootstrap creates its modeler before the file arrives, so VS Code
   names the page a diff pane in its HTML (`<body data-surface="dmnDiffPane">`) and the page
   loads the diff bootstrap instead of the editor. The bridge registers the surface as
-  absent, because IntelliJ has no DMN editor ([DMN diff](diff.md#dmn-diff)).
+  absent, because IntelliJ opens no DMN diff ([DMN diff](diff.md#dmn-diff)).
 - The add-ons view is a surface like the others; its protocol is in
   [Add-ons](add-ons.md#page-protocol-and-reveals).
 - Each host keeps one coverage spec over every surface (`HostSurfaceCoverage`): per command
@@ -60,6 +60,13 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   serve it. BPMN and DMN webviews bound every awaited answer (`HOST_REPLY_TIMEOUT_MS`)
   because IntelliJ's best-effort frames can lose a request or answer; only the initial file
   request waits unbounded, since a cold first open can outlast any backstop.
+- A host that consumes a keystroke before the page sees it asks through a page hook.
+  IntelliJ's global `$Undo` and `$Redo` take Ctrl+Z and Ctrl+Y, so its host calls
+  `window.__modelerTriggerEditorAction`, which every editor page installs over its own
+  command stack with `installHostEditorActions` (`libs/shared`). A text-editing surface
+  keeps the browser's text undo unless the page says its modeler undoes that surface for
+  itself, as dmn-js does in a table cell and a literal expression: the hook mirrors what
+  the real keystroke would have done. A new editor page that skips it has no undo in IntelliJ.
 
 ### Document sync and flush
 
@@ -120,7 +127,11 @@ Platform-owned saves:
 
 The BPMN webview ships one `index.js`, one `index.css` (CSS code
 splitting is off because host shells link a single stylesheet) and lazy `chunks/**` relative
-to the entry (`base: "./"`), so every host serves the whole directory.
+to the entry (`base: "./"`), so every host serves the whole directory. The DMN and add-ons
+bundles build the same way, because IntelliJ's one loopback server serves each below its own
+prefix (`/dmn/`, `/add-ons/`, and `/deployment/`): a root-absolute URL, a font or a lazy chunk,
+would resolve in the BPMN bundle and fail. The deployment bundle is one script and one
+stylesheet, with nothing to resolve.
 
 A webview page's first load and each of its dynamic imports fetch at most ten files at once
 (`WEBVIEW_FILES_AT_ONCE`, which the merge-view smoke test checks too); `webviewImportBudget`

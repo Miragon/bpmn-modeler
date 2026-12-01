@@ -1,7 +1,7 @@
 # IntelliJ bridge
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -14,6 +14,7 @@ records how that boundary behaves. The state mirrors the bridge keeps are in
 ## Contents
 
 - [Runtime and transport](#runtime-and-transport)
+- [One lifecycle per editor kind](#one-lifecycle-per-editor-kind)
 - [Process lifecycle](#process-lifecycle)
 - [Document causation and session identity](#document-causation-and-session-identity)
 - [Host-replicated state](#host-replicated-state)
@@ -57,6 +58,28 @@ reads the snapshot against the production `BridgeRouters`:
   parameter and result keys with the snapshot's.
 - The snapshot is an input of the Gradle test task and of the IntelliJ CI path
   filter, so a TypeScript-only protocol change runs the test.
+
+### One lifecycle per editor kind
+
+`session/register` names the editor the host opened (`kind`: `bpmn` or `dmn`; BPMN when
+it is absent), and the bridge runs each kind through its own `EditorSessionLifecycle` over
+the router and participants the core composes once for every host (`BpmnEditorFeature`,
+`DmnEditorFeature`). The host knows the kind from the file it opens, so the bridge never
+infers it from a path. A DMN session brings none of the BPMN editor's participants
+(templates, scripts, plugins, lint, deployment status), renders `host-driven` as BPMN does
+and keeps no panel visibility.
+
+- A new editor kind is a value of `EDITOR_KINDS`, a lifecycle in the bridge, its surface's
+  row in the coverage spec and a `ModelerKind` in Kotlin, which `ModelerKindTest` holds to
+  `EDITOR_KINDS`. What differs per kind in the host (the query that shows a host update,
+  what a restarted page is asked for) belongs to `ModelerKind`, not to a branch in the
+  router.
+- Only the BPMN page is pre-warmed; a DMN tab loads its page when it opens. A second idle
+  browser per project would cost every user who never opens a decision. Accepted cost: the
+  first DMN open waits for its page.
+- A command aimed at the active editor that only BPMN understands (format, clean up,
+  generate IDs) reaches a focused DMN tab, whose page ignores it: as in VS Code, with no
+  hint.
 
 ### Process lifecycle
 

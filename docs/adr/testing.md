@@ -1,7 +1,7 @@
 # Testing
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -150,8 +150,10 @@ The IntelliJ plugin has one real-host layer, the
 [UI test](../../apps/intellij-plugin/src/integrationTest) (`./gradlew uiTest`). JetBrains'
 Starter framework starts a real IDE with the built plugin, and its Driver works
 the IDE's Swing UI: actions, dialogs, popups. It covers what the JUnit tests
-cannot reach, host UI that only goes wrong when the IDE's other windows join in,
-such as a modal dialog opening over the engine picker. It runs on the newest IDE
+cannot reach: host UI that only goes wrong when the IDE's other windows join in,
+such as a modal dialog opening over the engine picker, and the chain from a file to
+its editor, where an empty `.dmn` is scaffolded only if the editor provider, the
+loopback page, the bridge and the core all took part. It runs on the newest IDE
 the verifier checks, not the 242 floor, because Driver needs a recent platform.
 It never looks inside the JCEF page and reads the result from disk, as a page's
 DOM is the browser specs' job. A test sets up the order of windows itself rather
@@ -196,8 +198,8 @@ template preview messages, plugin asset URLs, the add-ons brand mode, flush repl
 
 A value set or text the Kotlin host copies is pinned the same way, to the
 TypeScript source file itself (`StatusSlotPlacementTest` reads `statusView.ts`,
-`ModelerSettingsStoreTest` the mode and theme arrays, `EmptyDmnDiagramTest` the DMN
-scaffold byte for byte, `NewModelFileDialogTest` the new-file dialog texts), so no
+`ModelerSettingsStoreTest` the mode and theme arrays, `ModelerKindTest` the editor
+kinds of `session/register`, `NewModelFileDialogTest` the new-file dialog texts), so no
 generated file sits in between that could go stale.
 One Kotlin copy does not follow this: the languages list is pinned to the VS Code
 manifest (`ModelerLocalesTest`), which `manifest.contract.spec.ts` pins to the

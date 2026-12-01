@@ -143,9 +143,9 @@ adapter delivers them to the webview.
 
 **Hosts.** VS Code runs the core in-process. The standalone app loads that extension in
 Theia/Electron and adds shell behavior through `libs/standalone-extension`. IntelliJ runs
-the core out of process ([bridge](intellij-bridge.md)) and renders its BPMN editor in
-JCEF; it has no DMN or Forms parity and no element-template builder. Camunda Forms are
-edited inside the VS Code extension ([Form editor](form-editor.md)).
+the core out of process ([bridge](intellij-bridge.md)) and renders its BPMN and DMN editors
+in JCEF; it has no Forms parity and no element-template builder. Camunda Forms are edited
+inside the VS Code extension ([Form editor](form-editor.md)).
 
 [Orca](https://www.onorca.dev) hosts the two npm packages *without* the core. Its
 sandboxed frames have no worker, network or file access, and a webview needs the host
