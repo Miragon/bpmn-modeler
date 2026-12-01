@@ -33,7 +33,8 @@ vi.mock("./c8EngineModules", () => {
     };
 });
 
-import { camunda7, camunda8 } from "./engineFeatures";
+import { camunda7 } from "./camunda7Feature";
+import { camunda8 } from "./camunda8Feature";
 
 function slotValue<T>(feature: BpmnFeature, name: string): T {
     const module = feature.modules.find(
