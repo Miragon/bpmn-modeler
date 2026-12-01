@@ -65,10 +65,11 @@ other value replaces the earlier one. `undefined` leaves the earlier value, so n
 plugin unsets a key. Moddle packages merge by prefix. Async features are awaited first. A built-in
 fails the surface, named by id or position, when it rejects, is malformed, misses a `requires`
 name, or claims a kernel name or config key. A plugin that does any of these is dropped and
-reported through `onWarning`, and so is one that claims a moddle prefix or URI that bpmn-js's own
-packages (`kernel/domain/moddlePackages.ts`, checked against `bpmn-moddle`), a built-in or an
-earlier plugin holds, or that lists one twice: moddle rejects either, which failed the surface,
-and replacing a package breaks what its owner reads. Built-ins may replace each other's packages,
+reported through `onWarning`, and so is one whose package names no prefix or URI, claims a string
+that bpmn-js's own packages (`kernel/domain/moddlePackages.ts`, checked against `bpmn-moddle`),
+the built-in packages left after the merge or an earlier plugin hold, or lists one twice. moddle
+keeps prefixes and URIs in one namespace and rejects a second package with any string in it, which
+failed the surface; replacing a package breaks what its owner reads. Built-ins may replace each other's packages,
 as the caller's options do. Requirements settle before packages, so a plugin dropped for a missing
 name holds none; one that loses its requirement only through a moddle drop still blocks a later
 plugin's package. `requires` reads only what features and the kernel provide, so base services
@@ -113,8 +114,10 @@ feature at the end. Plugins still arrive as those two options until #2803. Choic
   destroy guard is lost; the cost is that this preset skips the kernel's wrapping.
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
   keep the later package; moddle itself rejects the pair, and `moddlePrefixUnderTwoKeys` (beside
-  `createModeler`) keeps that rejection for the caller's options. A plugin's packages follow the
-  merge's rules instead. It counts bpmn-js's own six packages, so a
+  `createModeler`) keeps that rejection for the caller's options. Until #2803 the webview's add-ons
+  arrive as those options too, and their build falls back without them on that throw; only what
+  the kernel's `plugins` list carries follows the merge's moddle rules. The check counts bpmn-js's
+  own six packages, so a
   caller's package with one of their prefixes under another key still fails. A caller that lists
   another prefix under the engine's key keeps both packages, where bpmn-js kept only the caller's.
 - **The caller feature is a built-in**, so it meets the built-in rules: providing `surfaceRoots` or

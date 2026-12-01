@@ -145,66 +145,74 @@ export function moddlePrefixOf(key: string, extension: object): string {
     return typeof prefix === "string" ? prefix : key;
 }
 
-/** A moddle package's URI, when it names one. */
-function moddleUriOf(extension: object): string | undefined {
-    const uri = (extension as { uri?: unknown }).uri;
-    return typeof uri === "string" ? uri : undefined;
+interface HeldPackage {
+    readonly uri: string | undefined;
+    readonly owner: string;
 }
-
-interface ModdleClaim {
-    readonly kind: "prefix" | "URI";
-    readonly value: string;
-}
-
-function moddleClaims(feature: BpmnFeature): ModdleClaim[] {
-    return Object.entries(feature.moddleExtensions ?? {}).flatMap(([key, extension]) => {
-        const uri = moddleUriOf(extension);
-        const prefix: ModdleClaim = { kind: "prefix", value: moddlePrefixOf(key, extension) };
-        return uri === undefined ? [prefix] : [prefix, { kind: "URI", value: uri }];
-    });
-}
-
-const claimKey = ({ kind, value }: ModdleClaim): string => `${kind} ${value}`;
 
 /**
- * Who holds each moddle prefix and URI: bpmn-js's own packages, then the
- * built-ins, then each plugin as it is kept. moddle rejects a second package
- * with either, and replacing one would break what its owner reads.
+ * Who holds each moddle prefix and URI: the packages bpmn-js and the built-ins
+ * leave after merging by prefix, then each plugin as it is kept. moddle keeps
+ * prefixes and URIs in one namespace and rejects any second package with a
+ * string already in it, which fails the surface; replacing a package would
+ * also break what its owner reads.
  */
 class ModdleOwners {
     private readonly owners = new Map<string, string>();
 
     constructor(builtIns: readonly BpmnFeature[]) {
-        for (const { prefix, uri } of BPMN_JS_MODDLE_PACKAGES) {
-            this.owners.set(claimKey({ kind: "prefix", value: prefix }), "bpmn-js");
-            this.owners.set(claimKey({ kind: "URI", value: uri }), "bpmn-js");
-        }
+        const held = new Map<string, HeldPackage>(
+            BPMN_JS_MODDLE_PACKAGES.map(({ prefix, uri }) => [prefix, { uri, owner: "bpmn-js" }]),
+        );
         for (const feature of builtIns) {
-            this.claim(feature, `the built-in "${feature.id}"`);
+            for (const [key, extension] of Object.entries(feature.moddleExtensions ?? {})) {
+                const { uri } = extension as { uri?: unknown };
+                held.set(moddlePrefixOf(key, extension), {
+                    uri: typeof uri === "string" ? uri : undefined,
+                    owner: `the built-in "${feature.id}"`,
+                });
+            }
+        }
+        for (const [prefix, { uri, owner }] of held) {
+            this.owners.set(prefix, owner);
+            if (uri !== undefined) {
+                this.owners.set(uri, owner);
+            }
         }
     }
 
     /** The first package `plugin` cannot have, or `undefined` when it may have them all. */
     problemOf(plugin: BpmnFeature): string | undefined {
         const own = new Set<string>();
-        for (const claim of moddleClaims(plugin)) {
-            const key = claimKey(claim);
-            const owner = this.owners.get(key);
-            if (owner !== undefined) {
-                const verb = claim.kind === "prefix" ? "replaces" : "reuses";
-                return `${verb} the moddle ${claim.kind} "${claim.value}" of ${owner}`;
+        for (const [key, extension] of Object.entries(plugin.moddleExtensions ?? {})) {
+            const { prefix, uri } = extension as { prefix?: unknown; uri?: unknown };
+            if (typeof prefix !== "string" || typeof uri !== "string") {
+                return `lists the moddle package "${key}" without a prefix and a URI`;
             }
-            if (own.has(key)) {
-                return `lists the moddle ${claim.kind} "${claim.value}" twice`;
+            const claims = [
+                { kind: "prefix", verb: "replaces", value: prefix },
+                { kind: "URI", verb: "reuses", value: uri },
+            ];
+            for (const { kind, verb, value } of claims) {
+                const owner = this.owners.get(value);
+                if (owner !== undefined) {
+                    return `${verb} the moddle ${kind} "${value}" of ${owner}`;
+                }
+                if (own.has(value)) {
+                    return `lists the moddle ${kind} "${value}" twice`;
+                }
             }
-            own.add(key);
+            // One package may name the same string as prefix and URI; moddle allows that.
+            own.add(prefix).add(uri);
         }
         return undefined;
     }
 
-    claim(feature: BpmnFeature, owner: string): void {
-        for (const claim of moddleClaims(feature)) {
-            this.owners.set(claimKey(claim), owner);
+    claim(plugin: BpmnFeature): void {
+        for (const extension of Object.values(plugin.moddleExtensions ?? {})) {
+            const { prefix, uri } = extension as { prefix: string; uri: string };
+            this.owners.set(prefix, `the plugin "${plugin.id}"`);
+            this.owners.set(uri, `the plugin "${plugin.id}"`);
         }
     }
 }
@@ -303,7 +311,7 @@ function keptPlugins(
         dropping(dropped, (plugin) => {
             const problem = owners.problemOf(plugin);
             if (problem === undefined) {
-                owners.claim(plugin, `the plugin "${plugin.id}"`);
+                owners.claim(plugin);
             }
             return problem;
         }),

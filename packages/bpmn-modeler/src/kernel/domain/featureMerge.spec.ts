@@ -194,6 +194,26 @@ describe("mergeFeatures: moddle extensions", () => {
             problem: 'reuses the moddle URI "a" of the built-in "engine"',
         },
         {
+            name: "a prefix that is a held URI",
+            moddle: { odd: { name: "Odd", prefix: "a", uri: "odd" } },
+            problem: 'replaces the moddle prefix "a" of the built-in "engine"',
+        },
+        {
+            name: "a URI that is a prefix bpmn-js holds",
+            moddle: { odd: { name: "Odd", prefix: "odd", uri: "bpmn" } },
+            problem: 'reuses the moddle URI "bpmn" of bpmn-js',
+        },
+        {
+            name: "a package without a URI",
+            moddle: { loose: { name: "Loose", prefix: "loose" } },
+            problem: 'lists the moddle package "loose" without a prefix and a URI',
+        },
+        {
+            name: "a package without a prefix",
+            moddle: { loose: { name: "Loose", uri: "loose" } },
+            problem: 'lists the moddle package "loose" without a prefix and a URI',
+        },
+        {
             name: "one prefix twice",
             moddle: { one: { prefix: "twin", uri: "t1" }, two: { prefix: "twin", uri: "t2" } },
             problem: 'lists the moddle prefix "twin" twice',
@@ -203,7 +223,7 @@ describe("mergeFeatures: moddle extensions", () => {
             moddle: { one: { prefix: "t1", uri: "twin" }, two: { prefix: "t2", uri: "twin" } },
             problem: 'lists the moddle URI "twin" twice',
         },
-    ])("drops a plugin with $name and names the owner", ({ moddle, problem }) => {
+    ])("drops a plugin with $name and says why", ({ moddle, problem }) => {
         const result = merged(
             [feature("engine", { moddleExtensions: { camunda } })],
             [feature("rogue", { moddleExtensions: moddle })],
@@ -278,6 +298,31 @@ describe("mergeFeatures: moddle extensions", () => {
             },
             { feature: "needy", problem: 'requires "rogue", which no feature provides' },
         ]);
+    });
+
+    it("lets a plugin have the URI of a built-in package a later built-in replaced", () => {
+        const result = merged(
+            [
+                feature("engine", { moddleExtensions: { camunda } }),
+                feature("caller", { moddleExtensions: { camunda: camundaOverride } }),
+            ],
+            [
+                feature("addOn", {
+                    moddleExtensions: { cam: { name: "Cam", prefix: "cam", uri: "a" } },
+                }),
+            ],
+        );
+
+        expect(result.droppedPlugins).toEqual([]);
+    });
+
+    it("lets one package name the same string as prefix and URI, as moddle does", () => {
+        const result = merged(
+            [feature("a")],
+            [feature("addOn", { moddleExtensions: { same: { prefix: "same", uri: "same" } } })],
+        );
+
+        expect(result.droppedPlugins).toEqual([]);
     });
 
     it("lets a built-in replace an earlier built-in's package, as the caller's options do", () => {
