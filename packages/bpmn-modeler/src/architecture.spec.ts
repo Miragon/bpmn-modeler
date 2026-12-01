@@ -800,17 +800,17 @@ const FEATURE_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
 function featureImportViolations(surfaces: readonly string[]) {
     return ({ edges }: ImportGraph): Violation[] =>
-        edges.flatMap(({ from, to, typeOnly }): Violation[] => {
+        edges.flatMap(({ from, specifier, to, typeOnly }): Violation[] => {
             const source = topFolder(from);
-            const target = to === undefined ? undefined : topFolder(to);
-            if (
-                to === undefined ||
-                source === undefined ||
-                target === undefined ||
-                source === target ||
-                NON_FEATURE_FOLDERS.has(source) ||
-                NON_FEATURE_FOLDERS.has(target)
-            ) {
+            if (source === undefined || NON_FEATURE_FOLDERS.has(source)) {
+                return [];
+            }
+            // The package's own name resolves to an entry, which reaches every folder.
+            if (to === undefined) {
+                return PACKAGE_SELF.test(specifier) ? [{ from, to: specifier }] : [];
+            }
+            const target = topFolder(to);
+            if (target === undefined || source === target || NON_FEATURE_FOLDERS.has(target)) {
                 return [];
             }
             const surfaceReadsTypes =
@@ -887,6 +887,17 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
             from: "modeler/x.ts",
             text: 'import type { S } from "../layout/service/s";',
             violation: "modeler/x.ts -> layout/service/s.ts",
+        },
+        {
+            name: "a feature that imports this package by name",
+            text: 'import { createViewer } from "@miragon/bpmn-modeler/viewer";',
+            violation: "grid/x.ts -> @miragon/bpmn-modeler/viewer",
+        },
+        {
+            name: "a surface that names a type through this package's name",
+            from: "modeler/x.ts",
+            text: 'import type { LintCallbacks } from "@miragon/bpmn-modeler/lint";',
+            violation: "modeler/x.ts -> @miragon/bpmn-modeler/lint",
         },
     ])("flag $name", ({ text, from, violation }) => {
         expect(syntheticViolations(text, from)).toEqual([violation]);

@@ -298,8 +298,9 @@ feature (`modeler`, `design`, `viewer`, `diff`, `bpmnlint`, `clipboard`,
 and a factory returning a `BpmnFeature` in `adapter/in/`; `composition/` holds
 `createSurface`, the kernel's default modules, the presets and the module
 lists. A feature gets from the package only the kernel DI names
-(`surfaceMode`, `surfaceRoots`, `debounceInput`, `diagramTemplate`) and the
-kernel's port and domain types, never another feature (package spec), and
+(`surfaceMode`, `surfaceRoots`, `debounceInput`, `diagramTemplate`) and what
+`kernel/` exports, never another feature or the package's own name (package
+spec), and
 declares what another feature must provide in `requires`; a helper it shares with the kernel
 goes into `@miragon/bpmn-modeler-browser`. The kernel looks up no feature's DI
 name either (package spec): a host reaches a feature only through the typed

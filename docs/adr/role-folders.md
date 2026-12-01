@@ -221,8 +221,9 @@ because it reads the platform with the engine detection beside it
 `composition/` and `testing/` is a feature with role folders inside; diagram-js and bpmn-js
 modules and DOM UI are `adapter/in/`, and a feature's factory that returns a `BpmnFeature`
 (`clipboard(bridge)`) sits there too, its typed accessor in `service/`. A feature reaches another
-folder only through `kernel/`, so features meet through the kernel DI names and their own
-accessors, never an import. A surface (`modeler`, `design`, `viewer`, `modeSession`,
+folder only through `kernel/`, never by the package's own name, so features meet through
+the kernel DI names, `requires`, optional lookups and the vocabulary in `kernel/domain/`,
+never an import; an accessor is for hosts and presets. A surface (`modeler`, `design`, `viewer`, `modeSession`,
 `templatePreview`), the folder that holds a `port/publicApi.ts`, is the exception: its handle and
 options name what the features behind it offer, so it may import another folder's `port/` and
 `domain/` types, type-only. `composition/` holds `createSurface`, the kernel's

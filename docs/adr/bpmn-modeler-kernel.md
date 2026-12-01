@@ -32,8 +32,9 @@ without a `mode` (and `setMode`) share `base: "modeler"`, so mode guards narrow 
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__`
 sees it), and the `debounceInput` and optional `diagramTemplate` slots (`newDiagram` asks the
 latter before `createDiagram`). Only the kernel provides the first two. It owns `data-bpmn-theme`
-and, with a mode, `data-bpmn-mode` on the roots. Besides the names, a feature imports only the
-kernel's port and domain types. A helper that features and the kernel share, such as
+and, with a mode, `data-bpmn-mode` on the roots. Besides the names, a feature reaches another folder only through
+`kernel/`; a surface may also name other folders' `port/` and `domain/` types
+([role folders](role-folders.md#modeler-package-layout)). A helper that features and the kernel share, such as
 `installForDiagramLifetime`, lives in `@miragon/bpmn-modeler-browser`, so publishing a feature
 does not make kernel internals part of the export map.
 
