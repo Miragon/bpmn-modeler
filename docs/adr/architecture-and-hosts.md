@@ -88,7 +88,10 @@ published types of `@miragon/bpmn-modeler` or `@miragon/dmn-modeler` with no cha
 their sources. `check-dts` scans the roll-up for protocol symbols, private-lib imports
 and ambient functions with a body but does not notice a *changed* declaration, and
 `publicApi.spec.ts` pins only the names it lists, so pin a new public-type dependency
-there.
+there. The roll-up (API Extractor) resolves a private library by node resolution, not by
+the `tsconfig.base.json` paths, so a library subpath that a package takes types from needs
+an entry in that library's `exports` map, or the import survives the roll-up (#2878). The
+BPMN package's `buildGuards.spec.ts` resolves every such subpath that way.
 
 **`modeler-core`** owns services around a pure core (`domain/`; [the BPMN element model
 is in the libraries](role-folders.md#placement)), the editor-session core and `DiffPaneStore`.
