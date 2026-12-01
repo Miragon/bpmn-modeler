@@ -441,6 +441,15 @@ describe("mode-pure entry guard", () => {
         expect(checkModePureEntry({ distDir: distWith({}) })).toEqual({ staticChunkCount: 1 });
     });
 
+    it("accepts the package's own lint folder in a chunk's path comment", () => {
+        const distDir = distWith({
+            "chunks/modeSession.js":
+                "// src/bpmnlint/service/lintAccessor.ts\nexport const lintAccessor = {};",
+        });
+
+        expect(checkModePureEntry({ distDir })).toEqual({ staticChunkCount: 1 });
+    });
+
     it.each([
         ["bpmn-js", 'import Modeler from "bpmn-js/lib/Modeler";'],
         ["Camunda", 'export { x } from "camunda-bpmn-moddle";'],

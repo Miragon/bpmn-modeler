@@ -2,6 +2,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, relative } from "node:path";
+import { withoutOwnSourcePaths } from "./ownSourcePaths.mjs";
 
 const DIST_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
 const MODE_ENTRY = "mode.js";
@@ -56,7 +57,7 @@ export function checkModePureEntry({ distDir = DIST_DIR } = {}) {
         visited.add(file);
 
         const code = readFileSync(file, "utf8");
-        if (FORBIDDEN_CONTENT.test(code)) {
+        if (FORBIDDEN_CONTENT.test(withoutOwnSourcePaths(code))) {
             offenders.push(`${relative(distDir, file)} → inlined lint stack`);
         }
 
