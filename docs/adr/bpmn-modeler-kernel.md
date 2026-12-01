@@ -22,7 +22,7 @@ kernel rule are retired; the round-trip guarantee moves to the presets and the e
 exports](release-and-publishing.md#experimental-exports)) with the surface, option and feature
 types, the DI names below and two base loaders. Types the root entry publishes stay there, so one
 declaration is never experimental in one entry and semver in another. Plugin loading
-(`loadPluginFeatures`) is held back.
+(`loadPluginFeatures`) is held back ([add-ons](bpmn-plugins.md#ownership)).
 
 A kernel client that loads a tagged model on a modeler base without that engine's feature gets one
 `onWarning` per engine (`reportMissingEngineModdle`, on by default). A viewer base never warns:
@@ -271,9 +271,10 @@ For this host-free package that overrides the hexagonal rule's allowance of host
 
 The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs)
 builds a viewer-only client of `src/kernel.ts` on `viewerBase` and allows no `Modeler`, no
-`diagram-js` feature library and no package file outside the kernel's own closure. The
-packed-package smoke ([release and publishing](release-and-publishing.md#packing-and-publishing))
-repeats it on the published entry. The [feature merge
+prebuilt `bpmn-modeler` bundle, no `diagram-js` feature library and no package file outside the
+kernel's own closure. The packed-package smoke ([release and
+publishing](release-and-publishing.md#packing-and-publishing)) checks only that a viewer client of
+the published entry bundles no `Modeler`. The [feature merge
 spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order and
 the failure rules. The [preset module
 pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts) hold the order

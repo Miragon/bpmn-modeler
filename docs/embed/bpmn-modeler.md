@@ -1066,8 +1066,11 @@ await surface.loadDiagram(xml);
   `SURFACE_ROOTS` (the canvas container, then `extraRoots`), `SURFACE_MODE_SERVICE` (only on a
   surface built with a `mode`) with the `SURFACE_MODE_CHANGED` event, and two slots a feature
   fills: `DIAGRAM_TEMPLATE` (the XML `newDiagram` opens) and `DEBOUNCE_INPUT`. A properties panel
-  that fills `DEBOUNCE_INPUT` must provide a `FlushableDebounceInput`: the kernel calls its
-  `hasPending()` and `flush()` before a save, so a plain debounce loses the last keystrokes.
+  that fills `DEBOUNCE_INPUT` must provide a `FlushableDebounceInput`: the surface's
+  `hasPendingInput()` and `flushPendingInput()` call its `hasPending()` and `flush()`. The kernel
+  does not flush on its own, so for a save call `surface.flushPendingInput()` before
+  `exportDiagram()`. With the stock panel's plain debounce those calls report nothing pending and
+  the last keystrokes are lost.
 - **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the fit button and the dark
   diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
   with one of them: they carry the same rules. It references the bpmn font's legacy `.eot` and
