@@ -45,7 +45,7 @@ function oneFilePerFeatureSheet(): Plugin {
 export default defineConfig({
     root: __dirname,
     base: "./",
-    // Vite copies public/ after generateBundle, past the guard below.
+    // Vite copies public/ straight to disk, outside the bundle the guard checks.
     publicDir: false,
     cacheDir: "../../node_modules/.vite/bpmn-modeler-features-css",
     plugins: [oneFilePerFeatureSheet()],
