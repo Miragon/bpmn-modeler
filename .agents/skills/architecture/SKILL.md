@@ -299,8 +299,8 @@ and a factory returning a `BpmnFeature` in `adapter/in/`; `composition/` holds
 `createSurface`, the kernel's default modules, the presets and the module
 lists. A feature gets from the package only the kernel DI names
 (`surfaceMode`, `surfaceRoots`, `debounceInput`, `diagramTemplate`) and the
-kernel's port and domain types, never another feature, and declares what
-another feature must provide in `requires`; a helper it shares with the kernel
+kernel's port and domain types, never another feature (package spec), and
+declares what another feature must provide in `requires`; a helper it shares with the kernel
 goes into `@miragon/bpmn-modeler-browser`. The kernel looks up no feature's DI
 name either (package spec): a host reaches a feature only through the typed
 accessor in the feature's `service/` (`layoutOf(surface)`, `lintOf(surface)`),
@@ -315,8 +315,10 @@ engine detection there (`ExecutionPlatformAttributes`). In this package a
 `port/` file holds a contract: one a host or an embedder supplies, one a preset
 in `composition/` supplies to a feature's service (`CreatePreviewModeler`), or a
 handle type a host calls, whose implementation stays in `service/` (a package
-exception to the role table above). The surfaces' `port/publicApi.ts` files
-also carry their surface's option and factory types. The package keeps no known
+exception to the role table above). A surface is the folder with a `port/publicApi.ts` (`modeler`, `design`,
+`viewer`, `modeSession`, `templatePreview`); that file also carries its
+surface's option and factory types, so a surface alone may name another
+folder's `port/` and `domain/` types, type-only. The package keeps no known
 exception
 ([modeler package layout](../../../docs/adr/role-folders.md#modeler-package-layout)).
 
