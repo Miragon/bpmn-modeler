@@ -243,7 +243,13 @@ const CONSUMER_FIXTURES = {
         import { createSurface, modelerBase, viewerBase } from "${PKG}/kernel";
         import { camunda8, type EngineFeatureOptions } from "${PKG}/features/camunda8";
         import { clipboard } from "${PKG}/features/clipboard";
-        import { codeLink, codeLinkOf, type CodeLinkPort } from "${PKG}/features/code-link";
+        import {
+            codeLink,
+            codeLinkOf,
+            type CodeLinkPort,
+            type ImplementationEntry,
+            type ImplementationKind,
+        } from "${PKG}/features/code-link";
         import { definitionSearch } from "${PKG}/features/definition-search";
         import { elementTemplates, elementTemplatesOf } from "${PKG}/features/element-templates";
         import { layout, layoutOf, type LayoutAccessor } from "${PKG}/features/layout";
@@ -254,6 +260,17 @@ const CONSUMER_FIXTURES = {
             type PropertiesPanelFeatureOptions,
         } from "${PKG}/features/properties-panel";
         import { transactionBoundariesOf } from "${PKG}/features/transaction-boundaries";
+
+        export function recordingCodeLinks(opened: string[]): CodeLinkPort {
+            return {
+                navigateToImplementation(reference: string, kind: ImplementationKind): void {
+                    opened.push(\`\${kind} \${reference}\`);
+                },
+                syncActivities(entries: readonly ImplementationEntry[]): void {
+                    opened.push(...entries.map(({ activityId }) => activityId));
+                },
+            };
+        }
 
         export async function useFeatures(
             canvas: HTMLElement,
