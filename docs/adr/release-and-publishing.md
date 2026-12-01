@@ -212,8 +212,11 @@ publisher.
   features, each with `kernel.css` and its features' sheets. Under nested a client cannot resolve
   bpmn-js itself, so the run proves a kernel client needs no bpmn-js install. Each client's
   bundle must hold the base and the packages of the features it lists and none of those it leaves
-  out (a viewer, no `Modeler`), and the page must show each feature at work. The cost is a
-  Chromium install in the build and publish jobs.
+  out (a viewer, no `Modeler`). The page must show most features at work: the modeler's Camunda 8
+  diagram stamp, a Zeebe panel group in Implement mode, the open minimap, the grid and a formatted
+  layout; the viewer's outline and token-simulation toggle. The append menu is checked only
+  through its accessor, and drill-down fit only by its bundle. The cost is a Chromium install in
+  the build and publish jobs.
 
 ### Experimental exports
 

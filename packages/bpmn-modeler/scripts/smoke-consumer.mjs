@@ -232,10 +232,14 @@ const KERNEL_CLIENTS = {
                     ],
                     extraRoots: [panel],
                     theme: "dark",
+                    // Without a mode the panel shows only the engine-neutral Design groups.
+                    mode: "implement",
                 });
                 await surface.newDiagram();
                 const formatted = await layoutOf(surface)?.formatDiagram();
                 const xml = await surface.exportDiagram();
+                surface.selection.selectElementsByIds(["StartEvent_1"]);
+                await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
                 const panelHeader = panel.querySelector(".bio-properties-panel-header");
                 const minimapElement = canvas.querySelector(".djs-minimap");
                 return {
@@ -243,6 +247,7 @@ const KERNEL_CLIENTS = {
                     camunda8Template: xml.includes('modeler:executionPlatform="Camunda Cloud"'),
                     zeebeModdle: Boolean(surface.getService("moddle").getPackage("zeebe")),
                     panelHeaderDisplay: panelHeader && getComputedStyle(panelHeader).display,
+                    zeebePanelGroup: Boolean(panel.querySelector('[data-group-id="group-Zeebe__ExecutionListeners"]')),
                     minimapToggle: Boolean(minimapElement?.querySelector(".toggle")),
                     minimapOpen: Boolean(minimapElement?.classList.contains("open")),
                     minimapRight: minimapElement && getComputedStyle(minimapElement).right,
@@ -258,6 +263,7 @@ const KERNEL_CLIENTS = {
             camunda8Template: true,
             zeebeModdle: true,
             panelHeaderDisplay: "flex",
+            zeebePanelGroup: true,
             minimapToggle: true,
             minimapOpen: true,
             minimapRight: "65px",
