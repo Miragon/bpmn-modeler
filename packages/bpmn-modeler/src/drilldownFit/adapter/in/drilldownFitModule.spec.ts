@@ -1,10 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { type FittableCanvas, fitCanvasToContent } from "@miragon/bpmn-modeler-browser";
 
-import { CanvasViewportManager } from "../../../kernel/service/viewport";
 import { DrilldownFit, DrilldownFitModule } from "./drilldownFitModule";
 
-afterEach(() => {
-    vi.restoreAllMocks();
+vi.mock("@miragon/bpmn-modeler-browser", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@miragon/bpmn-modeler-browser")>()),
+    fitCanvasToContent: vi.fn(() => true),
+}));
+
+const canvas: FittableCanvas = { viewbox: vi.fn(), zoom: vi.fn(), getContainer: vi.fn() };
+
+beforeEach(() => {
+    vi.mocked(fitCanvasToContent).mockClear();
 });
 
 type PlaneRoot = { id: string; businessObject?: { $instanceOf(type: string): boolean } };
@@ -14,9 +21,7 @@ function plane(id: string, type = "bpmn:SubProcess"): PlaneRoot {
 }
 
 function drilldownFit() {
-    const fitViewport = vi
-        .spyOn(CanvasViewportManager.prototype, "fitViewport")
-        .mockReturnValue(true);
+    const fitViewport = vi.mocked(fitCanvasToContent);
     const handlers: Record<string, (event: { element?: PlaneRoot }) => void> = {};
     let rootSetPriority: number | undefined;
     const eventBus = {
@@ -33,7 +38,7 @@ function drilldownFit() {
             }
         },
     };
-    new DrilldownFit(eventBus, { get: vi.fn() });
+    new DrilldownFit(eventBus, canvas);
     return {
         fitViewport,
         rootSetPriority,
@@ -55,6 +60,7 @@ describe("DrilldownFit", () => {
         rootSet(plane("sub_plane"));
 
         expect(fitViewport).toHaveBeenCalledTimes(2);
+        expect(fitViewport).toHaveBeenCalledWith(canvas);
     });
 
     it("ignores the top-level root, which the host positions itself", () => {
@@ -75,6 +81,10 @@ describe("DrilldownFit", () => {
         rootSet(plane("sub_plane"));
 
         expect(fitViewport).toHaveBeenCalledTimes(2);
+    });
+
+    it("fits through the canvas it injects", () => {
+        expect(DrilldownFit.$inject).toEqual(["eventBus", "canvas"]);
     });
 
     it("registers the service under a stable DI name", () => {

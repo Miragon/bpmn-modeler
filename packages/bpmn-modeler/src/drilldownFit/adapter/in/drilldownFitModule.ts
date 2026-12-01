@@ -1,5 +1,4 @@
-import type { ViewportManager } from "../../../kernel/port/canvasManagers";
-import { CanvasViewportManager } from "../../../kernel/service/viewport";
+import { type FittableCanvas, fitCanvasToContent } from "@miragon/bpmn-modeler-browser";
 
 const AFTER_DRILLDOWN_CENTERING = 500;
 
@@ -18,15 +17,14 @@ interface RootSetEventBus {
 
 /** Fits a sub-process plane the first time the user drills into it. */
 export class DrilldownFit {
-    static $inject = ["eventBus", "injector"];
+    static $inject = ["eventBus", "canvas"];
 
     private readonly seen = new Set<string>();
 
-    private readonly viewport: ViewportManager;
-
-    constructor(eventBus: RootSetEventBus, injector: { get<T>(name: string): T }) {
-        this.viewport = new CanvasViewportManager(<T>(name: string) => injector.get<T>(name));
-
+    constructor(
+        eventBus: RootSetEventBus,
+        private readonly canvas: FittableCanvas,
+    ) {
         // Run after drilldown centering but before callers restore a saved viewbox.
         eventBus.on("root.set", AFTER_DRILLDOWN_CENTERING, ({ element }) =>
             this.onRootSet(element),
@@ -39,7 +37,7 @@ export class DrilldownFit {
             return;
         }
         this.seen.add(root.id);
-        this.viewport.fitViewport();
+        fitCanvasToContent(this.canvas);
     }
 }
 
