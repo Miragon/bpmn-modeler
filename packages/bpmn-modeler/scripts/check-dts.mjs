@@ -4,25 +4,15 @@
 // `Command`), references `@miragon/bpmn-modeler-shared`, or imports any private
 // workspace lib name (those are inlined, so a surviving import means the d.ts
 // roll-up leaked an un-bundled dependency the consumer cannot install).
-//
-// All public entries are checked — the root `dist/index.d.ts`, the
-// `dist/diff.d.ts` data-layer subpath (#1378), the `dist/lint.d.ts`
-// injectable-lint subpath (#1407), and the surface subpaths.
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 
+import { distName, PUBLISHED_ENTRIES } from "./publishedEntries.mjs";
+
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-const ENTRY_DTS = [
-    "index.d.ts",
-    "diff.d.ts",
-    "lint.d.ts",
-    "viewer.d.ts",
-    "design.d.ts",
-    "mode.d.ts",
-    "plugins.d.ts",
-];
+const ENTRY_DTS = PUBLISHED_ENTRIES.map((subpath) => `${distName(subpath)}.d.ts`);
 
 // Whole-word protocol type names + the private protocol package. The word gate
 // also covers public diff jsdoc: a bare `Query`/`Command`/`HostApi` in a
@@ -30,16 +20,38 @@ const ENTRY_DTS = [
 const FORBIDDEN_CONTENT =
     /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-core/g;
 
-// The kernel's surface and feature types stay unpublished until `/kernel` ships. A preset
-// facade that names one in a public signature would publish it early, so a facade takes its
-// surface through a module-private path instead. The names are read from the files that
-// declare them, so a new one is covered.
-const KERNEL_TYPE_SOURCES = ["src/kernel/port/bpmnSurface.ts", "src/kernel/domain/bpmnFeature.ts"];
+// The kernel's surface, feature and DI slot types belong to `/kernel` and `/features/*`. A
+// preset facade that names one in a public signature would publish it on the wrong entry, so
+// a facade takes its surface through a module-private path instead. The names are read from
+// the files that declare them, so a new one is covered. `coreServices.ts` is not listed: the
+// root entry already publishes its `CoreModelerServices`.
+const KERNEL_TYPE_SOURCES = [
+    "src/kernel/port/bpmnSurface.ts",
+    "src/kernel/domain/bpmnFeature.ts",
+    "src/kernel/port/kernelServices.ts",
+];
 
 const EXPORTED_TYPE = /^export\s+(?:interface|type)\s+(\w+)/gm;
 
-function exportedTypeNames(sourcePath) {
-    return [...readFileSync(sourcePath, "utf8").matchAll(EXPORTED_TYPE)].map((match) => match[1]);
+// Each entry's roll-up declares the kernel types again. An enum, or a class with a private member,
+// compares nominally, so a feature from one entry would not fit another's surface.
+const EXPORTED_CLASS_OR_ENUM =
+    /^export\s+(?:default\s+)?(?:declare\s+)?(?:abstract\s+)?(?:const\s+)?(?:class|enum)\s+(\w+)/m;
+
+function kernelTypeNames(sourcePath) {
+    const source = readFileSync(sourcePath, "utf8");
+    const classOrEnum = source.match(EXPORTED_CLASS_OR_ENUM);
+    if (classOrEnum) {
+        throw new Error(
+            `${sourcePath} exports ${classOrEnum[1]} as a class or enum; ` +
+                "a kernel type must be an interface or a type alias.",
+        );
+    }
+    return [...source.matchAll(EXPORTED_TYPE)].map((match) => match[1]);
+}
+
+function allowsKernelTypes(fileName) {
+    return fileName === "kernel.d.ts" || fileName.startsWith("features/");
 }
 
 // API Extractor renames a colliding declaration to `Name_2`.
@@ -62,10 +74,10 @@ export function checkDts({
     // in the config and stay allowed.
     const privateLibs = JSON.parse(readFileSync(configPath, "utf8")).map((library) => library.name);
 
-    const kernelTypes = kernelTypeSources.flatMap(exportedTypeNames);
+    const kernelTypes = kernelTypeSources.flatMap(kernelTypeNames);
 
     for (const entry of entries) {
-        checkEntry(distDir, entry, privateLibs, kernelTypes);
+        checkEntry(distDir, entry, privateLibs, allowsKernelTypes(entry) ? [] : kernelTypes);
     }
 
     return { checkedEntries: entries.length, privateLibs: privateLibs.length };

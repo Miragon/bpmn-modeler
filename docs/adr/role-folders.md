@@ -258,8 +258,8 @@ default modules, the presets `createModeler`, `createDesigner`, `createViewer` a
   folder that gains a `port/publicApi.ts` becomes a surface and may name other features' types;
   the spec pins the surface list, so that change shows in review. A `new Modeler()` in a feature's `service/` passes every
   import rule; only review and the browser specs catch it. The bundle checks read `bpmnlint`
-  anywhere in a chunk but skip the package's own `// src/…` path comments, so the root and
-  `/design` may reach lint's accessor, its feature factory `lint()` and lint's `domain/` and
+  anywhere in a chunk but skip the package's own `// src/…` path comments, so the root,
+  `/design` and `/mode` may reach lint's accessor, its feature factory `lint()` and lint's `domain/` and
   `port/` in `bpmnlint/`, and nothing else there (the package's architecture spec). A path comment of an
   inlined library or npm package still counts, because it shows what got bundled.
 

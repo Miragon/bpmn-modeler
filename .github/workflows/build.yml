@@ -404,26 +404,6 @@ jobs:
       # Full package build: tsc typecheck + Vite lib + theme CSS + the
       # check-dts gate (no private protocol symbols in the published d.ts).
       - run: yarn workspace @miragon/bpmn-modeler build
-      - name: Verify published dist artefacts
-        run: |
-          test -f packages/bpmn-modeler/dist/index.js
-          test -f packages/bpmn-modeler/dist/index.d.ts
-          test -f packages/bpmn-modeler/dist/lint.js
-          test -f packages/bpmn-modeler/dist/lint.d.ts
-          test -f packages/bpmn-modeler/dist/viewer.js
-          test -f packages/bpmn-modeler/dist/viewer.d.ts
-          test -f packages/bpmn-modeler/dist/viewer.css
-          test -f packages/bpmn-modeler/dist/design.js
-          test -f packages/bpmn-modeler/dist/design.d.ts
-          test -f packages/bpmn-modeler/dist/design.css
-          test -f packages/bpmn-modeler/dist/mode.js
-          test -f packages/bpmn-modeler/dist/mode.d.ts
-          test -f packages/bpmn-modeler/dist/mode.css
-          test -f packages/bpmn-modeler/dist/plugins.js
-          test -f packages/bpmn-modeler/dist/plugins.d.ts
-          test -f packages/bpmn-modeler/dist/bpmn-modeler.css
-          test -f packages/bpmn-modeler/dist/lightTheme.css
-          test -f packages/bpmn-modeler/dist/darkTheme.css
       - name: Pack tarball
         run: yarn workspace @miragon/bpmn-modeler pack --out "$RUNNER_TEMP/miragon-bpmn-modeler.tgz"
       - name: Test hoisted and nested packed consumers
