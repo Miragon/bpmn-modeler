@@ -560,6 +560,42 @@ const dictionary: Record<string, string> = {
         "日期和時間必須匹配模式 yyyy-MM-ddTHH:mm:ss[時區]",
     "Must match PnDTnH": "必須匹配 PnDTnH",
     "Must match PnYnM": "必須匹配 PnYnM",
+    "Simulate": "模擬",
+    "Reset": "重設",
+    "Run the simulation": "執行模擬",
+    "Simulate DRD": "模擬 DRD",
+    "no matching rule": "沒有相符的規則",
+    "Rule {rules}": "規則 {rules}",
+    "Rules {rules}": "規則 {rules}",
+    "amount": "數值",
+    "Years": "年",
+    "Months": "個月",
+    "Days": "天",
+    "Hours": "小時",
+    "Minutes": "分鐘",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "違反 UNIQUE 命中策略：有 {count} 條規則相符（最多應只有一條）",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "違反 ANY 命中策略：相符的規則產生了不同的輸出",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} 命中策略：未定義可用於排序的輸出值——改依規則順序",
+    "Rules may overlap. The first matching rule will be chosen":
+        "規則可重疊。將選用第一條匹配的規則",
+    "Rules may overlap. The one with the highest priority will be chosen":
+        "規則可重疊。將選用優先順序最高的規則",
+    "Rules may overlap. Their output have to match": "規則可重疊。匹配規則的輸出必須一致",
+    "Collects the values of all matching rules": "收集所有匹配規則的值",
+    "Collects the values of all matching rules and sums up to a single value":
+        "收集所有匹配規則的值並加總為單一值",
+    "Collects the values of all matching rules and uses the lowest value":
+        "收集所有匹配規則的值並取最小值",
+    "Collects the values of all matching rules and uses the highest value":
+        "收集所有匹配規則的值並取最大值",
+    "Collects the values of all matching rules and counts the number of them":
+        "收集所有匹配規則的值並計算其數量",
+    "Collects the values of all matching rules in rule order": "依規則順序收集所有匹配規則的值",
+    "Collects the values of all matching rules in decreasing output priority order":
+        "依輸出優先順序由高至低收集所有匹配規則的值",
 };
 
 export default dictionary;

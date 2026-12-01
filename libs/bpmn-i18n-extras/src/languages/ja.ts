@@ -615,6 +615,44 @@ const dictionary: Record<string, string> = {
         "日時はパターン yyyy-MM-ddTHH:mm:ss[タイムゾーン] と一致する必要があります",
     "Must match PnDTnH": "PnDTnH と一致する必要があります",
     "Must match PnYnM": "PnYnM と一致する必要があります",
+    "Simulate": "シミュレート",
+    "Reset": "リセット",
+    "Run the simulation": "シミュレーションを実行",
+    "Simulate DRD": "DRDをシミュレート",
+    "no matching rule": "一致するルールなし",
+    "Rule {rules}": "ルール {rules}",
+    "Rules {rules}": "ルール {rules}",
+    "amount": "数値",
+    "Years": "年",
+    "Months": "か月",
+    "Days": "日",
+    "Hours": "時間",
+    "Minutes": "分",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "UNIQUE ヒットポリシー違反：{count} 件のルールが一致しました（一致できるルールは最大 1 件です）",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "ANY ヒットポリシー違反：一致したルールが異なる出力を生成しました",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} ヒットポリシー：順序付けに使う出力値が定義されていません — 代わりにルールの順序を使用します",
+    "Rules may overlap. The first matching rule will be chosen":
+        "ルールは重複する場合があります。最初に一致するルールが選択されます",
+    "Rules may overlap. The one with the highest priority will be chosen":
+        "ルールは重複する場合があります。優先度が最も高いルールが選択されます",
+    "Rules may overlap. Their output have to match":
+        "ルールは重複する場合があります。一致するルールの出力はすべて同じである必要があります",
+    "Collects the values of all matching rules": "一致するすべてのルールの値を収集します",
+    "Collects the values of all matching rules and sums up to a single value":
+        "一致するすべてのルールの値を収集し、合計して 1 つの値にします",
+    "Collects the values of all matching rules and uses the lowest value":
+        "一致するすべてのルールの値を収集し、最小値を使用します",
+    "Collects the values of all matching rules and uses the highest value":
+        "一致するすべてのルールの値を収集し、最大値を使用します",
+    "Collects the values of all matching rules and counts the number of them":
+        "一致するすべてのルールの値を収集し、その数をカウントします",
+    "Collects the values of all matching rules in rule order":
+        "一致するすべてのルールの値をルールの順序で収集します",
+    "Collects the values of all matching rules in decreasing output priority order":
+        "一致するすべてのルールの値を出力の優先度が高い順に収集します",
 };
 
 export default dictionary;

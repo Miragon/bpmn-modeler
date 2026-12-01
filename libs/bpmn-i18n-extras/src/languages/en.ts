@@ -606,6 +606,44 @@ const dictionary: Record<string, string> = {
         "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]",
     "Must match PnDTnH": "Must match PnDTnH",
     "Must match PnYnM": "Must match PnYnM",
+    "Simulate": "Simulate",
+    "Reset": "Reset",
+    "Run the simulation": "Run the simulation",
+    "Simulate DRD": "Simulate DRD",
+    "no matching rule": "no matching rule",
+    "Rule {rules}": "Rule {rules}",
+    "Rules {rules}": "Rules {rules}",
+    "amount": "amount",
+    "Years": "Years",
+    "Months": "Months",
+    "Days": "Days",
+    "Hours": "Hours",
+    "Minutes": "Minutes",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "UNIQUE hit policy violated: {count} rules matched (expected at most one)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "ANY hit policy violated: matching rules produced different outputs",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} hit policy: no output values defined to order by — falling back to rule order",
+    "Rules may overlap. The first matching rule will be chosen":
+        "Rules may overlap. The first matching rule will be chosen",
+    "Rules may overlap. The one with the highest priority will be chosen":
+        "Rules may overlap. The one with the highest priority will be chosen",
+    "Rules may overlap. Their output have to match":
+        "Rules may overlap. Their output have to match",
+    "Collects the values of all matching rules": "Collects the values of all matching rules",
+    "Collects the values of all matching rules and sums up to a single value":
+        "Collects the values of all matching rules and sums up to a single value",
+    "Collects the values of all matching rules and uses the lowest value":
+        "Collects the values of all matching rules and uses the lowest value",
+    "Collects the values of all matching rules and uses the highest value":
+        "Collects the values of all matching rules and uses the highest value",
+    "Collects the values of all matching rules and counts the number of them":
+        "Collects the values of all matching rules and counts the number of them",
+    "Collects the values of all matching rules in rule order":
+        "Collects the values of all matching rules in rule order",
+    "Collects the values of all matching rules in decreasing output priority order":
+        "Collects the values of all matching rules in decreasing output priority order",
 };
 
 export default dictionary;

@@ -640,6 +640,44 @@ const dictionary: Record<string, string> = {
         "Datum und Uhrzeit müssen dem Muster yyyy-MM-ddTHH:mm:ss[Zeitzone] entsprechen",
     "Must match PnDTnH": "Muss PnDTnH entsprechen",
     "Must match PnYnM": "Muss PnYnM entsprechen",
+    "Simulate": "Simulieren",
+    "Reset": "Zurücksetzen",
+    "Run the simulation": "Simulation ausführen",
+    "Simulate DRD": "DRD simulieren",
+    "no matching rule": "keine zutreffende Regel",
+    "Rule {rules}": "Regel {rules}",
+    "Rules {rules}": "Regeln {rules}",
+    "amount": "Anzahl",
+    "Years": "Jahre",
+    "Months": "Monate",
+    "Days": "Tage",
+    "Hours": "Stunden",
+    "Minutes": "Minuten",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Trefferregel UNIQUE verletzt: {count} Regeln treffen zu (höchstens eine erwartet)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Trefferregel ANY verletzt: Die zutreffenden Regeln liefern unterschiedliche Ausgaben",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Trefferregel {policy}: Keine Ausgabewerte zum Sortieren definiert — es wird auf die Regelreihenfolge zurückgegriffen",
+    "Rules may overlap. The first matching rule will be chosen":
+        "Regeln können sich überschneiden. Die erste zutreffende Regel wird gewählt",
+    "Rules may overlap. The one with the highest priority will be chosen":
+        "Regeln können sich überschneiden. Die Regel mit der höchsten Priorität wird gewählt",
+    "Rules may overlap. Their output have to match":
+        "Regeln können sich überschneiden. Deren Ausgaben müssen übereinstimmen",
+    "Collects the values of all matching rules": "Sammelt die Werte aller zutreffenden Regeln",
+    "Collects the values of all matching rules and sums up to a single value":
+        "Sammelt die Werte aller zutreffenden Regeln und summiert sie zu einem einzigen Wert",
+    "Collects the values of all matching rules and uses the lowest value":
+        "Sammelt die Werte aller zutreffenden Regeln und verwendet den niedrigsten Wert",
+    "Collects the values of all matching rules and uses the highest value":
+        "Sammelt die Werte aller zutreffenden Regeln und verwendet den höchsten Wert",
+    "Collects the values of all matching rules and counts the number of them":
+        "Sammelt die Werte aller zutreffenden Regeln und zählt sie",
+    "Collects the values of all matching rules in rule order":
+        "Sammelt die Werte aller zutreffenden Regeln in der Reihenfolge der Regeln",
+    "Collects the values of all matching rules in decreasing output priority order":
+        "Sammelt die Werte aller zutreffenden Regeln in absteigender Reihenfolge der Ausgabepriorität",
 };
 
 export default dictionary;

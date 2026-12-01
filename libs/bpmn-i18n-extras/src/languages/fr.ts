@@ -636,6 +636,45 @@ const dictionary: Record<string, string> = {
         "La date et l'heure doivent correspondre au modèle yyyy-MM-ddTHH:mm:ss[fuseau horaire]",
     "Must match PnDTnH": "Doit correspondre à PnDTnH",
     "Must match PnYnM": "Doit correspondre à PnYnM",
+    "Simulate": "Simuler",
+    "Reset": "Réinitialiser",
+    "Run the simulation": "Lancer la simulation",
+    "Simulate DRD": "Simuler le DRD",
+    "no matching rule": "aucune règle correspondante",
+    "Rule {rules}": "Règle {rules}",
+    "Rules {rules}": "Règles {rules}",
+    "amount": "nombre",
+    "Years": "Années",
+    "Months": "Mois",
+    "Days": "Jours",
+    "Hours": "Heures",
+    "Minutes": "Minutes",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Politique de correspondance UNIQUE non respectée : {count} règles correspondent (au plus une attendue)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Politique de correspondance ANY non respectée : les règles correspondantes ont produit des sorties différentes",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Politique de correspondance {policy} : aucune valeur de sortie définie pour le tri — repli sur l'ordre des règles",
+    "Rules may overlap. The first matching rule will be chosen":
+        "Les règles peuvent se chevaucher. La première règle correspondante sera choisie",
+    "Rules may overlap. The one with the highest priority will be chosen":
+        "Les règles peuvent se chevaucher. Celle ayant la priorité la plus élevée sera choisie",
+    "Rules may overlap. Their output have to match":
+        "Les règles peuvent se chevaucher. Leurs sorties doivent être identiques",
+    "Collects the values of all matching rules":
+        "Collecte les valeurs de toutes les règles correspondantes",
+    "Collects the values of all matching rules and sums up to a single value":
+        "Collecte les valeurs de toutes les règles correspondantes et les additionne en une seule valeur",
+    "Collects the values of all matching rules and uses the lowest value":
+        "Collecte les valeurs de toutes les règles correspondantes et utilise la valeur la plus basse",
+    "Collects the values of all matching rules and uses the highest value":
+        "Collecte les valeurs de toutes les règles correspondantes et utilise la valeur la plus élevée",
+    "Collects the values of all matching rules and counts the number of them":
+        "Collecte les valeurs de toutes les règles correspondantes et compte leur nombre",
+    "Collects the values of all matching rules in rule order":
+        "Collecte les valeurs de toutes les règles correspondantes dans l'ordre des règles",
+    "Collects the values of all matching rules in decreasing output priority order":
+        "Collecte les valeurs de toutes les règles correspondantes par ordre décroissant de priorité des sorties",
 };
 
 export default dictionary;

@@ -626,6 +626,44 @@ const dictionary: Record<string, string> = {
         "Дата и время должны соответствовать образцу yyyy-MM-ddTHH:mm:ss[часовой пояс]",
     "Must match PnDTnH": "Должно соответствовать PnDTnH",
     "Must match PnYnM": "Должно соответствовать PnYnM",
+    "Simulate": "Симулировать",
+    "Reset": "Сбросить",
+    "Run the simulation": "Запустить симуляцию",
+    "Simulate DRD": "Симуляция DRD",
+    "no matching rule": "нет подходящего правила",
+    "Rule {rules}": "Правило {rules}",
+    "Rules {rules}": "Правила {rules}",
+    "amount": "количество",
+    "Years": "Годы",
+    "Months": "Месяцы",
+    "Days": "Дни",
+    "Hours": "Часы",
+    "Minutes": "Минуты",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Нарушена политика срабатывания UNIQUE: совпало правил: {count} (ожидалось не более одного)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Нарушена политика срабатывания ANY: совпавшие правила дали разные выходные значения",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Политика срабатывания {policy}: не заданы выходные значения для упорядочивания — используется порядок правил",
+    "Rules may overlap. The first matching rule will be chosen":
+        "Правила могут пересекаться. Будет выбрано первое совпавшее правило",
+    "Rules may overlap. The one with the highest priority will be chosen":
+        "Правила могут пересекаться. Будет выбрано правило с наивысшим приоритетом",
+    "Rules may overlap. Their output have to match":
+        "Правила могут пересекаться. Их выходные значения должны совпадать",
+    "Collects the values of all matching rules": "Собирает значения всех совпавших правил",
+    "Collects the values of all matching rules and sums up to a single value":
+        "Собирает значения всех совпавших правил и суммирует их в одно значение",
+    "Collects the values of all matching rules and uses the lowest value":
+        "Собирает значения всех совпавших правил и использует наименьшее значение",
+    "Collects the values of all matching rules and uses the highest value":
+        "Собирает значения всех совпавших правил и использует наибольшее значение",
+    "Collects the values of all matching rules and counts the number of them":
+        "Собирает значения всех совпавших правил и подсчитывает их количество",
+    "Collects the values of all matching rules in rule order":
+        "Собирает значения всех совпавших правил в порядке следования правил",
+    "Collects the values of all matching rules in decreasing output priority order":
+        "Собирает значения всех совпавших правил в порядке убывания приоритета выходных значений",
 };
 
 export default dictionary;

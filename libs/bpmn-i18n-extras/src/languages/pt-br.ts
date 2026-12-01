@@ -628,6 +628,45 @@ const dictionary: Record<string, string> = {
         "A data e a hora devem corresponder ao padrão yyyy-MM-ddTHH:mm:ss[fuso horário]",
     "Must match PnDTnH": "Deve corresponder a PnDTnH",
     "Must match PnYnM": "Deve corresponder a PnYnM",
+    "Simulate": "Simular",
+    "Reset": "Redefinir",
+    "Run the simulation": "Executar a simulação",
+    "Simulate DRD": "Simular DRD",
+    "no matching rule": "nenhuma regra correspondente",
+    "Rule {rules}": "Regra {rules}",
+    "Rules {rules}": "Regras {rules}",
+    "amount": "quantidade",
+    "Years": "Anos",
+    "Months": "Meses",
+    "Days": "Dias",
+    "Hours": "Horas",
+    "Minutes": "Minutos",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Política de acerto UNIQUE violada: {count} regras corresponderam (era esperada no máximo uma)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Política de acerto ANY violada: as regras correspondentes produziram saídas diferentes",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Política de acerto {policy}: nenhum valor de saída definido para ordenar — usando a ordem das regras",
+    "Rules may overlap. The first matching rule will be chosen":
+        "As regras podem se sobrepor. A primeira regra correspondente será escolhida",
+    "Rules may overlap. The one with the highest priority will be chosen":
+        "As regras podem se sobrepor. A de maior prioridade será escolhida",
+    "Rules may overlap. Their output have to match":
+        "As regras podem se sobrepor. Suas saídas devem ser iguais",
+    "Collects the values of all matching rules":
+        "Coleta os valores de todas as regras correspondentes",
+    "Collects the values of all matching rules and sums up to a single value":
+        "Coleta os valores de todas as regras correspondentes e os soma em um único valor",
+    "Collects the values of all matching rules and uses the lowest value":
+        "Coleta os valores de todas as regras correspondentes e usa o menor valor",
+    "Collects the values of all matching rules and uses the highest value":
+        "Coleta os valores de todas as regras correspondentes e usa o maior valor",
+    "Collects the values of all matching rules and counts the number of them":
+        "Coleta os valores de todas as regras correspondentes e conta a quantidade deles",
+    "Collects the values of all matching rules in rule order":
+        "Coleta os valores de todas as regras correspondentes na ordem das regras",
+    "Collects the values of all matching rules in decreasing output priority order":
+        "Coleta os valores de todas as regras correspondentes em ordem decrescente de prioridade de saída",
 };
 
 export default dictionary;
