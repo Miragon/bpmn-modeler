@@ -55,6 +55,7 @@
                 "./libs/element-template-chooser/src/*"
             ],
             "@miragon/bpmn-modeler-append-menu": ["./libs/append-menu/src/index.ts"],
+            "@miragon/bpmn-modeler-append-menu/*": ["./libs/append-menu/src/*"],
             "@miragon/bpmn-modeler-properties-panel": ["./libs/properties-panel/src/index.ts"],
             "@miragon/bpmn-modeler-properties-panel/*": ["./libs/properties-panel/src/*"],
             "@miragon/bpmn-model-navigation": ["./libs/model-navigation/src/index.ts"],

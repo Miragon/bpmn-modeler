@@ -1,4 +1,4 @@
-import { templateIdOfEntryKey } from "@miragon/bpmn-modeler-append-menu";
+import { templateIdOfEntryKey } from "@miragon/bpmn-modeler-append-menu/templatePopupEntry";
 
 import { ELEMENT_POPUP_MENUS } from "../../../kernel/domain/popupMenus";
 import { ELEMENT_TEMPLATE_OFFER } from "../../domain/elementTemplateNames";
