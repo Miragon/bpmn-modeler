@@ -46,7 +46,14 @@ Each instance's `ThemeController` sets `data-bpmn-theme="light" | "dark"` on the
 and panel roots; theme always engages and `automatic` is the default. Overlays mounted
 outside those roots copy the attribute onto their own root. The host themes its page
 chrome through the private shared `hostTheme` adapter, and a host root theme must not
-override differently themed instances. A destroyed instance ignores `setTheme` instead
+override differently themed instances. The page chrome's dark rules (page background,
+panel divider, panel parent border) live in the hosts' page sheet, `panelChrome.css`,
+not in the package: a client that loads a surface or feature sheet must not get its page
+recoloured, and a `buildGuards` spec keeps the feature sheets free of page and panel
+chrome rules. The cost: the page sheet reads the `--dt-*` palette that the package's
+sheets define, so it relies on every BPMN page loading one; the legacy `dark-theme.css`
+no longer paints the page dark; and DMN keeps its own copy of the rules under
+`data-dmn-theme`. A destroyed instance ignores `setTheme` instead
 of throwing, because a mode session forwards theme changes to the outgoing surface
 while a recreate is in flight and then applies its current theme to the new surface.
 

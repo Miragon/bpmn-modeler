@@ -10,6 +10,8 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
+import postcss from "postcss";
+import selectorParser from "postcss-selector-parser";
 import { afterEach, describe, expect, it } from "vitest";
 import { workspaceAliases } from "../../../vitest.shared";
 import themesConfig from "../vite.themes.config.mjs";
@@ -939,7 +941,79 @@ describe("feature sheets", () => {
 
         expect(offenders).toEqual([]);
     });
+
+    // The page and the panel divider belong to the host; a client that loads one feature
+    // sheet must not get its page recoloured. A `:root` rule that only declares custom
+    // properties paints nothing.
+    it("styles no page element and no host panel chrome", () => {
+        const offenders = featureSheets.flatMap((fileName) =>
+            sheetsWithRules(join(featureSheetsDir, fileName)).flatMap((leaf) =>
+                pageRules(readFileSync(leaf, "utf8")).map(
+                    (selector) => `${fileName} → ${packageRelative(leaf)}: ${selector}`,
+                ),
+            ),
+        );
+
+        expect(offenders).toEqual([]);
+    });
+
+    it.each([
+        ["body", "body { color: red }"],
+        ["html", "html { margin: 0 }"],
+        ["the root", ':root[data-bpmn-theme="dark"] { background-color: black }'],
+        ["the root as an ancestor of body", ':root[data-bpmn-theme="dark"] body { color: red }'],
+        ["the panel divider", ':root[data-bpmn-theme="dark"] .panel-resizer { color: red }'],
+        ["the divider's toggle", ".panel-resizer-toggle:hover { color: red }"],
+        ["the panel's host element", ".properties-panel-parent[data-bpmn-theme] { border: 0 }"],
+    ])("reads a rule for %s as page styling", (_target, css) => {
+        expect(pageRules(css)).toHaveLength(1);
+    });
+
+    it.each([
+        ["custom properties on the root", ":root { --am-bg: #fff }"],
+        ["a class that ends in -body", ".am-body { flex: 1 }"],
+        [
+            "a panel element under the root scope",
+            ':root[data-bpmn-theme="dark"] .bio-x { color: red }',
+        ],
+    ])("does not read %s as page styling", (_target, css) => {
+        expect(pageRules(css)).toEqual([]);
+    });
 });
+
+const HOST_CHROME_CLASSES = new Set([
+    "panel-resizer",
+    "panel-resizer-toggle",
+    "properties-panel-parent",
+]);
+
+/** The selectors in `css` that style the page itself or the host's panel chrome. */
+function pageRules(css: string): string[] {
+    const selectors: string[] = [];
+    postcss.parse(css).walkRules((rule) => {
+        const paintsElement = rule.nodes.some(
+            (node) => node.type === "decl" && !node.prop.startsWith("--"),
+        );
+        selectorParser((root) => {
+            root.each((selector) => {
+                const nodes = selector.nodes;
+                const subjectStart = nodes.findLastIndex((node) => node.type === "combinator") + 1;
+                const targetsRoot = nodes
+                    .slice(subjectStart)
+                    .some((node) => node.type === "pseudo" && node.value === ":root");
+                const namesPageOrChrome = nodes.some(
+                    (node) =>
+                        (node.type === "tag" && ["body", "html"].includes(node.value)) ||
+                        (node.type === "class" && HOST_CHROME_CLASSES.has(node.value)),
+                );
+                if (namesPageOrChrome || (targetsRoot && paintsElement)) {
+                    selectors.push(selector.toString().trim());
+                }
+            });
+        }).processSync(rule.selector);
+    });
+    return selectors;
+}
 
 /** The sheet entries of the CSS builds whose output a surface ships. */
 function surfaceEntrySheets(): string[] {
