@@ -54,6 +54,11 @@ jobs:
               # NewModelFileDialogTest the New BPMN/DMN Model dialog texts to the core's.
               - 'libs/modeler-types/src/documents/domain/emptyDmn.ts'
               - 'libs/modeler-core/src/modeler/domain/newModelFilePrompt.ts'
+              # ModelerKindTest holds the editor kinds a session registers under to the bridge's,
+              # and the commands a restarted page is asked for to the ones its editor routes.
+              - 'apps/modeler-bridge/src/protocol/domain/editorSessionProtocol.ts'
+              - 'libs/shared/src/lib/bpmnEditorCommands.ts'
+              - 'libs/shared/src/lib/dmnEditorCommands.ts'
               # ScriptCompletionMatchersTest runs these rows against the Kotlin matchers,
               # ScriptCompletionDetailTest checks the untyped variable label against the core's.
               - 'libs/modeler-core/src/scriptTask/domain/scriptCompletion.cases.json'

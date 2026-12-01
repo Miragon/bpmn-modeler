@@ -9,6 +9,11 @@ import {
 import { ProtocolEntry } from "./protocolEntry";
 import { PLUGIN_APPROVAL_SAMPLE, SAMPLE_COMMAND, SAMPLE_QUERY } from "./sharedSamples";
 
+/** The editors a host opens a session for. */
+export const EDITOR_KINDS = ["bpmn", "dmn"] as const;
+
+export type EditorKind = (typeof EDITOR_KINDS)[number];
+
 /** Per-editor metadata + cached document text, keyed by `editorId` (the URI string). */
 export interface SessionMeta {
     editorId: string;
@@ -28,6 +33,8 @@ export interface SessionMeta {
  * config before any template discovery runs.
  */
 export interface RegisterParams extends SessionMeta {
+    /** Which editor the host opened; the core runs that editor's router and participants. Absent: a BPMN editor. */
+    kind?: EditorKind;
     content: string;
     /** Host-owned revision preserved across bridge restarts. */
     documentRevision?: number;
@@ -130,6 +137,7 @@ export const EDITOR_SESSION_HOST_TO_CORE_NOTIFICATIONS = [
             fsPath: "/a.bpmn",
             scheme: "file",
             workspaceRoot: "/repo",
+            kind: "bpmn",
             content: "<bpmn/>",
             settings: {},
             pluginApprovals: [PLUGIN_APPROVAL_SAMPLE],

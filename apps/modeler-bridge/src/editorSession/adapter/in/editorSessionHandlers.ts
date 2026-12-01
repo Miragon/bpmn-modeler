@@ -1,13 +1,15 @@
 import {
-    BpmnModelerService,
     EditorSessionLifecycle,
     EditorSessionStore,
+    RenderedDocumentService,
 } from "@miragon/bpmn-modeler-core";
 
 import { METHODS } from "../../../protocol/domain/descriptor";
 import { RpcHandlerTable } from "../../../protocol/domain/rpcHandler";
 import {
     DocumentDidChangeParams,
+    EDITOR_KINDS,
+    EditorKind,
     EditorRefParams,
     RegisterParams,
     WebviewMessageParams,
@@ -20,16 +22,23 @@ import { WorkspaceRoots } from "../../../kernel/port/WorkspaceRoots";
 import { DocumentMirror } from "../../domain/DocumentMirror";
 import { HostEditorHandle, HostEditorHandleFactory } from "../../port/HostEditorHandle";
 
+/** What runs one kind of editor: the lifecycle with its router and participants, and what renders its document. */
+export interface EditorKindRuntime {
+    readonly lifecycle: EditorSessionLifecycle;
+    readonly renderer: Pick<RenderedDocumentService, "display">;
+}
+
 /**
  * The per-editor handle registry and the document sync of the host's editor
- * tabs.
+ * tabs. Each session runs the editor its `session/register` names, BPMN unless
+ * it says `dmn`.
  *
  * RPC (Host → Core): session/register, session/setActive, session/dispose,
  * webview/message, document/didChange.
  */
 export function editorSessionHandlers({
     store,
-    lifecycle,
+    editors,
     mirror,
     settingsMirror,
     pluginApprovals,
@@ -37,11 +46,10 @@ export function editorSessionHandlers({
     workspaceTrust,
     workspaceRoots,
     createEditorHandle,
-    bpmnService,
     log,
 }: {
     store: EditorSessionStore;
-    lifecycle: EditorSessionLifecycle;
+    editors: Record<EditorKind, EditorKindRuntime>;
     mirror: DocumentMirror;
     settingsMirror: HostSettingsMirror;
     pluginApprovals: PluginApprovalsMirror;
@@ -49,10 +57,9 @@ export function editorSessionHandlers({
     workspaceTrust: WorkspaceTrustMirror;
     workspaceRoots: WorkspaceRoots;
     createEditorHandle: HostEditorHandleFactory;
-    bpmnService: Pick<BpmnModelerService, "display">;
     log: (message: string) => void;
 }): RpcHandlerTable {
-    type RegisteredHandle = { handle: HostEditorHandle; sessionId?: number };
+    type RegisteredHandle = { handle: HostEditorHandle; sessionId?: number; kind: EditorKind };
     const handles = new Map<string, RegisteredHandle>();
     const matches = (entry: RegisteredHandle | undefined, sessionId?: number): boolean =>
         entry !== undefined && (sessionId === undefined || entry.sessionId === sessionId);
@@ -74,6 +81,11 @@ export function editorSessionHandlers({
 
     return {
         [METHODS.sessionRegister]: async (params: RegisterParams) => {
+            const kind = params.kind ?? "bpmn";
+            // The wire carries any string; refuse before a handle exists that no lifecycle runs.
+            if (!EDITOR_KINDS.includes(kind)) {
+                throw new Error(`session/register: unknown editor kind "${kind}"`);
+            }
             const existing = handles.get(params.editorId);
 
             // Seed settings before any discovery so `getConfigFolder()` is correct on
@@ -102,11 +114,12 @@ export function editorSessionHandlers({
             if (
                 existing &&
                 params.sessionId !== undefined &&
-                existing.sessionId === params.sessionId
+                existing.sessionId === params.sessionId &&
+                existing.kind === kind
             ) {
                 mirror.register(params, params.content);
                 store.setHostDocumentRevision(params.editorId, params.documentRevision ?? 0);
-                await lifecycle.reseed(params.editorId);
+                await editors[kind].lifecycle.reseed(params.editorId);
                 log(`session re-seeded: ${params.editorId}`);
                 return;
             }
@@ -115,7 +128,7 @@ export function editorSessionHandlers({
 
             mirror.register(params, params.content);
             const handle = createEditorHandle(params);
-            handles.set(params.editorId, { handle, sessionId: params.sessionId });
+            handles.set(params.editorId, { handle, sessionId: params.sessionId, kind });
 
             // The host registers the tab it opens, so the session counts as focused. Set
             // before registering so the store treats it as focused and gives it the target.
@@ -131,7 +144,7 @@ export function editorSessionHandlers({
 
             // Awaited to preserve the promise chain `rpc.handleLine` sees (e.g. the
             // template watcher's async creation).
-            await lifecycle.open(params.editorId);
+            await editors[kind].lifecycle.open(params.editorId);
 
             log(`session registered: ${params.editorId}`);
         },
@@ -148,7 +161,7 @@ export function editorSessionHandlers({
         // line of defence.
         [METHODS.documentDidChange]: async (params: DocumentDidChangeParams) => {
             const entry = handles.get(params.editorId);
-            if (!matches(entry, params.sessionId)) return;
+            if (entry === undefined || !matches(entry, params.sessionId)) return;
             if (
                 params.documentRevision !== undefined &&
                 !store.setHostDocumentRevision(params.editorId, params.documentRevision)
@@ -156,7 +169,10 @@ export function editorSessionHandlers({
                 return;
             }
             mirror.setContent(params.editorId, params.content);
-            await bpmnService.display(params.editorId, params.documentRevision === undefined);
+            await editors[entry.kind].renderer.display(
+                params.editorId,
+                params.documentRevision === undefined,
+            );
         },
 
         // The host reports which editor tab is focused so the store's active-editor

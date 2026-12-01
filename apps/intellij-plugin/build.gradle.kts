@@ -88,6 +88,10 @@ val elementTemplatePreviewMessages =
     layout.projectDirectory.file("../../libs/shared/src/protocol/domain/elementTemplatePreviewMessages.cases.json")
 val elementIdReviewViewCases =
     layout.projectDirectory.file("../../libs/modeler-core/src/modeler/bpmn/domain/elementIdReviewView.cases.json")
+val editorSessionProtocol =
+    layout.projectDirectory.file("../modeler-bridge/src/protocol/domain/editorSessionProtocol.ts")
+val bpmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/lib/bpmnEditorCommands.ts")
+val dmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/lib/dmnEditorCommands.ts")
 val colorThemes = layout.projectDirectory.file("../../libs/modeler-types/src/surface/domain/settings.ts")
 val modelerSettings = layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/modelerSettings.ts")
 val emptyDmn = layout.projectDirectory.file("../../libs/modeler-types/src/documents/domain/emptyDmn.ts")
@@ -123,7 +127,9 @@ val intellijElementXmlDiffCases =
 tasks.test {
     useJUnitPlatform()
     // The tests read these TypeScript-side files: ProtocolHandlerCoverageTest the bridge's
-    // protocol descriptor, ModelerSettingsStoreTest the core's settings rows, the VS Code
+    // protocol descriptor, ModelerKindTest the editor kinds its session protocol registers and
+    // the commands each editor's page routes,
+    // ModelerSettingsStoreTest the core's settings rows, the VS Code
     // manifest's defaults under the core's snapshot names and the colour themes,
     // ModelerLocalesTest the manifest's languages, StatusSlotPlacementTest the core's status slots and view values,
     // ElementTemplateFilesTest the rows the TypeScript template rule runs,
@@ -150,6 +156,9 @@ tasks.test {
         "elementTemplateFileCases" to elementTemplateFileCases,
         "elementTemplatePreviewMessages" to elementTemplatePreviewMessages,
         "elementIdReviewViewCases" to elementIdReviewViewCases,
+        "editorSessionProtocol" to editorSessionProtocol,
+        "bpmnEditorCommands" to bpmnEditorCommands,
+        "dmnEditorCommands" to dmnEditorCommands,
         "colorThemes" to colorThemes,
         "modelerSettings" to modelerSettings,
         "emptyDmn" to emptyDmn,

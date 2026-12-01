@@ -47,13 +47,14 @@ never deep paths.
 
 The BPMN editor with save write-back, element templates, the template marketplace (with per-host
 tokens in the IDE's password safe), the diff, inline scripts, Camunda 7 and 8 deployment, BPMN plugins
-and the Add-ons view, plus the notifier and status-bar ports. The DMN editor is not wired.
+and the Add-ons view, plus the notifier and status-bar ports. The DMN editor has save write-back and the
+colour theme and language, and none of the BPMN editor's extras; the bridge has no DMN diff.
 
 ## Develop
 
 ```bash
 corepack yarn build:libs                                    # from the root: the engine
-corepack yarn build:bpmn-webview                            # and the webview the host serves
+corepack yarn build:bpmn-webview                            # and the webviews the host serves (also build:dmn-webview)
 corepack yarn workspace @miragon/bpmn-modeler-bridge build  # typecheck + compile → dist/modeler-bridge (darwin-arm64)
 corepack yarn workspace @miragon/bpmn-modeler-bridge start  # run from source, needs bun on PATH
 corepack yarn workspace @miragon/bpmn-modeler-bridge test

@@ -8,6 +8,7 @@
             "documentRevision",
             "editorId",
             "fsPath",
+            "kind",
             "path",
             "pluginApprovals",
             "pluginApprovalsRevision",
