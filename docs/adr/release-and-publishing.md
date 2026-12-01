@@ -219,10 +219,15 @@ change in a minor release. The presets and every other export keep semver.
   The surface sheets (`styles.css`, `viewer.css`, `design.css`, `mode.css`, the two themes) keep
   semver.
 - **Enforced on the roll-up.** `check-dts` fails when `kernel.d.ts` or a `features/*.d.ts` exports
-  a name without `@experimental`, unless a semver entry exports the same name: a root type such as
-  `ThemeMode` that `/kernel` re-exports stays semver. It reads the rolled-up declarations because
-  API Extractor drops a bare re-export's JSDoc, so a name from a private library gets a tagged
-  alias in the package instead of a tag at its source.
+  a name without `@experimental`, or uses `export *`, `export default` or `export =`, whose names
+  the check cannot read. A name a semver entry exports too is exempt: a kernel signature that
+  names a root type such as `ThemeMode` inlines its declaration untagged, and if `/kernel` exports
+  that name as well, it stays the root's semver type. The check reads the rolled-up declarations
+  because they are what ships.
+- **Local aliases.** A tag at the source travels with the declaration into every entry that
+  inlines it, the root included, and one declaration cannot be experimental in `/kernel` and
+  semver in the root. A name that `/kernel` publishes from a private library therefore gets a
+  tagged alias in the package, and the library's declaration stays untagged.
 - **Titles.** A PR that changes an experimental export's contract gives the `bpmn-modeler` line a
   `feat` subject without `!` (its title, or that line's own wording under "Ships in", which
   decides the bump) naming the export and the change, so the change ships in a minor release. `fix` is only for a
