@@ -453,9 +453,13 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
                 packageSources.filter(({ path }) => path === entry),
             );
         }
-        const allowedClosure = reachedFrom(ALLOWED, valueImport);
+        // The two files themselves and lint's pure vocabulary; a value import of lint UI or a
+        // service into either file reaches another bpmnlint/ file and fails.
         const offenders = [...reachedFrom(ENTRIES, valueImport)].filter(
-            (path) => path.startsWith("bpmnlint/") && !allowedClosure.has(path),
+            (path) =>
+                path.startsWith("bpmnlint/") &&
+                !ALLOWED.includes(path) &&
+                !/^bpmnlint\/(domain|port)\//.test(path),
         );
         expect(
             offenders,

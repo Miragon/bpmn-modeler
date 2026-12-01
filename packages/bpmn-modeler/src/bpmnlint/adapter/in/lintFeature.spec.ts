@@ -40,6 +40,21 @@ describe("lint", () => {
         expect(modulesOf({ linting: undefined, engine: "c7", mode: "implement" })).toEqual([]);
     });
 
+    it("logs the migration notice for an omitted linting option, once per page", async () => {
+        // The once-guard is module-level, so only a fresh module shows whether it fires.
+        vi.resetModules();
+        const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+        const fresh = await import("./lintFeature");
+
+        fresh.lint({ linting: undefined, engine: "c7", mode: "implement" });
+        fresh.lint({ linting: undefined, engine: "c8", mode: "implement" });
+
+        expect(info).toHaveBeenCalledOnce();
+        expect(info.mock.calls[0]?.[0]).toContain(
+            "linting is off because no lint module was supplied",
+        );
+    });
+
     it("logs the migration notice at most once across features", () => {
         const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
         modulesOf({ linting: undefined, engine: "c7", mode: "implement" });
