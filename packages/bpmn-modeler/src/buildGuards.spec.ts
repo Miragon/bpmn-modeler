@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkConsumerTypes } from "../scripts/check-consumer-types.mjs";
 import { checkDts } from "../scripts/check-dts.mjs";
@@ -14,6 +14,13 @@ import {
     modulesOutsideViewerSurface,
 } from "../scripts/check-viewer-surface-bundle.mjs";
 import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
+import {
+    distName,
+    PUBLISHED_ENTRIES,
+    PUBLISHED_STYLESHEETS,
+    sourcePath,
+} from "../scripts/publishedEntries.mjs";
+import { COVERED_THROUGH } from "./testing/featureCatalog";
 
 const temporaryDirectories: string[] = [];
 
@@ -433,9 +440,12 @@ describe("plugins-free entry guard", () => {
         const distDir = join(temporaryDirectory(), "dist");
         mkdirSync(join(distDir, "chunks"), { recursive: true });
         const defaults: Record<string, string> = {
-            "index.js": 'import "./chunks/shared.js";',
-            "design.js": 'import "./chunks/shared.js";',
-            "mode.js": "export const mode = 1;",
+            ...Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    `${distName(subpath)}.js`,
+                    'import "./chunks/shared.js";',
+                ]),
+            ),
             "plugins.js": `import "./chunks/shared.js";\n${PLUGIN_CODE}`,
             "chunks/shared.js": "// src/engines.ts\nexport const engines = [];",
         };
@@ -447,9 +457,23 @@ describe("plugins-free entry guard", () => {
 
     it("accepts entries that share chunks with the plugins entry but none of its code", () => {
         expect(checkPluginsFreeEntries({ distDir: distWith({}) })).toEqual({
-            checkedEntries: ["index.js", "design.js", "mode.js"],
+            checkedEntries: ["index.js", "diff.js", "lint.js", "viewer.js", "design.js", "mode.js"],
         });
     });
+
+    it.each(["viewer.js", "diff.js", "lint.js"])(
+        "rejects %s reaching plugin code, like every entry but /plugins",
+        (entry) => {
+            const distDir = distWith({
+                [entry]: 'import "./chunks/loader.js";',
+                "chunks/loader.js": PLUGIN_CODE,
+            });
+
+            expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
+                `${entry} → chunks/loader.js`,
+            );
+        },
+    );
 
     it.each([
         ["a static import", 'import "./chunks/loader.js";'],
@@ -615,5 +639,85 @@ describe("content checks on emitted chunks", () => {
         expect(withoutOwnSourcePaths(`const a = 1;\n${line}\nconst b = 2;`)).toBe(
             `const a = 1;\n${kept}\nconst b = 2;`,
         );
+    });
+});
+
+describe("published entry list", () => {
+    const packageFile = (path: string) => join(__dirname, "..", path);
+    const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+
+    it("is the export map's JS subpaths, each pointing at its dist files", () => {
+        const { exports } = readJson(packageFile("package.json")) as {
+            exports: Record<string, string | Record<string, string>>;
+        };
+        const jsExports = Object.fromEntries(
+            Object.entries(exports).filter(
+                ([subpath]) => subpath !== "./package.json" && !subpath.endsWith(".css"),
+            ),
+        );
+
+        expect(jsExports).toEqual(
+            Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    subpath,
+                    {
+                        types: `./dist/${distName(subpath)}.d.ts`,
+                        import: `./dist/${distName(subpath)}.js`,
+                    },
+                ]),
+            ),
+        );
+    });
+
+    it("is the export map's stylesheet subpaths, each pointing at its dist file", () => {
+        const { exports } = readJson(packageFile("package.json")) as {
+            exports: Record<string, string | Record<string, string>>;
+        };
+        const stylesheetExports = Object.fromEntries(
+            Object.entries(exports).filter(([subpath]) => subpath.endsWith(".css")),
+        );
+
+        expect(stylesheetExports).toEqual(
+            Object.fromEntries(
+                Object.entries(PUBLISHED_STYLESHEETS).map(([subpath, file]) => [
+                    subpath,
+                    `./dist/${file}`,
+                ]),
+            ),
+        );
+    });
+
+    it("resolves every entry through a tsconfig path to its source file", () => {
+        const { paths } = readJson(packageFile("../../tsconfig.base.json")).compilerOptions as {
+            paths: Record<string, string[]>;
+        };
+        const specifier = (subpath: string) =>
+            subpath === "." ? "@miragon/bpmn-modeler" : `@miragon/bpmn-modeler/${subpath.slice(2)}`;
+
+        expect(PUBLISHED_ENTRIES.map((subpath) => [subpath, paths[specifier(subpath)]])).toEqual(
+            PUBLISHED_ENTRIES.map((subpath) => [
+                subpath,
+                [`./packages/bpmn-modeler/${sourcePath(subpath)}`],
+            ]),
+        );
+        expect(
+            PUBLISHED_ENTRIES.map(sourcePath).filter((path) => !existsSync(packageFile(path))),
+        ).toEqual([]);
+    });
+
+    it("names each feature entry after a factory file", () => {
+        const factoryNames = Object.keys(import.meta.glob("./*/adapter/in/*Feature.ts"))
+            .map((path) => basename(path, ".ts"))
+            .filter((fileName) => !(fileName in COVERED_THROUGH))
+            .map((fileName) =>
+                fileName.replace(/Feature$/, "").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+            );
+        const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
+            subpath.startsWith("./features/"),
+        ).map((subpath) => subpath.slice("./features/".length));
+
+        expect(factoryNames).toContain("readonly-token-simulation");
+        expect(factoryNames).not.toContain("engine");
+        expect(featureEntries.filter((name) => !factoryNames.includes(name))).toEqual([]);
     });
 });

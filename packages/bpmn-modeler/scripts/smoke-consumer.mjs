@@ -1,6 +1,7 @@
 // Test the installed tarball so workspace aliases cannot hide packaging failures.
 import { createRequire } from "node:module";
 import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, version as esbuildVersion } from "esbuild";
 
@@ -27,22 +28,8 @@ for (const field of [
 }
 
 // Resolve browser entries without importing them: they require the DOM.
-const SUBPATHS = [
-    ".",
-    "./diff",
-    "./lint",
-    "./viewer",
-    "./design",
-    "./mode",
-    "./plugins",
-    "./styles.css",
-    "./viewer.css",
-    "./design.css",
-    "./mode.css",
-    "./light-theme.css",
-    "./dark-theme.css",
-];
-for (const subpath of SUBPATHS) {
+const installedRoot = dirname(require.resolve(`${PKG}/package.json`));
+for (const [subpath, target] of Object.entries(installedManifest.exports)) {
     const specifier = subpath === "." ? PKG : `${PKG}/${subpath.slice(2)}`;
     let resolved;
     try {
@@ -52,6 +39,12 @@ for (const subpath of SUBPATHS) {
     }
     if (!existsSync(fileURLToPath(resolved))) {
         fail(`exports subpath ${subpath} resolved to a missing file: ${resolved}`);
+    }
+    // Resolution follows only the `import` condition, so check the declarations too.
+    for (const [condition, file] of Object.entries(typeof target === "object" ? target : {})) {
+        if (!existsSync(resolve(installedRoot, file))) {
+            fail(`exports subpath ${subpath} names a missing ${condition} file: ${file}`);
+        }
     }
 }
 

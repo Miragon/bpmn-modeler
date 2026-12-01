@@ -5,10 +5,14 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { collectModuleSpecifiers } from "./check-externals.mjs";
+import { distName, PUBLISHED_ENTRIES } from "./publishedEntries.mjs";
 
 const DIST_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
-const PLUGIN_FREE_ENTRIES = ["index.js", "design.js", "mode.js"];
-const PLUGINS_ENTRY = "plugins.js";
+const PLUGINS_SUBPATH = "./plugins";
+const PLUGIN_FREE_ENTRIES = PUBLISHED_ENTRIES.filter((subpath) => subpath !== PLUGINS_SUBPATH).map(
+    (subpath) => `${distName(subpath)}.js`,
+);
+const PLUGINS_ENTRY = `${distName(PLUGINS_SUBPATH)}.js`;
 // Rolldown starts each source module with a `// <id>` line comment, the only trace
 // of where minified plugin code came from once it lands in a shared chunk.
 const PLUGIN_CODE_MARKER = "// src/plugins/";
