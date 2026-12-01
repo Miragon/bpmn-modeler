@@ -1,10 +1,10 @@
 // Keep injected surface dependencies out of the mode entry, including its emitted chunks.
 import { readFileSync, existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve, relative } from "node:path";
 
-const distDir = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
-const ROOT_ENTRY = resolve(distDir, "mode.js");
+const DIST_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
+const MODE_ENTRY = "mode.js";
 
 function isForbidden(spec) {
     return (
@@ -40,48 +40,60 @@ function staticSpecifiers(code) {
     );
 }
 
-function fail(message) {
-    console.error(`check-mode-pure-entry: ${message}`);
-    process.exit(1);
-}
-
-if (!existsSync(ROOT_ENTRY)) {
-    fail(`${ROOT_ENTRY} not found — run the lib build first.`);
-}
-
-const visited = new Set();
-const offenders = [];
-const queue = [ROOT_ENTRY];
-
-while (queue.length > 0) {
-    const file = queue.pop();
-    if (visited.has(file)) continue;
-    visited.add(file);
-
-    const code = readFileSync(file, "utf8");
-    if (FORBIDDEN_CONTENT.test(code)) {
-        offenders.push(`${relative(distDir, file)} → inlined lint stack`);
+export function checkModePureEntry({ distDir = DIST_DIR } = {}) {
+    const rootEntry = resolve(distDir, MODE_ENTRY);
+    if (!existsSync(rootEntry)) {
+        throw new Error(`${rootEntry} not found — run the lib build first.`);
     }
 
-    for (const spec of staticSpecifiers(code)) {
-        if (spec.startsWith(".")) {
-            const resolved = resolve(dirname(file), spec);
-            if (existsSync(resolved)) queue.push(resolved);
-            continue;
+    const visited = new Set();
+    const offenders = [];
+    const queue = [rootEntry];
+
+    while (queue.length > 0) {
+        const file = queue.pop();
+        if (visited.has(file)) continue;
+        visited.add(file);
+
+        const code = readFileSync(file, "utf8");
+        if (FORBIDDEN_CONTENT.test(code)) {
+            offenders.push(`${relative(distDir, file)} → inlined lint stack`);
         }
-        if (isForbidden(spec)) {
-            offenders.push(`${relative(distDir, file)} → ${spec}`);
+
+        for (const spec of staticSpecifiers(code)) {
+            if (spec.startsWith(".")) {
+                const resolved = resolve(dirname(file), spec);
+                if (existsSync(resolved)) queue.push(resolved);
+                continue;
+            }
+            if (isForbidden(spec)) {
+                offenders.push(`${relative(distDir, file)} → ${spec}`);
+            }
         }
     }
+
+    if (offenders.length > 0) {
+        throw new Error(
+            `the mode entry statically reaches the bpmn-js / Camunda / lint stack — the ` +
+                `/mode subpath must inject its surfaces, never import them:\n  ${[...new Set(offenders)].join("\n  ")}`,
+        );
+    }
+
+    return { staticChunkCount: visited.size - 1 };
 }
 
-if (offenders.length > 0) {
-    fail(
-        `the mode entry statically reaches the bpmn-js / Camunda / lint stack — the ` +
-            `/mode subpath must inject its surfaces, never import them:\n  ${[...new Set(offenders)].join("\n  ")}`,
-    );
+function isMain() {
+    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 }
 
-console.log(
-    `check-mode-pure-entry: dist/mode.js and its ${visited.size - 1} static chunks are surface-free.`,
-);
+if (isMain()) {
+    try {
+        const { staticChunkCount } = checkModePureEntry();
+        console.log(
+            `check-mode-pure-entry: dist/mode.js and its ${staticChunkCount} static chunks are surface-free.`,
+        );
+    } catch (error) {
+        console.error(`check-mode-pure-entry: ${error.message}`);
+        process.exitCode = 1;
+    }
+}

@@ -47,6 +47,7 @@
         "packages/bpmn-modeler/scripts/check-dts.d.mts",
         "packages/bpmn-modeler/scripts/check-consumer-types.d.mts",
         "packages/bpmn-modeler/scripts/check-plugins-free-entry.d.mts",
+        "packages/bpmn-modeler/scripts/check-mode-pure-entry.d.mts",
         "packages/bpmn-modeler/scripts/check-viewer-surface-bundle.d.mts",
         "packages/bpmn-modeler/scripts/ownSourcePaths.d.mts",
         "apps/orca-plugin/scripts/check-dropped-features.d.mts",
