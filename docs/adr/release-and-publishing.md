@@ -21,6 +21,7 @@ Open VSX offers the same OIDC exchange). Operational steps are in the
 - [Release lines and attribution](#release-lines-and-attribution)
 - [Release pull request](#release-pull-request)
 - [Packing and publishing](#packing-and-publishing)
+- [Experimental exports](#experimental-exports)
 - [Orca plugin](#orca-plugin)
 - [Consequences](#consequences)
 
@@ -205,6 +206,23 @@ publisher.
   the Node-safe BPMN diff entry. DMN's smoke bundles its consumer with esbuild
   because its upstream extensionless browser imports do not resolve under bare Node
   ESM; one parameterized workflow keeps the shared logic consistent.
+
+### Experimental exports
+
+An npm export whose declaration carries `@experimental` (the kernel, the feature factories and
+their accessors, decided on [#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)) may
+change in a minor release. The presets and every other export keep semver.
+
+- **Titles.** A PR that changes an experimental export is titled `feat` or `fix` without `!`
+  and names the export and the change. Never `refactor`, which reaches no changelog, and never
+  `!`: `bpmn-modeler`'s `breaking` glob is `**`, so `!` would make it a major release.
+- **Exit.** The tag comes off an export once its contract has stayed unchanged for two minor
+  releases while at least one real client uses the published entry. The PR that removes it is a
+  `feat`, so the changelog says the export is now stable.
+- **Why:** without a rule the tag is only a comment, and the release tooling would either hide an
+  experimental change behind `refactor` or turn it into a major release.
+- **Cost:** a client of an experimental export should pin the minor version (`~`) to avoid
+  surprises; the changelog is the only place a change is announced.
 
 ### Orca plugin
 
