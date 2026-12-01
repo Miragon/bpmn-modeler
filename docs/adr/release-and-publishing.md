@@ -226,8 +226,9 @@ change in a minor release. The presets and every other export keep semver.
   because they are what ships.
 - **Local aliases.** A tag at the source travels with the declaration into every entry that
   inlines it, the root included, and one declaration cannot be experimental in `/kernel` and
-  semver in the root. A name that `/kernel` publishes from a private library therefore gets a
-  tagged alias in the package, and the library's declaration stays untagged.
+  semver in the root. A name that `/kernel` or a `/features/*` entry publishes from a private
+  library therefore gets a tagged alias in the package, and the library's declaration stays
+  untagged.
 - **Titles.** A PR that changes an experimental export's contract gives the `bpmn-modeler` line a
   `feat` subject without `!` (its title, or that line's own wording under "Ships in", which
   decides the bump) naming the export and the change, so the change ships in a minor release. `fix` is only for a
