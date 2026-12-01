@@ -57,7 +57,7 @@ Each layer owns one part, so every host and npm consumer takes only what it need
   decides where plugins come from and whether to load them.
 - `/plugins` is a subpath like `/lint`, so a consumer without plugins never bundles the loader; the
   [plugins-free entry check](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) keeps
-  the root, `/design` and `/mode` from reaching it.
+  every other published entry from reaching it.
 - Add-ons and built-in features share one contract and one merge (#2803). `featuresFor(engine)`
   gives one kernel descriptor (`BpmnFeature`) per plugin that registers something the engine gets,
   named after the plugin, and the modeler and designer presets hand them to the kernel's `plugins`

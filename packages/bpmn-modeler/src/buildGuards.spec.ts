@@ -13,7 +13,12 @@ import {
     modulesOutsideViewerSurface,
 } from "../scripts/check-viewer-surface-bundle.mjs";
 import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
-import { distName, PUBLISHED_ENTRIES, sourcePath } from "../scripts/publishedEntries.mjs";
+import {
+    distName,
+    PUBLISHED_ENTRIES,
+    PUBLISHED_STYLESHEETS,
+    sourcePath,
+} from "../scripts/publishedEntries.mjs";
 import { COVERED_THROUGH } from "./testing/featureCatalog";
 
 const temporaryDirectories: string[] = [];
@@ -538,6 +543,24 @@ describe("published entry list", () => {
                         types: `./dist/${distName(subpath)}.d.ts`,
                         import: `./dist/${distName(subpath)}.js`,
                     },
+                ]),
+            ),
+        );
+    });
+
+    it("is the export map's stylesheet subpaths, each pointing at its dist file", () => {
+        const { exports } = readJson(packageFile("package.json")) as {
+            exports: Record<string, string | Record<string, string>>;
+        };
+        const stylesheetExports = Object.fromEntries(
+            Object.entries(exports).filter(([subpath]) => subpath.endsWith(".css")),
+        );
+
+        expect(stylesheetExports).toEqual(
+            Object.fromEntries(
+                Object.entries(PUBLISHED_STYLESHEETS).map(([subpath, file]) => [
+                    subpath,
+                    `./dist/${file}`,
                 ]),
             ),
         );
