@@ -14,6 +14,10 @@ const CORRECT_TREE: readonly SourceFile[] = [
     { path: "index.ts", text: 'export * from "./deployment/service/DeploymentService";' },
     { path: "main.ts", text: importsOf("./composition/activate") },
     {
+        path: "features/deployment.ts",
+        text: 'export * from "../deployment/service/DeploymentService";',
+    },
+    {
         path: "composition/activate.ts",
         text: importsOf(
             "vscode",
@@ -193,6 +197,11 @@ describe("HEXAGONAL_RULES", () => {
             name: "an import of an entry",
             tree: withFile("testing/X.ts", importsOf("../index")),
             violations: [{ from: "testing/X.ts", to: "index.ts" }],
+        },
+        {
+            name: "an import of an entry in the entry folder",
+            tree: withFile("composition/X.ts", importsOf("../features/deployment")),
+            violations: [{ from: "composition/X.ts", to: "features/deployment.ts" }],
         },
     ])("flag $name and nothing else", ({ tree, violations }) => {
         expect(Object.values(violationsOf(tree)).flat()).toEqual(violations);

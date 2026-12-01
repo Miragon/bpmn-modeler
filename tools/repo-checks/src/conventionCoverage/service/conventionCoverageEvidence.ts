@@ -30,4 +30,10 @@ export const CONVENTION_COVERAGE_EVIDENCE = [
         outcome:
             "Version 3 against version 2, port-implementation rows: 3 → 0 at c65c2776, the three canvas manager classes of packages/bpmn-modeler that only kernel/service/viewState.ts builds and no service takes as a parameter; the other groups unchanged. Of the 45 port classes that a service of their workspace builds or receives, the 42 driven ones are each received by a service as a parameter typed by the port, the 3 managers by none. No class in adapter/out/ or testing/ is built by a service of its workspace, so the construction condition alone decides every row; the parameter condition is pinned only by specs, not yet by real code. Of the 123 classes that implement a port, the 120 in adapter/out/ and testing/ are built in composition/, adapter/out/ or testing/, or only in specs. The squash commits of the last 30 PRs that changed a port/ file and their parents (59 trees, 781d9bb6 to c65c2776): only c65c2776 changes; EditorSessionDocuments implementing the core's DocumentPort in service/, built in composition/ and testing/, stays reported in all 20 trees that hold it. Counting a parameter default that builds the class as receipt, whatever the parameter's type, changes no row at c65c2776.",
     },
+    {
+        kind: "trial",
+        commit: "5f999bd8",
+        outcome:
+            "Version 4 against version 3, which adds src/features/ as an entry folder: 0 findings both at 5f999bd8 (version 3 from the stored snapshot, version 4 from the branch's code on the same tree); no hexagonal workspace holds a src/features/ folder yet, so both read every file in the same place.",
+    },
 ] as const satisfies EvidenceList;
