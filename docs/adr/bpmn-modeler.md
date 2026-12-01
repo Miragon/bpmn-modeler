@@ -187,6 +187,22 @@ untagged model cannot reach Implement with the switch either. The cost: no View 
 model, and no engine-neutral Design on a tagged one. IntelliJ therefore has no default
 mode setting; VS Code keeps both. The rule lives in the webview's `modeEntry`.
 
+Which client gets which features (decided 2026-12-01, #2366):
+
+| Features | VS Code, Standalone | IntelliJ | Orca |
+| --- | --- | --- | --- |
+| Editing, lint, token simulation, layout, element IDs | yes | yes | yes |
+| Modes | View, Design, Implement, with a switch | no switch: Implement on a tagged model, Design on an untagged one, no View | no switch: as IntelliJ, View for a read-only tab |
+| Element templates, copy as image | yes | yes | no |
+| Host capabilities: code links, inline scripting, model navigation, definition search | yes | yes | no |
+| Add-on plugins, diff | yes | yes | no |
+
+IntelliJ loads the same `apps/bpmn-webview` bundle as VS Code and is never split from it: one build
+to test, and a feature IntelliJ drops would leave VS Code too (token simulation stays for that
+reason). Orca composes its own lists (`createModelerFrom`, `createDesignerFrom`, `createViewerFrom`
+over Orca's lists) only because its plugin sandbox gives the plugin no file or network access and
+no clipboard permission; once Orca's plugin API allows it, Orca should load the shared webview too.
+
 Explicit creation differs: engine-bound `newDiagram()` uses a package-owned template
 with `modeler:executionPlatform`, `modeler:executionPlatformVersion` (`engineVersion`
 verbatim, or the latest known for the engine) and `isExecutable="true"`. The version

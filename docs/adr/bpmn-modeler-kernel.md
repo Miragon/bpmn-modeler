@@ -50,7 +50,9 @@ Either way each DI name is written once in this package. The chooser library loo
 hidden template") pins the two spellings together. The cost is one more file per feature, and each preset
 keeps its own answer for a missing feature. The modeler preset calls the code-link status push and the
 inline-script writes as helpers in `libs/code-link` and `libs/inline-scripting`, as the facade
-glue they replace; neither has an accessor yet. Lint's accessor is `lintOf(surface)`; the presets
+glue they replace; neither has an accessor yet. It deep-imports only those glue files
+(`implementationStatus`, `surfaceScripts`, `scriptModel`), never the barrels, so a client without
+the features keeps their modules, context pads and styles out of its bundle. Lint's accessor is `lintOf(surface)`; the presets
 wrap it, so a push to a surface built without the lint module warns and does nothing.
 
 Two features meet on shared vocabulary in `kernel/domain/`, which is not a kernel DI name: the
@@ -203,6 +205,14 @@ In the templates' place Orca lists `templateUnlinking`, which unlinks a template
 is replaced, as the templates library does for a template it does not know: Orca keeps main's
 replace result without the library. So Orca's list is not removals only; its pins hold the one
 added module.
+
+No Orca surface lists a host capability (code links, inline scripting, model navigation, definition
+search): the sandbox gives the plugin no workspace to reach. The presets take them as an argument
+(`hostCapabilities`, `designerCapabilities`, `viewerCapabilities` beside the feature lists), and
+Orca builds Design and View with `createDesignerFrom` and `createViewerFrom` over the published
+lists without them; a spec keeps those lists equal to the presets' without capabilities. Orca's
+dropped-feature check fails on any of the four libraries' barrels. This took about 228 kB (1 %)
+off the assembled plugin, 53 kB of it JavaScript.
 
 Orca reaches the segments and `createModelerFrom` through `@miragon/bpmn-modeler/unpublished`, a
 `tsconfig.base.json` path with no `package.json` export and no lib-build entry: Orca builds the

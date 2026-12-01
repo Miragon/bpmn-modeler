@@ -6,13 +6,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import type { ViewerOptions } from "../../viewer/port/publicApi";
+import { viewerCapabilities } from "./viewerCapabilities";
 import { viewerFeatures } from "./viewerFeatures";
 
 const container = document.createElement("div");
 const parent = document.createElement("aside");
 
 function featuresOf(options: ViewerOptions = {}): BpmnFeature[] {
-    return viewerFeatures(container, options);
+    return viewerFeatures(container, options, viewerCapabilities(options));
 }
 
 function idsOf(options: ViewerOptions = {}): string[] {
