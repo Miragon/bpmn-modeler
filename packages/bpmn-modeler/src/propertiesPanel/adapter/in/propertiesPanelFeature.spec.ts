@@ -26,4 +26,10 @@ describe("propertiesPanel", () => {
             propertiesPanelMode: "design",
         });
     });
+
+    it("renders FEEL popups into the panel's parent without a container of their own", () => {
+        expect(propertiesPanel({ parent }).config).toMatchObject({
+            propertiesPanel: { parent, feelPopupContainer: parent },
+        });
+    });
 });
