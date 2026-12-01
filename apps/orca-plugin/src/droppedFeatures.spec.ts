@@ -13,6 +13,9 @@ const KEPT = [
     "/repo/node_modules/bpmn-js-properties-panel/dist/index.esm.js",
     "/repo/libs/element-template-chooser/src/templateProperties.ts",
     "/repo/packages/bpmn-modeler/src/elementTemplates/service/elementTemplatesAccessor.ts",
+    "/repo/libs/code-link/src/implementationStatus.ts",
+    "/repo/libs/inline-scripting/src/surfaceScripts.ts",
+    "/repo/libs/inline-scripting/src/scriptModel.ts",
 ];
 
 const KEPT_CSS = [
@@ -59,6 +62,10 @@ describe("Orca's dropped-feature bundle check", () => {
         "/repo/node_modules/@bpmn-io/svg-to-image/dist/index.js",
         "/repo/node_modules/canvg/dist/index.js",
         "C:\\repo\\node_modules\\canvg\\dist\\index.js",
+        "/repo/libs/code-link/src/index.ts",
+        "/repo/libs/inline-scripting/src/index.ts",
+        "/repo/libs/model-navigation/src/index.ts",
+        "C:\\repo\\libs\\definition-search\\src\\index.ts",
     ])("flags %s", (id) => {
         expect(droppedFeatureModules([...KEPT, id])).toEqual([id.replaceAll("\\", "/")]);
     });

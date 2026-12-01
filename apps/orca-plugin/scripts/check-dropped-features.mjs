@@ -1,6 +1,6 @@
-// Orca's Implement list leaves out element templates and copy as image. This fails the build
-// when a JavaScript module of their libraries, or of one only they pull in, reaches Orca's bundle,
-// or when an emitted stylesheet holds a rule of their sheets. It reads the module ids of JavaScript
+// Orca leaves out element templates, copy as image and the host capabilities (code links, inline
+// scripting, model navigation, definition search). This fails the build when a JavaScript module of their libraries, or of one only they
+// pull in, reaches Orca's bundle, or when an emitted stylesheet holds a rule of their sheets. It reads the module ids of JavaScript
 // chunks rather than text, because the sourcemaps still name the libraries in comments.
 const DROPPED_PACKAGES = [
     // element templates
@@ -13,6 +13,14 @@ const DROPPED_PACKAGES = [
     "bpmn-js-copy-as-image",
     "@bpmn-io/svg-to-image",
     "canvg",
+];
+// The barrels of the host capabilities' workspace libraries: every feature factory imports one.
+// The modeler facade's surface glue (implementationStatus, surfaceScripts, scriptModel) may stay.
+const DROPPED_WORKSPACE_MODULES = [
+    "libs/code-link/src/index.ts",
+    "libs/inline-scripting/src/index.ts",
+    "libs/model-navigation/src/index.ts",
+    "libs/definition-search/src/index.ts",
 ];
 // Modules every Orca build holds; without them the check no longer reads this bundler's output.
 const CONTROLS = [
@@ -34,7 +42,11 @@ const posix = (id) => id.replaceAll("\\", "/");
 export function droppedFeatureModules(moduleIds) {
     return moduleIds
         .map(posix)
-        .filter((id) => DROPPED_PACKAGES.some((name) => id.includes(`/node_modules/${name}/`)));
+        .filter(
+            (id) =>
+                DROPPED_PACKAGES.some((name) => id.includes(`/node_modules/${name}/`)) ||
+                DROPPED_WORKSPACE_MODULES.some((path) => id.endsWith(`/${path}`)),
+        );
 }
 
 export function missingControls(moduleIds) {
