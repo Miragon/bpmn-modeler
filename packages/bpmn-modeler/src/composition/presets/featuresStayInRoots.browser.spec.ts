@@ -1,8 +1,9 @@
 // A feature renders only into the roots its client hands over (`surfaceRoots`):
 // every node added under the document while a feature builds, takes the
 // interactions below and is destroyed lies inside one of them. It cannot see
-// document listeners, attribute writes, a node that stays inside but paints
-// past its root, or anything only an interaction left out here triggers.
+// document listeners, attribute writes, a stylesheet added to <head> (allowed for
+// Vite's lazy CSS and CodeMirror), a node that stays inside but paints past its
+// root, or anything only an interaction left out here triggers.
 import Modeler from "bpmn-js/lib/Modeler";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { userEvent } from "vitest/browser";

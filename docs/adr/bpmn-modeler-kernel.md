@@ -291,8 +291,9 @@ spec builds each catalog row, the engines with the panel (and inline scripting) 
 presets under a document-wide mutation observer, takes the same interactions on each and destroys
 it. A node added outside `surfaceRoots` fails unless its `KNOWN_ESCAPES` entry, keyed to an issue,
 lists it for that feature; the chooser's overlay is an `it.fails` case that turns red once it is
-confined. It cannot see document listeners, attribute writes, a node that stays inside a root but
-paints past it, or anything that needs an interaction it does not take.
+confined. It cannot see document listeners, attribute writes, a stylesheet added to `<head>`
+(allowed for Vite's lazy CSS and CodeMirror), a node that stays inside a root but paints past it,
+or anything that needs an interaction it does not take.
 
 The package's import rule (package spec) forbids host modules (`isHostModule`: `vscode`,
 `electron`, every Node built-in but `path`), type-only imports included. That overrides, for this
