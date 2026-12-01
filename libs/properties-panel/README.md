@@ -30,7 +30,7 @@ import {
     ModeFilterModule,
     CustomGroupsModule,
 } from "@miragon/bpmn-modeler-properties-panel";
-import "@miragon/bpmn-modeler-properties-panel/src/properties-panel.css";
+import "@miragon/bpmn-modeler-properties-panel/properties-panel.css";
 
 new Modeler({
     container: "#canvas",
