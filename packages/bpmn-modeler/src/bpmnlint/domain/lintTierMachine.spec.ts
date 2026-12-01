@@ -4,6 +4,7 @@ import { getDefaultLintConfig } from "@miragon/bpmnlint-plugin-rules";
 import { describe, expect, it } from "vitest";
 
 import {
+    type DefaultLintConfig,
     type LintTierEffect,
     type LintTierEvent,
     type LintTierInit,
@@ -34,6 +35,10 @@ const C8_87_RULES = getDefaultLintConfig({
     engineVersion: "8.7.0",
     preset: "modeling",
 });
+
+// The rule plugin's defaults, as the lint module hands them in.
+const MIRAGON_DEFAULTS: DefaultLintConfig = (scope) =>
+    getDefaultLintConfig({ ...scope, preset: "modeling" });
 
 const ACTIVATE: LintTierEffect = { kind: "activateInPage" };
 const RENDER_DISABLED: LintTierEffect = { kind: "renderDisabled" };
@@ -429,7 +434,7 @@ const USER_TOGGLES: TransitionRow[] = [
 
 describe("LintTierMachine.start", () => {
     it.each(STARTS)("$behaviour", ({ init, diagramLoaded, state, effects }) => {
-        const start = LintTierMachine.start(init, diagramLoaded);
+        const start = LintTierMachine.start(init, diagramLoaded, MIRAGON_DEFAULTS);
 
         expect({ state: start.machine.state, effects: start.effects }).toEqual({ state, effects });
     });
@@ -443,7 +448,7 @@ describe.each([
     { trigger: "a user toggle", rows: USER_TOGGLES },
 ])("LintTierMachine.reduce on $trigger", ({ rows }) => {
     it.each(rows)("$behaviour", ({ from, event, diagramLoaded = true, to, effects }) => {
-        const transition = new LintTierMachine(from).reduce(event, diagramLoaded);
+        const transition = new LintTierMachine(from, MIRAGON_DEFAULTS).reduce(event, diagramLoaded);
 
         expect({ state: transition.machine.state, effects: transition.effects }).toEqual({
             state: to,
@@ -458,7 +463,7 @@ describe("LintTierMachine.lintsInPage", () => {
         { tier: "external", state: EXTERNAL, expected: false },
         { tier: "in-page-disabled", state: DISABLED, expected: false },
     ])("is $expected in the $tier tier", ({ state, expected }) => {
-        expect(new LintTierMachine(state).lintsInPage()).toBe(expected);
+        expect(new LintTierMachine(state, MIRAGON_DEFAULTS).lintsInPage()).toBe(expected);
     });
 });
 
@@ -476,14 +481,20 @@ function builtConfig(effects: readonly LintTierEffect[]): BpmnlintConfig {
 }
 
 function configAtStart(init: Omit<LintTierInit, "tier">): BpmnlintConfig {
-    return builtConfig(LintTierMachine.start({ ...init, tier: "in-page" }, false).effects);
+    return builtConfig(
+        LintTierMachine.start({ ...init, tier: "in-page" }, false, MIRAGON_DEFAULTS).effects,
+    );
 }
 
 function configAfterImport(
     init: Omit<LintTierInit, "tier">,
     engineVersion: string,
 ): BpmnlintConfig {
-    const { machine } = LintTierMachine.start({ ...init, tier: "in-page" }, false);
+    const { machine } = LintTierMachine.start(
+        { ...init, tier: "in-page" },
+        false,
+        MIRAGON_DEFAULTS,
+    );
     return builtConfig(machine.reduce({ type: "diagramImported", engineVersion }, true).effects);
 }
 
@@ -535,4 +546,34 @@ describe("LintTierMachine: the config it lints with", () => {
         expect(hasCamundaLayer(configAtStart({ mode: "implement" }))).toBe(false);
         expect(hasCamundaLayer(configAtStart({ mode: "design" }))).toBe(false);
     });
+});
+
+describe("LintTierMachine: the default it asks for", () => {
+    // Echoes the scope, so each row shows what the machine asked the defaults for.
+    const scopeOf: DefaultLintConfig = (scope) => ({ extends: JSON.stringify(scope) });
+
+    it.each([
+        { mode: "implement", engine: "c7", version: undefined, scope: '{"engine":"c7"}' },
+        {
+            mode: "implement",
+            engine: "c8",
+            version: "8.7.0",
+            scope: '{"engine":"c8","engineVersion":"8.7.0"}',
+        },
+        { mode: "design", engine: "c8", version: "8.7.0", scope: "{}" },
+        { mode: "implement", engine: undefined, version: undefined, scope: "{}" },
+    ] as const)(
+        "asks for $scope in $mode on $engine $version",
+        ({ mode, engine, version, scope }) => {
+            const start = LintTierMachine.start({ tier: "in-page", mode, engine }, false, scopeOf);
+            const imported = start.machine.reduce(
+                { type: "diagramImported", engineVersion: version },
+                true,
+            );
+            // An import that leaves the version as it was builds no second linter.
+            const effects = [...imported.effects, ...start.effects];
+
+            expect(builtConfig(effects).extends).toBe(scope);
+        },
+    );
 });

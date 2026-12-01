@@ -153,7 +153,7 @@ tokenSimulationKeyboardBindings=type(KeyboardBindings) init[tokenSimulationKeybo
 depends[[…, tokenSimulationPalette], canvasLock, disableModeling, toggleMode, tokenSimulationEditorActions, tokenSimulationKeyboardBindings]
 simulatorBoundaryEventBehavior=type(BoundaryEventBehavior) simulatorEventBasedGatewayBehavior=type(EventBasedGatewayBehavior) simulatorMessageFlowBehavior=type(AnimatedMessageFlowBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) messageFlowBehavior=type(MessageFlowBehavior) init[simulatorBoundaryEventBehavior, simulatorEventBasedGatewayBehavior, simulatorMessageFlowBehavior]
 linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions]
-lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c7","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) init[lintUpdate, bpmnLintConfig, lintIssuePopover]
+lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c7","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover]
 appendMenuOverride=type(AppendMenuOverride) init[appendMenuOverride]
 popupMenuAnnotations=factory(popupMenuAnnotationsFactory) popupMenuAnnotationProvider=type(PopupMenuAnnotationProvider) init[popupMenuAnnotationProvider]
 flowNavigation=type(FlowNavigation) deleteSelectionBehavior=type(DeleteSelectionBehavior) contextPadKeyboard=type(ContextPadKeyboard) planeNavigation=type(PlaneNavigation) linkNavigation=type(LinkNavigation) init[flowNavigation, deleteSelectionBehavior, contextPadKeyboard, planeNavigation, linkNavigation]
@@ -344,6 +344,7 @@ layouter: type(BpmnLayouter)
 linkNavigation: type(LinkNavigation)
 lintCallbacks: value({})
 lintIssuePopover: type(LintIssuePopover)
+lintRules: value({defaultConfig: fn defaultConfig, linterFor: fn linterFor})
 lintTier: value({"engine":"c7","mode":"implement","tier":"in-page"})
 lintUpdate: type(LintUpdateService)
 linting: type(Linting)

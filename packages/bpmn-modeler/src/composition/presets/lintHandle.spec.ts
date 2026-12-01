@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { NoModelerError, type LintResults } from "@miragon/bpmn-modeler-types";
 
-import { createLintHandleMethods, type LintHandleMethods } from "./lintHandle";
+import type { LintAccessor } from "../../bpmnlint/service/lintAccessor";
+import { createLintHandleMethods } from "./lintHandle";
 
 const RESULTS: LintResults = { "label-required": [] };
 
 const HOST_PUSHES: Array<{
-    method: keyof LintHandleMethods;
-    push: (handle: LintHandleMethods) => void;
+    method: keyof LintAccessor;
+    push: (handle: LintAccessor) => void;
     expectedArgs: unknown[];
 }> = [
     {

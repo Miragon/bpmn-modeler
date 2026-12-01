@@ -20,6 +20,7 @@ import {
     LintTierMachine,
     type LintTierState,
 } from "../../../../../../packages/bpmn-modeler/src/bpmnlint/domain/lintTierMachine";
+import { miragonLintRules } from "../../../../../../packages/bpmn-modeler/src/bpmnlint/adapter/out/miragonLintRules";
 
 function version(config: BpmnlintConfig, configPath = "/work/.bpmnlintrc"): LintConfigVersion {
     return { configPath, rawConfig: JSON.stringify(config), config };
@@ -80,8 +81,11 @@ interface SettledView {
 }
 
 function startWebview(): LintTierState {
-    return LintTierMachine.start({ tier: "external", engine: "c7", mode: "implement" }, true)
-        .machine.state;
+    return LintTierMachine.start(
+        { tier: "external", engine: "c7", mode: "implement" },
+        true,
+        miragonLintRules.defaultConfig,
+    ).machine.state;
 }
 
 const START: Protocol = {
@@ -215,11 +219,14 @@ function toCore(protocol: Protocol, event: LintSessionEvent): Protocol {
 }
 
 function webviewLintsInPage(webview: LintTierState): boolean {
-    return new LintTierMachine(webview).lintsInPage();
+    return new LintTierMachine(webview, miragonLintRules.defaultConfig).lintsInPage();
 }
 
 function toWebview(protocol: Protocol, event: LintTierEvent): Protocol {
-    const webview = new LintTierMachine(protocol.webview).reduce(event, true).machine.state;
+    const webview = new LintTierMachine(protocol.webview, miragonLintRules.defaultConfig).reduce(
+        event,
+        true,
+    ).machine.state;
     return { ...protocol, webview };
 }
 

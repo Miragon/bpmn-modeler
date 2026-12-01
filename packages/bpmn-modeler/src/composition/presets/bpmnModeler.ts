@@ -32,9 +32,8 @@ import { elementTemplatesOf } from "../../elementTemplates/service/elementTempla
 import { layoutOf } from "../../layout/service/layoutAccessor";
 import { transactionBoundariesOf } from "../../transactionBoundaries/service/transactionBoundariesAccessor";
 import type { ModalSurface } from "../../kernel/port/bpmnSurface";
-import type { LintHandleMethods } from "../../kernel/service/lintHandle";
+import type { LintAccessor } from "../../bpmnlint/service/lintAccessor";
 import { wireContentSaved } from "../../kernel/service/contentSaved";
-import { createSurfaceLintHandle } from "../../kernel/service/editableSurface";
 import { createReporter, type SurfaceReporter } from "../../kernel/service/reporting";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
 import type {
@@ -50,7 +49,7 @@ import type {
     ElementIdOptions,
 } from "../../modeler/port/publicApi";
 import type { ThemeMode } from "../../kernel/domain/themeMode";
-import { surfaceServicesOf } from "./surfaceServices";
+import { lintHandleOf } from "./lintHandle";
 
 // A surface built without the layout feature never formats, so nothing to unsubscribe.
 const NO_SUBSCRIPTION = (): void => undefined;
@@ -94,7 +93,7 @@ export class BpmnModeler {
 
     private readonly reporter: SurfaceReporter;
 
-    private readonly lintHandle: LintHandleMethods;
+    private readonly lintHandle: LintAccessor;
 
     private readonly store = new DisposableStore();
 
@@ -119,7 +118,7 @@ export class BpmnModeler {
         }
         this.surface = wiring.surface;
         this.reporter = createReporter({ onWarning: options.onWarning, onError: options.onError });
-        this.lintHandle = createSurfaceLintHandle(surfaceServicesOf(this.surface), this.reporter);
+        this.lintHandle = lintHandleOf(this.surface, this.reporter);
     }
 
     private attach(): void {

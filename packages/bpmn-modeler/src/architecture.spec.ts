@@ -265,6 +265,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         const LINT_STACK = (spec: string): boolean =>
             spec === "bpmnlint" ||
             spec === "bpmn-js-bpmnlint" ||
+            spec === "@miragon/bpmnlint-plugin-rules" ||
             /^\.{1,2}\/(\.\.\/)*lint$/.test(spec); // the `/lint` entry
         const LINT_SUBPATH: Subpath = { folders: ["bpmnlint"], files: ["lint.ts"] };
         sourcesOf(LINT_SUBPATH);
@@ -440,6 +441,27 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
+    it("the root, /design and /mode entries reach no lint code but the accessor (#2802)", () => {
+        // The bundle content checks skip the package's own path comments, so this walk is what
+        // keeps the lint module, its UI and its adapters behind the injected /lint entry.
+        const ENTRIES = ["index.ts", "design.ts", "mode.ts"];
+        const ACCESSOR = "bpmnlint/service/lintAccessor.ts";
+        for (const entry of [...ENTRIES, ACCESSOR]) {
+            requireMatches(
+                entry,
+                packageSources.filter(({ path }) => path === entry),
+            );
+        }
+        const accessorClosure = reachedFrom([ACCESSOR], valueImport);
+        const offenders = [...reachedFrom(ENTRIES, valueImport)].filter(
+            (path) => path.startsWith("bpmnlint/") && !accessorClosure.has(path),
+        );
+        expect(
+            offenders,
+            `only lintOf and what it imports may reach the root, /design or /mode bundles`,
+        ).toEqual([]);
+    });
+
     it("the in-repo editing entry never reaches copy as image or the element templates' modules", () => {
         // Orca composes its Implement list from this entry and leaves both features out of its
         // bundle; a dynamic import still emits its chunk, so the walk follows those too. The
@@ -575,13 +597,7 @@ describe("bpmn-modeler warning sink", TREE_PARSE, () => {
 });
 
 /** Keyed by file and specifier; each names the change that removes it. */
-const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [
-    {
-        from: "bpmnlint/domain/lintTierMachine.ts",
-        to: "@miragon/bpmnlint-plugin-rules",
-        until: "#2249 step 2: lintTierMachine takes the default lint config as a value",
-    },
-];
+const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
 function impureDomainImportViolations(isPureModule: ModulePurity) {
     return (graph: ImportGraph): Violation[] =>
@@ -818,13 +834,7 @@ function kernelDiNameViolations(isAllowed: (name: string) => boolean) {
 }
 
 /** Keyed by file and DI name; each names the step that moves the lookup into its feature. */
-const KERNEL_DI_NAME_EXCEPTIONS: readonly KnownException[] = [
-    {
-        from: "kernel/service/editableSurface.ts",
-        to: "bpmnLintConfig",
-        until: "#2802 S5: the lint handle methods move into the lint() feature's accessor",
-    },
-];
+const KERNEL_DI_NAME_EXCEPTIONS: readonly KnownException[] = [];
 
 describe("bpmn-modeler kernel DI names", () => {
     const syntheticViolations = (text: string): string[] =>

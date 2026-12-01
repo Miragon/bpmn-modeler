@@ -45,6 +45,12 @@ host-provided workspace config applies unchanged in both modes (the per-mode map
 package option, never a host wire payload). The viewer stays lint-free, and
 unresolvable rules are reported through results instead of failing the pass.
 
+The lint module hands its service the rule plugin's defaults and the browser linter as one
+`lintRules` DI value (`bpmnlint/port/lintRules.ts`), so the tier machine takes the default config
+as a function and stays pure, and the service builds no adapter. A host reaches the service
+through `lintOf(surface)`, which returns `undefined` without the lint module. The cost is one more
+DI value in every lint module, which the module pins show.
+
 Both tiers render through `bpmn-js-bpmnlint`, pinned exactly. The package replaces its
 `lint()` and `update()` on the instance instead of forking it: every relint trigger
 (import, element change, toggle, host push) goes through one scheduler (a trailing

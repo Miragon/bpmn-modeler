@@ -49,8 +49,8 @@ Either way each DI name is written once in this package. The chooser library loo
 hidden template") pins the two spellings together. The cost is one more file per feature, and each preset
 keeps its own answer for a missing feature. The modeler preset calls the code-link status push and the
 inline-script writes as helpers in `libs/code-link` and `libs/inline-scripting`, as the facade
-glue they replace; neither has an accessor yet. Only `editableSurface.ts`'s `bpmnLintConfig`
-lookup is left (#2802 S5).
+glue they replace; neither has an accessor yet. Lint's accessor is `lintOf(surface)`; the presets
+wrap it, so a push to a surface built without the lint module warns and does nothing.
 
 Two features meet on shared vocabulary in `kernel/domain/`, which is not a kernel DI name: the
 engine feature provides the optional `popupMenuAnnotationOverrides` value and the popup-menu
@@ -240,8 +240,7 @@ rule for `/design` and the rule that keeps the panel library's root entry out of
 value imports from the entry, because the presets' features sit behind relative imports, where a
 rule on the entry's own imports would read nothing. The same spec reads every DI
 name the kernel spells out, in a lookup or an `$inject` list. It allows the names the bpmn-js base
-module trees, the diagram-js core and the kernel provide, and lists the `bpmnLintConfig` lookup as
-the one known exception, until #2802 S5. A name the kernel builds at runtime instead of writing as a
+module trees, the diagram-js core and the kernel provide, with no exception left. A name the kernel builds at runtime instead of writing as a
 literal escapes the check.
 
 The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs)
