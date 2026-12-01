@@ -6,7 +6,11 @@ import {
     type Disposer,
     NoModelerError,
 } from "@miragon/bpmn-modeler-types";
-import { type EditableSurfaceMode, parseEditableMode } from "@miragon/bpmn-modeler-types/domain";
+import {
+    type EditableSurfaceMode,
+    parseEditableMode,
+    SURFACE_MODE_SERVICE,
+} from "@miragon/bpmn-modeler-types/domain";
 
 import {
     type DroppedPlugin,
@@ -15,12 +19,7 @@ import {
     mergeFeatures,
     settleFeatures,
 } from "../domain/featureMerge";
-import {
-    DIAGRAM_TEMPLATE,
-    RESERVED_KERNEL_NAMES,
-    SURFACE_MODE_SERVICE,
-    SURFACE_ROOTS,
-} from "../domain/kernelNames";
+import { DIAGRAM_TEMPLATE, RESERVED_KERNEL_NAMES, SURFACE_ROOTS } from "../domain/kernelNames";
 import {
     baseOfLoaded,
     isBaseConstructor,
