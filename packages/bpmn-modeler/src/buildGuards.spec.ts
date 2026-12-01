@@ -371,29 +371,43 @@ describe("declaration roll-up guard", () => {
     });
 
     // unplugin-dts hands API Extractor the base config's `paths` without rebasing them, so they
-    // miss and node resolution decides. A subpath it cannot resolve stays an import in the roll-up.
-    it("resolves each inlined library subpath that a source file takes types from without the tsconfig paths", () => {
-        const inlinedLibraries = (
-            JSON.parse(readFileSync(join(__dirname, "../inlined-libraries.json"), "utf8")) as {
-                name: string;
-            }[]
-        ).map(({ name }) => name);
-
-        const unresolved = sourceFiles().flatMap((file) =>
-            typeImportSpecifiers(file)
-                .filter((specifier) =>
-                    inlinedLibraries.some((name) => specifier.startsWith(`${name}/`)),
-                )
+    // miss and node resolution decides. A subpath it cannot resolve stays an import in the roll-up,
+    // and a value import carries its types as far as a type-only one does.
+    it("resolves each inlined library subpath through that library's exports map", () => {
+        const unresolved = rolledUpSourceFiles().flatMap((file) =>
+            bindingModuleSpecifiers(file)
+                .flatMap((specifier) => {
+                    const library = INLINED_LIBRARIES.find(({ name }) =>
+                        specifier.startsWith(`${name}/`),
+                    );
+                    return library ? [{ specifier, library }] : [];
+                })
                 .filter(
-                    (specifier) =>
+                    ({ specifier, library }) =>
+                        !library.declaresExports ||
                         ts.resolveModuleName(specifier, file, NODE_RESOLUTION, ts.sys)
                             .resolvedModule === undefined,
                 )
-                .map((specifier) => `${relative(__dirname, file)} → ${specifier}`),
+                .map(({ specifier }) => `${relative(PACKAGE_ROOT, file)} → ${specifier}`),
         );
 
         expect(unresolved).toEqual([]);
     });
+});
+
+const PACKAGE_ROOT = join(__dirname, "..");
+
+const INLINED_LIBRARIES = (
+    JSON.parse(readFileSync(join(PACKAGE_ROOT, "inlined-libraries.json"), "utf8")) as {
+        name: string;
+        sourceRoot: string;
+    }[]
+).map(({ name, sourceRoot }) => {
+    const sourceDir = join(PACKAGE_ROOT, sourceRoot);
+    const manifest = JSON.parse(readFileSync(join(sourceDir, "../package.json"), "utf8")) as {
+        exports?: unknown;
+    };
+    return { name, sourceDir, declaresExports: manifest.exports !== undefined };
 });
 
 const NODE_RESOLUTION: ts.CompilerOptions = {
@@ -401,44 +415,44 @@ const NODE_RESOLUTION: ts.CompilerOptions = {
     moduleResolution: ts.ModuleResolutionKind.Bundler,
 };
 
-function sourceFiles(): string[] {
-    return (readdirSync(__dirname, { recursive: true }) as string[])
-        .filter((path) => /\.tsx?$/.test(path) && !/\.(spec|test)\.tsx?$/.test(path))
-        .map((path) => join(__dirname, path));
-}
-
-function typeImportSpecifiers(file: string): string[] {
-    const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
-    return source.statements.flatMap((statement) => {
-        if (
-            !(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) ||
-            !statement.moduleSpecifier ||
-            !ts.isStringLiteral(statement.moduleSpecifier)
-        ) {
-            return [];
-        }
-        return takesTypes(statement) ? [statement.moduleSpecifier.text] : [];
-    });
-}
-
-function takesTypes(statement: ts.ImportDeclaration | ts.ExportDeclaration): boolean {
-    if (ts.isExportDeclaration(statement)) {
-        return (
-            statement.isTypeOnly ||
-            (statement.exportClause !== undefined &&
-                ts.isNamedExports(statement.exportClause) &&
-                statement.exportClause.elements.some((element) => element.isTypeOnly))
-        );
-    }
-    const clause = statement.importClause;
-    if (!clause) return false;
-    if (clause.isTypeOnly) return true;
-    const bindings = clause.namedBindings;
-    return (
-        bindings !== undefined &&
-        ts.isNamedImports(bindings) &&
-        bindings.elements.some((element) => element.isTypeOnly)
+function rolledUpSourceFiles(): string[] {
+    return [__dirname, ...INLINED_LIBRARIES.map(({ sourceDir }) => sourceDir)].flatMap((dir) =>
+        (readdirSync(dir, { recursive: true }) as string[])
+            .filter((path) => /\.tsx?$/.test(path) && !/\.(spec|test)\.tsx?$/.test(path))
+            .map((path) => join(dir, path)),
     );
+}
+
+// A bare side-effect import binds nothing, so no declaration can carry it.
+function bindingModuleSpecifiers(file: string): string[] {
+    const specifiers: string[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isImportDeclaration(node) && node.importClause) {
+            specifiers.push((node.moduleSpecifier as ts.StringLiteral).text);
+        } else if (
+            ts.isExportDeclaration(node) &&
+            node.moduleSpecifier &&
+            ts.isStringLiteral(node.moduleSpecifier)
+        ) {
+            specifiers.push(node.moduleSpecifier.text);
+        } else if (
+            ts.isImportTypeNode(node) &&
+            ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteral(node.argument.literal)
+        ) {
+            specifiers.push(node.argument.literal.text);
+        } else if (
+            ts.isCallExpression(node) &&
+            node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+            node.arguments[0] !== undefined &&
+            ts.isStringLiteral(node.arguments[0])
+        ) {
+            specifiers.push(node.arguments[0].text);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true));
+    return specifiers;
 }
 
 describe("inlined library peer guard", () => {
