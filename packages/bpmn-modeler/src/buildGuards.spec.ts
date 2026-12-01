@@ -243,6 +243,68 @@ describe("declaration roll-up guard", () => {
         ).toThrow(/leaked kernel types: NewSurfaceOptions$/);
     });
 
+    describe("per entry", () => {
+        const FEATURE_DTS = "export declare function feature(): BpmnFeature;\n";
+
+        function entryFixture(fileName: string): { distDir: string; configPath: string } {
+            const fixture = dtsFixture("export {};\n");
+            mkdirSync(join(fixture.distDir, "features"));
+            writeFileSync(join(fixture.distDir, fileName), FEATURE_DTS);
+            return fixture;
+        }
+
+        it.each(["kernel.d.ts", "features/minimap.d.ts"])(
+            "allows the kernel types in %s",
+            (fileName) => {
+                const { distDir, configPath } = entryFixture(fileName);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).not.toThrow();
+            },
+        );
+
+        it.each(["design.d.ts", "mode.d.ts", "plugins.d.ts"])(
+            "rejects the kernel types in %s",
+            (fileName) => {
+                const { distDir, configPath } = entryFixture(fileName);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).toThrow(
+                    `dist/${fileName} leaks private surface:\n  leaked kernel types: BpmnFeature`,
+                );
+            },
+        );
+
+        it("rejects the kernel's DI slot types in a preset", () => {
+            const { distDir, configPath } = dtsFixture(
+                "declare type SurfaceRoots = readonly HTMLElement[];\n" +
+                    "export declare function roots(): SurfaceRoots;\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).toThrow(
+                /leaked kernel types: SurfaceRoots$/,
+            );
+        });
+    });
+
+    it.each([
+        ["a class", "export class SurfaceSlot {}\n"],
+        ["an abstract class", "export abstract class SurfaceSlot {}\n"],
+        ["an enum", "export enum SurfaceSlot { Canvas }\n"],
+        ["a const enum", "export const enum SurfaceSlot { Canvas }\n"],
+    ])("rejects a kernel source that exports %s", (_kind, source) => {
+        const { distDir, configPath } = dtsFixture("export {};\n");
+        const kernelSource = join(temporaryDirectory(), "surfaceSlot.ts");
+        writeFileSync(kernelSource, source);
+
+        expect(() =>
+            checkDts({
+                distDir,
+                configPath,
+                entries: ["index.d.ts"],
+                kernelTypeSources: [kernelSource],
+            }),
+        ).toThrow(`${kernelSource} exports SurfaceSlot as a class or enum`);
+    });
+
     it("passes a published handle type whose name starts like a kernel type's", () => {
         const { distDir, configPath } = dtsFixture(
             "export declare interface BpmnSurfaceHandle {}\n",
