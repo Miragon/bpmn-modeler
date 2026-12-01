@@ -14,7 +14,7 @@ export interface EngineFeatureOptions {
     readonly engineVersion?: string;
 }
 
-/** One engine feature from its lazily loaded modules; the factories differ only in what they load. */
+/** One engine feature: the factory's lazily loaded modules plus its id, engine stamp and popup-menu annotation overrides. */
 export function engineFeature(
     id: string,
     engine: Engine,

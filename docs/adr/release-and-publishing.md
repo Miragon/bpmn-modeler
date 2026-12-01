@@ -213,9 +213,11 @@ An npm export whose declaration carries `@experimental` (the kernel, the feature
 their accessors, decided on [#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)) may
 change in a minor release. The presets and every other export keep semver.
 
-- **Titles.** A PR that changes an experimental export is titled `feat` or `fix` without `!`
-  and names the export and the change. Never `refactor`, which reaches no changelog, and never
-  `!`: `bpmn-modeler`'s `breaking` glob is `**`, so `!` would make it a major release.
+- **Titles.** A PR that changes an experimental export's contract is titled `feat` without `!`
+  and names the export and the change, so the change ships in a minor release. `fix` is only for a
+  change that keeps the contract: it cuts a patch release, which a `~` pin accepts. Never
+  `refactor`, which reaches no changelog, and never `!`: `bpmn-modeler`'s `breaking` glob is `**`,
+  so `!` would make it a major release.
 - **Exit.** The tag comes off an export once its contract has stayed unchanged for two minor
   releases while at least one real client uses the published entry. The PR that removes it is a
   `feat`, so the changelog says the export is now stable.
