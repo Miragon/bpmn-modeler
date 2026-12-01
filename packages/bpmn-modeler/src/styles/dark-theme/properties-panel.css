@@ -1,5 +1,3 @@
-@import "colors.css";
-
 [data-bpmn-theme="dark"] .bio-properties-panel {
     --text-base-color: var(--dt-surface-a70);
     --text-error-color: var(--dt-color-red-a10);
