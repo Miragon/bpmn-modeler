@@ -969,6 +969,13 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
             violation: "grid/x.ts -> features/layout.ts",
         },
         {
+            name: "a file below the entries in features/ that imports another feature",
+            from: "features/x/service/y.ts",
+            // Interpolated, so the vitest-target check does not resolve it outside the package.
+            text: `import { s } from "${"../../../layout/service/s"}";`,
+            violation: "features/x/service/y.ts -> layout/service/s.ts",
+        },
+        {
             name: "a feature that imports an entry directly in src/",
             text: 'import { lint } from "../lint";',
             violation: "grid/x.ts -> lint.ts",

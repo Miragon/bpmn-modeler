@@ -225,8 +225,9 @@ needs too, the mode type and the `surface.mode.changed` event name, lives in
 `libs/modeler-types`. `ExecutionPlatformAttributes` moves there as well, into `engine/domain`,
 because it reads the platform with the engine detection beside it
 (`executionPlatformAttributeNames`, `MODELER_NAMESPACE_URI`). Every other folder but
-`composition/`, `testing/` and `features/` is a feature with role folders inside; diagram-js and bpmn-js
-modules and DOM UI are `adapter/in/`, and a feature's factory that returns a `BpmnFeature`
+`composition/` and `testing/` is a feature with role folders inside; `features/` is one too
+below its entries, so a file deeper there reaches no other feature either. A feature's
+diagram-js and bpmn-js modules and DOM UI are `adapter/in/`, and its factory that returns a `BpmnFeature`
 (`clipboard(bridge)`) sits there too, its typed accessor in `service/`. A feature reaches another
 folder only through `kernel/`, never through `composition/`, `testing/`, an entry or the
 package's own name, since each of those reaches every feature, so features meet through
