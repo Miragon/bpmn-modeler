@@ -28,6 +28,8 @@ export async function createModelerFrom(
         mode: normalizeMode(options.mode),
         extraRoots: [options.propertiesPanel.parent],
         theme: options.theme,
+        // Its engine is the one the host picked for the document.
+        reportMissingEngineModdle: false,
         handleGlobalEscape: options.handleGlobalEscape,
         onWarning: options.onWarning,
         onError: options.onError,

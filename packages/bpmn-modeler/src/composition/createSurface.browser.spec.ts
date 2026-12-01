@@ -256,6 +256,85 @@ describe("createSurface with plugins", () => {
     });
 });
 
+describe("createSurface without the model's engine feature", () => {
+    const C8_XML = START_EVENT_XML.replace(
+        "<bpmn:definitions ",
+        '<bpmn:definitions xmlns:modeler="http://camunda.org/schema/modeler/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0" ',
+    );
+
+    it("warns once, through onWarning, when a tagged model's engine package is missing", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, { base: Modeler, features: [], onWarning });
+        try {
+            await surface.loadDiagram(C8_XML);
+            await surface.reloadDiagram(C8_XML);
+
+            expect(onWarning).toHaveBeenCalledOnce();
+            expect(onWarning.mock.calls[0]?.[0]).toContain("this model targets Camunda 8");
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("warns once for each engine a surface meets", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const C7_XML = C8_XML.replace("Camunda Cloud", "Camunda Platform").replace(
+            "8.8.0",
+            "7.24.0",
+        );
+        const surface = await createSurface(container, { base: Modeler, features: [], onWarning });
+        try {
+            await surface.loadDiagram(C7_XML);
+            await surface.loadDiagram(C8_XML);
+            await surface.loadDiagram(C7_XML);
+
+            expect(onWarning.mock.calls.map(([message]) => String(message).slice(0, 36))).toEqual([
+                "this model targets Camunda 7, but th",
+                "this model targets Camunda 8, but th",
+            ]);
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("stays quiet on a viewer base, which needs no engine package to keep the properties", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, {
+            base: NavigatedViewer,
+            features: [],
+            onWarning,
+        });
+        try {
+            await surface.loadDiagram(C8_XML);
+
+            expect(onWarning).not.toHaveBeenCalled();
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("stays quiet for a client that turns the report off, as the presets do", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, {
+            base: Modeler,
+            features: [],
+            onWarning,
+            reportMissingEngineModdle: false,
+        });
+        try {
+            await surface.loadDiagram(C8_XML);
+
+            expect(onWarning).not.toHaveBeenCalled();
+        } finally {
+            surface.destroy();
+        }
+    });
+});
+
 describe("createSurface on the viewer base", () => {
     it("loads and exports a diagram, offers no editing and mounts the fit button last", async () => {
         const { container } = mountWithPanel();
