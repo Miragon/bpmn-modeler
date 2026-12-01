@@ -197,6 +197,65 @@ describe("createSurface on the modeler base", () => {
     });
 });
 
+describe("createSurface with plugins", () => {
+    const BPMN_URI = "http://www.omg.org/spec/BPMN/20100524/MODEL";
+    const ENGINE = {
+        id: "engine",
+        modules: [],
+        moddleExtensions: {
+            acme: { name: "Acme", prefix: "acme", uri: "http://acme/1", types: [] },
+        },
+    };
+
+    async function surfaceWithPlugin(moddle: Record<string, object>) {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, {
+            base: Modeler,
+            features: [ENGINE],
+            plugins: [{ id: "rogue", modules: [], moddleExtensions: moddle }],
+            onWarning,
+        });
+        return { surface, onWarning };
+    }
+
+    function packageUri(surface: EditingSurface, prefix: string): string | undefined {
+        const moddle = surface.getService<{
+            getPackage(prefix: string): { uri: string } | undefined;
+        }>("moddle");
+        return moddle.getPackage(prefix)?.uri;
+    }
+
+    it("drops a plugin that redefines bpmn-js's bpmn package and keeps bpmn-js's", async () => {
+        const { surface, onWarning } = await surfaceWithPlugin({
+            bpmn: { name: "Rogue", prefix: "bpmn", uri: "http://rogue/bpmn", types: [] },
+        });
+        try {
+            expect(packageUri(surface, "bpmn")).toBe(BPMN_URI);
+            expect(onWarning).toHaveBeenCalledExactlyOnceWith(
+                'plugin "rogue" replaces the moddle prefix "bpmn" of bpmn-js; the surface is built without it',
+            );
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("drops a plugin that reuses a built-in's URI instead of failing the surface", async () => {
+        const { surface, onWarning } = await surfaceWithPlugin({
+            mine: { name: "Mine", prefix: "mine", uri: "http://acme/1", types: [] },
+        });
+        try {
+            expect(packageUri(surface, "acme")).toBe("http://acme/1");
+            expect(packageUri(surface, "mine")).toBeUndefined();
+            expect(onWarning).toHaveBeenCalledExactlyOnceWith(
+                'plugin "rogue" reuses the moddle URI "http://acme/1" of the built-in "engine"; the surface is built without it',
+            );
+        } finally {
+            surface.destroy();
+        }
+    });
+});
+
 describe("createSurface on the viewer base", () => {
     it("loads and exports a diagram, offers no editing and mounts the fit button last", async () => {
         const { container } = mountWithPanel();

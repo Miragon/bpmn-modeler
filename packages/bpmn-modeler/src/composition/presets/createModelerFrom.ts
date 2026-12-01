@@ -17,7 +17,8 @@ export async function createModelerFrom(
 ): Promise<BpmnModeler> {
     // Awaited here, so a failed engine chunk rejects with its own error, not the kernel's wrapper.
     const features = await Promise.all(featureEntries);
-    // The kernel would keep the later package; plugins rely on moddle's rejection to fall back.
+    // The kernel would keep the later package where moddle rejects the caller's pair; add-ons
+    // passed as caller options rely on that throw to fall back without them.
     requireOneKeyPerModdlePrefix(features);
     const surface = await createSurface(container, {
         base: Modeler,

@@ -31,9 +31,9 @@ interface SurfaceOptions {
     /**
      * Merged after every feature, so a plugin's provider wins and never the
      * reverse. One that rejects, misses a required name, provides a kernel name
-     * or replaces a feature's moddle prefix is dropped and reported through
-     * `onWarning`. A plugin module that throws while bpmn-js constructs still
-     * fails the whole surface.
+     * or claims a moddle prefix or URI that bpmn-js, a feature or an earlier
+     * plugin holds is dropped and reported through `onWarning`. A plugin module
+     * that throws while bpmn-js constructs still fails the whole surface.
      */
     readonly plugins?: readonly FeatureEntry[];
     /** Roots beside the canvas container, such as the properties panel's parent. */
