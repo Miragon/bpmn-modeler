@@ -2,6 +2,7 @@ import {
     copyFileSync,
     existsSync,
     mkdtempSync,
+    readdirSync,
     readFileSync,
     rmSync,
     writeFileSync,
@@ -34,59 +35,53 @@ function run(command, args, cwd) {
     }
 }
 
-// Opens the kernel client smoke-consumer bundled, in Chromium from this repository, and reads what
-// the diagram, kernel.css and its dark palette left on the page.
-async function renderKernelClient(clientDirectory) {
+// Opens each kernel client smoke-consumer bundled, in Chromium from this repository, and compares
+// what it read off the page with the expected.json smoke-consumer wrote beside it.
+async function renderKernelClients(clientsDirectory) {
     const { chromium } = await import("playwright");
-    const script = readFileSync(resolve(clientDirectory, "index.js"), "utf8");
-    const sheet = readFileSync(resolve(clientDirectory, "index.css"), "utf8");
     const browser = await chromium.launch();
     try {
-        const page = await browser.newPage();
+        for (const name of readdirSync(clientsDirectory)) {
+            await renderKernelClient(browser, name, resolve(clientsDirectory, name));
+        }
+    } finally {
+        await browser.close();
+    }
+}
+
+async function renderKernelClient(browser, name, clientDirectory) {
+    const read = (file) => readFileSync(resolve(clientDirectory, file), "utf8");
+    const expected = JSON.parse(read("expected.json"));
+    const page = await browser.newPage();
+    try {
         const pageErrors = [];
         page.on("pageerror", (error) => pageErrors.push(error.message));
         await page.setContent(
             '<!doctype html><html><head><meta charset="utf-8"></head><body>' +
                 '<div id="canvas" style="position: relative; width: 800px; height: 600px"></div>' +
+                '<div id="panel" style="width: 300px; height: 600px"></div>' +
                 "</body></html>",
         );
-        await page.addStyleTag({ content: sheet });
-        await page.addScriptTag({ content: script });
-        const rendered = await page.evaluate(async () => {
-            const { CSSFontFaceRule, document, getComputedStyle, kernelClient } = globalThis;
-            const base = await kernelClient;
-            const canvas = document.querySelector("#canvas");
-            const fitButton = canvas.querySelector(".fit-viewport-button");
-            const fontFaces = [...document.styleSheets].flatMap((sheet) =>
-                [...sheet.cssRules].filter((rule) => rule instanceof CSSFontFaceRule),
-            );
-            return {
-                base,
-                taskShapes: canvas.querySelectorAll('[data-element-id="Task_1"] .djs-visual rect')
-                    .length,
-                fitButtonPosition: fitButton && getComputedStyle(fitButton).position,
-                darkPalette: getComputedStyle(canvas).getPropertyValue("--dt-surface-a10").trim(),
-                bpmnFont: fontFaces.some((rule) => rule.style.fontFamily.includes("bpmn")),
-            };
-        });
+        await page.addStyleTag({ content: read("index.css") });
+        await page.addScriptTag({ content: read("index.js") });
+        const rendered = await page.evaluate(() => globalThis.kernelClient);
         const failures = [
             ...pageErrors.map((message) => `page error: ${message}`),
-            rendered.base === "viewer" ? undefined : `built a ${rendered.base} surface`,
-            rendered.taskShapes === 1 ? undefined : "drew no shape for Task_1",
-            rendered.fitButtonPosition === "absolute"
-                ? undefined
-                : `the fit button is ${rendered.fitButtonPosition ?? "missing"}, not kernel.css's absolute`,
-            rendered.darkPalette ? undefined : "the dark theme finds no --dt-* palette",
-            rendered.bpmnFont ? undefined : "kernel.css declares no bpmn font",
-        ].filter(Boolean);
+            ...Object.entries(expected)
+                .filter(([key, value]) => rendered[key] !== value)
+                .map(
+                    ([key, value]) =>
+                        `${key} is ${JSON.stringify(rendered[key])}, not ${JSON.stringify(value)}`,
+                ),
+        ];
         if (failures.length > 0) {
-            throw new Error(`the kernel client did not render:\n  ${failures.join("\n  ")}`);
+            throw new Error(`the ${name} client did not render:\n  ${failures.join("\n  ")}`);
         }
         console.log(
-            "smoke-packed-consumer: the kernel client rendered a dark viewer with kernel.css.",
+            `smoke-packed-consumer: the ${name} client rendered ${Object.keys(expected).join(", ")}.`,
         );
     } finally {
-        await browser.close();
+        await page.close();
     }
 }
 
@@ -121,7 +116,7 @@ async function testInstallStrategy(installStrategy) {
             project,
         );
         run(process.execPath, ["smoke-consumer.mjs", installStrategy], project);
-        await renderKernelClient(resolve(project, "kernel-client"));
+        await renderKernelClients(resolve(project, "kernel-clients"));
     } catch (error) {
         throw new Error(`${installStrategy} consumer failed: ${error.message}`, { cause: error });
     } finally {

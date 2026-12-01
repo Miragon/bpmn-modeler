@@ -1,6 +1,6 @@
 // Test the installed tarball so workspace aliases cannot hide packaging failures.
 import { createRequire } from "node:module";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, version as esbuildVersion } from "esbuild";
@@ -128,9 +128,10 @@ for (const [name, contents] of Object.entries(BROWSER_FIXTURES)) {
     }
 }
 
-// The kernel sample client builds a viewer through `/kernel` alone: it installs no bpmn-js, and
-// a bundler that drops unused exports leaves `modelerBase`'s Modeler out. smoke-packed-consumer
-// renders the output in a browser.
+// The kernel sample clients compose surfaces from `/kernel`, `/features/*` and their sheets alone:
+// they install no bpmn-js, and a bundler that drops unused exports leaves out the base a client
+// never asks for. Each one resolves to what it reads off the page; smoke-packed-consumer renders it
+// in a browser and compares that with the client's `expected`.
 const KERNEL_CLIENT_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Defs_1" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="Process_1" isExecutable="false">
@@ -144,66 +145,215 @@ const KERNEL_CLIENT_XML = `<?xml version="1.0" encoding="UTF-8"?>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
-const KERNEL_CLIENT = `
-    import "@miragon/bpmn-modeler/kernel.css";
-    import { createSurface, viewerBase } from "@miragon/bpmn-modeler/kernel";
-    const xml = ${JSON.stringify(KERNEL_CLIENT_XML)};
-    window.kernelClient = (async () => {
-        const canvas = document.querySelector("#canvas");
-        const surface = await createSurface(canvas, { base: viewerBase, features: [], theme: "dark" });
-        await surface.loadDiagram(xml);
-        return surface.base;
-    })();
+// What kernel.css leaves on the page, read by every client.
+const READ_KERNEL_SHEET = `
+    function readKernelSheet(canvas) {
+        const fitButton = canvas.querySelector(".fit-viewport-button");
+        const fontFaces = [...document.styleSheets].flatMap((sheet) =>
+            [...sheet.cssRules].filter((rule) => rule instanceof CSSFontFaceRule),
+        );
+        return {
+            fitButtonPosition: fitButton && getComputedStyle(fitButton).position,
+            darkPalette: getComputedStyle(canvas).getPropertyValue("--dt-surface-a10").trim() !== "",
+            bpmnFont: fontFaces.some((rule) => rule.style.fontFamily.includes("bpmn")),
+        };
+    }
 `;
+const KERNEL_SHEET_EXPECTED = { fitButtonPosition: "absolute", darkPalette: true, bpmnFont: true };
+
 const MODELER_INPUTS = ["/bpmn-js/lib/Modeler.js", "/bpmn-js/lib/BaseModeler.js"];
 const VIEWER_INPUT = "/bpmn-js/lib/NavigatedViewer.js";
+const PACKAGE_CHUNKS = `/${PKG}/dist/chunks/`;
+// Packages only the features a client leaves out bring in.
+const UNLISTED_FEATURE_PACKAGES = [
+    "/bpmn-js-element-templates/",
+    "/@bpmn-io/element-templates-validator/",
+    "/bpmn-js-copy-as-image/",
+    "/canvg/",
+    "/camunda-bpmn-moddle/",
+    // The lib build inlines the moddle descriptors as chunks named after them.
+    `${PACKAGE_CHUNKS}camunda-`,
+    "/bpmnlint/",
+    "/bpmn-js-bpmnlint/",
+];
+
+const KERNEL_CLIENTS = {
+    "kernel-viewer": {
+        contents: `
+            import "@miragon/bpmn-modeler/kernel.css";
+            import { createSurface, viewerBase } from "@miragon/bpmn-modeler/kernel";
+            ${READ_KERNEL_SHEET}
+            window.kernelClient = (async () => {
+                const canvas = document.querySelector("#canvas");
+                const surface = await createSurface(canvas, { base: viewerBase, features: [], theme: "dark" });
+                await surface.loadDiagram(${JSON.stringify(KERNEL_CLIENT_XML)});
+                return {
+                    base: surface.base,
+                    taskShapes: canvas.querySelectorAll('[data-element-id="Task_1"] .djs-visual rect').length,
+                    ...readKernelSheet(canvas),
+                };
+            })();
+        `,
+        expected: { base: "viewer", taskShapes: 1, ...KERNEL_SHEET_EXPECTED },
+        bundles: [VIEWER_INPUT],
+        bundlesNot: MODELER_INPUTS,
+    },
+    "feature-modeler": {
+        contents: `
+            import "@miragon/bpmn-modeler/kernel.css";
+            import "@miragon/bpmn-modeler/features/camunda8.css";
+            import "@miragon/bpmn-modeler/features/properties-panel.css";
+            import "@miragon/bpmn-modeler/features/minimap.css";
+            import "@miragon/bpmn-modeler/features/append-menu.css";
+            import { createSurface, modelerBase } from "@miragon/bpmn-modeler/kernel";
+            import { appendMenu, appendMenuOf } from "@miragon/bpmn-modeler/features/append-menu";
+            import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
+            import { createAppendAnything } from "@miragon/bpmn-modeler/features/create-append-anything";
+            import { drilldownFit } from "@miragon/bpmn-modeler/features/drilldown-fit";
+            import { grid } from "@miragon/bpmn-modeler/features/grid";
+            import { layout, layoutOf } from "@miragon/bpmn-modeler/features/layout";
+            import { minimap } from "@miragon/bpmn-modeler/features/minimap";
+            import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
+            ${READ_KERNEL_SHEET}
+            window.kernelClient = (async () => {
+                const canvas = document.querySelector("#canvas");
+                const panel = document.querySelector("#panel");
+                const surface = await createSurface(canvas, {
+                    base: modelerBase,
+                    features: [
+                        await camunda8(),
+                        propertiesPanel({ parent: panel }),
+                        createAppendAnything(),
+                        appendMenu(),
+                        layout(),
+                        minimap({ open: true }),
+                        grid(),
+                        drilldownFit(),
+                    ],
+                    extraRoots: [panel],
+                    theme: "dark",
+                });
+                await surface.newDiagram();
+                const formatted = await layoutOf(surface)?.formatDiagram();
+                const xml = await surface.exportDiagram();
+                const panelHeader = panel.querySelector(".bio-properties-panel-header");
+                const minimapElement = canvas.querySelector(".djs-minimap");
+                return {
+                    base: surface.base,
+                    camunda8Template: xml.includes('modeler:executionPlatform="Camunda Cloud"'),
+                    zeebeModdle: Boolean(surface.getService("moddle").getPackage("zeebe")),
+                    panelHeaderDisplay: panelHeader && getComputedStyle(panelHeader).display,
+                    minimapToggle: Boolean(minimapElement?.querySelector(".toggle")),
+                    minimapOpen: Boolean(minimapElement?.classList.contains("open")),
+                    minimapRight: minimapElement && getComputedStyle(minimapElement).right,
+                    gridPattern: Boolean(canvas.querySelector('pattern[id^="djs-grid-pattern-"]')),
+                    appendMenu: appendMenuOf(surface) !== undefined,
+                    formatted: formatted?.status,
+                    ...readKernelSheet(canvas),
+                };
+            })();
+        `,
+        expected: {
+            base: "modeler",
+            camunda8Template: true,
+            zeebeModdle: true,
+            panelHeaderDisplay: "flex",
+            minimapToggle: true,
+            minimapOpen: true,
+            minimapRight: "65px",
+            gridPattern: true,
+            appendMenu: true,
+            formatted: "formatted",
+            ...KERNEL_SHEET_EXPECTED,
+        },
+        bundles: [MODELER_INPUTS[0], "/diagram-js-minimap/", `${PACKAGE_CHUNKS}zeebe-`],
+        bundlesNot: [...UNLISTED_FEATURE_PACKAGES, "/bpmn-js-token-simulation/"],
+    },
+    "feature-viewer": {
+        contents: `
+            import "@miragon/bpmn-modeler/kernel.css";
+            import "@miragon/bpmn-modeler/features/readonly-token-simulation.css";
+            import "@miragon/bpmn-modeler/features/minimap.css";
+            import { createSurface, viewerBase } from "@miragon/bpmn-modeler/kernel";
+            import { minimap } from "@miragon/bpmn-modeler/features/minimap";
+            import { outline } from "@miragon/bpmn-modeler/features/outline";
+            import { readonlyTokenSimulation } from "@miragon/bpmn-modeler/features/readonly-token-simulation";
+            ${READ_KERNEL_SHEET}
+            window.kernelClient = (async () => {
+                const canvas = document.querySelector("#canvas");
+                const surface = await createSurface(canvas, {
+                    base: viewerBase,
+                    features: [outline(), readonlyTokenSimulation(), minimap()],
+                    theme: "dark",
+                });
+                await surface.loadDiagram(${JSON.stringify(KERNEL_CLIENT_XML)});
+                // bpmn-js draws an outline on selection or hover only.
+                surface.selection.selectElementsByIds(["Task_1"]);
+                return {
+                    base: surface.base,
+                    taskOutline: canvas.querySelectorAll('[data-element-id="Task_1"] .djs-outline').length,
+                    tokenSimulationToggle: Boolean(canvas.querySelector(".bts-toggle-mode")),
+                    minimapToggle: Boolean(canvas.querySelector(".djs-minimap .toggle")),
+                    ...readKernelSheet(canvas),
+                };
+            })();
+        `,
+        expected: {
+            base: "viewer",
+            taskOutline: 1,
+            tokenSimulationToggle: true,
+            minimapToggle: true,
+            ...KERNEL_SHEET_EXPECTED,
+        },
+        bundles: [VIEWER_INPUT, "/bpmn-js-token-simulation/"],
+        bundlesNot: [...MODELER_INPUTS, ...UNLISTED_FEATURE_PACKAGES, `${PACKAGE_CHUNKS}zeebe-`],
+    },
+};
 
 const installStrategy = process.argv[2];
 if (installStrategy === "nested") {
     try {
         require.resolve("bpmn-js/package.json");
-        fail("the nested consumer resolves bpmn-js itself, so the kernel client proves nothing");
+        fail("the nested consumer resolves bpmn-js itself, so the kernel clients prove nothing");
     } catch (error) {
         if (error.code !== "MODULE_NOT_FOUND") throw error;
     }
 }
 
-let kernelClient;
-try {
-    kernelClient = await build({
-        stdin: {
-            contents: KERNEL_CLIENT,
-            loader: "js",
-            resolveDir: process.cwd(),
-            sourcefile: "kernel-client.js",
-        },
-        bundle: true,
-        platform: "browser",
-        format: "iife",
-        target: "es2021",
-        outdir: "kernel-client",
-        entryNames: "index",
-        // kernel.css names the bpmn font's legacy files beside it.
-        loader: { ".eot": "file", ".svg": "file" },
-        metafile: true,
-        logLevel: "silent",
-    });
-} catch (error) {
-    fail(`the kernel client did not bundle: ${error.message}`);
-}
-const kernelClientInputs = Object.values(kernelClient.metafile.outputs).flatMap((output) =>
-    Object.entries(output.inputs)
-        .filter(([, input]) => input.bytesInOutput > 0)
-        .map(([path]) => path),
-);
-const bundledModeler = kernelClientInputs.filter((path) =>
-    MODELER_INPUTS.some((suffix) => path.endsWith(suffix)),
-);
-if (bundledModeler.length > 0) {
-    fail(`the viewer-only kernel client bundles the Modeler: ${bundledModeler.join(", ")}`);
-}
-if (!kernelClientInputs.some((path) => path.endsWith(VIEWER_INPUT))) {
-    fail("the kernel client bundles no NavigatedViewer, so its Modeler check reads nothing");
+for (const [name, { contents, expected, bundles, bundlesNot }] of Object.entries(KERNEL_CLIENTS)) {
+    const outdir = `kernel-clients/${name}`;
+    let client;
+    try {
+        client = await build({
+            stdin: { contents, loader: "js", resolveDir: process.cwd(), sourcefile: `${name}.js` },
+            bundle: true,
+            platform: "browser",
+            format: "iife",
+            target: "es2021",
+            outdir,
+            entryNames: "index",
+            // kernel.css names the bpmn font's legacy files beside it.
+            loader: { ".eot": "file", ".svg": "file" },
+            metafile: true,
+            logLevel: "silent",
+        });
+    } catch (error) {
+        fail(`the ${name} client did not bundle: ${error.message}`);
+    }
+    const inputs = Object.values(client.metafile.outputs).flatMap((output) =>
+        Object.entries(output.inputs)
+            .filter(([, input]) => input.bytesInOutput > 0)
+            .map(([path]) => path),
+    );
+    const unwanted = inputs.filter((path) => bundlesNot.some((part) => path.includes(part)));
+    if (unwanted.length > 0) {
+        fail(`the ${name} client bundles what it never asked for: ${unwanted.join(", ")}`);
+    }
+    const missing = bundles.filter((part) => !inputs.some((path) => path.includes(part)));
+    if (missing.length > 0) {
+        fail(`the ${name} client bundles no ${missing.join(", ")}, so its checks read nothing`);
+    }
+    writeFileSync(`${outdir}/expected.json`, `${JSON.stringify(expected, null, 2)}\n`);
 }
 
 const { computeDiff, sideView } = await import(`${PKG}/diff`);
@@ -247,5 +397,5 @@ try {
 }
 
 console.log(
-    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${Object.keys(BROWSER_FIXTURES).length} browser consumers and a Modeler-free kernel client, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
+    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${Object.keys(BROWSER_FIXTURES).length} browser consumers and ${Object.keys(KERNEL_CLIENTS).length} kernel clients with only the bases and features they list, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
 );
