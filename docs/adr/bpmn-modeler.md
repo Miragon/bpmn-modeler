@@ -79,8 +79,7 @@ that must resolve a target or answer a query. Internal DI factories are composit
   published guards, `isModelerSurface` and `isEditableSurface` (root and `/mode`), never with
   its own `"member" in handle` check. One guard per handle type keeps a capability from being
   checked through different members in different hosts. They import only types, so `/mode`
-  stays free of surface code. The rule covers preset handles; a kernel surface narrows on `base`
-  and `"setMode" in` ([One kernel](bpmn-modeler-kernel.md#one-kernel)).
+  stays free of surface code. [Kernel surfaces](bpmn-modeler-kernel.md#one-kernel) narrow otherwise.
 - **Pending input.** `hasPendingInput()` and `flushPendingInput()` are public on both editable
   handles: the IDE webview's flush, the Orca plugin's save and a recreating mode switch use
   them to apply a typed value before they export.
@@ -239,10 +238,6 @@ The session also offers what every host would otherwise rebuild on each new surf
 `onContentChanged(listener)` reports each command stack change of whichever editable surface is
 live, subscribed again on every recreate and fallback, and `flushPendingInput()` applies the live
 surface's pending panel input. Both are silent on the viewer and after `destroy()`.
-
-The session decides by members, not handle types: `newDiagram` marks an editing surface, `setMode`
-one that toggles live, `flushContentSaved` a pending save. So the same body serves the kernel's
-surfaces through `createSurfaceModeSession` ([One kernel](bpmn-modeler-kernel.md#one-kernel)).
 
 **Refresh after an import.** The template engine profile (both engines) and the
 transaction-boundary marks (C7) are refreshed by `import.done` listeners in their own modules at
