@@ -370,6 +370,9 @@ describe("plugins-free entry guard", () => {
         mkdirSync(join(distDir, "chunks"), { recursive: true });
         const defaults: Record<string, string> = {
             "index.js": 'import "./chunks/shared.js";',
+            "diff.js": "export const diff = 1;",
+            "lint.js": "export const lint = 1;",
+            "viewer.js": 'import "./chunks/shared.js";',
             "design.js": 'import "./chunks/shared.js";',
             "mode.js": "export const mode = 1;",
             "plugins.js": `import "./chunks/shared.js";\n${PLUGIN_CODE}`,
@@ -383,9 +386,23 @@ describe("plugins-free entry guard", () => {
 
     it("accepts entries that share chunks with the plugins entry but none of its code", () => {
         expect(checkPluginsFreeEntries({ distDir: distWith({}) })).toEqual({
-            checkedEntries: ["index.js", "design.js", "mode.js"],
+            checkedEntries: ["index.js", "diff.js", "lint.js", "viewer.js", "design.js", "mode.js"],
         });
     });
+
+    it.each(["viewer.js", "diff.js", "lint.js"])(
+        "rejects %s reaching plugin code, like every entry but /plugins",
+        (entry) => {
+            const distDir = distWith({
+                [entry]: 'import "./chunks/loader.js";',
+                "chunks/loader.js": PLUGIN_CODE,
+            });
+
+            expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
+                `${entry} → chunks/loader.js`,
+            );
+        },
+    );
 
     it.each([
         ["a static import", 'import "./chunks/loader.js";'],
