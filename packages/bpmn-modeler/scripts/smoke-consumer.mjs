@@ -275,6 +275,92 @@ const KERNEL_CLIENTS = {
         bundles: [MODELER_INPUTS[0], "/diagram-js-minimap/", `${PACKAGE_CHUNKS}zeebe-`],
         bundlesNot: [...UNLISTED_FEATURE_PACKAGES, "/bpmn-js-token-simulation/"],
     },
+    // The /mode strip and its sheet beside kernel.css, switching kernel surfaces through the strip.
+    "kernel-mode": {
+        contents: `
+            import "@miragon/bpmn-modeler/kernel.css";
+            import "@miragon/bpmn-modeler/mode.css";
+            import "@miragon/bpmn-modeler/features/camunda8.css";
+            import "@miragon/bpmn-modeler/features/properties-panel.css";
+            import { createSurface, createSurfaceModeSession, modelerBase, viewerBase } from "@miragon/bpmn-modeler/kernel";
+            import { mountModeStrip } from "@miragon/bpmn-modeler/mode";
+            import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
+            import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
+            ${READ_KERNEL_SHEET}
+            window.kernelClient = (async () => {
+                const canvas = document.querySelector("#canvas");
+                const panel = document.querySelector("#panel");
+                const transitions = [];
+                const session = await createSurfaceModeSession({
+                    container: canvas,
+                    engine: "c8",
+                    initialMode: "view",
+                    theme: "dark",
+                    surfaces: {
+                        view: ({ container, theme }) =>
+                            createSurface(container, { base: viewerBase, features: [], theme }),
+                        implement: async ({ container, theme, mode }) =>
+                            createSurface(container, {
+                                base: modelerBase,
+                                features: [await camunda8(), propertiesPanel({ parent: panel })],
+                                extraRoots: [panel],
+                                theme,
+                                mode,
+                            }),
+                    },
+                    onModeChanged: (mode, transition) => transitions.push(mode + " " + transition),
+                });
+                await session.getHandle().loadDiagram(${JSON.stringify(KERNEL_CLIENT_XML)});
+                const stripEl = document.createElement("div");
+                stripEl.className = "mode-strip";
+                canvas.appendChild(stripEl);
+                let switched;
+                const strip = mountModeStrip({
+                    stripEl,
+                    host: canvas,
+                    modes: session.availableModes(),
+                    onSelect: (mode) => {
+                        switched = session.requestMode(mode).then(render);
+                    },
+                });
+                const render = () => strip.render({ mode: session.getMode(), engine: "c8", busy: false });
+                render();
+                const select = async (mode) => {
+                    stripEl.querySelector(".mode-chip").click();
+                    stripEl.querySelector('.mode-menu-item[data-mode="' + mode + '"]').click();
+                    await switched;
+                };
+                await select("implement");
+                const implementSurface = session.getHandle();
+                await select("design");
+                const chip = stripEl.querySelector(".mode-chip");
+                return {
+                    base: session.getHandle().base,
+                    sameSurface: session.getHandle() === implementSurface,
+                    transitions: transitions.join(", "),
+                    surfaceMode: canvas.getAttribute("data-surface-mode"),
+                    bpmnMode: canvas.getAttribute("data-bpmn-mode"),
+                    canvases: canvas.querySelectorAll(".djs-container").length,
+                    stripPosition: getComputedStyle(stripEl).position,
+                    chipDisplay: getComputedStyle(chip).display,
+                    ...readKernelSheet(canvas),
+                };
+            })();
+        `,
+        expected: {
+            base: "modeler",
+            sameSurface: true,
+            transitions: "implement recreate, design toggle",
+            surfaceMode: "design",
+            bpmnMode: "design",
+            canvases: 1,
+            stripPosition: "absolute",
+            chipDisplay: "inline-flex",
+            ...KERNEL_SHEET_EXPECTED,
+        },
+        bundles: [VIEWER_INPUT, MODELER_INPUTS[0], `${PACKAGE_CHUNKS}zeebe-`],
+        bundlesNot: [...UNLISTED_FEATURE_PACKAGES, "/bpmn-js-token-simulation/"],
+    },
     "feature-viewer": {
         contents: `
             import "@miragon/bpmn-modeler/kernel.css";
