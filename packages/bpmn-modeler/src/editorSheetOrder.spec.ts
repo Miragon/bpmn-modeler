@@ -1,4 +1,5 @@
-import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import editorSheetOrder, {
@@ -99,6 +100,18 @@ describe("editor sheet order", () => {
 
     it("lists each sheet once", () => {
         expect(new Set(EDITOR_SHEET_ORDER).size).toBe(EDITOR_SHEET_ORDER.length);
+    });
+
+    // Source consumers take the order from these entries' imports, the npm build from the list.
+    it.each(["index.ts", "lint.ts"])("keeps %s's sheet imports in list order", (entry) => {
+        const source = readFileSync(join(__dirname, entry), "utf8");
+        const positions = [...source.matchAll(/^import\s+"([^"]+\.css)";/gm)].map(([, sheet]) =>
+            EDITOR_SHEET_ORDER.indexOf(sheet),
+        );
+
+        expect(positions.length).toBeGreaterThan(0);
+        expect(positions).not.toContain(-1);
+        expect(positions).toEqual([...positions].sort((left, right) => left - right));
     });
 
     describe("plugin", () => {
