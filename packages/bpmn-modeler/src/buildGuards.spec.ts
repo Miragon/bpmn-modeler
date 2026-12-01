@@ -290,6 +290,8 @@ describe("declaration roll-up guard", () => {
         ["an abstract class", "export abstract class SurfaceSlot {}\n"],
         ["an enum", "export enum SurfaceSlot { Canvas }\n"],
         ["a const enum", "export const enum SurfaceSlot { Canvas }\n"],
+        ["a default class", "export default class SurfaceSlot {}\n"],
+        ["a declared class", "export declare class SurfaceSlot {}\n"],
     ])("rejects a kernel source that exports %s", (_kind, source) => {
         const { distDir, configPath } = dtsFixture("export {};\n");
         const kernelSource = join(temporaryDirectory(), "surfaceSlot.ts");
