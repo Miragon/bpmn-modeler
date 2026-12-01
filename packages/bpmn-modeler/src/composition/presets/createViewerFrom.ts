@@ -19,6 +19,8 @@ export async function createViewerFrom(
         features,
         extraRoots: panel ? [panel.parent] : [],
         theme: options.theme,
+        // The presets' viewer and designer carry no engine on purpose (#2217).
+        reportMissingEngineModdle: false,
     });
     return bpmnViewerOver(surface);
 }

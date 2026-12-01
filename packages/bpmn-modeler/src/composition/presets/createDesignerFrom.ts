@@ -25,6 +25,8 @@ export async function createDesignerFrom(
         plugins: options.plugins,
         extraRoots: [options.propertiesPanel.parent],
         theme: options.theme,
+        // The presets' viewer and designer carry no engine on purpose (#2217).
+        reportMissingEngineModdle: false,
         onWarning: options.onWarning,
         onError: options.onError,
     });

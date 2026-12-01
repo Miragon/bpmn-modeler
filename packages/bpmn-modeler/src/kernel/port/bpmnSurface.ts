@@ -42,6 +42,12 @@ interface SurfaceOptions {
     readonly theme?: ThemeMode;
     /** Opt in only for single-instance hosts; body events cannot identify a surface. */
     readonly handleGlobalEscape?: boolean;
+    /**
+     * Warns once per engine through `onWarning` when a loaded model targets an engine
+     * whose moddle package no feature registered. Defaults to `true`; the presets turn
+     * it off, because their viewer and designer carry no engine on purpose.
+     */
+    readonly reportMissingEngineModdle?: boolean;
     onWarning?(message: string): void;
     onError?(error: unknown): void;
 }

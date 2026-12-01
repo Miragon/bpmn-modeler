@@ -27,6 +27,7 @@ import {
     type SurfaceBaseKind,
     surfaceBaseKind,
 } from "../domain/surfaceBase";
+import { missingEngineModdle, missingEngineModdleWarning } from "../domain/engineModdle";
 import type { ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { FeatureEntry } from "../port/bpmnSurface";
@@ -49,6 +50,10 @@ type KernelInstance = Pick<BaseViewer, "get" | "destroy" | "importXML" | "saveXM
 
 type BaseConstructor = new (options: object) => KernelInstance;
 
+interface ModdlePackages {
+    getPackages(): readonly { readonly uri: string }[];
+}
+
 /** What `createSurface` hands the kernel; the base is a constructor or a lazy loader of one. */
 export interface KernelSurfaceOptions {
     readonly base: unknown;
@@ -57,6 +62,7 @@ export interface KernelSurfaceOptions {
     readonly mode?: EditableSurfaceMode;
     readonly extraRoots?: readonly HTMLElement[];
     readonly theme?: ThemeMode;
+    readonly reportMissingEngineModdle?: boolean;
     onWarning?(message: string): void;
     onError?(error: unknown): void;
     onModeChanged?(mode: EditableSurfaceMode): void;
@@ -93,6 +99,8 @@ export class KernelSurface {
     private readonly core: SurfaceCore<KernelInstance>;
 
     private readonly reporter: SurfaceReporter;
+
+    private readonly reportedEngines = new Set<string>();
 
     // Replaced on every init(), so a destroy() or a second init() during the await is seen.
     private store = new DisposableStore();
@@ -248,7 +256,23 @@ export class KernelSurface {
     async loadDiagram(xml: string): Promise<ImportXMLResult> {
         const result = await importDiagram(this.core.instance, xml);
         this.core.armInitialViewport();
+        this.reportMissingEngineModdle(xml);
         return result;
+    }
+
+    private reportMissingEngineModdle(xml: string): void {
+        if (this.options.reportMissingEngineModdle === false) {
+            return;
+        }
+        const packages = this.core.optionalService<ModdlePackages>("moddle")?.getPackages() ?? [];
+        const engine = missingEngineModdle(
+            xml,
+            packages.map(({ uri }) => uri),
+        );
+        if (engine && !this.reportedEngines.has(engine)) {
+            this.reportedEngines.add(engine);
+            this.reporter.warn(missingEngineModdleWarning(engine));
+        }
     }
 
     reloadDiagram(xml: string): Promise<ImportXMLResult> {

@@ -19,7 +19,10 @@ are in [BPMN modeler](bpmn-modeler.md). The folder rules are in
 One kernel, not one per surface: `createSurface(container, { base, features, plugins?, mode?,
 extraRoots?, … })` over the two-phase `KernelSurface`. It is internal and `@experimental` until
 `/kernel` ships. #2217's three kernels and its per-surface kernel rule are retired; the round-trip
-guarantee moves to the presets and the engine features. `base` is `Modeler` or `NavigatedViewer`,
+guarantee moves to the presets and the engine features. A kernel client that loads a tagged
+model without that engine's feature gets one `onWarning` per engine (`reportMissingEngineModdle`,
+on by default); the presets turn it off, because their viewer and designer carry no engine on
+purpose. `base` is `Modeler` or `NavigatedViewer`,
 as a value or a lazy import, so a viewer-only client bundles no `Modeler`. A handle holds only its
 kind's members, so `"newDiagram" in handle` agrees with the types. Editing surfaces with and
 without a `mode` (and `setMode`) share `base: "modeler"`, so mode guards narrow on
