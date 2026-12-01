@@ -23,7 +23,7 @@ import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popu
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { transactionBoundaries } from "../../transactionBoundaries/adapter/in/transactionBoundariesFeature";
-import { buildLintModules } from "../lintModules";
+import { lint } from "../../bpmnlint/adapter/in/lintFeature";
 import { callerFeature } from "./callerFeature";
 
 const ENGINE_FEATURES: Record<Engine, typeof camunda7> = { c7: camunda7, c8: camunda8 };
@@ -39,15 +39,14 @@ function drilldownFit(): BpmnFeature {
     return { id: "drilldownFit", modules: [DrilldownFitModule] };
 }
 
-function lint(options: CreateModelerOptions): BpmnFeature {
-    return {
-        id: "lint",
-        modules: buildLintModules(
-            options.linting,
-            { engine: options.engine, mode: normalizeMode(options.mode) },
-            { onLintResults: options.onLintResults, onLintingToggled: options.onLintingToggled },
-        ),
-    };
+function lintFeature(options: CreateModelerOptions): BpmnFeature {
+    return lint({
+        linting: options.linting,
+        engine: options.engine,
+        mode: normalizeMode(options.mode),
+        onLintResults: options.onLintResults,
+        onLintingToggled: options.onLintingToggled,
+    });
 }
 
 /** Throws before any factory loads a chunk, so an unknown engine fails with its own error. */
@@ -95,7 +94,7 @@ export function editingTools(
         grid(),
         i18n(),
         tokenSimulation(),
-        lint(options),
+        lintFeature(options),
         appendMenu(),
         popupMenuAnnotations(),
         flowNavigation(),

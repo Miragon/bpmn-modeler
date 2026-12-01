@@ -5,7 +5,10 @@ import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENGINES } from "@miragon/bpmn-modeler-types";
 
+import * as lintModule from "../../lint";
+
 import { alignToOrigin } from "../../alignToOrigin/adapter/in/alignToOriginFeature";
+import { lint } from "../../bpmnlint/adapter/in/lintFeature";
 import { appendMenu } from "../../appendMenu/adapter/in/appendMenuFeature";
 import { createAppendAnything } from "../../appendMenu/adapter/in/createAppendAnythingFeature";
 import { clipboard } from "../../clipboard/adapter/in/clipboardFeature";
@@ -89,6 +92,7 @@ const FEATURES: readonly (readonly [string, () => BpmnFeature | Promise<BpmnFeat
         () => inlineScripting({ openScriptEditor: vi.fn(), scriptSourceChanged: vi.fn() }),
     ],
     ["clipboard", () => clipboard({ bridge })],
+    ["lint", () => lint({ linting: { module: lintModule }, engine: "c8", mode: "implement" })],
 ];
 
 // The readonly variants build on the viewer base, which lacks what their editing twins rely on.

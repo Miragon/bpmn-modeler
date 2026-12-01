@@ -228,8 +228,7 @@ never an import; an accessor is for hosts and presets. A surface (`modeler`, `de
 options name what the features behind it offer, so it may import another folder's `port/` and
 `domain/` types, type-only. `composition/` holds `createSurface`, the kernel's
 default modules, the presets `createModeler`, `createDesigner`, `createViewer` and
-`createTemplatePreview`, the lint module
-lists and, in `presets/`, each preset's feature list and facade (the modeler's `@internal`
+`createTemplatePreview`, lint's ID convention for the facades and, in `presets/`, each preset's feature list and facade (the modeler's `@internal`
 `BpmnModeler`, `BpmnDesigner`, `BpmnViewer`).
 `styles/` and `types/` hold CSS and declarations, which no rule reads.
 
@@ -260,7 +259,8 @@ lists and, in `presets/`, each preset's feature list and facade (the modeler's `
   the spec pins the surface list, so that change shows in review. A `new Modeler()` in a feature's `service/` passes every
   import rule; only review and the browser specs catch it. The bundle checks read `bpmnlint`
   anywhere in a chunk but skip the package's own `// src/…` path comments, so the root and
-  `/design` may reach lint's accessor and its DI names in `bpmnlint/`. A path comment of an
+  `/design` may reach lint's accessor, its feature factory `lint()` and lint's `domain/` and
+  `port/` in `bpmnlint/`, and nothing else there (the package's architecture spec). A path comment of an
   inlined library or npm package still counts, because it shows what got bundled.
 
 ### Migration

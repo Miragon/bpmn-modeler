@@ -441,24 +441,29 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
-    it("the root, /design and /mode entries reach no lint code but the accessor (#2802)", () => {
+    it("the root, /design and /mode entries reach no lint code but the accessor and the feature factory", () => {
         // The bundle content checks skip the package's own path comments, so this walk is what
-        // keeps the lint module, its UI and its adapters behind the injected /lint entry.
+        // keeps the lint module, its UI and its adapters behind the injected /lint entry. The
+        // factory only calls the injected module, so it carries no lint stack either.
         const ENTRIES = ["index.ts", "design.ts", "mode.ts"];
-        const ACCESSOR = "bpmnlint/service/lintAccessor.ts";
-        for (const entry of [...ENTRIES, ACCESSOR]) {
+        const ALLOWED = ["bpmnlint/service/lintAccessor.ts", "bpmnlint/adapter/in/lintFeature.ts"];
+        for (const entry of [...ENTRIES, ...ALLOWED]) {
             requireMatches(
                 entry,
                 packageSources.filter(({ path }) => path === entry),
             );
         }
-        const accessorClosure = reachedFrom([ACCESSOR], valueImport);
+        // The two files themselves and lint's pure vocabulary; a value import of lint UI or a
+        // service into either file reaches another bpmnlint/ file and fails.
         const offenders = [...reachedFrom(ENTRIES, valueImport)].filter(
-            (path) => path.startsWith("bpmnlint/") && !accessorClosure.has(path),
+            (path) =>
+                path.startsWith("bpmnlint/") &&
+                !ALLOWED.includes(path) &&
+                !/^bpmnlint\/(domain|port)\//.test(path),
         );
         expect(
             offenders,
-            `only lintOf and what it imports may reach the root, /design or /mode bundles`,
+            `only lintOf, lint and what they import may reach the root, /design or /mode bundles`,
         ).toEqual([]);
     });
 
