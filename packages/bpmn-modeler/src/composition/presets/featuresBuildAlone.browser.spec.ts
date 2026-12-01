@@ -5,7 +5,9 @@ import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { elementTemplates } from "../../elementTemplates/adapter/in/elementTemplatesFeature";
+import { camunda8 } from "../../engines/adapter/in/camunda8Feature";
 import { neutralPanel } from "../../propertiesPanel/adapter/in/neutralPanelFeature";
+import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import {
     FEATURE_ROWS,
     type FeatureRow,
@@ -57,9 +59,39 @@ describe("each feature builds alone", () => {
         await expect(
             createSurface(container, {
                 base: Modeler,
-                features: [neutralPanel(), await elementTemplates("c7")],
+                features: [
+                    neutralPanel(),
+                    propertiesPanel({ parent: panel }),
+                    await elementTemplates("c7"),
+                ],
                 extraRoots: [panel],
             }),
         ).rejects.toThrow('feature "elementTemplates" requires "bpmnPropertiesProvider"');
+    });
+
+    it("fails element templates built for the other engine", async () => {
+        const { container, panel } = mountWithPanel();
+        await expect(
+            createSurface(container, {
+                base: Modeler,
+                features: [
+                    await camunda8(),
+                    propertiesPanel({ parent: panel }),
+                    await elementTemplates("c7"),
+                ],
+                extraRoots: [panel],
+            }),
+        ).rejects.toThrow('feature "elementTemplates" requires "camunda7Engine"');
+    });
+
+    it("fails the forked panel without the properties panel that gives it a parent", async () => {
+        const { container, panel } = mountWithPanel();
+        await expect(
+            createSurface(container, {
+                base: Modeler,
+                features: [neutralPanel()],
+                extraRoots: [panel],
+            }),
+        ).rejects.toThrow('feature "neutralPanel" requires "propertiesPanelRoot"');
     });
 });

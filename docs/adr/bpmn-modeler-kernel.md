@@ -126,9 +126,15 @@ Each feature folder offers a factory in `adapter/in/` that returns a `BpmnFeatur
 presets registered before, so putting a preset on the kernel changes no DI winner, config or moddle.
 The engine features, the engine's template modules and the transaction boundaries load through a
 dynamic import, so a page parses only the engine it opens; the cost is an async factory. `requires`
-names only what proves the dependency: `elementTemplates` requires `propertiesPanel` and
-`bpmnPropertiesProvider`, because the forked panel provides the first too, and on C7 the template
-provider module depends on the engine's provider, so requiring that one would prove nothing.
+names what proves the dependency, so `createSurface` reports a missing feature instead of a panel
+that renders nowhere: `elementTemplates` requires `propertiesPanel` and `bpmnPropertiesProvider`,
+because the forked panel provides the first too, and on C7 the template provider module depends on
+the engine's provider, so requiring that one would prove nothing. Where no service proves it, a
+feature requires a marker: each engine feature provides `camunda7Engine` or `camunda8Engine`, which
+`elementTemplates(engine)` requires, and `neutralPanel()` and `elementTemplates` require
+`propertiesPanelRoot`, which only `propertiesPanel()` provides. The cost is DI values nothing
+injects, which the module pins list. The base and `transactionBoundaries` on Camunda 7 stay
+unchecked.
 
 A feature renders only into the roots the client hands over (`surfaceRoots`: the canvas container
 and the panel parent) and imports no host module or `@miragon/bpmn-modeler-shared`, type-only
@@ -181,7 +187,8 @@ rejection above. Choices and their costs:
 - **The panel is two features.** `neutralPanel()` is the forked renderer with the plain-BPMN
   provider; the shared `propertiesPanel()` adds where the panel renders, the mode filter and the
   custom groups, so an engine-free kernel client lists the same two. The cost is a registered
-  `propertiesPanelRoot` that nothing on that surface reads.
+  `propertiesPanelRoot` that nothing on that surface injects; `neutralPanel()` requires it only so
+  the list fails without `propertiesPanel()`.
 - **The constructor is private.** No entry exports the class, so it needs no public constructor that
   throws. The surface reaches it through a module function, not a static method, which keeps the
   kernel's surface types out of `design.d.ts`; `check-dts` fails on one in any entry.
@@ -205,7 +212,7 @@ with the designer's private constructor and module function. Choices and their c
   `readonlyModelNavigation()` diagram-js's context pad, because bpmn-js's needs modeling. The last
   two take their editing counterparts' ids, as variants of one feature; nothing stops a list from
   naming both. Each sits in its own file, so no editing bundle reaches the viewer-only modules.
-- **The panel is the designer's two features**, with the same unread `propertiesPanelRoot`.
+- **The panel is the designer's two features**, with the same uninjected `propertiesPanelRoot`.
 - **The kernel's rules reach the viewer.** The theme is set while the surface builds, a caller
   module that provides `surfaceRoots` or `surfaceMode` fails the build (one providing `surfaceMode`
   set the panel's mode filter before), a moddle prefix under two keys is rejected as moddle rejected

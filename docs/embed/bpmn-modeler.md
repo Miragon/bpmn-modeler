@@ -1109,17 +1109,21 @@ const surface = await createSurface(canvas, {
     base: modelerBase,
     features: [await camunda8(), propertiesPanel({ parent: panel }), layout(), minimap()],
     extraRoots: [panel],
+    mode: "implement",
 });
 await surface.newDiagram();
 await layoutOf(surface)?.formatDiagram();
 ```
+
+Without a mode, on `propertiesPanel({ mode })` or on `createSurface`, the properties panel shows
+only the engine-neutral Design groups, even next to an engine feature.
 
 | Subpath (`features/…`) | Factory | Accessor and types | Needs | Sheet |
 | --- | --- | --- | --- | --- |
 | `camunda7`, `camunda8` | `camunda7(options?)`, `camunda8(options?)`, async | `EngineFeatureOptions` | modeler base | yes |
 | `properties-panel` | `propertiesPanel({ parent, feelPopupContainer?, mode? })` | `PropertiesPanelFeatureOptions`, `EditableSurfaceMode` (kernel) | an engine feature or `neutral-panel` | yes |
 | `neutral-panel` | `neutralPanel()`, the panel of a surface without an engine | | `properties-panel` for its parent | yes |
-| `element-templates` | `elementTemplates(engine)`, async | `elementTemplatesOf`, `ElementTemplatesAccessor`, `Engine` (root), `ElementTemplateRef` (root) | `camunda7` or `camunda8`, `properties-panel` | yes |
+| `element-templates` | `elementTemplates(engine)`, async | `elementTemplatesOf`, `ElementTemplatesAccessor`, `Engine` (root), `ElementTemplateRef` (root) | the matching engine feature (`camunda7` for `"c7"`, `camunda8` for `"c8"`), `properties-panel` | yes |
 | `definition-search` | `definitionSearch(port)` | `DefinitionSearchPort` (root), `DefinitionSearchQuery` (root), `WorkspaceDefinition` (root) | a panel | yes |
 | `create-append-anything` | `createAppendAnything()` | | modeler base | no |
 | `append-menu` | `appendMenu()` | `appendMenuOf`, `AppendMenuAccessor` | `create-append-anything` | yes |
@@ -1144,8 +1148,14 @@ await layoutOf(surface)?.formatDiagram();
 | `i18n` | `i18n()`, the translator with this package's extra strings | | either base | no |
 | `popup-menu-annotations` | `popupMenuAnnotations()` | | modeler base | no |
 
-- **Needs.** A feature that needs another names its DI services in `requires`, and `createSurface`
-  fails if no listed feature provides them.
+- **Needs.** `createSurface` checks only the DI names a feature declares in `requires`, and fails
+  when no listed feature provides one. It rejects `properties-panel` without an engine feature or
+  `neutral-panel`; `neutral-panel` without `properties-panel`; `element-templates` without
+  `properties-panel`, on `neutral-panel` or without the matching engine feature;
+  `definition-search` without a panel; `append-menu` without `create-append-anything`; and
+  `clipboard` without `native-copy-paste`. Two needs stay unchecked: the base (a feature on the
+  wrong base fails, if at all, only when bpmn-js finds no provider for a service it injects) and
+  `transaction-boundaries` on Camunda 7 (it builds without `camunda7`).
 - **Types.** The rest of a row's types come from its entry. Types marked (root) come from
   `@miragon/bpmn-modeler`, under semver; (kernel) ones from `@miragon/bpmn-modeler/kernel`.
 - **Stylesheets.** A sheet is `@miragon/bpmn-modeler/features/<name>.css`. Load `kernel.css` first,
