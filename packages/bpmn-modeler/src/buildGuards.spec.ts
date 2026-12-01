@@ -369,12 +369,12 @@ describe("plugins-free entry guard", () => {
         const distDir = join(temporaryDirectory(), "dist");
         mkdirSync(join(distDir, "chunks"), { recursive: true });
         const defaults: Record<string, string> = {
-            "index.js": 'import "./chunks/shared.js";',
-            "diff.js": "export const diff = 1;",
-            "lint.js": "export const lint = 1;",
-            "viewer.js": 'import "./chunks/shared.js";',
-            "design.js": 'import "./chunks/shared.js";',
-            "mode.js": "export const mode = 1;",
+            ...Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    `${distName(subpath)}.js`,
+                    'import "./chunks/shared.js";',
+                ]),
+            ),
             "plugins.js": `import "./chunks/shared.js";\n${PLUGIN_CODE}`,
             "chunks/shared.js": "// src/engines.ts\nexport const engines = [];",
         };
@@ -525,7 +525,9 @@ describe("published entry list", () => {
             exports: Record<string, string | Record<string, string>>;
         };
         const jsExports = Object.fromEntries(
-            Object.entries(exports).filter(([, target]) => typeof target === "object"),
+            Object.entries(exports).filter(
+                ([subpath]) => subpath !== "./package.json" && !subpath.endsWith(".css"),
+            ),
         );
 
         expect(jsExports).toEqual(
