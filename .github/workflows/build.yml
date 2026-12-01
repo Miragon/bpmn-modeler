@@ -50,9 +50,7 @@ jobs:
               - 'libs/shared/src/protocol/domain/elementTemplatePreviewMessages.cases.json'
               # ElementIdReviewViewTest reads every field of the core's element ID review view.
               - 'libs/modeler-core/src/modeler/bpmn/domain/elementIdReviewView.cases.json'
-              # EmptyDmnDiagramTest holds New DMN Model's scaffold to the shared one,
-              # NewModelFileDialogTest the New BPMN/DMN Model dialog texts to the core's.
-              - 'libs/modeler-types/src/documents/domain/emptyDmn.ts'
+              # NewModelFileDialogTest holds the New BPMN/DMN Model dialog texts to the core's.
               - 'libs/modeler-core/src/modeler/domain/newModelFilePrompt.ts'
               # ModelerKindTest holds the editor kinds a session registers under to the bridge's,
               # and the commands a restarted page is asked for to the ones its editor routes.

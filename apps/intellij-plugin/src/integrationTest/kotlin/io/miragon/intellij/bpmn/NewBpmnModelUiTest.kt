@@ -9,24 +9,10 @@ import com.intellij.driver.sdk.ui.components.elements.popup
 import com.intellij.driver.sdk.ui.ui
 import com.intellij.driver.sdk.waitFor
 import com.intellij.driver.sdk.waitForIndicators
-import com.intellij.ide.starter.di.di
 import com.intellij.ide.starter.driver.engine.runIdeWithDriver
-import com.intellij.ide.starter.ide.IdeDownloader
-import com.intellij.ide.starter.ide.IdeInstaller
-import com.intellij.ide.starter.ide.IdeProductProvider
-import com.intellij.ide.starter.ide.installer.ExistingIdeInstaller
-import com.intellij.ide.starter.ide.installer.IdeInstallerFactory
-import com.intellij.ide.starter.models.IdeInfo
-import com.intellij.ide.starter.models.TestCase
-import com.intellij.ide.starter.plugins.PluginConfigurator
-import com.intellij.ide.starter.project.LocalProjectInfo
-import com.intellij.ide.starter.runner.Starter
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
-import org.kodein.di.DI
-import org.kodein.di.bindSingleton
 import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.io.path.createFile
 import kotlin.io.path.readText
 import kotlin.time.Duration.Companion.minutes
@@ -46,11 +32,7 @@ class NewBpmnModelUiTest {
         val project = Files.createTempDirectory("new-bpmn-model-")
         val diagram = project.resolve(DIAGRAM).createFile()
 
-        Starter.newContext("pickerAfterModalDialog", TestCase(IdeProductProvider.IU, LocalProjectInfo(project)))
-            .apply { PluginConfigurator(this).installPluginFromPath(Path.of(System.getProperty("path.to.build.plugin"))) }
-            // Starter pre-sizes JCEF's query pool to 10000, which the editor's browser then builds on
-            // the UI thread for minutes; IntelliJ's default, and what the plugin runs with, is none.
-            .applyVMOptionsPatch { addSystemProperty("ide.browser.jcef.jsQueryPoolSize", 0) }
+        ideWithPlugin("pickerAfterModalDialog", project)
             .runIdeWithDriver()
             .useDriverAndCloseIde {
                 waitForIndicators(5.minutes)
@@ -80,21 +62,8 @@ class NewBpmnModelUiTest {
         private const val CAMUNDA_8 = "Camunda 8"
         private const val CAMUNDA_8_PLATFORM = "modeler:executionPlatform=\"Camunda Cloud\""
 
-        /** Runs the IDE Gradle already resolved for this task instead of downloading another copy. */
         @JvmStatic
         @BeforeAll
-        fun useGradleResolvedIde() {
-            val idePath = Path.of(System.getProperty("miragon.uiTestIdePath"))
-            di =
-                DI {
-                    extend(di)
-                    bindSingleton<IdeInstallerFactory>(overrides = true) {
-                        object : IdeInstallerFactory() {
-                            override fun createInstaller(ideInfo: IdeInfo, downloader: IdeDownloader): IdeInstaller =
-                                ExistingIdeInstaller(idePath)
-                        }
-                    }
-                }
-        }
+        fun useResolvedIde() = useGradleResolvedIde()
     }
 }

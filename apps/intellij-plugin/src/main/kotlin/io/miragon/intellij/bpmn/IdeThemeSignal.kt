@@ -18,13 +18,13 @@ import com.intellij.util.ui.UIUtil
 import org.cef.browser.CefBrowser
 
 /**
- * Bridges the IntelliJ IDE color theme into the JCEF-hosted bpmn-webview so the
- * webview's `colorTheme = "automatic"` mode follows the IDE, exactly as it
- * follows VS Code.
+ * Bridges the IntelliJ IDE color theme into the JCEF-hosted modeler pages
+ * (bpmn-webview and dmn-webview) so their `colorTheme = "automatic"` mode
+ * follows the IDE, exactly as it follows VS Code.
  *
  * VS Code injects `vscode-dark` / `vscode-light` body classes plus its
- * `--vscode-*` color variables into every webview; `app/theme.ts` reads the
- * class (via a MutationObserver) to swap the bpmn-js stylesheet, and the dark
+ * `--vscode-*` color variables into every webview; each page reads the class
+ * (via a MutationObserver) to swap its modeler's stylesheet, and the dark
  * stylesheet reads the variables for its surface colors. The JCEF host sets
  * neither, so `automatic` always rendered light. This service reproduces both
  * signals from the live IDE theme and keeps them in sync on theme changes.
@@ -199,7 +199,7 @@ class IdeThemeSignal(
      * `#ide-theme-vars` style block's text with freshly mapped colors. The CSS is
      * embedded as a Gson-encoded string literal so any characters stay JS-safe.
      *
-     * [varsCss] defaults to the bpmn mapping; pass [deploymentThemeVarsCss] (via
+     * [varsCss] defaults to the editor mapping, which the bpmn and dmn pages share; pass [deploymentThemeVarsCss] (via
      * [deploymentApplyJs]) for the deployment form. The body-class toggle is inert
      * for the deployment form — its CSS doesn't read the class — so the same JS
      * shape serves both pages.

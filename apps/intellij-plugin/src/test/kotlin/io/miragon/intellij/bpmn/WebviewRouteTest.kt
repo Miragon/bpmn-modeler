@@ -39,6 +39,31 @@ class WebviewRouteTest {
     }
 
     @Test
+    fun `dmn html serves the dmn shell`() {
+        assertEquals(WebviewRoute.DmnShell, WebviewRoute.forPath("/dmn.html"))
+    }
+
+    @Test
+    fun `dmn assets resolve under the dmn bundle root, whatever their depth`() {
+        assertEquals(
+            WebviewRoute.ClasspathAsset("/webview-dmn/index.js", "text/javascript; charset=utf-8"),
+            WebviewRoute.forPath("/dmn/index.js"),
+        )
+        assertEquals(
+            WebviewRoute.ClasspathAsset("/webview-dmn/assets/dmn.woff", "font/woff"),
+            WebviewRoute.forPath("/dmn/assets/dmn.woff"),
+        )
+    }
+
+    @Test
+    fun `a path that merely starts with dmn stays in the bpmn bundle`() {
+        assertEquals(
+            "/webview/dmn-icon.svg",
+            (WebviewRoute.forPath("/dmn-icon.svg") as WebviewRoute.ClasspathAsset).resourcePath,
+        )
+    }
+
+    @Test
     fun `templatePreview html serves the element template preview shell`() {
         assertEquals(WebviewRoute.TemplatePreviewShell, WebviewRoute.forPath("/templatePreview.html"))
     }

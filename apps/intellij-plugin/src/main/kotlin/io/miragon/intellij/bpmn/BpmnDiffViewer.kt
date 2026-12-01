@@ -198,7 +198,7 @@ class BpmnDiffViewer(
         openAndLoad()
     }
 
-    /** One JCEF pane plus the host-side message pipes, mirroring [BpmnFileEditor]. */
+    /** One JCEF pane plus the host-side message pipes, mirroring [ModelerFileEditor]. */
     private class Pane(
         val component: JComponent,
         val post: (String) -> Unit,

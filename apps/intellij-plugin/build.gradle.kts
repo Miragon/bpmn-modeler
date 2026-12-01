@@ -94,7 +94,6 @@ val bpmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/lib
 val dmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/lib/dmnEditorCommands.ts")
 val colorThemes = layout.projectDirectory.file("../../libs/modeler-types/src/surface/domain/settings.ts")
 val modelerSettings = layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/modelerSettings.ts")
-val emptyDmn = layout.projectDirectory.file("../../libs/modeler-types/src/documents/domain/emptyDmn.ts")
 val scriptCompletionCases =
     layout.projectDirectory.file("../../libs/modeler-core/src/scriptTask/domain/scriptCompletion.cases.json")
 val scriptCompletionDetail =
@@ -134,8 +133,8 @@ tasks.test {
     // ModelerLocalesTest the manifest's languages, StatusSlotPlacementTest the core's status slots and view values,
     // ElementTemplateFilesTest the rows the TypeScript template rule runs,
     // ElementIdReviewViewTest the view of the core's element ID review,
-    // ElementTemplatePreviewMessagesTest the preview page's messages, EmptyDmnDiagramTest the
-    // shared DMN scaffold, NewModelFileDialogTest the core's new-file dialog texts,
+    // ElementTemplatePreviewMessagesTest the preview page's messages,
+    // NewModelFileDialogTest the core's new-file dialog texts,
     // ScriptCompletionMatchersTest the rows the core's script-completion matchers run,
     // ScriptCompletionDetailTest the core's label for an untyped variable, WebviewRouteTest the
     // plugin asset urls the bridge builds, ActionNoticeToneTest the core's notice tones,
@@ -161,7 +160,6 @@ tasks.test {
         "dmnEditorCommands" to dmnEditorCommands,
         "colorThemes" to colorThemes,
         "modelerSettings" to modelerSettings,
-        "emptyDmn" to emptyDmn,
         "newModelFilePrompt" to newModelFilePrompt,
         "scriptCompletionCases" to scriptCompletionCases,
         "scriptCompletionDetail" to scriptCompletionDetail,
@@ -276,14 +274,15 @@ intellijPlatform {
     }
 }
 
-// The webview bundles (bpmn, deployment and add-ons) and the modeler-core bridge
+// The webview bundles (bpmn, dmn, deployment and add-ons) and the modeler-core bridge
 // binary are pre-built by the yarn workspace (`corepack yarn build:bpmn-webview`,
-// `build:deployment-webview`, `build:add-ons-webview`, and
+// `build:dmn-webview`, `build:deployment-webview`, `build:add-ons-webview`, and
 // `workspace @miragon/bpmn-modeler-bridge compile`).
 // This Gradle build never invokes the JS/Bun toolchain; it only packages the
 // already-built artefacts so `runIde` and the distributable zip carry them. See
 // apps/modeler-bridge/README.md.
 val webviewDist = layout.projectDirectory.dir("../../dist/webview-staging/bpmn-webview")
+val dmnWebviewDist = layout.projectDirectory.dir("../../dist/webview-staging/dmn-webview")
 val deploymentWebviewDist =
     layout.projectDirectory.dir("../../dist/webview-staging/deployment-webview")
 val addOnsWebviewDist = layout.projectDirectory.dir("../../dist/webview-staging/add-ons-webview")
@@ -350,6 +349,15 @@ val copyWebview =
         from(webviewDist)
         // Nest under `webview/` so the served classpath path is `/webview/...`.
         into(stagedResourcesRoot.map { it.dir("webview") })
+    }
+
+val copyDmnWebview =
+    // Sync, not Copy: chunk names are content-hashed, so stale chunks would pile up in the jar.
+    tasks.register<Sync>("copyDmnWebview") {
+        description = "Stages the pre-built dmn-webview bundle into plugin resources (served from the classpath at runtime)."
+        from(dmnWebviewDist)
+        // Nest under `webview-dmn/` so the served classpath path is `/webview-dmn/...`.
+        into(stagedResourcesRoot.map { it.dir("webview-dmn") })
     }
 
 val copyDeploymentWebview =
@@ -420,6 +428,9 @@ val verifyReleaseBundles =
         val required =
             listOf(
                 webviewDist.file("index.js").asFile to "corepack yarn build:bpmn-webview",
+                dmnWebviewDist.file("index.js").asFile to "corepack yarn build:dmn-webview",
+                // Without it the tab ships unstyled and nothing fails.
+                dmnWebviewDist.file("index.css").asFile to "corepack yarn build:dmn-webview",
                 deploymentWebviewDist.file("index.js").asFile to "corepack yarn build:deployment-webview",
                 addOnsWebviewDist.file("index.js").asFile to "corepack yarn build:add-ons-webview",
                 // Without it the tab ships unstyled and nothing fails.
@@ -453,7 +464,7 @@ sourceSets.named("main") {
 }
 
 tasks.named<ProcessResources>("processResources") {
-    dependsOn(copyWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
+    dependsOn(copyWebview, copyDmnWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
     if (bundleAllPlatforms) dependsOn(verifyReleaseBundles)
 }
 
@@ -461,7 +472,7 @@ tasks.named<ProcessResources>("processResources") {
 // staged resources, so no extra sandbox wiring is needed — but make the
 // dependency explicit so a clean `runIde` always stages the bundles first.
 tasks.withType<PrepareSandboxTask>().configureEach {
-    dependsOn(copyWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
+    dependsOn(copyWebview, copyDmnWebview, copyDeploymentWebview, copyAddOnsWebview, copyThirdPartyLicenses, copyBridge, copySchema, writeBridgeVersion)
 }
 
 // UI tests: Starter launches a real IDE with the built plugin and Driver steers its Swing UI.

@@ -15,10 +15,7 @@ import com.intellij.openapi.vfs.VirtualFile
  * source edits.
  */
 class BpmnFileEditorProvider : FileEditorProvider, DumbAware {
-    override fun accept(project: Project, file: VirtualFile): Boolean {
-        val name = file.name.lowercase()
-        return name.endsWith(".bpmn") || name.endsWith(".bpmn20.xml")
-    }
+    override fun accept(project: Project, file: VirtualFile): Boolean = ModelerKind.BPMN.opens(file.name)
 
     override fun createEditor(project: Project, file: VirtualFile): FileEditor =
         BpmnFileEditor(project, file)

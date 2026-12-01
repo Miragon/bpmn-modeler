@@ -44,7 +44,7 @@ cd /work
 git init -q
 step install corepack yarn install --immutable
 step build-libs corepack yarn build:libs
-step build-webviews corepack yarn npm-run-all -p build:bpmn-webview build:deployment-webview build:add-ons-webview
+step build-webviews corepack yarn npm-run-all -p build:bpmn-webview build:dmn-webview build:deployment-webview build:add-ons-webview
 case "$(uname -m)" in aarch64|arm64) arch=arm64 ;; *) arch=x64 ;; esac
 step build-bridge bun build --compile --target=bun-linux-$arch apps/modeler-bridge/src/server.ts --outfile apps/modeler-bridge/dist/modeler-bridge
 # IntelliJ suspends JCEF, and with it the editor page, when the IDE runs as root.

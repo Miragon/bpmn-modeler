@@ -77,6 +77,7 @@ class WebviewServerTest {
         assertEquals(shellUrl, server.ensureStarted())
         assertEquals(shellUrl.replace("/index.html", "/deployment.html"), server.deploymentUrl())
         assertEquals(shellUrl.replace("/index.html", "/addOns.html"), server.addOnsUrl())
+        assertEquals(shellUrl.replace("/index.html", "/dmn.html"), server.dmnUrl())
     }
 
     @Test
@@ -93,6 +94,23 @@ class WebviewServerTest {
         assertFalse(response.body.contains("js-panel-resizer"))
         assertFalse(response.body.contains("js-properties-panel"))
         assertTrue(response.body.contains("""<script type="module" src="/index.js"></script>"""))
+    }
+
+    @Test
+    fun `the dmn shell bakes in the IDE theme and boots the dmn bundle from its own root`() {
+        val response = get(server.dmnUrl())
+
+        assertEquals(200, response.status)
+        assertEquals("text/html; charset=utf-8", response.contentType)
+        assertTrue(response.body.contains("<title>DMN Modeler</title>"))
+        assertTrue(response.body.contains("""<html lang="en" data-dmn-theme="light">"""))
+        assertTrue(response.body.contains("""<link href="/dmn/index.css" rel="stylesheet"/>"""))
+        assertTrue(response.body.contains("""<style id="ide-theme-vars">:root {"""))
+        assertTrue(response.body.contains("""<body class="vscode-light">"""))
+        assertTrue(response.body.contains("window.acquireVsCodeApi"))
+        assertTrue(response.body.contains("""<div id="app"></div>"""))
+        assertTrue(response.body.contains("""<script type="module" src="/dmn/index.js"></script>"""))
+        assertFalse(response.body.contains("""src="/index.js""""), "the bpmn bundle shares no root with the dmn one")
     }
 
     @Test
@@ -143,6 +161,7 @@ class WebviewServerTest {
         val bpmnAsset = get("${origin()}/test-asset.css")
         val deploymentAsset = get("${origin()}/deployment/test-asset.svg")
         val addOnsAsset = get("${origin()}/add-ons/test-asset.css")
+        val dmnAsset = get("${origin()}/dmn/test-asset.css")
 
         assertEquals(200, bpmnAsset.status)
         assertEquals("text/css; charset=utf-8", bpmnAsset.contentType)
@@ -152,6 +171,9 @@ class WebviewServerTest {
         assertTrue(deploymentAsset.body.contains("test-asset"))
         assertEquals(200, addOnsAsset.status)
         assertTrue(addOnsAsset.body.contains(".add-ons-test-asset"))
+        assertEquals(200, dmnAsset.status)
+        assertEquals("text/css; charset=utf-8", dmnAsset.contentType)
+        assertTrue(dmnAsset.body.contains(".dmn-test-asset"))
     }
 
     @Test
