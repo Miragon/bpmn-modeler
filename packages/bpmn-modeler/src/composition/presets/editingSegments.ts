@@ -102,7 +102,7 @@ export function editingTools(
         elementIds(),
         propertiesPanel({
             parent: options.propertiesPanel.parent,
-            feelPopupContainer: container,
+            feelPopupContainer: options.propertiesPanel.feelPopupContainer ?? container,
             mode: normalizeMode(options.mode),
         }),
         drilldownFit(),

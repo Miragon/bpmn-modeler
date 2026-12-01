@@ -193,7 +193,9 @@ costs:
 ### The template preview preset
 
 `createTemplatePreview` builds each engine's modeler with `createModeler`, so a template previews
-on the list it is applied with, and its pins show no difference from `createModeler`'s. A surface
+on the list it is applied with, and its pins differ from `createModeler`'s in one config value:
+FEEL popups open in the panel parent (`propertiesPanel.feelPopupContainer`), because the preview's
+canvas is hidden. A surface
 of its own would have to copy the facade's `setElementTemplates` and its template error reporting.
 The preview's own logic (the offscreen canvas, the render queue, restoring the last template that
 rendered) sits in `templatePreview/service/` behind the `CreatePreviewModeler` port, and the preset

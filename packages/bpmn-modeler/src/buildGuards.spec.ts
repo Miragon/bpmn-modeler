@@ -6,6 +6,7 @@ import { checkConsumerTypes } from "../scripts/check-consumer-types.mjs";
 import { checkDts } from "../scripts/check-dts.mjs";
 import { checkExternals, collectModuleSpecifiers } from "../scripts/check-externals.mjs";
 import { checkInlinedPeers } from "../scripts/check-inlined-peers.mjs";
+import { checkModePureEntry } from "../scripts/check-mode-pure-entry.mjs";
 import { checkPluginsFreeEntries } from "../scripts/check-plugins-free-entry.mjs";
 import {
     featureLibraryDirs,
@@ -250,6 +251,71 @@ describe("declaration roll-up guard", () => {
         ).toThrow(/leaked kernel types: NewSurfaceOptions$/);
     });
 
+    describe("per entry", () => {
+        const FEATURE_DTS = "export declare function feature(): BpmnFeature;\n";
+
+        function entryFixture(fileName: string): { distDir: string; configPath: string } {
+            const fixture = dtsFixture("export {};\n");
+            mkdirSync(join(fixture.distDir, "features"));
+            writeFileSync(join(fixture.distDir, fileName), FEATURE_DTS);
+            return fixture;
+        }
+
+        it.each(["kernel.d.ts", "features/minimap.d.ts"])(
+            "allows the kernel types in %s",
+            (fileName) => {
+                const { distDir, configPath } = entryFixture(fileName);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).not.toThrow();
+            },
+        );
+
+        it.each(["design.d.ts", "mode.d.ts", "plugins.d.ts"])(
+            "rejects the kernel types in %s",
+            (fileName) => {
+                const { distDir, configPath } = entryFixture(fileName);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).toThrow(
+                    `dist/${fileName} leaks private surface:\n  leaked kernel types: BpmnFeature`,
+                );
+            },
+        );
+
+        it("rejects the kernel's DI slot types in a preset", () => {
+            const { distDir, configPath } = dtsFixture(
+                "declare type SurfaceRoots = readonly HTMLElement[];\n" +
+                    "export declare function roots(): SurfaceRoots;\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).toThrow(
+                /leaked kernel types: SurfaceRoots$/,
+            );
+        });
+    });
+
+    it.each([
+        ["a class", "export class SurfaceSlot {}\n"],
+        ["an abstract class", "export abstract class SurfaceSlot {}\n"],
+        ["an enum", "export enum SurfaceSlot { Canvas }\n"],
+        ["a const enum", "export const enum SurfaceSlot { Canvas }\n"],
+        ["a default class", "export default class SurfaceSlot {}\n"],
+        ["a declared class", "export declare class SurfaceSlot {}\n"],
+        ["a class below its doc comment", "/** A slot. */\nexport class SurfaceSlot {}\n"],
+    ])("rejects a kernel source that exports %s", (_kind, source) => {
+        const { distDir, configPath } = dtsFixture("export {};\n");
+        const kernelSource = join(temporaryDirectory(), "surfaceSlot.ts");
+        writeFileSync(kernelSource, source);
+
+        expect(() =>
+            checkDts({
+                distDir,
+                configPath,
+                entries: ["index.d.ts"],
+                kernelTypeSources: [kernelSource],
+            }),
+        ).toThrow(`${kernelSource} exports SurfaceSlot as a class or enum`);
+    });
+
     it("passes a published handle type whose name starts like a kernel type's", () => {
         const { distDir, configPath } = dtsFixture(
             "export declare interface BpmnSurfaceHandle {}\n",
@@ -443,6 +509,61 @@ describe("plugins-free entry guard", () => {
         expect(() => checkPluginsFreeEntries({ distDir: temporaryDirectory() })).toThrow(
             /not found/,
         );
+    });
+});
+
+describe("mode-pure entry guard", () => {
+    function distWith(files: Record<string, string>): string {
+        const distDir = join(temporaryDirectory(), "dist");
+        mkdirSync(join(distDir, "chunks"), { recursive: true });
+        const defaults: Record<string, string> = {
+            "mode.js": 'import "./chunks/modeSession.js";',
+            "chunks/modeSession.js": "// src/modeSession/domain/mode.ts\nexport const mode = 1;",
+        };
+        for (const [name, code] of Object.entries({ ...defaults, ...files })) {
+            writeFileSync(join(distDir, name), code);
+        }
+        return distDir;
+    }
+
+    it("accepts a mode entry whose chunks reach no surface", () => {
+        expect(checkModePureEntry({ distDir: distWith({}) })).toEqual({ staticChunkCount: 1 });
+    });
+
+    it("accepts the package's own lint folder in a chunk's path comment", () => {
+        const distDir = distWith({
+            "chunks/modeSession.js":
+                "// src/bpmnlint/service/lintAccessor.ts\nexport const lintAccessor = {};",
+        });
+
+        expect(checkModePureEntry({ distDir })).toEqual({ staticChunkCount: 1 });
+    });
+
+    it.each([
+        ["bpmn-js", 'import Modeler from "bpmn-js/lib/Modeler";', "bpmn-js/lib/Modeler"],
+        ["Camunda", 'export { x } from "camunda-bpmn-moddle";', "camunda-bpmn-moddle"],
+        ["the lint stack", 'import Linter from "bpmnlint";', "bpmnlint"],
+    ])("rejects a chunk that imports %s", (_stack, importer, specifier) => {
+        const distDir = distWith({ "chunks/modeSession.js": importer });
+
+        expect(() => checkModePureEntry({ distDir })).toThrow(
+            `chunks/modeSession.js → ${specifier}`,
+        );
+    });
+
+    it("rejects lint code inlined into a chunk", () => {
+        const distDir = distWith({
+            "chunks/modeSession.js":
+                "// ../../node_modules/bpmnlint/lib/linter.js\nclass Linter {}",
+        });
+
+        expect(() => checkModePureEntry({ distDir })).toThrow(
+            "chunks/modeSession.js → inlined lint stack",
+        );
+    });
+
+    it("rejects a missing build output", () => {
+        expect(() => checkModePureEntry({ distDir: temporaryDirectory() })).toThrow(/not found/);
     });
 });
 
