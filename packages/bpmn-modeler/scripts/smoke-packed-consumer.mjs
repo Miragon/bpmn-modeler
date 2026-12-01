@@ -62,7 +62,10 @@ async function renderKernelClient(browser, name, clientDirectory) {
                 '<div id="panel" style="width: 300px; height: 600px"></div>' +
                 "</body></html>",
         );
-        await page.addStyleTag({ content: read("index.css") });
+        // A client that imports no sheet bundles no index.css.
+        if (existsSync(resolve(clientDirectory, "index.css"))) {
+            await page.addStyleTag({ content: read("index.css") });
+        }
         await page.addScriptTag({ content: read("index.js") });
         const rendered = await page.evaluate(() => globalThis.kernelClient);
         const failures = [

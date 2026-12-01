@@ -145,6 +145,10 @@ const KERNEL_CLIENT_XML = `<?xml version="1.0" encoding="UTF-8"?>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
+const KERNEL_CLIENT_C8_XML = KERNEL_CLIENT_XML.replace(
+    'targetNamespace="http://bpmn.io/schema/bpmn"',
+    'targetNamespace="http://bpmn.io/schema/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0"',
+);
 // What kernel.css leaves on the page, read by every client.
 const READ_KERNEL_SHEET = `
     function readKernelSheet(canvas) {
@@ -275,6 +279,111 @@ const KERNEL_CLIENTS = {
         bundles: [MODELER_INPUTS[0], "/diagram-js-minimap/", `${PACKAGE_CHUNKS}zeebe-`],
         bundlesNot: [...UNLISTED_FEATURE_PACKAGES, "/bpmn-js-token-simulation/"],
     },
+    // The /mode strip and its sheet beside kernel.css, switching kernel surfaces through the strip.
+    "kernel-mode": {
+        contents: `
+            import "@miragon/bpmn-modeler/kernel.css";
+            import "@miragon/bpmn-modeler/mode.css";
+            import "@miragon/bpmn-modeler/features/camunda8.css";
+            import "@miragon/bpmn-modeler/features/properties-panel.css";
+            import { createSurface, createSurfaceModeSession, detectEngine, modelerBase, viewerBase } from "@miragon/bpmn-modeler/kernel";
+            import { mountModeStrip } from "@miragon/bpmn-modeler/mode";
+            import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
+            import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
+            ${READ_KERNEL_SHEET}
+            window.kernelClient = (async () => {
+                const canvas = document.querySelector("#canvas");
+                const panel = document.querySelector("#panel");
+                const transitions = [];
+                const xml = ${JSON.stringify(KERNEL_CLIENT_C8_XML)};
+                const engine = detectEngine(xml);
+                const session = await createSurfaceModeSession({
+                    container: canvas,
+                    engine,
+                    initialMode: "view",
+                    theme: "dark",
+                    surfaces: {
+                        view: ({ container, theme }) =>
+                            createSurface(container, { base: viewerBase, features: [], theme }),
+                        implement: async ({ container, theme, mode }) =>
+                            createSurface(container, {
+                                base: modelerBase,
+                                features: [await camunda8(), propertiesPanel({ parent: panel })],
+                                extraRoots: [panel],
+                                theme,
+                                mode,
+                            }),
+                    },
+                    onModeChanged: (mode, transition) => transitions.push(mode + " " + transition),
+                });
+                await session.getHandle().loadDiagram(xml);
+                const stripEl = document.createElement("div");
+                stripEl.className = "mode-strip";
+                canvas.appendChild(stripEl);
+                let switched;
+                const strip = mountModeStrip({
+                    stripEl,
+                    host: canvas,
+                    modes: session.availableModes(),
+                    onSelect: (mode) => {
+                        switched = session.requestMode(mode).then(render);
+                    },
+                });
+                const render = () => strip.render({ mode: session.getMode(), engine, busy: false });
+                render();
+                const select = async (mode) => {
+                    stripEl.querySelector(".mode-chip").click();
+                    stripEl.querySelector('.mode-menu-item[data-mode="' + mode + '"]').click();
+                    await switched;
+                };
+                await select("implement");
+                const implementSurface = session.getHandle();
+                await select("design");
+                const chip = stripEl.querySelector(".mode-chip");
+                return {
+                    engine,
+                    base: session.getHandle().base,
+                    sameSurface: session.getHandle() === implementSurface,
+                    transitions: transitions.join(", "),
+                    surfaceMode: canvas.getAttribute("data-surface-mode"),
+                    bpmnMode: canvas.getAttribute("data-bpmn-mode"),
+                    canvases: canvas.querySelectorAll(".djs-container").length,
+                    stripPosition: getComputedStyle(stripEl).position,
+                    chipDisplay: getComputedStyle(chip).display,
+                    ...readKernelSheet(canvas),
+                };
+            })();
+        `,
+        expected: {
+            engine: "c8",
+            base: "modeler",
+            sameSurface: true,
+            transitions: "implement recreate, design toggle",
+            surfaceMode: "design",
+            bpmnMode: "design",
+            canvases: 1,
+            stripPosition: "absolute",
+            chipDisplay: "inline-flex",
+            ...KERNEL_SHEET_EXPECTED,
+        },
+        bundles: [VIEWER_INPUT, MODELER_INPUTS[0], `${PACKAGE_CHUNKS}zeebe-`],
+        bundlesNot: [...UNLISTED_FEATURE_PACKAGES, "/bpmn-js-token-simulation/"],
+    },
+    // Engine detection alone, so a client can pick the session's engine before it loads a base.
+    "kernel-engine": {
+        contents: `
+            import { detectEngine } from "@miragon/bpmn-modeler/kernel";
+            window.kernelClient = Promise.resolve({
+                c8: detectEngine(${JSON.stringify(KERNEL_CLIENT_C8_XML)}),
+                untagged: detectEngine(${JSON.stringify(KERNEL_CLIENT_XML)}) ?? "untagged",
+            });
+        `,
+        expected: { c8: "c8", untagged: "untagged" },
+        bundles: [`/${PKG}/dist/kernel.js`],
+        bundlesNot: [...MODELER_INPUTS, VIEWER_INPUT, "/diagram-js/"],
+        // The root and /design entries bring the i18n tables and more even when tree-shaken.
+        bundlesOnly: [`/${PKG}/dist/`],
+    },
     "feature-viewer": {
         contents: `
             import "@miragon/bpmn-modeler/kernel.css";
@@ -326,7 +435,9 @@ if (installStrategy === "nested") {
     }
 }
 
-for (const [name, { contents, expected, bundles, bundlesNot }] of Object.entries(KERNEL_CLIENTS)) {
+for (const [name, { contents, expected, bundles, bundlesNot, bundlesOnly }] of Object.entries(
+    KERNEL_CLIENTS,
+)) {
     const outdir = `kernel-clients/${name}`;
     let client;
     try {
@@ -354,6 +465,16 @@ for (const [name, { contents, expected, bundles, bundlesNot }] of Object.entries
     const unwanted = inputs.filter((path) => bundlesNot.some((part) => path.includes(part)));
     if (unwanted.length > 0) {
         fail(`the ${name} client bundles what it never asked for: ${unwanted.join(", ")}`);
+    }
+    const foreign = bundlesOnly
+        ? inputs.filter(
+              (path) => path !== `${name}.js` && !bundlesOnly.some((part) => path.includes(part)),
+          )
+        : [];
+    if (foreign.length > 0) {
+        fail(
+            `the ${name} client bundles more than ${bundlesOnly.join(", ")}: ${foreign.join(", ")}`,
+        );
     }
     const missing = bundles.filter((part) => !inputs.some((path) => path.includes(part)));
     if (missing.length > 0) {

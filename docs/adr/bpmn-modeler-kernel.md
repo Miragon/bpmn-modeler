@@ -52,17 +52,25 @@ surfaces with and without a `mode` share `base: "modeler"`, so mode guards narro
 handle`, not on `base`. The cost: member presence is weaker than a discriminant field; a type spec
 in `kernelSurface.spec.ts` pins the narrowing.
 
+The mode session over kernel surfaces is the experimental `createSurfaceModeSession` in `/kernel`,
+not a generic `createModeSession` in `/mode` (#2217's D7). One session body serves both and decides
+by members, so `/mode`'s types and every semver `.d.ts` stay byte-identical: a generic
+`createModeSession` would infer the unexported preset classes, which preset callers cannot name in
+their declarations, and `check-dts` bans kernel types from `mode.d.ts`. The cost: two entry points
+until the kernel one moves into `/mode`, `kernel.d.ts` carries the preset handle types its
+`Omit<ModeSession, …>` names, and the `/mode` guards narrow a kernel surface to `never`.
+
 ### Kernel stylesheet
 
 `kernel.css` is a seventh published sheet: bpmn-js's diagram and font sheets, the fit button and the
 dark diagram overrides with the `--dt-*` palette that the feature sheets read but do not define. It
-cuts only leaves `viewer.css` ships, in that order, so it is never loaded together with a surface
-sheet. Its own Vite build sets `base: "./"`, because the viewer build writes the font's legacy
-`url()`s root-relative (`/bpmn.eot`), which a client's bundler cannot resolve. A palette copy in
-each feature sheet was rejected, since it would reverse #2884 and still give no dark canvas, and so
-was requiring a surface sheet, which carries other features' rules. The cost is 128 kB (53 kB
-gzipped, mostly the embedded font) beside the feature sheets, and an esbuild client needs file
-loaders for the font's `.eot` and `.svg`.
+cuts only leaves `viewer.css` ships, in that order, so it never loads with a surface sheet; only
+`mode.css`, the mode strip's chrome, may load beside it. Its own Vite build sets `base: "./"`,
+because the viewer build writes the font's legacy `url()`s root-relative (`/bpmn.eot`), which a
+client's bundler cannot resolve. A palette copy in each feature sheet was rejected, since it would
+reverse #2884 and still give no dark canvas, and so was requiring a surface sheet, which carries
+other features' rules. The cost is 128 kB (53 kB gzipped, mostly the embedded font) beside the
+feature sheets, and an esbuild client needs file loaders for the font's `.eot` and `.svg`.
 
 ### Kernel DI names
 
@@ -102,10 +110,9 @@ read it.
 
 ### The two-list merge
 
-The merge is pure and lives in `kernel/domain/`. `features` merge in list order, then `plugins`, so
-a plugin's provider wins and never the reverse. Config merges plain objects key by key; any other
-value replaces the earlier one, and `undefined` leaves it, so no later feature or plugin unsets a
-key. Moddle packages merge by prefix. Async features are awaited first.
+`features` merge in list order, then `plugins`, so a plugin's provider wins and never the reverse.
+Config merges plain objects key by key; any other value replaces the earlier one, and `undefined`
+leaves it, so no later feature or plugin unsets a key. Moddle packages merge by prefix.
 
 A built-in fails the surface, named by id or position, when it rejects, is malformed, misses a
 `requires` name, or claims a kernel name or config key. A plugin that does any of these is dropped
@@ -268,11 +275,10 @@ complexity and coverage measures, which skip only fixture folders.
 ### Defaults and failure
 
 Composition hands every surface focus/Escape and the fit button, right after the kernel's modules.
-These two and the clipboard text polyfill install on `diagram.init`, after every other listener, and
-leave on `diagram.destroy`. The kernel also fires `diagram.destroy` when a constructor throws after
-its modules initialised (in bpmn-js's `attach` event), so no listener or `execCommand` patch
-survives. It handles the errors that listeners of a half-built instance throw then, so every
-listener runs and the console shows only the construction error.
+When a constructor throws after its modules initialised (in bpmn-js's `attach` event), the kernel
+fires `diagram.destroy`, so no listener or the clipboard polyfill's `execCommand` patch survives. It
+handles the errors that listeners of a half-built instance throw then, so every listener runs and
+the console shows only the construction error.
 
 ## Consequences and enforcement
 
@@ -288,26 +294,21 @@ For this host-free package that overrides the hexagonal rule's allowance of host
 `adapter/` and `composition/`, where the factories live.
 
 The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs)
-builds a viewer-only client of `src/kernel.ts` on `viewerBase` and allows no `Modeler`, no
-prebuilt `bpmn-modeler` bundle, no `diagram-js` feature library and no package file outside the
-kernel's own closure. The packed-package smoke ([release and
+builds a viewer-only client of `src/kernel.ts` on `viewerBase` and allows no `Modeler`, no prebuilt
+`bpmn-modeler` bundle, no `diagram-js` feature library and no package file outside the kernel's own
+closure. The packed-package smoke ([release and
 publishing](release-and-publishing.md#packing-and-publishing)) renders three sample clients of the
 published entries and checks that each bundles only the base and the features it lists. The
-architecture spec lets each `src/features/<kebab>.ts` import only from `kernel/` and the folder
-holding the factory file it is named after (`<camel>Feature.ts` in `adapter/in/`), and there not the
-factory file another entry is named after nor that factory's `<camel>Accessor.ts`. A file that no
-entry is named after, such as `engineFeature.ts` or a folder's shared service, stays importable, so
-the check catches an entry publishing another entry's factory or accessor, not one re-exporting some
-other function of its folder. The [feature merge
-spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order and
-the failure rules. The [preset module
+architecture spec lets a `src/features/<kebab>.ts` import only `kernel/` and its own factory's
+folder, never another entry's factory or accessor; a re-export of another function of that folder
+passes. The [feature merge spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts)
+pins the merge order and the failure rules. The [preset module
 pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts) hold the order
 the modeler's feature list flattens to, and the
 [builds-alone](../../packages/bpmn-modeler/src/composition/presets/featuresBuildAlone.browser.spec.ts)
 spec builds each factory on the kernel by itself. Both read their rows from the [feature
 catalog](../../packages/bpmn-modeler/src/testing/featureCatalog.ts), whose spec fails a function
-exported from a feature folder's `adapter/in/*Feature.ts` that has no row; `engineFeature` is
-covered through the two engine rows.
+exported from a feature folder's `adapter/in/*Feature.ts` that has no row.
 
 The stay-in-roots
 [spec](../../packages/bpmn-modeler/src/composition/presets/featuresStayInRoots.browser.spec.ts)
@@ -319,11 +320,10 @@ writes, a stylesheet added to `<head>` (allowed for Vite's lazy CSS and CodeMirr
 stays inside a root but paints past it, or anything that needs an interaction it does not take.
 
 Orca's [Implement pins](../../apps/orca-plugin/src/adapter/out/implementFeatures.browser.spec.ts)
-hold its flattened list for C7 and C8 and its delta to `createModeler`, whose removals must be
-exactly the two features' modules, DI names, `__init__` entries and config, and whose additions are
-`templateUnlinking`'s. The [dropped-feature
-check](../../apps/orca-plugin/scripts/check-dropped-features.mjs) runs in Orca's Vite build and
-fails on a module of the two features' libraries, on one of the four host-capability libraries'
-barrels, or on an emitted stylesheet that holds a selector only `element-templates.css` or the
-chooser declares. The architecture spec keeps the import closure of `unpublished.ts`, dynamic
-imports included, away from `copyAsImage/` and `elementTemplates/adapter/`.
+hold its flattened list for C7 and C8 and its delta to `createModeler`: exactly the two features
+removed and `templateUnlinking` added. The [dropped-feature
+check](../../apps/orca-plugin/scripts/check-dropped-features.mjs) fails Orca's Vite build on a
+module of the two features' libraries, on one of the four host-capability libraries' barrels, or on
+an emitted stylesheet that holds a selector only `element-templates.css` or the chooser declares.
+The architecture spec keeps the import closure of `unpublished.ts`, dynamic imports included, away
+from `copyAsImage/` and `elementTemplates/adapter/`.

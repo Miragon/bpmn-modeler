@@ -236,6 +236,70 @@ const CONSUMER_FIXTURES = {
             return \`\${roots.length} \${changed.mode} \${exported}\`;
         }
     `,
+    "kernel-mode.ts": `
+        import { createSurface, createSurfaceModeSession, detectEngine, modelerBase, viewerBase } from "${PKG}/kernel";
+        import type {
+            BpmnSurface,
+            DetectedEngine,
+            EditingSurface,
+            ModalSurface,
+            SurfaceModeFactories,
+            SurfaceModeSession,
+            ViewingSurface,
+        } from "${PKG}/kernel";
+        import { mountModeStrip, type SurfaceMode } from "${PKG}/mode";
+        import { camunda8 } from "${PKG}/features/camunda8";
+        import { propertiesPanel } from "${PKG}/features/properties-panel";
+
+        export async function useKernelModeSession(
+            container: HTMLElement,
+            panel: HTMLElement,
+            stripEl: HTMLElement,
+            xml: string,
+            save: (xml: string) => void,
+        ): Promise<readonly SurfaceMode[]> {
+            const surfaces: SurfaceModeFactories = {
+                view: ({ container, theme }) =>
+                    createSurface(container, { base: viewerBase, features: [], theme }),
+                implement: async ({ container, theme, mode }) =>
+                    createSurface(container, {
+                        base: modelerBase,
+                        features: [await camunda8(), propertiesPanel({ parent: panel })],
+                        extraRoots: [panel],
+                        theme,
+                        mode,
+                    }),
+            };
+            const engine: DetectedEngine = detectEngine(xml);
+            const session: SurfaceModeSession = await createSurfaceModeSession({
+                container,
+                engine,
+                surfaces,
+                onSurfaceCreated: (surface: BpmnSurface) => {
+                    if (surface.base === "viewer") {
+                        const viewer: ViewingSurface = surface;
+                        void viewer;
+                    } else if ("setMode" in surface) {
+                        const modal: ModalSurface = surface;
+                        void modal;
+                    } else {
+                        const editing: EditingSurface = surface;
+                        void editing;
+                    }
+                },
+                beforeDestroy: async () => save(await session.getHandle().exportDiagram()),
+            });
+            await session.getHandle().loadDiagram(xml);
+            const strip = mountModeStrip({
+                stripEl,
+                modes: session.availableModes(),
+                onSelect: (mode) => void session.requestMode(mode),
+            });
+            strip.render({ mode: session.getMode(), engine, busy: false });
+            session.flushPendingInput();
+            return session.availableModes();
+        }
+    `,
     // Each feature entry rolls up its own copy of the kernel types, so this checks they still fit
     // createSurface from /kernel and one another.
     "features.ts": `

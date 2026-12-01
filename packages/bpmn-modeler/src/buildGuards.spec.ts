@@ -250,6 +250,19 @@ describe("declaration roll-up guard", () => {
         );
     });
 
+    it("rejects the mode session over kernel surfaces in /mode, which stays in /kernel", () => {
+        const { distDir, configPath } = dtsFixture("export {};\n");
+        writeFileSync(
+            join(distDir, "mode.d.ts"),
+            "declare interface SurfaceModeSession {}\n" +
+                "export declare function open(): Promise<SurfaceModeSession>;\n",
+        );
+
+        expect(() => checkDts({ distDir, configPath, entries: ["mode.d.ts"] })).toThrow(
+            /leaked kernel types: SurfaceModeSession$/,
+        );
+    });
+
     it("reads the unpublished names from the kernel's own files, so a new one is covered", () => {
         const { distDir, configPath } = dtsFixture(
             "declare interface NewSurfaceOptions_2 {}\n" +

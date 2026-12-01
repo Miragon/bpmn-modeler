@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { detectEngine as kernelDetectEngine } from "./kernel";
 import { detectEngine } from "./kernel/domain/detectEngine";
 import { extractModelDefinitions } from "./kernel/domain/extractModelDefinitions";
 
@@ -21,6 +22,14 @@ describe("public pure helpers", () => {
         ["", undefined],
     ])("detectEngine reads %j as %s", (attributes, engine) => {
         expect(detectEngine(definitions(attributes))).toBe(engine);
+    });
+
+    it.each([
+        ['modeler:executionPlatform="Camunda Platform"', "c7"],
+        ['modeler:executionPlatform="Camunda Cloud"', "c8"],
+        ["", undefined],
+    ])("the kernel's detectEngine reads %j as %s", (attributes, engine) => {
+        expect(kernelDetectEngine(definitions(attributes))).toBe(engine);
     });
 
     it("extractModelDefinitions lists a message with the event that catches it", () => {
