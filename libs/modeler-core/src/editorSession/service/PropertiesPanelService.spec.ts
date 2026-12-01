@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { PropertiesPanelStateQuery } from "@miragon/bpmn-modeler-shared";
 
-import { createTestHost } from "../../../testing";
-import { BpmnPropertiesPanelService } from "./BpmnPropertiesPanelService";
+import { createTestHost } from "../../testing";
+import { PropertiesPanelService } from "./PropertiesPanelService";
 
 function createService() {
     const host = createTestHost();
     const editor = host.openEditor("/work/diagram.bpmn");
-    const service = new BpmnPropertiesPanelService(
+    const service = new PropertiesPanelService(
         host.store,
         host.propertiesPanelState,
         host.notifier,
@@ -16,7 +16,7 @@ function createService() {
     return { service, host, editor };
 }
 
-describe("BpmnPropertiesPanelService.getPersistedPanelVisibility", () => {
+describe("PropertiesPanelService.getPersistedPanelVisibility", () => {
     it("returns the repository value synchronously", () => {
         const { service, host } = createService();
         host.propertiesPanelState.visible = false;
@@ -25,7 +25,7 @@ describe("BpmnPropertiesPanelService.getPersistedPanelVisibility", () => {
     });
 });
 
-describe("BpmnPropertiesPanelService.sendPropertiesPanelState", () => {
+describe("PropertiesPanelService.sendPropertiesPanelState", () => {
     it("posts the persisted visibility to the webview", async () => {
         const { service, host, editor } = createService();
         host.propertiesPanelState.visible = false;
@@ -58,7 +58,7 @@ describe("BpmnPropertiesPanelService.sendPropertiesPanelState", () => {
     });
 });
 
-describe("BpmnPropertiesPanelService.setPropertiesPanelVisibility", () => {
+describe("PropertiesPanelService.setPropertiesPanelVisibility", () => {
     it("delegates to the repository", async () => {
         const { service, host } = createService();
 

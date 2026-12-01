@@ -8,7 +8,7 @@ import { registerWebviewLogHandlers } from "@miragon/bpmn-modeler-core";
 import { registerWebviewNotificationHandlers } from "@miragon/bpmn-modeler-core";
 import { registerWebviewFocusHandlers } from "@miragon/bpmn-modeler-core";
 import { documentFlushedHandler } from "@miragon/bpmn-modeler-core";
-import { BpmnPropertiesPanelService } from "@miragon/bpmn-modeler-core";
+import { PropertiesPanelService } from "@miragon/bpmn-modeler-core";
 import { DmnModelerService } from "@miragon/bpmn-modeler-core";
 import { DmnSettingsBroadcaster, DmnSettingsParticipant } from "@miragon/bpmn-modeler-core";
 import {
@@ -55,7 +55,7 @@ export function register(
         context,
         "dmnPropertiesPanelVisible",
     );
-    const dmnPanelSvc = new BpmnPropertiesPanelService(
+    const dmnPanelSvc = new PropertiesPanelService(
         deps.editorStore,
         dmnPanelStateRepo,
         deps.notifier,

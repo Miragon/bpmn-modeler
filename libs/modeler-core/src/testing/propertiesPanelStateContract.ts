@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { PropertiesPanelStatePort } from "../modeler/bpmn/port/bpmnPorts";
+import { PropertiesPanelStatePort } from "../editorSession/port/PropertiesPanelStatePort";
 
 /** One {@link PropertiesPanelStatePort} adapter under the {@link describePropertiesPanelStateContract} scenarios, over an empty store. */
 export interface PropertiesPanelStateContractFixture {

@@ -1,5 +1,3 @@
-import { basename } from "path";
-
 import {
     BpmnEditorCommand,
     BpmnEditorCommandType,
@@ -34,27 +32,30 @@ import {
     displayDocumentHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
+import {
+    getPropertiesPanelStateHandler,
+    setPropertiesPanelStateHandler,
+} from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
 import { requestFocusHandler } from "../../../editorSession/adapter/in/webviewFocusMessageHandlers";
 import { webviewLogHandler } from "../../../editorSession/adapter/in/webviewLogMessageHandlers";
+import { logSourceOf } from "../../../editorSession/service/webviewLog";
 import { showInfoHandler } from "../../../editorSession/adapter/in/webviewNotificationMessageHandlers";
-import {
-    documentFlushedHandler,
-    DocumentFlushService,
-} from "../../../editorSession/service/DocumentFlushService";
+import { documentFlushedHandler } from "../../../editorSession/service/DocumentFlushService";
 import { EditorContribution } from "../../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
-import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
+import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
+import {
+    PANEL_ALWAYS_VISIBLE,
+    PropertiesPanelService,
+} from "../../../editorSession/service/PropertiesPanelService";
+import { PropertiesPanelStatePort } from "../../../editorSession/port/PropertiesPanelStatePort";
 import {
     CommandTable,
     WebviewMessageRouter,
 } from "../../../editorSession/service/WebviewMessageRouter";
-import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
-import {
-    DiagnosticsPort,
-    ElementIdReviewPort,
-    LintingPreferencePort,
-    PropertiesPanelStatePort,
-} from "../port/bpmnPorts";
+import { renderParticipantFor } from "../../../editorSession/service/DocumentRenderParticipant";
+import { DocumentRendering } from "../../../editorSession/domain/documentRendering";
+import { DiagnosticsPort, ElementIdReviewPort, LintingPreferencePort } from "../port/bpmnPorts";
 import { NoopDiagnostics } from "../adapter/out/bpmnlint/NoopDiagnostics";
 import {
     answerWithoutPluginsHandler,
@@ -66,13 +67,11 @@ import {
     getBpmnModelerSettingHandler,
     getClipboardHandler,
     getElementTemplatesHandler,
-    getPropertiesPanelStateHandler,
     getTextClipboardHandler,
     openElementIdReviewHandler,
     resumeElementIdReviewHandler,
     setClipboardHandler,
     setLintingEnabledHandler,
-    setPropertiesPanelStateHandler,
     setTextClipboardHandler,
     updateLintResultsHandler,
 } from "../adapter/in/bpmnMessageHandlers";
@@ -85,7 +84,6 @@ import { BpmnLayoutService } from "../service/BpmnLayoutService";
 import { BpmnLintConfigLocator } from "../service/BpmnLintConfigLocator";
 import { BpmnLintConfigService } from "../service/BpmnLintConfigService";
 import { BpmnModelerService } from "../service/BpmnModelerService";
-import { BpmnPropertiesPanelService } from "../service/BpmnPropertiesPanelService";
 import { BpmnSettingsBroadcaster } from "../service/BpmnSettingsBroadcaster";
 import { BpmnlintParticipant } from "../service/BpmnlintParticipant";
 import { BpmnSettingsParticipant } from "../service/BpmnSettingsParticipant";
@@ -133,18 +131,11 @@ export interface BpmnEditorHostPorts {
     readonly elementIdReview?: ElementIdReviewPort;
 }
 
-/** The core's document services behind {@link DOCUMENT_SYNC_COMMAND_TYPES}. */
-export interface BpmnDocumentSync {
-    readonly flushes: DocumentFlushService;
-    readonly pendingEdits: Pick<PendingEditsFlush, "serve">;
-}
-
 /** What differs between hosts; an absent capability ignores its commands with one reason. */
 export interface BpmnEditorHostExtensions {
-    /** `host-driven`: the host re-renders on its own document change, so the editor does not. */
-    readonly rendering: "on-host-document-change" | "host-driven";
+    readonly rendering: DocumentRendering;
     /** Absent: the host's own plumbing owns the document. */
-    readonly documentSync?: BpmnDocumentSync;
+    readonly documentSync?: ModelerDocumentSync;
     /** Absent: the host has no linting switch. */
     readonly lintingPreference?: LintingPreferencePort;
     /** Absent: every panel opens visible, and a toggle lasts as long as its webview. */
@@ -173,11 +164,6 @@ export interface BpmnEditorContributions {
     readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
 }
 
-const PANEL_ALWAYS_VISIBLE: PropertiesPanelStatePort = {
-    getVisibility: () => true,
-    setVisibility: () => Promise.resolve(),
-};
-
 /**
  * The BPMN editor for every host: builds its services from the host's ports,
  * one router from a table that names every BPMN editor command, and the
@@ -197,9 +183,9 @@ export class BpmnEditorFeature {
     readonly router: WebviewMessageRouter;
     readonly participants: readonly EditorSessionParticipant[];
 
-    private readonly panel: BpmnPropertiesPanelService;
+    private readonly panel: PropertiesPanelService;
     private readonly rulePackages: RulePackageLinting;
-    private readonly rendering: BpmnEditorHostExtensions["rendering"];
+    private readonly rendering: DocumentRendering;
     private readonly switchSubscription?: { dispose(): void };
 
     constructor(
@@ -268,12 +254,12 @@ export class BpmnEditorFeature {
             ports.settings,
             ports.notifier,
         );
-        this.panel = new BpmnPropertiesPanelService(
+        this.panel = new PropertiesPanelService(
             ports.store,
             extensions.propertiesPanelState ?? PANEL_ALWAYS_VISIBLE,
             ports.notifier,
         );
-        const logToHost = webviewLogHandler(ports.notifier, (editorId) => this.logSource(editorId));
+        const logToHost = webviewLogHandler(ports.notifier, logSourceOf(ports.documents));
         const { navigation, definitionSearch, scriptEditor, codeLink } = contributions;
 
         const commands: CommandTable<BpmnEditorCommand> = {
@@ -344,7 +330,7 @@ export class BpmnEditorFeature {
         this.router = WebviewMessageRouter.fromTable(commands);
 
         this.participants = [
-            this.renderParticipant(extensions.rendering),
+            renderParticipantFor(extensions.rendering, this.bpmnService, ".bpmn", ports.notifier),
             navigation.participant,
             definitionSearch.participant,
             new ElementTemplatesParticipant(this.templates, ports.artifacts, ports.notifier),
@@ -385,7 +371,7 @@ export class BpmnEditorFeature {
     }
 
     private documentSyncRoutes(
-        documentSync: BpmnDocumentSync | undefined,
+        documentSync: ModelerDocumentSync | undefined,
     ): CommandTable<DocumentSyncCommand> {
         if (!documentSync) {
             const ownPlumbing = { ignored: "the host's own plumbing owns the document" };
@@ -408,29 +394,5 @@ export class BpmnEditorFeature {
             SyncDocumentCommand: [syncDocumentHandler(this.bpmnService)],
             DocumentFlushedCommand: [documentFlushedHandler(documentSync.flushes)],
         };
-    }
-
-    private renderParticipant(
-        rendering: BpmnEditorHostExtensions["rendering"],
-    ): EditorSessionParticipant {
-        if (rendering === "on-host-document-change") {
-            return new DocumentRenderParticipant(this.bpmnService, ".bpmn", this.ports.notifier);
-        }
-        return {
-            onResolve: (session) => {
-                this.bpmnService.registerSession(session.editorId);
-                session.onDispose(() => this.bpmnService.disposeSession(session.editorId));
-            },
-        };
-    }
-
-    // getFilePath throws for an editor the store no longer tracks; a bare
-    // `[webview]` tag is better than dropping the line.
-    private logSource(editorId: string): string | undefined {
-        try {
-            return basename(this.ports.documents.getFilePath(editorId));
-        } catch {
-            return undefined;
-        }
     }
 }

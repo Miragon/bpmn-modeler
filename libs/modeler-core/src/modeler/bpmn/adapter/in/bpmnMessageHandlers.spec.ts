@@ -9,7 +9,6 @@ import {
     GetBpmnFileCommand,
     OpenElementIdReviewCommand,
     SetClipboardCommand,
-    SetPropertiesPanelStateCommand,
     SetTextClipboardCommand,
     UpdateLintResultsCommand,
 } from "@miragon/bpmn-modeler-shared";
@@ -24,12 +23,10 @@ import {
     getBpmnModelerSettingHandler,
     getClipboardHandler,
     getElementTemplatesHandler,
-    getPropertiesPanelStateHandler,
     getTextClipboardHandler,
     openElementIdReviewHandler,
     resumeElementIdReviewHandler,
     setClipboardHandler,
-    setPropertiesPanelStateHandler,
     setTextClipboardHandler,
     updateLintResultsHandler,
 } from "./bpmnMessageHandlers";
@@ -47,12 +44,6 @@ describe("read-style handlers forward the editor id", () => {
         const svc = { setElementTemplates: vi.fn() };
         getElementTemplatesHandler(svc as never)(ANY, EDITOR);
         expect(svc.setElementTemplates).toHaveBeenCalledWith(EDITOR);
-    });
-
-    it("getPropertiesPanelStateHandler → sendPropertiesPanelState", () => {
-        const svc = { sendPropertiesPanelState: vi.fn() };
-        getPropertiesPanelStateHandler(svc as never)(ANY, EDITOR);
-        expect(svc.sendPropertiesPanelState).toHaveBeenCalledWith(EDITOR);
     });
 
     it("getClipboardHandler → readClipboard", () => {
@@ -80,15 +71,6 @@ describe("getBpmnModelerSettingHandler", () => {
 });
 
 describe("set-style handlers forward the command payload", () => {
-    it("setPropertiesPanelStateHandler → setPropertiesPanelVisibility(visible)", () => {
-        const svc = { setPropertiesPanelVisibility: vi.fn() };
-        setPropertiesPanelStateHandler(svc as never)(
-            new SetPropertiesPanelStateCommand(true),
-            EDITOR,
-        );
-        expect(svc.setPropertiesPanelVisibility).toHaveBeenCalledWith(true);
-    });
-
     it("setClipboardHandler → writeClipboard(text)", () => {
         const svc = { writeClipboard: vi.fn() };
         setClipboardHandler(svc as never)(new SetClipboardCommand("payload"), EDITOR);

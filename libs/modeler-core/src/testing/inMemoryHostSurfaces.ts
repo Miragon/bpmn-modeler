@@ -1,10 +1,7 @@
 import { LintResults } from "@miragon/bpmn-modeler-types";
 
-import {
-    DiagnosticsPort,
-    LintingPreferencePort,
-    PropertiesPanelStatePort,
-} from "../modeler/bpmn/port/bpmnPorts";
+import { PropertiesPanelStatePort } from "../editorSession/port/PropertiesPanelStatePort";
+import { DiagnosticsPort, LintingPreferencePort } from "../modeler/bpmn/port/bpmnPorts";
 import { ClipboardPort, WorkspaceTrustPort } from "../kernel/port/hostPorts";
 import { InMemorySettings } from "./InMemorySettings";
 
