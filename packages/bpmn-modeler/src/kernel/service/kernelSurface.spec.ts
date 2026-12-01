@@ -534,6 +534,16 @@ describe("KernelSurface handle", () => {
         expect(handle.hasPendingInput()).toBe(false);
     });
 
+    it("reports no pending input when `debounceInput` holds the stock panel's plain debounce", async () => {
+        const plainDebounce = (fn: () => void) => fn;
+        const { kernel } = surfaceOf({ features: [provider("debounceInput", plainDebounce)] });
+        await kernel.init();
+        const handle = surfaceHandleOf(kernel);
+
+        expect(handle.hasPendingInput()).toBe(false);
+        expect(() => handle.flushPendingInput()).not.toThrow();
+    });
+
     it("types every handle as the published surface handle", () => {
         expectTypeOf<BpmnSurface>().toExtend<BpmnSurfaceHandle & PendingInputHandle>();
         expectTypeOf<ViewingSurface>().not.toHaveProperty("newDiagram");

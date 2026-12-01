@@ -1,7 +1,7 @@
 # Release and publishing
 
 - Status: accepted
-- Last reviewed: 2026-11-18
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -206,6 +206,11 @@ publisher.
   the Node-safe BPMN diff entry. DMN's smoke bundles its consumer with esbuild
   because its upstream extensionless browser imports do not resolve under bare Node
   ESM; one parameterized workflow keeps the shared logic consistent.
+- BPMN's smoke also bundles a kernel sample client, a viewer through `/kernel`'s `viewerBase` with
+  `kernel.css`, in the hoisted and the nested install, and renders it in Chromium. Under nested
+  the client cannot resolve bpmn-js itself, so the run proves a kernel client needs no bpmn-js
+  install, and its bundle must hold no `Modeler`. The cost is a Chromium install in the build and
+  publish jobs.
 
 ### Experimental exports
 

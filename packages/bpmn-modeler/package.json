@@ -64,20 +64,26 @@
             "types": "./dist/plugins.d.ts",
             "import": "./dist/plugins.js"
         },
+        "./kernel": {
+            "types": "./dist/kernel.d.ts",
+            "import": "./dist/kernel.js"
+        },
         "./styles.css": "./dist/bpmn-modeler.css",
         "./viewer.css": "./dist/viewer.css",
         "./design.css": "./dist/design.css",
         "./mode.css": "./dist/mode.css",
         "./light-theme.css": "./dist/lightTheme.css",
         "./dark-theme.css": "./dist/darkTheme.css",
+        "./kernel.css": "./dist/kernel.css",
         "./package.json": "./package.json"
     },
     "scripts": {
         "typecheck": "tsc --noEmit",
-        "build": "npm-run-all -s check:inlined-peers typecheck build:lib check:externals build:themes build:viewer-css build:features-css check:dts check:diff-node check:lint-free check:plugins-free check:design-pure check:mode-pure check:viewer-base check:dep-alignment",
+        "build": "npm-run-all -s check:inlined-peers typecheck build:lib check:externals build:themes build:viewer-css build:kernel-css build:features-css check:dts check:diff-node check:lint-free check:plugins-free check:design-pure check:mode-pure check:viewer-base check:dep-alignment",
         "build:lib": "vite build",
         "build:themes": "vite build -c vite.themes.config.mts",
         "build:viewer-css": "vite build -c vite.viewer-css.config.mts",
+        "build:kernel-css": "vite build -c vite.kernel-css.config.mts",
         "build:features-css": "vite build -c vite.features-css.config.mts",
         "check:inlined-peers": "node scripts/check-inlined-peers.mjs",
         "check:externals": "node scripts/check-externals.mjs",

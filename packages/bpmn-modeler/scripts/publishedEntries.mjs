@@ -8,6 +8,7 @@ export const PUBLISHED_ENTRIES = [
     "./design",
     "./mode",
     "./plugins",
+    "./kernel",
 ];
 
 // The package's stylesheet subpaths and the dist files they name; buildGuards.spec.ts pins the
@@ -19,6 +20,7 @@ export const PUBLISHED_STYLESHEETS = {
     "./mode.css": "mode.css",
     "./light-theme.css": "lightTheme.css",
     "./dark-theme.css": "darkTheme.css",
+    "./kernel.css": "kernel.css",
 };
 
 export const distName = (subpath) => (subpath === "." ? "index" : subpath.slice(2));

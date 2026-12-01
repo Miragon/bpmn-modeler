@@ -10,7 +10,7 @@
 ## What you get
 
 - **One call, a full modeler.** `createModeler(container, options)` brings the properties panel, clipboard, theming and the Camunda element-template stack.
-- **Only what you use in your bundle.** Optional parts are separate subpaths: `/lint` (off until you pass it in), `/viewer`, `/design`, `/mode`, `/diff` and `/plugins`, each with its own stylesheet where it needs one.
+- **Only what you use in your bundle.** Optional parts are separate subpaths: `/lint` (off until you pass it in), `/viewer`, `/design`, `/mode`, `/diff` and `/plugins`, each with its own stylesheet where it needs one. The experimental `/kernel` builds a surface from only the features you list.
 - **Your host, your features.** Code links, model navigation, inline scripting and definition search appear only when you pass a capability port for them.
 - **Light and dark per instance.** One stylesheet holds both looks, and the theme follows `prefers-color-scheme` unless you pin it.
 

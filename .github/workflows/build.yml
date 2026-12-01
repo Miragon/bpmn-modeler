@@ -406,6 +406,9 @@ jobs:
       - run: yarn workspace @miragon/bpmn-modeler build
       - name: Pack tarball
         run: yarn workspace @miragon/bpmn-modeler pack --out "$RUNNER_TEMP/miragon-bpmn-modeler.tgz"
+      # The packed smoke renders its kernel sample client in Chromium.
+      - name: Install Playwright Chromium
+        run: yarn workspace @miragon/bpmn-modeler exec playwright install chromium --with-deps
       - name: Test hoisted and nested packed consumers
         run: node packages/bpmn-modeler/scripts/smoke-packed-consumer.mjs "$RUNNER_TEMP/miragon-bpmn-modeler.tgz"
 

@@ -128,6 +128,84 @@ for (const [name, contents] of Object.entries(BROWSER_FIXTURES)) {
     }
 }
 
+// The kernel sample client builds a viewer through `/kernel` alone: it installs no bpmn-js, and
+// a bundler that drops unused exports leaves `modelerBase`'s Modeler out. smoke-packed-consumer
+// renders the output in a browser.
+const KERNEL_CLIENT_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Defs_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" isExecutable="false">
+    <bpmn:task id="Task_1" name="Kernel" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">
+        <dc:Bounds x="100" y="100" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+const KERNEL_CLIENT = `
+    import "@miragon/bpmn-modeler/kernel.css";
+    import { createSurface, viewerBase } from "@miragon/bpmn-modeler/kernel";
+    const xml = ${JSON.stringify(KERNEL_CLIENT_XML)};
+    window.kernelClient = (async () => {
+        const canvas = document.querySelector("#canvas");
+        const surface = await createSurface(canvas, { base: viewerBase, features: [], theme: "dark" });
+        await surface.loadDiagram(xml);
+        return surface.base;
+    })();
+`;
+const MODELER_INPUTS = ["/bpmn-js/lib/Modeler.js", "/bpmn-js/lib/BaseModeler.js"];
+const VIEWER_INPUT = "/bpmn-js/lib/NavigatedViewer.js";
+
+const installStrategy = process.argv[2];
+if (installStrategy === "nested") {
+    try {
+        require.resolve("bpmn-js/package.json");
+        fail("the nested consumer resolves bpmn-js itself, so the kernel client proves nothing");
+    } catch (error) {
+        if (error.code !== "MODULE_NOT_FOUND") throw error;
+    }
+}
+
+let kernelClient;
+try {
+    kernelClient = await build({
+        stdin: {
+            contents: KERNEL_CLIENT,
+            loader: "js",
+            resolveDir: process.cwd(),
+            sourcefile: "kernel-client.js",
+        },
+        bundle: true,
+        platform: "browser",
+        format: "iife",
+        target: "es2021",
+        outdir: "kernel-client",
+        entryNames: "index",
+        // kernel.css names the bpmn font's legacy files beside it.
+        loader: { ".eot": "file", ".svg": "file" },
+        metafile: true,
+        logLevel: "silent",
+    });
+} catch (error) {
+    fail(`the kernel client did not bundle: ${error.message}`);
+}
+const kernelClientInputs = Object.values(kernelClient.metafile.outputs).flatMap((output) =>
+    Object.entries(output.inputs)
+        .filter(([, input]) => input.bytesInOutput > 0)
+        .map(([path]) => path),
+);
+const bundledModeler = kernelClientInputs.filter((path) =>
+    MODELER_INPUTS.some((suffix) => path.endsWith(suffix)),
+);
+if (bundledModeler.length > 0) {
+    fail(`the viewer-only kernel client bundles the Modeler: ${bundledModeler.join(", ")}`);
+}
+if (!kernelClientInputs.some((path) => path.endsWith(VIEWER_INPUT))) {
+    fail("the kernel client bundles no NavigatedViewer, so its Modeler check reads nothing");
+}
+
 const { computeDiff, sideView } = await import(`${PKG}/diff`);
 
 const BEFORE = `<?xml version="1.0" encoding="UTF-8"?>
@@ -169,5 +247,5 @@ try {
 }
 
 console.log(
-    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${Object.keys(BROWSER_FIXTURES).length} browser consumers, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
+    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${Object.keys(BROWSER_FIXTURES).length} browser consumers and a Modeler-free kernel client, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
 );
