@@ -9,8 +9,11 @@ import {
 } from "@miragon/bpmn-modeler-types";
 import type { ModelerMode } from "../../modeler/port/publicApi";
 import type { ThemeMode } from "../../kernel/domain/themeMode";
-import { holdsPendingSave, isEditableSurface, isModelerSurface } from "./surfaceCapabilities";
-import type { ModeSession, ModeSessionOptions, SurfaceHandle } from "../port/publicApi";
+import type { ViewState } from "../../kernel/domain/viewState";
+import type { BpmnSurfaceHandle } from "../../kernel/port/surfaceHandle";
+import { editsDiagram, holdsPendingSave, togglesMode } from "./surfaceCapabilities";
+import type { ModeSession, ModeSessionOptions } from "../port/publicApi";
+import type { EditSessionSurface, SessionOptions, SessionOver } from "../port/sessionSurfaces";
 import { servingSurfaces } from "../domain/servingSurfaces";
 
 /**
@@ -22,6 +25,22 @@ import { servingSurfaces } from "../domain/servingSurfaces";
  * operation queue (if any) is the single serialisation point.
  */
 export async function createModeSession(options: ModeSessionOptions): Promise<ModeSession> {
+    return openModeSession(options);
+}
+
+/**
+ * The session over any surfaces that carry the members it reads: `newDiagram`
+ * marks an editing surface, `setMode` one that toggles live and
+ * `flushContentSaved` a pending save. The handle types never decide.
+ */
+export async function openModeSession<
+    View extends BpmnSurfaceHandle,
+    Design extends EditSessionSurface,
+    Implement extends EditSessionSurface,
+>(
+    options: SessionOptions<View, Design, Implement>,
+): Promise<SessionOver<View | Design | Implement>> {
+    type Surface = View | Design | Implement;
     const { container, engine, surfaces } = options;
     let theme: ThemeMode = options.theme ?? DEFAULT_THEME_MODE;
 
@@ -45,16 +64,16 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
     let stopForwardingEdits = (): void => undefined;
 
     // Each surface has its own command stack, so a recreated one is subscribed again.
-    function forwardEdits(surface: SurfaceHandle): void {
+    function forwardEdits(surface: Surface): void {
         stopForwardingEdits();
-        stopForwardingEdits = isEditableSurface(surface)
+        stopForwardingEdits = editsDiagram(surface)
             ? surface.onCommandStackChanged(() => {
                   if (!disposed) contentListeners.forEach((listener) => listener());
               })
             : () => undefined;
     }
 
-    function bindSurface(surface: SurfaceHandle, mode: SurfaceMode): void {
+    function bindSurface(surface: Surface, mode: SurfaceMode): void {
         forwardEdits(surface);
         options.onSurfaceCreated?.(surface, mode);
     }
@@ -73,7 +92,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
     // #1499 change drop-while-busy to supersede, a per-op token would be needed.
     let inFlight: Promise<void> | null = null;
 
-    function safeDestroy(surface: SurfaceHandle | null): void {
+    function safeDestroy(surface: Surface | null): void {
         try {
             surface?.destroy();
         } catch (error) {
@@ -84,7 +103,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
     }
 
     // Only an available mode is built, and each available mode has a serving factory.
-    function buildSurface(mode: SurfaceMode): Promise<SurfaceHandle> {
+    function buildSurface(mode: SurfaceMode): Promise<Surface> {
         const servedBy = serving[mode]!;
         const context = { container, engine, theme };
         if (servedBy.kind === "modeler") {
@@ -109,7 +128,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
         if (kind === "none") {
             return;
         }
-        if (kind === "toggle" && isModelerSurface(handle)) {
+        if (kind === "toggle" && togglesMode(handle)) {
             handle.setMode(target as ModelerMode);
             // The handle is the single source of truth for the applied mode.
             currentMode = handle.getMode();
@@ -136,7 +155,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
 
     async function runSwitch(target: SurfaceMode): Promise<void> {
         const original = handle;
-        let snapshot: ReturnType<SurfaceHandle["captureViewState"]>;
+        let snapshot: ViewState;
         let xml: string;
 
         // Phase 1 — the original stays authoritative until we are certain we can
@@ -145,7 +164,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
             // The panel's debounced input is not in the diagram yet; applied now, it
             // reaches the snapshot, the export and a sync the host flushes in
             // `beforeDestroy`.
-            if (isEditableSurface(original)) {
+            if (editsDiagram(original)) {
                 original.flushPendingInput();
             }
             snapshot = original.captureViewState();
@@ -182,7 +201,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
         original.destroy();
 
         // Phase 3 — stand up the candidate; any failure destroys it and falls back.
-        let candidate: SurfaceHandle | null = null;
+        let candidate: Surface | null = null;
         try {
             candidate = await buildSurface(target);
             if (disposed) {
@@ -213,7 +232,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
 
     async function buildFallback(xml: string): Promise<void> {
         const fallback = defaultMode(engine, available);
-        let surface: SurfaceHandle | null = null;
+        let surface: Surface | null = null;
         try {
             surface = await buildSurface(fallback);
             if (disposed) {
@@ -247,7 +266,7 @@ export async function createModeSession(options: ModeSessionOptions): Promise<Mo
         isAvailable,
         requestMode,
         flushPendingInput: () => {
-            if (!disposed && isEditableSurface(handle)) {
+            if (!disposed && editsDiagram(handle)) {
                 handle.flushPendingInput();
             }
         },
