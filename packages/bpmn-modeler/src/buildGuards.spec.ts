@@ -1031,14 +1031,16 @@ describe("feature sheets", () => {
     // sheet must not get its page recoloured. A `:root` rule that only declares custom
     // properties paints nothing.
     it("styles no page element and no host panel chrome", () => {
-        const offenders = featureSheets.flatMap((fileName) =>
-            sheetsWithRules(join(featureSheetsDir, fileName)).flatMap((leaf) =>
-                pageRules(readFileSync(leaf, "utf8")).map(
-                    (selector) => `${fileName} → ${packageRelative(leaf)}: ${selector}`,
-                ),
+        const scanned = featureSheets.flatMap((fileName) =>
+            sheetsWithRules(join(featureSheetsDir, fileName)).map((leaf) => ({ fileName, leaf })),
+        );
+        const offenders = scanned.flatMap(({ fileName, leaf }) =>
+            pageRules(readFileSync(leaf, "utf8")).map(
+                (selector) => `${fileName} → ${packageRelative(leaf)}: ${selector}`,
             ),
         );
 
+        expect(scanned).not.toEqual([]);
         expect(offenders).toEqual([]);
     });
 
@@ -1050,6 +1052,16 @@ describe("feature sheets", () => {
         ["the panel divider", ':root[data-bpmn-theme="dark"] .panel-resizer { color: red }'],
         ["the divider's toggle", ".panel-resizer-toggle:hover { color: red }"],
         ["the panel's host element", ".properties-panel-parent[data-bpmn-theme] { border: 0 }"],
+        ["body inside :where()", ":where(body) { margin: 0 }"],
+        ["the panel divider inside :is()", ":is(.panel-resizer) { color: red }"],
+        ["html inside :not()", ".am-x:not(html) { color: red }"],
+        ["the panel divider inside :has()", ".am-x:has(.panel-resizer) { color: red }"],
+        ["the root inside :is()", ':is(:root[data-bpmn-theme="dark"]) { background: black }'],
+        [
+            "the root through a nested &",
+            ':root[data-bpmn-theme="dark"] { & { background: black } }',
+        ],
+        ["body through a nested selector", ':root[data-bpmn-theme="dark"] { body { color: red } }'],
     ])("reads a rule for %s as page styling", (_target, css) => {
         expect(pageRules(css)).toHaveLength(1);
     });
@@ -1061,6 +1073,9 @@ describe("feature sheets", () => {
             "a panel element under the root scope",
             ':root[data-bpmn-theme="dark"] .bio-x { color: red }',
         ],
+        ["a panel element nested under the root scope", ":root { & .bio-x { color: red } }"],
+        ["a panel element under :not(:root)", ".bio-x:not(:root) { color: red }"],
+        ["a panel element under :has(:root)", ".bio-x:has(:root) { color: red }"],
     ])("does not read %s as page styling", (_target, css) => {
         expect(pageRules(css)).toEqual([]);
     });
@@ -1081,23 +1096,53 @@ function pageRules(css: string): string[] {
         );
         selectorParser((root) => {
             root.each((selector) => {
-                const nodes = selector.nodes;
-                const subjectStart = nodes.findLastIndex((node) => node.type === "combinator") + 1;
-                const targetsRoot = nodes
-                    .slice(subjectStart)
-                    .some((node) => node.type === "pseudo" && node.value === ":root");
-                const namesPageOrChrome = nodes.some(
-                    (node) =>
-                        (node.type === "tag" && ["body", "html"].includes(node.value)) ||
-                        (node.type === "class" && HOST_CHROME_CLASSES.has(node.value)),
-                );
-                if (namesPageOrChrome || (targetsRoot && paintsElement)) {
+                if (namesPageOrChrome(selector) || (paintsElement && targetsRoot(selector))) {
                     selectors.push(selector.toString().trim());
                 }
             });
-        }).processSync(rule.selector);
+        }).processSync(resolvedSelector(rule));
     });
     return selectors;
+}
+
+/** `rule`'s selector with CSS nesting resolved: `&` reads as `:is(<parent>)`. */
+function resolvedSelector(rule: postcss.Rule): string {
+    let ancestor: postcss.Node | undefined = rule.parent;
+    while (ancestor && ancestor.type !== "rule") ancestor = ancestor.parent;
+    if (!ancestor) return rule.selector;
+    const parent = `:is(${resolvedSelector(ancestor as postcss.Rule)})`;
+    return rule.selectors
+        .map((selector) =>
+            selector.includes("&") ? selector.replaceAll("&", parent) : `${parent} ${selector}`,
+        )
+        .join(", ");
+}
+
+function namesPageOrChrome(selector: selectorParser.Selector): boolean {
+    let names = false;
+    selector.walk((node) => {
+        if (
+            (node.type === "tag" && ["body", "html"].includes(node.value)) ||
+            (node.type === "class" && HOST_CHROME_CLASSES.has(node.value))
+        ) {
+            names = true;
+        }
+    });
+    return names;
+}
+
+// Only :is() and :where() put their argument in the subject's place; :not() and :has() do not.
+function targetsRoot(selector: selectorParser.Selector): boolean {
+    const nodes = selector.nodes;
+    const subjectStart = nodes.findLastIndex((node) => node.type === "combinator") + 1;
+    return nodes
+        .slice(subjectStart)
+        .some(
+            (node) =>
+                node.type === "pseudo" &&
+                (node.value === ":root" ||
+                    ([":is", ":where"].includes(node.value) && node.nodes.some(targetsRoot))),
+        );
 }
 
 /** The sheet entries of the CSS builds whose output a surface ships. */
