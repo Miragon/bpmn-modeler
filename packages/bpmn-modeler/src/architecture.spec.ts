@@ -1023,6 +1023,101 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
     });
 });
 
+const FEATURE_ENTRIES = "features/";
+
+/** `features/readonly-token-simulation.ts` is named after `readonlyTokenSimulationFeature.ts`. */
+function factoryFileOf(entry: string): string {
+    const kebab = posix.basename(entry, ".ts");
+    return `${kebab.replace(/-([a-z0-9])/g, (_dash, next: string) => next.toUpperCase())}Feature.ts`;
+}
+
+// Entries are exempt as importers from the feature rule above, so a feature entry could
+// otherwise publish another feature's code under its own subpath. The folder comes from the
+// factory file, since camunda7 and camunda8 live in engines/.
+function featureEntryViolations({ files, edges }: ImportGraph): Violation[] {
+    const entries = files.filter((path) => path.startsWith(FEATURE_ENTRIES) && isEntry(path));
+    return entries.flatMap((entry): Violation[] => {
+        const factorySuffix = `/adapter/in/${factoryFileOf(entry)}`;
+        const factory = files.find(
+            (path) => path.endsWith(factorySuffix) && !path.startsWith(FEATURE_ENTRIES),
+        );
+        if (factory === undefined) {
+            return [{ from: entry, to: `no factory file *${factorySuffix}` }];
+        }
+        const ownFolder = topFolder(factory);
+        return edges
+            .filter(({ from }) => from === entry)
+            .filter(
+                ({ to }) =>
+                    to === undefined || !(topFolder(to) === ownFolder || to.startsWith(KERNEL)),
+            )
+            .map(({ specifier, to }) => ({ from: entry, to: to ?? specifier }));
+    });
+}
+
+describe("bpmn-modeler feature entries", TREE_PARSE, () => {
+    const syntheticViolations = (text: string, from = "features/camunda7.ts"): string[] =>
+        featureEntryViolations(
+            buildImportGraph([
+                { path: from, text },
+                { path: "engines/adapter/in/camunda7Feature.ts", text: "" },
+                { path: "engines/domain/e.ts", text: "" },
+                { path: "kernel/domain/k.ts", text: "" },
+                { path: "layout/service/layoutAccessor.ts", text: "" },
+                { path: "composition/z.ts", text: "" },
+            ]),
+        ).map(describeViolation);
+
+    it.each([
+        {
+            name: "an entry that re-exports its factory from another folder's name",
+            text: 'export { camunda7 } from "../engines/adapter/in/camunda7Feature";',
+        },
+        {
+            name: "an entry that names its folder's types and the kernel's",
+            text: 'export type { E } from "../engines/domain/e";\nexport type { K } from "../kernel/domain/k";',
+        },
+    ])("pass $name", ({ text }) => {
+        expect(syntheticViolations(text)).toEqual([]);
+    });
+
+    it.each([
+        {
+            name: "an entry that re-exports another feature",
+            text: 'export { layoutOf } from "../layout/service/layoutAccessor";',
+            violation: "features/camunda7.ts -> layout/service/layoutAccessor.ts",
+        },
+        {
+            name: "an entry that re-exports composition/",
+            text: 'export { z } from "../composition/z";',
+            violation: "features/camunda7.ts -> composition/z.ts",
+        },
+        {
+            name: "an entry that re-exports a library directly",
+            text: 'export { x } from "@miragon/bpmn-modeler-layout";',
+            violation: "features/camunda7.ts -> @miragon/bpmn-modeler-layout",
+        },
+    ])("flag $name", ({ text, violation }) => {
+        expect(syntheticViolations(text)).toEqual([violation]);
+    });
+
+    it("flags an entry no factory file is named after", () => {
+        expect(syntheticViolations("", "features/camunda9.ts")).toEqual([
+            "features/camunda9.ts -> no factory file */adapter/in/camunda9Feature.ts",
+        ]);
+    });
+
+    const graph = buildImportGraph(packageSources);
+
+    it("reads the feature entries, the engines' included", () => {
+        expect(graph.files).toContain("features/camunda7.ts");
+    });
+
+    it("each entry in features/ reaches only kernel/ and the folder that holds its factory file", () => {
+        expect(featureEntryViolations(graph).map(describeViolation)).toEqual([]);
+    });
+});
+
 interface DiModule {
     readonly [name: string]: unknown;
     readonly __depends__?: readonly DiModule[];
