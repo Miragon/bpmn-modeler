@@ -6,6 +6,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import dts from "unplugin-dts/vite";
 
 import { modelerBundlePreset } from "../../vite.shared";
+import editorSheetOrder from "./scripts/editorSheetOrder.mjs";
 import { distName, PUBLISHED_ENTRIES, sourcePath } from "./scripts/publishedEntries.mjs";
 
 // Share the inventory with the peer guard to keep bundled libraries and runtime requirements aligned.
@@ -39,6 +40,7 @@ export default defineConfig({
     root: __dirname,
     cacheDir: "../../node_modules/.vite/bpmn-modeler",
     plugins: [
+        editorSheetOrder({ rootEntry: resolve(__dirname, "src/index.ts") }),
         tsconfigPaths(),
         dts({
             tsconfigPath: "./tsconfig.lib.json",

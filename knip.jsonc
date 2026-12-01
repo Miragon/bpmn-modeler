@@ -50,6 +50,7 @@
         "packages/bpmn-modeler/scripts/check-mode-pure-entry.d.mts",
         "packages/bpmn-modeler/scripts/check-viewer-surface-bundle.d.mts",
         "packages/bpmn-modeler/scripts/ownSourcePaths.d.mts",
+        "packages/bpmn-modeler/scripts/editorSheetOrder.d.mts",
         "packages/bpmn-modeler/scripts/publishedEntries.d.mts",
         "apps/orca-plugin/scripts/check-dropped-features.d.mts",
         "packages/dmn-modeler/scripts/postcss-strip-theme-scope.d.mts",
