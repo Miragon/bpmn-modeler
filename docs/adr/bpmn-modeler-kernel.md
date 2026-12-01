@@ -52,6 +52,17 @@ surfaces with and without a `mode` share `base: "modeler"`, so mode guards narro
 handle`, not on `base`. The cost: member presence is weaker than a discriminant field; a type spec
 in `kernelSurface.spec.ts` pins the narrowing.
 
+The mode session over kernel surfaces is `createSurfaceModeSession` in `/kernel`, experimental,
+not a generic `createModeSession` in `/mode` as #2217's D7 reads. One session body runs both: it
+decides by members, not handle types, so `/mode`'s published types and every semver `.d.ts` stay
+byte-identical. A generic `createModeSession` would infer the unexported preset classes for preset
+callers, which then cannot name an exported session in their own declarations, and `check-dts` bans
+the kernel types from `mode.d.ts`. Each mode has one surface: a modal `implement` surface toggles
+Design↔Implement live, one without a mode is rebuilt in the target mode. The cost: two session entry
+points until the kernel one is promoted into `/mode`, `kernel.d.ts` carries the preset handle types
+its `Omit<ModeSession, …>` names, and the `/mode` guards accept a kernel surface and narrow it to
+`never` (pinned in `createSurfaceModeSession.spec.ts`).
+
 ### Kernel stylesheet
 
 `kernel.css` is a seventh published sheet: bpmn-js's diagram and font sheets, the fit button and the

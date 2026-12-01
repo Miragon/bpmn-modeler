@@ -963,6 +963,57 @@ host's `--vscode-*` custom properties with static fallbacks, and the dark rules 
 descendant `[data-bpmn-theme="dark"]` scope, so they work whether the attribute sits on `:root` or a
 container. Override the properties you care about to re-skin it to your own design tokens.
 
+### Mode session over kernel surfaces (experimental)
+
+`createSurfaceModeSession` from [`/kernel`](#kernel-experimental) runs the same session over surfaces
+you build with `createSurface`. It is experimental like the rest of `/kernel`; `createModeSession`
+and its types stay as they are. Its options are `ModeSessionOptions` with kernel factories
+(`SurfaceModeFactories`): `view` returns a surface on `viewerBase`, `design` and `implement` one on
+`modelerBase`. `getHandle()` and `onSurfaceCreated` give a `BpmnSurface`. Keep `mountModeStrip` and
+`mode.css` from `/mode` for the strip; `mode.css` may load beside `kernel.css`.
+
+```ts
+import { createSurface, createSurfaceModeSession, modelerBase, viewerBase } from "@miragon/bpmn-modeler/kernel";
+import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
+import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
+
+const session = await createSurfaceModeSession( {
+    container,
+    engine: detectEngine( xml ),
+    surfaces: {
+        view: ( { container, theme } ) =>
+            createSurface( container, { base: viewerBase, features: [], theme } ),
+        implement: async ( { container, theme, mode } ) =>
+            createSurface( container, {
+                base: modelerBase,
+                features: [ await camunda8(), propertiesPanel( { parent: panel } ) ],
+                extraRoots: [ panel ],
+                theme,
+                mode, // a modal surface: Design↔Implement toggles live
+            } ),
+    },
+    beforeDestroy: () => flushMySave(),
+} );
+await session.getHandle().loadDiagram( xml );
+```
+
+- **Modal or not.** On a tagged model `implement` serves Design and Implement. Build it with
+  `mode: ctx.mode` and the surface is modal: a Design↔Implement change is a live `setMode`, so
+  undo, selection and the drilled-down plane survive, and the panel, the `data-bpmn-mode` attribute
+  and lint follow. Build it without a mode and the session rebuilds it with `ctx.mode` set to the
+  target, so you can pick different features per mode at the cost of the undo history. Prefer the
+  modal surface.
+- **Set the mode on `createSurface`.** Pass `ctx.mode` to `createSurface`, not to
+  `propertiesPanel`: the surface mode wins over the panel's.
+- **Narrow with `base`, not the `/mode` guards.** `isEditableSurface` and `isModelerSurface` suit
+  preset handles only: they accept a kernel surface and narrow it to `never`. Use
+  `surface.base === "modeler"` for an editing surface and `"setMode" in surface` for a modal one.
+- **Accessor settings.** A rebuild builds a new surface, so a setting made through an accessor such
+  as `elementTemplatesOf(surface)?.setHidden(...)` is gone. Apply it again in `onSurfaceCreated`.
+- **Your save.** A kernel surface has no `onContentSaved`, so the session has no pending save to
+  deliver before a rebuild. Save the outgoing surface's export in `beforeDestroy`, which runs after
+  the panel's pending input is applied and the diagram exported.
+
 ## Lint
 
 `@miragon/bpmn-modeler/lint` is the injectable lint stack (`bpmn-js-bpmnlint`,
@@ -1075,11 +1126,14 @@ await surface.loadDiagram(xml);
   the last keystrokes are lost.
 - **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the fit button and the dark
   diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
-  with one of them: they carry the same rules. It references the bpmn font's legacy `.eot` and
+  with one of them: they carry the same rules. `mode.css` may load beside it for the mode strip.
+  It references the bpmn font's legacy `.eot` and
   `.svg` files, which Vite and webpack 5 (with `css-loader`) bundle by default; esbuild needs file
   loaders for them (`loader: { ".eot": "file", ".svg": "file" }`).
 - **Types.** `/kernel` exports the surface, option and feature types. Types the root entry already
   publishes, such as `ThemeMode` or `CoreModelerServices`, stay there.
+- **Mode session.** `createSurfaceModeSession` switches kernel surfaces between View, Design and
+  Implement: see [Mode session over kernel surfaces](#mode-session-over-kernel-surfaces-experimental).
 
 A feature you write yourself against `diagram-js/lib/*` needs `diagram-js` installed in your
 project, because this package's copy may not be reachable from your code. Install the version this
