@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { applyOpenScriptEditors, writeSurfaceScriptField } from "./surfaceScripts";
+import {
+    applyOpenScriptEditors,
+    hasSurfaceInlineScripting,
+    writeSurfaceScriptField,
+} from "./surfaceScripts";
+import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
 
 function injectorWith(services: Record<string, unknown>) {
     return {
@@ -125,5 +130,21 @@ describe("applyOpenScriptEditors", () => {
 
     it("ignores the refs on a surface without inline scripting", () => {
         expect(() => applyOpenScriptEditors(injectorWith({}), [...refs])).not.toThrow();
+    });
+});
+
+describe("hasSurfaceInlineScripting", () => {
+    it.each([
+        {
+            name: "with",
+            services: { [OPEN_SCRIPT_EDITORS_STORE]: { set: () => undefined } },
+            has: true,
+        },
+        { name: "without", services: {}, has: false },
+    ])("tells a surface built $name inline scripting", ({ services, has }) => {
+        const injector = {
+            get: (name: string) => (services as Record<string, unknown>)[name] ?? null,
+        } as never;
+        expect(hasSurfaceInlineScripting(injector)).toBe(has);
     });
 });

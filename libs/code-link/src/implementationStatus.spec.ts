@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { applyImplementationStatus } from "./implementationStatus";
+import {
+    applyImplementationStatus,
+    CODE_LINK_MAP_CLIENT,
+    hasSurfaceCodeLink,
+} from "./implementationStatus";
 
 describe("applyImplementationStatus", () => {
     it("hands the host's status to the surface's map client", () => {
@@ -13,5 +17,21 @@ describe("applyImplementationStatus", () => {
 
     it("tolerates a status push on a surface without code link", () => {
         expect(() => applyImplementationStatus({ get: () => null }, {})).not.toThrow();
+    });
+});
+
+describe("hasSurfaceCodeLink", () => {
+    it.each([
+        {
+            name: "with",
+            services: { [CODE_LINK_MAP_CLIENT]: { applyStatus: () => undefined } },
+            has: true,
+        },
+        { name: "without", services: {}, has: false },
+    ])("tells a surface built $name code links", ({ services, has }) => {
+        const injector = {
+            get: (name: string) => (services as Record<string, unknown>)[name] ?? null,
+        } as never;
+        expect(hasSurfaceCodeLink(injector)).toBe(has);
     });
 });

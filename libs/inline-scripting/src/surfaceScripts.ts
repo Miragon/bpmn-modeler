@@ -7,6 +7,7 @@ import {
 
 import type { ScriptTaskBusinessObject } from "./bpmnTypes";
 import type { OpenScriptEditorsStore } from "./openScriptEditorsStore";
+import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
 import type { ScriptSourceWatcher } from "./scriptSourceWatcher";
 
 /** A surface's DI injector, such as `surface.getService("injector")`. */
@@ -60,10 +61,15 @@ export function writeSurfaceScriptField(
     return "written";
 }
 
+/** Whether the surface was built with inline scripting (C7 only). */
+export function hasSurfaceInlineScripting(injector: ScriptingInjector): boolean {
+    return injector.get(OPEN_SCRIPT_EDITORS_STORE, false) !== null;
+}
+
 /** C7 only; a surface without inline scripting ignores the refs. */
 export function applyOpenScriptEditors(
     injector: ScriptingInjector,
     refs: OpenScriptEditorRef[],
 ): void {
-    injector.get<Pick<OpenScriptEditorsStore, "set">>("openScriptEditorsStore", false)?.set(refs);
+    injector.get<Pick<OpenScriptEditorsStore, "set">>(OPEN_SCRIPT_EDITORS_STORE, false)?.set(refs);
 }

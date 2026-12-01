@@ -51,7 +51,12 @@ export {
 };
 export type { OpenScriptEditorEvent, ScriptSourceChangedEvent, InlineScriptingPort };
 export type { ScriptTaskBusinessObject } from "./bpmnTypes";
-export { applyOpenScriptEditors, writeSurfaceScriptField } from "./surfaceScripts";
+export { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
+export {
+    applyOpenScriptEditors,
+    hasSurfaceInlineScripting,
+    writeSurfaceScriptField,
+} from "./surfaceScripts";
 export type { ScriptingInjector, ScriptWriteOutcome } from "./surfaceScripts";
 
 /**
