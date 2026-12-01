@@ -22,6 +22,8 @@ import type {
 import type { ViewState } from "./kernel/domain/viewState";
 import type { PendingInputHandle, PendingSaveHandle } from "./kernel/port/surfaceHandle";
 import { isEditableSurface, isModelerSurface } from "./mode";
+import type { buildWithPluginsOrWithout, LoadedPlugins, PluginModules } from "./plugins";
+import type { Engine } from "@miragon/bpmn-modeler-types";
 import type {
     BpmnViewerHandle,
     CoreViewerServices,
@@ -676,6 +678,41 @@ const _rootSurfaceGuardExports = (root: _RootEntry) => {
     void root.isModelerSurface;
 };
 void _rootSurfaceGuardExports;
+
+// `/plugins` keeps its 1.x surface until a major release; add-ons reach the kernel through the
+// in-repo `unpublished-plugins` alias instead (#2803).
+describe("/plugins", () => {
+    it("keeps buildWithPluginsOrWithout, PluginModules and LoadedPlugins as they are", () => {
+        expectTypeOf<keyof typeof import("./plugins")>().toEqualTypeOf<
+            "buildWithPluginsOrWithout" | "loadPlugins"
+        >();
+        expectTypeOf<typeof buildWithPluginsOrWithout>().toEqualTypeOf<
+            <Surface>(
+                plugins: Pick<LoadedPlugins, "modulesFor">,
+                engine: Engine | undefined,
+                build: (modules: PluginModules) => Surface | Promise<Surface>,
+                onFallback: (error: unknown) => void,
+            ) => Promise<Surface>
+        >();
+        expectTypeOf<PluginModules>().toEqualTypeOf<{
+            readonly additionalModules: unknown[];
+            readonly moddleExtensions: Record<string, object>;
+        }>();
+        expectTypeOf<keyof LoadedPlugins>().toEqualTypeOf<
+            "plugins" | "failures" | "ignored" | "modulesFor"
+        >();
+    });
+
+    it("declares no add-on option on the published presets before /kernel ships", () => {
+        // @ts-expect-error -- read off the options by the presets, declared in-repo only
+        type _ModelerPlugins = ModelerOptions["plugins"];
+        // @ts-expect-error -- read off the options by the presets, declared in-repo only
+        type _DesignerPlugins = DesignerOptions["plugins"];
+        // @ts-expect-error -- the designer's warning sink is in-repo only
+        type _DesignerWarnings = DesignerOptions["onWarning"];
+        expect(true).toBe(true);
+    });
+});
 
 describe("public API conformance", () => {
     it("is a type-only conformance spec; the guarantee is the tsc pass", () => {
