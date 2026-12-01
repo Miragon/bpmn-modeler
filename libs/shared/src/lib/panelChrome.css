@@ -260,8 +260,6 @@ a:link {
     outline-color: var(--dt-primary-a10);
 }
 
-/* The panel parent carries the modeler instance's own attribute too. */
-.properties-panel-parent[data-bpmn-theme="dark"],
 :root[data-bpmn-theme="dark"] .properties-panel-parent {
     border-left-color: var(--dt-surface-a30);
 }

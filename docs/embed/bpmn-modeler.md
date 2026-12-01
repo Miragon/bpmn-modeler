@@ -53,7 +53,9 @@ const modeler = await createModeler( canvas, {
 `@miragon/bpmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent,
 page-global compatibility path. It is optional; a missing
 `#theme-link` is a silent no-op. Because it is page-global, it cannot express per-instance themes —
-prefer the attribute mechanism (i.e. just `styles.css`).
+prefer the attribute mechanism (i.e. just `styles.css`). Neither path paints your page's
+`<body>`: the modeler's sheets style only its own containers, so a dark page background is yours
+to set.
 
 > Caveat: setting `data-bpmn-theme` on a page **root** element (`<html>`) themes
 > everything below it. Mixing that with two instances that hold *different*
