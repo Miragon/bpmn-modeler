@@ -451,13 +451,15 @@ describe("mode-pure entry guard", () => {
     });
 
     it.each([
-        ["bpmn-js", 'import Modeler from "bpmn-js/lib/Modeler";'],
-        ["Camunda", 'export { x } from "camunda-bpmn-moddle";'],
-        ["the lint stack", 'import Linter from "bpmnlint";'],
-    ])("rejects a chunk that imports %s", (_stack, importer) => {
+        ["bpmn-js", 'import Modeler from "bpmn-js/lib/Modeler";', "bpmn-js/lib/Modeler"],
+        ["Camunda", 'export { x } from "camunda-bpmn-moddle";', "camunda-bpmn-moddle"],
+        ["the lint stack", 'import Linter from "bpmnlint";', "bpmnlint"],
+    ])("rejects a chunk that imports %s", (_stack, importer, specifier) => {
         const distDir = distWith({ "chunks/modeSession.js": importer });
 
-        expect(() => checkModePureEntry({ distDir })).toThrow("chunks/modeSession.js →");
+        expect(() => checkModePureEntry({ distDir })).toThrow(
+            `chunks/modeSession.js → ${specifier}`,
+        );
     });
 
     it("rejects lint code inlined into a chunk", () => {
