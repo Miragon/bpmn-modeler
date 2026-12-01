@@ -393,14 +393,74 @@ describe("declaration roll-up guard", () => {
             );
         });
 
-        it("takes the tag on an overloaded function's first signature for all of them", () => {
-            const { distDir, configPath } = experimentalFixture(
-                "kernel.d.ts",
+        it.each([
+            [
+                "first",
                 "/** @experimental */\nexport declare function build(a: string): string;\n" +
                     "export declare function build(a: number): number;\n",
-            );
+            ],
+            [
+                "second",
+                "export declare function build(a: string): string;\n" +
+                    "/** @experimental */\nexport declare function build(a: number): number;\n",
+            ],
+        ])("counts the tag on an overloaded function's %s signature for all of them", (_, dts) => {
+            const { distDir, configPath } = experimentalFixture("kernel.d.ts", dts);
 
             expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).not.toThrow();
+        });
+
+        it.each(["@deprecated", "@internal", "@experimentalish"])(
+            "does not count %s as @experimental",
+            (tag) => {
+                const { distDir, configPath } = experimentalFixture(
+                    "kernel.d.ts",
+                    `/** ${tag} */\nexport declare const LAYOUT = "layout";\n`,
+                );
+
+                expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                    /untagged experimental exports: LAYOUT$/,
+                );
+            },
+        );
+
+        it.each([
+            ["export *", 'export * from "./layout";\n', 'export * from "./layout"'],
+            [
+                "export * as",
+                'export * as layout from "./layout";\n',
+                'export * as layout from "./layout"',
+            ],
+            [
+                "export default",
+                "/** @experimental */\ndeclare const layout = 1;\nexport default layout;\n",
+                "export default layout",
+            ],
+            [
+                "a tagged export default declaration",
+                "/** @experimental */\nexport default function layout(): void;\n",
+                "export default layout",
+            ],
+            [
+                "export =",
+                "/** @experimental */\ndeclare const layout = 1;\nexport = layout;\n",
+                "export = layout",
+            ],
+        ])("rejects %s in an experimental entry", (_, dts, form) => {
+            for (const fileName of ["kernel.d.ts", "features/layout.d.ts"]) {
+                const { distDir, configPath } = experimentalFixture(fileName, dts);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).toThrow(
+                    `dist/${fileName} leaks private surface:\n` +
+                        `  export forms an experimental entry may not use: ${form}`,
+                );
+            }
+        });
+
+        it("lets a semver entry use export *", () => {
+            const { distDir, configPath } = dtsFixture('export * from "./stable";\n');
+
+            expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).not.toThrow();
         });
 
         it("counts only a JSDoc tag, not one in a line comment or another declaration's doc", () => {
