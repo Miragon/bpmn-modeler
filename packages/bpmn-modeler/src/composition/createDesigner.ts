@@ -11,7 +11,7 @@ import { designerFeatures } from "./presets/designerFeatures";
  *
  * Async for API-stability symmetry with {@link createModeler}.
  */
-export function createDesigner(
+export async function createDesigner(
     container: HTMLElement,
     options: DesignerOptions,
 ): Promise<BpmnDesigner> {

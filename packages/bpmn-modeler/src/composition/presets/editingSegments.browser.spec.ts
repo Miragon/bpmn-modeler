@@ -75,9 +75,10 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
         const withCapabilities = await idsOf(hostCapabilities(options));
 
         expect(withCapabilities.length).toBeGreaterThan(0);
-        expect(await idsOf(editingTools(container, options, []))).not.toEqual(
-            expect.arrayContaining(withCapabilities),
-        );
+        const ids = await idsOf(editingTools(container, options, []));
+        for (const id of withCapabilities) {
+            expect(ids).not.toContain(id);
+        }
     });
 });
 

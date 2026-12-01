@@ -191,8 +191,8 @@ Which client gets which features (decided 2026-12-01, #2366):
 
 | Features | VS Code, Standalone | IntelliJ | Orca |
 | --- | --- | --- | --- |
-| View, Design and Implement editing, lint, token simulation, layout, element IDs | yes | yes | yes |
-| Mode switch | yes | no | no |
+| Editing, lint, token simulation, layout, element IDs | yes | yes | yes |
+| Modes | View, Design, Implement, with a switch | no switch: Implement on a tagged model, Design on an untagged one, no View | no switch: as IntelliJ, View for a read-only tab |
 | Element templates, copy as image | yes | yes | no |
 | Host capabilities: code links, inline scripting, model navigation, definition search | yes | yes | no |
 | Add-on plugins, diff | yes | yes | no |

@@ -7,7 +7,7 @@ import { viewerFeatures } from "./presets/viewerFeatures";
 /**
  * Async for API-stability symmetry with {@link createModeler}.
  */
-export function createViewer(
+export async function createViewer(
     container: HTMLElement,
     options: ViewerOptions = {},
 ): Promise<BpmnViewer> {
