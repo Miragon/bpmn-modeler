@@ -65,7 +65,7 @@ export type { ModuleSymbols, ReExport, SymbolImport } from "./moduleSymbols";
 export { readPathAliases, resolveAliasImport } from "./pathAliases";
 export type { PathAlias } from "./pathAliases";
 export { requireMatches } from "./requireMatches";
-export { isEntry, roleOf } from "./roleFolders";
+export { ENTRY_FOLDERS, isEntry, roleOf } from "./roleFolders";
 export type { Role, RoleLocation } from "./roleFolders";
 export { readRuntimeDeclarations } from "./runtimeDeclarations";
 export type { RuntimeDeclaration } from "./runtimeDeclarations";
