@@ -1,30 +1,23 @@
-import {
-    type Engine,
-    engineSupports,
-    isEngine,
-    UnsupportedEngineError,
-} from "@miragon/bpmn-modeler-types";
+import { type Engine, isEngine, UnsupportedEngineError } from "@miragon/bpmn-modeler-types";
 
 import { alignToOrigin } from "../../alignToOrigin/adapter/in/alignToOriginFeature";
-import { appendMenu, createAppendAnything } from "../../appendMenu/adapter/in/appendMenuFeatures";
-import { clipboard, nativeCopyPaste } from "../../clipboard/adapter/in/clipboardFeature";
-import { codeLink } from "../../codeLink/adapter/in/codeLinkFeature";
-import { definitionSearch } from "../../definitionSearch/adapter/in/definitionSearchFeature";
+import { appendMenu } from "../../appendMenu/adapter/in/appendMenuFeature";
+import { createAppendAnything } from "../../appendMenu/adapter/in/createAppendAnythingFeature";
+import { clipboard } from "../../clipboard/adapter/in/clipboardFeature";
+import { nativeCopyPaste } from "../../clipboard/adapter/in/nativeCopyPasteFeature";
 import { elementIds } from "../../elementIds/adapter/in/elementIdsFeature";
-import { camunda7, camunda8 } from "../../engines/adapter/in/engineFeatures";
+import { camunda7 } from "../../engines/adapter/in/camunda7Feature";
+import { camunda8 } from "../../engines/adapter/in/camunda8Feature";
 import { executableFix } from "../../executableFix/adapter/in/executableFixFeature";
 import { flowNavigation } from "../../flowNavigation/adapter/in/flowNavigationFeature";
 import { grid } from "../../grid/adapter/in/gridFeature";
 import { i18n } from "../../i18n/adapter/in/i18nFeature";
-import { inlineScripting } from "../../inlineScripting/adapter/in/inlineScriptingFeature";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { normalizeMode } from "../../kernel/domain/surfaceMode";
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import { DrilldownFitModule } from "../../kernel/service/viewState";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
-import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
-import type { ModelerCapabilities } from "../../modeler/port/capabilities";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
@@ -57,23 +50,6 @@ function lint(options: CreateModelerOptions): BpmnFeature {
     };
 }
 
-function capabilityFeatures(engine: Engine, capabilities: ModelerCapabilities = {}): BpmnFeature[] {
-    const {
-        modelNavigation: navigation,
-        codeLink: link,
-        definitionSearch: search,
-        scripting,
-    } = capabilities;
-    const features: BpmnFeature[] = [];
-    if (navigation) features.push(modelNavigation(navigation));
-    if (link) features.push(codeLink(link));
-    if (search) features.push(definitionSearch(search));
-    if (scripting && engineSupports(engine, "inlineScripting")) {
-        features.push(inlineScripting(scripting));
-    }
-    return features;
-}
-
 /** Throws before any factory loads a chunk, so an unknown engine fails with its own error. */
 export function editingEngineOf({ engine }: CreateModelerOptions): Engine {
     if (!isEngine(engine)) {
@@ -104,10 +80,14 @@ export function engineBasics(options: CreateModelerOptions): FeatureEntry[] {
     ];
 }
 
-/** Every editing tool after the templates, from align to origin to the caller's modules. */
+/**
+ * Every editing tool after the templates, from align to origin to the caller's modules, with
+ * `capabilities` (the modeler's `hostCapabilities`) where the modeler lists them.
+ */
 export function editingTools(
     container: HTMLElement,
     options: CreateModelerOptions,
+    capabilities: readonly FeatureEntry[],
 ): FeatureEntry[] {
     const engine = editingEngineOf(options);
     return [
@@ -128,7 +108,7 @@ export function editingTools(
         }),
         drilldownFit(),
         ...ENGINE_ONLY_FEATURES[engine](),
-        ...capabilityFeatures(engine, options.capabilities),
+        ...capabilities,
         ...(options.clipboard ? [clipboard(options.clipboard)] : []),
         callerFeature(options),
     ];

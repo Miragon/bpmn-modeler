@@ -32,8 +32,9 @@ without a `mode` (and `setMode`) share `base: "modeler"`, so mode guards narrow 
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__`
 sees it), and the `debounceInput` and optional `diagramTemplate` slots (`newDiagram` asks the
 latter before `createDiagram`). Only the kernel provides the first two. It owns `data-bpmn-theme`
-and, with a mode, `data-bpmn-mode` on the roots. Besides the names, a feature imports only the
-kernel's port and domain types. A helper that features and the kernel share, such as
+and, with a mode, `data-bpmn-mode` on the roots. Besides the names, a feature reaches another folder only through
+`kernel/`; a surface may also name other folders' `port/` and `domain/` types
+([role folders](role-folders.md#modeler-package-layout)). A helper that features and the kernel share, such as
 `installForDiagramLifetime`, lives in `@miragon/bpmn-modeler-browser`, so publishing a feature
 does not make kernel internals part of the export map.
 
@@ -49,7 +50,9 @@ Either way each DI name is written once in this package. The chooser library loo
 hidden template") pins the two spellings together. The cost is one more file per feature, and each preset
 keeps its own answer for a missing feature. The modeler preset calls the code-link status push and the
 inline-script writes as helpers in `libs/code-link` and `libs/inline-scripting`, as the facade
-glue they replace; neither has an accessor yet. Lint's accessor is `lintOf(surface)`; the presets
+glue they replace; neither has an accessor yet. It deep-imports only those glue files
+(`implementationStatus`, `surfaceScripts`, `scriptModel`), never the barrels, so a client without
+the features keeps their modules, context pads and styles out of its bundle. Lint's accessor is `lintOf(surface)`; the presets
 wrap it, so a push to a surface built without the lint module warns and does nothing.
 
 Two features meet on shared vocabulary in `kernel/domain/`, which is not a kernel DI name: the
@@ -63,10 +66,16 @@ so a plugin's provider wins and never the reverse. Config merges plain objects k
 other value replaces the earlier one. `undefined` leaves the earlier value, so no later feature or
 plugin unsets a key. Moddle packages merge by prefix. Async features are awaited first. A built-in
 fails the surface, named by id or position, when it rejects, is malformed, misses a `requires`
-name, or claims a kernel name or config key. A plugin that does any of these, or replaces a
-built-in's moddle prefix, is dropped and reported through `onWarning`. `requires` reads only what
-features and the kernel provide, so base services (`copyPaste`) are not listed. A plugin module
-that throws in construction still fails the surface.
+name, or claims a kernel name or config key. A plugin that does any of these is dropped and
+reported through `onWarning`, and so is one whose package names no prefix or URI, claims a string
+that bpmn-js's own packages (`kernel/domain/moddlePackages.ts`, checked against `bpmn-moddle`),
+the built-in packages left after the merge or an earlier plugin hold, or lists one twice. moddle
+keeps prefixes and URIs in one namespace and rejects a second package with any string in it, which
+failed the surface; replacing a package breaks what its owner reads. Built-ins may replace each other's packages,
+as the caller's options do. Requirements settle before packages, so a plugin dropped for a missing
+name holds none; one that loses its requirement only through a moddle drop still blocks a later
+plugin's package. `requires` reads only what features and the kernel provide, so base services
+(`copyPaste`) are not listed. A plugin module that throws in construction still fails the surface.
 
 ### Feature factories
 
@@ -90,7 +99,7 @@ first and the element templates after the second. A client that lists the segmen
 gets the modeler's order without the two features. Every `BpmnModeler` method delegates to the
 surface or an accessor; the settings fan-out stays in the facade, because the kernel keeps no
 settings bag. Options become features, and `additionalModules`/`moddleExtensions` one `caller`
-feature at the end. Plugins still arrive as those two options until #2802 S8. Choices and their costs:
+feature at the end. An in-repo caller's `plugins` go to the kernel's `plugins` list ([add-ons](bpmn-plugins.md#ownership)). Choices and their costs:
 
 - **Host callbacks through accessors, not factory options.** The design gave the factories their
   host contract (`elementTemplates(engine, { onErrors })`, `elementIds({ settings })`). An option
@@ -106,9 +115,11 @@ feature at the end. Plugins still arrive as those two options until #2802 S8. Ch
   own error rather than the kernel's "feature #n failed to load". No handle exists yet, so no
   destroy guard is lost; the cost is that this preset skips the kernel's wrapping.
 - **One moddle prefix under two keys still fails.** The kernel merges moddle by prefix and would
-  keep the later package; moddle itself rejects the pair, and a plugin build relies on that throw
-  to fall back without its plugins. `moddlePrefixUnderTwoKeys` (beside `createModeler`) keeps the
-  rejection until plugins are features (#2802 S8). It counts bpmn-js's own six packages, so a
+  keep the later package; moddle itself rejects the pair, and `moddlePrefixUnderTwoKeys` (beside
+  `createModeler`) keeps that rejection for the caller's options. Add-ons come through the kernel's
+  `plugins` list and follow the merge's moddle rules instead; an npm caller who still passes
+  `/plugins`' modules as options keeps the throw and its fallback. The check counts bpmn-js's own
+  six packages, so a
   caller's package with one of their prefixes under another key still fails. A caller that lists
   another prefix under the engine's key keeps both packages, where bpmn-js kept only the caller's.
 - **The caller feature is a built-in**, so it meets the built-in rules: providing `surfaceRoots` or
@@ -194,6 +205,14 @@ In the templates' place Orca lists `templateUnlinking`, which unlinks a template
 is replaced, as the templates library does for a template it does not know: Orca keeps main's
 replace result without the library. So Orca's list is not removals only; its pins hold the one
 added module.
+
+No Orca surface lists a host capability (code links, inline scripting, model navigation, definition
+search): the sandbox gives the plugin no workspace to reach. The presets take them as an argument
+(`hostCapabilities`, `designerCapabilities`, `viewerCapabilities` beside the feature lists), and
+Orca builds Design and View with `createDesignerFrom` and `createViewerFrom` over the published
+lists without them; a spec keeps those lists equal to the presets' without capabilities. Orca's
+dropped-feature check fails on any of the four libraries' barrels. This took about 228 kB (1 %)
+off the assembled plugin, 53 kB of it JavaScript.
 
 Orca reaches the segments and `createModelerFrom` through `@miragon/bpmn-modeler/unpublished`, a
 `tsconfig.base.json` path with no `package.json` export and no lib-build entry: Orca builds the

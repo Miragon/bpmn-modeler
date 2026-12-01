@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
     BpmnFileQuery,
@@ -33,14 +33,19 @@ const mocks = vi.hoisted(() => ({
     savedMode: undefined as string | undefined,
     stateManagerCreated: vi.fn(),
     prefetchSurfaceModules: vi.fn(),
-    loadPlugins: vi.fn(),
+    loadPluginFeatures: vi.fn(),
     panesStarted: [] as [string, string][],
 }));
 
-vi.mock("@miragon/bpmn-modeler/plugins", () => ({
-    loadPlugins: mocks.loadPlugins,
-    buildWithPluginsOrWithout: vi.fn(),
+vi.mock("@miragon/bpmn-modeler/unpublished-plugins", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@miragon/bpmn-modeler/unpublished-plugins")>()),
+    loadPluginFeatures: mocks.loadPluginFeatures,
 }));
+
+// The loader's chunk is a dynamic import; loaded once here, a boot reaches it within `settle()`.
+beforeAll(async () => {
+    await import("@miragon/bpmn-modeler/unpublished-plugins");
+});
 
 vi.mock("../adapter/out/surfaceModules", () => ({
     loadModelerModule: vi.fn(async () => ({ createModeler: mocks.createModeler })),
@@ -541,7 +546,7 @@ describe("bootstrap", () => {
             await vi.advanceTimersByTimeAsync(1);
 
             expect(mocks.createModeler).toHaveBeenCalledOnce();
-            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ moddleExtensions: {} });
+            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ plugins: [] });
             expect(modeler.loadDiagram).toHaveBeenCalledWith("<tagged />");
         });
 
@@ -578,7 +583,7 @@ describe("bootstrap", () => {
 
         it("opens without plugins and tells the host when the plugins fail to load during View", async () => {
             mocks.savedMode = "view";
-            mocks.loadPlugins.mockRejectedValue(new Error("plugin chunk unavailable"));
+            mocks.loadPluginFeatures.mockRejectedValue(new Error("plugin chunk unavailable"));
             mocks.createViewer.mockResolvedValue(makeViewer());
             const modeler = makeModeler();
             mocks.createModeler.mockResolvedValue(modeler);
@@ -597,13 +602,85 @@ describe("bootstrap", () => {
             await settle();
 
             expect(mocks.createModeler).toHaveBeenCalledOnce();
-            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ moddleExtensions: {} });
+            expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({ plugins: [] });
             expect(sentOfType(host, "LogWarningCommand")).toContainEqual(
                 expect.objectContaining({
                     message: expect.stringContaining("plugin chunk unavailable"),
                 }),
             );
             expect(sentTypes(host)).toContain("ShowInfoCommand");
+        });
+    });
+
+    describe("BPMN plugins that break the first import", () => {
+        const ACME_ASSET = { name: "acme", scriptUrl: "acme.js" };
+        const pluginReply = { GetBpmnPluginsCommand: () => [new BpmnPluginsQuery([ACME_ASSET])] };
+
+        beforeEach(() => {
+            mocks.loadPluginFeatures.mockResolvedValue({
+                plugins: [{ name: "acme", registrations: [] }],
+                failures: [],
+                ignored: [],
+                modulesFor: () => ({ additionalModules: [], moddleExtensions: {} }),
+                featuresFor: () => [{ id: "acme", modules: [] }],
+            });
+        });
+
+        const brokenImport = () =>
+            makeModeler({
+                loadDiagram: vi.fn(async () => {
+                    throw new Error("plugin broke the import");
+                }),
+            });
+
+        it("opens the diagram without the plugins and tells the host", async () => {
+            const withPlugins = brokenImport();
+            const plain = makeModeler();
+            mocks.createModeler.mockImplementation(
+                async (_container, options: { plugins?: unknown[] }) =>
+                    options.plugins?.length ? withPlugins : plain,
+            );
+            const host = makeHost({ file: tagged(), replies: pluginReply });
+
+            boot(host);
+            await settle();
+
+            expect(withPlugins.destroy).toHaveBeenCalled();
+            expect(plain.loadDiagram).toHaveBeenLastCalledWith("<tagged />");
+            expect(sentOfType(host, "LogWarningCommand")).toContainEqual(
+                expect.objectContaining({
+                    message: expect.stringContaining("plugin broke the import"),
+                }),
+            );
+            expect(sentTypes(host)).toContain("ShowInfoCommand");
+            expect(sentTypes(host)).not.toContain("LogErrorCommand");
+            expect(modeButtons()[0]?.getAttribute("aria-busy")).not.toBe("true");
+        });
+
+        it("keeps the plugins and blames nothing when the document cannot be opened either way", async () => {
+            const built: ReturnType<typeof makeModeler>[] = [];
+            mocks.createModeler.mockImplementation(async () => {
+                const modeler = brokenImport();
+                built.push(modeler);
+                return modeler;
+            });
+            const host = makeHost({ file: tagged(), replies: pluginReply });
+
+            boot(host);
+            await settle();
+
+            expect(
+                mocks.createModeler.mock.calls.map(([, options]) => options.plugins?.length),
+            ).toEqual([1, 0, 1]);
+            expect(built.map((modeler) => modeler.destroy.mock.calls.length > 0)).toEqual([
+                true,
+                true,
+                false,
+            ]);
+            expect(sentTypes(host)).not.toContain("ShowInfoCommand");
+            expect(sentOfType(host, "LogErrorCommand")).toContainEqual(
+                expect.objectContaining({ message: expect.stringContaining("Unable to open XML") }),
+            );
         });
     });
 

@@ -7,10 +7,6 @@ import {
     type PopupMenuAnnotationOverrides,
 } from "../../../kernel/domain/popupMenus";
 import type { DiagramTemplate } from "../../../kernel/port/kernelServices";
-import {
-    C7_POPUP_MENU_ANNOTATIONS,
-    C8_POPUP_MENU_ANNOTATIONS,
-} from "../../domain/popupMenuAnnotationOverrides";
 import type { EngineModules } from "./engineModules";
 
 export interface EngineFeatureOptions {
@@ -18,7 +14,8 @@ export interface EngineFeatureOptions {
     readonly engineVersion?: string;
 }
 
-function engineFeature(
+/** One engine feature from its lazily loaded modules; the factories differ only in what they load. */
+export function engineFeature(
     id: string,
     engine: Engine,
     { modules, moddleExtensions, propertiesPanelDefaults }: EngineModules,
@@ -37,20 +34,4 @@ function engineFeature(
         moddleExtensions,
         config: { propertiesPanel: propertiesPanelDefaults },
     };
-}
-
-/**
- * @experimental Camunda 7: its moddle, behaviours and panel providers in the
- * upstream panel, the colour picker, variables, the annotation overrides and the
- * diagram `newDiagram` opens. Loaded on demand, so a page parses only its engine.
- */
-export async function camunda7(options: EngineFeatureOptions = {}): Promise<BpmnFeature> {
-    const { c7EngineModules } = await import("./c7EngineModules");
-    return engineFeature("camunda7", "c7", c7EngineModules, C7_POPUP_MENU_ANNOTATIONS, options);
-}
-
-/** @experimental Camunda 8, as {@link camunda7}, with example data. */
-export async function camunda8(options: EngineFeatureOptions = {}): Promise<BpmnFeature> {
-    const { c8EngineModules } = await import("./c8EngineModules");
-    return engineFeature("camunda8", "c8", c8EngineModules, C8_POPUP_MENU_ANNOTATIONS, options);
 }

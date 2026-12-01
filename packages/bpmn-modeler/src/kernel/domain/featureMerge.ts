@@ -1,4 +1,5 @@
 import type { BpmnFeature } from "./bpmnFeature";
+import { BPMN_JS_MODDLE_PACKAGES } from "./moddlePackages";
 
 /** One feature promise as `Promise.allSettled` reports it. */
 export type FeatureOutcome =
@@ -144,10 +145,76 @@ export function moddlePrefixOf(key: string, extension: object): string {
     return typeof prefix === "string" ? prefix : key;
 }
 
-function moddlePrefixes(feature: BpmnFeature): string[] {
-    return Object.entries(feature.moddleExtensions ?? {}).map(([key, extension]) =>
-        moddlePrefixOf(key, extension),
-    );
+interface HeldPackage {
+    readonly uri: string | undefined;
+    readonly owner: string;
+}
+
+/**
+ * Who holds each moddle prefix and URI: the packages bpmn-js and the built-ins
+ * leave after merging by prefix, then each plugin as it is kept. moddle keeps
+ * prefixes and URIs in one namespace and rejects any second package with a
+ * string already in it, which fails the surface; replacing a package would
+ * also break what its owner reads.
+ */
+class ModdleOwners {
+    private readonly owners = new Map<string, string>();
+
+    constructor(builtIns: readonly BpmnFeature[]) {
+        const held = new Map<string, HeldPackage>(
+            BPMN_JS_MODDLE_PACKAGES.map(({ prefix, uri }) => [prefix, { uri, owner: "bpmn-js" }]),
+        );
+        for (const feature of builtIns) {
+            for (const [key, extension] of Object.entries(feature.moddleExtensions ?? {})) {
+                const { uri } = extension as { uri?: unknown };
+                held.set(moddlePrefixOf(key, extension), {
+                    uri: typeof uri === "string" ? uri : undefined,
+                    owner: `the built-in "${feature.id}"`,
+                });
+            }
+        }
+        for (const [prefix, { uri, owner }] of held) {
+            this.owners.set(prefix, owner);
+            if (uri !== undefined) {
+                this.owners.set(uri, owner);
+            }
+        }
+    }
+
+    /** The first package `plugin` cannot have, or `undefined` when it may have them all. */
+    problemOf(plugin: BpmnFeature): string | undefined {
+        const own = new Set<string>();
+        for (const [key, extension] of Object.entries(plugin.moddleExtensions ?? {})) {
+            const { prefix, uri } = extension as { prefix?: unknown; uri?: unknown };
+            if (typeof prefix !== "string" || typeof uri !== "string") {
+                return `lists the moddle package "${key}" without a prefix and a URI`;
+            }
+            const claims = [
+                { kind: "prefix", verb: "replaces", value: prefix },
+                { kind: "URI", verb: "reuses", value: uri },
+            ];
+            for (const { kind, verb, value } of claims) {
+                const owner = this.owners.get(value);
+                if (owner !== undefined) {
+                    return `${verb} the moddle ${kind} "${value}" of ${owner}`;
+                }
+                if (own.has(value)) {
+                    return `lists the moddle ${kind} "${value}" twice`;
+                }
+            }
+            // One package may name the same string as prefix and URI; moddle allows that.
+            own.add(prefix).add(uri);
+        }
+        return undefined;
+    }
+
+    claim(plugin: BpmnFeature): void {
+        for (const extension of Object.values(plugin.moddleExtensions ?? {})) {
+            const { prefix, uri } = extension as { prefix: string; uri: string };
+            this.owners.set(prefix, `the plugin "${plugin.id}"`);
+            this.owners.set(uri, `the plugin "${plugin.id}"`);
+        }
+    }
 }
 
 /** What makes a feature unusable on its own: the first problem, or `undefined`. */
@@ -190,50 +257,67 @@ function builtInProblem(
     return undefined;
 }
 
-function moddleClash(
-    plugin: BpmnFeature,
-    builtInPrefixes: ReadonlyMap<string, string>,
-): string | undefined {
-    const prefix = moddlePrefixes(plugin).find((candidate) => builtInPrefixes.has(candidate));
-    return prefix === undefined
-        ? undefined
-        : `replaces the moddle prefix "${prefix}" of the built-in "${builtInPrefixes.get(prefix)}"`;
+function dropping(
+    dropped: DroppedPlugin[],
+    problemOf: (plugin: BpmnFeature) => string | undefined,
+): (plugin: BpmnFeature) => boolean {
+    return (plugin) => {
+        const problem = problemOf(plugin);
+        if (problem !== undefined) {
+            dropped.push({ feature: plugin.id, problem });
+        }
+        return problem === undefined;
+    };
 }
 
 // Dropping one plugin can take away a name another plugin required, so repeat until stable.
+function withRequirementsMet(
+    builtIns: readonly BpmnFeature[],
+    plugins: readonly BpmnFeature[],
+    kernelNames: readonly string[],
+    dropped: DroppedPlugin[],
+): BpmnFeature[] {
+    let kept = [...plugins];
+    for (;;) {
+        const provided = namesOf([...builtIns, ...kept], kernelNames);
+        const next = kept.filter(
+            dropping(dropped, (plugin) => missingRequirement(plugin, provided)),
+        );
+        if (next.length === kept.length) {
+            return kept;
+        }
+        kept = next;
+    }
+}
+
+/**
+ * The plugins that can be used. Requirements are settled before the moddle
+ * packages, so a plugin dropped for a missing name holds no package a later
+ * plugin needs; one that loses its requirement only through a moddle drop
+ * still holds its packages.
+ */
 function keptPlugins(
     builtIns: readonly BpmnFeature[],
     plugins: readonly BpmnFeature[],
     vocabulary: KernelVocabulary,
 ): { kept: BpmnFeature[]; dropped: DroppedPlugin[] } {
-    const builtInPrefixes = new Map(
-        builtIns.flatMap((feature) =>
-            moddlePrefixes(feature).map((prefix) => [prefix, feature.id]),
-        ),
-    );
     const dropped: DroppedPlugin[] = [];
-    let kept = plugins.filter((plugin) => {
-        const problem =
-            ownProblem(plugin, vocabulary.reservedNames) ?? moddleClash(plugin, builtInPrefixes);
-        if (problem !== undefined) {
-            dropped.push({ feature: plugin.id, problem });
-        }
-        return problem === undefined;
-    });
-    for (;;) {
-        const provided = namesOf([...builtIns, ...kept], vocabulary.kernelNames);
-        const next = kept.filter((plugin) => {
-            const problem = missingRequirement(plugin, provided);
-            if (problem !== undefined) {
-                dropped.push({ feature: plugin.id, problem });
+    const usable = plugins.filter(
+        dropping(dropped, (plugin) => ownProblem(plugin, vocabulary.reservedNames)),
+    );
+    const required = withRequirementsMet(builtIns, usable, vocabulary.kernelNames, dropped);
+    const owners = new ModdleOwners(builtIns);
+    const packaged = required.filter(
+        dropping(dropped, (plugin) => {
+            const problem = owners.problemOf(plugin);
+            if (problem === undefined) {
+                owners.claim(plugin);
             }
-            return problem === undefined;
-        });
-        if (next.length === kept.length) {
-            return { kept, dropped };
-        }
-        kept = next;
-    }
+            return problem;
+        }),
+    );
+    const kept = withRequirementsMet(builtIns, packaged, vocabulary.kernelNames, dropped);
+    return { kept, dropped };
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

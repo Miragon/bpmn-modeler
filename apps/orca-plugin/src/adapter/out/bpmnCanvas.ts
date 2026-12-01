@@ -34,12 +34,12 @@ function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions)
     const linting = async () => ({ linting: { module: await import("@miragon/bpmn-modeler/lint") } });
     return {
         view: async ({ container, theme }) => {
-            const { createViewer } = await import("@miragon/bpmn-modeler/viewer");
-            return createViewer(container, { theme, propertiesPanel: { parent: panelParent } });
+            const { createViewModeler } = await import("./viewFeatures");
+            return createViewModeler(container, { theme, propertiesPanel: { parent: panelParent } });
         },
         design: async ({ container, theme }) => {
-            const { createDesigner } = await import("@miragon/bpmn-modeler/design");
-            return createDesigner(container, {
+            const { createDesignModeler } = await import("./designFeatures");
+            return createDesignModeler(container, {
                 theme,
                 clipboard,
                 propertiesPanel: { parent: panelParent },

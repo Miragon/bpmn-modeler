@@ -1,14 +1,14 @@
-import { appendMenu, createAppendAnything } from "../../appendMenu/adapter/in/appendMenuFeatures";
-import { clipboard, nativeCopyPaste } from "../../clipboard/adapter/in/clipboardFeature";
-import { definitionSearch } from "../../definitionSearch/adapter/in/definitionSearchFeature";
-import type { DesignerCapabilities, DesignerOptions } from "../../design/port/publicApi";
+import { appendMenu } from "../../appendMenu/adapter/in/appendMenuFeature";
+import { createAppendAnything } from "../../appendMenu/adapter/in/createAppendAnythingFeature";
+import { clipboard } from "../../clipboard/adapter/in/clipboardFeature";
+import { nativeCopyPaste } from "../../clipboard/adapter/in/nativeCopyPasteFeature";
+import type { DesignerOptions } from "../../design/port/publicApi";
 import { elementIds } from "../../elementIds/adapter/in/elementIdsFeature";
 import { flowNavigation } from "../../flowNavigation/adapter/in/flowNavigationFeature";
 import { i18n } from "../../i18n/adapter/in/i18nFeature";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
-import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
 import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
 // The designer's bundles have always carried this sheet through the panel's root entry, on top
 // of design.css's copy. Dropping it moves the cascade, so it stays until each host is checked.
@@ -32,21 +32,16 @@ function lint(options: DesignerOptions): BpmnFeature {
     };
 }
 
-function capabilityFeatures({
-    modelNavigation: navigation,
-    definitionSearch: search,
-}: DesignerCapabilities): BpmnFeature[] {
-    const features: BpmnFeature[] = [];
-    if (navigation) features.push(modelNavigation(navigation));
-    if (search) features.push(definitionSearch(search));
-    return features;
-}
-
 /**
  * `createDesigner`'s features for `createSurface`: engine-free editing on the
- * forked panel. The module pins hold the order the list flattens to.
+ * forked panel, with `capabilities` (`designerCapabilities`) where the designer
+ * lists them. The module pins hold the order the list flattens to.
  */
-export function designerFeatures(container: HTMLElement, options: DesignerOptions): BpmnFeature[] {
+export function designerFeatures(
+    container: HTMLElement,
+    options: DesignerOptions,
+    capabilities: readonly BpmnFeature[],
+): BpmnFeature[] {
     return [
         i18n(),
         neutralPanel(),
@@ -60,7 +55,7 @@ export function designerFeatures(container: HTMLElement, options: DesignerOption
         minimap({ open: false }),
         tokenSimulation(),
         lint(options),
-        ...capabilityFeatures(options.capabilities ?? {}),
+        ...capabilities,
         // Registered even with a bridge: the bridge module expects to disable it.
         nativeCopyPaste(),
         ...(options.clipboard ? [clipboard(options.clipboard)] : []),

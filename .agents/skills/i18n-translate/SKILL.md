@@ -147,6 +147,11 @@ What each guard enforces (so a failure message tells you what to fix):
   `SOURCE_ONLY`.
 - **`coverage.spec.ts`** — no harvested string is left uncovered by both the shared library and the
   overlay (the no-gaps guard).
+- **`overlayTwins.spec.ts`** — a key the modeler asks for in another spelling than the shared library
+  ships (`Service Task` beside `Service task`) carries its twin's translation. When the library corrects
+  the twin, copy the new value; `DIFFERS_ON_PURPOSE` names the one key that differs, with its reason.
+- **`zhHantScript.spec.ts`** — every Han character of a zh-Hant value is in Big5, the Traditional
+  Chinese character set.
 
 ## Adding a new language (locale)
 

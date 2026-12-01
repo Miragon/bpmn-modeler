@@ -29,6 +29,9 @@
             "@miragon/bpmn-modeler/mode": ["./packages/bpmn-modeler/src/mode.ts"],
             "@miragon/bpmn-modeler/plugins": ["./packages/bpmn-modeler/src/plugins.ts"],
             "@miragon/bpmn-modeler/unpublished": ["./packages/bpmn-modeler/src/unpublished.ts"],
+            "@miragon/bpmn-modeler/unpublished-plugins": [
+                "./packages/bpmn-modeler/src/unpublishedPlugins.ts"
+            ],
             "@miragon/bpmn-modeler/testing": ["./packages/bpmn-modeler/src/testing/index.ts"],
             "@miragon/dmn-modeler": ["./packages/dmn-modeler/src/index.ts"],
             "@miragon/bpmn-modeler-shared": ["./libs/shared/src/index.ts"],
@@ -60,7 +63,9 @@
                 "./libs/element-template-builder/src/index.ts"
             ],
             "@miragon/bpmn-modeler-code-link": ["./libs/code-link/src/index.ts"],
+            "@miragon/bpmn-modeler-code-link/*": ["./libs/code-link/src/*"],
             "@miragon/bpmn-modeler-inline-scripting": ["./libs/inline-scripting/src/index.ts"],
+            "@miragon/bpmn-modeler-inline-scripting/*": ["./libs/inline-scripting/src/*"],
             "@miragon/bpmn-modeler-flow-navigation": ["./libs/flow-navigation/src/index.ts"],
             "@miragon/bpmn-modeler-layout": ["./libs/bpmn-layout/src/index.ts"],
             "@miragon/bpmn-modeler-element-ids": ["./libs/element-ids/src/index.ts"],

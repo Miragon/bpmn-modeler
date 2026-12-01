@@ -3,6 +3,7 @@ import { elementTemplates } from "../../elementTemplates/adapter/in/elementTempl
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { canvasBasics, editingEngineOf, editingTools, engineBasics } from "./editingSegments";
+import { hostCapabilities } from "./hostCapabilities";
 
 /** `createModeler`'s features for `createSurface`: the editing segments with copy as image and the templates. */
 export function modelerFeatures(
@@ -15,6 +16,6 @@ export function modelerFeatures(
         copyAsImage(),
         ...engineBasics(options),
         elementTemplates(engine),
-        ...editingTools(container, options),
+        ...editingTools(container, options, hostCapabilities(options)),
     ];
 }
