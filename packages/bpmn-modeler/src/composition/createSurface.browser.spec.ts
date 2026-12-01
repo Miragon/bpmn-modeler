@@ -277,6 +277,45 @@ describe("createSurface without the model's engine feature", () => {
         }
     });
 
+    it("warns once for each engine a surface meets", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const C7_XML = C8_XML.replace("Camunda Cloud", "Camunda Platform").replace(
+            "8.8.0",
+            "7.24.0",
+        );
+        const surface = await createSurface(container, { base: Modeler, features: [], onWarning });
+        try {
+            await surface.loadDiagram(C7_XML);
+            await surface.loadDiagram(C8_XML);
+            await surface.loadDiagram(C7_XML);
+
+            expect(onWarning.mock.calls.map(([message]) => String(message).slice(0, 36))).toEqual([
+                "this model targets Camunda 7, but th",
+                "this model targets Camunda 8, but th",
+            ]);
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("stays quiet on a viewer base, which needs no engine package to keep the properties", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, {
+            base: NavigatedViewer,
+            features: [],
+            onWarning,
+        });
+        try {
+            await surface.loadDiagram(C8_XML);
+
+            expect(onWarning).not.toHaveBeenCalled();
+        } finally {
+            surface.destroy();
+        }
+    });
+
     it("stays quiet for a client that turns the report off, as the presets do", async () => {
         const { container } = mountWithPanel();
         const onWarning = vi.fn();

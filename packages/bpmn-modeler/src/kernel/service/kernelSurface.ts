@@ -261,7 +261,8 @@ export class KernelSurface {
     }
 
     private reportMissingEngineModdle(xml: string): void {
-        if (this.options.reportMissingEngineModdle === false) {
+        // A viewer needs no engine package to show or keep a model's engine properties.
+        if (this.options.reportMissingEngineModdle === false || this.kind !== "modeler") {
             return;
         }
         const packages = this.core.optionalService<ModdlePackages>("moddle")?.getPackages() ?? [];

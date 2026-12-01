@@ -28,7 +28,7 @@ export async function createModelerFrom(
         mode: normalizeMode(options.mode),
         extraRoots: [options.propertiesPanel.parent],
         theme: options.theme,
-        // The presets' viewer and designer carry no engine on purpose (#2217).
+        // Its engine is the one the host picked for the document.
         reportMissingEngineModdle: false,
         handleGlobalEscape: options.handleGlobalEscape,
         onWarning: options.onWarning,
