@@ -1,7 +1,7 @@
 # Get started in IntelliJ
 
-Install the Miragon BPMN Modeler in IntelliJ IDEA and edit `.bpmn` files with the same modeler
-as in VS Code.
+Install the Miragon BPMN Modeler in IntelliJ IDEA and edit `.bpmn` and `.dmn` files with the same
+modelers as in VS Code.
 
 ## Requirements
 
@@ -27,7 +27,14 @@ and engine checks; a model without one opens in the Design mode. IntelliJ shows 
 use **New BPMN Model…** in the project view under **New**, then pick **Camunda 7**, **Camunda 8** or **Engine-neutral**
 (an untagged model that opens in the Design mode).
 
-The plugin edits BPMN only. **New DMN Model…** creates a `.dmn` file, which opens in the IDE's own editor.
+## Open a decision
+
+Open a `.dmn` file to edit its decision requirements diagram, decision tables and literal expressions in the DMN
+modeler, with its properties panel, as in VS Code. **New DMN Model…** in the project view under **New** creates a
+decision with an empty table and opens it. The IDE's text editor stays on the tab beside the modeler.
+IntelliJ opens no [DMN diff](/vscode/features/dmn-diff) yet: a changed `.dmn` file opens in the IDE's text diff.
+On macOS, ⌘C, ⌘X and ⌘V may not yet copy, cut or paste text inside a decision table cell; the fields of the
+properties panel are not affected.
 
 ## Element templates
 

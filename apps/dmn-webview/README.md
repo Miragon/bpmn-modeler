@@ -1,10 +1,10 @@
 # `@miragon/dmn-modeler-webview`
 
-The DMN editor (decision requirements diagrams, decision tables, literal expressions) that VS Code
-and the desktop app load into their webviews. It is a thin host adapter around the publishable
+The DMN editor (decision requirements diagrams, decision tables, literal expressions) that VS Code,
+the desktop app and IntelliJ load into their webviews. It is a thin host adapter around the publishable
 [`@miragon/dmn-modeler`](../../packages/dmn-modeler/README.md) and talks to the host over the
-Query/Command protocol of [`libs/shared`](../../libs/shared/README.md). IntelliJ does not load it.
-Internal workspace, not published on its own.
+Query/Command protocol of [`libs/shared`](../../libs/shared/README.md). Internal workspace, not
+published on its own.
 
 ## How it works
 
@@ -22,5 +22,4 @@ corepack yarn workspace @miragon/dmn-modeler-webview serve  # the editor alone i
 corepack yarn workspace @miragon/dmn-modeler-webview test
 ```
 
-`vite build` writes to `dist/webview-staging/dmn-webview/`, which `vscode-plugin` copies into the
-VSIX.
+`vite build` writes to `dist/webview-staging/dmn-webview/`, which the hosts copy into their packages.

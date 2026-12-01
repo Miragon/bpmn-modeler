@@ -7,7 +7,7 @@
 
 **Model BPMN processes in IntelliJ, next to the code that runs them.**
 
-A `.bpmn` file opens on a canvas in IntelliJ IDEA, for Camunda 7, Camunda 8, Operaton and CIB seven, and every change is saved straight back to the file. It is the same modeler as in [VS Code](../vscode-plugin/README.md), in preview: it edits BPMN, while `.dmn` files open in the IDE's own editor.
+A `.bpmn` file opens on a canvas in IntelliJ IDEA, for Camunda 7, Camunda 8, Operaton and CIB seven, and every change is saved straight back to the file. A `.dmn` file opens in the DMN modeler, with its decision diagram, decision tables and properties panel. They are the same modelers as in [VS Code](../vscode-plugin/README.md), in preview.
 
 ## What you get
 
@@ -21,7 +21,7 @@ A `.bpmn` file opens on a canvas in IntelliJ IDEA, for Camunda 7, Camunda 8, Ope
 
 - **Format Diagram** in the **Tools** menu lays a diagram out.
 - **Generate IDs from Names** in the **Tools** menu renames IDs like `Activity_0x1y2z3` after the element names, after you review them.
-- **Compare versions** side by side in the IDE's diff and version-control views.
+- **Compare versions** of a BPMN diagram side by side in the IDE's diff and version-control views.
 - **Element templates** under `.camunda/element-templates/` show up in the modeler, and a template's JSON opens with a preview of its properties panel; the form that creates templates is in VS Code so far.
 - **Scripts in the IDE:** **Generate Script Files for Script Tasks** writes each inline script to a file you edit with suggestions, synced back live.
 - **Deploy to Camunda 7 or Camunda 8** from the **Deploy** tab of the **BPMN Modeler** tool window; passwords stay in the IDE's password safe.

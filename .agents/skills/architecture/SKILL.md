@@ -362,10 +362,10 @@ as remaining work. The rules and the reasons are in the
 
 VS Code runs the core in-process. Standalone loads that extension through
 Theia/Electron, with shell customizations in `libs/standalone-extension`.
-IntelliJ renders BPMN in JCEF, relaying messages through a Bun stdio JSON-RPC
+IntelliJ renders BPMN and DMN in JCEF, relaying messages through a Bun stdio JSON-RPC
 bridge running the core. Mirrors provide synchronous reads of host-owned state.
 Check wiring before assuming feature parity:
-VS Code registers BPMN, DMN, and Forms, while IntelliJ's visual editor is BPMN.
+VS Code registers BPMN, DMN, and Forms, while IntelliJ's bridge registers BPMN and DMN.
 
 For new host functionality, update the core port and affected adapters, and
 wire handlers in composition. Inspect the bridge protocol
