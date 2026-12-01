@@ -28,8 +28,10 @@ describe("propertiesPanel", () => {
     });
 
     it("renders FEEL popups into the panel's parent without a container of their own", () => {
-        expect(propertiesPanel({ parent }).config).toMatchObject({
-            propertiesPanel: { parent, feelPopupContainer: parent },
-        });
+        // toBe: toMatchObject would accept any value against an element, which has no own keys.
+        const { propertiesPanel: config } = propertiesPanel({ parent }).config as {
+            propertiesPanel: { feelPopupContainer?: unknown };
+        };
+        expect(config.feelPopupContainer).toBe(parent);
     });
 });

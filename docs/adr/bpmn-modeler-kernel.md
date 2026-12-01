@@ -92,7 +92,7 @@ nothing.
 A feature renders only into the roots the client hands over (`surfaceRoots`: the canvas container
 and the panel parent) and imports no host module or `@miragon/bpmn-modeler-shared`, type-only
 imports included. The cost is two known exceptions: the append menu mounts on `document.body`
-(#TODO-append-menu), and the template chooser's overlay covers the viewport (#TODO-chooser).
+(#2873), and the template chooser's overlay covers the viewport (#2874).
 `propertiesPanel()` defaults `feelPopupContainer` to its `parent`, and inline scripting requires
 `propertiesPanelRoot` and finds the panel only through it. UI outside the editor area stays out of
 scope.

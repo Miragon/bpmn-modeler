@@ -41,14 +41,16 @@ import { viewerFeatures } from "./viewerFeatures";
 /** What a feature puts outside its roots on purpose, by feature id, until its issue moves it inside. */
 const KNOWN_ESCAPES: Readonly<Record<string, { issue: string; escapes: readonly string[] }>> = {
     appendMenu: {
-        issue: "#TODO-append-menu",
+        issue: "#2873",
         escapes: ["open bpmn-append: .am-overlay-root", "open bpmn-create: .am-overlay-root"],
     },
 };
 
 const MENU_POSITION = { x: 320, y: 200 };
 
-// Shaped like a script group, so a lookup that lands here would inject its button.
+// Shaped like a script group, so a page-global lookup that lands here would inject its button.
+// It catches the lookup only together with a dropped `requires`; the library spec guards the
+// lookup alone.
 const DECOY_MARKUP =
     '<div data-group-id="group-CamundaPlatform__Script">' +
     '<div class="bio-properties-panel-group-header-buttons"></div></div>';
@@ -349,6 +351,16 @@ afterEach(() => {
     decoy = undefined;
 });
 
+describe("the known escapes", () => {
+    it("each name the issue that removes it", () => {
+        expect(
+            Object.entries(KNOWN_ESCAPES)
+                .filter(([, { issue }]) => !/^#\d+$/.test(issue))
+                .map(([id]) => id),
+        ).toEqual([]);
+    });
+});
+
 describe("each feature stays in its surface's roots", () => {
     it.each(labelled(FEATURE_ROWS))("%s", async (_label, { build }) => {
         const mount = mountWithPanel();
@@ -473,7 +485,7 @@ describe("the template chooser", () => {
         expect(mount.container.contains(overlay)).toBe(true);
     });
 
-    it.fails("covers only its surface's container (#TODO-chooser)", async () => {
+    it.fails("covers only its surface's container (#2874)", async () => {
         const { mount, overlay } = await openChooser();
         const covered = overlay!.getBoundingClientRect();
         const container = mount.container.getBoundingClientRect();
