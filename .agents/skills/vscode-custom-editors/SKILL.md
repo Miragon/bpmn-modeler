@@ -46,7 +46,7 @@ Lifecycle is split into independently testable `EditorSessionParticipant`s (cont
 
 | Concern | Where | Notes |
 |---|---|---|
-| Webview messages | `WebviewMessageRouter.dispatch` → handler factories (host-agnostic ones in `libs/modeler-core`, VS Code-only ones in `<feature>/adapter/in/webview-handlers/`); the BPMN router is the core `BpmnEditorFeature`'s table | Replaces the old `switch(message.type)` |
+| Webview messages | `WebviewMessageRouter.dispatch` → handler factories (host-agnostic ones in `libs/modeler-core`, VS Code-only ones in `<feature>/adapter/in/webview-handlers/`); the BPMN and DMN routers are the core `BpmnEditorFeature`'s and `DmnEditorFeature`'s tables | Replaces the old `switch(message.type)` |
 | Render + service session | `DocumentRenderParticipant` (one per editor type, with the file extension) | `service.registerSession` + doc-change → `service.display()`; the services share `EditorDocumentSync` (echo guard, revision check, empty-file init) |
 | Element templates | `ElementTemplatesParticipant` (BPMN only) | config-folder watch via `ArtifactService.createWatcher()` |
 | Settings / language | `BpmnSettingsParticipant` (BPMN only) | subscribes `BpmnSettingsBroadcaster` (asks `SettingChange.affects` for the `SettingKey`s it pushes). The plugin reads, writes and watches settings only through `shared/adapter/out/modelerConfiguration.ts`, keyed by `SettingKey`; `manifest.contract.spec.ts` fails on a configuration call elsewhere |
@@ -88,11 +88,11 @@ VS Code handles dirty tracking and undo/redo integration automatically. The `wri
 
 ## BPMN vs DMN Controller Differences
 
-Both editors share `ModelerEditorController`; the difference is purely in the `options` each is wired with. The BPMN editor's router and participants are the core `BpmnEditorFeature`'s, the same on the IntelliJ bridge, wired in `composition/bpmnEditorFeature.ts`; the DMN editor is wired in `composition/editorFeature.ts`:
+Both editors share `ModelerEditorController`; the difference is purely in the `options` each is wired with. The BPMN and DMN editors' routers and participants are the core `BpmnEditorFeature`'s and `DmnEditorFeature`'s, the same on the IntelliJ bridge, wired in `composition/bpmnEditorFeature.ts` and `composition/editorFeature.ts`:
 
 | Concern | BPMN editor | DMN editor |
 |---|---|---|
-| **Router handlers** | every BPMN editor command, from a `CommandTable` (`GetDiagramAsSVGCommand` ignored with a reason) | 5 (`GetDmnFileCommand`, `GetDmnModelerSettingCommand`, `GetPropertiesPanelStateCommand`, `SetPropertiesPanelStateCommand`, `SyncDocumentCommand`) |
+| **Router handlers** | every BPMN editor command, from a `CommandTable` (`GetDiagramAsSVGCommand` ignored with a reason) | every DMN editor command, from a `CommandTable` (none ignored in VS Code) |
 | **Participants** | `DocumentRenderParticipant`, `FormReferenceStatusParticipant`, `DefinitionSearchParticipant`, `ElementTemplatesParticipant`, `BpmnlintParticipant`, `BpmnSettingsParticipant`, `EngineVersionStatusBarParticipant`, `DeploymentStatusParticipant`, `ScriptEditorParticipant`, `CodeLinkParticipant` | `DocumentRenderParticipant`, `DmnSettingsParticipant` |
 | **Diff delegation** | yes (`delegateResolve` → the BPMN `DiffController`) | yes (`delegateResolve` → the DMN `DiffController`) |
 
@@ -124,6 +124,7 @@ Services operate on the active editor by default. The echo-prevention guard is p
 - **Generic editor controller**: `apps/vscode-plugin/src/modeler/editor-session/adapter/in/ModelerEditorController.ts`
 - **Session lifecycle + participant contract**: `libs/modeler-core/src/editorSession/service/EditorSessionLifecycle.ts`, `libs/modeler-core/src/editorSession/domain/EditorSessionParticipant.ts`
 - **BPMN editor**: `libs/modeler-core/src/modeler/bpmn/composition/BpmnEditorFeature.ts` (services, router table, participant order); the contributing features' `composition/` modules `NavigationFeature`, `DefinitionSearchFeature`, `CodeLinkFeature`, `ScriptEditorFeature`
+- **DMN editor**: `libs/modeler-core/src/modeler/dmn/composition/DmnEditorFeature.ts` (services, router table, participant order)
 - **Shared participants / handlers**: `libs/modeler-core/src/<feature>/service/*Participant.ts`, `libs/modeler-core/src/modeler/bpmn/adapter/in/bpmnMessageHandlers.ts` (and `navigation`/`codeLink`/`definitionSearch`/`scriptTask` `adapter/in/*MessageHandlers.ts`)
 - **VS Code-only participants / handlers**: `apps/vscode-plugin/src/modeler/form/adapter/in/editor-participants/`, `…/webview-handlers/formMessageHandlers.ts` (form values); the BPMN editor's VS Code adapters are `VsCodeLintingPreference`, `PropertiesPanelStateRepository` and the script tabs `scriptTask/adapter/out/VsCodeScriptEditor.ts`
 - **Message router**: `libs/modeler-core/src/editorSession/service/WebviewMessageRouter.ts` (host-agnostic)
