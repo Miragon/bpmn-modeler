@@ -3,8 +3,8 @@ import { keepsIdUnlessAsked, localType } from "./elementKinds";
 
 /**
  * The part of `@miragon/rules/element-id-naming`'s `ElementIdConvention` that
- * spelling an ID needs. The lint stack hands it in: this library may not import
- * it, since the package keeps lint code out of its root and design entries.
+ * spelling an ID needs. The lint stack hands it in: this library may import its
+ * types only, since the package keeps lint code out of its root and design entries.
  */
 export interface IdConvention {
     /** Every prefix an ID of this element may start with, the one to write first; empty for a type the convention leaves out. */
