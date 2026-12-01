@@ -17,8 +17,9 @@ export interface DiagramTemplate {
 }
 
 /**
- * @experimental The `debounceInput` slot. The kernel calls `hasPending` and `flush` on it,
- * so a plain debounce in the slot breaks `hasPendingInput` and the flush before a save.
+ * @experimental The `debounceInput` slot. The surface's `hasPendingInput` and `flushPendingInput`
+ * call its `hasPending` and `flush`. A plain debounce in the slot makes `hasPendingInput` report
+ * `false` and the flush a no-op, so the last keystrokes before a save are lost.
  */
 export type FlushableDebounceInput = PanelDebounceInput;
 
