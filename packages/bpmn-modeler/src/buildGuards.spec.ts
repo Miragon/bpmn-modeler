@@ -745,13 +745,14 @@ describe("plugins-free entry guard", () => {
     });
 
     it("rejects a feature entry reaching plugin code from its folder", () => {
+        const featureEntry = `features/${featureEntries[0]}.js`;
         const distDir = distWith({
-            "features/grid.js": 'import "../chunks/loader.js";',
+            [featureEntry]: 'import "../chunks/loader.js";',
             "chunks/loader.js": PLUGIN_CODE,
         });
 
         expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
-            "features/grid.js → chunks/loader.js",
+            `${featureEntry} → chunks/loader.js`,
         );
     });
 
