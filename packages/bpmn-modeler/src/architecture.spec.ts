@@ -2,6 +2,7 @@ import {
     buildImportGraph,
     exceptionsWithoutIssue,
     impureDomainImports,
+    isHostModule,
     readModuleImports,
     readModulePurity,
     readSourceTree,
@@ -41,9 +42,9 @@ import {
  *
  * The published package may reach only *downward* — relatives, the private
  * workspace libs it inlines at build time, and bare npm specifiers. It must
- * never name the private webview↔host protocol (`@miragon/bpmn-modeler-shared`),
- * the extension engine (`@miragon/bpmn-modeler-core`), or anything under
- * `apps/`. Conversely, no `libs/*` may depend on the package (that would invert
+ * never name a host module (`vscode`, `electron`, a Node built-in but `path`),
+ * the private webview↔host protocol (`@miragon/bpmn-modeler-shared`), the
+ * extension engine (`@miragon/bpmn-modeler-core`), or anything under `apps/`. Conversely, no `libs/*` may depend on the package (that would invert
  * the layering `packages → libs`, not `libs → packages`).
  *
  * The shared role-folder rules come from the repo-level spec; this one adds
@@ -68,6 +69,18 @@ function valueImportedModules({ path, text }: SourceFile): string[] {
     return readModuleImports(path, text)
         .filter(({ typeOnly }) => !typeOnly)
         .map(({ specifier }) => specifier);
+}
+
+// Type-only imports count: a host type in a feature's signature still ties it to that host.
+function namesHostOrPrivateModule(specifier: string): boolean {
+    return (
+        isHostModule(specifier) ||
+        specifier === "@miragon/bpmn-modeler-shared" ||
+        specifier.startsWith("@miragon/bpmn-modeler-shared/") ||
+        specifier === "@miragon/bpmn-modeler-core" ||
+        specifier.startsWith("@miragon/bpmn-modeler-core/") ||
+        /(^|\/)(apps|libs\/shared)\//.test(specifier)
+    );
 }
 
 function sourcesIn(folder: string): SourceFile[] {
@@ -176,25 +189,53 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         },
     );
 
-    it("package source never names the protocol, the engine, or apps/", () => {
+    it("package source never names a host module, the protocol, the engine, or apps/", () => {
         const offenders: string[] = [];
         for (const file of packageSources) {
             for (const spec of importedModules(file)) {
-                const forbidden =
-                    spec === "@miragon/bpmn-modeler-shared" ||
-                    spec === "@miragon/bpmn-modeler-core" ||
-                    spec.startsWith("@miragon/bpmn-modeler-core/") ||
-                    /(^|\/)apps\//.test(spec);
-                if (forbidden) {
+                if (namesHostOrPrivateModule(spec)) {
                     offenders.push(`${file.path} → ${spec}`);
                 }
             }
         }
         expect(
             offenders,
-            `@miragon/bpmn-modeler must not import the private protocol, the ` +
-                `engine core, or app code:\n${offenders.join("\n")}`,
+            `@miragon/bpmn-modeler must not import a host module, the private ` +
+                `protocol, the engine core, or app code:\n${offenders.join("\n")}`,
         ).toEqual([]);
+    });
+
+    it.each([
+        { name: "a VS Code type", text: 'import type { Uri } from "vscode";' },
+        { name: "an Electron subpath", text: 'import { ipcRenderer } from "electron/renderer";' },
+        { name: "a Node built-in", text: 'import { readFileSync } from "node:fs";' },
+        {
+            name: "a protocol subpath",
+            text: 'import type { Message } from "@miragon/bpmn-modeler-shared/messages";',
+        },
+        {
+            name: "the protocol by a relative path",
+            text: 'import { mountPanelChrome } from "../../../libs/shared/src/lib/panelChrome";',
+        },
+        { name: "the engine core", text: 'import { Engine } from "@miragon/bpmn-modeler-core";' },
+    ])("flag package source that imports $name", ({ text }) => {
+        expect(
+            importedModules({ path: "x.ts", text }).filter(namesHostOrPrivateModule),
+        ).toHaveLength(1);
+    });
+
+    it.each([
+        { name: "the portable path module", text: 'import { posix } from "path";' },
+        { name: "an npm package", text: 'import Modeler from "bpmn-js/lib/Modeler";' },
+        {
+            name: "an inlined library",
+            text: 'import { AppendMenuModule } from "@miragon/bpmn-modeler-append-menu";',
+        },
+        { name: "a relative file", text: 'import { lint } from "./lint";' },
+    ])("pass package source that imports $name", ({ text }) => {
+        expect(importedModules({ path: "x.ts", text }).filter(namesHostOrPrivateModule)).toEqual(
+            [],
+        );
     });
 
     it("package TS source reads no VS Code `<body>` theme classes", () => {
