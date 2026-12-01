@@ -2,13 +2,10 @@ import EventBus from "diagram-js/lib/core/EventBus";
 import { Injector } from "didi";
 import { describe, expect, it, vi } from "vitest";
 import { DisposableStore } from "@miragon/bpmn-modeler-types";
-import {
-    SURFACE_MODE_CHANGED,
-    SURFACE_MODE_SERVICE,
-    type SurfaceModeChangedEvent,
-} from "@miragon/bpmn-modeler-types/domain";
 
+import { SURFACE_MODE_CHANGED, SURFACE_MODE_SERVICE } from "../domain/kernelNames";
 import { MODE_ATTRIBUTE } from "../domain/surfaceMode";
+import type { SurfaceModeChangedEvent } from "../port/kernelServices";
 import {
     createSurfaceModeModule,
     KernelSurfaceMode,

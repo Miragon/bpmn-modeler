@@ -6,6 +6,7 @@ import type { LintTierInit } from "../../domain/lintTierMachine";
 import type { LintCallbacks } from "../../port/lintCallbacks";
 import type { LintingOptions } from "../../port/lintOptions";
 
+/** @experimental */
 export interface LintFeatureOptions extends LintCallbacks {
     /** The tier and the host-injected `/lint` module; omitted or `false` registers none. */
     readonly linting: LintingOptions | undefined;

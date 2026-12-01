@@ -6,6 +6,7 @@ import type { EditableSurfaceMode } from "@miragon/bpmn-modeler-types/domain";
 
 import type { BpmnFeature } from "../../../kernel/domain/bpmnFeature";
 
+/** @experimental */
 export interface PropertiesPanelFeatureOptions {
     readonly parent: HTMLElement;
     /** Where FEEL popups render; `parent` without one, so they never land on `document.body`. */
