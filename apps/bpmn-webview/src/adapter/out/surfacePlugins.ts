@@ -48,23 +48,13 @@ export async function loadSurfacePlugins(
         );
         const loaded = await loadPluginFeatures(assets);
         reportToHost(host, pluginLoadReport(loaded));
-        // An engine whose plugins opened a diagram is not probed again: each probe costs an import.
-        const openedWith = new Set<Engine | undefined>();
         return {
             open: async (engine, opening, onWarning) => {
-                const opened = await openWithPluginsOrWithout(
-                    loaded,
-                    engine,
-                    openedWith.has(engine) ? { build: (attempt) => opening.build(attempt) } : opening,
-                    {
-                        onWarning,
-                        onFallback: (error) =>
-                            reportToHost(host, pluginConstructionFailureReport(error)),
-                    },
-                );
-                if (opened.openedWithPlugins) {
-                    openedWith.add(engine);
-                }
+                // Every build probes: a switch carries edits an earlier probe never opened.
+                const opened = await openWithPluginsOrWithout(loaded, engine, opening, {
+                    onWarning,
+                    onFallback: (error) => reportToHost(host, pluginConstructionFailureReport(error)),
+                });
                 return opened.surface;
             },
         };

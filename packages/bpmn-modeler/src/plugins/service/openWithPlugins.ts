@@ -12,7 +12,11 @@ import type { LoadedPluginFeatures } from "./loadPlugins";
 /** What one build gets: the kernel's `plugins`, empty without them, and its warning sink. */
 export interface PluginAttempt {
     readonly plugins: readonly BpmnFeature[];
-    /** Held until the build's surface is kept, then passed on; dropped for a discarded one. */
+    /**
+     * Held until a surface is kept. The kept build's are passed on, and on a
+     * fallback the failed plugin build's come first; a later warning from a
+     * discarded build is dropped.
+     */
     onWarning(message: string): void;
 }
 
@@ -44,7 +48,8 @@ export interface PluginOpened<Surface> {
  * diagram in it. When either fails, it builds without them, and reports the
  * plugins only once that surface opened: a diagram that fails without them
  * too is the document's fault, so the plugins stay. Each build's warnings are
- * held until its surface is kept, so a discarded build reports nothing.
+ * held until a surface is kept; then the kept build's go out, after the failed
+ * plugin build's on a fallback, which may say why the plugins failed.
  */
 export async function openWithPluginsOrWithout<Surface extends { destroy(): void }>(
     plugins: Pick<LoadedPluginFeatures, "featuresFor">,

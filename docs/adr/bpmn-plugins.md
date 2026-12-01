@@ -48,7 +48,7 @@ Each layer owns one part, so every host and npm consumer takes only what it need
 
 | Layer | Owns | Does not own |
 | --- | --- | --- |
-| `@miragon/bpmn-modeler/plugins` | Loading scripts from URLs, mapping registrations to engines, a kernel descriptor per plugin, opening with a fallback | Discovery, trust, network, UI |
+| `@miragon/bpmn-modeler/plugins` | Loading scripts from URLs, mapping registrations to engines, building with a fallback; in-repo until #2217, a kernel descriptor per plugin and opening with a fallback | Discovery, trust, network, UI |
 | `libs/modeler-types` | The load report texts | Where they are shown |
 | `libs/modeler-core/src/bpmnPlugins` | Discovery, manifest reading, the reload rule, the catalog and the cache delivery | Webview code, host widgets |
 | Hosts | Ports and a cache folder the webview may read | Any rule or text |
@@ -70,15 +70,16 @@ Each layer owns one part, so every host and npm consumer takes only what it need
   it. When either fails, it builds without them and reports the plugins only once that surface
   opened the diagram. A diagram that fails without them too is the document's fault, so the
   plugins stay and nothing is blamed. The decision is pure (`plugins/domain/pluginOpening.ts`) and
-  ends within four builds. Each build's warnings, such as the merge's drops, are held until its
-  surface is kept, and `console.warn` still prints them at once. A render error inside an element
+  ends within four builds. Each build's warnings, such as the merge's drops, are held until a
+  surface is kept: then the kept build's go out, on a fallback after the failed plugin build's,
+  which may say why the plugins failed. `console.warn` still prints them at once. A render error inside an element
   is an import warning, not a failure, so it stays uncovered, like a plugin that throws after the
   first import ([#2270](https://github.com/Miragon/bpmn-modeler/issues/2270)).
-- The opening probes with one extra import. The IDE webview probes with the latest host file,
-  which at boot is the document it opens; a mode switch may carry newer edits, so a plugin that
-  breaks only those is left to the mode session's own fallback. It remembers each engine whose
-  plugins opened a diagram and leaves `open` out for that engine's later builds, so a session pays
-  the extra import once per engine and later builds are covered for construction only.
+- The opening costs one extra import per build. The IDE webview probes every build into Design
+  or Implement with the document the surface last imported or synced (`WebviewDocumentSync`), or
+  the host file at boot, so a switch probes the edits it carries: the mode session's own fallback
+  rebuilds the same plugins and could not drop them. Only a session with plugins pays it, and a
+  Design↔Implement toggle on a tagged model builds nothing.
 - Until `/kernel` ships ([#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)), the
   descriptors, `openWithPluginsOrWithout` and the presets' `plugins` option are in-repo only: the
   `@miragon/bpmn-modeler/unpublished-plugins` alias and an option the presets read but no published
@@ -201,6 +202,9 @@ instance set, an error boundary around plugin groups and a contract test as prec
 - **Discovery and approval in the package**: forces one trust model on npm consumers and pulls
   filesystem access into a browser package.
 - **The fallback in the IDE webview**: Orca and npm consumers would each copy it.
+- **Probing once per engine**: a switch would then load edits no probe opened, and the mode
+  session's fallback rebuilds the same plugins, so a plugin that breaks only those edits left the
+  editor without a surface.
 - **Rebuilding in the webview's document session when the first import fails**: covers a newer host
   file, but rewires the boot and the mode strip, and lands a failed switch in the default mode.
 - **Watching the first import through `import.done`**: no extra import, but the attempts spread

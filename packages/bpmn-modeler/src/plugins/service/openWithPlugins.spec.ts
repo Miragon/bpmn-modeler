@@ -163,10 +163,11 @@ describe("openWithPluginsOrWithout", () => {
     it("drops what a discarded build warns later, and passes the kept surface's later warnings on", async () => {
         const run = scripted({ outcomes: ["open", "ok"] });
         await run.open();
+        const reported = run.log.length;
 
         run.built[0]?.attempt.onWarning("late from the discarded surface");
         run.built[1]?.attempt.onWarning("late from the kept surface");
 
-        expect(run.log.slice(-1)).toEqual(["report: late from the kept surface"]);
+        expect(run.log.slice(reported)).toEqual(["report: late from the kept surface"]);
     });
 });

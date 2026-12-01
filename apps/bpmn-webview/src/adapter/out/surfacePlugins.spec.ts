@@ -144,19 +144,17 @@ describe("loadSurfacePlugins", () => {
         expect(posted).toEqual([]);
     });
 
-    it("stops probing an engine once its plugins opened a diagram, and still probes another", async () => {
+    it("probes every build, since a switch carries edits an earlier probe never opened", async () => {
         mocks.loadPluginFeatures.mockResolvedValue(loaded());
         const { host } = recordingHost();
         const plugins = await loadSurfacePlugins([asset], host);
         const first = scriptedOpening(["ok"]);
         const again = scriptedOpening(["ok"]);
-        const untagged = scriptedOpening(["ok"]);
 
         await plugins.open("c7", first.opening, vi.fn());
         await plugins.open("c7", again.opening, vi.fn());
-        await plugins.open(undefined, untagged.opening, vi.fn());
 
-        expect([first.opened.length, again.opened.length, untagged.opened.length]).toEqual([1, 0, 1]);
+        expect([first.opened.length, again.opened.length]).toEqual([1, 1]);
     });
 });
 

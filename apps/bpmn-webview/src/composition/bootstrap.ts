@@ -338,8 +338,8 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
                 capabilities,
                 extraModules: opts.extraModules ?? [],
                 plugins,
-                // A switch may carry newer edits, but this is the same document for the probe.
-                diagramToOpen: () => session.latestHostFile,
+                // At boot nothing is imported yet; a mode switch carries what the surface last synced.
+                diagramToOpen: () => session.latestDocument ?? session.latestHostFile,
                 clipboard: clipboard.options,
                 lintBridge,
                 hostModelerState,
