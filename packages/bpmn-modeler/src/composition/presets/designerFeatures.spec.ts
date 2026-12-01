@@ -74,7 +74,7 @@ describe("designerFeatures", () => {
         const config = featureOf("propertiesPanel").config as {
             propertiesPanel: { parent: unknown; feelPopupContainer: unknown };
         };
-        // toBe: in browser mode toEqual cannot tell two empty elements apart.
+        // toBe: toEqual compares DOM nodes with isEqualNode, so two empty elements match.
         expect(config.propertiesPanel.parent).toBe(parent);
         expect(config.propertiesPanel.feelPopupContainer).toBe(container);
     });
