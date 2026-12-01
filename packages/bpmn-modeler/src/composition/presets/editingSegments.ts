@@ -19,7 +19,7 @@ import { DrilldownFitModule } from "../../kernel/service/viewState";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
-import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
+import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { transactionBoundaries } from "../../transactionBoundaries/adapter/in/transactionBoundariesFeature";
