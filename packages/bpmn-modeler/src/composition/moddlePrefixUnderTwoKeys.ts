@@ -1,9 +1,10 @@
 import type { BpmnFeature } from "../kernel/domain/bpmnFeature";
 import { moddlePrefixOf } from "../kernel/domain/featureMerge";
+import { BPMN_JS_MODDLE_PACKAGES } from "../kernel/domain/moddlePackages";
 
 // bpmn-js lists its own packages under their prefixes, so a caller's package under one of
 // these keys replaces it, and one under any other key with such a prefix makes a pair.
-const BASE_MODDLE_PREFIXES = ["bpmn", "bpmndi", "dc", "di", "bioc", "color"];
+const BASE_MODDLE_PREFIXES = BPMN_JS_MODDLE_PACKAGES.map(({ prefix }) => prefix);
 
 /**
  * The prefix two different keys carry once the features' moddle extensions merge
