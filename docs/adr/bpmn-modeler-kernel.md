@@ -286,8 +286,12 @@ prebuilt `bpmn-modeler` bundle, no `diagram-js` feature library and no package f
 kernel's own closure. The packed-package smoke ([release and
 publishing](release-and-publishing.md#packing-and-publishing)) renders three sample clients of the
 published entries and checks that each bundles only the base and the features it lists. The
-architecture spec lets each `src/features/<kebab>.ts` re-export only from `kernel/` and the folder
-holding the factory file it is named after, so an entry cannot publish another feature. The [feature merge
+architecture spec lets each `src/features/<kebab>.ts` import only from `kernel/` and the folder
+holding the factory file it is named after (`<camel>Feature.ts` in `adapter/in/`), and there not the
+factory file another entry is named after nor that factory's `<camel>Accessor.ts`. A file that no
+entry is named after, such as `engineFeature.ts` or a folder's shared service, stays importable, so
+the check catches an entry publishing another entry's factory or accessor, not one re-exporting some
+other function of its folder. The [feature merge
 spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order and
 the failure rules. The [preset module
 pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts) hold the order

@@ -1031,25 +1031,52 @@ function factoryFileOf(entry: string): string {
     return `${kebab.replace(/-([a-z0-9])/g, (_dash, next: string) => next.toUpperCase())}Feature.ts`;
 }
 
+function accessorOf(factory: string, files: readonly string[]): string | undefined {
+    const accessorName = posix.basename(factory).replace(/Feature\.ts$/, "Accessor.ts");
+    return files.find(
+        (path) => topFolder(path) === topFolder(factory) && posix.basename(path) === accessorName,
+    );
+}
+
 // Entries are exempt as importers from the feature rule above, so a feature entry could
 // otherwise publish another feature's code under its own subpath. The folder comes from the
-// factory file, since camunda7 and camunda8 live in engines/.
+// factory file, since camunda7 and camunda8 live in engines/. A folder may hold several
+// entries' factories, so another entry's factory and accessor stay out of reach as well.
 function featureEntryViolations({ files, edges }: ImportGraph): Violation[] {
     const entries = files.filter((path) => path.startsWith(FEATURE_ENTRIES) && isEntry(path));
+    const factoryByEntry = new Map(
+        entries.map((entry) => {
+            const factorySuffix = `/adapter/in/${factoryFileOf(entry)}`;
+            const factory = files.find(
+                (path) => path.endsWith(factorySuffix) && !path.startsWith(FEATURE_ENTRIES),
+            );
+            return [entry, factory];
+        }),
+    );
+    const entryOwnedFiles = new Map(
+        [...factoryByEntry].map(([entry, factory]) => [
+            entry,
+            [factory, factory && accessorOf(factory, files)].filter(
+                (path): path is string => path !== undefined,
+            ),
+        ]),
+    );
     return entries.flatMap((entry): Violation[] => {
-        const factorySuffix = `/adapter/in/${factoryFileOf(entry)}`;
-        const factory = files.find(
-            (path) => path.endsWith(factorySuffix) && !path.startsWith(FEATURE_ENTRIES),
-        );
+        const factory = factoryByEntry.get(entry);
         if (factory === undefined) {
-            return [{ from: entry, to: `no factory file *${factorySuffix}` }];
+            return [{ from: entry, to: `no factory file */adapter/in/${factoryFileOf(entry)}` }];
         }
         const ownFolder = topFolder(factory);
+        const otherEntriesFiles = new Set(
+            [...entryOwnedFiles].filter(([other]) => other !== entry).flatMap(([, owned]) => owned),
+        );
         return edges
             .filter(({ from }) => from === entry)
             .filter(
                 ({ to }) =>
-                    to === undefined || !(topFolder(to) === ownFolder || to.startsWith(KERNEL)),
+                    to === undefined ||
+                    otherEntriesFiles.has(to) ||
+                    !(topFolder(to) === ownFolder || to.startsWith(KERNEL)),
             )
             .map(({ specifier, to }) => ({ from: entry, to: to ?? specifier }));
     });
@@ -1101,6 +1128,44 @@ describe("bpmn-modeler feature entries", TREE_PARSE, () => {
         expect(syntheticViolations(text)).toEqual([violation]);
     });
 
+    const siblingViolations = (text: string): string[] =>
+        featureEntryViolations(
+            buildImportGraph([
+                { path: "features/create-append-anything.ts", text },
+                { path: "features/append-menu.ts", text: "" },
+                { path: "appendMenu/adapter/in/createAppendAnythingFeature.ts", text: "" },
+                { path: "appendMenu/adapter/in/appendMenuFeature.ts", text: "" },
+                { path: "appendMenu/service/appendMenuAccessor.ts", text: "" },
+                { path: "appendMenu/service/appendMenuEntries.ts", text: "" },
+            ]),
+        ).map(describeViolation);
+
+    it("passes an entry that names a shared file of the folder another factory sits in", () => {
+        expect(
+            siblingViolations(
+                'export { createAppendAnything } from "../appendMenu/adapter/in/createAppendAnythingFeature";\n' +
+                    'export type { E } from "../appendMenu/service/appendMenuEntries";',
+            ),
+        ).toEqual([]);
+    });
+
+    it.each([
+        {
+            name: "an entry that re-exports another entry's factory from its own folder",
+            text: 'export { appendMenu } from "../appendMenu/adapter/in/appendMenuFeature";',
+            violation:
+                "features/create-append-anything.ts -> appendMenu/adapter/in/appendMenuFeature.ts",
+        },
+        {
+            name: "an entry that re-exports another entry's accessor from its own folder",
+            text: 'export { appendMenuOf } from "../appendMenu/service/appendMenuAccessor";',
+            violation:
+                "features/create-append-anything.ts -> appendMenu/service/appendMenuAccessor.ts",
+        },
+    ])("flag $name", ({ text, violation }) => {
+        expect(siblingViolations(text)).toEqual([violation]);
+    });
+
     it("flags an entry no factory file is named after", () => {
         expect(syntheticViolations("", "features/camunda9.ts")).toEqual([
             "features/camunda9.ts -> no factory file */adapter/in/camunda9Feature.ts",
@@ -1113,7 +1178,7 @@ describe("bpmn-modeler feature entries", TREE_PARSE, () => {
         expect(graph.files).toContain("features/camunda7.ts");
     });
 
-    it("each entry in features/ reaches only kernel/ and the folder that holds its factory file", () => {
+    it("each entry in features/ reaches only kernel/ and its factory's folder, without another entry's factory or accessor", () => {
         expect(featureEntryViolations(graph).map(describeViolation)).toEqual([]);
     });
 });
