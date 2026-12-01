@@ -26,6 +26,7 @@ import {
     modulesOutsideViewerSurface,
 } from "../scripts/check-viewer-surface-bundle.mjs";
 import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
+import { EDITOR_SHEET_ORDER } from "../scripts/editorSheetOrder.mjs";
 import {
     distName,
     PUBLISHED_ENTRIES,
@@ -758,9 +759,7 @@ describe("feature sheets", () => {
     // adds no CSS that no surface carries.
     it("holds only sheets that a surface sheet already carries", () => {
         const shippedSheets = new Set(
-            [...surfaceEntrySheets(), ...sheetsImportedFromCode()].flatMap((sheet) =>
-                sheetsWithRules(sheet),
-            ),
+            [...surfaceEntrySheets(), ...editorSheets()].flatMap((sheet) => sheetsWithRules(sheet)),
         );
 
         const offenders = featureSheets.flatMap((fileName) => {
@@ -782,27 +781,10 @@ function surfaceEntrySheets(): string[] {
     );
 }
 
-/** Sheets that package and inlined library code import; the lib build merges them into `styles.css`. */
-function sheetsImportedFromCode(): string[] {
-    const packageDir = join(__dirname, "..");
-    const sourceRoots = [
-        __dirname,
-        ...(
-            JSON.parse(readFileSync(join(packageDir, "inlined-libraries.json"), "utf8")) as {
-                sourceRoot: string;
-            }[]
-        ).map(({ sourceRoot }) => join(packageDir, sourceRoot)),
-    ];
-    return sourceRoots.flatMap((root) =>
-        readdirSync(root, { recursive: true, encoding: "utf8" })
-            .filter((path) => /\.tsx?$/.test(path) && !/\.spec\.tsx?$/.test(path))
-            .flatMap((path) => {
-                const file = join(root, path);
-                return [...readFileSync(file, "utf8").matchAll(/^import\s+"([^"]+\.css)";$/gm)].map(
-                    ([, specifier]) => resolveCssImport(specifier, file),
-                );
-            }),
-    );
+/** The sheets the lib build merges into `styles.css`, in the plugin's list. */
+function editorSheets(): string[] {
+    const rootEntry = join(__dirname, "index.ts");
+    return EDITOR_SHEET_ORDER.map((sheet) => resolveCssImport(sheet, rootEntry));
 }
 
 function resolveCssImport(specifier: string, importer: string): string {
