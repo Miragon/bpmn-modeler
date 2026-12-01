@@ -382,6 +382,21 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
+    it("the element templates deep-import the append menu, never its barrel", () => {
+        // The barrel value-imports the append menu's DI module and stylesheet, so the template
+        // feature would carry the whole menu into a client that lists only the templates.
+        const BARREL = "@miragon/bpmn-modeler-append-menu";
+        const offenders = sourcesIn("elementTemplates").flatMap((file) =>
+            valueImportedModules(file)
+                .filter((spec) => spec === BARREL)
+                .map((spec) => `${file.path} → ${spec}`),
+        );
+        expect(
+            offenders,
+            `the element templates must deep-import ${BARREL}/* (the barrel pulls the menu and its CSS)`,
+        ).toEqual([]);
+    });
+
     it("the append menu deep-imports the template chooser, never its barrel (#1505)", () => {
         // The chooser barrel value-imports the DI module — and with it
         // minisearch and the chooser CSS. The append menu is reachable from the
