@@ -9,6 +9,7 @@ import {
     HOST_REPLY_TIMEOUT_MS,
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
+    installHostEditorActions,
     mountEditorCanvas,
     resolveHostThemeKind,
     takeFocus,
@@ -28,7 +29,6 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import type { BpmnViewerMode, LintRunEvent } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
-import { installHostEditorActions } from "../adapter/in/hostEditorActions";
 import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";

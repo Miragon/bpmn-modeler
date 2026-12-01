@@ -4,6 +4,7 @@ import {
     HOST_REPLY_TIMEOUT_MS,
     HOST_UPDATE_DEBOUNCE_MS,
     installCanvasAutoFocus,
+    installHostEditorActions,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     BpmnFileQuery,
@@ -71,6 +72,7 @@ vi.mock("@miragon/bpmn-modeler-editor-chrome", async (importOriginal) => {
     return {
         ...actual,
         installCanvasAutoFocus: vi.fn(),
+        installHostEditorActions: vi.fn(),
     };
 });
 
@@ -96,7 +98,6 @@ vi.mock("../adapter/in/mergeMode", () => ({
         startWith = vi.fn(async (content: string) => mocks.panesStarted.push(["merge", content]));
     },
 }));
-vi.mock("../adapter/in/hostEditorActions", () => ({ installHostEditorActions: vi.fn() }));
 vi.mock("../service/state", () => ({
     readSavedMode: vi.fn(() => mocks.savedMode),
     WebviewStateManager: class {
@@ -113,7 +114,6 @@ vi.mock("../service/state", () => ({
 }));
 
 import { bootstrap } from "./bootstrap";
-import { installHostEditorActions } from "../adapter/in/hostEditorActions";
 import {
     loadDesignerModule,
     loadModelerModule,
