@@ -89,6 +89,14 @@ and `bpmnPropertiesProvider`, because the forked panel provides the first too, a
 template provider module depends on the engine's provider, so requiring that one would prove
 nothing.
 
+A feature renders only into the roots the client hands over (`surfaceRoots`: the canvas container
+and the panel parent) and imports no host module or `@miragon/bpmn-modeler-shared`, type-only
+imports included. The cost is two known exceptions: the append menu mounts on `document.body`
+(#2873), and the template chooser's overlay covers the viewport (#2874).
+`propertiesPanel()` defaults `feelPopupContainer` to its `parent`, and inline scripting requires
+`propertiesPanelRoot` and finds the panel only through it. UI outside the editor area stays out of
+scope.
+
 ### The modeler preset
 
 `createModeler` is a preset in `composition/`: `createModelerFrom` (in `composition/presets/`)
@@ -273,7 +281,24 @@ merge order and the failure rules. A type spec in `kernelSurface.spec.ts` pins t
 [preset module pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts)
 hold the order the modeler's feature list flattens to, and the
 [builds-alone](../../packages/bpmn-modeler/src/composition/presets/featuresBuildAlone.browser.spec.ts)
-spec builds each factory on the kernel by itself.
+spec builds each factory on the kernel by itself. Both it and the stay-in-roots spec read their rows
+from the [feature catalog](../../packages/bpmn-modeler/src/testing/featureCatalog.ts), whose spec
+fails a function exported from a feature folder's `adapter/in/*Feature.ts` that has no row;
+`engineFeature` is covered through the two engine rows.
+
+The [stay-in-roots](../../packages/bpmn-modeler/src/composition/presets/featuresStayInRoots.browser.spec.ts)
+spec builds each catalog row, the engines with the panel (and inline scripting) and the four
+presets under a document-wide mutation observer, takes the same interactions on each and destroys
+it. A node added outside `surfaceRoots` fails unless its `KNOWN_ESCAPES` entry, keyed to an issue,
+lists it for that feature; the chooser's overlay is an `it.fails` case that turns red once it is
+confined. It cannot see document listeners, attribute writes, a stylesheet added to `<head>`
+(allowed for Vite's lazy CSS and CodeMirror), a node that stays inside a root but paints past it,
+or anything that needs an interaction it does not take.
+
+The package's import rule (package spec) forbids host modules (`isHostModule`: `vscode`,
+`electron`, every Node built-in but `path`), type-only imports included. That overrides, for this
+host-free package, the hexagonal rule's allowance of host modules in `adapter/` and `composition/`,
+where the factories live.
 
 Orca's [Implement pins](../../apps/orca-plugin/src/adapter/out/implementFeatures.browser.spec.ts)
 hold its flattened list for C7 and C8 and its delta to `createModeler` (`implement-c7.delta.txt`,

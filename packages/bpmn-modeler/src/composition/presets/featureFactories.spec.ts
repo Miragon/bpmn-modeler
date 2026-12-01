@@ -97,7 +97,7 @@ describe("the modeler's feature factories", () => {
             "inlineScripting",
             () => inlineScripting(scriptingPort),
             createInlineScriptingModules(scriptingPort),
-            ["propertiesPanel"],
+            ["propertiesPanel", "propertiesPanelRoot"],
         ],
     ])("%s carries its host port in its modules", (id, factory, modules, requires) => {
         expect(factory()).toEqual({ id, modules, ...(requires && { requires }) });

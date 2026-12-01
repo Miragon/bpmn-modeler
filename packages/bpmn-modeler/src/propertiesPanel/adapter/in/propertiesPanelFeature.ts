@@ -8,7 +8,7 @@ import type { BpmnFeature } from "../../../kernel/domain/bpmnFeature";
 
 export interface PropertiesPanelFeatureOptions {
     readonly parent: HTMLElement;
-    /** Keeps FEEL popups inside the surface's theme scope instead of `document.body`. */
+    /** Where FEEL popups render; `parent` without one, so they never land on `document.body`. */
     readonly feelPopupContainer?: HTMLElement;
     /** The panel shows Design entries without one. */
     readonly mode?: EditableSurfaceMode;
@@ -20,7 +20,7 @@ export interface PropertiesPanelFeatureOptions {
  */
 export function propertiesPanel({
     parent,
-    feelPopupContainer,
+    feelPopupContainer = parent,
     mode,
 }: PropertiesPanelFeatureOptions): BpmnFeature {
     return {

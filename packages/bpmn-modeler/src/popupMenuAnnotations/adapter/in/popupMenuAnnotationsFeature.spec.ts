@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PopupMenuAnnotationOverrides } from "../../../kernel/domain/popupMenus";
 import { BASE_POPUP_MENU_ANNOTATIONS } from "../../domain/baseAnnotations";
-import { popupMenuAnnotations } from "./popupMenuAnnotationsModule";
+import { popupMenuAnnotations } from "./popupMenuAnnotationsFeature";
 
 function annotationsOn(extra: ModuleDeclaration[]): unknown {
     const [module] = popupMenuAnnotations().modules as ModuleDeclaration[];
