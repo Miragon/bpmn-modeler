@@ -199,6 +199,22 @@ describe("editor sheet order", () => {
             await expect(plugin.buildEnd.call(context)).rejects.toThrow(/\.\/gone\.css/);
         });
 
+        it("leaves a script's sheet import that does not resolve to Vite's own error", async () => {
+            const { plugin, context } = build(["./a.css"]);
+
+            expect(await plugin.resolveId.call(context, "./missing.css", ROOT_ENTRY, {})).toBe(
+                null,
+            );
+        });
+
+        it("resolves the pinned list module to itself", async () => {
+            const { plugin, context } = build(["./a.css"]);
+            const rooted = plugin.transform.call(context, "export {};", ROOT_ENTRY) as string;
+            const pinned = JSON.parse(/^import (".+");/.exec(rooted)?.[1] as string) as string;
+
+            expect(await plugin.resolveId.call(context, pinned, ROOT_ENTRY, {})).toBe(pinned);
+        });
+
         it("fails a build in which a listed sheet does not resolve", async () => {
             const { plugin, context } = build(["./missing.css"]);
             plugin.transform.call(context, "export {};", ROOT_ENTRY);
