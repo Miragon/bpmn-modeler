@@ -606,7 +606,7 @@ const dictionary: Record<string, string> = {
     "Complex Gateway": "Gateway Complexo",
     "Data Object Reference": "Referência de Objeto de Dados",
     "Data Store Reference": "Referência de Repositório de Dados",
-    "Event Based Gateway": "Gateway de Evento",
+    "Event Based Gateway": "Gateway Baseado em Eventos",
     "Exclusive Gateway": "Gateway Exclusivo (XOR)",
     "Intermediate Throw Event": "Evento Intermediário de Disparo",
     "Manual Task": "Atividade Manual",

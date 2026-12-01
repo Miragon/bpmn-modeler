@@ -537,7 +537,7 @@ const dictionary: Record<string, string> = {
     "Complex Gateway": "复杂网关",
     "Data Object Reference": "数据对象引用",
     "Data Store Reference": "数据存储引用",
-    "Event Based Gateway": "事件网关",
+    "Event Based Gateway": "基于事件的网关",
     "Exclusive Gateway": "排他网关（XOR）",
     "Intermediate Throw Event": "中间抛出事件",
     "Manual Task": "手工任务",

@@ -604,7 +604,7 @@ const dictionary: Record<string, string> = {
     "Complex Gateway": "Комплексный шлюз",
     "Data Object Reference": "Ссылка на объект данных",
     "Data Store Reference": "Ссылка на хранилище данных",
-    "Event Based Gateway": "Событийный исключающий шлюз",
+    "Event Based Gateway": "Шлюз на основе событий",
     "Exclusive Gateway": "Исключающий шлюз (XOR)",
     "Intermediate Throw Event": "Промежуточное событие вызова",
     "Manual Task": "Ручная задача",

@@ -614,7 +614,7 @@ const dictionary: Record<string, string> = {
     "Complex Gateway": "Passerelle complexe",
     "Data Object Reference": "Référence d'objet de données",
     "Data Store Reference": "Référence de magasin de données",
-    "Event Based Gateway": "Passerelle basée sur les événements",
+    "Event Based Gateway": "Passerelle événementielle",
     "Exclusive Gateway": "Passerelle exclusive (XOR)",
     "Intermediate Throw Event": "Événement intermédiaire d'émission",
     "Manual Task": "Tâche manuelle",

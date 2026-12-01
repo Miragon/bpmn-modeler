@@ -617,7 +617,7 @@ const dictionary: Record<string, string> = {
     "Complex Gateway": "Complex-Gateway",
     "Data Object Reference": "Data-Object-Reference",
     "Data Store Reference": "Data-Store-Reference",
-    "Event Based Gateway": "Event-based-Gateway",
+    "Event Based Gateway": "Event-Based-Gateway",
     "Exclusive Gateway": "Exclusive-Gateway (XOR)",
     "Intermediate Throw Event": "Intermediate-Throw-Event",
     "Manual Task": "Manual-Task",
@@ -633,10 +633,10 @@ const dictionary: Record<string, string> = {
     "dayTimeDuration": "duur (dagen en tijd)",
     "yearMonthDuration": "duur (jaren en maanden)",
     "Time must match pattern hh:mm:ss[time zone]":
-        "Tijd moet overeenkomen met patroon hh:mm:ss[tijdzone]",
-    "Date must match pattern yyyy-MM-dd": "Datum moet overeenkomen met patroon yyyy-MM-dd",
+        "Tijd moet overeenkomen met het patroon hh:mm:ss[tijdzone]",
+    "Date must match pattern yyyy-MM-dd": "Datum moet overeenkomen met het patroon yyyy-MM-dd",
     "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
-        "Datum en tijd moeten overeenkomen met patroon yyyy-MM-ddTHH:mm:ss[tijdzone]",
+        "Datum en tijd moeten overeenkomen met het patroon yyyy-MM-ddTHH:mm:ss[tijdzone]",
     "Must match PnDTnH": "Moet overeenkomen met PnDTnH",
     "Must match PnYnM": "Moet overeenkomen met PnYnM",
 };

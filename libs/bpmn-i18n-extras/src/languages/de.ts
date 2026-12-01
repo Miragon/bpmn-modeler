@@ -634,10 +634,10 @@ const dictionary: Record<string, string> = {
     "dayTimeDuration": "Dauer (Tage und Zeit)",
     "yearMonthDuration": "Dauer (Jahre und Monate)",
     "Time must match pattern hh:mm:ss[time zone]":
-        "Die Zeit muss dem Pattern hh:mm:ss[Zeitzone] entsprechen",
-    "Date must match pattern yyyy-MM-dd": "Das Datum muss dem Pattern yyyy-MM-dd entsprechen",
+        "Die Zeit muss dem Muster hh:mm:ss[Zeitzone] entsprechen",
+    "Date must match pattern yyyy-MM-dd": "Das Datum muss dem Muster yyyy-MM-dd entsprechen",
     "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
-        "Datum und Uhrzeit müssen dem Pattern yyyy-MM-ddTHH:mm:ss[Zeitzone] entsprechen",
+        "Datum und Uhrzeit müssen dem Muster yyyy-MM-ddTHH:mm:ss[Zeitzone] entsprechen",
     "Must match PnDTnH": "Muss PnDTnH entsprechen",
     "Must match PnYnM": "Muss PnYnM entsprechen",
 };

@@ -612,7 +612,7 @@ const dictionary: Record<string, string> = {
     "Complex Gateway": "Compuerta compleja",
     "Data Object Reference": "Objeto de datos",
     "Data Store Reference": "Almacén de datos",
-    "Event Based Gateway": "Gateway basado en eventos",
+    "Event Based Gateway": "Compuerta basada en eventos",
     "Exclusive Gateway": "Compuerta exclusiva basada en datos (XOR)",
     "Intermediate Throw Event": "Evento intermedio (de lanzamiento)",
     "Manual Task": "Tarea manual",
@@ -625,7 +625,7 @@ const dictionary: Record<string, string> = {
     "Variable": "Variable",
     "time": "Hora",
     "dateTime": "Fecha y hora",
-    "dayTimeDuration": "Duración (días y hora)",
+    "dayTimeDuration": "Duración (días y horas)",
     "yearMonthDuration": "Duración (años y meses)",
     "Time must match pattern hh:mm:ss[time zone]":
         "La hora debe coincidir con el patrón hh:mm:ss[zona horaria]",
