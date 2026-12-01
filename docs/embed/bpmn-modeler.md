@@ -1070,11 +1070,17 @@ await surface.loadDiagram(xml);
   `hasPending()` and `flush()` before a save, so a plain debounce loses the last keystrokes.
 - **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the fit button and the dark
   diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
-  with one of them: they carry the same rules.
+  with one of them: they carry the same rules. It references the bpmn font's legacy `.eot` and
+  `.svg` files, which Vite and webpack 5 (with `css-loader`) bundle by default; esbuild needs file
+  loaders for them (`loader: { ".eot": "file", ".svg": "file" }`).
 - **Types.** `/kernel` exports the surface, option and feature types. Types the root entry already
   publishes, such as `ThemeMode` or `CoreModelerServices`, stay there.
 
-The ready-made features are not published yet; until they are, a kernel client brings its own.
+The ready-made features are not published yet; until they are, a kernel client brings its own. A
+feature written against `diagram-js/lib/*` needs `diagram-js` installed in your project, because
+this package's copy may not be reachable from your code. Install the version this package pins
+(see its `package.json`): in a nested install yours is a second copy beside the one bpmn-js uses,
+so a different version can break modules that both copies share.
 
 ## Caveats
 

@@ -718,7 +718,8 @@ describe("/plugins", () => {
 });
 
 // `/kernel` is experimental, so these pins move with a minor release; they keep it from changing
-// by accident, and keep root types out of it (a client takes those from the root entry).
+// by accident. `keyof typeof` lists only values, so a type added to `/kernel` passes them, and
+// check-dts lets a root type through on purpose: it stays the root's semver type.
 describe("/kernel", () => {
     it("exports createSurface, the base loaders and the kernel's DI names", () => {
         expectTypeOf<keyof typeof KernelEntry>().toEqualTypeOf<
