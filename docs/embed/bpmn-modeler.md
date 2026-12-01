@@ -1117,19 +1117,19 @@ await layoutOf(surface)?.formatDiagram();
 | Subpath (`features/…`) | Factory | Accessor and types | Needs | Sheet |
 | --- | --- | --- | --- | --- |
 | `camunda7`, `camunda8` | `camunda7(options?)`, `camunda8(options?)`, async | `EngineFeatureOptions` | modeler base | yes |
-| `properties-panel` | `propertiesPanel({ parent, feelPopupContainer?, mode? })` | `PropertiesPanelFeatureOptions` | an engine feature or `neutral-panel` | yes |
+| `properties-panel` | `propertiesPanel({ parent, feelPopupContainer?, mode? })` | `PropertiesPanelFeatureOptions`, `EditableSurfaceMode` (kernel) | an engine feature or `neutral-panel` | yes |
 | `neutral-panel` | `neutralPanel()`, the panel of a surface without an engine | | `properties-panel` for its parent | yes |
-| `element-templates` | `elementTemplates(engine)`, async | `elementTemplatesOf`, `ElementTemplatesAccessor` | `camunda7` or `camunda8`, `properties-panel` | yes |
-| `definition-search` | `definitionSearch(port)` | `DefinitionSearchPort` (root) | a panel | yes |
+| `element-templates` | `elementTemplates(engine)`, async | `elementTemplatesOf`, `ElementTemplatesAccessor`, `Engine` (root), `ElementTemplateRef` (root) | `camunda7` or `camunda8`, `properties-panel` | yes |
+| `definition-search` | `definitionSearch(port)` | `DefinitionSearchPort` (root), `DefinitionSearchQuery` (root), `WorkspaceDefinition` (root) | a panel | yes |
 | `create-append-anything` | `createAppendAnything()` | | modeler base | no |
 | `append-menu` | `appendMenu()` | `appendMenuOf`, `AppendMenuAccessor` | `create-append-anything` | yes |
-| `clipboard` | `clipboard({ bridge, text? })` | `ClipboardOptions` (root) | `native-copy-paste` | no |
+| `clipboard` | `clipboard({ bridge, text? })` | `ClipboardOptions` (root), `ClipboardBridge` (root) | `native-copy-paste` | no |
 | `native-copy-paste` | `nativeCopyPaste()` | | modeler base | no |
-| `code-link` | `codeLink(port)` | `codeLinkOf`, `CodeLinkAccessor`, `CodeLinkPort` | modeler base | no |
-| `model-navigation` | `modelNavigation(port)` | `ModelNavigationPort` (root) | modeler base | yes |
-| `readonly-model-navigation` | `readonlyModelNavigation(port)` | `ModelNavigationPort` (root) | viewer base | yes |
-| `element-ids` | `elementIds()` | `elementIdsOf`, `ElementIdsAccessor` | modeler base | yes |
-| `layout` | `layout()` | `layoutOf`, `LayoutAccessor` | modeler base | no |
+| `code-link` | `codeLink(port)` | `codeLinkOf`, `CodeLinkAccessor`, `CodeLinkPort`, `ImplementationKind`, `ImplementationEntry` | modeler base | no |
+| `model-navigation` | `modelNavigation(port)` | `ModelNavigationPort` (root), `ModelReference` (root), `FormPreviewPort` (root) | modeler base | yes |
+| `readonly-model-navigation` | `readonlyModelNavigation(port)` | `ModelNavigationPort` (root), `ModelReference` (root), `FormPreviewPort` (root) | viewer base | yes |
+| `element-ids` | `elementIds()` | `elementIdsOf`, `ElementIdsAccessor`, `ElementIdOptions` (root), `ElementIdProposals` (root) | modeler base | yes |
+| `layout` | `layout()` | `layoutOf`, `LayoutAccessor`, `LayoutOutcome` (root), `CleanupOutcome` (root) | modeler base | no |
 | `align-to-origin` | `alignToOrigin()` | `alignToOriginOf`, `AlignToOriginAccessor` | modeler base | no |
 | `transaction-boundaries` | `transactionBoundaries()`, async, Camunda 7 only | `transactionBoundariesOf`, `TransactionBoundariesAccessor` | modeler base | yes |
 | `token-simulation` | `tokenSimulation()` | | modeler base | yes |
@@ -1145,8 +1145,9 @@ await layoutOf(surface)?.formatDiagram();
 | `popup-menu-annotations` | `popupMenuAnnotations()` | | modeler base | no |
 
 - **Needs.** A feature that needs another names its DI services in `requires`, and `createSurface`
-  fails if no listed feature provides them. Types marked (root) come from
-  `@miragon/bpmn-modeler`, under semver.
+  fails if no listed feature provides them.
+- **Types.** The rest of a row's types come from its entry. Types marked (root) come from
+  `@miragon/bpmn-modeler`, under semver; (kernel) ones from `@miragon/bpmn-modeler/kernel`.
 - **Stylesheets.** A sheet is `@miragon/bpmn-modeler/features/<name>.css`. Load `kernel.css` first,
   then one sheet per feature that has one; the features marked "no" carry no rules of their own.
   Never load them together with `styles.css`, `viewer.css` or `design.css`. A feature sheet may
