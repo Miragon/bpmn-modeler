@@ -2,6 +2,7 @@ import {
     buildImportGraph,
     exceptionsWithoutIssue,
     impureDomainImports,
+    isEntry,
     isHostModule,
     readModuleImports,
     readModulePurity,
@@ -863,15 +864,15 @@ function featureImportViolations(surfaces: readonly string[]) {
     return ({ edges }: ImportGraph): Violation[] =>
         edges.flatMap(({ from, specifier, to, typeOnly }): Violation[] => {
             const source = topFolder(from);
-            if (source === undefined || NON_FEATURE_FOLDERS.has(source)) {
+            if (source === undefined || isEntry(from) || NON_FEATURE_FOLDERS.has(source)) {
                 return [];
             }
             // The package's own name resolves to an entry, which reaches every folder.
             if (to === undefined) {
                 return PACKAGE_SELF.test(specifier) ? [{ from, to: specifier }] : [];
             }
-            const target = topFolder(to);
-            if (target === undefined || source === target || NON_FEATURE_FOLDERS.has(target)) {
+            // composition/ and the entries import every feature, so only kernel/ is safe to reach.
+            if (topFolder(to) === source || to.startsWith(KERNEL)) {
                 return [];
             }
             const surfaceReadsTypes =
@@ -895,6 +896,9 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
                 { path: "layout/service/s.ts", text: "" },
                 { path: "modeler/port/publicApi.ts", text: "" },
                 { path: "composition/z.ts", text: "" },
+                { path: "features/layout.ts", text: "" },
+                { path: "lint.ts", text: "" },
+                { path: "testing/t.ts", text: "" },
             ]),
         ).map(describeViolation);
 
@@ -922,6 +926,11 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
             from: "composition/w.ts",
             text: 'import { s } from "../layout/service/s";',
         },
+        {
+            name: "an entry in features/ that imports a feature and composition/",
+            from: "features/grid.ts",
+            text: 'export { s } from "../layout/service/s";\nexport { z } from "../composition/z";',
+        },
     ])("pass $name", ({ text, from }) => {
         expect(syntheticViolations(text, from)).toEqual([]);
     });
@@ -948,6 +957,26 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
             from: "modeler/x.ts",
             text: 'import type { S } from "../layout/service/s";',
             violation: "modeler/x.ts -> layout/service/s.ts",
+        },
+        {
+            name: "a feature that imports composition/, which imports every feature",
+            text: 'import { z } from "../composition/z";',
+            violation: "grid/x.ts -> composition/z.ts",
+        },
+        {
+            name: "a feature that imports an entry in features/",
+            text: 'import { layout } from "../features/layout";',
+            violation: "grid/x.ts -> features/layout.ts",
+        },
+        {
+            name: "a feature that imports an entry directly in src/",
+            text: 'import { lint } from "../lint";',
+            violation: "grid/x.ts -> lint.ts",
+        },
+        {
+            name: "a feature that imports the test kit",
+            text: 'import { t } from "../testing/t";',
+            violation: "grid/x.ts -> testing/t.ts",
         },
         {
             name: "a feature that imports this package by name",

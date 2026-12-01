@@ -287,7 +287,7 @@ entry ([README](../../../libs/modeler-types/README.md#layout)).
 
 The BPMN modeler package keeps its subpath entries directly in `src/`
 (`index.ts`, `diff.ts`, `lint.ts`, `viewer.ts`, `design.ts`, `mode.ts`,
-`plugins.ts`). `kernel/` is the one kernel and imports nothing outside itself
+`plugins.ts`), and each `/features/*` entry in `src/features/<kebab>.ts`. `kernel/` is the one kernel and imports nothing outside itself
 but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm
 (package spec): `KernelSurface` and `SurfaceCore` in `service/`, the surface
 handles, the managers' interfaces and `CoreModelerServices` in `port/`,
@@ -300,7 +300,8 @@ and a factory returning a `BpmnFeature` in `adapter/in/`; `composition/` holds
 `createSurface`, the kernel's default modules, the presets and the module
 lists. A feature gets from the package only the kernel DI names
 (`surfaceMode`, `surfaceRoots`, `debounceInput`, `diagramTemplate`) and what
-`kernel/` exports, never another feature or the package's own name (package
+`kernel/` exports, never another feature, `composition/`, `testing/`, an
+entry or the package's own name (package
 spec), renders only into `surfaceRoots` (`featuresStayInRoots` spec; exceptions
 keyed to issues there), imports no host module or `@miragon/bpmn-modeler-shared`,
 type-only included (package spec), and

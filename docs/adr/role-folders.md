@@ -213,7 +213,8 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 `packages/bpmn-modeler` is `hexagonal` (#2249, decided 2026-11-23). The entries of its export
 map sit directly in `src/` (`index.ts`, `diff.ts`, `lint.ts`, `viewer.ts`, `design.ts`,
-`mode.ts`, `plugins.ts`). `kernel/` is a feature folder of its own and imports nothing
+`mode.ts`, `plugins.ts`); the `/features/*` entries of #2217 go into `src/features/<kebab>.ts`.
+`kernel/` is a feature folder of its own and imports nothing
 outside itself but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm (the
 package's architecture spec). It holds the [kernel](bpmn-modeler-kernel.md): the two-phase
 `KernelSurface` and `SurfaceCore` in `service/`, `BpmnFeature`, the pure feature merge and the four
@@ -224,10 +225,11 @@ needs too, the mode type and the `surface.mode.changed` event name, lives in
 `libs/modeler-types`. `ExecutionPlatformAttributes` moves there as well, into `engine/domain`,
 because it reads the platform with the engine detection beside it
 (`executionPlatformAttributeNames`, `MODELER_NAMESPACE_URI`). Every other folder but
-`composition/` and `testing/` is a feature with role folders inside; diagram-js and bpmn-js
+`composition/`, `testing/` and `features/` is a feature with role folders inside; diagram-js and bpmn-js
 modules and DOM UI are `adapter/in/`, and a feature's factory that returns a `BpmnFeature`
 (`clipboard(bridge)`) sits there too, its typed accessor in `service/`. A feature reaches another
-folder only through `kernel/`, never by the package's own name, so features meet through
+folder only through `kernel/`, never through `composition/`, `testing/`, an entry or the
+package's own name, since each of those reaches every feature, so features meet through
 the kernel DI names, `requires`, optional lookups and the vocabulary in `kernel/domain/`,
 never an import; an accessor is for hosts and presets. A surface (`modeler`, `design`, `viewer`, `modeSession`,
 `templatePreview`), the folder that holds a `port/publicApi.ts`, is the exception: its handle and
