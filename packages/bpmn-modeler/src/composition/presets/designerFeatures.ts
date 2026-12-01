@@ -1,5 +1,7 @@
-import { appendMenu, createAppendAnything } from "../../appendMenu/adapter/in/appendMenuFeatures";
-import { clipboard, nativeCopyPaste } from "../../clipboard/adapter/in/clipboardFeature";
+import { appendMenu } from "../../appendMenu/adapter/in/appendMenuFeature";
+import { createAppendAnything } from "../../appendMenu/adapter/in/createAppendAnythingFeature";
+import { clipboard } from "../../clipboard/adapter/in/clipboardFeature";
+import { nativeCopyPaste } from "../../clipboard/adapter/in/nativeCopyPasteFeature";
 import type { DesignerOptions } from "../../design/port/publicApi";
 import { elementIds } from "../../elementIds/adapter/in/elementIdsFeature";
 import { flowNavigation } from "../../flowNavigation/adapter/in/flowNavigationFeature";

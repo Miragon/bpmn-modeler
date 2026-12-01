@@ -1,10 +1,13 @@
 import { type Engine, isEngine, UnsupportedEngineError } from "@miragon/bpmn-modeler-types";
 
 import { alignToOrigin } from "../../alignToOrigin/adapter/in/alignToOriginFeature";
-import { appendMenu, createAppendAnything } from "../../appendMenu/adapter/in/appendMenuFeatures";
-import { clipboard, nativeCopyPaste } from "../../clipboard/adapter/in/clipboardFeature";
+import { appendMenu } from "../../appendMenu/adapter/in/appendMenuFeature";
+import { createAppendAnything } from "../../appendMenu/adapter/in/createAppendAnythingFeature";
+import { clipboard } from "../../clipboard/adapter/in/clipboardFeature";
+import { nativeCopyPaste } from "../../clipboard/adapter/in/nativeCopyPasteFeature";
 import { elementIds } from "../../elementIds/adapter/in/elementIdsFeature";
-import { camunda7, camunda8 } from "../../engines/adapter/in/engineFeatures";
+import { camunda7 } from "../../engines/adapter/in/camunda7Feature";
+import { camunda8 } from "../../engines/adapter/in/camunda8Feature";
 import { executableFix } from "../../executableFix/adapter/in/executableFixFeature";
 import { flowNavigation } from "../../flowNavigation/adapter/in/flowNavigationFeature";
 import { grid } from "../../grid/adapter/in/gridFeature";

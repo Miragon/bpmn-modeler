@@ -16,8 +16,9 @@ import { createInlineScriptingModules } from "@miragon/bpmn-modeler-inline-scrip
 import { createModelNavigationModule } from "@miragon/bpmn-model-navigation";
 
 import { alignToOrigin } from "../../alignToOrigin/adapter/in/alignToOriginFeature";
-import { appendMenu, createAppendAnything } from "../../appendMenu/adapter/in/appendMenuFeatures";
-import { nativeCopyPaste } from "../../clipboard/adapter/in/clipboardFeature";
+import { appendMenu } from "../../appendMenu/adapter/in/appendMenuFeature";
+import { createAppendAnything } from "../../appendMenu/adapter/in/createAppendAnythingFeature";
+import { nativeCopyPaste } from "../../clipboard/adapter/in/nativeCopyPasteFeature";
 import { codeLink } from "../../codeLink/adapter/in/codeLinkFeature";
 import { copyAsImage } from "../../copyAsImage/adapter/in/copyAsImageFeature";
 import { definitionSearch } from "../../definitionSearch/adapter/in/definitionSearchFeature";
