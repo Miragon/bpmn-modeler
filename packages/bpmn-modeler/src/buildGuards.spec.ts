@@ -268,7 +268,8 @@ describe("declaration roll-up guard", () => {
     });
 
     describe("per entry", () => {
-        const FEATURE_DTS = "export declare function feature(): BpmnFeature;\n";
+        const FEATURE_DTS =
+            "/** @experimental */\nexport declare function feature(): BpmnFeature;\n";
 
         function entryFixture(fileName: string): { distDir: string; configPath: string } {
             const fixture = dtsFixture("export {};\n");
@@ -305,6 +306,112 @@ describe("declaration roll-up guard", () => {
 
             expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).toThrow(
                 /leaked kernel types: SurfaceRoots$/,
+            );
+        });
+    });
+
+    describe("experimental tag", () => {
+        function experimentalFixture(
+            fileName: string,
+            dts: string,
+            indexDts = "export {};\n",
+        ): { distDir: string; configPath: string } {
+            const fixture = dtsFixture(indexDts);
+            mkdirSync(join(fixture.distDir, "features"));
+            writeFileSync(join(fixture.distDir, fileName), dts);
+            return fixture;
+        }
+
+        it.each(["kernel.d.ts", "features/layout.d.ts"])(
+            "rejects an export without @experimental in %s",
+            (fileName) => {
+                const { distDir, configPath } = experimentalFixture(
+                    fileName,
+                    "/** @experimental */\nexport declare function layout(): void;\n" +
+                        "/** Formats the diagram. */\nexport declare interface LayoutFeature {}\n" +
+                        'export declare const LAYOUT = "layout";\n',
+                );
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).toThrow(
+                    `dist/${fileName} leaks private surface:\n` +
+                        "  untagged experimental exports: LayoutFeature, LAYOUT",
+                );
+            },
+        );
+
+        it("needs no tag on a semver entry's export", () => {
+            const { distDir, configPath } = dtsFixture("export declare function stable(): void;\n");
+
+            expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).not.toThrow();
+        });
+
+        it("needs no tag on a name a semver entry exports too, so the root's stays untagged", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                'export declare type ThemeMode = "light" | "dark";\n',
+                'export declare type ThemeMode = "light" | "dark";\n',
+            );
+
+            expect(() =>
+                checkDts({ distDir, configPath, entries: ["index.d.ts", "kernel.d.ts"] }),
+            ).not.toThrow();
+        });
+
+        it("needs no tag on a declaration the roll-up carries but does not export", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "features/layout.d.ts",
+                "declare interface LayoutOutcome {}\n" +
+                    "/** @experimental */\nexport declare function layout(): LayoutOutcome;\n",
+            );
+
+            expect(() =>
+                checkDts({ distDir, configPath, entries: ["features/layout.d.ts"] }),
+            ).not.toThrow();
+        });
+
+        it("reads the tag of an export list's local declaration", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                '/** @experimental */\ndeclare const SURFACE_ROOTS_2 = "surfaceRoots";\n' +
+                    'declare const DEBOUNCE_INPUT_2 = "debounceInput";\n' +
+                    "export { SURFACE_ROOTS_2 as SURFACE_ROOTS, DEBOUNCE_INPUT_2 as DEBOUNCE_INPUT };\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                /untagged experimental exports: DEBOUNCE_INPUT$/,
+            );
+        });
+
+        it("rejects a re-export of an imported name, whose tag the entry cannot carry", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                "import { default as Modeler } from 'bpmn-js/lib/Modeler';\nexport { Modeler };\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                /untagged experimental exports: Modeler$/,
+            );
+        });
+
+        it("takes the tag on an overloaded function's first signature for all of them", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                "/** @experimental */\nexport declare function build(a: string): string;\n" +
+                    "export declare function build(a: number): number;\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).not.toThrow();
+        });
+
+        it("counts only a JSDoc tag, not one in a line comment or another declaration's doc", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                "// @experimental\nexport declare const A = 1;\n" +
+                    "/** @experimental */\ndeclare const B = 2;\nexport declare const C = 3;\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                /untagged experimental exports: A, C$/,
             );
         });
     });

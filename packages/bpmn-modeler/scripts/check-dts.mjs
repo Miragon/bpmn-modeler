@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
+import ts from "typescript";
 
 import { distName, PUBLISHED_ENTRIES } from "./publishedEntries.mjs";
 
@@ -50,8 +51,66 @@ function kernelTypeNames(sourcePath) {
     return [...source.matchAll(EXPORTED_TYPE)].map((match) => match[1]);
 }
 
-function allowsKernelTypes(fileName) {
+// `/kernel` and `/features/*` may change in a minor release (release-and-publishing.md), so every
+// name they export carries `@experimental`, except one a semver entry exports too: that one is the
+// semver entry's. The check reads the roll-up, because API Extractor drops a bare re-export's JSDoc.
+function isExperimentalEntry(fileName) {
     return fileName === "kernel.d.ts" || fileName.startsWith("features/");
+}
+
+function declaredNames(statement) {
+    if (ts.isVariableStatement(statement)) {
+        return statement.declarationList.declarations
+            .filter((declaration) => ts.isIdentifier(declaration.name))
+            .map((declaration) => declaration.name.text);
+    }
+    return statement.name && ts.isIdentifier(statement.name) ? [statement.name.text] : [];
+}
+
+function isExported(statement) {
+    return (ts.canHaveModifiers(statement) ? (ts.getModifiers(statement) ?? []) : []).some(
+        (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
+    );
+}
+
+function isTaggedExperimental(statement) {
+    return ts.getJSDocTags(statement).some((tag) => tag.tagName.text === "experimental");
+}
+
+// Each exported name and whether one of its declarations carries the tag: an overloaded
+// function is documented on its first signature only.
+function exportedNames(dts) {
+    const source = ts.createSourceFile("entry.d.ts", dts, ts.ScriptTarget.Latest, true);
+    const taggedLocals = new Map();
+    const exported = new Map();
+    const listedExports = [];
+    for (const statement of source.statements) {
+        if (ts.isExportDeclaration(statement)) {
+            const clause = statement.exportClause;
+            for (const element of clause && ts.isNamedExports(clause) ? clause.elements : []) {
+                listedExports.push([
+                    element.name.text,
+                    (element.propertyName ?? element.name).text,
+                ]);
+            }
+            continue;
+        }
+        for (const name of declaredNames(statement)) {
+            const tagged = isTaggedExperimental(statement) || taggedLocals.get(name) === true;
+            taggedLocals.set(name, tagged);
+            if (isExported(statement)) exported.set(name, tagged);
+        }
+    }
+    for (const [name, local] of listedExports) {
+        exported.set(name, taggedLocals.get(local) === true);
+    }
+    return exported;
+}
+
+function untaggedExports(dts, semverNames) {
+    return [...exportedNames(dts)]
+        .filter(([name, tagged]) => !tagged && !semverNames.has(name))
+        .map(([name]) => name);
 }
 
 // API Extractor renames a colliding declaration to `Name_2`.
@@ -76,21 +135,35 @@ export function checkDts({
 
     const kernelTypes = kernelTypeSources.flatMap(kernelTypeNames);
 
+    const semverNames = new Set(
+        entries
+            .filter((entry) => !isExperimentalEntry(entry))
+            .flatMap((entry) => [...exportedNames(readEntry(distDir, entry)).keys()]),
+    );
+
     for (const entry of entries) {
-        checkEntry(distDir, entry, privateLibs, allowsKernelTypes(entry) ? [] : kernelTypes);
+        const experimental = isExperimentalEntry(entry);
+        checkEntry(distDir, entry, {
+            privateLibs,
+            kernelTypes: experimental ? [] : kernelTypes,
+            semverNames: experimental ? semverNames : undefined,
+        });
     }
 
     return { checkedEntries: entries.length, privateLibs: privateLibs.length };
 }
 
-function checkEntry(distDir, fileName, privateLibs, kernelTypes) {
+function readEntry(distDir, fileName) {
     const dtsPath = resolve(distDir, fileName);
-    let dts;
     try {
-        dts = readFileSync(dtsPath, "utf8");
+        return readFileSync(dtsPath, "utf8");
     } catch {
         throw new Error(`${dtsPath} not found — run the lib build first.`);
     }
+}
+
+function checkEntry(distDir, fileName, { privateLibs, kernelTypes, semverNames }) {
+    const dts = readEntry(distDir, fileName);
 
     const failures = [];
 
@@ -102,6 +175,11 @@ function checkEntry(distDir, fileName, privateLibs, kernelTypes) {
     const leakedKernelTypes = namedIn(dts, kernelTypes);
     if (leakedKernelTypes.length > 0) {
         failures.push(`leaked kernel types: ${leakedKernelTypes.join(", ")}`);
+    }
+
+    const untagged = semverNames ? untaggedExports(dts, semverNames) : [];
+    if (untagged.length > 0) {
+        failures.push(`untagged experimental exports: ${untagged.join(", ")}`);
     }
 
     // Invalid-ambient guard: a function re-exported from a bundled lib can be
