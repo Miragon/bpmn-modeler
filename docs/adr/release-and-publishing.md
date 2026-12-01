@@ -213,6 +213,16 @@ An npm export whose declaration carries `@experimental` (the kernel, the feature
 their accessors, decided on [#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)) may
 change in a minor release. The presets and every other export keep semver.
 
+- **Stylesheets.** A stylesheet has no declaration to carry the tag, so `kernel.css` and each
+  `features/<x>.css` share their JS entry's status: while `/kernel` or `/features/<x>` is
+  experimental, moving a rule into, out of or between those sheets ships as a minor release too.
+  The surface sheets (`styles.css`, `viewer.css`, `design.css`, `mode.css`, the two themes) keep
+  semver.
+- **Enforced on the roll-up.** `check-dts` fails when `kernel.d.ts` or a `features/*.d.ts` exports
+  a name without `@experimental`, unless a semver entry exports the same name: a root type such as
+  `ThemeMode` that `/kernel` re-exports stays semver. It reads the rolled-up declarations because
+  API Extractor drops a bare re-export's JSDoc, so a name from a private library gets a tagged
+  alias in the package instead of a tag at its source.
 - **Titles.** A PR that changes an experimental export's contract gives the `bpmn-modeler` line a
   `feat` subject without `!` (its title, or that line's own wording under "Ships in", which
   decides the bump) naming the export and the change, so the change ships in a minor release. `fix` is only for a
