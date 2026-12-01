@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -32,8 +32,14 @@ reads as a role nothing checks.
 In a `hexagonal` workspace the first role folder in a file's path is its role
 and the path before it is its context (`modeler/bpmn/service/x.ts` is the
 `service/` of context `modeler/bpmn`). The layout below a role folder is free.
-A file directly in `src/` is an entry (`index.ts`, `main.ts`). Technology gets
-no role folder; it shows in the imports.
+A file directly in `src/` is an entry (`index.ts`, `main.ts`), and so is a file
+directly in the entry folder `src/features/` (`ENTRY_FOLDERS` in `roleFolders.ts`),
+one per published `features/*` subpath, so a package with many subpaths keeps its
+root readable. A file deeper in `features/` is placed by its role folder. The name
+holds in every `hexagonal` workspace, like a role folder's, so no manifest lists it;
+the cost is that rule 1 no longer reports a module misplaced directly in any
+`src/features/`, only rule 9 at its importers.
+Technology gets no role folder; it shows in the imports.
 
 | Folder | Holds |
 | --- | --- |

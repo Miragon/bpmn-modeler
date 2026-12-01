@@ -225,6 +225,7 @@ has role folders; the first one in a file's path is its role:
   composition/   wiring (at the root in a host, per context in the core)
 testing/         the test kit
 index.ts         an entry: a file directly in src/
+features/x.ts    an entry too: a file directly in src/features/, one per published features/* subpath
 ```
 
 `tools/repo-checks/src/architecture.spec.ts` blocks on these, and reads no

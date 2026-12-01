@@ -1,6 +1,7 @@
 import {
     type ArchitectureRule,
     type ClassImplementation,
+    ENTRY_FOLDERS,
     HEXAGONAL_RULES,
     type ImportGraph,
     type Role,
@@ -23,6 +24,10 @@ const PORT_IMPLEMENTATION_ROLES: readonly Role[] = ["adapter/out", "testing"];
 function code(text: string): string {
     return `\`${text}\``;
 }
+
+const ENTRY_PLACES = ["src/", ...ENTRY_FOLDERS.map((folder) => `src/${folder}/`)]
+    .map(code)
+    .join(" or ");
 
 export function conventionCoverageFindings(
     workspaces: readonly HexagonalWorkspaceSources[],
@@ -59,7 +64,7 @@ function ruleFindings(
                 paths: [path],
                 line: 1,
                 group: "unmapped",
-                message: "sits in no role folder and is no entry directly in `src/`",
+                message: `sits in no role folder and is no entry directly in ${ENTRY_PLACES}`,
             };
         }
         const offendingImports = importsOf(graph, from, new Set(targets));
