@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -32,8 +32,14 @@ reads as a role nothing checks.
 In a `hexagonal` workspace the first role folder in a file's path is its role
 and the path before it is its context (`modeler/bpmn/service/x.ts` is the
 `service/` of context `modeler/bpmn`). The layout below a role folder is free.
-A file directly in `src/` is an entry (`index.ts`, `main.ts`). Technology gets
-no role folder; it shows in the imports.
+A file directly in `src/` is an entry (`index.ts`, `main.ts`), and so is a file
+directly in the entry folder `src/features/` (`ENTRY_FOLDERS` in `roleFolders.ts`),
+one per published `features/*` subpath, so a package with many subpaths keeps its
+root readable. A file deeper in `features/` is placed by its role folder. The name
+holds in every `hexagonal` workspace, like a role folder's, so no manifest lists it;
+the cost is that rule 1 no longer reports a module misplaced directly in any
+`src/features/`, only rule 9 at its importers.
+Technology gets no role folder; it shows in the imports.
 
 | Folder | Holds |
 | --- | --- |
@@ -207,7 +213,8 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 `packages/bpmn-modeler` is `hexagonal` (#2249, decided 2026-11-23). The entries of its export
 map sit directly in `src/` (`index.ts`, `diff.ts`, `lint.ts`, `viewer.ts`, `design.ts`,
-`mode.ts`, `plugins.ts`). `kernel/` is a feature folder of its own and imports nothing
+`mode.ts`, `plugins.ts`); the `/features/*` entries of #2217 go into `src/features/<kebab>.ts`.
+`kernel/` is a feature folder of its own and imports nothing
 outside itself but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm (the
 package's architecture spec). It holds the [kernel](bpmn-modeler-kernel.md): the two-phase
 `KernelSurface` and `SurfaceCore` in `service/`, `BpmnFeature`, the pure feature merge and the four
@@ -218,10 +225,12 @@ needs too, the mode type and the `surface.mode.changed` event name, lives in
 `libs/modeler-types`. `ExecutionPlatformAttributes` moves there as well, into `engine/domain`,
 because it reads the platform with the engine detection beside it
 (`executionPlatformAttributeNames`, `MODELER_NAMESPACE_URI`). Every other folder but
-`composition/` and `testing/` is a feature with role folders inside; diagram-js and bpmn-js
-modules and DOM UI are `adapter/in/`, and a feature's factory that returns a `BpmnFeature`
+`composition/` and `testing/` is a feature with role folders inside; `features/` is one too
+below its entries, so a file deeper there reaches no other feature either. A feature's
+diagram-js and bpmn-js modules and DOM UI are `adapter/in/`, and its factory that returns a `BpmnFeature`
 (`clipboard(bridge)`) sits there too, its typed accessor in `service/`. A feature reaches another
-folder only through `kernel/`, never by the package's own name, so features meet through
+folder only through `kernel/`, never through `composition/`, `testing/`, an entry or the
+package's own name, since each of those reaches every feature, so features meet through
 the kernel DI names, `requires`, optional lookups and the vocabulary in `kernel/domain/`,
 never an import; an accessor is for hosts and presets. A surface (`modeler`, `design`, `viewer`, `modeSession`,
 `templatePreview`), the folder that holds a `port/publicApi.ts`, is the exception: its handle and

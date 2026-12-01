@@ -18,6 +18,7 @@ import { nativeCopyPaste } from "../clipboard/adapter/in/nativeCopyPasteFeature"
 import { codeLink } from "../codeLink/adapter/in/codeLinkFeature";
 import { copyAsImage } from "../copyAsImage/adapter/in/copyAsImageFeature";
 import { definitionSearch } from "../definitionSearch/adapter/in/definitionSearchFeature";
+import { drilldownFit } from "../drilldownFit/adapter/in/drilldownFitFeature";
 import { elementIds } from "../elementIds/adapter/in/elementIdsFeature";
 import { elementTemplates } from "../elementTemplates/adapter/in/elementTemplatesFeature";
 import { camunda7 } from "../engines/adapter/in/camunda7Feature";
@@ -112,6 +113,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     row(elementIds),
     neutralPanelRow,
     panelRow,
+    row(drilldownFit),
     row(transactionBoundaries),
     row(modelNavigation, () => modelNavigation({ openReference: vi.fn() })),
     row(codeLink, () => codeLink({ navigateToImplementation: vi.fn(), syncActivities: vi.fn() })),
