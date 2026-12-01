@@ -49,5 +49,5 @@ export interface SurfaceModeSession extends Omit<ModeSession, "getHandle"> {
 export function createSurfaceModeSession(
     options: SurfaceModeSessionOptions,
 ): Promise<SurfaceModeSession> {
-    return openModeSession(options);
+    return openModeSession(options, "createSurfaceModeSession");
 }

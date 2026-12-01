@@ -402,14 +402,30 @@ describe("createSurfaceModeSession", () => {
         ]);
     });
 
-    it("rejects without a factory for the engine", async () => {
+    it("rejects without a factory for the engine, naming its own entry", async () => {
+        const rejection = createSurfaceModeSession({
+            container: container(),
+            engine: undefined,
+            surfaces: { implement: async () => ({}) as ModalSurface },
+        });
+
+        await expect(rejection).rejects.toThrow(
+            "createSurfaceModeSession: no surface factory is available",
+        );
+        await expect(rejection).rejects.not.toThrow("createModeSession");
+    });
+
+    it("keeps createModeSession's rejection text", async () => {
         await expect(
-            createSurfaceModeSession({
+            createModeSession({
                 container: container(),
                 engine: undefined,
-                surfaces: { implement: async () => ({}) as ModalSurface },
+                surfaces: { implement: async () => ({}) as never },
             }),
-        ).rejects.toThrow("no surface factory is available");
+        ).rejects.toThrow(
+            "createModeSession: no surface factory is available for this engine — " +
+                "supply at least one of view / design / implement.",
+        );
     });
 });
 

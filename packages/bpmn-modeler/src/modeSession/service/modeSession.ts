@@ -25,7 +25,7 @@ import { servingSurfaces } from "../domain/servingSurfaces";
  * operation queue (if any) is the single serialisation point.
  */
 export async function createModeSession(options: ModeSessionOptions): Promise<ModeSession> {
-    return openModeSession(options);
+    return openModeSession(options, "createModeSession");
 }
 
 /**
@@ -39,6 +39,7 @@ export async function openModeSession<
     Implement extends EditSessionSurface,
 >(
     options: SessionOptions<View, Design, Implement>,
+    entryName: string,
 ): Promise<SessionOver<View | Design | Implement>> {
     type Surface = View | Design | Implement;
     const { container, engine, surfaces } = options;
@@ -53,7 +54,7 @@ export async function openModeSession<
     );
     if (available.length === 0) {
         throw new Error(
-            "createModeSession: no surface factory is available for this engine — " +
+            `${entryName}: no surface factory is available for this engine — ` +
                 "supply at least one of view / design / implement.",
         );
     }
