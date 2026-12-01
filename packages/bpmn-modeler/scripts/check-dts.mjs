@@ -4,25 +4,15 @@
 // `Command`), references `@miragon/bpmn-modeler-shared`, or imports any private
 // workspace lib name (those are inlined, so a surviving import means the d.ts
 // roll-up leaked an un-bundled dependency the consumer cannot install).
-//
-// All public entries are checked — the root `dist/index.d.ts`, the
-// `dist/diff.d.ts` data-layer subpath (#1378), the `dist/lint.d.ts`
-// injectable-lint subpath (#1407), and the surface subpaths.
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve } from "node:path";
 
+import { distName, PUBLISHED_ENTRIES } from "./publishedEntries.mjs";
+
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-const ENTRY_DTS = [
-    "index.d.ts",
-    "diff.d.ts",
-    "lint.d.ts",
-    "viewer.d.ts",
-    "design.d.ts",
-    "mode.d.ts",
-    "plugins.d.ts",
-];
+const ENTRY_DTS = PUBLISHED_ENTRIES.map((subpath) => `${distName(subpath)}.d.ts`);
 
 // Whole-word protocol type names + the private protocol package. The word gate
 // also covers public diff jsdoc: a bare `Query`/`Command`/`HostApi` in a

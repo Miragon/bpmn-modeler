@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkConsumerTypes } from "../scripts/check-consumer-types.mjs";
 import { checkDts } from "../scripts/check-dts.mjs";
@@ -13,6 +13,8 @@ import {
     modulesOutsideViewerSurface,
 } from "../scripts/check-viewer-surface-bundle.mjs";
 import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
+import { distName, PUBLISHED_ENTRIES, sourcePath } from "../scripts/publishedEntries.mjs";
+import { COVERED_THROUGH } from "./testing/featureCatalog";
 
 const temporaryDirectories: string[] = [];
 
@@ -494,5 +496,65 @@ describe("content checks on emitted chunks", () => {
         expect(withoutOwnSourcePaths(`const a = 1;\n${line}\nconst b = 2;`)).toBe(
             `const a = 1;\n${kept}\nconst b = 2;`,
         );
+    });
+});
+
+describe("published entry list", () => {
+    const packageFile = (path: string) => join(__dirname, "..", path);
+    const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+
+    it("is the export map's JS subpaths, each pointing at its dist files", () => {
+        const { exports } = readJson(packageFile("package.json")) as {
+            exports: Record<string, string | Record<string, string>>;
+        };
+        const jsExports = Object.fromEntries(
+            Object.entries(exports).filter(([, target]) => typeof target === "object"),
+        );
+
+        expect(jsExports).toEqual(
+            Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    subpath,
+                    {
+                        types: `./dist/${distName(subpath)}.d.ts`,
+                        import: `./dist/${distName(subpath)}.js`,
+                    },
+                ]),
+            ),
+        );
+    });
+
+    it("resolves every entry through a tsconfig path to its source file", () => {
+        const { paths } = readJson(packageFile("../../tsconfig.base.json")).compilerOptions as {
+            paths: Record<string, string[]>;
+        };
+        const specifier = (subpath: string) =>
+            subpath === "." ? "@miragon/bpmn-modeler" : `@miragon/bpmn-modeler/${subpath.slice(2)}`;
+
+        expect(PUBLISHED_ENTRIES.map((subpath) => [subpath, paths[specifier(subpath)]])).toEqual(
+            PUBLISHED_ENTRIES.map((subpath) => [
+                subpath,
+                [`./packages/bpmn-modeler/${sourcePath(subpath)}`],
+            ]),
+        );
+        expect(
+            PUBLISHED_ENTRIES.map(sourcePath).filter((path) => !existsSync(packageFile(path))),
+        ).toEqual([]);
+    });
+
+    it("names each feature entry after a factory file", () => {
+        const factoryNames = Object.keys(import.meta.glob("./*/adapter/in/*Feature.ts"))
+            .map((path) => basename(path, ".ts"))
+            .filter((fileName) => !(fileName in COVERED_THROUGH))
+            .map((fileName) =>
+                fileName.replace(/Feature$/, "").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+            );
+        const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
+            subpath.startsWith("./features/"),
+        ).map((subpath) => subpath.slice("./features/".length));
+
+        expect(factoryNames).toContain("readonly-token-simulation");
+        expect(factoryNames).not.toContain("engine");
+        expect(featureEntries.filter((name) => !factoryNames.includes(name))).toEqual([]);
     });
 });
