@@ -10,6 +10,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
+import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 import { workspaceAliases } from "../../../vitest.shared";
 import themesConfig from "../vite.themes.config.mjs";
@@ -368,7 +369,77 @@ describe("declaration roll-up guard", () => {
             }),
         ).toThrow(/not found — run the lib build first/);
     });
+
+    // unplugin-dts hands API Extractor the base config's `paths` without rebasing them, so they
+    // miss and node resolution decides. A subpath it cannot resolve stays an import in the roll-up.
+    it("resolves each inlined library subpath that a source file takes types from without the tsconfig paths", () => {
+        const inlinedLibraries = (
+            JSON.parse(readFileSync(join(__dirname, "../inlined-libraries.json"), "utf8")) as {
+                name: string;
+            }[]
+        ).map(({ name }) => name);
+
+        const unresolved = sourceFiles().flatMap((file) =>
+            typeImportSpecifiers(file)
+                .filter((specifier) =>
+                    inlinedLibraries.some((name) => specifier.startsWith(`${name}/`)),
+                )
+                .filter(
+                    (specifier) =>
+                        ts.resolveModuleName(specifier, file, NODE_RESOLUTION, ts.sys)
+                            .resolvedModule === undefined,
+                )
+                .map((specifier) => `${relative(__dirname, file)} → ${specifier}`),
+        );
+
+        expect(unresolved).toEqual([]);
+    });
 });
+
+const NODE_RESOLUTION: ts.CompilerOptions = {
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+};
+
+function sourceFiles(): string[] {
+    return (readdirSync(__dirname, { recursive: true }) as string[])
+        .filter((path) => /\.tsx?$/.test(path) && !/\.(spec|test)\.tsx?$/.test(path))
+        .map((path) => join(__dirname, path));
+}
+
+function typeImportSpecifiers(file: string): string[] {
+    const source = ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
+    return source.statements.flatMap((statement) => {
+        if (
+            !(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) ||
+            !statement.moduleSpecifier ||
+            !ts.isStringLiteral(statement.moduleSpecifier)
+        ) {
+            return [];
+        }
+        return takesTypes(statement) ? [statement.moduleSpecifier.text] : [];
+    });
+}
+
+function takesTypes(statement: ts.ImportDeclaration | ts.ExportDeclaration): boolean {
+    if (ts.isExportDeclaration(statement)) {
+        return (
+            statement.isTypeOnly ||
+            (statement.exportClause !== undefined &&
+                ts.isNamedExports(statement.exportClause) &&
+                statement.exportClause.elements.some((element) => element.isTypeOnly))
+        );
+    }
+    const clause = statement.importClause;
+    if (!clause) return false;
+    if (clause.isTypeOnly) return true;
+    const bindings = clause.namedBindings;
+    return (
+        bindings !== undefined &&
+        ts.isNamedImports(bindings) &&
+        bindings.elements.some((element) => element.isTypeOnly)
+    );
+}
 
 describe("inlined library peer guard", () => {
     it("rejects a peer absent from published runtime dependencies", () => {
