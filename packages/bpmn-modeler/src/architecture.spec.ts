@@ -872,6 +872,7 @@ function featureImportViolations(surfaces: readonly string[]) {
                 return PACKAGE_SELF.test(specifier) ? [{ from, to: specifier }] : [];
             }
             // composition/ and the entries import every feature, so only kernel/ is safe to reach.
+            // The shared hexagonal rules block those targets too; this copy fails closer to the import.
             if (topFolder(to) === source || to.startsWith(KERNEL)) {
                 return [];
             }
