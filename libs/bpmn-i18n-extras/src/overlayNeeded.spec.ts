@@ -11,7 +11,7 @@
  * harvestedKeys.ts): every template the harvested pages passed to translate(),
  * captured by the harvest drivers and, for the views no driver reaches, by the
  * specs that record their texts (see tools/README.md).
- * A key is legitimate iff a harvest recorded it (exact or normalized) — or it is
+ * A key is legitimate iff a harvest recorded that exact string — or it is
  * on the SOURCE_ONLY allowlist in sourceOnlyKeys.ts, shared with
  * tools/build-overlay.mjs: strings our own webview passes to translate() from a
  * call site no harvest reaches, so they cannot appear in a harvest yet are
@@ -21,17 +21,16 @@ import { describe, expect, it } from "vitest";
 
 import { readHarvestedKeys } from "./harvestedKeys";
 import { extras } from "./languages";
-import { normalizeKey } from "./normalizeKey";
 import { SOURCE_ONLY } from "./sourceOnlyKeys";
 
-const harvestedByNorm = new Set(readHarvestedKeys().map(normalizeKey));
+const harvested = new Set(readHarvestedKeys());
 
 describe("i18n extras carry only keys the modeler requests", () => {
     const overlayKeys = Object.keys(extras.en ?? {});
 
     it("holds no key the runtime harvest never requested", () => {
         const unrequested = overlayKeys.filter(
-            (key) => !SOURCE_ONLY.has(key) && !harvestedByNorm.has(normalizeKey(key)),
+            (key) => !SOURCE_ONLY.has(key) && !harvested.has(key),
         );
 
         expect(

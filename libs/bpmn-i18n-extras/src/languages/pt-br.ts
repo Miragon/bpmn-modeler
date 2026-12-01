@@ -603,6 +603,31 @@ const dictionary: Record<string, string> = {
         "Não está mais escolhido no lado para o qual você o mesclou.",
     "This BPMN file is empty.": "Este arquivo BPMN está vazio.",
     "Choose execution platform": "Escolher plataforma de execução",
+    "Complex Gateway": "Gateway Complexo",
+    "Data Object Reference": "Referência de Objeto de Dados",
+    "Data Store Reference": "Referência de Repositório de Dados",
+    "Event Based Gateway": "Gateway de Evento",
+    "Exclusive Gateway": "Gateway Exclusivo (XOR)",
+    "Intermediate Throw Event": "Evento Intermediário de Disparo",
+    "Manual Task": "Atividade Manual",
+    "Message Intermediate Throw Event": "Evento Intermediário de Disparo de Mensagem",
+    "Parallel Gateway": "Gateway Paralelo (AND)",
+    "Send Task": "Atividade de Envio de Mensagem",
+    "Sequence Flow": "Fluxo de Sequência",
+    "Service Task": "Atividade de Serviço",
+    "Timer Intermediate Catch Event": "Evento Intermediário de Temporizador",
+    "Variable": "Variável",
+    "time": "hora",
+    "dateTime": "data e hora",
+    "dayTimeDuration": "duração (dias e horas)",
+    "yearMonthDuration": "duração (anos e meses)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "A hora deve corresponder ao padrão hh:mm:ss[fuso horário]",
+    "Date must match pattern yyyy-MM-dd": "A data deve corresponder ao padrão yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "A data e a hora devem corresponder ao padrão yyyy-MM-ddTHH:mm:ss[fuso horário]",
+    "Must match PnDTnH": "Deve corresponder a PnDTnH",
+    "Must match PnYnM": "Deve corresponder a PnYnM",
 };
 
 export default dictionary;

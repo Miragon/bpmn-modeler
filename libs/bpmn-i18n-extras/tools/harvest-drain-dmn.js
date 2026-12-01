@@ -18,11 +18,11 @@
  * tools/harvested-dmn.json with tools/record-harvest.mjs and run
  * tools/build-overlay.mjs --write. See tools/README.md.
  *
- * Coverage is deliberately broad but not proven-exhaustive; build-overlay only
- * drops keys whose modern form was actually harvested, so gaps here shrink the
- * pruning, never cause a regression.
+ * Coverage is deliberately broad but not proven-exhaustive. A record only grows
+ * (record-harvest.mjs keeps the keys it holds), so a gap here never drops a key;
+ * a string no run reaches stays invisible to coverage.spec.ts.
  */
-/* global window, document, setTimeout */
+/* global window, document, setTimeout, Event */
 window.__harvestDrainDmn = async function harvestDrainDmn() {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const guard = (fn) => {
@@ -140,6 +140,49 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
         }
         guard(() => sheet?.getRoot?.());
         await expandPanels();
+        await drainTypedCells(inj);
+    };
+
+    // Retype the first input and output to each type with a simple editor, so the
+    // header renders the type's name, then open each editor and enter an invalid
+    // value: dmn-js translates its validation messages only when one shows.
+    const drainTypedCells = async (inj) => {
+        const modeling = guard(() => inj("modeling"));
+        const table = guard(() => inj("sheet").getRoot().businessObject);
+        const input = table?.input?.[0];
+        const output = table?.output?.[0];
+        const rule = table?.rule?.[0];
+        if (!modeling || !input || !output || !rule) return;
+
+        const openSimpleEditor = async (cellId) => {
+            const cell = document.querySelector(`td[data-element-id="${cellId}"]`);
+            if (!cell) return;
+            cell.click();
+            await sleep(60);
+            document.querySelector(".simple-mode-button")?.click();
+            await sleep(120);
+            for (const field of document.querySelectorAll(".context-menu input.dms-input")) {
+                field.value = "x";
+                field.dispatchEvent(new Event("input", { bubbles: true }));
+                await sleep(40);
+            }
+            guard(() => inj("contextMenu").close());
+            await sleep(60);
+        };
+
+        for (const typeRef of [
+            "time",
+            "date",
+            "dateTime",
+            "dayTimeDuration",
+            "yearMonthDuration",
+        ]) {
+            guard(() => modeling.editInputExpressionTypeRef(input.inputExpression, typeRef));
+            guard(() => modeling.editOutputTypeRef(output, typeRef));
+            await sleep(80);
+            await openSimpleEditor(rule.inputEntry?.[0]?.id);
+            await openSimpleEditor(rule.outputEntry?.[0]?.id);
+        }
     };
 
     // ── Literal / boxed expression views ─────────────────────────────────────

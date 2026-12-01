@@ -136,8 +136,10 @@ What each guard enforces (so a failure message tells you what to fix):
 
 - **`parity.spec.ts`** — every locale defines exactly the reference (`en`) key set, no empty values, every
   `{param}` preserved, and every locale offered in the language QuickPick has an overlay dictionary.
-- **`overlayScope.spec.ts`** — the overlay defines no key the shared library already ships (exact or
-  normalized casing). A failure names keys to *delete* — the shared library caught up.
+- **`overlayScope.spec.ts`** — the overlay defines no key the shared library already ships. A failure
+  names keys to *delete* — the shared library caught up. Keys compare exactly, as the translator looks
+  them up: a requested `Service Task` needs an overlay entry even though the shared library has
+  `Service task`.
 - **`overlayNeeded.spec.ts`** — the overlay defines no key the runtime harvest never requested (except the
   `SOURCE_ONLY` allowlist for strings from a call site no harvest reaches, like script-lock). A failing
   text of a view a spec records (the merge view, the diff panes, the modeler's features, the linked form

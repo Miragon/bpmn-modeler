@@ -614,6 +614,31 @@ const dictionary: Record<string, string> = {
         "Het is niet meer gekozen aan de kant waarvoor je het samenvoegde.",
     "This BPMN file is empty.": "Dit BPMN-bestand is leeg.",
     "Choose execution platform": "Uitvoeringsplatform kiezen",
+    "Complex Gateway": "Complex-Gateway",
+    "Data Object Reference": "Data-Object-Reference",
+    "Data Store Reference": "Data-Store-Reference",
+    "Event Based Gateway": "Event-based-Gateway",
+    "Exclusive Gateway": "Exclusive-Gateway (XOR)",
+    "Intermediate Throw Event": "Intermediate-Throw-Event",
+    "Manual Task": "Manual-Task",
+    "Message Intermediate Throw Event": "Message-Intermediate-Throw-Event",
+    "Parallel Gateway": "Parallel-Gateway (AND)",
+    "Send Task": "Send-Task",
+    "Sequence Flow": "Sequence-Flow",
+    "Service Task": "Service-Task",
+    "Timer Intermediate Catch Event": "Timer-Intermediate-Catch-Event",
+    "Variable": "Variabele",
+    "time": "tijd",
+    "dateTime": "datum en tijd",
+    "dayTimeDuration": "duur (dagen en tijd)",
+    "yearMonthDuration": "duur (jaren en maanden)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "Tijd moet overeenkomen met patroon hh:mm:ss[tijdzone]",
+    "Date must match pattern yyyy-MM-dd": "Datum moet overeenkomen met patroon yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "Datum en tijd moeten overeenkomen met patroon yyyy-MM-ddTHH:mm:ss[tijdzone]",
+    "Must match PnDTnH": "Moet overeenkomen met PnDTnH",
+    "Must match PnYnM": "Moet overeenkomen met PnYnM",
 };
 
 export default dictionary;

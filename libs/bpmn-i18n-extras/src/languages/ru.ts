@@ -601,6 +601,31 @@ const dictionary: Record<string, string> = {
         "Он больше не выбран на стороне, для которой вы его объединяли.",
     "This BPMN file is empty.": "Этот файл BPMN пуст.",
     "Choose execution platform": "Выбрать платформу исполнения",
+    "Complex Gateway": "Комплексный шлюз",
+    "Data Object Reference": "Ссылка на объект данных",
+    "Data Store Reference": "Ссылка на хранилище данных",
+    "Event Based Gateway": "Событийный исключающий шлюз",
+    "Exclusive Gateway": "Исключающий шлюз (XOR)",
+    "Intermediate Throw Event": "Промежуточное событие вызова",
+    "Manual Task": "Ручная задача",
+    "Message Intermediate Throw Event": "Промежуточное событие отправки сообщения",
+    "Parallel Gateway": "Параллельный шлюз (AND)",
+    "Send Task": "Задача отправки",
+    "Sequence Flow": "Поток управления",
+    "Service Task": "Сервисная задача",
+    "Timer Intermediate Catch Event": "Промежуточное событие таймера",
+    "Variable": "Переменная",
+    "time": "время",
+    "dateTime": "дата и время",
+    "dayTimeDuration": "длительность (дни и время)",
+    "yearMonthDuration": "длительность (годы и месяцы)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "Время должно соответствовать образцу hh:mm:ss[часовой пояс]",
+    "Date must match pattern yyyy-MM-dd": "Дата должна соответствовать образцу yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "Дата и время должны соответствовать образцу yyyy-MM-ddTHH:mm:ss[часовой пояс]",
+    "Must match PnDTnH": "Должно соответствовать PnDTnH",
+    "Must match PnYnM": "Должно соответствовать PnYnM",
 };
 
 export default dictionary;
