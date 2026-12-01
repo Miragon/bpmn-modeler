@@ -1013,10 +1013,13 @@ describe("published entry list", () => {
             subpath === "." ? "@miragon/bpmn-modeler" : `@miragon/bpmn-modeler/${subpath.slice(2)}`;
 
         // One wildcard serves every feature entry, as `x/*` keys do for the libraries' subpaths.
-        const [featureTarget] = paths[`@miragon/bpmn-modeler/${FEATURE_SUBPATH.slice(2)}*`] ?? [];
+        const [featureTarget = ""] =
+            paths[`@miragon/bpmn-modeler/${FEATURE_SUBPATH.slice(2)}*`] ?? [];
+        // A path pattern holds exactly one `*`.
+        const [targetPrefix, targetSuffix] = featureTarget.split("*");
         const resolvedPath = (subpath: string) =>
             subpath.startsWith(FEATURE_SUBPATH)
-                ? featureTarget?.replace("*", `${subpath.slice(FEATURE_SUBPATH.length)}.ts`)
+                ? `${targetPrefix}${subpath.slice(FEATURE_SUBPATH.length)}.ts${targetSuffix}`
                 : paths[specifier(subpath)]?.[0];
 
         expect(PUBLISHED_ENTRIES.map((subpath) => [subpath, resolvedPath(subpath)])).toEqual(
