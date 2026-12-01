@@ -113,9 +113,11 @@ export interface ModelerOptions {
 
     /**
      * [A] The panel host. Each instance owns its own properties-panel parent so
-     * several modelers can coexist on one page.
+     * several modelers can coexist on one page. FEEL popups open in
+     * `feelPopupContainer`, by default the canvas container; pass another
+     * element when the canvas is not shown.
      */
-    propertiesPanel: { parent: HTMLElement };
+    propertiesPanel: { parent: HTMLElement; feelPopupContainer?: HTMLElement };
 
     /**
      * [A] Initial element templates as **data**, never a path: the host fetches
