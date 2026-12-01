@@ -6,11 +6,12 @@ covered by the main SKILL.md and needs none of this.
 
 ## Why the key set is not hand-authored
 
-A string earns a place in the overlay only when the running modeler actually asks to `translate()` it
-**and** the shared `@miragon/bpmn-modeler-i18n` library has no entry for it (exact or normalized casing).
-Everything else is dead by definition: most often a legacy spelling modern bpmn-js / the properties panel
-has since renamed (e.g. `Business Key` → the shared library's `Business key`), which the editor never
-requests anymore. Hand-adding keys reintroduces exactly this rot, which is why the files are `GENERATED`
+A string earns a place in the overlay only when the running modeler actually asks to `translate()` that
+exact string **and** the shared `@miragon/bpmn-modeler-i18n` library has no entry for it. Keys compare
+exactly because the translator does: the properties panel asks for `Service Task`, which renders English
+beside a shared `Service task`. Everything else is dead by definition: most often a legacy spelling modern
+bpmn-js / the properties panel has since renamed (e.g. `Business Key` → `Business key`), which the editor
+never requests anymore. Hand-adding keys reintroduces exactly this rot, which is why the files are `GENERATED`
 and guarded.
 
 ## Files
@@ -47,8 +48,8 @@ and guarded.
   harvests + the shared library. Keeps a key only when the shared library lacks it **and** a harvest
   recorded it, plus a small `SOURCE_ONLY` allowlist for strings the harvest driver structurally can't reach
   (script-lock).
-- `libs/bpmn-i18n-extras/src/normalizeKey.ts`, `src/harvestRecord.ts`, `src/harvestedKeys.ts` and
-  `src/sourceOnlyKeys.ts`: the one home of the key normalization, the harvest file list and the record's
+- `libs/bpmn-i18n-extras/src/harvestRecord.ts`, `src/harvestedKeys.ts` and
+  `src/sourceOnlyKeys.ts`: the one home of the harvest file list and the record's
   shape (`harvestRecord`, which every recording spec writes through from the test-only entry
   `@miragon/bpmn-modeler-i18n-extras/testing`), the harvest union and `SOURCE_ONLY`. `src/harvestNote.ts`
   builds a spec-written record's note from the running test, so no spec spells its own path or project.

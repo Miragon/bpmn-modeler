@@ -416,7 +416,6 @@ const dictionary: Record<string, string> = {
         "Offene Konflikte an Elementen, die diese Version hat.",
     "Elements only the other version has are counted on the other pane only.":
         "Elemente, die nur die andere Version hat, werden nur im anderen Bereich gezählt.",
-    "More actions": "Weitere Aktionen",
     "This step has no shape, so it is listed here.":
         "Dieser Schritt hat keine Form und ist deshalb hier aufgeführt.",
     "Not visible in the diagram ({count})": "Im Diagramm nicht sichtbar ({count})",
@@ -616,6 +615,31 @@ const dictionary: Record<string, string> = {
         "Es ist nicht mehr auf der Seite gewählt, für die Sie es zusammengeführt haben.",
     "This BPMN file is empty.": "Diese BPMN-Datei ist leer.",
     "Choose execution platform": "Ausführungsplattform wählen",
+    "Complex Gateway": "Komplexes Gateway",
+    "Data Object Reference": "Datenobjekt",
+    "Data Store Reference": "Datenspeicher",
+    "Event Based Gateway": "Ereignisbasiertes Gateway",
+    "Exclusive Gateway": "Datenbasiertes exklusives Gateway (XOR)",
+    "Intermediate Throw Event": "Zwischenereignis (auslösend)",
+    "Manual Task": "Manuelle Aufgabe",
+    "Message Intermediate Throw Event": "Nachrichten-Zwischenereignis (auslösend)",
+    "Parallel Gateway": "Paralleles Gateway (AND)",
+    "Send Task": "Sendeaufgabe",
+    "Sequence Flow": "Sequenzfluss",
+    "Service Task": "Serviceaufgabe",
+    "Timer Intermediate Catch Event": "Zeitzwischenereignis (empfangend)",
+    "Variable": "Variable",
+    "time": "Zeit",
+    "dateTime": "Datum und Uhrzeit",
+    "dayTimeDuration": "Dauer (Tage und Zeit)",
+    "yearMonthDuration": "Dauer (Jahre und Monate)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "Die Zeit muss dem Muster hh:mm:ss[Zeitzone] entsprechen",
+    "Date must match pattern yyyy-MM-dd": "Das Datum muss dem Muster yyyy-MM-dd entsprechen",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "Datum und Uhrzeit müssen dem Muster yyyy-MM-ddTHH:mm:ss[Zeitzone] entsprechen",
+    "Must match PnDTnH": "Muss PnDTnH entsprechen",
+    "Must match PnYnM": "Muss PnYnM entsprechen",
 };
 
 export default dictionary;

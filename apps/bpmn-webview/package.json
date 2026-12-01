@@ -22,7 +22,7 @@
         "@miragon/bpmn-modeler": "workspace:*",
         "@miragon/bpmn-modeler-browser": "workspace:*",
         "@miragon/bpmn-modeler-element-template-builder": "workspace:*",
-        "@miragon/bpmn-modeler-i18n": "0.2.0",
+        "@miragon/bpmn-modeler-i18n": "0.2.2",
         "@miragon/bpmn-modeler-i18n-extras": "workspace:*",
         "@miragon/bpmn-modeler-shared": "workspace:*",
         "@miragon/bpmn-modeler-types": "workspace:*",

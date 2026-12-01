@@ -415,7 +415,6 @@ const dictionary: Record<string, string> = {
         "Conflits ouverts sur des éléments que contient cette version.",
     "Elements only the other version has are counted on the other pane only.":
         "Les éléments que seule l'autre version contient ne sont comptés que dans l'autre volet.",
-    "More actions": "Plus d'actions",
     "This step has no shape, so it is listed here.":
         "Cette étape n'a pas de forme, elle est donc listée ici.",
     "Not visible in the diagram ({count})": "Non visibles dans le diagramme ({count})",
@@ -612,6 +611,31 @@ const dictionary: Record<string, string> = {
         "Il n'est plus choisi du côté pour lequel vous l'avez fusionné.",
     "This BPMN file is empty.": "Ce fichier BPMN est vide.",
     "Choose execution platform": "Choisir la plateforme d'exécution",
+    "Complex Gateway": "Passerelle complexe",
+    "Data Object Reference": "Référence d'objet de données",
+    "Data Store Reference": "Référence de magasin de données",
+    "Event Based Gateway": "Passerelle événementielle",
+    "Exclusive Gateway": "Passerelle exclusive (XOR)",
+    "Intermediate Throw Event": "Événement intermédiaire d'émission",
+    "Manual Task": "Tâche manuelle",
+    "Message Intermediate Throw Event": "Événement intermédiaire d'émission de message",
+    "Parallel Gateway": "Passerelle parallèle (AND)",
+    "Send Task": "Tâche d'envoi",
+    "Sequence Flow": "Flux de séquence",
+    "Service Task": "Tâche de service",
+    "Timer Intermediate Catch Event": "Événement intermédiaire de minuterie",
+    "Variable": "Variable",
+    "time": "heure",
+    "dateTime": "date et heure",
+    "dayTimeDuration": "durée (jours et heures)",
+    "yearMonthDuration": "durée (années et mois)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "L'heure doit correspondre au modèle hh:mm:ss[fuseau horaire]",
+    "Date must match pattern yyyy-MM-dd": "La date doit correspondre au modèle yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "La date et l'heure doivent correspondre au modèle yyyy-MM-ddTHH:mm:ss[fuseau horaire]",
+    "Must match PnDTnH": "Doit correspondre à PnDTnH",
+    "Must match PnYnM": "Doit correspondre à PnYnM",
 };
 
 export default dictionary;

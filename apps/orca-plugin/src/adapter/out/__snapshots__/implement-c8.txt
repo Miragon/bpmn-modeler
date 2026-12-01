@@ -123,7 +123,7 @@ depends[appendMenuProvider, createMenuProvider, createAppendEditorActions, creat
 templateUnlinkOnReplace=type(TemplateUnlinkOnReplace) init[templateUnlinkOnReplace]
 alignToOrigin=type(AlignToOrigin) init[alignToOrigin]
 grid=type(Grid) init[grid]
-customTranslator=value(CustomTranslator) translate=factory(translateFactory) init[customTranslator]
+customTranslator=value(CustomTranslator) translate=factory(<anonymous>(customTranslator)) init[customTranslator]
 startEventBehavior=type(StartEventBehavior) endEventBehavior=type(EndEventBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) intermediateCatchEventBehavior=type(IntermediateCatchEventBehavior) intermediateThrowEventBehavior=type(IntermediateThrowEventBehavior) exclusiveGatewayBehavior=type(ExclusiveGatewayBehavior) parallelGatewayBehavior=type(ParallelGatewayBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) inclusiveGatewayBehavior=type(InclusiveGatewayBehavior) activityBehavior=type(ActivityBehavior) subProcessBehavior=type(SubProcessBehavior) sequenceFlowBehavior=type(SequenceFlowBehavior) messageFlowBehavior=type(MessageFlowBehavior) eventBehaviors=type(EventBehaviors) scopeBehavior=type(ScopeBehavior) processBehavior=type(ProcessBehavior) transactionBehavior=type(TransactionBehavior) init[startEventBehavior, endEventBehavior, boundaryEventBehavior, intermediateCatchEventBehavior, intermediateThrowEventBehavior, exclusiveGatewayBehavior, parallelGatewayBehavior, eventBasedGatewayBehavior, inclusiveGatewayBehavior, subProcessBehavior, sequenceFlowBehavior, messageFlowBehavior, processBehavior]
 simulator=type(Simulator) init[fn <anonymous>(eventBus, simulator)]
 sequenceFlowBehavior=type(AnimatedSequenceFlowBehavior) messageFlowBehavior=type(AnimatedMessageFlowBehavior)
@@ -465,7 +465,7 @@ tokenSimulationPalette: type(Palette)
 toolManager: type(ToolManager)
 tooltips: type(Tooltips)
 transactionBehavior: type(TransactionBehavior)
-translate: factory(translateFactory) @customTranslator ×2 over value(fn translate) @translate
+translate: factory(<anonymous>(customTranslator)) @customTranslator ×2 over value(fn translate) @translate
 unclaimIdBehavior: type(UnclaimIdBehavior)
 unsetDefaultFlowBehavior: type(DeleteSequenceFlowBehavior)
 updateCategoryValueRefsBehavior: type(UpdateCategoryValueRefsBehavior)

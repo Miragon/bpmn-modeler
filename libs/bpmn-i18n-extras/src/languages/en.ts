@@ -396,7 +396,6 @@ const dictionary: Record<string, string> = {
     "Open conflicts on elements this version has.": "Open conflicts on elements this version has.",
     "Elements only the other version has are counted on the other pane only.":
         "Elements only the other version has are counted on the other pane only.",
-    "More actions": "More actions",
     "This step has no shape, so it is listed here.":
         "This step has no shape, so it is listed here.",
     "Not visible in the diagram ({count})": "Not visible in the diagram ({count})",
@@ -583,6 +582,30 @@ const dictionary: Record<string, string> = {
         "It is no longer picked on the side you merged it for.",
     "This BPMN file is empty.": "This BPMN file is empty.",
     "Choose execution platform": "Choose execution platform",
+    "Complex Gateway": "Complex Gateway",
+    "Data Object Reference": "Data Object Reference",
+    "Data Store Reference": "Data Store Reference",
+    "Event Based Gateway": "Event Based Gateway",
+    "Exclusive Gateway": "Exclusive Gateway",
+    "Intermediate Throw Event": "Intermediate Throw Event",
+    "Manual Task": "Manual Task",
+    "Message Intermediate Throw Event": "Message Intermediate Throw Event",
+    "Parallel Gateway": "Parallel Gateway",
+    "Send Task": "Send Task",
+    "Sequence Flow": "Sequence Flow",
+    "Service Task": "Service Task",
+    "Timer Intermediate Catch Event": "Timer Intermediate Catch Event",
+    "Variable": "Variable",
+    "time": "time",
+    "dateTime": "dateTime",
+    "dayTimeDuration": "dayTimeDuration",
+    "yearMonthDuration": "yearMonthDuration",
+    "Time must match pattern hh:mm:ss[time zone]": "Time must match pattern hh:mm:ss[time zone]",
+    "Date must match pattern yyyy-MM-dd": "Date must match pattern yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]",
+    "Must match PnDTnH": "Must match PnDTnH",
+    "Must match PnYnM": "Must match PnYnM",
 };
 
 export default dictionary;

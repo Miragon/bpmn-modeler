@@ -121,7 +121,7 @@ const dictionary: Record<string, string> = {
     "Name or code": "名稱或代碼",
     "No FEEL": "不使用 FEEL",
     'No group has the id "{id}"; the property shows under "Custom properties".':
-        "沒有 ID 為「{id}」的分組；此屬性將顯示在「自定义屬性」下。",
+        "沒有 ID 為「{id}」的分組；此屬性將顯示在「自定義屬性」下。",
     "No groups match your search.": "找不到相符的分組。",
     "No groups yet.": "尚無分組。",
     "No matches in other models": "其他模型中沒有相符項目",
@@ -374,7 +374,6 @@ const dictionary: Record<string, string> = {
     "Open conflicts on elements this version has.": "此版本所含元素上未解決的衝突。",
     "Elements only the other version has are counted on the other pane only.":
         "僅另一版本具有的元素只在另一窗格中計數。",
-    "More actions": "更多動作",
     "This step has no shape, so it is listed here.": "此步驟沒有形狀，因此列在這裡。",
     "Not visible in the diagram ({count})": "在圖表中不可見（{count}）",
     "1 open conflict not visible in the diagram": "1 個未解決的衝突在圖表中不可見",
@@ -537,6 +536,30 @@ const dictionary: Record<string, string> = {
         "它已不再在您合併時所針對的一方被選擇。",
     "This BPMN file is empty.": "此 BPMN 檔案是空的。",
     "Choose execution platform": "選擇執行平台",
+    "Complex Gateway": "複雜閘道",
+    "Data Object Reference": "資料對象引用",
+    "Data Store Reference": "資料儲存引用",
+    "Event Based Gateway": "基於事件的閘道",
+    "Exclusive Gateway": "排他閘道（XOR）",
+    "Intermediate Throw Event": "中間拋出事件",
+    "Manual Task": "手工任務",
+    "Message Intermediate Throw Event": "訊息中間拋出事件",
+    "Parallel Gateway": "平行閘道（AND）",
+    "Send Task": "發送任務",
+    "Sequence Flow": "順序流",
+    "Service Task": "服務任務",
+    "Timer Intermediate Catch Event": "計時器中間捕獲事件",
+    "Variable": "變數",
+    "time": "時間",
+    "dateTime": "日期和時間",
+    "dayTimeDuration": "持續時間（天和時間）",
+    "yearMonthDuration": "持續時間（年和月）",
+    "Time must match pattern hh:mm:ss[time zone]": "時間必須匹配模式 hh:mm:ss[時區]",
+    "Date must match pattern yyyy-MM-dd": "日期必須匹配模式 yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "日期和時間必須匹配模式 yyyy-MM-ddTHH:mm:ss[時區]",
+    "Must match PnDTnH": "必須匹配 PnDTnH",
+    "Must match PnYnM": "必須匹配 PnYnM",
 };
 
 export default dictionary;

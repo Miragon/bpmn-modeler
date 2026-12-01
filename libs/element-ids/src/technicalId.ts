@@ -1,3 +1,5 @@
+import type { naming } from "@miragon/bpmnlint-plugin-rules";
+
 import type { ModdleElementLike } from "./moddleElement";
 import type { IdConvention } from "./convention";
 
@@ -47,17 +49,18 @@ const capitalize = (part: string) => part.charAt(0).toUpperCase() + part.slice(1
 const camelCase = (parts: readonly string[]) =>
     parts.map((part, index) => (index === 0 ? part : capitalize(part))).join("");
 
-// Keyed by the rule's case labels. `any` accepts every shape, so it is spelled as the rule's default.
-const CASE_SPELLINGS: Readonly<Record<string, (parts: readonly string[]) => string>> = {
+type Spelling = (parts: readonly string[]) => string;
+
+// Keyed by the rule's case labels, which are its case names: a case the rule adds or drops fails
+// to compile instead of falling back to camelCase. `any` accepts every shape, so it is spelled as
+// the rule's default.
+const CASE_SPELLINGS: Readonly<Record<string, Spelling>> = {
     "camelCase": camelCase,
     "PascalCase": (parts) => parts.map(capitalize).join(""),
     "snake_case": (parts) => parts.join("_"),
     "kebab-case": (parts) => parts.join("-"),
     "any": camelCase,
-};
-
-/** The labels of the rule's cases this spells. */
-export const SPELLED_CASES: readonly string[] = Object.keys(CASE_SPELLINGS);
+} satisfies Record<naming.CaseName, Spelling>;
 
 const COUNTER_SEPARATORS: Readonly<Record<string, string>> = {
     "snake_case": "_",

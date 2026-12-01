@@ -3323,7 +3323,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-i18n-extras@workspace:libs/bpmn-i18n-extras"
   dependencies:
-    "@miragon/bpmn-modeler-i18n": "npm:0.2.0"
+    "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@types/node": "npm:26.6.6"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.1"
@@ -3333,10 +3333,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@miragon/bpmn-modeler-i18n@npm:0.2.0":
-  version: 0.2.0
-  resolution: "@miragon/bpmn-modeler-i18n@npm:0.2.0"
-  checksum: 10c0/30930f65c66e28e85f9229cd00963358bd624b8ff0f1248bdea24239890006e5fe3795fc6f6d6fa40116d8c8ab60859a2c4efb26b90ad5e60a33747257518eee
+"@miragon/bpmn-modeler-i18n@npm:0.2.2":
+  version: 0.2.2
+  resolution: "@miragon/bpmn-modeler-i18n@npm:0.2.2"
+  checksum: 10c0/6dd59c3bb6d7978208ac69b800cf0442f32cdab1b379ba1f96c24ee816ee5b393e0a4aa5f1e11019eb4ae93fc1592bd4a5540e34782edfcd1f2c2f4f53c1d68a
   languageName: node
   linkType: hard
 
@@ -3401,7 +3401,7 @@ __metadata:
   dependencies:
     "@bpmn-io/properties-panel": "npm:3.57.0"
     "@miragon/bpmn-modeler": "workspace:*"
-    "@miragon/bpmn-modeler-i18n": "npm:0.2.0"
+    "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
@@ -3583,7 +3583,7 @@ __metadata:
     "@miragon/bpmn-modeler": "workspace:*"
     "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-element-template-builder": "workspace:*"
-    "@miragon/bpmn-modeler-i18n": "npm:0.2.0"
+    "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
@@ -3629,7 +3629,7 @@ __metadata:
     "@miragon/bpmn-modeler-element-ids": "workspace:*"
     "@miragon/bpmn-modeler-element-template-chooser": "workspace:*"
     "@miragon/bpmn-modeler-flow-navigation": "workspace:*"
-    "@miragon/bpmn-modeler-i18n": "npm:0.2.0"
+    "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-inline-scripting": "workspace:*"
     "@miragon/bpmn-modeler-layout": "workspace:*"
@@ -3731,7 +3731,7 @@ __metadata:
   dependencies:
     "@fontsource-variable/geist": "npm:5.3.0"
     "@miragon/bpmn-modeler-browser": "workspace:*"
-    "@miragon/bpmn-modeler-i18n": "npm:0.2.0"
+    "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
@@ -3761,7 +3761,7 @@ __metadata:
     "@microsoft/api-extractor": "npm:7.60.1"
     "@miragon/architecture-testing": "workspace:*"
     "@miragon/bpmn-modeler-browser": "workspace:*"
-    "@miragon/bpmn-modeler-i18n": "npm:0.2.0"
+    "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@types/node": "npm:26.6.6"

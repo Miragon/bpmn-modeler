@@ -400,7 +400,6 @@ const dictionary: Record<string, string> = {
     "Open conflicts on elements this version has.": "이 버전에 있는 요소의 미해결 충돌입니다.",
     "Elements only the other version has are counted on the other pane only.":
         "다른 버전에만 있는 요소는 다른 창에서만 집계됩니다.",
-    "More actions": "추가 작업",
     "This step has no shape, so it is listed here.": "이 단계에는 도형이 없어 여기에 표시됩니다.",
     "Not visible in the diagram ({count})": "다이어그램에 표시되지 않음 ({count})",
     "1 open conflict not visible in the diagram": "다이어그램에 표시되지 않는 미해결 충돌 1개",
@@ -579,6 +578,31 @@ const dictionary: Record<string, string> = {
         "병합한 쪽에서 더 이상 선택되어 있지 않습니다.",
     "This BPMN file is empty.": "이 BPMN 파일은 비어 있습니다.",
     "Choose execution platform": "실행 플랫폼 선택",
+    "Complex Gateway": "복합 게이트웨이",
+    "Data Object Reference": "데이터 객체",
+    "Data Store Reference": "데이터 저장소",
+    "Event Based Gateway": "이벤트 기반 게이트웨이",
+    "Exclusive Gateway": "데이터 기반 배타적 게이트웨이 (XOR)",
+    "Intermediate Throw Event": "중간 스로우 이벤트",
+    "Manual Task": "수동 작업",
+    "Message Intermediate Throw Event": "메시지 중간 스로우 이벤트",
+    "Parallel Gateway": "병렬 게이트웨이 (AND)",
+    "Send Task": "전송 작업",
+    "Sequence Flow": "시퀀스 흐름",
+    "Service Task": "서비스 작업",
+    "Timer Intermediate Catch Event": "타이머 중간 캐치 이벤트",
+    "Variable": "변수",
+    "time": "시간",
+    "dateTime": "날짜 및 시간",
+    "dayTimeDuration": "기간 (일 및 시간)",
+    "yearMonthDuration": "기간 (연 및 월)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "시간은 패턴 hh:mm:ss[시간대]과(와) 일치해야 합니다",
+    "Date must match pattern yyyy-MM-dd": "날짜는 패턴 yyyy-MM-dd과(와) 일치해야 합니다",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "날짜 및 시간은 패턴 yyyy-MM-ddTHH:mm:ss[시간대]과(와) 일치해야 합니다",
+    "Must match PnDTnH": "PnDTnH과(와) 일치해야 합니다",
+    "Must match PnYnM": "PnYnM과(와) 일치해야 합니다",
 };
 
 export default dictionary;

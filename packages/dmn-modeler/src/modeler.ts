@@ -25,6 +25,7 @@ import {
 } from "@miragon/bpmn-modeler-browser";
 import { i18n, TranslateModule, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 
+import { PanelGroupLabelsModule } from "./panelGroupLabels";
 import type {
     DmnModelerHandle,
     DmnModelerOptions,
@@ -127,6 +128,7 @@ export class DmnModeler implements DmnModelerHandle {
                     DmnPropertiesPanelModule,
                     DmnPropertiesProviderModule,
                     CamundaPropertiesProviderModule,
+                    PanelGroupLabelsModule,
                     DmnSimulationModule.decisionRequirementsDiagram,
                     // After the panel, so its `debounceInput` is the flushable one.
                     debounceInputModule(this.propertiesPanelInput),

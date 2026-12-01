@@ -372,7 +372,6 @@ const dictionary: Record<string, string> = {
     "Open conflicts on elements this version has.": "此版本所含元素上未解决的冲突。",
     "Elements only the other version has are counted on the other pane only.":
         "仅另一版本具有的元素只在另一窗格中计数。",
-    "More actions": "更多操作",
     "This step has no shape, so it is listed here.": "此步骤没有形状，因此列在这里。",
     "Not visible in the diagram ({count})": "在图表中不可见（{count}）",
     "1 open conflict not visible in the diagram": "1 个未解决的冲突在图表中不可见",
@@ -535,6 +534,30 @@ const dictionary: Record<string, string> = {
         "它已不再在您合并时所针对的一方被选择。",
     "This BPMN file is empty.": "此 BPMN 文件为空。",
     "Choose execution platform": "选择执行平台",
+    "Complex Gateway": "复杂网关",
+    "Data Object Reference": "数据对象引用",
+    "Data Store Reference": "数据存储引用",
+    "Event Based Gateway": "基于事件的网关",
+    "Exclusive Gateway": "排他网关（XOR）",
+    "Intermediate Throw Event": "中间抛出事件",
+    "Manual Task": "手工任务",
+    "Message Intermediate Throw Event": "消息中间抛出事件",
+    "Parallel Gateway": "并行网关（AND）",
+    "Send Task": "发送任务",
+    "Sequence Flow": "顺序流",
+    "Service Task": "服务任务",
+    "Timer Intermediate Catch Event": "定时器中间捕获事件",
+    "Variable": "变量",
+    "time": "时间",
+    "dateTime": "日期和时间",
+    "dayTimeDuration": "持续时间（天和时间）",
+    "yearMonthDuration": "持续时间（年和月）",
+    "Time must match pattern hh:mm:ss[time zone]": "时间必须匹配模式 hh:mm:ss[时区]",
+    "Date must match pattern yyyy-MM-dd": "日期必须匹配模式 yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "日期和时间必须匹配模式 yyyy-MM-ddTHH:mm:ss[时区]",
+    "Must match PnDTnH": "必须匹配 PnDTnH",
+    "Must match PnYnM": "必须匹配 PnYnM",
 };
 
 export default dictionary;

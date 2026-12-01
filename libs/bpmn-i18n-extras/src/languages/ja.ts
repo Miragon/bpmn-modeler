@@ -408,7 +408,6 @@ const dictionary: Record<string, string> = {
     "Open conflicts on elements this version has.": "このバージョンにある要素の未解決の競合。",
     "Elements only the other version has are counted on the other pane only.":
         "もう一方のバージョンにしかない要素は、もう一方のペインでのみ数えられます。",
-    "More actions": "その他の操作",
     "This step has no shape, so it is listed here.":
         "このステップには形状がないため、ここに表示されています。",
     "Not visible in the diagram ({count})": "ダイアグラムに表示されない要素 ({count})",
@@ -591,6 +590,31 @@ const dictionary: Record<string, string> = {
         "マージした側ではもう選択されていません。",
     "This BPMN file is empty.": "この BPMN ファイルは空です。",
     "Choose execution platform": "実行プラットフォームを選択",
+    "Complex Gateway": "複合ゲートウェイ",
+    "Data Object Reference": "データオブジェクト",
+    "Data Store Reference": "データストア",
+    "Event Based Gateway": "イベントベースゲートウェイ",
+    "Exclusive Gateway": "データに基づく排他ゲートウェイ (XOR)",
+    "Intermediate Throw Event": "中間スローイベント",
+    "Manual Task": "手動タスク",
+    "Message Intermediate Throw Event": "メッセージ中間スローイベント",
+    "Parallel Gateway": "並列ゲートウェイ (AND)",
+    "Send Task": "送信タスク",
+    "Sequence Flow": "シーケンスフロー",
+    "Service Task": "サービスタスク",
+    "Timer Intermediate Catch Event": "タイマー中間捕捉イベント",
+    "Variable": "変数",
+    "time": "時刻",
+    "dateTime": "日時",
+    "dayTimeDuration": "期間 (日と時間)",
+    "yearMonthDuration": "期間 (年と月)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "時刻はパターン hh:mm:ss[タイムゾーン] と一致する必要があります",
+    "Date must match pattern yyyy-MM-dd": "日付はパターン yyyy-MM-dd と一致する必要があります",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "日時はパターン yyyy-MM-ddTHH:mm:ss[タイムゾーン] と一致する必要があります",
+    "Must match PnDTnH": "PnDTnH と一致する必要があります",
+    "Must match PnYnM": "PnYnM と一致する必要があります",
 };
 
 export default dictionary;

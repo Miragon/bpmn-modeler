@@ -253,7 +253,7 @@ const EDITING_OVERRIDES: Record<string, Override> = {
         over: ["type(SpaceTool) @spaceTool"],
     },
     translate: {
-        winner: "factory(translateFactory) @customTranslator",
+        winner: "factory(<anonymous>(customTranslator)) @customTranslator",
         over: ["value(fn translate) @translate"],
     },
 };
