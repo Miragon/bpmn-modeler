@@ -372,7 +372,6 @@ const dictionary: Record<string, string> = {
     "Open conflicts on elements this version has.": "此版本所含元素上未解决的冲突。",
     "Elements only the other version has are counted on the other pane only.":
         "仅另一版本具有的元素只在另一窗格中计数。",
-    "More actions": "更多操作",
     "This step has no shape, so it is listed here.": "此步骤没有形状，因此列在这里。",
     "Not visible in the diagram ({count})": "在图表中不可见（{count}）",
     "1 open conflict not visible in the diagram": "1 个未解决的冲突在图表中不可见",

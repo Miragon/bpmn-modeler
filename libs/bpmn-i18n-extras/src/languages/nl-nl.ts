@@ -417,7 +417,6 @@ const dictionary: Record<string, string> = {
         "Open conflicten op elementen die deze versie heeft.",
     "Elements only the other version has are counted on the other pane only.":
         "Elementen die alleen de andere versie heeft, worden alleen in het andere paneel geteld.",
-    "More actions": "Meer acties",
     "This step has no shape, so it is listed here.":
         "Deze stap heeft geen vorm en staat daarom hier.",
     "Not visible in the diagram ({count})": "Niet zichtbaar in het diagram ({count})",

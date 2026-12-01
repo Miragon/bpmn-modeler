@@ -416,7 +416,6 @@ const dictionary: Record<string, string> = {
         "Offene Konflikte an Elementen, die diese Version hat.",
     "Elements only the other version has are counted on the other pane only.":
         "Elemente, die nur die andere Version hat, werden nur im anderen Bereich gezählt.",
-    "More actions": "Weitere Aktionen",
     "This step has no shape, so it is listed here.":
         "Dieser Schritt hat keine Form und ist deshalb hier aufgeführt.",
     "Not visible in the diagram ({count})": "Im Diagramm nicht sichtbar ({count})",

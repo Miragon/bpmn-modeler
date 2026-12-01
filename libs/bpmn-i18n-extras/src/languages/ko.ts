@@ -400,7 +400,6 @@ const dictionary: Record<string, string> = {
     "Open conflicts on elements this version has.": "이 버전에 있는 요소의 미해결 충돌입니다.",
     "Elements only the other version has are counted on the other pane only.":
         "다른 버전에만 있는 요소는 다른 창에서만 집계됩니다.",
-    "More actions": "추가 작업",
     "This step has no shape, so it is listed here.": "이 단계에는 도형이 없어 여기에 표시됩니다.",
     "Not visible in the diagram ({count})": "다이어그램에 표시되지 않음 ({count})",
     "1 open conflict not visible in the diagram": "다이어그램에 표시되지 않는 미해결 충돌 1개",

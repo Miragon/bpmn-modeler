@@ -406,7 +406,6 @@ const dictionary: Record<string, string> = {
         "Открытые конфликты в элементах, которые есть в этой версии.",
     "Elements only the other version has are counted on the other pane only.":
         "Элементы, которые есть только в другой версии, учитываются только на другой панели.",
-    "More actions": "Другие действия",
     "This step has no shape, so it is listed here.":
         "У этого шага нет фигуры, поэтому он указан здесь.",
     "Not visible in the diagram ({count})": "Не видны на диаграмме ({count})",
