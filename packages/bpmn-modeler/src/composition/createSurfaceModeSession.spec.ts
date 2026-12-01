@@ -353,6 +353,26 @@ describe.each(SHAPES)("the mode session over $name", (shape) => {
             "view#1:apply design#1",
         ]);
     });
+
+    it("still holds the outgoing surface in beforeDestroy, so a client saves its export there", async () => {
+        const saved: string[] = [];
+        const opened: OpenedSession = await shape.open({
+            container: container(),
+            engine: undefined,
+            initialMode: "design",
+            beforeDestroy: async () => {
+                const outgoing = opened.session.getHandle() as {
+                    exportDiagram(): Promise<string>;
+                };
+                saved.push(await outgoing.exportDiagram());
+            },
+            log: [],
+        });
+
+        await opened.session.requestMode("view");
+
+        expect(saved).toEqual(['<xml id="design#1"/>']);
+    });
 });
 
 describe("createSurfaceModeSession", () => {

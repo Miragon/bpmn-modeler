@@ -970,10 +970,17 @@ you build with `createSurface`. It is experimental like the rest of `/kernel`; `
 and its types stay as they are. Its options are `ModeSessionOptions` with kernel factories
 (`SurfaceModeFactories`): `view` returns a surface on `viewerBase`, `design` and `implement` one on
 `modelerBase`. `getHandle()` and `onSurfaceCreated` give a `BpmnSurface`. Keep `mountModeStrip` and
-`mode.css` from `/mode` for the strip; `mode.css` may load beside `kernel.css`.
+`mode.css` from `/mode` for the strip; `mode.css` may load beside `kernel.css`. Take `engine` from
+`/kernel`'s own `detectEngine`: the root's and `/design`'s bundle their entry's dependencies too.
 
 ```ts
-import { createSurface, createSurfaceModeSession, modelerBase, viewerBase } from "@miragon/bpmn-modeler/kernel";
+import {
+    createSurface,
+    createSurfaceModeSession,
+    detectEngine,
+    modelerBase,
+    viewerBase,
+} from "@miragon/bpmn-modeler/kernel";
 import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
 import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
 
@@ -992,7 +999,7 @@ const session = await createSurfaceModeSession( {
                 mode, // a modal surface: Design↔Implement toggles live
             } ),
     },
-    beforeDestroy: () => flushMySave(),
+    beforeDestroy: async () => saveMyDiagram( await session.getHandle().exportDiagram() ),
 } );
 await session.getHandle().loadDiagram( xml );
 ```
@@ -1011,8 +1018,9 @@ await session.getHandle().loadDiagram( xml );
 - **Accessor settings.** A rebuild builds a new surface, so a setting made through an accessor such
   as `elementTemplatesOf(surface)?.setHidden(...)` is gone. Apply it again in `onSurfaceCreated`.
 - **Your save.** A kernel surface has no `onContentSaved`, so the session has no pending save to
-  deliver before a rebuild. Save the outgoing surface's export in `beforeDestroy`, which runs after
-  the panel's pending input is applied and the diagram exported.
+  deliver before a rebuild. `beforeDestroy` takes no arguments: call
+  `session.getHandle().exportDiagram()` there and save the result. The handle is still the outgoing
+  surface, and the panel's pending input is already applied.
 
 ## Lint
 
@@ -1131,7 +1139,9 @@ await surface.loadDiagram(xml);
   `.svg` files, which Vite and webpack 5 (with `css-loader`) bundle by default; esbuild needs file
   loaders for them (`loader: { ".eot": "file", ".svg": "file" }`).
 - **Types.** `/kernel` exports the surface, option and feature types. Types the root entry already
-  publishes, such as `ThemeMode` or `CoreModelerServices`, stay there.
+  publishes, such as `ThemeMode` or `CoreModelerServices`, stay there. `detectEngine` and
+  `DetectedEngine` are the exception: `/kernel` exports its own experimental copies, so a kernel
+  client detects the engine without loading the root entry.
 - **Mode session.** `createSurfaceModeSession` switches kernel surfaces between View, Design and
   Implement: see [Mode session over kernel surfaces](#mode-session-over-kernel-surfaces-experimental).
 
