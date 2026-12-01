@@ -822,7 +822,8 @@ function featureImportViolations(surfaces: readonly string[]) {
 }
 
 describe("bpmn-modeler feature imports", TREE_PARSE, () => {
-    const syntheticViolations = (text: string, from = "grid/adapter/in/x.ts"): string[] =>
+    // The importing file sits one level deep, so the vitest-target check reads these specifiers as inside the package.
+    const syntheticViolations = (text: string, from = "grid/x.ts"): string[] =>
         featureImportViolations(["modeler"])(
             buildImportGraph([
                 { path: from, text },
@@ -839,21 +840,21 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
     it.each([
         {
             name: "a feature file that imports its own folder",
-            text: 'import { y } from "../../domain/y";',
+            text: 'import { y } from "./domain/y";',
         },
         {
             name: "a feature file that imports the kernel",
-            text: 'import { k } from "../../../kernel/domain/k";',
+            text: 'import { k } from "../kernel/domain/k";',
         },
         {
             name: "a surface that names a feature's port type",
-            from: "modeler/port/x.ts",
-            text: 'import type { P } from "../../layout/port/p";',
+            from: "modeler/x.ts",
+            text: 'import type { P } from "../layout/port/p";',
         },
         {
             name: "a surface that names a feature's domain type",
-            from: "modeler/port/x.ts",
-            text: 'export type { D } from "../../layout/domain/d";',
+            from: "modeler/x.ts",
+            text: 'export type { D } from "../layout/domain/d";',
         },
         {
             name: "a composition file that imports a feature",
@@ -867,25 +868,25 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
     it.each([
         {
             name: "a feature that names another feature's port type",
-            text: 'import type { P } from "../../../layout/port/p";',
-            violation: "grid/adapter/in/x.ts -> layout/port/p.ts",
+            text: 'import type { P } from "../layout/port/p";',
+            violation: "grid/x.ts -> layout/port/p.ts",
         },
         {
             name: "a feature that names a surface's type",
-            text: 'import type { M } from "../../../modeler/port/publicApi";',
-            violation: "grid/adapter/in/x.ts -> modeler/port/publicApi.ts",
+            text: 'import type { M } from "../modeler/port/publicApi";',
+            violation: "grid/x.ts -> modeler/port/publicApi.ts",
         },
         {
             name: "a surface that value-imports a feature",
-            from: "modeler/port/x.ts",
-            text: 'import { P } from "../../layout/port/p";',
-            violation: "modeler/port/x.ts -> layout/port/p.ts",
+            from: "modeler/x.ts",
+            text: 'import { P } from "../layout/port/p";',
+            violation: "modeler/x.ts -> layout/port/p.ts",
         },
         {
             name: "a surface that names a type from a feature's service",
-            from: "modeler/port/x.ts",
-            text: 'import type { S } from "../../layout/service/s";',
-            violation: "modeler/port/x.ts -> layout/service/s.ts",
+            from: "modeler/x.ts",
+            text: 'import type { S } from "../layout/service/s";',
+            violation: "modeler/x.ts -> layout/service/s.ts",
         },
     ])("flag $name", ({ text, from, violation }) => {
         expect(syntheticViolations(text, from)).toEqual([violation]);
