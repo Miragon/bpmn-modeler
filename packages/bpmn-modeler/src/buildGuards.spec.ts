@@ -562,7 +562,8 @@ describe("declaration roll-up guard", () => {
         );
 
         expect(unresolved).toEqual([]);
-    });
+        // It parses every source file the roll-ups reach, which outgrows the default on CI.
+    }, 30_000);
 });
 
 const PACKAGE_ROOT = join(__dirname, "..");
