@@ -1,7 +1,7 @@
 # BPMN plugins
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -48,7 +48,7 @@ Each layer owns one part, so every host and npm consumer takes only what it need
 
 | Layer | Owns | Does not own |
 | --- | --- | --- |
-| `@miragon/bpmn-modeler/plugins` | Loading scripts from URLs, mapping registrations to engines, building with a fallback | Discovery, trust, network, UI |
+| `@miragon/bpmn-modeler/plugins` | Loading scripts from URLs, mapping registrations to engines, a kernel descriptor per plugin, opening with a fallback | Discovery, trust, network, UI |
 | `libs/modeler-types` | The load report texts | Where they are shown |
 | `libs/modeler-core/src/bpmnPlugins` | Discovery, manifest reading, the reload rule, the catalog and the cache delivery | Webview code, host widgets |
 | Hosts | Ports and a cache folder the webview may read | Any rule or text |
@@ -58,11 +58,35 @@ Each layer owns one part, so every host and npm consumer takes only what it need
 - `/plugins` is a subpath like `/lint`, so a consumer without plugins never bundles the loader; the
   [plugins-free entry check](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) keeps
   the root, `/design` and `/mode` from reaching it.
-- A broken plugin never keeps a diagram from opening: `buildWithPluginsOrWithout` builds a surface
-  with the plugin modules and, when that throws, reports the error and builds again without them.
-  The fallback lives in the package, not the IDE webview, so Orca and npm consumers get it too. It
-  covers construction only; a plugin that throws later, in a listener or a render, is neither
-  contained nor named ([#2270](https://github.com/Miragon/bpmn-modeler/issues/2270)).
+- Add-ons and built-in features share one contract and one merge (#2803). `featuresFor(engine)`
+  gives one kernel descriptor (`BpmnFeature`) per plugin that registers something the engine gets,
+  named after the plugin, and the modeler and designer presets hand them to the kernel's `plugins`
+  list. The [kernel merge](bpmn-modeler-kernel.md#the-two-list-merge) puts them after every
+  built-in, so a plugin's provider wins, and drops and names one that claims a kernel name or a
+  moddle prefix or URI that bpmn-js, a built-in or an earlier plugin holds. The rest of the
+  surface keeps building.
+- A broken plugin never keeps a diagram from opening: `openWithPluginsOrWithout` builds a surface
+  with the plugins and opens the diagram the page is about to show in it, before anything binds to
+  it. When either fails, it builds without them and reports the plugins only once that surface
+  opened the diagram. A diagram that fails without them too is the document's fault, so the
+  plugins stay and nothing is blamed. The decision is pure (`plugins/domain/pluginOpening.ts`) and
+  ends within four builds. Each build's warnings, such as the merge's drops, are held until its
+  surface is kept, and `console.warn` still prints them at once. A render error inside an element
+  is an import warning, not a failure, so it stays uncovered, like a plugin that throws after the
+  first import ([#2270](https://github.com/Miragon/bpmn-modeler/issues/2270)).
+- The opening probes with one extra import. The IDE webview probes with the latest host file,
+  which at boot is the document it opens; a mode switch may carry newer edits, so a plugin that
+  breaks only those is left to the mode session's own fallback. It remembers each engine whose
+  plugins opened a diagram and leaves `open` out for that engine's later builds, so a session pays
+  the extra import once per engine and later builds are covered for construction only.
+- Until `/kernel` ships ([#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)), the
+  descriptors, `openWithPluginsOrWithout` and the presets' `plugins` option are in-repo only: the
+  `@miragon/bpmn-modeler/unpublished-plugins` alias and an option the presets read but no published
+  type declares, because no entry's declarations may name the kernel's types. A JavaScript caller
+  on npm who passes `plugins` already gets the merge's rules. `/plugins` keeps
+  `buildWithPluginsOrWithout` and `PluginModules` unchanged until a major release
+  (`publicApi.spec.ts`); its fallback covers construction only, so npm consumers get the new one
+  with #2217.
 - The loader takes URLs. Orca's isolated frame admits neither `blob:` nor `data:` scripts, so its
   delivery needs inline text or a policy change upstream (#2244).
 - `PluginCatalog` in the core is host-neutral and knows no editor session, so Orca's worker can
@@ -177,6 +201,12 @@ instance set, an error boundary around plugin groups and a contract test as prec
 - **Discovery and approval in the package**: forces one trust model on npm consumers and pulls
   filesystem access into a browser package.
 - **The fallback in the IDE webview**: Orca and npm consumers would each copy it.
+- **Rebuilding in the webview's document session when the first import fails**: covers a newer host
+  file, but rewires the boot and the mode strip, and lands a failed switch in the default mode.
+- **Watching the first import through `import.done`**: no extra import, but the attempts spread
+  over event callbacks and later builds.
+- **Publishing the descriptor under another name, or as an opaque type, before #2217**: commits the
+  contract before add-ons have shaped it.
 - **Exposing bpmn-js and diagram-js to plugins**: no tested plugin needed it, and it would make
   their versions a plugin API.
 - **A `window.vendor` with only the properties panel components and no preact entries**: still
