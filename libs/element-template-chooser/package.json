@@ -2,6 +2,15 @@
     "name": "@miragon/bpmn-modeler-element-template-chooser",
     "architecture": "diagram-js",
     "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./chooserTexts": "./src/chooserTexts.ts",
+        "./components/ParameterSection": "./src/components/ParameterSection.tsx",
+        "./templateProperties": "./src/templateProperties.ts",
+        "./translate": "./src/translate.ts",
+        "./types": "./src/types.ts",
+        "./package.json": "./package.json"
+    },
     "version": "0.0.1",
     "private": true,
     "scripts": {

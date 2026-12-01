@@ -10,6 +10,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
+import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 import { workspaceAliases } from "../../../vitest.shared";
 import themesConfig from "../vite.themes.config.mjs";
@@ -536,7 +537,91 @@ describe("declaration roll-up guard", () => {
             }),
         ).toThrow(/not found — run the lib build first/);
     });
+
+    // unplugin-dts hands API Extractor the base config's `paths` without rebasing them, so they
+    // miss and node resolution decides. A subpath it cannot resolve stays an import in the roll-up,
+    // and a value import carries its types as far as a type-only one does.
+    it("resolves each inlined library subpath through that library's exports map", () => {
+        const unresolved = rolledUpSourceFiles().flatMap((file) =>
+            bindingModuleSpecifiers(file)
+                .flatMap((specifier) => {
+                    const library = INLINED_LIBRARIES.find(({ name }) =>
+                        specifier.startsWith(`${name}/`),
+                    );
+                    return library ? [{ specifier, library }] : [];
+                })
+                .filter(
+                    ({ specifier, library }) =>
+                        !library.declaresExports ||
+                        ts.resolveModuleName(specifier, file, NODE_RESOLUTION, ts.sys)
+                            .resolvedModule === undefined,
+                )
+                .map(({ specifier }) => `${relative(PACKAGE_ROOT, file)} → ${specifier}`),
+        );
+
+        expect(unresolved).toEqual([]);
+    });
 });
+
+const PACKAGE_ROOT = join(__dirname, "..");
+
+const INLINED_LIBRARIES = (
+    JSON.parse(readFileSync(join(PACKAGE_ROOT, "inlined-libraries.json"), "utf8")) as {
+        name: string;
+        sourceRoot: string;
+    }[]
+).map(({ name, sourceRoot }) => {
+    const sourceDir = join(PACKAGE_ROOT, sourceRoot);
+    const manifest = JSON.parse(readFileSync(join(sourceDir, "../package.json"), "utf8")) as {
+        exports?: unknown;
+    };
+    return { name, sourceDir, declaresExports: manifest.exports !== undefined };
+});
+
+const NODE_RESOLUTION: ts.CompilerOptions = {
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+};
+
+function rolledUpSourceFiles(): string[] {
+    return [__dirname, ...INLINED_LIBRARIES.map(({ sourceDir }) => sourceDir)].flatMap((dir) =>
+        (readdirSync(dir, { recursive: true }) as string[])
+            .filter((path) => /\.tsx?$/.test(path) && !/\.(spec|test)\.tsx?$/.test(path))
+            .map((path) => join(dir, path)),
+    );
+}
+
+// A bare side-effect import binds nothing, so no declaration can carry it.
+function bindingModuleSpecifiers(file: string): string[] {
+    const specifiers: string[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isImportDeclaration(node) && node.importClause) {
+            specifiers.push((node.moduleSpecifier as ts.StringLiteral).text);
+        } else if (
+            ts.isExportDeclaration(node) &&
+            node.moduleSpecifier &&
+            ts.isStringLiteral(node.moduleSpecifier)
+        ) {
+            specifiers.push(node.moduleSpecifier.text);
+        } else if (
+            ts.isImportTypeNode(node) &&
+            ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteral(node.argument.literal)
+        ) {
+            specifiers.push(node.argument.literal.text);
+        } else if (
+            ts.isCallExpression(node) &&
+            node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+            node.arguments[0] !== undefined &&
+            ts.isStringLiteral(node.arguments[0])
+        ) {
+            specifiers.push(node.arguments[0].text);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true));
+    return specifiers;
+}
 
 describe("inlined library peer guard", () => {
     it("rejects a peer absent from published runtime dependencies", () => {
