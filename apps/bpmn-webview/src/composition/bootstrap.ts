@@ -338,6 +338,8 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
                 capabilities,
                 extraModules: opts.extraModules ?? [],
                 plugins,
+                // A switch may carry newer edits, but this is the same document for the probe.
+                diagramToOpen: () => session.latestHostFile,
                 clipboard: clipboard.options,
                 lintBridge,
                 hostModelerState,
