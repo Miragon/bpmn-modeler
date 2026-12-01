@@ -48,11 +48,13 @@ over a feature folder takes its DI names from that folder's `domain/`, which its
 Either way each DI name is written once in this package. The chooser library looks
 `elementTemplateOffer` up by its own literal; `elementTemplateChooser.browser.spec.ts` ("lists no
 hidden template") pins the two spellings together. The cost is one more file per feature, and each preset
-keeps its own answer for a missing feature. The modeler preset calls the code-link status push and the
-inline-script writes as helpers in `libs/code-link` and `libs/inline-scripting`, as the facade
-glue they replace; neither has an accessor yet. It deep-imports only those glue files
-(`implementationStatus`, `surfaceScripts`, `scriptModel`), never the barrels, so a client without
-the features keeps their modules, context pads and styles out of its bundle. Lint's accessor is `lintOf(surface)`; the presets
+keeps its own answer for a missing feature. Code links and inline scripting have accessors too
+(`codeLinkOf`, `inlineScriptingOf`) over glue files in their libraries (`implementationStatus`,
+`surfaceScripts`, `scriptModel`), which the accessors and the modeler preset deep-import instead of
+the barrels, so a client without the features keeps their modules, context pads and styles out of
+its bundle. The preset's script writes and script-task list still call the glue directly, because
+a host sends them to any modeler surface, C8 included, where the feature is never built (the
+"Generate Script Files for Script Tasks" command asks every engine for its script tasks). Lint's accessor is `lintOf(surface)`; the presets
 wrap it, so a push to a surface built without the lint module warns and does nothing.
 
 Two features meet on shared vocabulary in `kernel/domain/`, which is not a kernel DI name: the
