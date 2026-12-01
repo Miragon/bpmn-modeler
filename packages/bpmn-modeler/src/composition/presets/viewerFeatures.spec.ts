@@ -45,10 +45,12 @@ describe("viewerFeatures", () => {
     });
 
     it("renders the panel in the given parent, with FEEL popups inside the canvas container", () => {
-        expect(featureOf("propertiesPanel", { propertiesPanel: { parent } }).config).toEqual({
-            propertiesPanel: { parent, feelPopupContainer: container },
-            propertiesPanelMode: undefined,
-        });
+        const config = featureOf("propertiesPanel", { propertiesPanel: { parent } }).config as {
+            propertiesPanel: { parent: unknown; feelPopupContainer: unknown };
+        };
+        // toBe: toEqual compares DOM nodes with isEqualNode, so two empty elements match.
+        expect(config.propertiesPanel.parent).toBe(parent);
+        expect(config.propertiesPanel.feelPopupContainer).toBe(container);
     });
 
     it("adds model navigation after the panel, for the one capability a viewer takes", () => {
