@@ -182,6 +182,60 @@ const CONSUMER_FIXTURES = {
             return plugins.failures.length;
         }
     `,
+    "kernel.ts": `
+        import {
+            createSurface,
+            DIAGRAM_TEMPLATE,
+            modelerBase,
+            SURFACE_MODE_SERVICE,
+            SURFACE_ROOTS,
+            viewerBase,
+        } from "${PKG}/kernel";
+        import type {
+            BpmnFeature,
+            DiagramTemplate,
+            ModalSurface,
+            SurfaceModeChangedEvent,
+            SurfaceModeService,
+            SurfaceRoots,
+            ViewingSurface,
+        } from "${PKG}/kernel";
+
+        const template: DiagramTemplate = { newDiagramXml: () => "<definitions />" };
+        const templateFeature: BpmnFeature = {
+            id: "template",
+            modules: [{ [DIAGRAM_TEMPLATE]: ["value", template] }],
+        };
+
+        export async function useKernel(
+            canvas: HTMLElement,
+            panel: HTMLElement,
+            xml: string,
+        ): Promise<string> {
+            const viewer: ViewingSurface = await createSurface(canvas, {
+                base: viewerBase,
+                features: [],
+            });
+            await viewer.loadDiagram(xml);
+            viewer.destroy();
+
+            const modeler: ModalSurface = await createSurface(canvas, {
+                base: modelerBase,
+                features: [templateFeature],
+                extraRoots: [panel],
+                mode: "design",
+            });
+            await modeler.newDiagram();
+            const roots: SurfaceRoots = modeler.getService<SurfaceRoots>(SURFACE_ROOTS);
+            const changed: SurfaceModeChangedEvent = {
+                mode: modeler.getService<SurfaceModeService>(SURFACE_MODE_SERVICE).get(),
+            };
+            modeler.setMode("implement");
+            const exported = await modeler.exportDiagram();
+            modeler.destroy();
+            return \`\${roots.length} \${changed.mode} \${exported}\`;
+        }
+    `,
 };
 
 export function checkConsumerTypes({ consumerDir, fixtures = CONSUMER_FIXTURES }) {

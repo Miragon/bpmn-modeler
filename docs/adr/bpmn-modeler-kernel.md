@@ -1,7 +1,7 @@
 # BPMN modeler kernel
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -17,12 +17,29 @@ are in [BPMN modeler](bpmn-modeler.md). The folder rules are in
 ### One kernel
 
 One kernel, not one per surface: `createSurface(container, { base, features, plugins?, mode?,
-extraRoots?, … })` over the two-phase `KernelSurface`. It is internal until `/kernel` ships and stays `@experimental` after that, under [Experimental exports](release-and-publishing.md#experimental-exports). #2217's three kernels and its per-surface kernel rule are retired; the round-trip
+extraRoots?, … })` over the two-phase `KernelSurface`. `@miragon/bpmn-modeler/kernel` publishes it `@experimental`, under [Experimental exports](release-and-publishing.md#experimental-exports), with the surface, option and feature types, the DI names below and two base loaders; types the root entry publishes stay there, so one declaration is never experimental in one entry and semver in another. Plugin loading (`loadPluginFeatures`) is held back. #2217's three kernels and its per-surface kernel rule are retired; the round-trip
 guarantee moves to the presets and the engine features. A kernel client that loads a tagged model on a modeler base without that engine's feature gets one `onWarning` per engine (`reportMissingEngineModdle`, on by default). A viewer base never warns: moddle keeps the engine's attributes and extension elements as generic ones, so nothing is lost. The presets turn it off: the designer carries no engine on purpose, and the modeler's engine is the one its host picked for the document. `base` is `Modeler` or `NavigatedViewer`,
-as a value or a lazy import, so a viewer-only client bundles no `Modeler`. A handle holds only its
+as a value or a lazy import, so a viewer-only client bundles no `Modeler`. `/kernel` exports the
+lazy imports as `modelerBase()` and `viewerBase()`, which load this package's own bpmn-js, so a
+kernel client never installs bpmn-js or tracks our pin, and a nested install never holds two
+copies of diagram-js. The cost is two more experimental names, and the `Modeler` stays out of a
+viewer-only client only when its bundler drops unused exports. Making bpmn-js a peer dependency
+was rejected: it would change the install of every root-entry client. A handle holds only its
 kind's members, so `"newDiagram" in handle` agrees with the types. Editing surfaces with and
 without a `mode` (and `setMode`) share `base: "modeler"`, so mode guards narrow on
 `"setMode" in handle`, not on `base`.
+
+### Kernel stylesheet
+
+`kernel.css` is a seventh published sheet: bpmn-js's diagram and font sheets, the fit button
+(`fitViewportButton.css`, split out of `canvasOverlays.css`, which now imports it and the minimap
+offset) and the dark diagram overrides with the `--dt-*` palette that the feature sheets read but do
+not define. It cuts only leaves `viewer.css` ships, in that order, so it is never loaded together
+with a surface sheet. Its own Vite build sets `base: "./"`: the viewer build writes the font's
+legacy `url()`s root-relative (`/bpmn.eot`), which a client's bundler cannot resolve. A palette
+copy in each feature sheet was rejected, since it would reverse #2884 and still give no dark
+canvas, and so was requiring a surface sheet, which carries other features' rules. The cost is
+128 kB (53 kB gzipped, mostly the embedded font) that a client loads beside its feature sheets.
 
 ### Kernel DI names
 
@@ -30,7 +47,12 @@ without a `mode` (and `setMode`) share `base: "modeler"`, so mode guards narrow 
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__`
 sees it), and the `debounceInput` and optional `diagramTemplate` slots (`newDiagram` asks the
-latter before `createDiagram`). Only the kernel provides the first two. It owns `data-bpmn-theme`
+latter before `createDiagram`). Only the kernel provides the first two. `/kernel` exports the four
+names and the event as constants with their value types; `SURFACE_MODE_CHANGED` and its event type
+go beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
+without them. The `debounceInput` slot takes a `FlushableDebounceInput`: the kernel calls its
+`hasPending()` and `flush()`, so a plain debounce breaks `hasPendingInput` and the flush before a
+save. It owns `data-bpmn-theme`
 and, with a mode, `data-bpmn-mode` on the roots. Besides the names, a feature reaches another folder only through
 `kernel/`; a surface may also name other folders' `port/` and `domain/` types
 ([role folders](role-folders.md#modeler-package-layout)). A helper that features and the kernel share, such as
@@ -274,9 +296,11 @@ module trees, the diagram-js core and the kernel provide, with no exception left
 literal escapes the check.
 
 The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs)
-builds a viewer-only client and reads its module ids. It allows no `Modeler`, no prebuilt
-`bpmn-modeler` bundle, no `diagram-js` feature library, and no package file outside `kernel/`,
-`createSurface` and the kernel defaults. The
+builds a viewer-only client of `src/kernel.ts` on `viewerBase` and reads its module ids. It allows
+no `Modeler`, no prebuilt `bpmn-modeler` bundle, no `diagram-js` feature library, and no package
+file outside `kernel/`, the entry, `createSurface`, the kernel defaults and the base loaders. The
+packed-package smoke ([release and publishing](release-and-publishing.md#packing-and-publishing))
+repeats it on the published entry. The
 [feature merge spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the
 merge order and the failure rules. A type spec in `kernelSurface.spec.ts` pins the
 `"setMode" in handle` narrowing. The

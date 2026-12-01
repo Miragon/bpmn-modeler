@@ -13,6 +13,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { workspaceAliases } from "../../../vitest.shared";
 import themesConfig from "../vite.themes.config.mjs";
+import kernelCssConfig from "../vite.kernel-css.config.mjs";
 import viewerCssConfig from "../vite.viewer-css.config.mjs";
 import { checkConsumerTypes } from "../scripts/check-consumer-types.mjs";
 import { checkDts } from "../scripts/check-dts.mjs";
@@ -640,7 +641,15 @@ describe("plugins-free entry guard", () => {
 
     it("accepts entries that share chunks with the plugins entry but none of its code", () => {
         expect(checkPluginsFreeEntries({ distDir: distWith({}) })).toEqual({
-            checkedEntries: ["index.js", "diff.js", "lint.js", "viewer.js", "design.js", "mode.js"],
+            checkedEntries: [
+                "index.js",
+                "diff.js",
+                "lint.js",
+                "viewer.js",
+                "design.js",
+                "mode.js",
+                "kernel.js",
+            ],
         });
     });
 
@@ -760,6 +769,8 @@ describe("viewer-surface bundle guard", () => {
         `${packageDir}/src/kernel/adapter/in/keyboardFocusModule.ts`,
         `${packageDir}/src/composition/createSurface.ts`,
         `${packageDir}/src/composition/kernelDefaults.ts`,
+        `${packageDir}/src/composition/surfaceBases.ts`,
+        `${packageDir}/src/kernel.ts`,
     ];
 
     it("passes the kernel, the viewer and the code viewer modules share with the modeler", () => {
@@ -782,6 +793,7 @@ describe("viewer-surface bundle guard", () => {
         `${packageDir}/src/composition/createModeler.ts`,
         `${packageDir}/src/clipboard/adapter/in/clipboardFeature.ts`,
         `${packageDir}/src/composition/presets/bpmnModeler.ts`,
+        `${packageDir}/src/unpublished.ts`,
     ])("rejects %s", (id) => {
         expect(modulesOutsideViewerSurface([...kernel, id], options)).toEqual([id]);
     });
@@ -895,6 +907,11 @@ describe("published entry list", () => {
         ).toEqual([]);
     });
 
+    it("publishes the kernel and its sheet", () => {
+        expect(PUBLISHED_ENTRIES).toContain("./kernel");
+        expect(PUBLISHED_STYLESHEETS["./kernel.css"]).toBe("kernel.css");
+    });
+
     it("names each feature entry after a factory file", () => {
         const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
             subpath.startsWith("./features/"),
@@ -903,6 +920,38 @@ describe("published entry list", () => {
         expect(factorySubpathNames).toContain("readonly-token-simulation");
         expect(factorySubpathNames).not.toContain("engine");
         expect(featureEntries.filter((name) => !factorySubpathNames.includes(name))).toEqual([]);
+    });
+});
+
+describe("kernel sheet", () => {
+    const kernelSheet = join(__dirname, "styles/kernel.css");
+    const kernelLeaves = sheetsWithRules(kernelSheet);
+
+    // The viewer build writes the bpmn font's url()s root-relative, which a client's bundler
+    // cannot resolve.
+    it("is built on its own, with url()s relative to the sheet", () => {
+        expect(kernelCssConfig.build?.rollupOptions?.input).toEqual({ kernel: kernelSheet });
+        expect(kernelCssConfig.base).toBe("./");
+    });
+
+    // A kernel client loads it instead of a surface sheet, so it may only cut leaves the viewer
+    // sheet ships, in the viewer sheet's order.
+    it("holds only sheets the viewer sheet carries, in its order", () => {
+        const viewerLeaves = sheetsWithRules(join(__dirname, "styles/viewer.css"));
+
+        expect(kernelLeaves.filter((leaf) => !viewerLeaves.includes(leaf))).toEqual([]);
+        expect(kernelLeaves).toEqual(viewerLeaves.filter((leaf) => kernelLeaves.includes(leaf)));
+    });
+
+    it("carries the diagram, the font, the fit button and the dark palette, and no feature's rules", () => {
+        expect(kernelLeaves).toEqual([
+            expect.stringMatching(/\/diagram-js\/assets\/diagram-js\.css$/),
+            expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-js\.css$/),
+            expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-font\/css\/bpmn-embedded\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/fitViewportButton\.css$/),
+            expect.stringMatching(/\/styles\/dark-theme\/colors\.css$/),
+            expect.stringMatching(/\/styles\/dark-theme\/diagram-js\.css$/),
+        ]);
     });
 });
 

@@ -1,2 +1,3 @@
 @import "diagram-js-minimap/assets/diagram-js-minimap.css";
+@import "../../../../../libs/modeler-browser/src/minimapOffset.css";
 @import "../dark-theme/minimap.css";

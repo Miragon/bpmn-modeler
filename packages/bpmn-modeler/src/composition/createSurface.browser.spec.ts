@@ -8,6 +8,7 @@ import { FAR_FROM_ORIGIN_XML, START_EVENT_XML } from "../__fixtures__/bpmnXml";
 import { mountWithPanel, removeMounts, wait } from "../testing/surfaceMount";
 import type { EditingSurface, ModalSurface, ViewingSurface } from "../kernel/port/bpmnSurface";
 import { createSurface } from "./createSurface";
+import { modelerBase, viewerBase } from "./surfaceBases";
 
 /**
  * The kernel end to end on real bpmn-js bases, with the smallest feature lists:
@@ -368,6 +369,34 @@ describe("createSurface on the viewer base", () => {
     });
 });
 
+describe("createSurface on the published base loaders", () => {
+    it("builds a viewer through viewerBase", async () => {
+        const { container } = mountWithPanel();
+        const surface = await createSurface(container, { base: viewerBase, features: [] });
+        try {
+            await surface.loadDiagram(START_EVENT_XML);
+
+            expect(surface.base).toBe("viewer");
+            expect("newDiagram" in surface).toBe(false);
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("builds an editing surface through modelerBase", async () => {
+        const { container } = mountWithPanel();
+        const surface = await createSurface(container, { base: modelerBase, features: [] });
+        try {
+            await surface.newDiagram();
+
+            expect(surface.base).toBe("modeler");
+            expect(await surface.exportDiagram()).toContain("bpmn:startEvent");
+        } finally {
+            surface.destroy();
+        }
+    });
+});
+
 describe("createSurface types", () => {
     it("picks the surface kind from the base and the mode", () => {
         const container = document.createElement("div");
@@ -376,9 +405,13 @@ describe("createSurface types", () => {
             createSurface(container, { base: Modeler, features: [], mode: "design" });
         const _editing = () => createSurface(container, { base: Modeler, features: [] });
         const _viewing = () => createSurface(container, { base: NavigatedViewer, features: [] });
+        const _lazyEditing = () => createSurface(container, { base: modelerBase, features: [] });
+        const _lazyViewing = () => createSurface(container, { base: viewerBase, features: [] });
 
         expectTypeOf<Built<ReturnType<typeof _modal>>>().toEqualTypeOf<ModalSurface>();
         expectTypeOf<Built<ReturnType<typeof _editing>>>().toEqualTypeOf<EditingSurface>();
         expectTypeOf<Built<ReturnType<typeof _viewing>>>().toEqualTypeOf<ViewingSurface>();
+        expectTypeOf<Built<ReturnType<typeof _lazyEditing>>>().toEqualTypeOf<EditingSurface>();
+        expectTypeOf<Built<ReturnType<typeof _lazyViewing>>>().toEqualTypeOf<ViewingSurface>();
     });
 });

@@ -1,4 +1,7 @@
+import type Modeler from "bpmn-js/lib/Modeler";
+import type NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { describe, it, expect, expectTypeOf } from "vitest";
+import type * as KernelEntry from "./kernel";
 import type { ModelNavigationPort } from "@miragon/bpmn-model-navigation";
 import type { ElementIdOptions as LibraryElementIdOptions } from "@miragon/bpmn-modeler-element-ids";
 import { BpmnModeler } from "./composition/presets/bpmnModeler";
@@ -703,7 +706,7 @@ describe("/plugins", () => {
         >();
     });
 
-    it("declares no add-on option on the published presets before /kernel ships", () => {
+    it("declares no add-on option on the published presets", () => {
         // @ts-expect-error -- read off the options by the presets, declared in-repo only
         type _ModelerPlugins = ModelerOptions["plugins"];
         // @ts-expect-error -- read off the options by the presets, declared in-repo only
@@ -711,6 +714,63 @@ describe("/plugins", () => {
         // @ts-expect-error -- the designer's warning sink is in-repo only
         type _DesignerWarnings = DesignerOptions["onWarning"];
         expect(true).toBe(true);
+    });
+});
+
+// `/kernel` is experimental, so these pins move with a minor release; they keep it from changing
+// by accident, and keep root types out of it (a client takes those from the root entry).
+describe("/kernel", () => {
+    it("exports createSurface, the base loaders and the kernel's DI names", () => {
+        expectTypeOf<keyof typeof KernelEntry>().toEqualTypeOf<
+            | "createSurface"
+            | "modelerBase"
+            | "viewerBase"
+            | "SURFACE_MODE_SERVICE"
+            | "SURFACE_MODE_CHANGED"
+            | "SURFACE_ROOTS"
+            | "DEBOUNCE_INPUT"
+            | "DIAGRAM_TEMPLATE"
+        >();
+        expectTypeOf<typeof KernelEntry.modelerBase>().toEqualTypeOf<
+            () => Promise<typeof Modeler>
+        >();
+        expectTypeOf<typeof KernelEntry.viewerBase>().toEqualTypeOf<
+            () => Promise<typeof NavigatedViewer>
+        >();
+        expectTypeOf<typeof KernelEntry.SURFACE_MODE_SERVICE>().toEqualTypeOf<"surfaceMode">();
+        expectTypeOf<
+            typeof KernelEntry.SURFACE_MODE_CHANGED
+        >().toEqualTypeOf<"surface.mode.changed">();
+        expectTypeOf<typeof KernelEntry.SURFACE_ROOTS>().toEqualTypeOf<"surfaceRoots">();
+        expectTypeOf<typeof KernelEntry.DEBOUNCE_INPUT>().toEqualTypeOf<"debounceInput">();
+        expectTypeOf<typeof KernelEntry.DIAGRAM_TEMPLATE>().toEqualTypeOf<"diagramTemplate">();
+    });
+
+    it("exports the types a client composes features and reads the DI names with", () => {
+        expectTypeOf<KernelEntry.SurfaceRoots>().toEqualTypeOf<readonly HTMLElement[]>();
+        expectTypeOf<KernelEntry.SurfaceModeService>().toEqualTypeOf<{
+            get(): KernelEntry.EditableSurfaceMode;
+        }>();
+        expectTypeOf<KernelEntry.SurfaceModeChangedEvent>().toEqualTypeOf<{
+            readonly mode: KernelEntry.EditableSurfaceMode;
+        }>();
+        expectTypeOf<KernelEntry.EditableSurfaceMode>().toEqualTypeOf<ModelerMode>();
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("flush");
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("hasPending");
+        expectTypeOf<KernelEntry.DiagramTemplate>().toEqualTypeOf<{ newDiagramXml(): string }>();
+        expectTypeOf<KernelEntry.FeatureEntry>().toEqualTypeOf<
+            KernelEntry.BpmnFeature | Promise<KernelEntry.BpmnFeature>
+        >();
+        expectTypeOf<KernelEntry.BpmnSurface>().toEqualTypeOf<
+            KernelEntry.ViewingSurface | KernelEntry.EditingSurface | KernelEntry.ModalSurface
+        >();
+        expectTypeOf<KernelEntry.ModalSurfaceOptions>().toExtend<KernelEntry.EditingSurfaceOptions>();
+        expectTypeOf<KernelEntry.ViewerSurfaceOptions["features"]>().toEqualTypeOf<
+            readonly KernelEntry.FeatureEntry[]
+        >();
+        expectTypeOf<keyof KernelEntry.ViewingSurfaceServices>().toEqualTypeOf<
+            "canvas" | "elementRegistry" | "eventBus" | "overlays" | "selection"
+        >();
     });
 });
 

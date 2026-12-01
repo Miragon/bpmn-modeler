@@ -14,7 +14,6 @@ import { kernelDefaultModules } from "./kernelDefaults";
 
 /**
  * @experimental Builds a surface from a bpmn-js base and a list of features.
- * Internal until the kernel is published: no entry exports it yet.
  *
  * Features merge in list order, then plugins; the kernel registers
  * `surfaceRoots` (and `surfaceMode` with a `mode`), then focus and the fit

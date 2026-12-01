@@ -1034,6 +1034,48 @@ the callback and builds again without them, so a broken plugin never keeps a dia
 The package decides no trust: plugin code runs with the page's full authority. Load only scripts
 the user or you approved, from a source you control.
 
+## Kernel (experimental)
+
+`@miragon/bpmn-modeler/kernel` is the kernel the presets build on: `createSurface` puts a bpmn-js
+base and the features you list together, and nothing else. It is **experimental**: any export of
+`/kernel`, and any rule in `kernel.css`, may change in a minor release, and the changelog is the
+only place a change is announced. Pin the minor version (`"~1.13.0"`, not `"^1.13.0"`) when you
+use it. The presets above keep semver.
+
+```ts
+import { createSurface, viewerBase } from "@miragon/bpmn-modeler/kernel";
+import "@miragon/bpmn-modeler/kernel.css";
+
+const surface = await createSurface(document.querySelector("#canvas")!, {
+    base: viewerBase,
+    features: [],
+    theme: "automatic",
+});
+await surface.loadDiagram(xml);
+```
+
+- **Base.** `viewerBase` and `modelerBase` import bpmn-js's `NavigatedViewer` and `Modeler` when
+  `createSurface` calls them, from this package's own bpmn-js, so you do not install bpmn-js. A
+  bundler that drops unused exports keeps the `Modeler` out of a client that imports only
+  `viewerBase`. A `modelerBase` surface has `newDiagram`; one built with a `mode`
+  (`"design"`/`"implement"`) also has `setMode` and `getMode`.
+- **Features.** A feature is a `BpmnFeature`: an `id`, didi `modules`, and optional
+  `moddleExtensions`, bpmn-js `config` and `requires`. `features` merge in list order; a feature
+  may also be a promise of one.
+- **DI names.** A feature's module may inject the kernel's names, exported as constants:
+  `SURFACE_ROOTS` (the canvas container, then `extraRoots`), `SURFACE_MODE_SERVICE` (only on a
+  surface built with a `mode`) with the `SURFACE_MODE_CHANGED` event, and two slots a feature
+  fills: `DIAGRAM_TEMPLATE` (the XML `newDiagram` opens) and `DEBOUNCE_INPUT`. A properties panel
+  that fills `DEBOUNCE_INPUT` must provide a `FlushableDebounceInput`: the kernel calls its
+  `hasPending()` and `flush()` before a save, so a plain debounce loses the last keystrokes.
+- **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the fit button and the dark
+  diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
+  with one of them: they carry the same rules.
+- **Types.** `/kernel` exports the surface, option and feature types. Types the root entry already
+  publishes, such as `ThemeMode` or `CoreModelerServices`, stay there.
+
+The ready-made features are not published yet; until they are, a kernel client brings its own.
+
 ## Caveats
 
 - **bpmn.io watermark.** bpmn-js renders the bpmn.io logo. Per the bpmn.io license you must keep it
