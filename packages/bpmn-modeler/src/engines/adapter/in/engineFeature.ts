@@ -9,6 +9,7 @@ import {
 import type { DiagramTemplate } from "../../../kernel/port/kernelServices";
 import type { EngineModules } from "./engineModules";
 
+/** @experimental What `camunda7` and `camunda8` take. */
 export interface EngineFeatureOptions {
     /** Stamped into a new diagram; the engine's latest version without one. */
     readonly engineVersion?: string;

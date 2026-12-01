@@ -2,14 +2,15 @@ import EventBus from "diagram-js/lib/core/EventBus";
 import { Injector, type ModuleDeclaration } from "didi";
 import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
 import { NoModelerError } from "@miragon/bpmn-modeler-types";
-import {
-    type EditableSurfaceMode,
-    SURFACE_MODE_CHANGED,
-    SURFACE_MODE_SERVICE,
-} from "@miragon/bpmn-modeler-types/domain";
 
 import type { BpmnFeature } from "../domain/bpmnFeature";
-import { DIAGRAM_TEMPLATE, SURFACE_ROOTS } from "../domain/kernelNames";
+import {
+    DIAGRAM_TEMPLATE,
+    SURFACE_MODE_CHANGED,
+    SURFACE_MODE_SERVICE,
+    SURFACE_ROOTS,
+} from "../domain/kernelNames";
+import type { EditableSurfaceMode } from "../domain/surfaceMode";
 import type {
     BpmnSurface,
     EditingSurface,

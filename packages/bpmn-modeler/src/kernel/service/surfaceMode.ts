@@ -1,13 +1,8 @@
-import {
-    type EditableSurfaceMode,
-    SURFACE_MODE_CHANGED,
-    SURFACE_MODE_SERVICE,
-    type SurfaceModeChangedEvent,
-    type SurfaceModeService,
-} from "@miragon/bpmn-modeler-types/domain";
+import { SURFACE_MODE_CHANGED, SURFACE_MODE_SERVICE } from "@miragon/bpmn-modeler-types/domain";
 import type { DisposableStore, Disposer } from "@miragon/bpmn-modeler-types";
 
-import { MODE_ATTRIBUTE, surfaceModeChange } from "../domain/surfaceMode";
+import { type EditableSurfaceMode, MODE_ATTRIBUTE, surfaceModeChange } from "../domain/surfaceMode";
+import type { SurfaceModeChangedEvent, SurfaceModeService } from "../port/kernelServices";
 
 interface SurfaceModeEventBus {
     fire(event: string, data: object): unknown;

@@ -1,6 +1,14 @@
-import { type EditableSurfaceMode, parseEditableMode } from "@miragon/bpmn-modeler-types/domain";
+import {
+    type EditableSurfaceMode as LibraryEditableMode,
+    parseEditableMode,
+} from "@miragon/bpmn-modeler-types/domain";
 
-export type ModelerMode = EditableSurfaceMode;
+// The root publishes this type as `ModelerMode` under semver; the kernel's own name for it is
+// experimental, so the two stay separate aliases.
+/** @experimental The Design/Implement mode a surface built with a `mode` holds. */
+export type EditableSurfaceMode = LibraryEditableMode;
+
+export type ModelerMode = LibraryEditableMode;
 
 export const MODE_ATTRIBUTE = "data-bpmn-mode";
 

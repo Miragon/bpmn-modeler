@@ -1,15 +1,12 @@
 import type BaseViewer from "bpmn-js/lib/BaseViewer";
-import {
-    type DisposableStore,
-    type FlushableDebounceInput,
-    NoModelerError,
-} from "@miragon/bpmn-modeler-types";
+import { type DisposableStore, NoModelerError } from "@miragon/bpmn-modeler-types";
 import { ThemeController } from "@miragon/bpmn-modeler-browser";
 
 import { DEBOUNCE_INPUT, SURFACE_ROOTS } from "../domain/kernelNames";
 import type { ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
+import type { FlushableDebounceInput } from "../port/kernelServices";
 import { SurfaceView } from "./viewState";
 
 type SurfaceInstance = Pick<BaseViewer, "get" | "destroy">;
