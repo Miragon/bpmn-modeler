@@ -721,10 +721,11 @@ describe("/plugins", () => {
 // by accident. `keyof typeof` lists only values, so a type added to `/kernel` passes them, and
 // check-dts lets a root type through on purpose: it stays the root's semver type.
 describe("/kernel", () => {
-    it("exports createSurface, the mode session over its surfaces, the base loaders and the kernel's DI names", () => {
+    it("exports createSurface, the mode session over its surfaces, the base loaders, engine detection and the kernel's DI names", () => {
         expectTypeOf<keyof typeof KernelEntry>().toEqualTypeOf<
             | "createSurface"
             | "createSurfaceModeSession"
+            | "detectEngine"
             | "modelerBase"
             | "viewerBase"
             | "SURFACE_MODE_SERVICE"
@@ -746,6 +747,13 @@ describe("/kernel", () => {
         expectTypeOf<typeof KernelEntry.SURFACE_ROOTS>().toEqualTypeOf<"surfaceRoots">();
         expectTypeOf<typeof KernelEntry.DEBOUNCE_INPUT>().toEqualTypeOf<"debounceInput">();
         expectTypeOf<typeof KernelEntry.DIAGRAM_TEMPLATE>().toEqualTypeOf<"diagramTemplate">();
+        expectTypeOf<typeof KernelEntry.detectEngine>().toEqualTypeOf<
+            (xml: string) => KernelEntry.DetectedEngine
+        >();
+        expectTypeOf<KernelEntry.DetectedEngine>().toEqualTypeOf<Engine | undefined>();
+        expectTypeOf<KernelEntry.DetectedEngine>().toEqualTypeOf<
+            KernelEntry.SurfaceModeSessionOptions["engine"]
+        >();
     });
 
     it("exports the types a client composes features and reads the DI names with", () => {

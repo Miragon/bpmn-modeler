@@ -237,9 +237,10 @@ const CONSUMER_FIXTURES = {
         }
     `,
     "kernel-mode.ts": `
-        import { createSurface, createSurfaceModeSession, modelerBase, viewerBase } from "${PKG}/kernel";
+        import { createSurface, createSurfaceModeSession, detectEngine, modelerBase, viewerBase } from "${PKG}/kernel";
         import type {
             BpmnSurface,
+            DetectedEngine,
             EditingSurface,
             ModalSurface,
             SurfaceModeFactories,
@@ -255,6 +256,7 @@ const CONSUMER_FIXTURES = {
             panel: HTMLElement,
             stripEl: HTMLElement,
             xml: string,
+            save: (xml: string) => void,
         ): Promise<readonly SurfaceMode[]> {
             const surfaces: SurfaceModeFactories = {
                 view: ({ container, theme }) =>
@@ -268,9 +270,10 @@ const CONSUMER_FIXTURES = {
                         mode,
                     }),
             };
+            const engine: DetectedEngine = detectEngine(xml);
             const session: SurfaceModeSession = await createSurfaceModeSession({
                 container,
-                engine: "c8",
+                engine,
                 surfaces,
                 onSurfaceCreated: (surface: BpmnSurface) => {
                     if (surface.base === "viewer") {
@@ -284,6 +287,7 @@ const CONSUMER_FIXTURES = {
                         void editing;
                     }
                 },
+                beforeDestroy: async () => save(await session.getHandle().exportDiagram()),
             });
             await session.getHandle().loadDiagram(xml);
             const strip = mountModeStrip({
@@ -291,7 +295,7 @@ const CONSUMER_FIXTURES = {
                 modes: session.availableModes(),
                 onSelect: (mode) => void session.requestMode(mode),
             });
-            strip.render({ mode: session.getMode(), engine: "c8", busy: false });
+            strip.render({ mode: session.getMode(), engine, busy: false });
             session.flushPendingInput();
             return session.availableModes();
         }

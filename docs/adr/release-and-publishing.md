@@ -239,7 +239,12 @@ change in a minor release. The presets and every other export keep semver.
   inlines it, the root included, and one declaration cannot be experimental in `/kernel` and
   semver in the root. A name that `/kernel` or a `/features/*` entry publishes from a private
   library therefore gets a tagged alias in the package, and the library's declaration stays
-  untagged.
+  untagged. A root function a kernel client needs gets one under the same name: `/kernel`'s
+  `detectEngine` and `DetectedEngine` are tagged declarations of their own, so a kernel client
+  detects the engine without the root's bundle. The semver-name exemption would pass an untagged
+  re-export, but it exists for root types a kernel signature inlines, not to publish semver
+  functions from `/kernel`. The cost: one name with two declarations, which a client that imports
+  both entries tells apart with an import alias.
 - **Titles.** A PR that changes an experimental export's contract gives the `bpmn-modeler` line a
   `feat` subject without `!` (its title, or that line's own wording under "Ships in", which
   decides the bump) naming the export and the change, so the change ships in a minor release. `fix` is only for a

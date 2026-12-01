@@ -15,6 +15,8 @@ export type {
     SurfaceModeSessionOptions,
 } from "./composition/createSurfaceModeSession";
 export { modelerBase, viewerBase } from "./composition/surfaceBases";
+export { detectEngine } from "./kernel/domain/kernelDetectEngine";
+export type { DetectedEngine } from "./kernel/domain/kernelDetectEngine";
 export {
     DEBOUNCE_INPUT,
     DIAGRAM_TEMPLATE,
