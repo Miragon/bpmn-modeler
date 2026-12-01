@@ -1144,7 +1144,7 @@ only the engine-neutral Design groups, even next to an engine feature.
 | `copy-as-image` | `copyAsImage()` | | modeler base | no |
 | `drilldown-fit` | `drilldownFit()`, fits a sub-process the first time you open it | | either base | no |
 | `executable-fix` | `executableFix()` | | modeler base | no |
-| `flow-navigation` | `flowNavigation()` | | either base | no |
+| `flow-navigation` | `flowNavigation()` | | modeler base | no |
 | `i18n` | `i18n()`, the translator with this package's extra strings | | either base | no |
 | `popup-menu-annotations` | `popupMenuAnnotations()` | | modeler base | no |
 

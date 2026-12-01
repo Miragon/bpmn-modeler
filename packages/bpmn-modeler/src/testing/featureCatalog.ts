@@ -85,6 +85,9 @@ const bridge = { requestClipboard: vi.fn(async () => ""), writeClipboard: vi.fn(
 
 const panelRow = row(propertiesPanel, ({ panel }) => propertiesPanel({ parent: panel }));
 const minimapRow = row(minimap);
+const gridRow = row(grid);
+const i18nRow = row(i18n);
+const drilldownFitRow = row(drilldownFit);
 const neutralPanelRow = row(neutralPanel);
 
 /** Every feature on the modeler base. */
@@ -103,8 +106,8 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
         row(templateUnlinking, () => templateUnlinking(engine), `templateUnlinking(${engine})`),
     ),
     row(alignToOrigin),
-    row(grid),
-    row(i18n),
+    gridRow,
+    i18nRow,
     row(tokenSimulation),
     row(appendMenu),
     row(popupMenuAnnotations),
@@ -113,7 +116,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     row(elementIds),
     neutralPanelRow,
     panelRow,
-    row(drilldownFit),
+    drilldownFitRow,
     row(transactionBoundaries),
     row(modelNavigation, () => modelNavigation({ openReference: vi.fn() })),
     row(codeLink, () => codeLink({ navigateToImplementation: vi.fn(), syncActivities: vi.fn() })),
@@ -125,12 +128,15 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     row(lint, () => lint({ linting: { module: lintModule }, engine: "c8", mode: "implement" })),
 ];
 
-/** The readonly variants on the viewer base, which lacks what their editing twins rely on. */
+/** The readonly variants and the features that work on either base, built on the viewer base. */
 export const READONLY_FEATURE_ROWS: readonly FeatureRow[] = [
     row(outline),
     row(readonlyTokenSimulation),
     row(readonlyModelNavigation, () => readonlyModelNavigation({ openReference: vi.fn() })),
     minimapRow,
+    gridRow,
+    i18nRow,
+    drilldownFitRow,
     neutralPanelRow,
     panelRow,
 ];
