@@ -562,7 +562,8 @@ describe("declaration roll-up guard", () => {
         );
 
         expect(unresolved).toEqual([]);
-    });
+        // It parses every source file the roll-ups reach, which outgrows the default on CI.
+    }, 30_000);
 });
 
 const PACKAGE_ROOT = join(__dirname, "..");
@@ -710,11 +711,14 @@ describe("plugins-free entry guard", () => {
     function distWith(files: Record<string, string>): string {
         const distDir = join(temporaryDirectory(), "dist");
         mkdirSync(join(distDir, "chunks"), { recursive: true });
+        mkdirSync(join(distDir, "features"), { recursive: true });
         const defaults: Record<string, string> = {
             ...Object.fromEntries(
                 PUBLISHED_ENTRIES.map((subpath) => [
                     `${distName(subpath)}.js`,
-                    'import "./chunks/shared.js";',
+                    distName(subpath).includes("/")
+                        ? 'import "../chunks/shared.js";'
+                        : 'import "./chunks/shared.js";',
                 ]),
             ),
             "plugins.js": `import "./chunks/shared.js";\n${PLUGIN_CODE}`,
@@ -736,8 +740,21 @@ describe("plugins-free entry guard", () => {
                 "design.js",
                 "mode.js",
                 "kernel.js",
+                ...featureEntries.map((name) => `features/${name}.js`),
             ],
         });
+    });
+
+    it("rejects a feature entry reaching plugin code from its folder", () => {
+        const featureEntry = `features/${featureEntries[0]}.js`;
+        const distDir = distWith({
+            [featureEntry]: 'import "../chunks/loader.js";',
+            "chunks/loader.js": PLUGIN_CODE,
+        });
+
+        expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
+            `${featureEntry} → chunks/loader.js`,
+        );
     });
 
     it.each(["viewer.js", "diff.js", "lint.js"])(
@@ -931,6 +948,19 @@ const factorySubpathNames = Object.keys(import.meta.glob("./*/adapter/in/*Featur
         fileName.replace(/Feature$/, "").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
     );
 
+const FEATURE_SUBPATH = "./features/";
+
+const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
+    subpath.startsWith(FEATURE_SUBPATH),
+).map((subpath) => subpath.slice(FEATURE_SUBPATH.length));
+
+// Factory files #2217 publishes later, each with the reason it waits.
+const HELD_BACK_FEATURES: Record<string, string> = {
+    "lint": "its options repeat the surface's mode; their shape is still open",
+    "inline-scripting": "its accessor's declarations leak a private-library import (#2878)",
+    "template-unlinking": "only Orca composes it, through /unpublished",
+};
+
 describe("published entry list", () => {
     const packageFile = (path: string) => join(__dirname, "..", path);
     const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -983,10 +1013,20 @@ describe("published entry list", () => {
         const specifier = (subpath: string) =>
             subpath === "." ? "@miragon/bpmn-modeler" : `@miragon/bpmn-modeler/${subpath.slice(2)}`;
 
-        expect(PUBLISHED_ENTRIES.map((subpath) => [subpath, paths[specifier(subpath)]])).toEqual(
+        // One wildcard serves every feature entry, as `x/*` keys do for the libraries' subpaths.
+        const [featureTarget = ""] =
+            paths[`@miragon/bpmn-modeler/${FEATURE_SUBPATH.slice(2)}*`] ?? [];
+        // A path pattern holds exactly one `*`.
+        const [targetPrefix, targetSuffix] = featureTarget.split("*");
+        const resolvedPath = (subpath: string) =>
+            subpath.startsWith(FEATURE_SUBPATH)
+                ? `${targetPrefix}${subpath.slice(FEATURE_SUBPATH.length)}.ts${targetSuffix}`
+                : paths[specifier(subpath)]?.[0];
+
+        expect(PUBLISHED_ENTRIES.map((subpath) => [subpath, resolvedPath(subpath)])).toEqual(
             PUBLISHED_ENTRIES.map((subpath) => [
                 subpath,
-                [`./packages/bpmn-modeler/${sourcePath(subpath)}`],
+                `./packages/bpmn-modeler/${sourcePath(subpath)}`,
             ]),
         );
         expect(
@@ -1000,13 +1040,35 @@ describe("published entry list", () => {
     });
 
     it("names each feature entry after a factory file", () => {
-        const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
-            subpath.startsWith("./features/"),
-        ).map((subpath) => subpath.slice("./features/".length));
-
         expect(factorySubpathNames).toContain("readonly-token-simulation");
         expect(factorySubpathNames).not.toContain("engine");
+        expect(featureEntries).toContain("readonly-token-simulation");
         expect(featureEntries.filter((name) => !factorySubpathNames.includes(name))).toEqual([]);
+    });
+
+    it("publishes every factory file but the held-back ones", () => {
+        expect(factorySubpathNames.filter((name) => !featureEntries.includes(name)).sort()).toEqual(
+            Object.keys(HELD_BACK_FEATURES).sort(),
+        );
+    });
+
+    it("publishes each feature entry's sheet beside it, and no sheet without its entry", () => {
+        const featureSheets = Object.entries(PUBLISHED_STYLESHEETS).filter(([subpath]) =>
+            subpath.startsWith(FEATURE_SUBPATH),
+        );
+        const entriesWithSheets = featureEntries.filter((name) =>
+            existsSync(join(__dirname, "styles/features", `${name}.css`)),
+        );
+
+        expect(entriesWithSheets).toContain("properties-panel");
+        expect(Object.fromEntries(featureSheets)).toEqual(
+            Object.fromEntries(
+                entriesWithSheets.map((name) => [
+                    `${FEATURE_SUBPATH}${name}.css`,
+                    `features/${name}.css`,
+                ]),
+            ),
+        );
     });
 });
 

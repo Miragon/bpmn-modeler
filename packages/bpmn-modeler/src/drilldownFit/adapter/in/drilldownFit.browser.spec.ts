@@ -1,4 +1,5 @@
 import Modeler from "bpmn-js/lib/Modeler";
+import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { createSurface } from "../../../composition/createSurface";
@@ -31,8 +32,11 @@ function shows(viewbox: Box, shape: Box): boolean {
     );
 }
 
-async function viewboxAfterDrillingIn(features: BpmnFeature[]): Promise<Box> {
-    const surface = await createSurface(mountCanvas(), { base: Modeler, features });
+async function viewboxAfterDrillingIn(
+    features: BpmnFeature[],
+    base: typeof Modeler | typeof NavigatedViewer,
+): Promise<Box> {
+    const surface = await createSurface(mountCanvas(), { base, features });
     await surface.loadDiagram(COLLAPSED_SUBPROCESS_BEFORE_XML);
     await settleObserver();
     const canvas = surface.getService<PlaneCanvas>("canvas");
@@ -44,14 +48,19 @@ async function viewboxAfterDrillingIn(features: BpmnFeature[]): Promise<Box> {
     return viewbox;
 }
 
-describe("drilldownFit", () => {
+const BASES = [
+    ["modeler", Modeler],
+    ["viewer", NavigatedViewer],
+] as const;
+
+describe.each(BASES)("drilldownFit on the %s base", (_name, base) => {
     afterEach(removeMounts);
 
     it("shows a sub-process plane's content the first time the user drills into it", async () => {
-        expect(shows(await viewboxAfterDrillingIn([drilldownFit()]), INNER_TASK)).toBe(true);
+        expect(shows(await viewboxAfterDrillingIn([drilldownFit()], base), INNER_TASK)).toBe(true);
     });
 
     it("is what brings the content into view: without it the plane opens elsewhere", async () => {
-        expect(shows(await viewboxAfterDrillingIn([]), INNER_TASK)).toBe(false);
+        expect(shows(await viewboxAfterDrillingIn([], base), INNER_TASK)).toBe(false);
     });
 });

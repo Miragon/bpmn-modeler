@@ -24,6 +24,15 @@ types, the DI names below and two base loaders. Types the root entry publishes s
 declaration is never experimental in one entry and semver in another. Plugin loading
 (`loadPluginFeatures`) is held back ([add-ons](bpmn-plugins.md#ownership)).
 
+Each factory file is published as its own experimental `@miragon/bpmn-modeler/features/<kebab>`
+entry (`src/features/<kebab>.ts`) with its accessor and the option and port types the root does not
+publish, and its sheet, if it has one, as `features/<kebab>.css`. There is no barrel, so leaving a
+feature out keeps it out of the bundle whatever the bundler's tree shaking. `lint` (its options
+repeat the surface's mode), `inline-scripting` (#2878) and `templateUnlinking` (only Orca composes
+it) are held back; `append-menu` and `element-templates` ship with their known DOM escapes (#2873,
+#2874). The cost: the lib build has 28 more entries and takes about twice as long, and the root and
+preset entries now load the same code from more, smaller chunks.
+
 A kernel client that loads a tagged model on a modeler base without that engine's feature gets one
 `onWarning` per engine (`reportMissingEngineModdle`, on by default). A viewer base never warns:
 moddle keeps the engine's attributes and extension elements as generic ones, so nothing is lost. The
@@ -117,9 +126,15 @@ Each feature folder offers a factory in `adapter/in/` that returns a `BpmnFeatur
 presets registered before, so putting a preset on the kernel changes no DI winner, config or moddle.
 The engine features, the engine's template modules and the transaction boundaries load through a
 dynamic import, so a page parses only the engine it opens; the cost is an async factory. `requires`
-names only what proves the dependency: `elementTemplates` requires `propertiesPanel` and
-`bpmnPropertiesProvider`, because the forked panel provides the first too, and on C7 the template
-provider module depends on the engine's provider, so requiring that one would prove nothing.
+names what proves the dependency, so `createSurface` reports a missing feature instead of a panel
+that renders nowhere: `elementTemplates` requires `propertiesPanel` and `bpmnPropertiesProvider`,
+because the forked panel provides the first too, and on C7 the template provider module depends on
+the engine's provider, so requiring that one would prove nothing. Where no service proves it, a
+feature requires a marker: each engine feature provides `camunda7Engine` or `camunda8Engine`, which
+`elementTemplates(engine)` requires, and `neutralPanel()` and `elementTemplates` require
+`propertiesPanelRoot`, which only `propertiesPanel()` provides. The cost is DI values nothing
+injects, which the module pins list. The base and `transactionBoundaries` on Camunda 7 stay
+unchecked.
 
 A feature renders only into the roots the client hands over (`surfaceRoots`: the canvas container
 and the panel parent) and imports no host module or `@miragon/bpmn-modeler-shared`, type-only
@@ -172,7 +187,8 @@ rejection above. Choices and their costs:
 - **The panel is two features.** `neutralPanel()` is the forked renderer with the plain-BPMN
   provider; the shared `propertiesPanel()` adds where the panel renders, the mode filter and the
   custom groups, so an engine-free kernel client lists the same two. The cost is a registered
-  `propertiesPanelRoot` that nothing on that surface reads.
+  `propertiesPanelRoot` that nothing on that surface injects; `neutralPanel()` requires it only so
+  the list fails without `propertiesPanel()`.
 - **The constructor is private.** No entry exports the class, so it needs no public constructor that
   throws. The surface reaches it through a module function, not a static method, which keeps the
   kernel's surface types out of `design.d.ts`; `check-dts` fails on one in any entry.
@@ -196,7 +212,7 @@ with the designer's private constructor and module function. Choices and their c
   `readonlyModelNavigation()` diagram-js's context pad, because bpmn-js's needs modeling. The last
   two take their editing counterparts' ids, as variants of one feature; nothing stops a list from
   naming both. Each sits in its own file, so no editing bundle reaches the viewer-only modules.
-- **The panel is the designer's two features**, with the same unread `propertiesPanelRoot`.
+- **The panel is the designer's two features**, with the same uninjected `propertiesPanelRoot`.
 - **The kernel's rules reach the viewer.** The theme is set while the surface builds, a caller
   module that provides `surfaceRoots` or `surfaceMode` fails the build (one providing `surfaceMode`
   set the panel's mode filter before), a moddle prefix under two keys is rejected as moddle rejected
@@ -232,7 +248,9 @@ export and no lib-build entry: Orca builds the package from source, so nothing i
 `package.json` export would publish a subpath, a root `@internal` export would change `index.d.ts`,
 a relative import into the package's `src/` fails the repo check on unresolved relative imports, and
 `paths` in Orca's tsconfig would replace the base paths. `@miragon/bpmn-modeler/testing` lends the
-pin harness to Orca's spec the same way. #2217's published feature entries replace both paths.
+pin harness to Orca's spec the same way. Both paths stay now that `/features/*` is published:
+Orca's lists are temporary until it loads the shared webview (#2366), and publishing for it would
+freeze an API around them (#2217).
 
 The cost: two import paths npm users do not have, which a contributor could take for published ones.
 In Orca, a templated element shows its engine's raw fields instead of "Template not found", and can
@@ -273,8 +291,14 @@ The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surf
 builds a viewer-only client of `src/kernel.ts` on `viewerBase` and allows no `Modeler`, no
 prebuilt `bpmn-modeler` bundle, no `diagram-js` feature library and no package file outside the
 kernel's own closure. The packed-package smoke ([release and
-publishing](release-and-publishing.md#packing-and-publishing)) checks only that a viewer client of
-the published entry bundles no `Modeler`. The [feature merge
+publishing](release-and-publishing.md#packing-and-publishing)) renders three sample clients of the
+published entries and checks that each bundles only the base and the features it lists. The
+architecture spec lets each `src/features/<kebab>.ts` import only from `kernel/` and the folder
+holding the factory file it is named after (`<camel>Feature.ts` in `adapter/in/`), and there not the
+factory file another entry is named after nor that factory's `<camel>Accessor.ts`. A file that no
+entry is named after, such as `engineFeature.ts` or a folder's shared service, stays importable, so
+the check catches an entry publishing another entry's factory or accessor, not one re-exporting some
+other function of its folder. The [feature merge
 spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order and
 the failure rules. The [preset module
 pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts) hold the order

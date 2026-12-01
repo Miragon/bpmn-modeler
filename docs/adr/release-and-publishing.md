@@ -206,11 +206,17 @@ publisher.
   the Node-safe BPMN diff entry. DMN's smoke bundles its consumer with esbuild
   because its upstream extensionless browser imports do not resolve under bare Node
   ESM; one parameterized workflow keeps the shared logic consistent.
-- BPMN's smoke also bundles a kernel sample client, a viewer through `/kernel`'s `viewerBase` with
-  `kernel.css`, in the hoisted and the nested install, and renders it in Chromium. Under nested
-  the client cannot resolve bpmn-js itself, so the run proves a kernel client needs no bpmn-js
-  install, and its bundle must hold no `Modeler`. The cost is a Chromium install in the build and
-  publish jobs.
+- BPMN's smoke also bundles three kernel sample clients in the hoisted and the nested install and
+  renders them in Chromium: a bare viewer on `/kernel`, a Camunda 8 modeler built from
+  `/features/*` (properties panel, minimap, grid, append menu, layout) and a viewer with readonly
+  features, each with `kernel.css` and its features' sheets. Under nested a client cannot resolve
+  bpmn-js itself, so the run proves a kernel client needs no bpmn-js install. Each client's
+  bundle must hold the base and the packages of the features it lists and none of those it leaves
+  out (a viewer, no `Modeler`). The page must show most features at work: the modeler's Camunda 8
+  diagram stamp, a Zeebe panel group in Implement mode, the open minimap, the grid and a formatted
+  layout; the viewer's outline and token-simulation toggle. The append menu is checked only
+  through its accessor, and drill-down fit only by its bundle. The cost is a Chromium install in
+  the build and publish jobs.
 
 ### Experimental exports
 

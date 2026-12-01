@@ -236,6 +236,81 @@ const CONSUMER_FIXTURES = {
             return \`\${roots.length} \${changed.mode} \${exported}\`;
         }
     `,
+    // Each feature entry rolls up its own copy of the kernel types, so this checks they still fit
+    // createSurface from /kernel and one another.
+    "features.ts": `
+        import type { ClipboardOptions, DefinitionSearchPort, ElementTemplateRef } from "${PKG}";
+        import { createSurface, modelerBase, viewerBase } from "${PKG}/kernel";
+        import { camunda8, type EngineFeatureOptions } from "${PKG}/features/camunda8";
+        import { clipboard } from "${PKG}/features/clipboard";
+        import {
+            codeLink,
+            codeLinkOf,
+            type CodeLinkPort,
+            type ImplementationEntry,
+            type ImplementationKind,
+        } from "${PKG}/features/code-link";
+        import { definitionSearch } from "${PKG}/features/definition-search";
+        import { elementTemplates, elementTemplatesOf } from "${PKG}/features/element-templates";
+        import { layout, layoutOf, type LayoutAccessor } from "${PKG}/features/layout";
+        import { minimap, type MinimapFeatureOptions } from "${PKG}/features/minimap";
+        import { outline } from "${PKG}/features/outline";
+        import {
+            propertiesPanel,
+            type PropertiesPanelFeatureOptions,
+        } from "${PKG}/features/properties-panel";
+        import { transactionBoundariesOf } from "${PKG}/features/transaction-boundaries";
+
+        export function recordingCodeLinks(opened: string[]): CodeLinkPort {
+            return {
+                navigateToImplementation(reference: string, kind: ImplementationKind): void {
+                    opened.push(\`\${kind} \${reference}\`);
+                },
+                syncActivities(entries: readonly ImplementationEntry[]): void {
+                    opened.push(...entries.map(({ activityId }) => activityId));
+                },
+            };
+        }
+
+        export async function useFeatures(
+            canvas: HTMLElement,
+            panel: HTMLElement,
+            clipboardOptions: ClipboardOptions,
+            search: DefinitionSearchPort,
+            links: CodeLinkPort,
+        ): Promise<string> {
+            const engine: EngineFeatureOptions = { engineVersion: "8.8.0" };
+            const panelOptions: PropertiesPanelFeatureOptions = { parent: panel, mode: "implement" };
+            const map: MinimapFeatureOptions = { open: true };
+            const modeler = await createSurface(canvas, {
+                base: modelerBase,
+                features: [
+                    await camunda8(engine),
+                    propertiesPanel(panelOptions),
+                    await elementTemplates("c8"),
+                    definitionSearch(search),
+                    clipboard(clipboardOptions),
+                    codeLink(links),
+                    layout(),
+                    minimap(map),
+                ],
+                extraRoots: [panel],
+            });
+            await modeler.newDiagram();
+            const hidden: readonly ElementTemplateRef[] = [{ id: "com.example.rest", version: 2 }];
+            elementTemplatesOf(modeler)?.setHidden(hidden);
+            codeLinkOf(modeler)?.applyImplementationStatus({ Task_1: true });
+            transactionBoundariesOf(modeler)?.setVisible(false);
+            const accessor: LayoutAccessor | undefined = layoutOf(modeler);
+            const formatted = await accessor?.formatDiagram();
+            const exported = await modeler.exportDiagram();
+            modeler.destroy();
+
+            const viewer = await createSurface(canvas, { base: viewerBase, features: [outline()] });
+            viewer.destroy();
+            return \`\${formatted?.status} \${exported}\`;
+        }
+    `,
 };
 
 export function checkConsumerTypes({ consumerDir, fixtures = CONSUMER_FIXTURES }) {
