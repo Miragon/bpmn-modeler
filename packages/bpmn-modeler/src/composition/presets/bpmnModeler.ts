@@ -1,6 +1,6 @@
 import type Modeler from "bpmn-js/lib/Modeler";
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
-import { applyImplementationStatus } from "@miragon/bpmn-modeler-code-link";
+import { applyImplementationStatus } from "@miragon/bpmn-modeler-code-link/implementationStatus";
 import { cleanupWithoutLayout, formatWithoutLayout } from "@miragon/bpmn-modeler-layout";
 import type { LayoutOutcome, SurfaceInjector } from "@miragon/bpmn-modeler-layout";
 import type { CleanupOutcome } from "@miragon/bpmn-modeler-types";
@@ -19,11 +19,13 @@ import {
     ScriptKind,
     ScriptTaskScript,
 } from "@miragon/bpmn-modeler-types";
+// The surface glue only, never the barrels: a client without these features keeps their
+// modules, context pads and styles out of its bundle, while host pushes stay tolerated.
+import { collectInlineScriptTasks } from "@miragon/bpmn-modeler-inline-scripting/scriptModel";
 import {
     applyOpenScriptEditors,
-    collectInlineScriptTasks,
     writeSurfaceScriptField,
-} from "@miragon/bpmn-modeler-inline-scripting";
+} from "@miragon/bpmn-modeler-inline-scripting/surfaceScripts";
 import { lintElementIdConvention } from "../lintModules";
 import { alignToOriginOf } from "../../alignToOrigin/service/alignToOriginAccessor";
 import { appendMenuOf } from "../../appendMenu/service/appendMenuAccessor";

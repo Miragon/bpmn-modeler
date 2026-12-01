@@ -69,7 +69,7 @@ describe("createDesigner", () => {
 
         await createDesigner(container, opts);
 
-        expect(mocks.designerFeatures).toHaveBeenCalledWith(container, opts);
+        expect(mocks.designerFeatures).toHaveBeenCalledWith(container, opts, []);
         expect(mocks.createSurface).toHaveBeenCalledWith(container, {
             base: Modeler,
             features: FEATURES,

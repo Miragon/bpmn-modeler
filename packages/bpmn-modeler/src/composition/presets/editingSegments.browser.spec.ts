@@ -5,6 +5,7 @@ import { modelerOnlyFeatures } from "../../testing/presetPins";
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { canvasBasics, editingTools, engineBasics } from "./editingSegments";
+import { hostCapabilities } from "./hostCapabilities";
 import { modelerFeatures } from "./modelerFeatures";
 
 const container = document.createElement("div");
@@ -52,7 +53,7 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
                 copyAsImage,
                 ...(await idsOf(engineBasics(options))),
                 elementTemplates,
-                ...(await idsOf(editingTools(container, options))),
+                ...(await idsOf(editingTools(container, options, hostCapabilities(options)))),
             ]);
         },
     );
@@ -62,11 +63,21 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
         const ids = await idsOf([
             ...canvasBasics(),
             ...engineBasics(options),
-            ...editingTools(container, options),
+            ...editingTools(container, options, hostCapabilities(options)),
         ]);
 
         expect(ids).not.toContain("copyAsImage");
         expect(ids).not.toContain("elementTemplates");
+    });
+
+    it("leave the host capabilities to the caller, so a client without them bundles none", async () => {
+        const options = optionsFor(engine, { capabilities, clipboard });
+        const withCapabilities = await idsOf(hostCapabilities(options));
+
+        expect(withCapabilities.length).toBeGreaterThan(0);
+        expect(await idsOf(editingTools(container, options, []))).not.toEqual(
+            expect.arrayContaining(withCapabilities),
+        );
     });
 });
 
@@ -75,7 +86,8 @@ describe("editing segments for an unknown engine", () => {
 
     it("throw before building any feature", () => {
         expect(() => engineBasics(options)).toThrow(UnsupportedEngineError);
-        expect(() => editingTools(container, options)).toThrow(UnsupportedEngineError);
+        expect(() => editingTools(container, options, [])).toThrow(UnsupportedEngineError);
+        expect(() => hostCapabilities(options)).toThrow(UnsupportedEngineError);
         expect(() => modelerFeatures(container, options)).toThrow(UnsupportedEngineError);
     });
 });
