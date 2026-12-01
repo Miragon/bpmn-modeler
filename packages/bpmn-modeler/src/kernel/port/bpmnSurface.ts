@@ -42,6 +42,14 @@ interface SurfaceOptions {
     readonly theme?: ThemeMode;
     /** Opt in only for single-instance hosts; body events cannot identify a surface. */
     readonly handleGlobalEscape?: boolean;
+    /**
+     * On a modeler base, warns once per engine through `onWarning` when a loaded
+     * model targets an engine whose moddle package no feature registered. Defaults
+     * to `true`; a viewer base never warns. The presets turn it off: the designer
+     * carries no engine on purpose, and the modeler's engine is the one its host
+     * picked for the document.
+     */
+    readonly reportMissingEngineModdle?: boolean;
     onWarning?(message: string): void;
     onError?(error: unknown): void;
 }
