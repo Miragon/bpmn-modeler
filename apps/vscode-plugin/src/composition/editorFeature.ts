@@ -1,6 +1,6 @@
 import { ExtensionContext } from "vscode";
 
-import { PropertiesPanelStateRepository } from "../modeler/bpmn/adapter/out/PropertiesPanelStateRepository";
+import { PropertiesPanelStateRepository } from "../modeler/editor-session/adapter/out/PropertiesPanelStateRepository";
 import {
     DmnEditorFeature,
     logSourceOf,

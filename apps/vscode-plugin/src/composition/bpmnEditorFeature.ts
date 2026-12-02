@@ -21,7 +21,7 @@ import {
     ElementIdReviewController,
     REVEAL_ELEMENT_ID_ROW_CMD,
 } from "../modeler/bpmn/adapter/in/ElementIdReviewController";
-import { PropertiesPanelStateRepository } from "../modeler/bpmn/adapter/out/PropertiesPanelStateRepository";
+import { PropertiesPanelStateRepository } from "../modeler/editor-session/adapter/out/PropertiesPanelStateRepository";
 import { VsCodeElementIdReview } from "../modeler/bpmn/adapter/out/VsCodeElementIdReview";
 import { NodeContentHasher } from "../modeler/bpmn/adapter/out/NodeContentHasher";
 import { bpmnPluginCacheUri } from "../shared/adapter/out/bootstrapWebview";
