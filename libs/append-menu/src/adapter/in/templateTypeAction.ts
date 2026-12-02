@@ -28,12 +28,6 @@ export interface TemplateTypeActionContext {
     target: unknown;
 }
 
-// An `elementType` fixes the created type (and its event definition), so only templates
-// without one leave the type to pick from `appliesTo`.
-export function offersTypePick(template: ElementTemplateView | undefined): boolean {
-    return !!template && !template.elementType && template.appliesTo.length > 1;
-}
-
 // `bpmn:BoundaryEvent` cannot be auto-placed (it must attach to a host), so it
 // always falls through to interactive `create.start`, matching upstream's
 // `canAutoPlaceElement`.

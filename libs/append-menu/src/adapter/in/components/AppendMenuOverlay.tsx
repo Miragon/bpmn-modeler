@@ -37,7 +37,7 @@ import {
     type NavColumns,
 } from "../../../domain/navigation";
 import { clampToCanvas, type CanvasBounds } from "../../../domain/positioning";
-import { offersTypePick } from "../templateTypeAction";
+import { offersTypePick } from "../../../domain/templateTypePick";
 import { TEMPLATE_LIST_TEXTS } from "@miragon/bpmn-modeler-types";
 import { APPEND_MENU_TEXTS } from "../../../domain/appendMenuTexts";
 import { TemplatePanel } from "./TemplatePanel";
