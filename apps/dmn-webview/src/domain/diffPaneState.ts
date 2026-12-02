@@ -5,9 +5,9 @@ import {
     type DiffOrigin,
     type DiffSide,
     diffOriginSupports,
+    type DmnDiffStatus,
     stepCursor,
 } from "@miragon/bpmn-modeler-types/domain";
-import type { DmnDiffStatus } from "@miragon/dmn-modeler";
 
 import {
     countsOf,

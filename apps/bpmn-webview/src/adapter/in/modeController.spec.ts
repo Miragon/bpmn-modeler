@@ -17,7 +17,7 @@ import {
     UnsupportedEngineError,
 } from "@miragon/bpmn-modeler-types";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { createModeController } from "./modeController";
 
 function createHost() {

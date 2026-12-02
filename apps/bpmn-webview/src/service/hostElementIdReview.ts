@@ -6,7 +6,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
 
-import type { SurfaceHandle } from "../domain/surface";
+import type { SurfaceHandle } from "../port/surface";
 import type { HostChannel } from "../port/hostChannel";
 
 interface HostElementIdReviewHandlers {
