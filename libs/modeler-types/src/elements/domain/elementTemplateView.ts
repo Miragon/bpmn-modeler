@@ -41,7 +41,7 @@ export interface TemplatePreset {
     properties: Record<string, TemplateProperty["value"]>;
 }
 
-/** A Camunda element template as loaded from a JSON file, typed for the chooser and the append menu. */
+/** The typed view of a Camunda element template's JSON; `ElementTemplate` is the untyped record. */
 export interface ElementTemplateView {
     $schema?: string;
     id: string;

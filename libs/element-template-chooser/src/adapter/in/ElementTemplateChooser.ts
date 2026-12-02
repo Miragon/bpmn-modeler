@@ -10,6 +10,7 @@ import { render, h } from "preact";
 import { ChooserOverlay } from "./components/ChooserOverlay";
 import { chooserRequest } from "../../domain/chooserSession";
 import { fallbackTranslate } from "../../domain/translate";
+import type { TemplateOffer } from "../../port/templateOffer";
 import type { ElementTemplateView, Translate } from "@miragon/bpmn-modeler-types";
 import { getBusinessObject } from "bpmn-js/lib/util/ModelUtil";
 import type { Element } from "bpmn-js/lib/model/Types";
@@ -29,11 +30,6 @@ interface ElementTemplatesService {
 
 interface InjectorLike {
     get<T = unknown>(name: string, strict: false): T | null;
-}
-
-/** The modeler's `elementTemplateOffer` service, when one is registered. */
-export interface TemplateOffer {
-    isOffered(template: ElementTemplateView): boolean;
 }
 
 /** The one open chooser: the element it was opened for and how to act on it. */
