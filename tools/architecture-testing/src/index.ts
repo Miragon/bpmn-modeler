@@ -39,6 +39,8 @@ export {
     TYPESCRIPT_FILE,
 } from "./fileKinds";
 export { FLAT_RULES } from "./flatRules";
+export { folderTableRules } from "./folderTableRules";
+export type { FolderTable, FolderTableRules } from "./folderTableRules";
 export { HEXAGONAL_RULES } from "./hexagonalRules";
 export { findImplementations } from "./implementations";
 export type { ClassImplementation, ImplementationOptions } from "./implementations";
