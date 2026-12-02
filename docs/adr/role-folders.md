@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-12-02
+- Last reviewed: 2026-12-03
 
 ## Context
 
@@ -61,7 +61,7 @@ rules 10 and 11 the syntax of a `port/` and a `domain/` file, 12 its symbols, 13
     resolves no re-export, so a re-exported interface says `export type`. A factory
     is a function type, so it stays a port; an interfaces-only rule would move the
     webview channel types out of `port/`. The guard keeps its own exception list,
-    so a blanket role exception during a migration does not excuse a port file.
+    so a role exception does not excuse a port file.
 11. A `domain/` file declares no async function and uses no `await` or
     `for await`: a domain that waits, waits on something outside it, and that
     call belongs to a service. It sits beside rule 10 in the repo-level spec, not
@@ -184,11 +184,9 @@ characters, `relative` over absolute pairs, reading a relative input from `/`, a
 
 ### Migration
 
-A `hexagonal` workspace not yet moved into role folders carries one blanket
-`KnownException` (`from: <dir>, to: "*"`) that names the issue moving it; the
-stale-exception check removes it once the workspace passes. A workspace that moves without
-splitting a file lists, instead, each pair of files the move cannot fix, as the modeler
-package does. The
+Every `hexagonal` workspace sits in role folders and the role exceptions are empty. A move
+that cannot split a file lists that pair of files as a `KnownException` naming the change that
+removes it; the stale-exception check drops it once it no longer matches. The
 `convention-coverage` fitness function runs the same rules without exceptions
 and so reports what the list excuses as remaining work
 ([architecture enforcement](architecture-enforcement.md#fitness-functions)).

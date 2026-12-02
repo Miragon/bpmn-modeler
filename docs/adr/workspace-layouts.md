@@ -1,7 +1,7 @@
 # Workspace layouts
 
 - Status: accepted
-- Last reviewed: 2026-12-02
+- Last reviewed: 2026-12-03
 
 ## Context
 
@@ -21,10 +21,9 @@ missing or unknown kind.
 | Kind | Workspaces |
 | --- | --- |
 | `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `libs/element-template-chooser`, `tools/architecture-testing`, `libs/shared`, `libs/append-menu`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
-| `diagram-js` | the other diagram-js feature libraries in `libs/`, until each moves into the [feature library layout](#feature-library-layout) |
-| `flat` | `bpmn-i18n-extras`, `docs`, `apps/standalone` |
+| `flat` | `bpmn-i18n-extras`, `libs/properties-panel`, `docs`, `apps/standalone` |
 
-A `diagram-js` or `flat` workspace holds no role folder, so no folder there
+A `flat` workspace holds no role folder, so no folder there
 reads as a role nothing checks.
 
 - **Rejected:** a central table of kinds in the repo-level spec, which would sit apart
@@ -32,7 +31,7 @@ reads as a role nothing checks.
 
 ### Feature library layout
 
-A diagram-js feature library in `libs/` turns `hexagonal` when it moves (#2562, B10). It has one
+A diagram-js feature library in `libs/` is `hexagonal`, except the properties panel. It has one
 context, so its role folders sit directly in `src/`, placed as in the
 [modeler package](#modeler-package-layout):
 
@@ -56,11 +55,11 @@ context, so its role folders sit directly in `src/`, placed as in the
   keyboard slices, `code-link`'s map client slices and the package's `PopupMenuModeFilter` do. A
   `domain/` type that names a bpmn-js type makes its module impure, as every npm package is, and
   so does a call to bpmn-js' `is`, so `code-link`'s `collectImplementations` is a `service/`.
-- **Cost:** one library per change, each with no blanket exception, so `diagram-js` stays a
-  kind with the flat rules until the last one moves. The viewer-surface bundle guard
-  (`check-viewer-surface-bundle.mjs`) finds a feature library by `bpmn-js` or `diagram-js` in
-  its `dependencies` or `peerDependencies`, not by kind, so a flip leaves it whole; a feature
-  library that declared neither would escape it.
+- **Cost:** the properties panel, a fork kept close to upstream
+  ([properties panel](bpmn-modeler-features.md#properties-panel)), stays `flat`, so no role
+  rule reads it. The viewer-surface bundle guard (`check-viewer-surface-bundle.mjs`) finds a
+  feature library by `bpmn-js` or `diagram-js` in its `dependencies` or `peerDependencies`, not
+  by kind, so it covers the panel too; a feature library that declared neither would escape it.
 - **Vocabulary two libraries share:** a feature library compiles with the DOM, so no entry of it
   is pure. What another library's `domain/` reads lives in `modeler-types`: the chooser's
   `ElementTemplateView`, its property rules and `TEMPLATE_KEYS` sit in `elements/domain`, which
@@ -171,7 +170,7 @@ default modules, the presets `createModeler`, `createDesigner`, `createViewer` a
   (`BpmnModelerHandle`, `ModelerOptions`, `CreateModeler`, `BpmnDesignerHandle`,
   `BpmnViewerHandle`, `ModeSessionOptions`, `ModeSession`, `TemplatePreviewHandle`). No technology rule reads `service/`, because the kernel builds
   bpmn-js.
-- **Why:** as `diagram-js` the package was checked only for holding no role folder, and
+- **Why:** under the flat rules the package was checked only for holding no role folder, and
   `convention-coverage` skipped it. A kind of its own would need rules of its own; the [role rules](role-folders.md#roles-and-rules),
   `convention-coverage` and the purity rule exist already for the core.
 - **Cost:** no role, purity, kernel, feature or

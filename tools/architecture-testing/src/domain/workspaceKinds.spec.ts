@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { isWorkspaceKind } from "./workspaceKinds";
 
 describe("isWorkspaceKind", () => {
-    it.each(["hexagonal", "diagram-js", "flat"])("accepts %s", (kind) => {
+    it.each(["hexagonal", "flat"])("accepts %s", (kind) => {
         expect(isWorkspaceKind(kind)).toBe(true);
     });
 
-    it.each([undefined, "", "layered", "toString"])("rejects %s", (kind) => {
+    it.each([undefined, "", "layered", "toString", "diagram-js"])("rejects %s", (kind) => {
         expect(isWorkspaceKind(kind)).toBe(false);
     });
 });

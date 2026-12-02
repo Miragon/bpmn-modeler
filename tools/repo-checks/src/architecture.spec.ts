@@ -54,9 +54,7 @@ const IS_PURE_MODULE = readModulePurity(REPO_ROOT);
 const STABILITY_EXCEPTIONS: readonly KnownException[] = [];
 
 /**
- * One blanket entry per workspace not yet moved into role folders, naming the issue that moves
- * it; pairs of files for one that moved without splitting a file, each naming the issue or the
- * step of it that removes it.
+ * Pairs of files a move into role folders could not split, each naming the change that removes it.
  */
 const ROLE_EXCEPTIONS: readonly KnownException[] = [];
 

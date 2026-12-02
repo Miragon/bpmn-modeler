@@ -1136,7 +1136,7 @@ describe("viewer-surface bundle guard", () => {
                 peerDependencies: { "bpmn-js": "1" },
             },
             "flat-dependency": { architecture: "flat", dependencies: { "diagram-js": "1" } },
-            "diagram-js-kind-only": { architecture: "diagram-js" },
+            "kind-only": { architecture: "flat" },
             "dev-only": { architecture: "hexagonal", devDependencies: { "bpmn-js": "1" } },
         };
         for (const [name, manifest] of Object.entries(manifests)) {
