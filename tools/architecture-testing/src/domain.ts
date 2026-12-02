@@ -1,7 +1,4 @@
-/**
- * The pure part of `@miragon/architecture-testing` that repo-checks' `domain/` files
- * import: `domain/` modules only, so the repo spec reads it as a pure module.
- */
+/** Re-exports only `domain/` modules, so the repo spec reads this entry as pure. */
 export type { ArchitectureRule } from "./domain/architectureRule";
 export type { ClassImplementation } from "./domain/classImplementation";
 export type { CodeStatement } from "./domain/codeStatement";
