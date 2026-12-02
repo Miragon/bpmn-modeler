@@ -1,17 +1,17 @@
 import type {
     BindingDirection,
-    ElementTemplate,
+    ElementTemplateView,
     ImplementationDetail,
     TemplateProperty,
     TemplatePropertyBadge,
-} from "./types";
+} from "./elementTemplateView";
 
 // Mirrors bpmn-js-element-templates' `applyPreset`, so a preview shows the values
 // the element will actually be created with.
 export function applyTemplatePreset(
-    template: ElementTemplate,
+    template: ElementTemplateView,
     presetId: string | undefined,
-): ElementTemplate {
+): ElementTemplateView {
     const preset = presetId ? template.presets?.find(({ id }) => id === presetId) : undefined;
     if (!preset) {
         return template;

@@ -17,7 +17,7 @@ const tsconfigPaths = (
 ).compilerOptions.paths;
 
 // Anchored regexes so `@miragon/bpmn-modeler` cannot swallow `@miragon/bpmn-modeler/diff`
-// regardless of order, and `x/*` keys keep deep imports such as `…-chooser/types` working.
+// regardless of order, and `x/*` keys keep deep imports such as `…-append-menu/templatePopupEntry` working.
 export const workspaceAliases: Alias[] = Object.entries(tsconfigPaths).map(
     ([specifier, [target]]) =>
         specifier.endsWith("/*")

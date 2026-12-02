@@ -11,7 +11,10 @@ import {
 const KEPT = [
     "/repo/node_modules/bpmn-js/lib/Modeler.js",
     "/repo/node_modules/bpmn-js-properties-panel/dist/index.esm.js",
-    "/repo/libs/element-template-chooser/src/templateProperties.ts",
+    "/repo/libs/element-template-chooser/src/parameterSection.ts",
+    "/repo/libs/element-template-chooser/src/adapter/in/components/ParameterSection.tsx",
+    "/repo/libs/element-template-chooser/src/domain/translate.ts",
+    "/repo/libs/modeler-types/src/elements/domain/elementTemplateProperties.ts",
     "/repo/packages/bpmn-modeler/src/elementTemplates/service/elementTemplatesAccessor.ts",
     "/repo/libs/code-link/src/implementationStatus.ts",
     "/repo/libs/code-link/src/service/implementationStatus.ts",

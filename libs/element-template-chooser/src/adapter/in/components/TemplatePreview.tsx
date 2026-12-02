@@ -2,9 +2,13 @@
  * Preview panel component that displays detailed information about a
  * selected element template, including its input/output parameters.
  */
-import type { ElementTemplate, Translate } from "../types";
-import { extractImplementationDetail, partitionVisibleProperties } from "../templateProperties";
-import { TEMPLATE_DETAIL_TEXTS } from "../chooserTexts";
+import {
+    extractImplementationDetail,
+    partitionVisibleProperties,
+    TEMPLATE_DETAIL_TEXTS,
+    type ElementTemplateView,
+    type Translate,
+} from "@miragon/bpmn-modeler-types";
 import { ParameterSection, type ParameterSectionVariant } from "./ParameterSection";
 
 const PREVIEW_PARAMETERS: ParameterSectionVariant = {
@@ -14,7 +18,7 @@ const PREVIEW_PARAMETERS: ParameterSectionVariant = {
 };
 
 interface TemplatePreviewProps {
-    template: ElementTemplate;
+    template: ElementTemplateView;
     translate: Translate;
 }
 

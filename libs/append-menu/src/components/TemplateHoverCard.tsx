@@ -5,18 +5,18 @@
  * template card. Structured similarly to the TemplatePreview in
  * element-template-chooser.
  */
-// Deep import: the chooser barrel value-imports the DI module (and with it
-// minisearch), which must stay out of the engine-neutral /design graph.
 import {
     applyTemplatePreset,
     extractImplementationDetail,
     partitionVisibleProperties,
-} from "@miragon/bpmn-modeler-element-template-chooser/templateProperties";
-import { TEMPLATE_DETAIL_TEXTS } from "@miragon/bpmn-modeler-element-template-chooser/chooserTexts";
+    TEMPLATE_DETAIL_TEXTS,
+} from "@miragon/bpmn-modeler-types";
+// Deep import: the chooser barrel value-imports the DI module (and with it
+// minisearch), which must stay out of the engine-neutral /design graph.
 import {
     ParameterSection,
     type ParameterSectionVariant,
-} from "@miragon/bpmn-modeler-element-template-chooser/components/ParameterSection";
+} from "@miragon/bpmn-modeler-element-template-chooser/parameterSection";
 import type { HoverCardPosition } from "../positioning";
 import type { EnrichedTemplateEntry, Translate } from "../types";
 import { HoverCard } from "./HoverCard";

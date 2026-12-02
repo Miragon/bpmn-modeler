@@ -55,8 +55,11 @@
             "@miragon/bpmn-modeler-element-template-chooser": [
                 "./libs/element-template-chooser/src/index.ts"
             ],
-            "@miragon/bpmn-modeler-element-template-chooser/*": [
-                "./libs/element-template-chooser/src/*"
+            "@miragon/bpmn-modeler-element-template-chooser/parameterSection": [
+                "./libs/element-template-chooser/src/parameterSection.ts"
+            ],
+            "@miragon/bpmn-modeler-element-template-chooser/translate": [
+                "./libs/element-template-chooser/src/translate.ts"
             ],
             "@miragon/bpmn-modeler-append-menu": ["./libs/append-menu/src/index.ts"],
             "@miragon/bpmn-modeler-append-menu/*": ["./libs/append-menu/src/*"],

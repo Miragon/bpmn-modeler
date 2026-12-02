@@ -15,6 +15,7 @@
     },
     "dependencies": {
         "@miragon/bpmn-modeler-element-template-chooser": "workspace:*",
+        "@miragon/bpmn-modeler-types": "workspace:*",
         "preact": "10.29.8"
     },
     "peerDependencies": {

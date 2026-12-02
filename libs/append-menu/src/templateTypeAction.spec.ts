@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { executeTemplateTypeAction, offersTypePick } from "./templateTypeAction";
-import type { ElementTemplate } from "@miragon/bpmn-modeler-element-template-chooser";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 
 const template = {
     id: "t1",
     name: "Multi",
     appliesTo: ["bpmn:ServiceTask", "bpmn:SendTask"],
     properties: [],
-} as unknown as ElementTemplate;
+} as unknown as ElementTemplateView;
 
 function services() {
     const newElement = { id: "created" };
@@ -16,7 +16,7 @@ function services() {
         newElement,
         elementTemplates: {
             createElement: vi.fn(
-                (_template: ElementTemplate, _options?: { presetId?: string }) => newElement,
+                (_template: ElementTemplateView, _options?: { presetId?: string }) => newElement,
             ),
         },
         autoPlace: { append: vi.fn() },
