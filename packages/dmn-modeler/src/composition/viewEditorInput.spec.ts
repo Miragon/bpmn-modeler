@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DmnModeler } from "./modeler";
-import type { DmnViewType } from "./publicApi";
+import type { DmnViewType } from "../modeler/port/publicApi";
 
 // Without diagram interchange dmn-js opens the decision table first, so the DRD
 // canvas, which jsdom cannot lay out, is never rendered.

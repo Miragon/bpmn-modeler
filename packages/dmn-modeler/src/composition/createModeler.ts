@@ -3,7 +3,7 @@ import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
 import { DEFAULT_THEME_MODE } from "@miragon/bpmn-modeler-types";
 
 import { DmnModeler } from "./modeler";
-import type { DmnModelerHandle, DmnModelerOptions } from "./publicApi";
+import type { DmnModelerHandle, DmnModelerOptions } from "../modeler/port/publicApi";
 
 /** Stand up one independent DMN modeler bound to the supplied DOM hosts. */
 export async function createModeler(

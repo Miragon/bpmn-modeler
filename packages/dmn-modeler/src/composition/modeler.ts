@@ -25,38 +25,26 @@ import {
 } from "@miragon/bpmn-modeler-browser";
 import { i18n, TranslateModule, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 
-import { PanelGroupLabelsModule } from "./panelGroupLabels";
+import {
+    DEFAULT_DATA_TYPES,
+    DEFAULT_EXPRESSION_LANGUAGES,
+    PROPERTIES_PANEL_INPUT_DEBOUNCE_MS,
+    THEME_ATTRIBUTE,
+    VIEW_EDITOR_INPUT_DEBOUNCE_MS,
+} from "../modeler/domain/modelerDefaults";
+import {
+    type DmnWarning,
+    enhanceOperationError,
+    formatWarning,
+} from "../modeler/domain/operationErrors";
 import type {
-    DmnModelerHandle,
     DmnModelerOptions,
     DmnOperationResult,
     DmnThemeMode,
     DmnView,
     DmnViewChangedEvent,
-    DmnWarning,
-} from "./publicApi";
-
-const DEFAULT_EXPRESSION_LANGUAGES = {
-    options: [
-        { value: "feel", label: "FEEL" },
-        { value: "juel", label: "JUEL" },
-        { value: "javascript", label: "JavaScript" },
-        { value: "groovy", label: "Groovy" },
-        { value: "python", label: "Python" },
-        { value: "jruby", label: "JRuby" },
-    ],
-    defaults: { editor: "feel" },
-};
-
-const THEME_ATTRIBUTE = "data-dmn-theme";
-
-const DEFAULT_DATA_TYPES = ["string", "boolean", "integer", "long", "double", "date"];
-
-/** The delay of the `@bpmn-io/properties-panel` default the DRD panel's service replaces. */
-const PROPERTIES_PANEL_INPUT_DEBOUNCE_MS = 600;
-
-/** The delay of the `dmn-js-shared` default the other views' service replaces. */
-const VIEW_EDITOR_INPUT_DEBOUNCE_MS = 300;
+} from "../modeler/port/publicApi";
+import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
 
 interface EventBus {
     on(event: string, callback: () => void): void;
@@ -94,7 +82,7 @@ interface ViewboxCanvas extends ResizableCanvas {
 }
 
 /** @internal */
-export class DmnModeler implements DmnModelerHandle {
+export class DmnModeler {
     private readonly modeler: VendorDmnModeler;
     private readonly store = new DisposableStore();
     private readonly canvasOverlays = new MutableDisposable();
@@ -417,26 +405,4 @@ export class DmnModeler implements DmnModelerHandle {
 
 function debounceInputModule(debounceInput: FlushableDebounceInput) {
     return { debounceInput: ["value", debounceInput] };
-}
-
-function enhanceOperationError(context: string, error: unknown): Error {
-    const originalMessage = error instanceof Error ? error.message : String(error);
-    const warnings = getWarnings(error);
-    const warningDetails = warnings.map(formatWarning).filter(Boolean);
-    const details = warningDetails.length > 0 ? `\n${warningDetails.join("\n")}` : "";
-    return new Error(`${context}: ${originalMessage}${details}`, { cause: error });
-}
-
-function getWarnings(error: unknown): DmnWarning[] {
-    if (typeof error !== "object" || error === null || !("warnings" in error)) {
-        return [];
-    }
-    const warnings = (error as { warnings?: unknown }).warnings;
-    return Array.isArray(warnings) ? (warnings as DmnWarning[]) : [];
-}
-
-function formatWarning(warning: DmnWarning): string {
-    return [warning.message, warning.error?.message, warning.error?.stack]
-        .filter((part): part is string => Boolean(part))
-        .join("\n");
 }
