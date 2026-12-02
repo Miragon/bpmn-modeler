@@ -61,11 +61,11 @@ package import to a workspace by package name, and needs no `node_modules`. A ru
 that needs types, not syntax, gets a type-checked `ts.Program`
 (`readTypeProgram`); it throws when a named file or base class is missing, so a
 moved declaration cannot make a rule match nothing and pass. The engine is dev-only,
-so it lives under `tools/`. A workspace's own spec keeps only rules specific to it (the
-core's contexts, the merge library's stages, the diff and types
-libraries' folders). A rule two specs apply lives in the engine once, and each spec passes
-what differs: the core and the modeler package run `kernelImportViolations` (`kernel/`
-imports nothing outside itself), each with the workspace libraries its kernel may import.
+so it lives under `tools/`. A workspace's own spec keeps only what is specific to it (the
+core's contexts, the merge, diff and types libraries' read tables). A rule two specs apply
+lives in the engine once, and each spec passes what differs: the core and the modeler
+package run `kernelImportViolations` (`kernel/` imports nothing outside itself) with the
+libraries its kernel may import, the three libraries `folderTableRules` with their table.
 
 - [`tools/repo-checks`](../../tools/repo-checks/src/architecture.spec.ts) holds the
   repo-wide rules for every root workspace with a `src/`: no import cycle inside a
