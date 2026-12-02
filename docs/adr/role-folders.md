@@ -201,8 +201,6 @@ and so reports what the list excuses as remaining work
   that tells them apart.
 - The test kit in `adapter/out/`: `createTestHost` wires services, which rule 5
   forbids there, so `testing/` is a role.
-- A central table of kinds in the repo-level spec would sit apart from the
-  workspace it describes and pass until someone listed a new one.
 - Detecting a port by type would flag a correct helper that implements none; the
   folder states the role and `convention-coverage` reports a port implemented
   outside `adapter/out/` and `testing/`.

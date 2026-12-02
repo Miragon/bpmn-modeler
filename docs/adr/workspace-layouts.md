@@ -27,6 +27,9 @@ missing or unknown kind.
 A `diagram-js` or `flat` workspace holds no role folder, so no folder there
 reads as a role nothing checks.
 
+- **Rejected:** a central table of kinds in the repo-level spec, which would sit apart
+  from the workspace it describes and pass until someone listed a new one.
+
 ### Feature library layout
 
 A diagram-js feature library in `libs/` turns `hexagonal` when it moves (#2562, B10). It has one
@@ -62,7 +65,7 @@ context, so its role folders sit directly in `src/`, placed as in the
 
 `modeler-types` sorts its files into folders by concept with `domain/` inside
 ([README](../../libs/modeler-types/README.md#layout)), as the merge and diff libraries do,
-so these rules and the fitness functions read it as they read the core. `lifecycle/` is
+so the [role rules](role-folders.md#roles-and-rules) and the fitness functions read it as they read the core. `lifecycle/` is
 `service/`: its debounces wait on timers (rule 11) and its store runs the disposers it is
 handed. So the root entry is not pure, and `@miragon/bpmn-modeler-types/domain` re-exports
 every `domain/` module for `domain/` files and `libs/bpmn-merge`. It replaced the one-file
@@ -132,7 +135,7 @@ default modules, the presets `createModeler`, `createDesigner`, `createViewer` a
   `BpmnViewerHandle`, `ModeSessionOptions`, `ModeSession`, `TemplatePreviewHandle`). No technology rule reads `service/`, because the kernel builds
   bpmn-js.
 - **Why:** as `diagram-js` the package was checked only for holding no role folder, and
-  `convention-coverage` skipped it. A kind of its own would need rules of its own; these rules,
+  `convention-coverage` skipped it. A kind of its own would need rules of its own; the [role rules](role-folders.md#roles-and-rules),
   `convention-coverage` and the purity rule exist already for the core.
 - **Cost:** no role, purity, kernel, feature or
   [DI-name](bpmn-modeler-kernel.md#kernel-di-names) exception is left in the package. A feature
