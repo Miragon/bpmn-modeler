@@ -8,6 +8,7 @@ import {
     historyWindow,
     isMechanicalCommit,
     MECHANICAL_COMMIT_KINDS,
+    todaysPathsByCommit,
     withBaseBranchAsOneChange,
     withBranchAsOneChange,
 } from "./commitHistory";
@@ -115,6 +116,18 @@ describe("changesets at today's paths", () => {
                 ({ subject }) => subject,
             ),
         ).toEqual(["feat: c1"]);
+    });
+
+    it("maps each path a commit changed to today's path", () => {
+        const commits = [
+            commit("c2", renamed("old.ts", "new.ts")),
+            commit("c1", modified("old.ts"), modified("gone.ts")),
+        ];
+
+        expect(todaysPathsByCommit(commits, ["new.ts"])).toEqual([
+            new Map([["new.ts", "new.ts"]]),
+            new Map([["old.ts", "new.ts"]]),
+        ]);
     });
 });
 

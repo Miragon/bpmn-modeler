@@ -1,3 +1,4 @@
+import { EngineScriptSources } from "../../changeCoupling/adapter/out/engineScriptSources";
 import { EngineSourceStructure } from "../../changeCoupling/adapter/out/engineSourceStructure";
 import { createChangeCouplingFitnessFunction } from "../../changeCoupling/service/changeCouplingFitnessFunction";
 import { createMissedPartnerFitnessFunction } from "../../changeCoupling/service/missedPartnerFitnessFunction";
@@ -23,7 +24,11 @@ const sourceStructure = new EngineSourceStructure();
 
 export const FITNESS_FUNCTIONS: readonly FitnessFunction[] = [
     createChangeCouplingFitnessFunction({ history: commitHistory, sources: sourceStructure }),
-    createMissedPartnerFitnessFunction({ history: commitHistory, sources: sourceStructure }),
+    createMissedPartnerFitnessFunction({
+        history: commitHistory,
+        sources: sourceStructure,
+        scripts: new EngineScriptSources(),
+    }),
     createConventionCoverageFitnessFunction({ sources: new EngineRoleFolderSources() }),
     createRepeatedValueSetsFitnessFunction({ sources: new EngineValueSetSources() }),
     createHostTextFitnessFunction({ sources: new EngineHostTextSources() }),

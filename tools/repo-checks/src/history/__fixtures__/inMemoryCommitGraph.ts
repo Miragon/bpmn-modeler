@@ -1,5 +1,6 @@
-import type { CommitRecord, FileChange } from "../domain/commitHistory";
+import type { CommitRecord, FileAtCommit, FileChange } from "../domain/commitHistory";
 import type { CommitHistory } from "../port/CommitHistory";
+import { fileTextOf } from "./inMemoryFileTexts";
 
 /**
  * First-parent chains keyed by their tip, the working tree's change against each commit, and the
@@ -26,5 +27,9 @@ export class InMemoryCommitGraph implements CommitHistory {
 
     changesBetween(_repoRoot: string, from: string, to: string): readonly FileChange[] {
         return this.changesByRange[`${from}..${to}`] ?? [];
+    }
+
+    fileTexts(_repoRoot: string, files: readonly FileAtCommit[]): readonly string[] {
+        return files.map((file) => fileTextOf({}, file));
     }
 }

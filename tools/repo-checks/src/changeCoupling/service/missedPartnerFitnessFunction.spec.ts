@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { InsufficientHistory } from "../../fitness/domain/fitnessFunction";
 import { measure } from "../../fitness/service/measurement";
+import { InMemoryScriptSources } from "../__fixtures__/inMemoryScriptSources";
 import { InMemoryCommitGraph } from "../../history/__fixtures__/inMemoryCommitGraph";
 import { InMemoryCommitHistory } from "../../history/__fixtures__/inMemoryCommitHistory";
 import {
@@ -81,7 +82,11 @@ describe("the missed partner fitness function", () => {
         const sources = new InMemorySourceStructure();
 
         const measurement = measure(
-            createMissedPartnerFitnessFunction({ history: commits, sources }),
+            createMissedPartnerFitnessFunction({
+                history: commits,
+                sources,
+                scripts: new InMemoryScriptSources(),
+            }),
             CONTEXT,
         );
 
@@ -101,12 +106,38 @@ describe("the missed partner fitness function", () => {
         });
     });
 
+    it("warns about no partner of a file whose change at the working tree only moved code", () => {
+        const KEPT = 'import { rules } from "./rules";\nexport const config = rules;\n';
+        const commits = new InMemoryCommitHistory(history(), LINT_CONFIG_CHANGED, {
+            [`base:${LINT_CONFIG}`]: KEPT,
+        });
+        const scripts = new InMemoryScriptSources({
+            [LINT_CONFIG]: KEPT.replace("./rules", "./lint/rules"),
+        });
+
+        const measurement = measure(
+            createMissedPartnerFitnessFunction({
+                history: commits,
+                sources: new InMemorySourceStructure(),
+                scripts,
+            }),
+            CONTEXT,
+        );
+
+        expect(measurement).toEqual({ findings: [] });
+        expect(commits.textRequests).toEqual([[{ commit: "base", path: LINT_CONFIG }]]);
+    });
+
     it("reads no history for a measurement without a change", () => {
         const commits = new InMemoryCommitHistory(history(), []);
         const sources = new InMemorySourceStructure();
 
         const measurement = measure(
-            createMissedPartnerFitnessFunction({ history: commits, sources }),
+            createMissedPartnerFitnessFunction({
+                history: commits,
+                sources,
+                scripts: new InMemoryScriptSources(),
+            }),
             { repoRoot: "/repo", commit: "base", changeBase: "base", defaultBranchBase: "base" },
         );
 
@@ -147,6 +178,7 @@ describe("the missed partner fitness function", () => {
                 createMissedPartnerFitnessFunction({
                     history: graph,
                     sources: new InMemorySourceStructure(),
+                    scripts: new InMemoryScriptSources(),
                 }),
                 { repoRoot: "/repo", commit: "head", changeBase, defaultBranchBase },
             );
@@ -161,6 +193,7 @@ describe("the missed partner fitness function", () => {
         const fitnessFunction = createMissedPartnerFitnessFunction({
             history: new InMemoryCommitHistory(history(HISTORY_WINDOW), LINT_CONFIG_CHANGED),
             sources: new InMemorySourceStructure(),
+            scripts: new InMemoryScriptSources(),
         });
 
         expect(() => fitnessFunction.findFindings(CONTEXT)).toThrow(InsufficientHistory);
