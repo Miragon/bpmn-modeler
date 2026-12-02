@@ -99,7 +99,7 @@ vi.mock("@theia/core/lib/browser/saveable", () => ({
 
 import type { ApplicationShell, ExtractableWidget } from "@theia/core/lib/browser";
 import { ModelerSecondaryWindowService } from "./modeler-secondary-window-service";
-import { registerModelerWidgetOwnershipRestorer } from "./modeler-widget-lifecycle";
+import { registerModelerWidgetOwnershipRestorer } from "../../service/modeler-widget-lifecycle";
 
 class TestModelerSecondaryWindowService extends ModelerSecondaryWindowService {
     restore(
