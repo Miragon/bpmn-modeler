@@ -53,7 +53,10 @@ const modeler = await createModeler( canvas, {
 `@miragon/bpmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent,
 page-global compatibility path. It is optional; a missing
 `#theme-link` is a silent no-op. Because it is page-global, it cannot express per-instance themes —
-prefer the attribute mechanism (i.e. just `styles.css`). Neither path paints your page's
+prefer the attribute mechanism (i.e. just `styles.css`). The theme sheets reference the bpmn
+font's legacy `bpmn.eot` and `bpmn.svg` beside them in `dist/`, so serve those two files next to
+the linked sheet; imported through a bundler, Vite and webpack bundle them by default and esbuild
+needs file loaders (`loader: { ".eot": "file", ".svg": "file" }`). Neither path paints your page's
 `<body>`: the modeler's sheets style only its own containers, so a dark page background is yours
 to set.
 
@@ -688,6 +691,9 @@ base diagram/font CSS, the dark-theme diagram overrides, the neutral diff marker
 a diff consumer needs no other sheet), the properties-panel chrome for the opt-in readonly panel,
 and the minimap / token-simulation / fit-button / focus-ring chrome — none of the Camunda editor chrome. The
 two overlap, so do **not** load both on a viewer-only page.
+It references the bpmn font's legacy `.eot` and `.svg` files beside it, which Vite and webpack 5
+(with `css-loader`) bundle by default; esbuild needs file loaders for them
+(`loader: { ".eot": "file", ".svg": "file" }`).
 
 ## Design mode
 
@@ -816,6 +822,9 @@ base diagram/font CSS, the engine-neutral panel and append-menu chrome, the mini
 simulation, the fit button with its canvas focus dot, and the lint chrome (hide-until-configured, so it costs
 nothing unless you inject linting), plus the dark-theme overrides — none of the Camunda editor
 chrome. The two overlap, so do **not** load both on a design-only page.
+It references the bpmn font's legacy `.eot` and `.svg` files beside it, which Vite and webpack 5
+(with `css-loader`) bundle by default; esbuild needs file loaders for them
+(`loader: { ".eot": "file", ".svg": "file" }`).
 
 ## Mode session
 
