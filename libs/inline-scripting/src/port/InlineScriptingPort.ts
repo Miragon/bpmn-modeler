@@ -1,5 +1,4 @@
-import type { OpenScriptEditorEvent } from "./scriptEditorEvents";
-import type { ScriptSourceChangedEvent } from "./scriptSourceWatcher";
+import type { OpenScriptEditorEvent, ScriptSourceChangedEvent } from "../domain/scriptEditorEvents";
 
 /**
  * The host capabilities this library needs. The consumer supplies an

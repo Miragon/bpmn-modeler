@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { Element, ListenerModdle, ModdleElement } from "./bpmnTypes";
+import type { Element, ListenerModdle, ModdleElement } from "../domain/bpmnTypes";
 import { ScriptEditorOpener } from "./scriptEditorOpener";
-import { OPEN_SCRIPT_EDITOR_EVENT } from "./scriptEditorEvents";
+import { OPEN_SCRIPT_EDITOR_EVENT } from "../domain/scriptEditorEvents";
 
 // ---------------------------------------------------------------------------
 // Test harness

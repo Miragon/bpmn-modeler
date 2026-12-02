@@ -5,9 +5,9 @@ import {
     type ScriptIdentity,
 } from "@miragon/bpmn-modeler-types";
 
-import type { ScriptTaskBusinessObject } from "./bpmnTypes";
+import type { ScriptTaskBusinessObject } from "../domain/bpmnTypes";
 import type { OpenScriptEditorsStore } from "./openScriptEditorsStore";
-import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
+import { OPEN_SCRIPT_EDITORS_STORE } from "../domain/scriptingNames";
 import type { ScriptSourceWatcher } from "./scriptSourceWatcher";
 
 /** A surface's DI injector, such as `surface.getService("injector")`. */

@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { OPEN_SCRIPT_EDITOR_EVENT } from "./scriptEditorEvents";
-import { SCRIPT_SOURCE_CHANGED_EVENT } from "./scriptSourceWatcher";
+import {
+    OPEN_SCRIPT_EDITOR_EVENT,
+    SCRIPT_SOURCE_CHANGED_EVENT,
+} from "../domain/scriptEditorEvents";
 import { InlineScriptingPortForwarder } from "./inlineScriptingPortForwarder";
 
 /** Records event-bus subscriptions so the test can fire them by name. */

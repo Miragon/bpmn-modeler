@@ -15,7 +15,7 @@ const DROPPED_PACKAGES = [
     "canvg",
 ];
 // The barrels of the host capabilities' workspace libraries: every feature factory imports one.
-// The modeler facade's surface glue (implementationStatus, surfaceScripts, scriptModel) may stay.
+// The modeler facade's surface glue (implementationStatus, the inline-scripting surface entry) may stay.
 const DROPPED_WORKSPACE_MODULES = [
     "libs/code-link/src/index.ts",
     "libs/inline-scripting/src/index.ts",

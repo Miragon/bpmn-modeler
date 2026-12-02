@@ -1,15 +1,8 @@
 import { scriptIdentityKey } from "@miragon/bpmn-modeler-types";
 import type { OpenScriptEditorRef, ScriptKind } from "@miragon/bpmn-modeler-types";
 
-import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
-
-/**
- * Fired after the store replaced its open-script set, so listeners that keep
- * per-script state (e.g. the {@link ScriptSourceWatcher}'s model baselines)
- * re-align at the moment a script opens/closes rather than lazily at the next
- * command — a lazy baseline would silently swallow the first model change.
- */
-export const OPEN_SCRIPT_EDITORS_CHANGED_EVENT = "openScriptEditors.changed";
+import { OPEN_SCRIPT_EDITORS_CHANGED_EVENT } from "../domain/scriptEditorEvents";
+import { OPEN_SCRIPT_EDITORS_STORE } from "../domain/scriptingNames";
 
 /**
  * bpmn-js DI service holding the host's current set of open inline-script

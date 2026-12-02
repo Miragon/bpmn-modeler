@@ -14,8 +14,9 @@ const KEPT = [
     "/repo/libs/element-template-chooser/src/templateProperties.ts",
     "/repo/packages/bpmn-modeler/src/elementTemplates/service/elementTemplatesAccessor.ts",
     "/repo/libs/code-link/src/implementationStatus.ts",
-    "/repo/libs/inline-scripting/src/surfaceScripts.ts",
-    "/repo/libs/inline-scripting/src/scriptModel.ts",
+    "/repo/libs/inline-scripting/src/surface.ts",
+    "/repo/libs/inline-scripting/src/service/surfaceScripts.ts",
+    "/repo/libs/inline-scripting/src/domain/scriptModel.ts",
 ];
 
 const KEPT_CSS = [
