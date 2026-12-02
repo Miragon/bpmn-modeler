@@ -1,4 +1,8 @@
-import { isModdleElement, type ModdleElement, type PropertyDescriptor } from "./moddleElement";
+import {
+    isModdleElement,
+    type ModdleElement,
+    type PropertyDescriptor,
+} from "../../moddle/domain/moddleElement";
 
 /** Replaces a property's value in a signature, or drops it when returning `undefined`. */
 export type PropertyOverride = (value: unknown) => unknown;
