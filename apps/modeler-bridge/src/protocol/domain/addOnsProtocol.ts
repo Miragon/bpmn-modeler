@@ -1,4 +1,4 @@
-import { RawModelerSettings } from "@miragon/bpmn-modeler-core";
+import { RawModelerSettings } from "@miragon/bpmn-modeler-core/domain";
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import { EmptyParams, ProtocolEntry } from "./protocolEntry";
