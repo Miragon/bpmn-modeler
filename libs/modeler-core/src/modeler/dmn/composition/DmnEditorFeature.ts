@@ -7,10 +7,7 @@ import {
     displayDocumentHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
-import {
-    getPropertiesPanelStateHandler,
-    setPropertiesPanelStateHandler,
-} from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
+import { propertiesPanelRoutes } from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
 import { requestFocusHandler } from "../../../editorSession/adapter/in/webviewFocusMessageHandlers";
 import { webviewLogHandler } from "../../../editorSession/adapter/in/webviewLogMessageHandlers";
 import { PropertiesPanelStatePort } from "../../../editorSession/port/PropertiesPanelStatePort";
@@ -19,10 +16,7 @@ import { renderParticipantFor } from "../../../editorSession/service/DocumentRen
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
-import {
-    PANEL_ALWAYS_VISIBLE,
-    PropertiesPanelService,
-} from "../../../editorSession/service/PropertiesPanelService";
+import { PropertiesPanelService } from "../../../editorSession/service/PropertiesPanelService";
 import { logSourceOf } from "../../../editorSession/service/webviewLog";
 import {
     CommandTable,
@@ -70,7 +64,7 @@ export class DmnEditorFeature {
         );
         this.panel = new PropertiesPanelService(
             ports.store,
-            extensions.propertiesPanelState ?? PANEL_ALWAYS_VISIBLE,
+            extensions.propertiesPanelState,
             ports.notifier,
         );
         const logToHost = webviewLogHandler(ports.notifier, logSourceOf(ports.documents));
@@ -86,10 +80,7 @@ export class DmnEditorFeature {
             LogErrorCommand: [logToHost],
             RequestFocusCommand: [requestFocusHandler(ports.store)],
             GetDmnModelerSettingCommand: [getDmnModelerSettingHandler(settingsBroadcaster)],
-            GetPropertiesPanelStateCommand: [getPropertiesPanelStateHandler(this.panel)],
-            SetPropertiesPanelStateCommand: extensions.propertiesPanelState
-                ? [setPropertiesPanelStateHandler(this.panel)]
-                : { ignored: "the host does not keep the panel visibility" },
+            ...propertiesPanelRoutes(this.panel),
         };
         this.router = WebviewMessageRouter.fromTable(commands);
 

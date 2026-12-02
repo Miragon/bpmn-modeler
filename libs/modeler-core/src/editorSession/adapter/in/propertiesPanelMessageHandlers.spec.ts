@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Command, SetPropertiesPanelStateCommand } from "@miragon/bpmn-modeler-shared";
 
+import { WebviewMessageRouter } from "../../service/WebviewMessageRouter";
 import {
     getPropertiesPanelStateHandler,
+    propertiesPanelRoutes,
     setPropertiesPanelStateHandler,
 } from "./propertiesPanelMessageHandlers";
 
@@ -30,5 +32,27 @@ describe("setPropertiesPanelStateHandler", () => {
         );
 
         expect(svc.setPropertiesPanelVisibility).toHaveBeenCalledWith(visible);
+    });
+});
+
+describe("propertiesPanelRoutes", () => {
+    const routesFor = (keepsVisibility: boolean) =>
+        WebviewMessageRouter.fromTable(propertiesPanelRoutes({ keepsVisibility } as never));
+
+    it("handles both panel commands for a host that keeps the visibility", () => {
+        const router = routesFor(true);
+
+        expect(router.routeOf("GetPropertiesPanelStateCommand")).toEqual({ kind: "handled" });
+        expect(router.routeOf("SetPropertiesPanelStateCommand")).toEqual({ kind: "handled" });
+    });
+
+    it("still answers the panel state but ignores a choice the host cannot keep", () => {
+        const router = routesFor(false);
+
+        expect(router.routeOf("GetPropertiesPanelStateCommand")).toEqual({ kind: "handled" });
+        expect(router.routeOf("SetPropertiesPanelStateCommand")).toEqual({
+            kind: "ignored",
+            reason: "the host does not keep the panel visibility",
+        });
     });
 });

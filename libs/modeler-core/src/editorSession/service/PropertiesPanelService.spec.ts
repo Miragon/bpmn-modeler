@@ -76,3 +76,27 @@ describe("PropertiesPanelService.setPropertiesPanelVisibility", () => {
         expect(host.notifier.logged("error")).toEqual([writeFailed.stack]);
     });
 });
+
+describe("PropertiesPanelService for a host without a panel store", () => {
+    function createWithoutStore() {
+        const host = createTestHost();
+        const editor = host.openEditor("/work/decision.dmn");
+        return {
+            service: new PropertiesPanelService(host.store, undefined, host.notifier),
+            editor,
+        };
+    }
+
+    it("keeps no visibility, while a host with a store keeps it", () => {
+        expect(createWithoutStore().service.keepsVisibility).toBe(false);
+        expect(createService().service.keepsVisibility).toBe(true);
+    });
+
+    it("opens every panel visible", async () => {
+        const { service, editor } = createWithoutStore();
+
+        expect(service.getPersistedPanelVisibility()).toBe(true);
+        await service.sendPropertiesPanelState(editor.id);
+        expect((editor.posted[0] as PropertiesPanelStateQuery).visible).toBe(true);
+    });
+});
