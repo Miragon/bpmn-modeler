@@ -1,4 +1,4 @@
-import { DiffRevision, isFullCommitHash, shortCommitHash } from "@miragon/bpmn-modeler-core";
+import { DiffRevision, isFullCommitHash, shortCommitHash } from "@miragon/bpmn-modeler-core/domain";
 
 /**
  * URI schemes of Git providers' ref, index and working-tree documents: VS Code's

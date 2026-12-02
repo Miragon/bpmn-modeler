@@ -1,4 +1,4 @@
-import type { MergeSideTitle } from "@miragon/bpmn-modeler-core";
+import type { MergeSideTitle } from "@miragon/bpmn-modeler-core/domain";
 
 /** One side's title as `_open.mergeEditor` takes it: the title, then the description and the detail beside it. */
 export interface MergeEditorInputTitle {

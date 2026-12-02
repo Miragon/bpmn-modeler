@@ -4,7 +4,7 @@ import {
     StatusSlot,
     StatusView,
     TemplateSwitch,
-} from "@miragon/bpmn-modeler-core";
+} from "@miragon/bpmn-modeler-core/domain";
 
 import { EmptyParams, ProtocolEntry } from "./protocolEntry";
 
