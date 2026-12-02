@@ -63,23 +63,41 @@ const ROLE_EXCEPTIONS: readonly KnownException[] = [];
 /** Keyed by file and `<form> <name>`, such as `const OPEN`; each names the issue that removes it. */
 const PORT_VALUE_EXCEPTIONS: readonly KnownException[] = [];
 
-/** Keyed by workspace dir and specifier; each names the issue that removes it. */
+/** Keyed by file and specifier, so a new domain/ file is reported; each names the issue that removes it. */
 const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [
-    {
-        from: "apps/modeler-bridge",
+    ...[
+        "apps/modeler-bridge/src/editorSession/domain/pluginAssetUrl.ts",
+        "apps/modeler-bridge/src/protocol/domain/addOnsProtocol.ts",
+        "apps/modeler-bridge/src/protocol/domain/bpmnPluginsProtocol.ts",
+        "apps/modeler-bridge/src/protocol/domain/deploymentProtocol.ts",
+        "apps/modeler-bridge/src/protocol/domain/editorSessionProtocol.ts",
+        "apps/modeler-bridge/src/protocol/domain/kernelProtocol.ts",
+        "apps/modeler-bridge/src/protocol/domain/modelerProtocol.ts",
+        "apps/modeler-bridge/src/protocol/domain/scriptTaskProtocol.ts",
+        "apps/modeler-bridge/src/protocol/domain/templateMarketplaceProtocol.ts",
+        "apps/vscode-plugin/src/diff/domain/documentRevision.ts",
+        "apps/vscode-plugin/src/diff/domain/mergeEditorInputTitle.ts",
+        "apps/vscode-plugin/src/shared/domain/elementIdPositions.ts",
+        "apps/vscode-plugin/src/shared/domain/originHost.ts",
+    ].map((from) => ({
+        from,
         to: "@miragon/bpmn-modeler-core",
         until: "#2562 B10: the core's pure domain entry",
-    },
-    {
-        from: "apps/vscode-plugin",
-        to: "@miragon/bpmn-modeler-core",
-        until: "#2562 B10: the core's pure domain entry",
-    },
-    {
-        from: "tools/repo-checks",
+    })),
+    ...[
+        "tools/repo-checks/src/changeCoupling/domain/moveOnlyChanges.ts",
+        "tools/repo-checks/src/changeCoupling/domain/sourceLayout.ts",
+        "tools/repo-checks/src/contractSuites/domain/contractSuites.ts",
+        "tools/repo-checks/src/conventionCoverage/domain/conventionCoverageFindings.ts",
+        "tools/repo-checks/src/conventionCoverage/domain/hexagonalWorkspaceSources.ts",
+        "tools/repo-checks/src/hostText/domain/hostText.ts",
+        "tools/repo-checks/src/repeatedValueSets/domain/repeatedValueSets.ts",
+        "tools/repo-checks/src/sourceFiles/domain/sourceFiles.ts",
+    ].map((from) => ({
+        from,
         to: "@miragon/architecture-testing",
         until: "#2562 B10: architecture-testing's role folders",
-    },
+    })),
 ];
 
 const workspaces = readWorkspaces(REPO_ROOT);
