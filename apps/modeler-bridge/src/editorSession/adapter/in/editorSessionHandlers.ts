@@ -8,7 +8,6 @@ import { METHODS } from "../../../protocol/domain/descriptor";
 import { RpcHandlerTable } from "../../../protocol/domain/rpcHandler";
 import {
     DocumentDidChangeParams,
-    EDITOR_KINDS,
     EditorKind,
     EditorRefParams,
     RegisterParams,
@@ -20,6 +19,7 @@ import { TemplatePreferencesMirror } from "../../../kernel/port/TemplatePreferen
 import { WorkspaceTrustMirror } from "../../../kernel/port/WorkspaceTrustMirror";
 import { WorkspaceRoots } from "../../../kernel/port/WorkspaceRoots";
 import { DocumentMirror } from "../../domain/DocumentMirror";
+import { editorKindOf, registrationOf } from "../../domain/sessionRegistration";
 import { HostEditorHandle, HostEditorHandleFactory } from "../../port/HostEditorHandle";
 
 /** What runs one kind of editor: the lifecycle with its router and participants, and what renders its document. */
@@ -81,12 +81,13 @@ export function editorSessionHandlers({
 
     return {
         [METHODS.sessionRegister]: async (params: RegisterParams) => {
-            const kind = params.kind ?? "bpmn";
-            // The wire carries any string; refuse before a handle exists that no lifecycle runs.
-            if (!EDITOR_KINDS.includes(kind)) {
-                throw new Error(`session/register: unknown editor kind "${kind}"`);
+            const kind = editorKindOf(params.kind);
+            // Refused before a handle exists that no lifecycle runs.
+            if (kind === undefined) {
+                throw new Error(`session/register: unknown editor kind "${params.kind}"`);
             }
             const existing = handles.get(params.editorId);
+            const registration = registrationOf(existing, { sessionId: params.sessionId, kind });
 
             // Seed settings before any discovery so `getConfigFolder()` is correct on
             // the first template scan/watcher. Snapshots are host-global; applying the
@@ -111,12 +112,7 @@ export function editorSessionHandlers({
                 workspaceTrust.apply(params.workspaceTrust);
             }
 
-            if (
-                existing &&
-                params.sessionId !== undefined &&
-                existing.sessionId === params.sessionId &&
-                existing.kind === kind
-            ) {
+            if (registration === "reseed") {
                 mirror.register(params, params.content);
                 store.setHostDocumentRevision(params.editorId, params.documentRevision ?? 0);
                 await editors[kind].lifecycle.reseed(params.editorId);
@@ -124,7 +120,9 @@ export function editorSessionHandlers({
                 return;
             }
 
-            if (existing) disposeRegisteredSession(params.editorId, existing);
+            if (registration === "replace" && existing) {
+                disposeRegisteredSession(params.editorId, existing);
+            }
 
             mirror.register(params, params.content);
             const handle = createEditorHandle(params);
