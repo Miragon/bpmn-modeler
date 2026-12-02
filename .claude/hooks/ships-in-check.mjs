@@ -8,8 +8,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { argv, stdin, stdout } from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { stdin, stdout } from "node:process";
+import { fileURLToPath } from "node:url";
 
 import { fetchPullRequest } from "../../.github/scripts/github-pull-requests.mjs";
 import { needsDeclaration, validate } from "../../.github/scripts/release-check.mjs";
@@ -20,6 +20,7 @@ import {
     wiringQuestion,
 } from "../../.github/scripts/release-declaration.mjs";
 import { derivedLines, isAttributedType } from "../../.github/scripts/release-routing.mjs";
+import { isEntryPoint } from "../../.github/scripts/entry-point.mjs";
 
 // Under the hook's 20 s timeout, so a slow network fails open instead of timing out.
 const GH_BUDGET_MS = 15000;
@@ -263,7 +264,7 @@ function main() {
     if (output !== undefined) stdout.write(`${JSON.stringify(output)}\n`);
 }
 
-if (import.meta.url === pathToFileURL(argv[1] ?? "").href) {
+if (isEntryPoint(import.meta.url)) {
     try {
         main();
     } catch {
