@@ -202,7 +202,10 @@ describe("createSurface on the modeler base", () => {
 describe("a destroyed surface", () => {
     it.each([
         { label: "viewer", options: { base: NavigatedViewer, features: [] } },
-        { label: "modal modeler", options: { base: Modeler, features: [], mode: "design" as const } },
+        {
+            label: "modal modeler",
+            options: { base: Modeler, features: [], mode: "design" as const },
+        },
     ])("on the $label base enumerates without throwing", async ({ options }) => {
         const { container } = mountWithPanel();
         const surface = await createSurface(container, options);
