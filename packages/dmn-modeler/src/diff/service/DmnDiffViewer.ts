@@ -8,6 +8,7 @@ import {
     DIFF_MARKERS,
     DIFF_SELECTED_MARKER,
     DisposableStore,
+    type SurfaceThemeMode,
     type TableScroll,
     type Viewport,
 } from "@miragon/bpmn-modeler-types";
@@ -19,7 +20,6 @@ import {
 import { i18n, TranslateModule, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
 
-import type { DmnThemeMode } from "../publicApi";
 import {
     attributeValue,
     type DmnDiffFocus,
@@ -29,9 +29,9 @@ import {
     focusCss,
     tableMarksCss,
     viewStatusOf,
-} from "./diffMarks";
+} from "../domain/diffMarks";
 
-export type { DmnDiffMarks } from "./diffMarks";
+export type { DmnDiffMarks } from "../domain/diffMarks";
 
 /**
  * A read-only DMN view of one side of a diff: the DRD with pan and zoom, and
@@ -70,7 +70,7 @@ export interface DmnDiffViewerHandle {
     setTableScroll(scroll: TableScroll): void;
     /** Calls back when the user scrolls the open decision table. */
     onTableScroll(listener: (scroll: TableScroll) => void): () => void;
-    setTheme(theme: DmnThemeMode): void;
+    setTheme(theme: SurfaceThemeMode): void;
     setLocale(locale: string): Promise<void>;
     destroy(): void;
 }
@@ -301,7 +301,7 @@ class DmnDiffViewer implements DmnDiffViewerHandle {
         return subscribe(this.scrollListeners, listener);
     }
 
-    setTheme(theme: DmnThemeMode): void {
+    setTheme(theme: SurfaceThemeMode): void {
         if (!this.themeController) {
             const controller = new ThemeController([this.container], "data-dmn-theme");
             this.themeController = controller;
@@ -516,7 +516,7 @@ class DmnDiffViewer implements DmnDiffViewerHandle {
 
 /** @internal */
 export interface DmnDiffViewerOptions {
-    readonly theme?: DmnThemeMode;
+    readonly theme?: SurfaceThemeMode;
     /** Pixels at the top of the pane the first DRD fit leaves free, for chrome floating there. */
     readonly topInset?: number;
 }
