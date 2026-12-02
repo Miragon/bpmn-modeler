@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "@miragon/bpmn-modeler-standalone-extension",
-  "architecture": "flat",
+  "architecture": "hexagonal",
   "version": "1.28.2",
   "description": "Theia frontend extension contributing Miragon themes and view overrides for @miragon/bpmn-modeler-standalone.",
   "license": "Apache-2.0",

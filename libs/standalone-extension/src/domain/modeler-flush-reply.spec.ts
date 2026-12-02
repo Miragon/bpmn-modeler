@@ -20,7 +20,10 @@ import {
 } from "./modeler-flush-reply";
 
 const CASES = JSON.parse(
-    readFileSync(resolve(__dirname, "../../shared/src/lib/documentFlushReply.cases.json"), "utf8"),
+    readFileSync(
+        resolve(__dirname, "../../../shared/src/lib/documentFlushReply.cases.json"),
+        "utf8",
+    ),
 ) as {
     parse: { case: string; message: Record<string, unknown>; reply: FlushReply | null }[];
     decide: {

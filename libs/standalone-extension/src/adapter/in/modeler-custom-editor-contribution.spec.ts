@@ -13,7 +13,7 @@ import {
     ModelerCustomEditorContribution,
     PROPERTIES_PANEL_INPUT_DEBOUNCE_MS,
 } from "./modeler-custom-editor-contribution";
-import { FLUSH_DOCUMENT_COMMAND } from "./modeler-widget-flush";
+import { FLUSH_DOCUMENT_COMMAND } from "../../domain/modeler-editor-ids";
 
 interface TestWidgetOptions {
     applyNormalSyncToHost?: boolean;

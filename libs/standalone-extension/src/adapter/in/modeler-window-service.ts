@@ -4,12 +4,12 @@ import type { StopReason } from "@theia/core/lib/common/frontend-application-sta
 import { CommandRegistry } from "@theia/core/lib/common/command";
 import { ElectronWindowService } from "@theia/core/lib/electron-browser/window/electron-window-service";
 import { inject, injectable } from "@theia/core/shared/inversify";
+import { MODELER_CUSTOM_EDITOR_FACTORY_ID } from "../../domain/modeler-editor-ids";
+import { flushModelerWidget, isModelerWidget } from "../../service/modeler-widget-flush";
 import {
-    flushModelerWidget,
-    isModelerWidget,
-    MODELER_CUSTOM_EDITOR_FACTORY_ID,
-} from "./modeler-widget-flush";
-import { quiesceModelerWidget, runModelerWidgetTransitions } from "./modeler-widget-lifecycle";
+    quiesceModelerWidget,
+    runModelerWidgetTransitions,
+} from "../../service/modeler-widget-lifecycle";
 
 @injectable()
 export class ModelerWindowService extends ElectronWindowService {

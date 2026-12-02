@@ -2,7 +2,7 @@ import { extractSecondaryWindow } from "@theia/core/lib/browser/secondary-window
 import { NativeTabDragService } from "@theia/core/lib/browser/shell/native-tab-drag-service";
 import type { TabBar, Title, Widget } from "@theia/core/shared/@lumino/widgets";
 import { injectable } from "@theia/core/shared/inversify";
-import { isModelerWidget } from "./modeler-widget-flush";
+import { isModelerWidget } from "../../service/modeler-widget-flush";
 
 /**
  * A dropped tab is re-parented synchronously, so a modeler leaving its secondary

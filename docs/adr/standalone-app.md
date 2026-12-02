@@ -1,7 +1,7 @@
 # Standalone app
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -21,6 +21,7 @@ that tree. Release routing and publishing are in
 - [Windows packages](#windows-packages)
 - [Restored view containers](#restored-view-containers)
 - [Modeler tabs in secondary windows](#modeler-tabs-in-secondary-windows)
+- [Extension role folders](#extension-role-folders)
 
 ## Decision
 
@@ -154,3 +155,18 @@ window. Since Theia 1.77, tabs also move by native drag and drop, and Lumino re-
 dropped tab synchronously, leaving no point to flush. Modeler tabs therefore cannot be
 dragged out of a secondary window or dropped into one that is already open; other tabs
 can. Cost: a detached modeler moves back only by the command or by closing its window.
+
+### Extension role folders
+
+`libs/standalone-extension` is a `hexagonal` workspace ([role folders](role-folders.md)).
+Its contributions and the Theia services it rebinds sit in `adapter/in/`, because Theia
+calls them; the widget flush and transition queue they share sit in `service/`; the flush
+reply table and the modeler's view types and ids in `domain/`. `frontend-module.ts` stays
+the entry and the composition root, so the `theiaExtensions` manifest is unchanged. The
+extension implements no port of its own, so it has no `port/` or `adapter/out/`.
+
+- **Why:** a rebound Theia service, such as `ModelerSecondaryWindowHandler`, calls the
+  flush service, and only inbound adapters may import a service; as `adapter/out/` it
+  would also be imported by the contribution that types its injected handler with it.
+- **Cost:** `adapter/in/` holds every Theia-facing class, so the folders separate the
+  shared flush logic from them but not one kind of Theia hook from another.
