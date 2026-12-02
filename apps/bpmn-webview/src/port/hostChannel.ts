@@ -1,7 +1,7 @@
+import type { HostApi } from "@miragon/bpmn-modeler-editor-chrome";
 import type {
     BpmnDiffPaneCommand,
     BpmnEditorCommand,
-    HostApi,
     LogErrorCommand,
 } from "@miragon/bpmn-modeler-shared";
 

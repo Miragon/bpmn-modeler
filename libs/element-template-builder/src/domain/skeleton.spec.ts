@@ -4,6 +4,7 @@ import { validate, validateZeebe } from "@bpmn-io/element-templates-validator";
 import { ELEMENT_TEMPLATE_SCHEMA_URL } from "@miragon/bpmn-modeler-types/domain";
 
 import { newTemplateText, templateIdentity, withSchema } from "./skeleton";
+import { applyTemplateEdits } from "../service/templateEdits";
 
 describe("templateIdentity", () => {
     it.each([
@@ -67,7 +68,7 @@ describe("withSchema", () => {
     it("adds the engine's schema at the top of the selected template", () => {
         const text = '[\n  { "name": "A", "id": "a" },\n  { "name": "B", "id": "b" }\n]\n';
 
-        const result = withSchema(text, [1], "c8");
+        const result = withSchema(text, [1], "c8", applyTemplateEdits);
         const templates = result.kind === "applied" ? JSON.parse(result.text) : [];
 
         expect(templates[1]).toEqual({

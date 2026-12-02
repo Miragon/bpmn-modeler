@@ -8,7 +8,7 @@ const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY_DTS = ["index.d.ts"];
 
 const FORBIDDEN_CONTENT =
-    /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-core|\bfrom\s+["']dmn-js/g;
+    /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-editor-chrome|@miragon\/bpmn-modeler-core|\bfrom\s+["']dmn-js/g;
 
 // `@internal` on a re-export does nothing; these must stay trimmed by the tag on their declaration.
 const INTERNAL_DECLARATIONS = [

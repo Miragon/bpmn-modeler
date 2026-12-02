@@ -3,6 +3,8 @@ import {
     logPreviewError,
     logPreviewInfo,
     logPreviewWarning,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
     PREVIEW_NO_FILE_TO_SAVE,
     PREVIEW_NO_FILE_TO_WRITE_EDIT_TO,
     PREVIEW_NO_PARTNER_PANE,

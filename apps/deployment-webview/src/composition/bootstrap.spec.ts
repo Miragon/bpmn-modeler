@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
 import {
-    DeploymentTargetsQuery,
-    FormDefaultsQuery,
-    HostApiImpl,
-    ProcessDefinitionKeyQuery,
-    SelectedPayloadFileQuery,
-    StoredCredentialsQuery,
     type AuthConfigPayload,
     type Command,
+    DeploymentTargetsQuery,
+    FormDefaultsQuery,
+    ProcessDefinitionKeyQuery,
     type Query,
     type RequestStoredCredentialsCommand,
+    SelectedPayloadFileQuery,
+    StoredCredentialsQuery,
 } from "@miragon/bpmn-modeler-shared";
 
 import type { WebviewState } from "../port/deploymentHost";

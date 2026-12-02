@@ -4,7 +4,7 @@
  */
 
 import type { ViewportData } from "@miragon/bpmn-modeler";
-import type { PropertiesPanelUiState } from "@miragon/bpmn-modeler-shared";
+import type { PropertiesPanelUiState } from "@miragon/bpmn-modeler-editor-chrome";
 import type { SurfaceMode } from "@miragon/bpmn-modeler-types";
 
 /**

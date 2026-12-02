@@ -1,6 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import {
+    HOST_REPLY_TIMEOUT_MS,
+    HOST_UPDATE_DEBOUNCE_MS,
+    installCanvasAutoFocus,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
     BpmnFileQuery,
     BpmnModelerSettingQuery,
     BpmnPluginsQuery,
@@ -8,10 +13,7 @@ import {
     FlushDocumentQuery,
     FocusElementQuery,
     GetDiagramAsSVGCommand,
-    HOST_REPLY_TIMEOUT_MS,
-    HOST_UPDATE_DEBOUNCE_MS,
     INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
-    installCanvasAutoFocus,
     LanguageQuery,
     NewModelEngineDismissedQuery,
     PropertiesPanelStateQuery,
@@ -64,8 +66,8 @@ vi.mock("@miragon/bpmn-modeler-i18n-extras", () => ({
     extras: {},
 }));
 
-vi.mock("@miragon/bpmn-modeler-shared", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@miragon/bpmn-modeler-shared")>();
+vi.mock("@miragon/bpmn-modeler-editor-chrome", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@miragon/bpmn-modeler-editor-chrome")>();
     return {
         ...actual,
         installCanvasAutoFocus: vi.fn(),

@@ -1,4 +1,4 @@
-import { installGlobalErrorForwarding } from "@miragon/bpmn-modeler-shared";
+import { installGlobalErrorForwarding } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { getHostApi } from "./adapter/out/host";
 import { ensureArrayToSorted, ensureUrlCanParse } from "@miragon/bpmn-modeler-browser";

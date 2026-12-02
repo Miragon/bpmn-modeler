@@ -10,6 +10,12 @@ export const DIFF_CATEGORIES: readonly DiffCategory[] = [
     "layoutChanged",
 ];
 
+/**
+ * How an element a DMN diff pane shows differs; a move is a DRD layout change only.
+ * @internal `@miragon/dmn-modeler` re-exports it but keeps it out of its published types.
+ */
+export type DmnDiffStatus = Exclude<DiffCategory, "layoutChanged">;
+
 /** A canvas marker, and CSS class, of one diff category. */
 export type DiffMarker = "diff-added" | "diff-removed" | "diff-changed" | "diff-layout-changed";
 

@@ -8,15 +8,13 @@
  * unresolved activity — and by the locator's batched scan, so all three agree on
  * what "implements" means without re-walking the workspace per reference.
  *
- * No `vscode` / Node host modules — only `path` (string math). The matchers
- * operate on content the caller already read, so this stays unit-testable
- * against plain strings.
+ * The matchers operate on content the caller already read, so this stays
+ * unit-testable against plain strings.
  */
-import { posix } from "path";
-
 import { matchesOutsideCommentsAndCdata } from "@miragon/bpmn-modeler-types/domain";
 
 import { escapeRegExpLiteral } from "../../kernel/domain/escapeRegExpLiteral";
+import { basename } from "../../kernel/domain/posixPath";
 
 import {
     beanToClassName,
@@ -260,7 +258,7 @@ function matchesClassPath(fqcn: string, absolutePath: string): boolean {
  */
 function matchesBeanClassName(bean: string, absolutePath: string): boolean {
     const className = beanToClassName(bean);
-    const base = posix.basename(absolutePath);
+    const base = basename(absolutePath);
     return JVM_EXTENSIONS.some((ext) => base === `${className}.${ext}`);
 }
 

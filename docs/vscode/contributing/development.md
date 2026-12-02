@@ -141,6 +141,7 @@ Modeler) and its supporting packages:
 | `@miragon/bpmn-modeler-webview` | `apps/bpmn-webview`   | BPMN editor UI (Vite/browser)         |
 | `@miragon/dmn-modeler-webview`  | `apps/dmn-webview`    | DMN editor UI (Vite/browser)          |
 | `@miragon/bpmn-modeler-shared` | `libs/shared`         | Shared message types and utilities    |
+| `@miragon/bpmn-modeler-editor-chrome` | `libs/editor-chrome` | Editor page runtime (host channel, panel chrome) |
 
 ### Workspace dependencies
 
@@ -153,7 +154,7 @@ just the tree it needs via `yarn workspaces focus`:
 # Modeler-only tree (no Theia, no native-keymap, no apt-step required)
 yarn workspaces focus bpmn-modeler vs-code-bpmn-modeler @miragon/bpmn-modeler-webview \
   @miragon/dmn-modeler-webview @miragon/bpmn-modeler-deployment-webview @miragon/bpmn-modeler-add-ons-webview \
-  @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-append-menu \
+  @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-editor-chrome @miragon/bpmn-modeler-append-menu \
   @miragon/bpmn-modeler-clipboard @miragon/bpmn-modeler-i18n \
   @miragon/bpmn-modeler-element-template-chooser
 

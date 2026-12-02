@@ -20,7 +20,7 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/` and `packages/dmn-modeler`, until each moves into the [feature library layout](#feature-library-layout) |
 | `flat` | `modeler-browser`, `shared`, `dmn-diff`, `bpmn-i18n-extras`, `standalone-extension`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 
@@ -73,7 +73,7 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 - **Why:** decided 2026-11-23 (#2562) for every flat logic library.
 - **Rejected:** the lifecycle helpers in `modeler-browser`, which the core's services and
-  `shared` would load for a timer.
+  `editor-chrome` would load for a timer.
 - **Cost:** a new `domain/` module is listed in both entries, and outside the core and the
   merge, diff and types libraries no spec catches a `domain/` file that imports the root
   entry (#2562, B10).

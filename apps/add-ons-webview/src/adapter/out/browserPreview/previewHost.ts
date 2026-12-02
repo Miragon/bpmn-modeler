@@ -1,8 +1,7 @@
+import { MockHostApi, replyFromPreview } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     ADD_ONS_PAGE_ATTRIBUTE,
     type AddOnsViewCommand,
-    MockHostApi,
-    replyFromPreview,
     routePreviewCommand,
 } from "@miragon/bpmn-modeler-shared";
 

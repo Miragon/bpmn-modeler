@@ -15,7 +15,7 @@ import {
     UpdateScriptFormatQuery,
 } from "@miragon/bpmn-modeler-shared";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { createSurfaceRequests } from "./surfaceRequests";
 
 const conventions = vi.hoisted(() => ({

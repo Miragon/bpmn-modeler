@@ -40,7 +40,7 @@ Technology gets no role folder; it shows in the imports.
 | `testing/` | the test kit |
 
 Every rule blocks, because each is static: rules 1 to 9 read only folders and imports,
-rules 10 and 11 the syntax of a `port/` and a `domain/` file:
+rules 10 and 11 the syntax of a `port/` and a `domain/` file, rule 12 its symbols:
 
 1. Every file sits in a role folder or is an entry.
 2. `domain/` imports only `domain/`, so the domain decides and does not call
@@ -68,14 +68,20 @@ rules 10 and 11 the syntax of a `port/` and a `domain/` file:
     in ESLint, because that spec knows each workspace's kind; the adapter override
     is in ESLint only because `no-empty-function` already said it. A function that
     returns a promise without `async` is not read.
+12. A `domain/` file of any workspace names no global only the DOM declares (`document`,
+    `KeyboardEvent`), resolved by symbol, not a drifting name list, in the TypeScript 6 JS
+    API program of the first config, root first, that compiles it; preact adds the DOM to
+    every such program, but the native build of merge, diff and types stays DOM-free. Its
+    `types` decide: the core, bridge, VS Code plugin, template builder, modeler package and
+    repo-checks load Node's, so a global Node declares too (`URL`, `console`) passes; in the
+    webviews and merge, diff and types it is reported.
 
-Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal at the
-level of direction rather than per adapter, because one technology spans
-contexts here.
+Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal by direction rather
+than per adapter, because one technology spans contexts here.
 
 ### Domain imports
 
-The core's `domain/` imports `domain/` (rule 2), a pure module and `path`, value
+The core's `domain/` imports `domain/` (rule 2) and a pure module, value
 imports included. Purity is decided per imported module, whatever the kind of its
 workspace. A module is pure when no file it reaches sits in a `port/`, `service/`,
 `adapter/`, `composition/` or `testing/` folder, none imports a platform module (a host module
@@ -89,20 +95,19 @@ shows the DOM however it came in: the `lib`, the default lib, or a
 once a `.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`)
 decides it from structure; no list names a package.
 
-Pure today: the entry of `dmn-diff`, `@miragon/bpmn-modeler-diff/domain`,
+Pure today: the entries of `dmn-diff` and `shared`, `@miragon/bpmn-modeler-diff/domain`,
 `@miragon/bpmn-modeler-merge/domain` and `@miragon/bpmn-modeler-types/domain`, not the root
 entries of the diff, merge and types libraries, which re-export their `service/` modules.
-`modeler-types` compiles without the DOM since its ten canvas and chrome modules moved to
-`modeler-browser` (#2776), and its `diff.ts` reads the diff library's domain entry. Not pure: `shared` and
-`modeler-browser`, which compile with the DOM. `modeler-browser` stays `flat`: it holds
-widgets and helpers and no rule, so a `domain/` there would stay empty and its role folders
-would separate nothing; its rules live in `modeler-types`.
-`path` is allowed in the core's domain but makes a module impure, because pure
-libraries also run in the browser (`packages/bpmn-modeler` imports them) and the
-core runs only in Node hosts. Seven domain files compute workspace paths with
-`path.posix`; rewriting it would copy Node's normalisation into the domain. The
-core spec fails once no domain file imports `path`, so the allowance goes with its
-last use.
+`shared` compiles without the DOM since its page runtime moved to `editor-chrome`, so a `domain/`
+file may import the protocol (`Query`, `Command`) and the core's merge-view rules can move from
+`diff/service/` to `domain/` (#2780). Not pure: `editor-chrome` and `modeler-browser`, which
+compile with the DOM; `modeler-browser` stays `flat`: widgets only, its rules live in `modeler-types`.
+The core's domain imports no `path` either: it computes workspace paths with
+`kernel/domain/posixPath.ts`, the five `path.posix` functions it used, so its domain
+modules reach no platform module. A copy of Node's normalisation drifts unless
+checked, so a parity spec compares each function with `node:path` over a table of
+edge cases and every path of up to five characters, `relative` over absolute pairs;
+it reads a relative input from `/`, since the domain knows no working directory.
 
 - **Why:** a pinned copy of a pure library's type (`StageRefusal` of the merge
   library's `MergeRefusal`) only hid that the core speaks that library's language,
@@ -130,11 +135,9 @@ last use.
   be followed. The importer need not be a `domain/` file: `dmn-diff` imports
   `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
-- **Scope:** only the core's spec, the merge, diff and types libraries' and the modeler package's
-  apply the rule. The other
-  hexagonal workspaces have no package rule for `domain/`; there it would flag 64
-  imports in 57 files, most of them `@miragon/bpmn-modeler-shared` (37) and
-  `@miragon/bpmn-modeler-core` (12). That rule is open (#2562, B10).
+- **Scope:** only the specs of the core, the merge, diff, types and template builder libraries
+  and the modeler package apply it; in the other hexagonal workspaces it would flag imports
+  of `@miragon/bpmn-modeler-core` and `@miragon/architecture-testing` most, #2562 B10.
 
 ### Placement
 
@@ -175,10 +178,9 @@ last use.
   composition find nothing to read. What awaits a parse or a write sits in `service/`
   (rule 11), the rules it applies in `domain/`; the merge and diff libraries still keep some
   beside their parse ([stages](merge.md#stages), [library folders](diff.md#library-folders)).
-- The template builder library keeps the engines' data in `domain/catalog/` and
-  the rules over it in the rest of `domain/`; its own spec adds what the shared
-  rules do not read (the catalog imports no rule, the domain names no DOM
-  global, only `adapter/in/` imports Preact or a stylesheet).
+- The template builder library keeps the engines' data in `domain/catalog/` and the rules
+  over it in the rest of `domain/`; its own spec checks that the domain imports only pure
+  modules, the catalog no rule, and that only `adapter/in/` imports Preact or a stylesheet.
 
 ### Migration
 
@@ -220,7 +222,7 @@ and so reports what the list excuses as remaining work
 ## Enforcement
 
 [Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts)
-(`RULES_BY_KIND` applied to every workspace of that kind, rules 10 and 11), the
+(`RULES_BY_KIND` applied to every workspace of that kind, rules 10 to 12), the
 [core spec](../../libs/modeler-core/src/architecture.spec.ts) (domain imports
 through `readModulePurity`, contexts, kernel imports), the
 [merge library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (domain imports,
@@ -228,6 +230,4 @@ stages), the [diff library's spec](../../libs/bpmn-diff/src/architecture.spec.ts
 imports, folders), the [types library's spec](../../libs/modeler-types/src/architecture.spec.ts)
 (domain imports, folders), the [modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts)
 (domain imports, kernel imports, subpath gates) and the ESLint override that bans an empty
-function in an adapter (`**/src/**/adapter/**`, #2053). The core's and the package's specs run one
-kernel import rule, `kernelImportViolations` from `@miragon/architecture-testing`, each with the
-workspace libraries its kernel may import.
+function in an adapter (`**/src/**/adapter/**`, #2053).

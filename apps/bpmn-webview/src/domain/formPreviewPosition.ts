@@ -1,4 +1,4 @@
-import type { FormPreviewAnchor } from "@miragon/bpmn-modeler";
+import type { FormPreviewAnchor } from "@miragon/bpmn-modeler-types/domain";
 
 export function positionFormPreview(
     { task, canvas, contextPad }: FormPreviewAnchor,

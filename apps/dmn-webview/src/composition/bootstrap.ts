@@ -1,29 +1,31 @@
 // The page chrome first, then the package's own light base and scoped dark theme
 // (folded into the bundle via `@miragon/dmn-modeler`'s styles import).
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 
 import {
     applyPageThemeScope,
-    Command,
     createHostThemeAdapter,
     createInertLock,
     createResolver,
     createWebviewStateStore,
-    DmnModelerSettingQuery,
-    GetDmnFileCommand,
-    GetDmnModelerSettingCommand,
-    GetPropertiesPanelStateCommand,
     HOST_REPLY_TIMEOUT_MS,
     type HostThemeMode,
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
-    LogWarningCommand,
     mountPanelChrome,
-    PropertiesPanelStateQuery,
     PropertiesPanelUiStateAdapter,
+    resolveHostThemeKind,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    Command,
+    DmnModelerSettingQuery,
+    GetDmnFileCommand,
+    GetDmnModelerSettingCommand,
+    GetPropertiesPanelStateCommand,
+    LogWarningCommand,
+    PropertiesPanelStateQuery,
     Query,
     RequestFocusCommand,
-    resolveHostThemeKind,
     SetPropertiesPanelStateCommand,
 } from "@miragon/bpmn-modeler-shared";
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";

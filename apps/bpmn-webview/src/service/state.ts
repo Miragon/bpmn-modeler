@@ -1,4 +1,4 @@
-import type { WebviewStateHost, WebviewStateStore } from "@miragon/bpmn-modeler-shared";
+import type { WebviewStateHost, WebviewStateStore } from "@miragon/bpmn-modeler-editor-chrome";
 import { isUsableViewbox, type SurfaceMode } from "@miragon/bpmn-modeler-types";
 import type { PanelUiStateKeeper } from "../port/panelUiStateKeeper";
 import type { WebviewState } from "../port/webviewState";

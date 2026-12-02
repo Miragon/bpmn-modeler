@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-    createInertLockGroup,
-    SyncDocumentCommand,
-    UpdateFormOutputValuesCommand,
-} from "@miragon/bpmn-modeler-shared";
+import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
+import { SyncDocumentCommand, UpdateFormOutputValuesCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { FormSchemaEditor } from "../../port/formDocument";
 import { FormDocumentSession } from "../../service/documentSession";

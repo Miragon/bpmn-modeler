@@ -183,7 +183,7 @@ The BPMN webview themes each modeler **instance** through `@miragon/bpmn-modeler
 ([BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale)), not by swapping a page stylesheet. The theme CSS (unscoped light base
 + `[data-bpmn-theme="dark"]`-scoped dark overrides) ships inside the main bundle,
 and the package toggles a `data-bpmn-theme` attribute on the instance's container
-+ properties-panel parent. The shared `libs/shared/src/lib/hostTheme.ts` adapter
++ properties-panel parent. The shared `libs/editor-chrome/src/theme/adapter/in/hostTheme.ts` adapter
 resolves the IDE kind from the VS Code body classes (`vscode-dark` /
 `vscode-high-contrast`, watched by a `MutationObserver`) and drives both the
 page-level scope and the instance's `setTheme`. The webview routes the instance
@@ -196,7 +196,7 @@ through `@miragon/dmn-modeler` with a `data-dmn-theme` attribute — [DMN modele
 - **Public factory**: `packages/bpmn-modeler/src/composition/createModeler.ts`
 - **Modeler preset**: `packages/bpmn-modeler/src/composition/presets/createModelerFrom.ts` (builds a modeler over a list), `modelerFeatures.ts` and `editingSegments.ts` (the feature list; the clipboard modules come from `clipboard()` in `src/clipboard/adapter/in/clipboardFeature.ts`) and the `@internal` facade `packages/bpmn-modeler/src/composition/presets/bpmnModeler.ts`
 - **Webview composition root and boot phases**: `apps/bpmn-webview/src/composition/bootstrap.ts` (entry: `main.ts`)
-- **Document session** (engine-reload latch, deferred language refresh and focus): `apps/bpmn-webview/src/service/documentSession.ts`, on top of the `WebviewDocumentSync` it shares with the DMN webview (host revisions, the serialized modeler-operation queue every import, refresh, mode switch and the engine-reload teardown runs on, debounced host import and outbound sync, flush handshake): `libs/shared/src/lib/webviewDocumentSync.ts`
+- **Document session** (engine-reload latch, deferred language refresh and focus): `apps/bpmn-webview/src/service/documentSession.ts`, on top of the `WebviewDocumentSync` it shares with the DMN webview (host revisions, the serialized modeler-operation queue every import, refresh, mode switch and the engine-reload teardown runs on, debounced host import and outbound sync, flush handshake): `libs/editor-chrome/src/document/service/webviewDocumentSync.ts`
 - **Surface document adapter** (view-preserving re-import, blank diagram, import warnings, align-to-origin after a sync): `apps/bpmn-webview/src/adapter/out/surfaceDocument.ts`
 - **Mode controller** (live surface and its binding, mode session callbacks, mode strip and its gating, mode-switch inert lock): `apps/bpmn-webview/src/adapter/in/modeController.ts`
 - **Clipboard option** (native, override or host protocol): `apps/bpmn-webview/src/adapter/out/protocolClipboard.ts`
@@ -204,7 +204,7 @@ through `@miragon/dmn-modeler` with a `data-dmn-theme` attribute — [DMN modele
 - **Host surface requests** (SVG, format, cleanup, scripts, element templates, settings): `apps/bpmn-webview/src/adapter/in/surfaceRequests.ts`
 - **Host message routing** (type-keyed handler table, held import-bound replies): `apps/bpmn-webview/src/adapter/in/messageRouter.ts`; which messages an engine reload drops and which wait for the import: `apps/bpmn-webview/src/domain/sessionMessageAdmission.ts`
 - **Surface factories and binding** (View/Design/Implement factories; per-surface sync, format reports, C7 variable publisher, state manager): `apps/bpmn-webview/src/adapter/out/surfaceFactories.ts`, `apps/bpmn-webview/src/adapter/in/surfaceBinding.ts`
-- **Editor chrome** (canvas, resizer, panel mount, saved panel width and visibility, panel shortcuts): `libs/shared/src/lib/panelChrome.ts`; the BPMN page's mode strip and the shortcut gate that opens after the restore: `apps/bpmn-webview/src/adapter/in/editorChrome.ts`
+- **Editor chrome** (canvas, resizer, panel mount, saved panel width and visibility, panel shortcuts): `libs/editor-chrome/src/panel/adapter/in/panelChrome.ts`; the BPMN page's mode strip and the shortcut gate that opens after the restore: `apps/bpmn-webview/src/adapter/in/editorChrome.ts`
 - **Element clipboard module** (priority 2051, `createReviver`): `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts` (built via `createClipboardModules`)
 - **Label overlay clipboard module**: `libs/bpmn-clipboard/src/adapter/in/LabelClipboardModule.ts`
 - **FEEL editor + Ctrl+A polyfill** (per-instance root registry + disposer): `packages/bpmn-modeler/src/clipboard/adapter/in/propertiesPanelClipboard.ts`, as a module in `clipboardTextPolyfillModule.ts` beside it

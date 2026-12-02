@@ -1,0 +1,27 @@
+{
+  "name": "@miragon/bpmn-modeler-editor-chrome",
+  "architecture": "hexagonal",
+  "types": "./src/index.ts",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit -p tsconfig.lib.json",
+    "test": "vitest run --coverage",
+    "typecheck": "tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json"
+  },
+  "dependencies": {
+    "@miragon/bpmn-modeler-browser": "workspace:*",
+    "@miragon/bpmn-modeler-shared": "workspace:*",
+    "@miragon/bpmn-modeler-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/vscode-webview": "1.57.5",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.0.1",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  }
+}

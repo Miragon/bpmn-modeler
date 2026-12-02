@@ -50,7 +50,8 @@ import {
  * The published package may reach only *downward* — relatives, the private
  * workspace libs it inlines at build time, and bare npm specifiers. It must
  * never name a host module (`vscode`, `electron`, a Node built-in but `path`),
- * the private webview↔host protocol (`@miragon/bpmn-modeler-shared`), the
+ * the private webview↔host protocol (`@miragon/bpmn-modeler-shared`) or its
+ * browser runtime (`@miragon/bpmn-modeler-editor-chrome`), the
  * extension engine (`@miragon/bpmn-modeler-core`), or anything under `apps/`. Conversely, no `libs/*` may depend on the package (that would invert
  * the layering `packages → libs`, not `libs → packages`).
  *
@@ -85,13 +86,15 @@ function namesHostOrPrivateModule(specifier: string): boolean {
         isHostModule(specifier) ||
         specifier === "@miragon/bpmn-modeler-shared" ||
         specifier.startsWith("@miragon/bpmn-modeler-shared/") ||
+        specifier === "@miragon/bpmn-modeler-editor-chrome" ||
+        specifier.startsWith("@miragon/bpmn-modeler-editor-chrome/") ||
         specifier === "@miragon/bpmn-modeler-core" ||
         specifier.startsWith("@miragon/bpmn-modeler-core/") ||
-        /(^|\/)(apps|libs\/shared)\//.test(specifier)
+        /(^|\/)(apps|libs\/shared|libs\/editor-chrome)\//.test(specifier)
     );
 }
 
-/** A relative specifier as the repo path it names, so a sibling `libs/shared/` reads as one. */
+/** A relative specifier as the repo path it names, so a sibling `libs/editor-chrome/` reads as one. */
 function namedModule(path: string, specifier: string): string {
     return specifier.startsWith(".")
         ? posix.normalize(posix.join(posix.dirname(path), specifier))
@@ -289,7 +292,15 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         },
         {
             name: "the protocol by a relative path",
-            text: 'import { mountPanelChrome } from "../../../libs/shared/src/lib/panelChrome";',
+            text: 'import { BpmnFileQuery } from "../../../libs/shared/src/lib/modeler";',
+        },
+        {
+            name: "the editor chrome",
+            text: 'import { mountPanelChrome } from "@miragon/bpmn-modeler-editor-chrome";',
+        },
+        {
+            name: "the editor chrome by a relative path",
+            text: 'import { mountPanelChrome } from "../../../libs/editor-chrome/src/panel/adapter/in/panelChrome";',
         },
         { name: "the engine core", text: 'import { Engine } from "@miragon/bpmn-modeler-core";' },
     ])("flag package source that imports $name", ({ text }) => {
@@ -369,17 +380,17 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             {
                 path: "libs/lib-b/src/c.ts",
                 // Interpolated, so the vitest-target check does not resolve it outside the package.
-                text: `import type { Uri } from "vscode";\nimport { mountPanelChrome } from "${"../../shared/src/lib/panelChrome"}";`,
+                text: `import type { Uri } from "vscode";\nimport { BpmnFileQuery } from "${"../../shared/src/lib/modeler"}";`,
             },
             { path: "libs/lib-c/src/index.ts", text: 'import { window } from "vscode";' },
             { path: "libs/shared/src/index.ts", text: 'import { Uri } from "vscode";' },
-            { path: "libs/shared/src/lib/panelChrome.ts", text: 'import { Uri } from "vscode";' },
+            { path: "libs/shared/src/lib/modeler.ts", text: 'import { Uri } from "vscode";' },
         ];
 
         const { files } = inlinedLibraryReach(repoTree, PKG_DIR, aliases, []);
         expect(hostOrPrivateImports(files).sort()).toEqual([
             "libs/lib-a/src/b.ts → @miragon/bpmn-modeler-shared",
-            `libs/lib-b/src/c.ts → ${"../../shared/src/lib/panelChrome"}`,
+            `libs/lib-b/src/c.ts → ${"../../shared/src/lib/modeler"}`,
             "libs/lib-b/src/c.ts → vscode",
         ]);
     });

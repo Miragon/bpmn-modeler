@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplatePreviewOutcome } from "@miragon/bpmn-modeler";
 import type { TemplateBuilderState } from "@miragon/bpmn-modeler-element-template-builder";
 import { i18n } from "@miragon/bpmn-modeler-i18n";
+import { createInertLock } from "@miragon/bpmn-modeler-editor-chrome";
 import {
-    createInertLock,
     ElementTemplateFileQuery,
     SyncDocumentCommand,
     type TemplateEditorCommand,

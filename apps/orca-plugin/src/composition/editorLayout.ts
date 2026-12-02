@@ -3,7 +3,7 @@ import {
     mountPanelChrome,
     type PanelChrome,
     type PanelChromeOptions,
-} from "@miragon/bpmn-modeler-shared";
+} from "@miragon/bpmn-modeler-editor-chrome";
 
 import { localPanelState } from "../adapter/out/localPanelState";
 

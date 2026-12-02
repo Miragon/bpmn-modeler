@@ -1,10 +1,12 @@
 import {
     createResolver,
+    type InertLock,
+    WebviewDocumentSync,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
     type DmnEditorCommand,
     type DmnFileQuery,
-    type InertLock,
     LogErrorCommand,
-    WebviewDocumentSync,
 } from "@miragon/bpmn-modeler-shared";
 import { isBlankDocument, NoModelerError } from "@miragon/bpmn-modeler-types";
 import type { DmnModelerHandle } from "@miragon/dmn-modeler";
