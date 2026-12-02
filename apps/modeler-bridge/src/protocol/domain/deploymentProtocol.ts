@@ -1,4 +1,4 @@
-import { DeploymentStatePatch, RawDeploymentState } from "@miragon/bpmn-modeler-core";
+import { DeploymentStatePatch, RawDeploymentState } from "@miragon/bpmn-modeler-core/domain";
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import { ProtocolEntry } from "./protocolEntry";
