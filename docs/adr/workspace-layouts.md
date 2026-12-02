@@ -20,9 +20,9 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks`, `tools/architecture-testing` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/` and `packages/dmn-modeler`, until each moves into the [feature library layout](#feature-library-layout) |
-| `flat` | `shared`, `dmn-diff`, `bpmn-i18n-extras`, `tools/architecture-testing`, `docs`, `apps/standalone` |
+| `flat` | `shared`, `dmn-diff`, `bpmn-i18n-extras`, `docs`, `apps/standalone` |
 
 A `diagram-js` or `flat` workspace holds no role folder, so no folder there
 reads as a role nothing checks.
@@ -76,6 +76,23 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
   `editor-chrome` would load for a timer.
 - **Cost:** a new `domain/` module is listed in both entries; rule 13 of
   [role folders](role-folders.md) catches a `domain/` file that imports the root entry.
+
+### Architecture engine layout
+
+`tools/architecture-testing` reads files and runs the compiler, so it uses `adapter/out/`,
+which a library without I/O does not have ([placement](role-folders.md#placement)). Its role
+folders sit directly in `src/`: the rules, file kinds, exception bookkeeping, import cycles,
+the Kotlin readers and the types of what the readers return in `domain/`; the readers built on the
+`typescript` package and the purity decision in `service/`; the file system, the native
+compiler run and Node's `isBuiltin` in `adapter/out/`. `composition/` hands `isHostModule` to
+`hexagonalRules` and `isPlatformModule` to the purity decision, so `src/index.ts` exports
+`HEXAGONAL_RULES`, `RULES_BY_KIND` and `modulePurity` as before.
+
+- **Why:** rule 7 bars a domain or service from `node:module`, and a list of Node's built-ins
+  kept by hand would drift.
+- **Cost:** no service calls the readers, so `adapter/out/` implements no port; `composition/`,
+  the entry and the specs call it directly. The root entry re-exports every role, so it is not pure, and
+  repo-checks' `domain/` imports of it stay excepted until a domain entry exists (#2562 B10).
 
 ### Modeler package layout
 
