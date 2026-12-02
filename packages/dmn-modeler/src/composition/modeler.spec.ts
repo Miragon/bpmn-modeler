@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PanelGroupLabelsModule } from "./panelGroupLabels";
-import type { DmnView, DmnViewChangedEvent, DmnWarning } from "./publicApi";
+import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
+import type { DmnView, DmnViewChangedEvent, DmnWarning } from "../modeler/port/publicApi";
 
 interface MockEventBus {
     on: ReturnType<typeof vi.fn>;

@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { createModeler } from "./createModeler";
-import { DmnModeler } from "./modeler";
+import { createModeler } from "./composition/createModeler";
+import { DmnModeler } from "./composition/modeler";
 import type {
     CreateDmnModeler,
     DmnModelerHandle,
@@ -10,7 +10,7 @@ import type {
     DmnThemeMode,
     DmnView,
     DmnViewChangedEvent,
-} from "./publicApi";
+} from "./modeler/port/publicApi";
 
 const _classConformance = (modeler: DmnModeler): DmnModelerHandle => modeler;
 void _classConformance;

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import "../index";
-import { decisionXml } from "./__fixtures__/diffXml";
-import type { DmnTableMarks } from "./diffMarks";
+import "../../index";
+import { decisionXml } from "../__fixtures__/diffXml";
+import type { DmnTableMarks } from "../domain/diffMarks";
 import { createDiffViewer, type DmnDiffMarks, type DmnDiffViewerHandle } from "./DmnDiffViewer";
 
 const TABLE: DmnTableMarks = {
