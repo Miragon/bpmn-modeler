@@ -1735,7 +1735,7 @@
       "findings": []
     },
     "mutation-score": {
-      "version": 1,
+      "version": 2,
       "findings": [
         {
           "key": "libs/modeler-core",
@@ -1747,97 +1747,97 @@
           "key": "libs/modeler-core/src/addOns/domain",
           "path": "libs/modeler-core/src/addOns/domain",
           "line": 1,
-          "message": "addOns 97.8 % (785 detected, 18 undetected); runs: no score (3689d27e) → 99.0 % (6343f81c) → 97.8 % (f3492e34) → 97.8 % (d55b8732)"
+          "message": "src/addOns/domain 97.8 % (785 detected, 18 undetected); runs: no score (3689d27e) → 99.0 % (6343f81c) → 97.8 % (f3492e34) → 97.8 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/bpmnPlugins/domain",
           "path": "libs/modeler-core/src/bpmnPlugins/domain",
           "line": 1,
-          "message": "bpmnPlugins 99.6 % (261 detected, 1 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 99.6 % (f3492e34) → 99.6 % (d55b8732)"
+          "message": "src/bpmnPlugins/domain 99.6 % (261 detected, 1 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 99.6 % (f3492e34) → 99.6 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/codeLink/domain",
           "path": "libs/modeler-core/src/codeLink/domain",
           "line": 1,
-          "message": "codeLink 98.2 % (386 detected, 7 undetected); runs: 98.2 % (3689d27e) → 98.2 % (6343f81c) → 98.2 % (f3492e34) → 98.2 % (d55b8732)"
+          "message": "src/codeLink/domain 98.2 % (386 detected, 7 undetected); runs: 98.2 % (3689d27e) → 98.2 % (6343f81c) → 98.2 % (f3492e34) → 98.2 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/deployment/domain",
           "path": "libs/modeler-core/src/deployment/domain",
           "line": 1,
-          "message": "deployment 96.9 % (1,300 detected, 42 undetected); runs: 97.1 % (3689d27e) → 97.1 % (6343f81c) → 97.1 % (f3492e34) → 96.9 % (d55b8732)"
+          "message": "src/deployment/domain 96.9 % (1,300 detected, 42 undetected); runs: 97.1 % (3689d27e) → 97.1 % (6343f81c) → 97.1 % (f3492e34) → 96.9 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/diff/domain",
           "path": "libs/modeler-core/src/diff/domain",
           "line": 1,
-          "message": "diff 98.1 % (518 detected, 10 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 95.2 % (f3492e34) → 98.1 % (d55b8732)"
+          "message": "src/diff/domain 98.1 % (518 detected, 10 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 95.2 % (f3492e34) → 98.1 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/editorSession/domain",
           "path": "libs/modeler-core/src/editorSession/domain",
           "line": 1,
-          "message": "editorSession 100.0 % (81 detected, 0 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
+          "message": "src/editorSession/domain 100.0 % (81 detected, 0 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/kernel/domain",
           "path": "libs/modeler-core/src/kernel/domain",
           "line": 1,
-          "message": "kernel 98.0 % (1,397 detected, 28 undetected); runs: 97.0 % (3689d27e) → 97.8 % (6343f81c) → 98.0 % (f3492e34) → 98.0 % (d55b8732)"
+          "message": "src/kernel/domain 98.0 % (1,397 detected, 28 undetected); runs: 97.0 % (3689d27e) → 97.8 % (6343f81c) → 98.0 % (f3492e34) → 98.0 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/migration/domain",
           "path": "libs/modeler-core/src/migration/domain",
           "line": 1,
-          "message": "migration 100.0 % (137 detected, 0 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
+          "message": "src/migration/domain 100.0 % (137 detected, 0 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/modeler/bpmn/domain",
           "path": "libs/modeler-core/src/modeler/bpmn/domain",
           "line": 1,
-          "message": "modeler/bpmn 98.1 % (1,104 detected, 21 undetected); runs: 99.0 % (3689d27e) → 99.1 % (6343f81c) → 98.9 % (f3492e34) → 98.1 % (d55b8732)"
+          "message": "src/modeler/bpmn/domain 98.1 % (1,104 detected, 21 undetected); runs: 99.0 % (3689d27e) → 99.1 % (6343f81c) → 98.9 % (f3492e34) → 98.1 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/modeler/domain",
           "path": "libs/modeler-core/src/modeler/domain",
           "line": 1,
-          "message": "modeler 100.0 % (21 detected, 0 undetected); runs: no score (3689d27e) → no score (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
+          "message": "src/modeler/domain 100.0 % (21 detected, 0 undetected); runs: no score (3689d27e) → no score (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/modeler/elementTemplate/domain",
           "path": "libs/modeler-core/src/modeler/elementTemplate/domain",
           "line": 1,
-          "message": "modeler/elementTemplate 100.0 % (34 detected, 0 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
+          "message": "src/modeler/elementTemplate/domain 100.0 % (34 detected, 0 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/modeler/form/domain",
           "path": "libs/modeler-core/src/modeler/form/domain",
           "line": 1,
-          "message": "modeler/form 96.9 % (94 detected, 3 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 96.9 % (f3492e34) → 96.9 % (d55b8732)"
+          "message": "src/modeler/form/domain 96.9 % (94 detected, 3 undetected); runs: 100.0 % (3689d27e) → 100.0 % (6343f81c) → 96.9 % (f3492e34) → 96.9 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/modelerSettings/domain",
           "path": "libs/modeler-core/src/modelerSettings/domain",
           "line": 1,
-          "message": "modelerSettings 100.0 % (7 detected, 0 undetected); runs: no score (3689d27e) → no score (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
+          "message": "src/modelerSettings/domain 100.0 % (7 detected, 0 undetected); runs: no score (3689d27e) → no score (6343f81c) → 100.0 % (f3492e34) → 100.0 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/navigation/domain",
           "path": "libs/modeler-core/src/navigation/domain",
           "line": 1,
-          "message": "navigation 96.9 % (31 detected, 1 undetected); runs: 96.9 % (3689d27e) → 96.9 % (6343f81c) → 96.9 % (f3492e34) → 96.9 % (d55b8732)"
+          "message": "src/navigation/domain 96.9 % (31 detected, 1 undetected); runs: 96.9 % (3689d27e) → 96.9 % (6343f81c) → 96.9 % (f3492e34) → 96.9 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/scriptTask/domain",
           "path": "libs/modeler-core/src/scriptTask/domain",
           "line": 1,
-          "message": "scriptTask 91.6 % (435 detected, 40 undetected); runs: 90.9 % (3689d27e) → 90.9 % (6343f81c) → 91.6 % (f3492e34) → 91.6 % (d55b8732)"
+          "message": "src/scriptTask/domain 91.6 % (435 detected, 40 undetected); runs: 90.9 % (3689d27e) → 90.9 % (6343f81c) → 91.6 % (f3492e34) → 91.6 % (d55b8732)"
         },
         {
           "key": "libs/modeler-core/src/template-marketplace/domain",
           "path": "libs/modeler-core/src/template-marketplace/domain",
           "line": 1,
-          "message": "template-marketplace 88.8 % (1,282 detected, 161 undetected); runs: 87.7 % (3689d27e) → 89.0 % (6343f81c) → 88.8 % (f3492e34) → 88.8 % (d55b8732)"
+          "message": "src/template-marketplace/domain 88.8 % (1,282 detected, 161 undetected); runs: 87.7 % (3689d27e) → 89.0 % (6343f81c) → 88.8 % (f3492e34) → 88.8 % (d55b8732)"
         }
       ]
     },
