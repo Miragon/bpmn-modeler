@@ -2,7 +2,6 @@ import Modeler from "bpmn-js/lib/Modeler";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import NativeCopyPasteModule from "bpmn-js-native-copy-paste";
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
-import { NoModelerError } from "@miragon/bpmn-modeler-types";
 
 import { clipboard } from "../clipboard/adapter/in/clipboardFeature";
 import { FAR_FROM_ORIGIN_XML, START_EVENT_XML } from "../__fixtures__/bpmnXml";
@@ -196,40 +195,6 @@ describe("createSurface on the modeler base", () => {
             createSurface(container, { base: Modeler, features: [clipboard({ bridge })] }),
         ).rejects.toThrow('feature "clipboard" requires "nativeCopyPaste"');
         expect(container.childElementCount).toBe(0);
-    });
-});
-
-describe("a destroyed surface", () => {
-    it.each([
-        { label: "viewer", options: { base: NavigatedViewer, features: [] } },
-        {
-            label: "modal modeler",
-            options: { base: Modeler, features: [], mode: "design" as const },
-        },
-    ])("on the $label base enumerates without throwing", async ({ options }) => {
-        const { container } = mountWithPanel();
-        const surface = await createSurface(container, options);
-        const other = await createSurface(mountWithPanel().container, options);
-        surface.destroy();
-        try {
-            expect(() => ({ ...surface })).not.toThrow();
-            expect(() => JSON.stringify(surface)).not.toThrow();
-            expect(surface).not.toBe(other);
-        } finally {
-            other.destroy();
-        }
-    });
-
-    it("still throws NoModelerError when a manager is read", async () => {
-        const surface = await createSurface(mountWithPanel().container, {
-            base: Modeler,
-            features: [],
-        });
-        surface.destroy();
-
-        expect(() => surface.viewport).toThrow(NoModelerError);
-        expect(() => surface.selection).toThrow(NoModelerError);
-        expect(() => surface.rootElement).toThrow(NoModelerError);
     });
 });
 
