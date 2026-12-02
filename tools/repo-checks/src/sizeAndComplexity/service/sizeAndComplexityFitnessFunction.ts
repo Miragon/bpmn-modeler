@@ -26,6 +26,7 @@ export function createSizeAndComplexityFitnessFunction({
         },
         misses: [
             "A rule in a small file, or one split over several files.",
+            "Decisions spread over many small functions in one file: only the highest function's complexity is reported, so such a file shows by its code lines alone (mergeDecisionsClosure.ts at 7d0ea8174: highest 8 over 46 functions in 311 code lines).",
             "Kotlin, JavaScript and .mjs scripts: only TypeScript is read.",
             "A PR that leaves code lines and complexity unchanged adds no trend point, so the trend shows when a file changed size, not how often it changed.",
             "A rule written as data in a module that runs no code, such as a table that maps one value to another: the module is not measured, so its growth shows nowhere.",
