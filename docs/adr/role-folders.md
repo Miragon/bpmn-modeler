@@ -319,15 +319,16 @@ and so reports what the list excuses as remaining work
 
 ## Enforcement
 
-[Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts)
-(`RULES_BY_KIND` applied to every workspace of that kind, rules 10 and 11), the
-[core spec](../../libs/modeler-core/src/architecture.spec.ts) (domain imports
-through `readModulePurity`, contexts, kernel imports), the
-[merge library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (domain imports,
-stages), the [diff library's spec](../../libs/bpmn-diff/src/architecture.spec.ts) (domain
-imports, folders), the [types library's spec](../../libs/modeler-types/src/architecture.spec.ts)
-(domain imports, folders), the [modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts)
-(domain imports, kernel imports, subpath gates) and the ESLint override that bans an empty
-function in an adapter (`**/src/**/adapter/**`, #2053). The core's and the package's specs run one
-kernel import rule, `kernelImportViolations` from `@miragon/architecture-testing`, each with the
-workspace libraries its kernel may import.
+[Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts) (`RULES_BY_KIND`
+applied to every workspace of that kind, rules 10 and 11), the [core
+spec](../../libs/modeler-core/src/architecture.spec.ts) (domain imports through `readModulePurity`,
+contexts, kernel imports), the [merge library's
+spec](../../libs/bpmn-merge/src/architecture.spec.ts) (domain imports, stages), the [diff library's
+spec](../../libs/bpmn-diff/src/architecture.spec.ts) (domain imports, folders), the [types library's
+spec](../../libs/modeler-types/src/architecture.spec.ts) (domain imports, folders), the [template
+builder's spec](../../libs/element-template-builder/src/architecture.spec.ts) (domain imports), the
+[modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts) (domain imports,
+kernel imports, subpath gates) and the ESLint override that bans an empty function in an adapter
+(`**/src/**/adapter/**`, #2053). The core's and the package's specs run one kernel import rule,
+`kernelImportViolations` from `@miragon/architecture-testing`, each with the workspace libraries its
+kernel may import.
