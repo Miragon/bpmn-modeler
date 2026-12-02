@@ -33,6 +33,7 @@ export * from "./geometry/domain/layout";
 export * from "./surface/domain/errors";
 export * from "./geometry/domain/canvasSize";
 export * from "./surface/domain/surfaceThemeMode";
+export * from "./surface/domain/dmnView";
 export * from "./references/domain/workspaceDefinitions";
 export * from "./documents/domain/xmlMarkup";
 export * from "./references/domain/formPreview";

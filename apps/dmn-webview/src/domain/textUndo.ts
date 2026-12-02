@@ -1,4 +1,4 @@
-import type { DmnViewType } from "@miragon/dmn-modeler";
+import type { DmnViewType } from "@miragon/bpmn-modeler-types/domain";
 
 // dmn-js binds Ctrl+Z on the container of the decision table and the literal
 // expression without looking at the target, so a cell or editor with the caret

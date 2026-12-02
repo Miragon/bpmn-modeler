@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { DmnViewType } from "@miragon/dmn-modeler";
+import type { DmnViewType } from "@miragon/bpmn-modeler-types/domain";
 
 import { viewOwnsUndoInText } from "./textUndo";
 
