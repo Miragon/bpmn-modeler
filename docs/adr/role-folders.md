@@ -96,9 +96,9 @@ or a `/// <reference lib="dom" />` in a declaration it loads, as preact's JSX ty
 `.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`) decides it from
 structure; no list names a package.
 
-Pure today: the entries of `dmn-diff` and `shared`, `@miragon/bpmn-modeler-diff/domain`,
+Pure today: the entry of `shared`, `@miragon/bpmn-modeler-diff/domain`,
 `@miragon/bpmn-modeler-merge/domain` and `@miragon/bpmn-modeler-types/domain`, not the root
-entries of the diff, merge and types libraries, which re-export their `service/` modules.
+entries of the diff, DMN diff, merge and types libraries, which re-export their `service/` modules.
 `shared` compiles without the DOM since its page runtime moved to `editor-chrome`, so a `domain/`
 file may import the protocol (`Query`, `Command`) and the core's merge-view rules can move from
 `diff/service/` to `domain/` (#2780). Not pure: `editor-chrome` and `modeler-browser` (widgets
@@ -127,14 +127,13 @@ characters, `relative` over absolute pairs, reading a relative input from `/`, a
   (decided 2026-11-23): the logic libraries, which do no I/O, get feature or stage folders
   with `domain/` (pure core) and `service/` (orchestration) inside, no `port/` or `adapter/`;
   `modeler-browser` renders DOM, so its widgets sit in `adapter/in/` as a webview's do.
-  `bpmn-merge` ([stages](merge.md#stages)), `bpmn-diff`
+  `bpmn-merge` ([stages](merge.md#stages)), `bpmn-diff` and `dmn-diff`
   ([library folders](diff.md#library-folders)) and `modeler-types`
   ([types library folders](workspace-layouts.md#types-library-folders)) have them. An
   entry that re-exports only `domain/` stays pure, and so does every library that
   imports it; an entry that re-exports a `service/` is not, so a pure importer then
   imports a domain-only entry by subpath, which needs a `tsconfig.base.json` alias to
-  be followed. The importer need not be a `domain/` file: `dmn-diff` imports
-  `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
+  be followed. The importer need not be a `domain/` file: `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
 - **Scope:** every workspace, in the repo-level spec. `DOMAIN_IMPORT_EXCEPTIONS` keys what is
   left by file: the bridge's and VS Code plugin's imports of `@miragon/bpmn-modeler-core`,

@@ -289,7 +289,7 @@ describe("domain/ files of every workspace", () => {
     });
 
     it(
-        "reads the merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries and the browser libraries not",
+        "reads the merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries, the DMN diff's and the browser libraries not",
         { timeout: 120_000 },
         () => {
             expect(
@@ -300,6 +300,7 @@ describe("domain/ files of every workspace", () => {
                     "@miragon/bpmn-modeler-merge",
                     "@miragon/bpmn-modeler-diff",
                     "@miragon/bpmn-modeler-types",
+                    "@miragon/dmn-modeler-diff",
                     "@miragon/bpmn-modeler-shared",
                     "@miragon/bpmn-modeler-browser",
                     "@miragon/bpmn-modeler-editor-chrome",

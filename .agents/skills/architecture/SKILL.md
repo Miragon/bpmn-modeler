@@ -213,7 +213,7 @@ command that is on no list.
 ## Put each file in its role folder
 
 Each workspace declares its kind in the `"architecture"` field of its
-`package.json`: `hexagonal` (core, merge, diff, types and browser libraries, the BPMN
+`package.json`: `hexagonal` (core, merge, diff, DMN diff, types and browser libraries, the BPMN
 modeler package, VS Code host, bridge, webviews, template builder, the
 clipboard and flow navigation libraries, `tools/repo-checks`), `diagram-js` (the
 other feature libraries and the DMN modeler package, until each moves) or `flat`
