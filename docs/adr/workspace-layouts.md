@@ -122,7 +122,7 @@ default modules, the presets `createModeler`, `createDesigner`, `createViewer` a
   names hold (`SurfaceModeService`, `SurfaceRoots`, `FlushableDebounceInput`, `DiagramTemplate`)
   and the `SurfaceModeChangedEvent` payload: a feature fills or receives them, so they are
   contracts, while the name constants are plain strings in `kernel/domain/kernelNames.ts`.
-  For this package only, `port/` departs from the [role table](role-folders.md#roles-and-rules), which
+  For this package and the [DMN modeler package](#dmn-modeler-package-layout), `port/` departs from the [role table](role-folders.md#roles-and-rules), which
   reads it as driven ports. A handle a host calls is a driving port: only `kernel/service/`
   builds the managers and no service receives one, so `convention-coverage` does not report
   their classes. With the surface handle in `kernel/port/`, the surfaces' `publicApi.ts` files
@@ -155,6 +155,8 @@ errors and the facade's defaults, `composition/` the `createModeler` factory and
 `DmnModeler` facade, which wires dmn-js and the adapter modules, `propertiesPanel/adapter/in/` the
 group-label provider, and `diff/` the diff pane: its marks in `domain/`, its viewer in `service/`,
 which names `SurfaceThemeMode` rather than reach into `modeler/`. `styles/` and `types/` stay.
+Its `modeler/port/publicApi.ts` holds the handles a host calls (`DmnModelerHandle`,
+`DmnPendingInputHandle`), the same departure from the role table as the BPMN package's `port/`.
 
 - **Why:** the role rules, `convention-coverage` and the purity rule read it as they read the BPMN
   package; the published types do not change, since the entry re-exports the same declarations.
@@ -162,7 +164,9 @@ which names `SurfaceThemeMode` rather than reach into `modeler/`. `styles/` and 
   `domain/` file imports no `port/`; `publicApi.ts` re-exports them type-only. Like the BPMN
   facades, `DmnModeler` declares no `implements` of its handle: built outside `service/`,
   `convention-coverage` would read it as a driven port's implementation outside `adapter/out/`.
-  `publicApi.spec.ts` and `createModeler`'s return type keep it conforming.
+  `publicApi.spec.ts` and `createModeler`'s return type keep it conforming. No package spec checks
+  imports between its folders, as the BPMN package's feature-import rule does there; review keeps
+  `diff/` and `propertiesPanel/` out of `modeler/`.
 
 ## Enforcement
 
