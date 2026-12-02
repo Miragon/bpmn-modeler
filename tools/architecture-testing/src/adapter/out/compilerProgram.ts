@@ -1,7 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import * as ts from "typescript";
+
+import { DOM_LIB_FILE } from "../../domain/fileKinds";
+
+// A config whose `include` matches nothing compiles nothing; it is not refused.
+const NO_INPUTS_FOUND = 18003;
 
 // Only the references are read, so the sources a config includes are not listed.
 const OPTIONS_ONLY_HOST: ts.ParseConfigHost = {
@@ -10,8 +15,6 @@ const OPTIONS_ONLY_HOST: ts.ParseConfigHost = {
     fileExists: ts.sys.fileExists,
     readFile: ts.sys.readFile,
 };
-
-export const DOM_LIB_FILE = /(^|[\\/])lib\.dom(\.[a-z]+)*\.d\.ts$/i;
 
 /**
  * Whether the compiler loads a DOM lib file into the program of a workspace's
@@ -54,6 +57,29 @@ function parseConfig(configPath: string): ts.ParsedCommandLine {
         undefined,
         configPath,
     );
+}
+
+/** The sources a config includes, normalized; a config the compiler refuses throws. */
+export function compiledFiles(configPath: string): string[] {
+    const { config } = ts.readConfigFile(configPath, ts.sys.readFile);
+    const { fileNames, errors } = ts.parseJsonConfigFileContent(
+        config,
+        ts.sys,
+        dirname(configPath),
+        undefined,
+        configPath,
+    );
+    const refusals = errors.filter(({ code }) => code !== NO_INPUTS_FOUND);
+    if (refusals.length > 0) {
+        throw new Error(
+            `${configPath}: ${refusals.map(({ messageText }) => ts.flattenDiagnosticMessageText(messageText, "\n")).join("; ")}`,
+        );
+    }
+    return fileNames.map(normalizedPath);
+}
+
+export function normalizedPath(path: string): string {
+    return resolve(path).replace(/\\/g, "/");
 }
 
 /**

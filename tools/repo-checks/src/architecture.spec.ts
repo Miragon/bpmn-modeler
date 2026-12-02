@@ -77,7 +77,7 @@ const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [
     ].map((from) => ({
         from,
         to: "@miragon/architecture-testing",
-        until: "#2562 B10: architecture-testing's role folders",
+        until: "#2562 B10: a pure /domain entry of architecture-testing",
     })),
 ];
 

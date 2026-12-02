@@ -17,9 +17,11 @@ export type {
 } from "./service/contractSuites";
 export { buildDeclarationGraph } from "./service/declarationGraph";
 export type { DeclarationEdge, DeclarationGraphOptions } from "./service/declarationGraph";
-export { domOnlyReferences, readDomOnlyReferences } from "./adapter/out/domGlobals";
-export type { DomGlobalReference } from "./adapter/out/domGlobals";
-export { filesReaching, isHostModule, PORTABLE_NODE_MODULES } from "./adapter/out/hostReach";
+export { domOnlyReferences } from "./service/domGlobals";
+export { readDomOnlyReferences } from "./composition/readDomOnlyReferences";
+export type { DomGlobalReference } from "./service/domGlobals";
+export { filesReaching } from "./domain/fileReach";
+export { isHostModule, PORTABLE_NODE_MODULES } from "./adapter/out/hostReach";
 export { readCodeLines, readFunctionComplexities } from "./service/functionComplexity";
 export { kernelImportViolations } from "./domain/kernelImports";
 export { readKotlinImports } from "./domain/kotlinImports";

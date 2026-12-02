@@ -218,7 +218,7 @@ modeler package, VS Code host, bridge, webviews, template builder, the
 clipboard, flow navigation, layout and element ID libraries, `tools/repo-checks`,
 `tools/architecture-testing`), `diagram-js` (the
 other feature libraries and the DMN modeler package, until each moves) or `flat`
-(protocol, docs and the other small workspaces). A new workspace declares
+(`shared`, `dmn-diff`, `bpmn-i18n-extras`, `docs` and `apps/standalone`). A new workspace declares
 one too. Only a `hexagonal` workspace has role folders; the first one in a file's
 path is its role. A feature library puts diagram-js modules in `adapter/in/` and
 the `XLike` slices a `service/` calls in `port/`

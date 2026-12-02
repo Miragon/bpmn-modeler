@@ -81,12 +81,13 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 `tools/architecture-testing` reads files and runs the compiler, so it uses `adapter/out/`,
 which a library without I/O does not have ([placement](role-folders.md#placement)). Its role
-folders sit directly in `src/`: the rules, file kinds, exception bookkeeping, import cycles,
-the Kotlin readers and the types of what the readers return in `domain/`; the readers built on the
-`typescript` package and the purity decision in `service/`; the file system, the native
-compiler run and Node's `isBuiltin` in `adapter/out/`. `composition/` hands `isHostModule` to
-`hexagonalRules` and `isPlatformModule` to the purity decision, so `src/index.ts` exports
-`HEXAGONAL_RULES`, `RULES_BY_KIND` and `modulePurity` as before.
+folders sit directly in `src/`: the rules, file kinds, exception bookkeeping, import cycles and
+reach, the Kotlin readers and the readers' result types in `domain/`; the readers of a source
+text or a given `typescript` program and the purity decision in `service/`; the file, workspace
+and tsconfig reads, the native compiler run, `readTypeProgram` and the host predicates on Node's
+`isBuiltin` in `adapter/out/`. `composition/` hands `isHostModule` to `hexagonalRules` and
+`isPlatformModule` to the purity decision and runs the DOM-only reader on each config's program,
+so `src/index.ts` exports `HEXAGONAL_RULES`, `RULES_BY_KIND` and `modulePurity` as before.
 
 - **Why:** rule 7 bars a domain or service from `node:module`, and a list of Node's built-ins
   kept by hand would drift.

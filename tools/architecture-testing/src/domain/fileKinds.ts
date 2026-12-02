@@ -8,6 +8,7 @@ export const SPEC_FILE = /\.(spec|test)\.[cm]?[jt]sx?$/;
 export const DECLARATION_FILE = /\.d\.[cm]?ts$/;
 export const TYPESCRIPT_FILE = /\.(ts|tsx|mts|cts)$/;
 export const SCRIPT_FILE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+export const DOM_LIB_FILE = /(^|[\\/])lib\.dom(\.[a-z]+)*\.d\.ts$/i;
 // Matched on the file name without `+$`: `[^/]+$` on the whole path backtracks quadratically on a run of markers.
 const SPEC_OR_SPEC_DATA_NAME = /\.(?:spec|test)\.[^/]/;
 const BUILD_CONFIG_NAME = /\.config\.[^/]/;
