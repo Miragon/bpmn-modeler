@@ -21,10 +21,10 @@
     },
     "devDependencies": {
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/coverage-v8": "5.1.1",
+        "@vitest/coverage-v8": "5.1.2",
         "bpmn-js": "18.33.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.8",
-        "vitest": "5.1.1"
+        "vite": "8.4.0",
+        "vitest": "5.1.2"
     }
 }

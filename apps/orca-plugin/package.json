@@ -1,7 +1,7 @@
 {
     "name": "@miragon/bpmn-modeler-orca",
     "architecture": "hexagonal",
-    "version": "0.8.0",
+    "version": "0.8.1",
     "private": true,
     "license": "Apache-2.0",
     "description": "The BPMN and DMN modelers as Orca custom editors for .bpmn and .dmn files.",
@@ -25,16 +25,16 @@
         "tslib": "2.9.1"
     },
     "devDependencies": {
-        "@miragon/modeler-shell": "0.14.2",
-        "@types/node": "26.6.6",
+        "@miragon/modeler-shell": "0.15.0",
+        "@types/node": "26.6.11",
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/browser-playwright": "5.1.1",
-        "@vitest/coverage-v8": "5.1.1",
-        "jsdom": "31.0.0",
+        "@vitest/browser-playwright": "5.1.2",
+        "@vitest/coverage-v8": "5.1.2",
+        "jsdom": "31.0.1",
         "playwright": "1.65.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.8",
+        "vite": "8.4.0",
         "vite-tsconfig-paths": "6.1.1",
-        "vitest": "5.1.1"
+        "vitest": "5.1.2"
     }
 }

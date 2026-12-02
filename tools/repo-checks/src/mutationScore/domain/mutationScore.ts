@@ -6,7 +6,8 @@ import { hasScore, type MutationTally, percent, totalOf } from "./mutationTally"
 const RUNS_IN_MESSAGE = 8;
 const SHORT_COMMIT_LENGTH = 8;
 
-const DOMAIN_FOLDER = /\/src\/(.+)\/domain$/;
+// `<workspace>/<folder>`, the folder `src/domain` or `src/<context>/domain`.
+const DOMAIN_FOLDER = /^(.+?)\/(src\/(?:.+\/)?domain)$/;
 
 // Run ids are GitHub's increasing integers; comparing their digits as numbers keeps 10 after 9.
 function compareRunIds(left: string, right: string): number {
@@ -52,11 +53,11 @@ function scoreMessage(
 }
 
 function workspaceOf(folder: string): string {
-    return folder.replace(DOMAIN_FOLDER, "");
+    return DOMAIN_FOLDER.exec(folder)?.[1] ?? folder;
 }
 
-function contextName(folder: string): string {
-    return DOMAIN_FOLDER.exec(folder)?.[1] ?? folder;
+function folderInWorkspace(folder: string): string {
+    return DOMAIN_FOLDER.exec(folder)?.[2] ?? folder;
 }
 
 /** One finding per domain folder of the latest run and one total per workspace. */
@@ -87,7 +88,7 @@ export function mutationScoreFindings(seriesOldestFirst: readonly MutationRun[])
             path: folder,
             line: 1,
             message: scoreMessage(
-                contextName(folder),
+                folderInWorkspace(folder),
                 latest.contexts[folder],
                 seriesOldestFirst,
                 (run) => (Object.hasOwn(run.contexts, folder) ? run.contexts[folder] : undefined),

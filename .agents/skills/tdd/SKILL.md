@@ -95,18 +95,19 @@ decision itself is not exempt.
 
 ## 4. Prove the spec bites
 
-Run Stryker on the domain files you touched (paths relative to
-`libs/modeler-core`):
+Run Stryker on the domain files you touched, from the owning workspace's
+directory (paths relative to it):
 
 ```bash
+cd libs/modeler-core
 corepack yarn test:mutation --mutate src/<feature>/domain/<file>.ts
 ```
 
 Kill each surviving mutant with a spec, or state in the PR why it is
 equivalent. Outside `domain/`, break the key line by hand, watch a spec fail,
-and revert. The weekly Mutation workflow stores the score per context, and
-`corepack yarn fitness` reports it with its last runs as `mutation-score`;
-there is no floor, so read the trend of the context you touched.
+and revert. The weekly Mutation workflow stores the score of every domain
+folder, and `corepack yarn fitness` reports it with its last runs as
+`mutation-score`; there is no floor, so read the trend of the folder you touched.
 
 ## Pull request
 
