@@ -7,6 +7,7 @@ import dts from "unplugin-dts/vite";
 
 import { modelerBundlePreset } from "../../vite.shared";
 import editorSheetOrder from "./scripts/editorSheetOrder.mjs";
+import { featureReachCheck } from "./scripts/check-feature-reach.mjs";
 import { distName, PUBLISHED_ENTRIES, sourcePath } from "./scripts/publishedEntries.mjs";
 
 // Share the inventory with the peer guard to keep bundled libraries and runtime requirements aligned.
@@ -42,6 +43,7 @@ export default defineConfig({
     plugins: [
         editorSheetOrder({ rootEntry: resolve(__dirname, "src/index.ts") }),
         tsconfigPaths(),
+        featureReachCheck(),
         dts({
             tsconfigPath: "./tsconfig.lib.json",
             include: ["src", ...INLINED_LIB_SRC],

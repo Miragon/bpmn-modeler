@@ -293,9 +293,11 @@ bpmn-js base, the diagram-js core or the kernel provides, with no exception left
 runtime instead of written as a literal escapes it. The engine-neutral rule for `/design` and the
 rule that keeps the panel library's root entry out of `/viewer` follow value imports from the entry,
 because the presets' features sit behind relative imports. The package spec forbids host modules
-(`isHostModule`: `vscode`, `electron`, every Node built-in but `path`), type-only imports included.
-For this host-free package that overrides the hexagonal rule's allowance of host modules in
-`adapter/` and `composition/`, where the factories live.
+(`isHostModule`: `vscode`, `electron`, every Node built-in but `path`), type-only imports included,
+in the package source and in every library file it reaches through workspace and relative imports,
+since the build inlines that code into the features. For this host-free package that overrides the
+hexagonal rule's allowance of host modules in `adapter/` and `composition/`, where the factories
+live.
 
 The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs)
 builds a viewer-only client of `src/kernel.ts` on `viewerBase` and allows no `Modeler`, no prebuilt
@@ -305,8 +307,14 @@ publishing](release-and-publishing.md#packing-and-publishing)) renders three sam
 published entries and checks that each bundles only the base and the features it lists. The
 architecture spec lets a `src/features/<kebab>.ts` import only `kernel/` and its own factory's
 folder, never another entry's factory or accessor; a re-export of another function of that folder
-passes. The [feature merge spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts)
-pins the merge order and the failure rules. The [preset module
+passes. The [feature reach check](../../packages/bpmn-modeler/scripts/check-feature-reach.mjs)
+verifies the reach in the built bundle: it fails the lib build when a `/features/<kebab>` entry,
+through any chunk it imports statically or lazily, holds a package module outside `kernel/` and the
+folder of the factory the entry imports. It reads Rolldown's module ids per chunk, because Rolldown
+leaves the `// src/…` comment out of some one-module chunks. Library code passes, as in the source
+rule; an output chunking that groups features together fails it. The [feature merge
+spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order and
+the failure rules. The [preset module
 pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts) hold the order
 the modeler's feature list flattens to, and the
 [builds-alone](../../packages/bpmn-modeler/src/composition/presets/featuresBuildAlone.browser.spec.ts)
