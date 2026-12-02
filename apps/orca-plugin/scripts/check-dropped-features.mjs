@@ -20,6 +20,7 @@ const DROPPED_PACKAGES = [
 // The modeler facade's surface glue (implementationStatus, the inline-scripting surface entry) may stay.
 const DROPPED_WORKSPACE_MODULES = [
     "libs/code-link/src/index.ts",
+    "libs/code-link/src/composition/createCodeLinkModule.ts",
     "libs/inline-scripting/src/index.ts",
     "libs/inline-scripting/src/composition/createInlineScriptingModules.ts",
     "libs/model-navigation/src/index.ts",
