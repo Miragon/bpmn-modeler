@@ -1,5 +1,5 @@
-import type { DecisionTableChanges } from "./dmnDiffResult";
-import { idsOf, many, type ModdleElement } from "./moddleElement";
+import type { DecisionTableChanges } from "../../present/domain/dmnDiffResult";
+import { idsOf, many, type ModdleElement } from "../../moddle/domain/moddleElement";
 import { movedIds } from "./ruleOrder";
 import { propertySignatures, signature } from "./signature";
 
