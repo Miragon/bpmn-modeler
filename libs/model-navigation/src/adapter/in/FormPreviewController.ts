@@ -1,17 +1,21 @@
-import { extractReference, referenceKindOf } from "./extractReference";
+import { extractReference, referenceKindOf } from "../../service/extractReference";
 import {
     DEFAULT_FORM_PREVIEW_AUTOMATIC,
     referenceKindSupports,
     type ReferenceKind,
 } from "@miragon/bpmn-modeler-types";
-import type { FormPreviewHandle, ModelNavigationPort, PreviewRect } from "./ModelNavigationPort";
-import type { FormReferenceStatusClient } from "./FormReferenceStatusClient";
-import type { BusinessObjectLike } from "./extractReference";
+import type {
+    FormPreviewHandle,
+    ModelNavigationPort,
+    PreviewRect,
+} from "../../port/ModelNavigationPort";
+import type { FormReferenceStatusClient } from "../../service/FormReferenceStatusClient";
+import type { BusinessObjectLike } from "../../service/extractReference";
 import {
     reduceFormPreview,
     type FormPreviewEvent,
     type FormPreviewState,
-} from "./formPreviewState";
+} from "../../domain/formPreviewState";
 
 interface PreviewElement extends Partial<PreviewRect> {
     businessObject?: BusinessObjectLike;

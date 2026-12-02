@@ -7,12 +7,12 @@ import type {
     WorkspaceDefinition,
 } from "@miragon/bpmn-modeler-types";
 
-import type { DefinitionSearchPort } from "./DefinitionSearchPort";
+import type { DefinitionSearchPort } from "../../port/DefinitionSearchPort";
 import {
     DEFINITION_SEARCH_TEXTS,
     SEARCH_STATUS_HINTS,
     type SearchStatus,
-} from "./definitionSearchTexts";
+} from "../../domain/definitionSearchTexts";
 
 const SEARCH_DEBOUNCE_MS = 150;
 const MAX_LISTED_USAGES = 3;
