@@ -20,10 +20,10 @@ import type { Translate } from "@miragon/bpmn-modeler-types";
 import { is } from "bpmn-js/lib/util/ModelUtil";
 
 import { CODE_LINK_MAP_CLIENT } from "../../domain/codeLinkNames";
-import { IMPLEMENTABLE_TYPES } from "../../domain/collectImplementations";
 import { Element, extractImplementation } from "../../domain/extractImplementation";
 import type { CodeLinkPort } from "../../port/CodeLinkPort";
 import type { CodeLinkMapClient } from "../../service/CodeLinkMapClient";
+import { IMPLEMENTABLE_TYPES } from "../../service/collectImplementations";
 
 interface ContextPad {
     registerProvider(provider: CodeLinkContextPadProvider): void;

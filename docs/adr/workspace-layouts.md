@@ -53,9 +53,9 @@ context, so its role folders sit directly in `src/`, placed as in the
   ([placement](role-folders.md#placement)). An `XLike` slice is a `port/` because a `service/`
   calls it and rule 4 bars a service from `adapter/in/`; diagram-js implements it, so it has no
   `adapter/out/`. A slice only one adapter or service calls stays beside it, as `flow-navigation`'s
-  keyboard slices, `code-link`'s map client slices and the package's `PopupMenuModeFilter` do. A `domain/` type that names a
-  bpmn-js type makes its module impure, as every npm package is, so a `domain/` reads an
-  element's type with `isType` from `@miragon/bpmn-modeler-types/domain`, not bpmn-js' `is`.
+  keyboard slices, `code-link`'s map client slices and the package's `PopupMenuModeFilter` do. A
+  `domain/` type that names a bpmn-js type makes its module impure, as every npm package is, and
+  so does a call to bpmn-js' `is`, so `code-link`'s `collectImplementations` is a `service/`.
 - **Cost:** one library per change, each with no blanket exception, so `diagram-js` stays a
   kind with the flat rules until the last one moves. The viewer-surface bundle guard
   (`check-viewer-surface-bundle.mjs`) finds a feature library by `bpmn-js` or `diagram-js` in

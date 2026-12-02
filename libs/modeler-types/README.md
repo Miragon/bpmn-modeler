@@ -28,7 +28,7 @@ inside, and `src/architecture.spec.ts` checks which folder imports which
 | `lifecycle/`  | `service/` only: the async debounce, the flushable input debounce, the disposable store                           | no folder             |
 | `surface/`    | settings, surface and theme modes, the mode-change event, `Translate`, the modeler errors, the plugin load report | `engine/`             |
 | `diff/`       | the diff origin and viewport, vocabulary, legend and stepper                                                      | `surface/`            |
-| `elements/`   | element templates, element id conventions, element type names, the diff library's moddle type check (`isType`)    | `engine/`, `surface/` |
+| `elements/`   | element templates, element id conventions, element type names                                                     | `engine/`, `surface/` |
 | `references/` | reference kinds, implementation references, form previews, workspace definitions                                  | `documents/`          |
 
 ## Entries

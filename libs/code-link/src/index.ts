@@ -24,7 +24,7 @@ export { createCodeLinkModule } from "./composition/createCodeLinkModule";
 export { CODE_LINK_MAP_CLIENT } from "./domain/codeLinkNames";
 export { extractImplementation } from "./domain/extractImplementation";
 export type { ImplementationKind, ImplementationReference } from "./domain/extractImplementation";
-export { collectImplementations, IMPLEMENTABLE_TYPES } from "./domain/collectImplementations";
+export { collectImplementations, IMPLEMENTABLE_TYPES } from "./service/collectImplementations";
 export { CodeLinkMapClient } from "./service/CodeLinkMapClient";
 export type { CodeLinkPort } from "./port/CodeLinkPort";
 export { applyImplementationStatus, hasSurfaceCodeLink } from "./service/implementationStatus";

@@ -14,6 +14,8 @@ const KEPT = [
     "/repo/libs/element-template-chooser/src/templateProperties.ts",
     "/repo/packages/bpmn-modeler/src/elementTemplates/service/elementTemplatesAccessor.ts",
     "/repo/libs/code-link/src/implementationStatus.ts",
+    "/repo/libs/code-link/src/service/implementationStatus.ts",
+    "/repo/libs/code-link/src/domain/codeLinkNames.ts",
     "/repo/libs/inline-scripting/src/surfaceScripts.ts",
     "/repo/libs/inline-scripting/src/scriptModel.ts",
 ];
@@ -63,6 +65,7 @@ describe("Orca's dropped-feature bundle check", () => {
         "/repo/node_modules/canvg/dist/index.js",
         "C:\\repo\\node_modules\\canvg\\dist\\index.js",
         "/repo/libs/code-link/src/index.ts",
+        "/repo/libs/code-link/src/composition/createCodeLinkModule.ts",
         "/repo/libs/inline-scripting/src/index.ts",
         "/repo/libs/model-navigation/src/index.ts",
         "C:\\repo\\libs\\definition-search\\src\\index.ts",

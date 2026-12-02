@@ -27,10 +27,7 @@ export interface ModdleElement {
 }
 
 /** Whether `element` is of `type` or a subtype; a generic element only by its own type name. */
-export function isType(
-    element: Partial<Pick<ModdleElement, "$type" | "$instanceOf">>,
-    type: string,
-): boolean {
+export function isType(element: ModdleElement, type: string): boolean {
     return element.$type === type || element.$instanceOf?.(type) === true;
 }
 

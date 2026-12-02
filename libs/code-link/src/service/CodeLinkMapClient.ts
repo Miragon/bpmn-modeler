@@ -16,13 +16,9 @@
 import { DisposableStore, implementationStatusKey } from "@miragon/bpmn-modeler-types";
 import type { ImplementationEntry } from "@miragon/bpmn-modeler-types";
 
-import { collectImplementations, RegistryElement } from "../domain/collectImplementations";
 import { Element, extractImplementation } from "../domain/extractImplementation";
 import type { CodeLinkPort } from "../port/CodeLinkPort";
-
-interface ElementRegistryLike {
-    getAll(): RegistryElement[];
-}
+import { collectImplementations, ElementRegistryLike } from "./collectImplementations";
 
 interface EventBus {
     on(event: string, callback: (event?: unknown) => void): void;
@@ -160,9 +156,7 @@ export class CodeLinkMapClient {
         if (this.store.isDisposed) {
             return;
         }
-        const entries: ImplementationEntry[] = collectImplementations(
-            this.elementRegistry.getAll(),
-        );
+        const entries: ImplementationEntry[] = collectImplementations(this.elementRegistry);
         const signature = JSON.stringify(entries);
         if (signature === this.lastSentSignature) {
             return;

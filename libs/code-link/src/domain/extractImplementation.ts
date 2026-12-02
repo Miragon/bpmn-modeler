@@ -18,12 +18,10 @@ export type { ImplementationKind };
 
 /**
  * The shape this module needs from a bpmn-js business object. Kept loose so the
- * code stays decoupled from bpmn-moddle types — only its type, `get()` and the
- * optional `extensionElements.values` list matter.
+ * code stays decoupled from bpmn-moddle types — only `get()` and the optional
+ * `extensionElements.values` list matter.
  */
 export interface BusinessObjectLike {
-    $type?: string;
-    $instanceOf?(type: string): boolean;
     get(attr: string): unknown;
     extensionElements?: { values?: ExtensionElementLike[] };
 }

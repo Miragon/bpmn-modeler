@@ -1,21 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("bpmn-js/lib/util/ModelUtil", () => ({
+    is: (element: { type?: string } | undefined, type: string) => element?.type === type,
+}));
+
 import { implementationStatusKey } from "@miragon/bpmn-modeler-types";
 
 import { CodeLinkMapClient } from "./CodeLinkMapClient";
 
 interface FakeElement {
     id?: string;
-    businessObject?: { $type?: string; get(name: string): unknown };
+    type?: string;
+    businessObject?: { get(name: string): unknown };
 }
 
 function serviceTask(id: string, javaClass: string): FakeElement {
     return {
         id,
-        businessObject: {
-            $type: "bpmn:ServiceTask",
-            get: (name) => (name === "camunda:class" ? javaClass : undefined),
-        },
+        type: "bpmn:ServiceTask",
+        businessObject: { get: (name) => (name === "camunda:class" ? javaClass : undefined) },
     };
 }
 
