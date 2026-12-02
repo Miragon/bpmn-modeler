@@ -1,6 +1,6 @@
 {
     "name": "@miragon/bpmn-modeler-properties-panel",
-    "architecture": "diagram-js",
+    "architecture": "flat",
     "types": "./src/index.ts",
     "exports": {
         ".": "./src/index.ts",

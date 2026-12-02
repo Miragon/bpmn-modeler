@@ -124,7 +124,7 @@ describe("modulePurity", () => {
         expect(asked).toEqual(["@x/diff"]);
     });
 
-    it.each(["hexagonal", "diagram-js", "flat", undefined])(
+    it.each(["hexagonal", "flat", undefined])(
         "decides without the kind: a DOM-free workspace of kind %s that reaches only pure code is pure",
         (kind) => {
             const shape: WorkspaceShape = {

@@ -217,9 +217,8 @@ Each workspace declares its kind in the `"architecture"` field of its
 and DMN modeler packages, VS Code host, bridge, webviews, template builder, the
 clipboard, flow navigation, layout, element ID, model navigation, code-link, inline scripting,
 element template chooser, append menu and definition search libraries, `tools/repo-checks`,
-`tools/architecture-testing`), `diagram-js` (the
-other feature libraries, until each moves) or `flat`
-(`bpmn-i18n-extras`, `docs` and `apps/standalone`). A new workspace declares
+`tools/architecture-testing`) or `flat` (`bpmn-i18n-extras`, the properties panel fork,
+`docs` and `apps/standalone`). A new workspace declares
 one too. Only a `hexagonal` workspace has role folders; the first one in a file's
 path is its role. A feature library puts diagram-js modules in `adapter/in/` and
 the `XLike` slices a `service/` calls in `port/`
@@ -345,11 +344,10 @@ folder's `port/` and `domain/` types, type-only. The package keeps no known
 exception
 ([modeler package layout](../../../docs/adr/workspace-layouts.md#modeler-package-layout)).
 
-A `diagram-js` or `flat` workspace holds no role folder (same spec). ESLint
-bans `() => {}` in `adapter/` (`eslint.config.cjs`). A workspace not yet moved
-has one blanket exception in the repo-level spec naming its migration issue; one
-that moved without splitting a file lists each pair of files the move cannot
-fix, each naming the change that removes it.
+A `flat` workspace holds no role folder (same spec). ESLint
+bans `() => {}` in `adapter/` (`eslint.config.cjs`). The repo-level spec's role
+exceptions are empty; a new one lists a pair of files and names the change that
+removes it.
 
 A class that implements a port sits in `adapter/out/` or `testing/`. No spec
 blocks this; the `convention-coverage` fitness function reports it. It skips a
