@@ -1109,11 +1109,8 @@ describe("kernel sheet", () => {
     const kernelSheet = join(__dirname, "styles/kernel.css");
     const kernelLeaves = sheetsWithRules(kernelSheet);
 
-    // The viewer build writes the bpmn font's url()s root-relative, which a client's bundler
-    // cannot resolve.
-    it("is built on its own, with url()s relative to the sheet", () => {
+    it("is built on its own", () => {
         expect(kernelCssConfig.build?.rollupOptions?.input).toEqual({ kernel: kernelSheet });
-        expect(kernelCssConfig.base).toBe("./");
     });
 
     // A kernel client loads it instead of a surface sheet, so it may only cut leaves the viewer

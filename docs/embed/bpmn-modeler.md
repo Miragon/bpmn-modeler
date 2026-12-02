@@ -688,6 +688,9 @@ base diagram/font CSS, the dark-theme diagram overrides, the neutral diff marker
 a diff consumer needs no other sheet), the properties-panel chrome for the opt-in readonly panel,
 and the minimap / token-simulation / fit-button / focus-ring chrome — none of the Camunda editor chrome. The
 two overlap, so do **not** load both on a viewer-only page.
+It references the bpmn font's legacy `.eot` and `.svg` files beside it, which Vite and webpack 5
+(with `css-loader`) bundle by default; esbuild needs file loaders for them
+(`loader: { ".eot": "file", ".svg": "file" }`).
 
 ## Design mode
 
@@ -816,6 +819,9 @@ base diagram/font CSS, the engine-neutral panel and append-menu chrome, the mini
 simulation, the fit button with its canvas focus dot, and the lint chrome (hide-until-configured, so it costs
 nothing unless you inject linting), plus the dark-theme overrides — none of the Camunda editor
 chrome. The two overlap, so do **not** load both on a design-only page.
+It references the bpmn font's legacy `.eot` and `.svg` files beside it, which Vite and webpack 5
+(with `css-loader`) bundle by default; esbuild needs file loaders for them
+(`loader: { ".eot": "file", ".svg": "file" }`).
 
 ## Mode session
 
