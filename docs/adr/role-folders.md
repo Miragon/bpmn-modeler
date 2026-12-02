@@ -85,17 +85,16 @@ than per adapter, because one technology spans contexts here.
 
 Every workspace's `domain/` imports `domain/` (rule 2) and a pure module, value imports
 included (rule 13, in the repo-level spec). Purity is decided per imported module, whatever
-the kind of its workspace. A module is pure when no file it reaches sits in a `port/`, `service/`,
-`adapter/`, `composition/` or `testing/` folder, none imports a platform module (a host module
-of rule 7, or `path`), and the program the native compiler builds from its
-workspace's tsconfig, and from each config it references, holds no DOM lib file.
-Imports are followed to the file, through relative imports and the
-`tsconfig.base.json` aliases, into any workspace. The program holds every file the
-module reaches, so a DOM-free module of another workspace keeps it pure, and it
-shows the DOM however it came in: the `lib`, the default lib, or a
-`/// <reference lib="dom" />` in a declaration it loads, as preact's JSX types do
-once a `.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`)
-decides it from structure; no list names a package.
+the kind of its workspace. A module is pure when no file it reaches sits in a `port/`,
+`service/`, `adapter/`, `composition/` or `testing/` folder, none imports a platform module (a
+host module of rule 7, or `path`), and the program the native compiler builds from its
+workspace's tsconfig, and from each config it references, holds no DOM lib file. Imports are
+followed to the file, through relative imports and the `tsconfig.base.json` aliases, into any
+workspace. The program holds every file the module reaches, so a DOM-free module of another
+workspace keeps it pure, and it shows the DOM however it came in: the `lib`, the default lib,
+or a `/// <reference lib="dom" />` in a declaration it loads, as preact's JSX types do once a
+`.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`) decides it from
+structure; no list names a package.
 
 Pure today: the entries of `dmn-diff` and `shared`, `@miragon/bpmn-modeler-diff/domain`,
 `@miragon/bpmn-modeler-merge/domain` and `@miragon/bpmn-modeler-types/domain`, not the root
@@ -137,9 +136,9 @@ characters, `relative` over absolute pairs, reading a relative input from `/`, a
   be followed. The importer need not be a `domain/` file: `dmn-diff` imports
   `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
-- **Scope:** every workspace, in the repo-level spec. What it reports today, the bridge's and
-  the VS Code plugin's imports of `@miragon/bpmn-modeler-core` and repo-checks' of
-  `@miragon/architecture-testing`, sits in `DOMAIN_IMPORT_EXCEPTIONS` (#2562 B10).
+- **Scope:** every workspace, in the repo-level spec. `DOMAIN_IMPORT_EXCEPTIONS` keys what is
+  left by file: the bridge's and VS Code plugin's imports of `@miragon/bpmn-modeler-core`,
+  repo-checks' of `@miragon/architecture-testing` (#2562 B10).
 
 ### Placement
 
