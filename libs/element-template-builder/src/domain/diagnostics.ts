@@ -1,8 +1,3 @@
-import {
-    validate,
-    validateZeebe,
-    type ValidationError,
-} from "@bpmn-io/element-templates-validator";
 import type { Engine } from "@miragon/bpmn-modeler-types/domain";
 
 import {
@@ -34,19 +29,43 @@ export interface Diagnostic {
     fix?: { label: string; replacements?: Record<string, string>; edits: TemplateEdit[] };
 }
 
-const VALIDATORS: Readonly<Record<Engine, typeof validate>> = { c7: validate, c8: validateZeebe };
+/** One finding of the official validator, an Ajv error. */
+interface SchemaFinding {
+    keyword: string;
+    /** JSON pointer into the validated template, e.g. `/properties/3/binding/type`. */
+    instancePath: string;
+    params: Record<string, unknown>;
+    message: string;
+}
+
+/** What the official validator reports; a valid template comes back with `errors: null`. */
+interface SchemaReport {
+    errors: readonly SchemaFinding[] | null;
+    warnings?: readonly SchemaFinding[];
+}
+
+/** The official validator of the engine's templates. */
+export type ValidateTemplate = (engine: Engine, template: unknown) => SchemaReport;
 
 /** Everything to tell about a template: the official validator's findings, then the builder's own. */
-export function templateDiagnostics(template: Json, engine: Engine): Diagnostic[] {
+export function templateDiagnostics(
+    template: Json,
+    engine: Engine,
+    validate: ValidateTemplate,
+): Diagnostic[] {
     return [
-        ...schemaDiagnostics(engine, template),
+        ...schemaDiagnostics(engine, template, validate),
         ...ruleDiagnostics(template, catalogFor(engine)),
     ];
 }
 
 /** The official validator's findings, one per field and without its root-level noise. */
-export function schemaDiagnostics(engine: Engine, template: unknown): Diagnostic[] {
-    const result = VALIDATORS[engine](template as object);
+export function schemaDiagnostics(
+    engine: Engine,
+    template: unknown,
+    validate: ValidateTemplate,
+): Diagnostic[] {
+    const result = validate(engine, template);
     const findings = [
         ...(result.errors ?? []).map((error) => ({ error, severity: "error" as const })),
         ...(result.warnings ?? []).map((error) => ({ error, severity: "warning" as const })),
@@ -247,14 +266,14 @@ function bindingIs(property: Json, type: string, attribute: string): boolean {
 }
 
 // Every invalid single template also fails "is an array" and the root `oneOf`.
-function isRootNoise(error: ValidationError): boolean {
+function isRootNoise(error: SchemaFinding): boolean {
     return (
         error.instancePath === "" &&
         (error.keyword === "oneOf" || error.message === "must be array")
     );
 }
 
-function pathOf(error: ValidationError): JsonPath {
+function pathOf(error: SchemaFinding): JsonPath {
     const path: JsonPath = error.instancePath
         .split("/")
         .slice(1)
@@ -265,7 +284,7 @@ function pathOf(error: ValidationError): JsonPath {
 }
 
 /** The key a `required` error misses, also behind the schema's custom message. */
-function missingKeyOf(error: ValidationError): string | undefined {
+function missingKeyOf(error: SchemaFinding): string | undefined {
     if (error.keyword === "required") {
         const missing = error.params.missingProperty;
         return typeof missing === "string" ? missing : undefined;
@@ -274,7 +293,7 @@ function missingKeyOf(error: ValidationError): string | undefined {
     if (error.keyword !== "errorMessage" || !Array.isArray(raw) || raw.length === 0) {
         return undefined;
     }
-    const keys = new Set(raw.map((nested: ValidationError) => missingKeyOf(nested)));
+    const keys = new Set(raw.map((nested: SchemaFinding) => missingKeyOf(nested)));
     const [key] = keys;
     return keys.size === 1 ? key : undefined;
 }

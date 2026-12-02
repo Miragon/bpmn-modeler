@@ -19,6 +19,7 @@ import {
     type TemplateEditResult,
     templateIdentity,
     type TextOrigin,
+    validateTemplate,
     withSchema,
 } from "@miragon/bpmn-modeler-element-template-builder";
 import type { Translate } from "@miragon/bpmn-modeler-types";
@@ -115,7 +116,7 @@ export function createTemplatePage({
             return;
         }
         const { template, engine } = page.file;
-        page = pageWithDiagnostics(page);
+        page = pageWithDiagnostics(page, validateTemplate);
         render();
         page = pageWithPreview(page, await preview.show(template, engine));
         view.showMessages(shownMessages());
@@ -129,7 +130,7 @@ export function createTemplatePage({
     });
     view.onChooseEngine((engine) => {
         if (page.file.kind === "unknownEngine") {
-            write(withSchema(session.text, page.file.path, engine));
+            write(withSchema(session.text, page.file.path, engine, applyTemplateEdits));
         }
     });
 

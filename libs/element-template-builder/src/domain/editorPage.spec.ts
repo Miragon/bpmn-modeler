@@ -15,6 +15,7 @@ import {
     pageWithPreview,
     pageWithRefusal,
 } from "./editorPage";
+import { validateTemplate } from "../service/templateValidation";
 
 const C8 = {
     $schema: ELEMENT_TEMPLATE_SCHEMA_URL.c8,
@@ -126,7 +127,7 @@ describe("what the page checks", () => {
     it("hands the findings to the builder and keeps them while the next text is checked", () => {
         const text = JSON.stringify({ ...C8, properties: [{ type: "Bogus" }] });
 
-        const checked = pageWithDiagnostics(pageOf(text));
+        const checked = pageWithDiagnostics(pageOf(text), validateTemplate);
         expect(builderStateOf(checked)?.diagnostics.length).toBeGreaterThan(0);
 
         const next = pageForText(checked, TEXT, "edit");
@@ -136,7 +137,7 @@ describe("what the page checks", () => {
     it("has nothing to check without a template", () => {
         const page = pageOf("[]");
 
-        expect(pageWithDiagnostics(page)).toBe(page);
+        expect(pageWithDiagnostics(page, validateTemplate)).toBe(page);
     });
 });
 
@@ -211,7 +212,7 @@ describe("what the page says", () => {
 
     describe("about the preview", () => {
         const after = (outcome: Parameters<typeof pageWithPreview>[1], text = TEXT) =>
-            say(pageWithPreview(pageWithDiagnostics(pageOf(text)), outcome));
+            say(pageWithPreview(pageWithDiagnostics(pageOf(text), validateTemplate), outcome));
 
         it("says nothing once it rendered", () => {
             expect(after({ rendered: true, errors: ["ignored"] })).toEqual([]);

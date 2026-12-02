@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -142,11 +142,11 @@ last use.
   be followed. The importer need not be a `domain/` file: `dmn-diff` imports
   `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
-- **Scope:** only the core's spec, the merge, diff and types libraries' and the modeler package's
-  apply the rule. The other
-  hexagonal workspaces have no package rule for `domain/`; there it would flag 64
-  imports in 57 files, most of them `@miragon/bpmn-modeler-shared` (37) and
-  `@miragon/bpmn-modeler-core` (12). That rule is open (#2562, B10).
+- **Scope:** only the core's spec, the merge, diff, types and template builder libraries'
+  and the modeler package's apply the rule. The other hexagonal workspaces have no package
+  rule for `domain/`; there it would flag 65 imports in 58 files, most of them
+  `@miragon/bpmn-modeler-shared` (38) and `@miragon/bpmn-modeler-core` (13). That rule is
+  open (#2562, B10).
 
 ### Placement
 
@@ -187,10 +187,10 @@ last use.
   composition find nothing to read. What awaits a parse or a write sits in `service/`
   (rule 11), the rules it applies in `domain/`; the merge and diff libraries still keep some
   beside their parse ([stages](merge.md#stages), [library folders](diff.md#library-folders)).
-- The template builder library keeps the engines' data in `domain/catalog/` and
-  the rules over it in the rest of `domain/`; its own spec adds what the shared
-  rules do not read (the catalog imports no rule, the domain names no DOM
-  global, only `adapter/in/` imports Preact or a stylesheet).
+- The template builder library keeps the engines' data in `domain/catalog/` and the
+  rules over it in the rest of `domain/`; its own spec adds what the shared rules do not
+  read (the catalog imports no rule, the domain imports only pure modules and names no
+  DOM global, only `adapter/in/` imports Preact or a stylesheet).
 
 ### Types library folders
 

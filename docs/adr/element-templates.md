@@ -1,7 +1,7 @@
 # Element templates
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -72,6 +72,10 @@ diagnostics) applies.
   reprinting a parsed template, and on `@bpmn-io/element-templates-validator` so it
   does not restate the schemas. Its Preact is the one `@bpmn-io/properties-panel`
   bundles, so the page ships no second copy.
+- Both packages are called only in `service/`. The domain declares the validator and
+  the text edit as function types and takes them as parameters, so it imports no
+  package and its rules stay apart from the libraries'; the cost is one more argument
+  at each caller, which the page wires to the library's `service/` functions.
 - The catalog (the engines' data) is held to the official schemas in both
   directions by conformance and coverage specs, so a schema bump fails until
   someone decides what the builder does with a new binding.

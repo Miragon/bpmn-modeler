@@ -1,5 +1,3 @@
-import { applyEdits, modify } from "jsonc-parser";
-
 import { BINDING_KEY_ORDER, PROPERTY_KEY_ORDER, TEMPLATE_KEY_ORDER } from "./templateKeys";
 
 export type JsonPath = (string | number)[];
@@ -46,31 +44,14 @@ export function textFormatOf(text: string): TextFormat {
  * file keeps its formatting and every key the edits do not touch. All edits go
  * through, or none does.
  */
-export function applyTemplateEdits(
+export type ApplyTemplateEdits = (
     text: string,
     templatePath: JsonPath,
     edits: readonly TemplateEdit[],
-): TemplateEditResult {
-    const formattingOptions = textFormatOf(text);
-    let current = text;
-    for (const edit of edits) {
-        const value = edit.kind === "remove" ? undefined : edit.value;
-        try {
-            const changes = modify(current, [...templatePath, ...edit.path], value, {
-                formattingOptions,
-                isArrayInsertion: edit.kind === "insert",
-                getInsertionIndex: insertionIndexFor(edit.path),
-            });
-            current = applyEdits(current, changes);
-        } catch {
-            // jsonc-parser throws when a value on the path is not the container the path needs.
-            return { kind: "refused", path: edit.path };
-        }
-    }
-    return { kind: "applied", text: current };
-}
+) => TemplateEditResult;
 
-function insertionIndexFor(path: JsonPath): ((keys: string[]) => number) | undefined {
+/** Where a key set at `path` goes among an object's `keys`: after those the key order puts first. */
+export function insertionIndexFor(path: JsonPath): ((keys: string[]) => number) | undefined {
     const key = path[path.length - 1];
     if (typeof key !== "string") {
         return undefined;
