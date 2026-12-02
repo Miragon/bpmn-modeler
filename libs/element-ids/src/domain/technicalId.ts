@@ -1,5 +1,3 @@
-import type { naming } from "@miragon/bpmnlint-plugin-rules";
-
 import type { ModdleElementLike } from "./moddleElement";
 import type { IdConvention } from "./convention";
 
@@ -51,16 +49,21 @@ const camelCase = (parts: readonly string[]) =>
 
 type Spelling = (parts: readonly string[]) => string;
 
-// Keyed by the rule's case labels, which are its case names: a case the rule adds or drops fails
-// to compile instead of falling back to camelCase. `any` accepts every shape, so it is spelled as
-// the rule's default.
+/**
+ * The rule's case labels, which are its case names. technicalId.spec pins them to the rule's
+ * `naming.CaseName`, so a case the rule adds or drops fails to compile instead of falling back to
+ * camelCase.
+ */
+export type SpelledCase = "camelCase" | "PascalCase" | "snake_case" | "kebab-case" | "any";
+
+// `any` accepts every shape, so it is spelled as the rule's default.
 const CASE_SPELLINGS: Readonly<Record<string, Spelling>> = {
     "camelCase": camelCase,
     "PascalCase": (parts) => parts.map(capitalize).join(""),
     "snake_case": (parts) => parts.join("_"),
     "kebab-case": (parts) => parts.join("-"),
     "any": camelCase,
-} satisfies Record<naming.CaseName, Spelling>;
+} satisfies Record<SpelledCase, Spelling>;
 
 const COUNTER_SEPARATORS: Readonly<Record<string, string>> = {
     "snake_case": "_",

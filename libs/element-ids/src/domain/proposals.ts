@@ -1,4 +1,4 @@
-import type { ElementIdRowStatus } from "@miragon/bpmn-modeler-types";
+import type { ElementIdRowStatus } from "@miragon/bpmn-modeler-types/domain";
 
 import type { ModdleElementLike } from "./moddleElement";
 import type { IdConvention } from "./convention";

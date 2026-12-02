@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import type { RenameTarget } from "./candidates";
+import type { RenameTarget } from "../../domain/candidates";
+import { UPDATE_LABEL_ID_COMMAND } from "../../domain/commandNames";
 import {
     RenameElementIdsHandler,
-    UPDATE_LABEL_ID_COMMAND,
     UpdateLabelIdHandler,
     type ModelingLike,
 } from "./RenameElementIdsHandler";
-import { fakeDiagram, labelOf, moddle, shape, type FakeElement } from "./__fixtures__/diagram";
+import { fakeDiagram, labelOf, moddle, shape, type FakeElement } from "../../__fixtures__/diagram";
 
 /** Records what the handler asks bpmn-js to do, and applies the ID changes the way bpmn-js would. */
 function setUp(elements: FakeElement[], extraIds: Record<string, unknown> = {}) {
