@@ -1,4 +1,4 @@
-import type { ElementIdKind } from "@miragon/bpmn-modeler-types";
+import type { ElementIdKind } from "@miragon/bpmn-modeler-types/domain";
 
 const TASKS = [
     "Task",

@@ -1,8 +1,8 @@
-import type { DiagramElementLike } from "./candidates";
-import type { ModdleElementLike } from "./moddleElement";
-import { keepsIdUnlessAsked } from "./elementKinds";
-import type { ElementIdsService } from "./ElementIdsService";
-import { followsChange } from "./followName";
+import type { DiagramElementLike } from "../../domain/candidates";
+import { keepsIdUnlessAsked } from "../../domain/elementKinds";
+import { followsChange } from "../../domain/followName";
+import type { ModdleElementLike } from "../../domain/moddleElement";
+import type { ElementIdsService } from "../../service/ElementIdsService";
 
 interface EventBusLike {
     on(
