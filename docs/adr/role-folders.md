@@ -100,14 +100,13 @@ Pure today: the entries of `dmn-diff` and `shared`, `@miragon/bpmn-modeler-diff/
 entries of the diff, merge and types libraries, which re-export their `service/` modules.
 `shared` compiles without the DOM since its page runtime moved to `editor-chrome`, so a `domain/`
 file may import the protocol (`Query`, `Command`) and the core's merge-view rules can move from
-`diff/service/` to `domain/` (#2780). Not pure: `editor-chrome` and `modeler-browser`, which
-compile with the DOM; `modeler-browser` stays `flat`: widgets only, its rules live in `modeler-types`.
+`diff/service/` to `domain/` (#2780). Not pure: `editor-chrome` and `modeler-browser` (widgets
+and no rule, so no `domain/`; its rules live in `modeler-types`), which compile with the DOM.
 The core's domain imports no `path` either: it computes workspace paths with
-`kernel/domain/posixPath.ts`, the five `path.posix` functions it used, so its domain
-modules reach no platform module. A copy of Node's normalisation drifts unless
-checked, so a parity spec compares each function with `node:path` over a table of
-edge cases and every path of up to five characters, `relative` over absolute pairs;
-it reads a relative input from `/`, since the domain knows no working directory.
+`kernel/domain/posixPath.ts`, the five `path.posix` functions it used, so its domain modules
+reach no platform module. A copy of Node's normalisation drifts unless checked, so a parity spec
+compares each function with `node:path` over a table of edge cases and every path of up to five
+characters, `relative` over absolute pairs, reading a relative input from `/`, as the domain has no working directory.
 
 - **Why:** a pinned copy of a pure library's type (`StageRefusal` of the merge
   library's `MergeRefusal`) only hid that the core speaks that library's language,
@@ -124,8 +123,9 @@ it reads a relative input from `/`, since the domain knows no working directory.
   be followed and reads as impure. An npm package is a leaf that is not followed,
   and Node globals (`process`, `Buffer`) have no import to read.
 - **Kind:** not read, and that is what lets the libraries get role folders
-  (decided 2026-11-23): the flat logic libraries get feature or stage folders with
-  `domain/` (pure core) and `service/` (orchestration) inside, no `port/` or `adapter/`.
+  (decided 2026-11-23): the logic libraries, which do no I/O, get feature or stage folders
+  with `domain/` (pure core) and `service/` (orchestration) inside, no `port/` or `adapter/`;
+  `modeler-browser` renders DOM, so its widgets sit in `adapter/in/` as a webview's do.
   `bpmn-merge` ([stages](merge.md#stages)), `bpmn-diff`
   ([library folders](diff.md#library-folders)) and `modeler-types`
   ([types library folders](workspace-layouts.md#types-library-folders)) have them. An

@@ -4,7 +4,7 @@ import {
     type DiffLegendTranslator,
 } from "@miragon/bpmn-modeler-types";
 
-import { createElement } from "./dom";
+import { createElement } from "../../../dom/adapter/in/dom";
 
 /**
  * The label in a diff pane's top left corner, styled with the legend by
