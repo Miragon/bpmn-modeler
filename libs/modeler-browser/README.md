@@ -18,6 +18,13 @@ Internal workspace, not published on its own.
 - A declaration here that a public type references ships in the published `.d.ts`, so the
   [`modeler-types` boundary](../modeler-types/README.md#the-boundary) on public API changes holds here too.
 
+## Layout
+
+Role folders by concept (`canvas`, `diff`, `dom`, `forms`, `keyboard`, `theme`): widgets and DOM
+helpers in `adapter/in/`, the canvas fit, resize and lifetime wiring and the form-js polyfills in
+`service/`. There is no `domain/`: a rule goes to `modeler-types`. The stylesheets stay in `src/`,
+where the packages and webviews import them by path.
+
 ## Usage
 
 ```ts

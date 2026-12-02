@@ -20,9 +20,9 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
 | `diagram-js` | the diagram-js feature libraries in `libs/`, `packages/dmn-modeler` (bpmn-js module layout) |
-| `flat` | `modeler-browser`, `shared`, `dmn-diff`, `bpmn-i18n-extras`, `standalone-extension`, `tools/architecture-testing`, `docs`, `apps/standalone` |
+| `flat` | `shared`, `dmn-diff`, `bpmn-i18n-extras`, `standalone-extension`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 
 A `diagram-js` or `flat` workspace holds no role folder, so no folder there
 reads as a role nothing checks.
@@ -106,9 +106,8 @@ Pure today: the entry of `dmn-diff`, `@miragon/bpmn-modeler-diff/domain`,
 entries of the diff, merge and types libraries, which re-export their `service/` modules.
 `modeler-types` compiles without the DOM since its ten canvas and chrome modules moved to
 `modeler-browser` (#2776), and its `diff.ts` reads the diff library's domain entry. Not pure: `shared` and
-`modeler-browser`, which compile with the DOM. `modeler-browser` stays `flat`: it holds
-widgets and helpers and no rule, so a `domain/` there would stay empty and its role folders
-would separate nothing; its rules live in `modeler-types`.
+`modeler-browser`, which compile with the DOM. `modeler-browser` holds widgets and no rule
+(its rules live in `modeler-types`), so it has no `domain/`; its folders buy uniformity only.
 `path` is allowed in the core's domain but makes a module impure, because pure
 libraries also run in the browser (`packages/bpmn-modeler` imports them) and the
 core runs only in Node hosts. Seven domain files compute workspace paths with
@@ -131,8 +130,9 @@ last use.
   be followed and reads as impure. An npm package is a leaf that is not followed,
   and Node globals (`process`, `Buffer`) have no import to read.
 - **Kind:** not read, and that is what lets the libraries get role folders
-  (decided 2026-11-23): the flat logic libraries get feature or stage folders with
-  `domain/` (pure core) and `service/` (orchestration) inside, no `port/` or `adapter/`.
+  (decided 2026-11-23): the logic libraries, which do no I/O, get feature or stage folders
+  with `domain/` (pure core) and `service/` (orchestration) inside, no `port/` or `adapter/`;
+  `modeler-browser` renders DOM, so its widgets sit in `adapter/in/` as a webview's do.
   `bpmn-merge` ([stages](merge.md#stages)), `bpmn-diff`
   ([library folders](diff.md#library-folders)) and `modeler-types`
   ([types library folders](#types-library-folders)) have them. An

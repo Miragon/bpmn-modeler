@@ -11,7 +11,7 @@ import {
     type DiffLegendTranslator,
 } from "@miragon/bpmn-modeler-types";
 
-import { createButton, createElement } from "./dom";
+import { createButton, createElement } from "../../../dom/adapter/in/dom";
 
 /** An icon-only button in the legend's look; the caller names it. */
 export function diffLegendIconButton(

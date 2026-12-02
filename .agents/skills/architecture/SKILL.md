@@ -211,10 +211,10 @@ command that is on no list.
 ## Put each file in its role folder
 
 Each workspace declares its kind in the `"architecture"` field of its
-`package.json`: `hexagonal` (core, merge, diff and types libraries, the BPMN
+`package.json`: `hexagonal` (core, merge, diff, types and browser libraries, the BPMN
 modeler package, VS Code host, bridge, webviews, template builder,
 `tools/repo-checks`), `diagram-js` (feature libraries and the DMN modeler
-package) or `flat` (protocol, browser helpers and the
+package) or `flat` (protocol and the
 rest of the tooling). A new workspace declares one too. Only a `hexagonal` workspace
 has role folders; the first one in a file's path is its role:
 
