@@ -4,11 +4,15 @@ import {
     impureDomainImports,
     isEntry,
     isHostModule,
+    kernelImportViolations,
     readModuleImports,
     readModulePurity,
+    readPathAliases,
     readSourceTree,
     readWorkspaces,
     requireMatches,
+    resolveAliasImport,
+    resolveRelativeImport,
     staleExceptions,
     stripComments,
     unexcusedViolations,
@@ -19,6 +23,7 @@ import type {
     ImportGraph,
     KnownException,
     ModulePurity,
+    PathAlias,
     SourceFile,
     Violation,
     Workspace,
@@ -31,6 +36,7 @@ import { dirname, join, normalize, posix, resolve } from "node:path";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
+import { accessorFileOf, factoryFileOf } from "../scripts/publishedEntries.mjs";
 import {
     DEBOUNCE_INPUT,
     DIAGRAM_TEMPLATE,
@@ -56,6 +62,7 @@ import {
 const PKG_SRC = __dirname;
 const REPO_ROOT = normalize(join(__dirname, "../../.."));
 const LIBS_ROOT = join(REPO_ROOT, "libs");
+const PKG_DIR = "packages/bpmn-modeler/src";
 
 const packageSources = readSourceTree(PKG_SRC);
 const libSources = readSourceTree(LIBS_ROOT);
@@ -82,6 +89,72 @@ function namesHostOrPrivateModule(specifier: string): boolean {
         specifier.startsWith("@miragon/bpmn-modeler-core/") ||
         /(^|\/)(apps|libs\/shared)\//.test(specifier)
     );
+}
+
+/** A relative specifier as the repo path it names, so a sibling `libs/shared/` reads as one. */
+function namedModule(path: string, specifier: string): string {
+    return specifier.startsWith(".")
+        ? posix.normalize(posix.join(posix.dirname(path), specifier))
+        : specifier;
+}
+
+/** Each `file → specifier` that names a host or private module; paths are the repo's. */
+function hostOrPrivateImports(files: readonly SourceFile[]): string[] {
+    return files.flatMap((file) =>
+        importedModules(file)
+            .filter((specifier) => namesHostOrPrivateModule(namedModule(file.path, specifier)))
+            .map((specifier) => `${file.path} → ${specifier}`),
+    );
+}
+
+interface InlinedLibraryReach {
+    readonly files: SourceFile[];
+    /** `file → specifier` naming an inlined workspace that no alias resolves. */
+    readonly unresolved: string[];
+}
+
+const ASSET_SPECIFIER = /\.(?![cm]?[jt]sx?$)[a-z0-9]+$/i;
+
+/**
+ * The `libs/` files the files under `root` reach through relative and workspace imports, type-only
+ * ones included: the library code the package inlines. A workspace outside `inlined` stays
+ * external in the build. Paths are the repo's.
+ */
+function inlinedLibraryReach(
+    repoTree: readonly SourceFile[],
+    root: string,
+    aliases: readonly PathAlias[],
+    inlined: readonly Workspace[],
+): InlinedLibraryReach {
+    const byPath = new Map(repoTree.map((file) => [file.path, file]));
+    const known = new Set(byPath.keys());
+    const pending = [...known].filter((path) => path.startsWith(`${root}/`));
+    const reached = new Set(pending);
+    const unresolved: string[] = [];
+    for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
+        for (const specifier of importedModules(byPath.get(path)!)) {
+            // A private module is the offence itself; what it imports is not inlined code.
+            if (namesHostOrPrivateModule(namedModule(path, specifier))) continue;
+            const target = specifier.startsWith(".")
+                ? resolveRelativeImport(path, specifier, known)
+                : resolveAliasImport(specifier, aliases, known);
+            if (target === undefined) {
+                if (
+                    workspaceOfSpecifier(specifier, inlined) !== undefined &&
+                    !ASSET_SPECIFIER.test(specifier)
+                ) {
+                    unresolved.push(`${path} → ${specifier}`);
+                }
+            } else if (!reached.has(target)) {
+                reached.add(target);
+                pending.push(target);
+            }
+        }
+    }
+    const files = [...reached]
+        .filter((path) => path.startsWith("libs/"))
+        .map((path) => byPath.get(path)!);
+    return { files, unresolved };
 }
 
 function sourcesIn(folder: string): SourceFile[] {
@@ -237,6 +310,101 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         expect(importedModules({ path: "x.ts", text }).filter(namesHostOrPrivateModule)).toEqual(
             [],
         );
+    });
+
+    it("library code the package inlines never names a host module, the protocol, the engine, or apps/", () => {
+        const repoTree = [
+            ...packageSources.map((file) => ({ ...file, path: `${PKG_DIR}/${file.path}` })),
+            ...libSources.map((file) => ({ ...file, path: `libs/${file.path}` })),
+        ];
+        const aliases = readPathAliases(
+            readFileSync(join(REPO_ROOT, "tsconfig.base.json"), "utf8"),
+        );
+        const inlinedNames = new Set(
+            (
+                JSON.parse(readFileSync(join(PKG_SRC, "../inlined-libraries.json"), "utf8")) as {
+                    name: string;
+                }[]
+            ).map(({ name }) => name),
+        );
+        const inlinedWorkspaces = requireMatches(
+            "inlined workspaces",
+            readWorkspaces(REPO_ROOT).filter(({ name }) => inlinedNames.has(name)),
+        );
+        const { files, unresolved } = inlinedLibraryReach(
+            repoTree,
+            PKG_DIR,
+            aliases,
+            inlinedWorkspaces,
+        );
+        expect(
+            unresolved,
+            `these inlined workspace imports resolve through no tsconfig alias, so this rule ` +
+                `would not read their code:\n${unresolved.join("\n")}`,
+        ).toEqual([]);
+        const offenders = hostOrPrivateImports(requireMatches("inlined library files", files));
+        expect(
+            offenders,
+            `a library @miragon/bpmn-modeler inlines must not import a host module, the ` +
+                `private protocol, the engine core, or app code:\n${offenders.join("\n")}`,
+        ).toEqual([]);
+    });
+
+    it("follows the library files the package reaches, through each other, and only those", () => {
+        const aliases: readonly PathAlias[] = [
+            { pattern: "@miragon/lib-a", targets: ["libs/lib-a/src/index.ts"] },
+            { pattern: "@miragon/lib-a/testing", targets: ["libs/lib-a/src/testing.ts"] },
+            { pattern: "@miragon/lib-b/*", targets: ["libs/lib-b/src/*"] },
+            { pattern: "@miragon/lib-c", targets: ["libs/lib-c/src/index.ts"] },
+            { pattern: "@miragon/bpmn-modeler-shared", targets: ["libs/shared/src/index.ts"] },
+        ];
+        const repoTree: SourceFile[] = [
+            { path: `${PKG_DIR}/grid/x.ts`, text: 'import { b } from "@miragon/lib-a";' },
+            { path: "libs/lib-a/src/index.ts", text: 'export { b } from "./b";' },
+            {
+                path: "libs/lib-a/src/b.ts",
+                text: 'import type { Message } from "@miragon/bpmn-modeler-shared";\nexport { c } from "@miragon/lib-b/c";',
+            },
+            { path: "libs/lib-a/src/testing.ts", text: 'import { readFileSync } from "node:fs";' },
+            {
+                path: "libs/lib-b/src/c.ts",
+                // Interpolated, so the vitest-target check does not resolve it outside the package.
+                text: `import type { Uri } from "vscode";\nimport { mountPanelChrome } from "${"../../shared/src/lib/panelChrome"}";`,
+            },
+            { path: "libs/lib-c/src/index.ts", text: 'import { window } from "vscode";' },
+            { path: "libs/shared/src/index.ts", text: 'import { Uri } from "vscode";' },
+            { path: "libs/shared/src/lib/panelChrome.ts", text: 'import { Uri } from "vscode";' },
+        ];
+
+        const { files } = inlinedLibraryReach(repoTree, PKG_DIR, aliases, []);
+        expect(hostOrPrivateImports(files).sort()).toEqual([
+            "libs/lib-a/src/b.ts → @miragon/bpmn-modeler-shared",
+            `libs/lib-b/src/c.ts → ${"../../shared/src/lib/panelChrome"}`,
+            "libs/lib-b/src/c.ts → vscode",
+        ]);
+    });
+
+    it("records an inlined workspace import no alias resolves, but not an asset or an external workspace", () => {
+        const aliases: readonly PathAlias[] = [
+            { pattern: "@miragon/lib-a", targets: ["libs/lib-a/src/index.ts"] },
+        ];
+        const inlined: readonly Workspace[] = [{ name: "@miragon/lib-a", dir: "libs/lib-a" }];
+        const repoTree: SourceFile[] = [
+            {
+                path: `${PKG_DIR}/grid/x.ts`,
+                text: [
+                    'import { a } from "@miragon/lib-a";',
+                    'import { deep } from "@miragon/lib-a/deep";',
+                    'import "@miragon/lib-a/assets/a.css";',
+                    'import { e } from "@miragon/lib-external";',
+                ].join("\n"),
+            },
+            { path: "libs/lib-a/src/index.ts", text: "" },
+        ];
+
+        expect(inlinedLibraryReach(repoTree, PKG_DIR, aliases, inlined).unresolved).toEqual([
+            `${PKG_DIR}/grid/x.ts → @miragon/lib-a/deep`,
+        ]);
     });
 
     it("package TS source reads no VS Code `<body>` theme classes", () => {
@@ -737,19 +905,11 @@ const KERNEL_LIBRARIES: readonly string[] = [
 /** Keyed by file and specifier; each names the step that removes it. */
 const KERNEL_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
-function kernelImportViolations(workspaces: readonly Workspace[]) {
-    return ({ edges }: ImportGraph): Violation[] =>
-        edges
-            .filter(({ from }) => from.startsWith(KERNEL))
-            .flatMap(({ from, specifier, to }): Violation[] => {
-                if (to !== undefined) {
-                    return to.startsWith(KERNEL) ? [] : [{ from, to }];
-                }
-                const workspace = workspaceOfSpecifier(specifier, workspaces);
-                return workspace && !KERNEL_LIBRARIES.includes(workspace.name)
-                    ? [{ from, to: specifier }]
-                    : [];
-            });
+function packageKernelImportViolations(workspaces: readonly Workspace[]) {
+    return (graph: ImportGraph): Violation[] =>
+        kernelImportViolations(graph, workspaces, KERNEL_LIBRARIES).map(
+            ({ from, specifier, to }) => ({ from, to: to ?? specifier }),
+        );
 }
 
 describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
@@ -762,7 +922,7 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
     ];
     // One level deep, so the vitest-target check reads these specifiers as inside the package.
     const syntheticViolations = (text: string): string[] =>
-        kernelImportViolations(SYNTHETIC_WORKSPACES)(
+        packageKernelImportViolations(SYNTHETIC_WORKSPACES)(
             buildImportGraph([
                 { path: "kernel/x.ts", text },
                 { path: "kernel/y.ts", text: "" },
@@ -816,7 +976,7 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
         expect(syntheticViolations(text)).toEqual([violation]);
     });
 
-    const violations = kernelImportViolations(readWorkspaces(REPO_ROOT))(
+    const violations = packageKernelImportViolations(readWorkspaces(REPO_ROOT))(
         buildImportGraph(packageSources),
     );
 
@@ -1025,14 +1185,8 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
 
 const FEATURE_ENTRIES = "features/";
 
-/** `features/readonly-token-simulation.ts` is named after `readonlyTokenSimulationFeature.ts`. */
-function factoryFileOf(entry: string): string {
-    const kebab = posix.basename(entry, ".ts");
-    return `${kebab.replace(/-([a-z0-9])/g, (_dash, next: string) => next.toUpperCase())}Feature.ts`;
-}
-
 function accessorOf(factory: string, files: readonly string[]): string | undefined {
-    const accessorName = posix.basename(factory).replace(/Feature\.ts$/, "Accessor.ts");
+    const accessorName = accessorFileOf(factory);
     return files.find(
         (path) => topFolder(path) === topFolder(factory) && posix.basename(path) === accessorName,
     );
