@@ -4,6 +4,8 @@
 // document listeners, attribute writes, a stylesheet added to <head> (allowed for
 // Vite's lazy CSS and CodeMirror), a node that stays inside but paints past its
 // root, or anything only an interaction left out here triggers.
+import "../../styles/features/append-menu.css";
+
 import Modeler from "bpmn-js/lib/Modeler";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { userEvent } from "vitest/browser";
@@ -40,12 +42,7 @@ import { viewerCapabilities } from "./viewerCapabilities";
 import { viewerFeatures } from "./viewerFeatures";
 
 /** What a feature puts outside its roots on purpose, by feature id, until its issue moves it inside. */
-const KNOWN_ESCAPES: Readonly<Record<string, { issue: string; escapes: readonly string[] }>> = {
-    appendMenu: {
-        issue: "#2873",
-        escapes: ["open bpmn-append: .am-overlay-root", "open bpmn-create: .am-overlay-root"],
-    },
-};
+const KNOWN_ESCAPES: Readonly<Record<string, { issue: string; escapes: readonly string[] }>> = {};
 
 const MENU_POSITION = { x: 320, y: 200 };
 
@@ -458,6 +455,54 @@ describe("each preset stays in its roots", () => {
     });
 });
 
+function liesWithin(inner: DOMRect, outer: DOMRect) {
+    return {
+        left: inner.left >= outer.left,
+        top: inner.top >= outer.top,
+        right: inner.right <= outer.right,
+        bottom: inner.bottom <= outer.bottom,
+    };
+}
+
+const WITHIN = { left: true, top: true, right: true, bottom: true };
+
+describe("the append menu", () => {
+    it.each(["bpmn-append", "bpmn-create"] as const)(
+        "catches clicks only over its surface's container in the %s menu",
+        async (providerId) => {
+            // Smaller than the viewport, so a viewport-wide click-away shows.
+            const mount = mountWithPanel(320, 240);
+            const modeler = tracked(
+                await createModeler(mount.container, {
+                    engine: "c7",
+                    propertiesPanel: { parent: mount.panel },
+                }),
+            );
+            await modeler.loadDiagram(TASK_GATEWAY_SCRIPT_XML);
+            // The initial fit moves the viewbox, which closes an open menu.
+            await afterPaint();
+            const target =
+                providerId === "bpmn-append"
+                    ? modeler
+                          .getService<{ get(id: string): Shape }>("elementRegistry")
+                          .get("Task_1")
+                    : modeler.getService("canvas").getRootElement();
+            modeler.getService<PopupMenu>("popupMenu").open(target, providerId, MENU_POSITION);
+            await afterPaint();
+
+            const clickAway = document.querySelector<HTMLElement>(".am-click-away");
+            expect(clickAway).not.toBeNull();
+            expect(mount.container.contains(clickAway)).toBe(true);
+            expect(
+                liesWithin(
+                    clickAway!.getBoundingClientRect(),
+                    mount.container.getBoundingClientRect(),
+                ),
+            ).toEqual(WITHIN);
+        },
+    );
+});
+
 describe("the template chooser", () => {
     async function openChooser(): Promise<{ mount: SurfaceMount; overlay: HTMLElement | null }> {
         // Smaller than the viewport, so a viewport-wide overlay shows.
@@ -488,14 +533,8 @@ describe("the template chooser", () => {
 
     it.fails("covers only its surface's container (#2874)", async () => {
         const { mount, overlay } = await openChooser();
-        const covered = overlay!.getBoundingClientRect();
-        const container = mount.container.getBoundingClientRect();
-
-        expect({
-            left: covered.left >= container.left,
-            top: covered.top >= container.top,
-            right: covered.right <= container.right,
-            bottom: covered.bottom <= container.bottom,
-        }).toEqual({ left: true, top: true, right: true, bottom: true });
+        expect(
+            liesWithin(overlay!.getBoundingClientRect(), mount.container.getBoundingClientRect()),
+        ).toEqual(WITHIN);
     });
 });
