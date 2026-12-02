@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { classifyEntries, executeEntryAction } from "./types";
-import type { PopupMenuEntry } from "./types";
+import { classifyEntries, executeEntryAction } from "./popupMenuEntries";
+import type { PopupMenuEntry } from "./popupMenuEntries";
 
 const noop = (): void => {};
 

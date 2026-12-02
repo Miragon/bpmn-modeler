@@ -7,8 +7,8 @@ import {
     processPaletteGroups,
     resolveSelectedType,
 } from "./filtering";
-import { group, templateEntry } from "./__fixtures__/entries";
-import type { BpmnElementGroup } from "./types";
+import { group, templateEntry } from "../__fixtures__/entries";
+import type { BpmnElementGroup } from "./popupMenuEntries";
 
 describe("filterTemplates", () => {
     const entries = [

@@ -2,10 +2,10 @@ import { render, type ComponentProps } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { hover } from "../__fixtures__/dom";
-import { group } from "../__fixtures__/entries";
-import { flattenPaletteItems, processPaletteGroups } from "../filtering";
-import type { BpmnElementGroup } from "../types";
+import { hover } from "../../../__fixtures__/dom";
+import { group } from "../../../__fixtures__/entries";
+import { flattenPaletteItems, processPaletteGroups } from "../../../domain/filtering";
+import type { BpmnElementGroup } from "../../../domain/popupMenuEntries";
 import { BpmnElementPalette } from "./BpmnElementPalette";
 
 const tasks = group("tasks", "Tasks", [

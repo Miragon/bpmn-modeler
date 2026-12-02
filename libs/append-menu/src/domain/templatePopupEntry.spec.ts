@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { isTemplatePopupEntry, templateIdOfEntryKey } from "./templatePopupEntry";
-import type { PopupMenuEntry } from "./types";
+import type { PopupMenuEntry } from "./popupMenuEntries";
 
 type EntryCase = [string, string, Partial<PopupMenuEntry> | undefined];
 

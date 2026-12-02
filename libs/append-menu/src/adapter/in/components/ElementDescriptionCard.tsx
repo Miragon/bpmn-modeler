@@ -2,8 +2,8 @@
  * Floating card that shows a BPMN element's description, so the icon-only
  * palette and keyboard users both get what the element is for.
  */
-import type { HoverCardPosition } from "../positioning";
-import type { PopupMenuEntry } from "../types";
+import type { HoverCardPosition } from "../../../domain/positioning";
+import type { PopupMenuEntry } from "../../../domain/popupMenuEntries";
 import { HoverCard } from "./HoverCard";
 
 interface ElementDescriptionCardProps {

@@ -4,8 +4,8 @@
  * Detailed information is displayed in a floating {@link TemplateHoverCard}
  * managed by the parent {@link TemplatePanel}.
  */
-import type { EnrichedTemplateEntry } from "../types";
-import { bpmnTypeToIconClass } from "../types";
+import type { EnrichedTemplateEntry } from "../../../domain/popupMenuEntries";
+import { bpmnTypeToIconClass } from "../../../domain/popupMenuEntries";
 
 interface TemplateCardProps {
     enrichedEntry: EnrichedTemplateEntry;

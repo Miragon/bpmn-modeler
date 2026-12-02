@@ -17,8 +17,8 @@ import {
     ParameterSection,
     type ParameterSectionVariant,
 } from "@miragon/bpmn-modeler-element-template-chooser/parameterSection";
-import type { HoverCardPosition } from "../positioning";
-import type { EnrichedTemplateEntry, Translate } from "../types";
+import type { HoverCardPosition } from "../../../domain/positioning";
+import type { EnrichedTemplateEntry, Translate } from "../../../domain/popupMenuEntries";
 import { HoverCard } from "./HoverCard";
 
 const HOVER_CARD_PARAMETERS: ParameterSectionVariant = {

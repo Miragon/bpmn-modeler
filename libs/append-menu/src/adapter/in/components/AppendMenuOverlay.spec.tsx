@@ -3,8 +3,8 @@ import { render, type ComponentProps } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { click, hover, pressKey, typeInto } from "../__fixtures__/dom";
-import { group, templateEntry } from "../__fixtures__/entries";
+import { click, hover, pressKey, typeInto } from "../../../__fixtures__/dom";
+import { group, templateEntry } from "../../../__fixtures__/entries";
 import { AppendMenuOverlay } from "./AppendMenuOverlay";
 
 const tasks = group("tasks", "Tasks", [

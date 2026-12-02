@@ -16,9 +16,9 @@ import {
     type PaletteNavItem,
     type ProcessedEntry,
     type ProcessedGroup,
-} from "../filtering";
-import type { Translate } from "../types";
-import { APPEND_MENU_TEXTS } from "../appendMenuTexts";
+} from "../../../domain/filtering";
+import type { Translate } from "../../../domain/popupMenuEntries";
+import { APPEND_MENU_TEXTS } from "../../../domain/appendMenuTexts";
 import { ElementDescriptionCard } from "./ElementDescriptionCard";
 import { useHoverCardPosition } from "./useHoverCardPosition";
 

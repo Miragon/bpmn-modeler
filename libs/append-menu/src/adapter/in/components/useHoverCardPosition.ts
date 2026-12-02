@@ -1,7 +1,7 @@
 import type { RefObject } from "preact";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
-import { hoverCardPosition, type HoverCardPosition } from "../positioning";
+import { hoverCardPosition, type HoverCardPosition } from "../../../domain/positioning";
 
 interface HoverCardPlacement {
     /**

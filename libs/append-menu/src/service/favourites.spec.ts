@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import { applyFavouriteBpmnElements, hasAppendMenu } from "./favourites";
+import type { AppendMenuOverride } from "../adapter/in/AppendMenuOverride";
+import { applyFavouriteBpmnElements, hasAppendMenu, type AppendMenuFavourites } from "./favourites";
 
 describe("applyFavouriteBpmnElements", () => {
+    it("calls a slice the append menu's service has", () => {
+        expectTypeOf<AppendMenuOverride>().toExtend<AppendMenuFavourites>();
+    });
+
     it("hands the append menu a copy of the types", () => {
         const setFavourites = vi.fn();
         const types = ["bpmn:UserTask"];

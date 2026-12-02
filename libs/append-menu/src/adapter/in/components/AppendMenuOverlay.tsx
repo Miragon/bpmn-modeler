@@ -19,7 +19,7 @@ import type {
     PopupMenuEntry,
     PopupMenuEntryAction,
     Translate,
-} from "../types";
+} from "../../../domain/popupMenuEntries";
 import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 import {
     filterTemplates,
@@ -27,7 +27,7 @@ import {
     processPaletteGroups,
     flattenPaletteItems,
     resolveSelectedType,
-} from "../filtering";
+} from "../../../domain/filtering";
 import {
     indexInColumn,
     initialHighlight,
@@ -35,11 +35,11 @@ import {
     moveHorizontal,
     type Highlight,
     type NavColumns,
-} from "../navigation";
-import { clampToCanvas, type CanvasBounds } from "../positioning";
-import { offersTypePick } from "../templateTypeAction";
+} from "../../../domain/navigation";
+import { clampToCanvas, type CanvasBounds } from "../../../domain/positioning";
+import { offersTypePick } from "../../../domain/templateTypePick";
 import { TEMPLATE_LIST_TEXTS } from "@miragon/bpmn-modeler-types";
-import { APPEND_MENU_TEXTS } from "../appendMenuTexts";
+import { APPEND_MENU_TEXTS } from "../../../domain/appendMenuTexts";
 import { TemplatePanel } from "./TemplatePanel";
 import { BpmnElementPalette } from "./BpmnElementPalette";
 import { useHoverPreview } from "./useHoverPreview";

@@ -216,7 +216,7 @@ Each workspace declares its kind in the `"architecture"` field of its
 `package.json`: `hexagonal` (core, merge, diff, DMN diff, types, protocol and browser libraries, the BPMN
 and DMN modeler packages, VS Code host, bridge, webviews, template builder, the
 clipboard, flow navigation, layout, element ID, model navigation, code-link, inline scripting,
-element template chooser and definition search libraries, `tools/repo-checks`,
+element template chooser, append menu and definition search libraries, `tools/repo-checks`,
 `tools/architecture-testing`), `diagram-js` (the
 other feature libraries, until each moves) or `flat`
 (`bpmn-i18n-extras`, `docs` and `apps/standalone`). A new workspace declares

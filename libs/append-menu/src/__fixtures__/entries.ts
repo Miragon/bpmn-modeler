@@ -1,6 +1,10 @@
 import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 
-import type { BpmnElementGroup, EnrichedTemplateEntry, PopupMenuEntry } from "../types";
+import type {
+    BpmnElementGroup,
+    EnrichedTemplateEntry,
+    PopupMenuEntry,
+} from "../domain/popupMenuEntries";
 
 interface TemplateEntryOptions {
     appliesTo?: string[];
