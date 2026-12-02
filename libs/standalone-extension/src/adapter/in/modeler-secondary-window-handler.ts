@@ -4,12 +4,12 @@ import type { TheiaDockPanel } from "@theia/core/lib/browser/shell/theia-dock-pa
 import type { SecondaryWindowOptions } from "@theia/core/lib/browser/window/secondary-window-service";
 import { CommandService } from "@theia/core/lib/common/command";
 import { inject, injectable } from "@theia/core/shared/inversify";
-import { flushModelerWidget, isModelerWidget } from "./modeler-widget-flush";
+import { flushModelerWidget, isModelerWidget } from "../../service/modeler-widget-flush";
 import {
     quiesceModelerWidget,
     registerModelerWidgetOwnershipRestorer,
     runModelerWidgetTransition,
-} from "./modeler-widget-lifecycle";
+} from "../../service/modeler-widget-lifecycle";
 
 const SECONDARY_WINDOW_RELOCATION_TIMEOUT_MS = 5_000;
 

@@ -14,13 +14,13 @@ import { CommandService } from "@theia/core/lib/common/command";
 import type { TheiaCoreAPI } from "@theia/core/lib/electron-common/electron-api";
 import { PREF_WINDOW_ZOOM_LEVEL } from "@theia/core/lib/electron-common/electron-window-preferences";
 import { inject, injectable } from "@theia/core/shared/inversify";
-import { flushModelerWidget, isModelerWidget } from "./modeler-widget-flush";
+import { flushModelerWidget, isModelerWidget } from "../../service/modeler-widget-flush";
 import {
     quiesceModelerWidget,
     restoreModelerWidgetOwnership,
     runModelerWidgetTransition,
     runModelerWidgetTransitions,
-} from "./modeler-widget-lifecycle";
+} from "../../service/modeler-widget-lifecycle";
 
 @injectable()
 export class ModelerSecondaryWindowService extends ElectronSecondaryWindowService {

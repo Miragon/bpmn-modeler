@@ -8,13 +8,13 @@ import {
     type FlushReply,
     type ObservedPageSync,
     parseFlushReply,
-} from "./modeler-flush-reply";
+} from "../../domain/modeler-flush-reply";
 import {
     FLUSH_DOCUMENT_COMMAND,
-    hasLiveModelerWebview,
     isModelerViewType,
     MODELER_CUSTOM_EDITOR_FACTORY_ID,
-} from "./modeler-widget-flush";
+} from "../../domain/modeler-editor-ids";
+import { hasLiveModelerWebview } from "../../service/modeler-widget-flush";
 
 const FLUSH_TIMEOUT_MS = 500;
 export const PROPERTIES_PANEL_INPUT_DEBOUNCE_MS = 600;

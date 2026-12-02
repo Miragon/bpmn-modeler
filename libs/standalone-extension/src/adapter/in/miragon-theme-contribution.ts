@@ -12,8 +12,8 @@ import { ThemeService } from "@theia/core/lib/browser/theming";
 import { QuickInputService } from "@theia/core/lib/common/quick-pick-service";
 import { MonacoThemingService } from "@theia/monaco/lib/browser/monaco-theming-service";
 
-import miragonDarkTheme from "./themes/miragon-dark.json";
-import miragonLightTheme from "./themes/miragon-light.json";
+import miragonDarkTheme from "../../themes/miragon-dark.json";
+import miragonLightTheme from "../../themes/miragon-light.json";
 
 export const MIRAGON_DARK_THEME_ID = "miragon-dark";
 export const MIRAGON_LIGHT_THEME_ID = "miragon-light";
