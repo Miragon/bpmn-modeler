@@ -1,4 +1,4 @@
-import type { PropertiesPanelHandle } from "@miragon/bpmn-modeler-shared";
+import type { PropertiesPanelHandle } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { fitPreview, INITIAL_PREVIEW_FIT } from "../../domain/previewFit";
 

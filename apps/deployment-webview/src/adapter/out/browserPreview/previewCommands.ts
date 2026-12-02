@@ -1,9 +1,8 @@
-import {
-    type DeploymentSidebarCommand,
-    logPreviewError,
-    logPreviewInfo,
-    type PreviewCommandTable,
-    type Query,
+import { logPreviewError, logPreviewInfo } from "@miragon/bpmn-modeler-editor-chrome";
+import type {
+    DeploymentSidebarCommand,
+    PreviewCommandTable,
+    Query,
 } from "@miragon/bpmn-modeler-shared";
 
 import { storedCredentialsOf } from "./credentialsPreview";

@@ -1,9 +1,5 @@
-import {
-    type ElementTemplateFileQuery,
-    type InertLock,
-    LogErrorCommand,
-    WebviewDocumentSync,
-} from "@miragon/bpmn-modeler-shared";
+import { type InertLock, WebviewDocumentSync } from "@miragon/bpmn-modeler-editor-chrome";
+import { type ElementTemplateFileQuery, LogErrorCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { TemplateEditorHost } from "../port/templateEditorHost";
 

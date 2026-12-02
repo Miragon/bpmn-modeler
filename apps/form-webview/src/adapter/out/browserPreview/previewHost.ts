@@ -1,9 +1,5 @@
-import {
-    type FormEditorCommand,
-    MockHostApi,
-    replyFromPreview,
-    routePreviewCommand,
-} from "@miragon/bpmn-modeler-shared";
+import { MockHostApi, replyFromPreview } from "@miragon/bpmn-modeler-editor-chrome";
+import { type FormEditorCommand, routePreviewCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { WebviewState } from "../../../port/formHost";
 import { PREVIEW_COMMANDS } from "./previewCommands";

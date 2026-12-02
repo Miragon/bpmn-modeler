@@ -1,7 +1,8 @@
 // Acceptance-criterion 3 (issue #1376), mechanised: the published type surface
 // must not leak the private webview↔host protocol. Fails the build if a
 // rolled-up entry `.d.ts` names a protocol symbol (`HostApi`/`Query`/
-// `Command`), references `@miragon/bpmn-modeler-shared`, or imports any private
+// `Command`), references `@miragon/bpmn-modeler-shared` or its browser runtime
+// `@miragon/bpmn-modeler-editor-chrome`, or imports any private
 // workspace lib name (those are inlined, so a surviving import means the d.ts
 // roll-up leaked an un-bundled dependency the consumer cannot install).
 import { readFileSync } from "node:fs";
@@ -20,7 +21,7 @@ const ENTRY_DTS = PUBLISHED_ENTRIES.map((subpath) => `${distName(subpath)}.d.ts`
 // also covers public diff jsdoc: a bare `Query`/`Command`/`HostApi` in a
 // comment would trip it (d.ts jsdoc survives the roll-up).
 const FORBIDDEN_CONTENT =
-    /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-core/g;
+    /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-editor-chrome|@miragon\/bpmn-modeler-core/g;
 
 // The kernel's surface, feature, DI slot and mode-session types belong to `/kernel` and
 // `/features/*`. A preset facade or `/mode` that names one in a public signature would publish

@@ -1,5 +1,5 @@
 import "@fontsource-variable/geist/wght.css";
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../adapter/in/diff.css";
 
 import {
@@ -8,7 +8,7 @@ import {
     installGlobalErrorForwarding,
     mountEditorCanvas,
     resolveHostThemeKind,
-} from "@miragon/bpmn-modeler-shared";
+} from "@miragon/bpmn-modeler-editor-chrome";
 import { createDiffViewer } from "@miragon/dmn-modeler";
 
 import { DiffMode } from "../adapter/in/diffMode";

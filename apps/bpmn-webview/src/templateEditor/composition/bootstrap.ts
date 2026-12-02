@@ -9,11 +9,13 @@ import {
     applyPageThemeScope,
     createHostThemeAdapter,
     createInertLock,
-    GetElementTemplateFileCommand,
     initResizer,
+    resolveHostThemeKind,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    GetElementTemplateFileCommand,
     LogErrorCommand,
     type MessageOfType,
-    resolveHostThemeKind,
 } from "@miragon/bpmn-modeler-shared";
 import type { Translate } from "@miragon/bpmn-modeler-types";
 

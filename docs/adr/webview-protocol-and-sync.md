@@ -68,7 +68,7 @@ BPMN, DMN and Form editors share one core module,
 snapshot-checked initialization of an empty file); a webview reload cannot race it and a
 host edit at a newer revision supersedes it whichever host owns the revision. Each modeler
 service adds only its document type and one `DocumentRenderParticipant` re-renders on a
-host change. BPMN and DMN webviews share `WebviewDocumentSync` (`libs/shared`); Form posts
+host change. BPMN and DMN webviews share `WebviewDocumentSync` (`libs/editor-chrome`); Form posts
 each change at once because its export is synchronous and cheap.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for the edits its

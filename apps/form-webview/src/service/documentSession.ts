@@ -1,10 +1,8 @@
+import type { FlushSource, InertLock, InertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     FORM_INVALID_JSON_MESSAGE,
     FORM_SCHEMA_IMPORT_ERROR_MESSAGE,
-    type FlushSource,
     HostDocumentRevisions,
-    type InertLock,
-    type InertLockGroup,
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
 import { serializeAsync } from "@miragon/bpmn-modeler-types";

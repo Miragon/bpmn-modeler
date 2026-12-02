@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HostApiImpl } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { PreviewHost } from "./browserPreview/previewHost";
 import { getTemplateEditorHostApi } from "./host";

@@ -1,6 +1,6 @@
+import { logPreviewError } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type DmnDiffPaneCommand,
-    logPreviewError,
     PREVIEW_NO_PARTNER_PANE,
     type PreviewCommandTable,
     type Query,

@@ -5,12 +5,8 @@
  * DMN persists only properties-panel UI state; viewport and selection
  * round-tripping is not implemented for dmn-js.
  */
-import type {
-    DmnDiffPaneCommand,
-    DmnEditorCommand,
-    HostApi,
-    PropertiesPanelUiState,
-} from "@miragon/bpmn-modeler-shared";
+import type { HostApi, PropertiesPanelUiState } from "@miragon/bpmn-modeler-editor-chrome";
+import type { DmnDiffPaneCommand, DmnEditorCommand } from "@miragon/bpmn-modeler-shared";
 
 export type WebviewState = PropertiesPanelUiState;
 

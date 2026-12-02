@@ -1,8 +1,8 @@
-import { installGlobalErrorForwarding } from "@miragon/bpmn-modeler-shared";
+import { installGlobalErrorForwarding } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { bootstrapTemplateEditor } from "./templateEditor/composition/bootstrap";
 import { getTemplateEditorHostApi } from "./templateEditor/adapter/out/host";
-import "../../../libs/shared/src/lib/panelChrome.css";
+import "../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "./templateEditor/adapter/in/templateEditor.css";
 
 const host = getTemplateEditorHostApi();

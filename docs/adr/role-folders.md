@@ -20,7 +20,7 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/editor-chrome`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
 | `diagram-js` | the diagram-js feature libraries in `libs/`, `packages/dmn-modeler` (bpmn-js module layout) |
 | `flat` | `modeler-browser`, `shared`, `dmn-diff`, `bpmn-i18n-extras`, `standalone-extension`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 
@@ -88,9 +88,8 @@ rules 10 and 11 the syntax of a `port/` and a `domain/` file, rule 12 its symbol
     repo-checks load Node's, so a global Node declares too (`URL`, `console`) passes; in the
     webviews and merge, diff and types it is reported.
 
-Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal at the
-level of direction rather than per adapter, because one technology spans
-contexts here.
+Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal by direction rather
+than per adapter, because one technology spans contexts here.
 
 ### Domain imports
 
@@ -108,12 +107,13 @@ shows the DOM however it came in: the `lib`, the default lib, or a
 once a `.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`)
 decides it from structure; no list names a package.
 
-Pure today: the entry of `dmn-diff`, `@miragon/bpmn-modeler-diff/domain`,
+Pure today: the entries of `dmn-diff` and `shared`, `@miragon/bpmn-modeler-diff/domain`,
 `@miragon/bpmn-modeler-merge/domain` and `@miragon/bpmn-modeler-types/domain`, not the root
 entries of the diff, merge and types libraries, which re-export their `service/` modules.
-Not pure: `shared` and `modeler-browser`, which compile with the DOM. `modeler-browser`
-stays `flat`: it holds widgets and no rule, so a `domain/` there would stay empty; its
-rules live in `modeler-types`.
+`shared` compiles without the DOM since its page runtime moved to `editor-chrome`, so a `domain/`
+file may import the protocol (`Query`, `Command`) and the core's merge-view rules can move from
+`diff/service/` to `domain/` (#2780). Not pure: `editor-chrome` and `modeler-browser`, which
+compile with the DOM; `modeler-browser` stays `flat`: widgets only, its rules live in `modeler-types`.
 The core's domain imports no `path` either: it computes workspace paths with
 `kernel/domain/posixPath.ts`, the five `path.posix` functions it used, so its domain
 modules reach no platform module. A copy of Node's normalisation drifts unless
@@ -148,8 +148,8 @@ it reads a relative input from `/`, since the domain knows no working directory.
   `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
 - **Scope:** only the specs of the core, the merge, diff, types and template builder libraries
-  and the modeler package apply it; elsewhere it would flag 64 imports in 57 files, most of
-  `@miragon/bpmn-modeler-shared` (37) and `@miragon/bpmn-modeler-core` (12), #2562 B10.
+  and the modeler package apply it; in the other hexagonal workspaces it would flag imports
+  of `@miragon/bpmn-modeler-core` and `@miragon/architecture-testing` most, #2562 B10.
 
 ### Placement
 
@@ -206,7 +206,7 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 - **Why:** decided 2026-11-23 (#2562) for every flat logic library.
 - **Rejected:** the lifecycle helpers in `modeler-browser`, which the core's services and
-  `shared` would load for a timer.
+  `editor-chrome` would load for a timer.
 - **Cost:** a new `domain/` module is listed in both entries, and outside the core and the
   merge, diff and types libraries no spec catches a `domain/` file that imports the root
   entry (#2562, B10).

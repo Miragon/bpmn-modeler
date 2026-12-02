@@ -1,14 +1,16 @@
 import {
-    type BpmnFileQuery,
     createResolver,
-    type FlushDocumentQuery,
-    type FocusElementQuery,
     type InertLock,
     type InertLockGroup,
+    WebviewDocumentSync,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    type BpmnFileQuery,
+    type FlushDocumentQuery,
+    type FocusElementQuery,
     type LanguageQuery,
     LogErrorCommand,
     type ReleaseDocumentFlushQuery,
-    WebviewDocumentSync,
 } from "@miragon/bpmn-modeler-shared";
 import type { DetectedEngine } from "@miragon/bpmn-modeler-types";
 

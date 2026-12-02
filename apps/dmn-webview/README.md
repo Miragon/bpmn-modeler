@@ -12,7 +12,7 @@ Role folders under `src/`: `main.ts` is the entry; `composition/bootstrap.ts` ru
 wires the page; `service/documentSession.ts` keeps the document in sync with the host;
 `adapter/in/hostMessageRouter.ts` dispatches the host's queries; `adapter/out/host.ts` selects the
 host channel; `port/dmnHost.ts` types that channel and the persisted properties-panel UI state,
-whose restore and persist logic is `propertiesPanelUiState.ts` in `libs/shared`.
+whose restore and persist logic is `propertiesPanelUiStateAdapter.ts` in `libs/editor-chrome`.
 
 ## Develop
 

@@ -1,7 +1,8 @@
 import type { DefinitionSearchPort, ModelerCapabilities } from "@miragon/bpmn-modeler";
+import { createReplyRegistry } from "@miragon/bpmn-modeler-editor-chrome";
 import {
-    type FormReferenceStatusQuery,
     type FormPreviewQuery,
+    type FormReferenceStatusQuery,
     GetFormPreviewCommand,
     GetFormReferenceStatusCommand,
     LogWarningCommand,
@@ -12,7 +13,6 @@ import {
     SyncActivitiesCommand,
     UpdateScriptSourceCommand,
     type WorkspaceDefinitionsQuery,
-    createReplyRegistry,
 } from "@miragon/bpmn-modeler-shared";
 import {
     DEFAULT_FORM_PREVIEW_AUTOMATIC,

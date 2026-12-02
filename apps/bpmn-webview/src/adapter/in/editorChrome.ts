@@ -1,12 +1,11 @@
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 import {
     createWebviewStateStore,
-    LogErrorCommand,
     mountPanelChrome,
     type PanelChrome,
-    SetPropertiesPanelStateCommand,
     type WebviewStateHost,
-} from "@miragon/bpmn-modeler-shared";
+} from "@miragon/bpmn-modeler-editor-chrome";
+import { LogErrorCommand, SetPropertiesPanelStateCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { WebviewState } from "../../port/webviewState";
 import type { HostChannel } from "../../port/hostChannel";

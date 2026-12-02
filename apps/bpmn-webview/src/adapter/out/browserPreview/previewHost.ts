@@ -1,4 +1,5 @@
-import { MockHostApi, replyFromPreview, routePreviewCommand } from "@miragon/bpmn-modeler-shared";
+import { MockHostApi, replyFromPreview } from "@miragon/bpmn-modeler-editor-chrome";
+import { routePreviewCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { BpmnWebviewCommand } from "../../../port/hostChannel";
 import type { WebviewState } from "../../../port/webviewState";

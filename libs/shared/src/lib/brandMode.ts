@@ -1,4 +1,4 @@
-import type { ColorThemeSetting, ResolvedThemeKind } from "@miragon/bpmn-modeler-types";
+import type { ColorThemeSetting, ResolvedThemeKind } from "@miragon/bpmn-modeler-types/domain";
 
 /** The IDE theme a host reports, high contrast kept apart from its brightness. */
 export const HOST_COLOR_THEME_KINDS = [

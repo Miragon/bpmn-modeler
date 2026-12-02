@@ -4,7 +4,7 @@ import "./adapter/in/styles/cd-tokens.generated.css";
 import "./adapter/in/styles/base.css";
 import "./adapter/in/styles/addOnsView.css";
 
-import { installGlobalErrorForwarding } from "@miragon/bpmn-modeler-shared";
+import { installGlobalErrorForwarding } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { getHostApi } from "./adapter/out/host";
 import { bootstrap } from "./composition/bootstrap";

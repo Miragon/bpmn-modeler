@@ -1,4 +1,5 @@
-import { HostApiImpl, type TemplateEditorCommand } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
+import type { TemplateEditorCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { TemplateEditorHost } from "../../port/templateEditorHost";
 import { PreviewHost } from "./browserPreview/previewHost";

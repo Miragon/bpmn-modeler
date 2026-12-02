@@ -10,11 +10,8 @@ import {
     type ModeTransition,
     type SurfaceFactories,
 } from "@miragon/bpmn-modeler/mode";
-import {
-    type HostThemeKind,
-    type InertLockGroup,
-    LogErrorCommand,
-} from "@miragon/bpmn-modeler-shared";
+import type { HostThemeKind, InertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
+import { LogErrorCommand } from "@miragon/bpmn-modeler-shared";
 import {
     type DetectedEngine,
     NoModelerError,

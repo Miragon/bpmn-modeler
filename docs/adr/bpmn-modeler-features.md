@@ -45,8 +45,8 @@ disabling would break keyboard access and selection.
 Each instance's `ThemeController` sets `data-bpmn-theme="light" | "dark"` on the canvas
 and panel roots; theme always engages and `automatic` is the default. Overlays mounted
 outside those roots copy the attribute onto their own root. The host themes its page
-chrome through the private shared `hostTheme` adapter, and a host root theme must not
-override differently themed instances. The page chrome's dark rules (page background,
+chrome through the private `hostTheme` adapter in `libs/editor-chrome`, and a host root
+theme must not override differently themed instances. The page chrome's dark rules (page background,
 panel divider, panel parent border) live in the hosts' page sheet, `panelChrome.css`,
 not in the package: a client that loads a surface or feature sheet must not get its page
 recoloured, and a `buildGuards` spec keeps the feature sheets free of page and panel

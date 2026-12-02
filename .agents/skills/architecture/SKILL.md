@@ -19,7 +19,8 @@ verify details against source because older guides and ADRs may be outdated.
 | Reusable browser features                                                                         | Feature libraries under `libs/`, composed by the modeler packages.                                                                                                                                                                                                                                                                                                                                                                                                |
 | Public-facing types and pure rules browser code shares with the core or across browser workspaces | `libs/modeler-types`, compiled without the DOM; keep the surface suitable for publication.                                                                                                                                                                                                                                                                                                                                                                        |
 | DOM widgets and helpers both modeler packages and the webviews share                              | `libs/modeler-browser`; their types and rules stay in `libs/modeler-types`.                                                                                                                                                                                                                                                                                                                                                                                       |
-| Private messages and webview chrome                                                               | `libs/shared/src/lib/`; base/sync messages in `messages.ts`, feature payloads in their corresponding files, host channel in `host.ts`.                                                                                                                                                                                                                                                                                                                            |
+| Private messages                                                                                  | `libs/shared/src/lib/`, compiled without the DOM; base/sync messages in `messages.ts`, feature payloads in their corresponding files.                                                                                                                                                                                                                                                                                                                             |
+| Editor page runtime and webview chrome                                                            | `libs/editor-chrome/src/`; host channel in `host/`, document sync in `document/`, `mountPanelChrome` and the properties-panel chrome in `panel/`, the theme adapter in `theme/`.                                                                                                                                                                                                                                                                                  |
 | Host-independent domain logic and services                                                        | Feature folders in `libs/modeler-core/src/`, with the shared vocabulary in `kernel/` and the editor-session core in `editorSession/`; consumers use its `index.ts`.                                                                                                                                                                                                                                                                                               |
 | IDE protocol-to-modeler adaptation                                                                | `apps/bpmn-webview/src/composition/bootstrap.ts` and the adapters and services it wires, `apps/dmn-webview/src/composition/bootstrap.ts`.                                                                                                                                                                                                                                                                                                                         |
 | Form editing and deployment UI                                                                    | `apps/form-webview`; `apps/deployment-webview`, whose markup lives in `src/adapter/in/formTemplate.ts`.                                                                                                                                                                                                                                                                                                                                                           |
@@ -149,13 +150,13 @@ port has a suite.
   libraries. Keep libraries independent of applications and modeler packages.
   Private browser libraries are inlined into published packages; upstream stacks
   remain npm dependencies.
-- Keep `modeler-core` and `shared` out of published browser code. Put protocol
+- Keep `modeler-core`, `shared` and `editor-chrome` out of published browser code. Put protocol
   adaptation in webview bootstraps. `modeler-types` holds publishable concepts
   and the pure rules browser code shares with the core, such as script-surface
   addressing, the XML comment and CDATA scan and process-variable extraction,
   and compiles without the DOM; shared DOM widgets go to `modeler-browser`;
   the editor page chrome (`mountPanelChrome`) and host-theme adaptation belong
-  in `shared`.
+  in `editor-chrome`, which published code cannot import either.
 - Add host-independent logic to the core's feature-oriented `domain/` and
   `service/` folders. Reach host facilities through ports and editor handles.
   Cross-cutting host ports live in the core's `kernel/port/hostPorts.ts`; a
@@ -313,7 +314,7 @@ lists. A feature gets from the package only the kernel DI names
 `kernel/` exports, never another feature, `composition/`, `testing/`, an
 entry or the package's own name (package spec), renders only into `surfaceRoots`
 (`featuresStayInRoots` spec; exceptions keyed to issues there), imports no host
-module or `@miragon/bpmn-modeler-shared`, type-only included (package spec), and
+module, `@miragon/bpmn-modeler-shared` or `@miragon/bpmn-modeler-editor-chrome`, type-only included (package spec), and
 declares what another feature must provide in `requires`; a helper it shares
 with the kernel goes into `@miragon/bpmn-modeler-browser`. The kernel looks up
 no feature's DI name either (package spec): a host reaches a feature only

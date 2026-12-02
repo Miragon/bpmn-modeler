@@ -20,6 +20,7 @@
         "@bpmn-io/form-js-viewer": "2.2.0",
         "@codemirror/state": "6.7.6",
         "@miragon/bpmn-modeler-browser": "workspace:*",
+        "@miragon/bpmn-modeler-editor-chrome": "workspace:*",
         "@miragon/bpmn-modeler-shared": "workspace:*",
         "@miragon/bpmn-modeler-types": "workspace:*"
     },
