@@ -37,7 +37,7 @@ export function createSizeAndComplexityFitnessFunction({
             "Message classes that only hold their fields (libs/shared/src/lib/modeler.ts, 919 code lines at 2e447ab7) are large and hold no rules.",
             "Complexity counts branches, not their depth: a flat dispatch over many cases scores as high as nested conditions.",
             "Formatting counts as code: an import or export list, or an array, that grows or that the formatter wraps once an edit takes it past the print width adds one code line per element, so a file can be listed as grown without a new rule (mergeOutcomes.ts in PR 2689, addOnsHandlers.ts and modelerCommandHandlers.ts in PR 2770, importGraph.ts's suffix array +6 in PR 2765).",
-            "A file moved with edits beyond git's rename similarity shows as new and its old path as resolved (inMemoryViewUris.ts in PR 2608, 33 % similar to elementXmlUris.ts), and code moved into an existing file shows its source as resolved and its destination as grown (buildNoteElements.ts into mergeBuildNoteReaders.ts in PR 2693); a move git records as a rename keeps its row and trend.",
+            "A file moved with edits beyond git's rename similarity shows as new and its old path as resolved (inMemoryViewUris.ts in PR 2608, 33 % similar to elementXmlUris.ts), and code moved into an existing file shows its source as resolved and its destination as grown (buildNoteElements.ts into mergeBuildNoteReaders.ts in PR 2693); a move the squash, one diff against the merge base, still records as a rename keeps its row and trend.",
         ],
         evidence: SIZE_AND_COMPLEXITY_EVIDENCE,
         groups: SIZE_AND_COMPLEXITY_GROUPS,
