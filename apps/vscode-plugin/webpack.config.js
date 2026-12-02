@@ -109,7 +109,7 @@ module.exports = (env, argv) => {
                     {
                         from: path.resolve(
                             __dirname,
-                            "../../libs/shared/src/lib/deploymentTargets.schema.json",
+                            "../../libs/shared/src/deployment/domain/deploymentTargets.schema.json",
                         ),
                         to: "schemas/deployment-targets.schema.json",
                     },

@@ -1,4 +1,4 @@
-import type { BrandMode } from "./brandMode";
+import type { BrandMode } from "../../theme/domain/brandMode";
 import { Command, Query } from "./messages";
 
 /*

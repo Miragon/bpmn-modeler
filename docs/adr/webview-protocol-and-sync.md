@@ -30,7 +30,7 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   unknown types ignored. Handler tables use a mapped type needing an entry per type; a spec
   checks that spread groups do not name the same type, which TypeScript does not.
 - The commands a webview may post are closed lists per surface, registered in
-  `WEBVIEW_SURFACE_COMMAND_TYPES` ([source](../../libs/shared/src/lib/webviewSurfaces.ts)).
+  `WEBVIEW_SURFACE_COMMAND_TYPES` ([source](../../libs/shared/src/surfaces/domain/webviewSurfaces.ts)).
   A page narrows its host channel to its list, so it cannot post another surface's command
   or a query; a protocol command on no surface fails a spec (an unposted command is
   deleted, not kept routed). The

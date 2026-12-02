@@ -7,7 +7,7 @@ import {
     ReleaseDocumentFlushQuery,
     SyncDocumentCommand,
     TakeFocusQuery,
-} from "./messages";
+} from "../../protocol/domain/messages";
 
 describe("isFlushQuery", () => {
     it.each([new FlushDocumentQuery(1, true), new ReleaseDocumentFlushQuery(1)])(

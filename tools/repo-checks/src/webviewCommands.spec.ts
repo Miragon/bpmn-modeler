@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
  */
 const REPO_ROOT = normalize(join(__dirname, "../../.."));
 const COMMAND_BASE: BaseClass = {
-    fileName: join(REPO_ROOT, "libs/shared/src/lib/messages.ts"),
+    fileName: join(REPO_ROOT, "libs/shared/src/protocol/domain/messages.ts"),
     className: "Command",
 };
 // The one class that calls acquireVsCodeApi(), the bridge every host injects into a webview.

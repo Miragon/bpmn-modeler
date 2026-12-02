@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import * as addOnsViewMessages from "./addOnsView";
-import * as dmnDiffMessages from "./dmnDiffMessages";
-import * as mergePaneMessages from "./mergePaneMessages";
-import * as baseMessages from "./messages";
-import { Command } from "./messages";
-import * as modelerMessages from "./modeler";
+import * as addOnsViewMessages from "../../protocol/domain/addOnsView";
+import * as dmnDiffMessages from "../../protocol/domain/dmnDiffMessages";
+import * as mergePaneMessages from "../../protocol/domain/mergePaneMessages";
+import * as baseMessages from "../../protocol/domain/messages";
+import { Command } from "../../protocol/domain/messages";
+import * as modelerMessages from "../../protocol/domain/modeler";
 import { WEBVIEW_SURFACE_COMMAND_TYPES } from "./webviewSurfaces";
 
 type CommandClass = new () => Command;

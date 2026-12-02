@@ -20,9 +20,9 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/shared`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/` and `packages/dmn-modeler`, until each moves into the [feature library layout](#feature-library-layout) |
-| `flat` | `shared`, `dmn-diff`, `bpmn-i18n-extras`, `tools/architecture-testing`, `docs`, `apps/standalone` |
+| `flat` | `dmn-diff`, `bpmn-i18n-extras`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 
 A `diagram-js` or `flat` workspace holds no role folder, so no folder there
 reads as a role nothing checks.
@@ -77,6 +77,20 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 - **Cost:** a new `domain/` module is listed in both entries, and outside the core and the
   merge, diff and types libraries no spec catches a `domain/` file that imports the root
   entry (#2562, B10).
+
+### Protocol folders
+
+`shared` sorts the protocol the same way, with only `domain/` inside
+([README](../../libs/shared/README.md#layout)): `protocol/` (the messages and their map),
+`surfaces/` (each surface's command list, the preview command table, the attributes a host
+writes into a page's shell), `flush/` (the flush reply rules, the page's revision tracking),
+`theme/` (the brand mode) and `deployment/` (the deployment-targets schema). The root entry
+re-exports only `domain/` modules, so it is pure and needs no `/domain` entry.
+
+- **Why:** as for the types library; the core's, the bridge's and the webviews' `domain/`
+  files import the protocol, which they may only while every module its entry reaches is pure.
+- **Cost:** a `service/` the protocol ever needs gets an entry of its own, as in
+  `modeler-types`; exported from the root, it would turn every `domain/` import of it impure.
 
 ### Modeler package layout
 

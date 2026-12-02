@@ -73,7 +73,7 @@ lint/tsc globs never touch the Kotlin sources.
 | `copyAddOnsWebview`      | `dist/webview-staging/add-ons-webview/`                                      | `/webview-add-ons/…` (the Add-ons tab)                      |
 | `copyThirdPartyLicenses` | `dist/webview-staging/add-ons-webview/licenses/` (Geist, Geist Mono, lucide) | `META-INF/licenses/` (the add-ons bundle's fonts and icons) |
 | `copyBridge`             | `apps/modeler-bridge/dist/modeler-bridge`                                    | `/bin/<os>-<arch>/modeler-bridge`                           |
-| `copySchema`             | `libs/shared/src/lib/deploymentTargets.schema.json`                          | `deployment-targets.json` schema                            |
+| `copySchema`             | `libs/shared/src/deployment/domain/deploymentTargets.schema.json`            | `deployment-targets.json` schema                            |
 
 A task whose source is missing is skipped as `NO-SOURCE`, not failed, so a
 local build without a bundle succeeds and shows a blank page (Trap 1). Release
