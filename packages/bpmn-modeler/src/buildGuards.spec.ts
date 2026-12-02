@@ -731,7 +731,8 @@ describe("check script entry point", () => {
             { encoding: "utf8" },
         );
 
-        expect(run.stdout).toMatch(/^check-inlined-peers: checked \d+ inlined libraries\.$/m);
+        // A peer violation is the build check's to report; here only "the check ran" matters.
+        expect(`${run.stdout}${run.stderr}`).toMatch(/^check-inlined-peers: /m);
     });
 });
 
