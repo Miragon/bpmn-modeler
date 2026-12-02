@@ -3,8 +3,8 @@ import { render, type ComponentProps } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-import { click, hover } from "../__fixtures__/dom";
-import { templateEntry } from "../__fixtures__/entries";
+import { click, hover } from "../../../__fixtures__/dom";
+import { templateEntry } from "../../../__fixtures__/entries";
 import { TemplatePanel } from "./TemplatePanel";
 
 type PanelProps = ComponentProps<typeof TemplatePanel>;

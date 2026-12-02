@@ -4,7 +4,7 @@
  */
 import type { ComponentChildren } from "preact";
 
-import type { HoverCardPosition } from "../positioning";
+import type { HoverCardPosition } from "../../../domain/positioning";
 
 interface HoverCardProps {
     position: HoverCardPosition;

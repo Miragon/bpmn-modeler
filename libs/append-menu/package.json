@@ -1,6 +1,6 @@
 {
     "name": "@miragon/bpmn-modeler-append-menu",
-    "architecture": "diagram-js",
+    "architecture": "hexagonal",
     "types": "./src/index.ts",
     "exports": {
         ".": "./src/index.ts",

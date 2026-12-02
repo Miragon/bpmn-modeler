@@ -3,14 +3,14 @@ import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { click, pointerDown, pressKey } from "./__fixtures__/dom";
+import { click, pointerDown, pressKey } from "../../__fixtures__/dom";
 import { AppendMenuOverride } from "./AppendMenuOverride";
-import type { PopupMenuEntry } from "./types";
+import type { PopupMenuEntry } from "../../domain/popupMenuEntries";
 
 const TASKS = { id: "tasks", name: "Tasks" };
 
 function paletteEntry(label: string): PopupMenuEntry {
-    return { label, group: TASKS, action: vi.fn<(event: Event) => void>() };
+    return { label, group: TASKS, action: vi.fn<(event: unknown) => void>() };
 }
 
 const notifyTemplate: ElementTemplateView = {

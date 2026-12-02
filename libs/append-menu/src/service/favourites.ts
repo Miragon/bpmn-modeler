@@ -1,14 +1,15 @@
-import type { AppendMenuOverride } from "./AppendMenuOverride";
-
 /** A surface's DI injector, such as `surface.getService("injector")`. */
 export interface AppendMenuInjector {
     get<T>(name: string, strict: false): T | null;
 }
 
-function appendMenuOverrideOf(
-    injector: AppendMenuInjector,
-): Pick<AppendMenuOverride, "setFavourites"> | null {
-    return injector.get<Pick<AppendMenuOverride, "setFavourites">>("appendMenuOverride", false);
+/** The `appendMenuOverride` service's favourites slice. */
+export interface AppendMenuFavourites {
+    setFavourites(types: string[]): void;
+}
+
+function appendMenuOverrideOf(injector: AppendMenuInjector): AppendMenuFavourites | null {
+    return injector.get<AppendMenuFavourites>("appendMenuOverride", false);
 }
 
 export function hasAppendMenu(injector: AppendMenuInjector): boolean {

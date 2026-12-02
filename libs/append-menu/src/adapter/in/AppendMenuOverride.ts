@@ -9,10 +9,10 @@
  */
 import { render, h } from "preact";
 import { AppendMenuOverlay } from "./components/AppendMenuOverlay";
-import { classifyEntries, executeEntryAction } from "./types";
+import { classifyEntries, executeEntryAction } from "../../domain/popupMenuEntries";
 import { executeTemplateTypeAction } from "./templateTypeAction";
 import { getPopupMenuContext } from "./upstreamInternals/popupMenuInternals";
-import type { PopupMenuEntryAction, Translate } from "./types";
+import type { PopupMenuEntryAction, Translate } from "../../domain/popupMenuEntries";
 import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 import { fallbackTranslate } from "@miragon/bpmn-modeler-element-template-chooser/translate";
 

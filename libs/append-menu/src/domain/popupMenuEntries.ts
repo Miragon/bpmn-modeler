@@ -14,10 +14,11 @@ export type { Translate } from "@miragon/bpmn-modeler-types/domain";
  *
  * Some entries use a plain function, others provide separate `click` and
  * `dragstart` handlers.  The helpers in this module normalise both shapes.
+ * The menu passes its DOM event through unread, hence `unknown`.
  */
 export type PopupMenuEntryAction =
-    | ((event: Event) => void)
-    | { click?: (event: Event) => void; dragstart?: (event: Event) => void };
+    | ((event: unknown) => void)
+    | { click?: (event: unknown) => void; dragstart?: (event: unknown) => void };
 
 /**
  * A single entry returned by a diagram-js popup menu provider.
@@ -189,7 +190,7 @@ export function searchTermsOf(entry: PopupMenuEntry): string[] {
  * Handles both the plain function form and the `{ click, dragstart }` object
  * form used by different providers.
  */
-export function executeEntryAction(action: PopupMenuEntryAction | undefined, event: Event): void {
+export function executeEntryAction(action: PopupMenuEntryAction | undefined, event: unknown): void {
     if (!action) {
         return;
     }

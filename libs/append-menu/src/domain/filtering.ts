@@ -13,7 +13,7 @@ import {
     type BpmnElementGroup,
     type BpmnElementEntry,
     type PopupMenuEntry,
-} from "./types";
+} from "./popupMenuEntries";
 import { bpmnTypeOfPlainEntry } from "./plainEntryCatalog";
 
 /** A template category surfaced as a filter chip. */

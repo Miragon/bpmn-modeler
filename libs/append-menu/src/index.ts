@@ -12,16 +12,16 @@
  * new BpmnModeler({ additionalModules: [AppendMenuModule] });
  * ```
  */
-import { AppendMenuOverride } from "./AppendMenuOverride";
+import { AppendMenuOverride } from "./adapter/in/AppendMenuOverride";
 import "./append-menu.css";
 
-export { getPopupMenuContext } from "./upstreamInternals/popupMenuInternals";
-export type { PopupMenuContext } from "./upstreamInternals/popupMenuInternals";
-export { PLAIN_ENTRY_ACTION_BY_BPMN_TYPE } from "./plainEntryCatalog";
-export { isTemplatePopupEntry, templateIdOfEntryKey } from "./templatePopupEntry";
-export { APPEND_MENU_KEYS } from "./appendMenuTexts";
-export { applyFavouriteBpmnElements, hasAppendMenu } from "./favourites";
-export type { AppendMenuInjector } from "./favourites";
+export { getPopupMenuContext } from "./adapter/in/upstreamInternals/popupMenuInternals";
+export type { PopupMenuContext } from "./adapter/in/upstreamInternals/popupMenuInternals";
+export { PLAIN_ENTRY_ACTION_BY_BPMN_TYPE } from "./domain/plainEntryCatalog";
+export { isTemplatePopupEntry, templateIdOfEntryKey } from "./domain/templatePopupEntry";
+export { APPEND_MENU_KEYS } from "./domain/appendMenuTexts";
+export { applyFavouriteBpmnElements, hasAppendMenu } from "./service/favourites";
+export type { AppendMenuInjector } from "./service/favourites";
 
 export const AppendMenuModule = {
     __init__: ["appendMenuOverride"],

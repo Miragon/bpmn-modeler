@@ -18,8 +18,13 @@ Internal workspace, not published on its own.
   element itself (`executeTemplateTypeAction()`).
 - A template that declares `steps` contributes one entry per leaf step (`classifyEntries()`).
 - The overlay closes on `contextPad.close`, `canvas.viewbox.changing` and `commandStack.changed`.
-- It depends on bpmn-js (peer), Preact and the chooser's `types` subpath, never on
-  `@miragon/bpmn-modeler`. Keep it that way: the `/viewer` entry must not pull in its weight.
+- It depends on bpmn-js (peer), Preact, `@miragon/bpmn-modeler-types` and the chooser's
+  `/parameterSection` and `/translate` entries, never on `@miragon/bpmn-modeler`. Keep it that way:
+  the `/viewer` entry must not pull in its weight.
+- The files sit in role folders as in the
+  [feature library layout](../../docs/adr/workspace-layouts.md#feature-library-layout). The
+  `/templatePopupEntry` entry gives the modeler's template filters the entry key rules without the
+  menu and its CSS.
 - Without an `elementTemplates` service the template panel stays empty and plain BPMN elements still work.
 
 ## Usage

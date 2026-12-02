@@ -8,8 +8,8 @@
  * {@link TemplateHoverCard}.
  */
 import { useEffect, useRef } from "preact/hooks";
-import type { EnrichedTemplateEntry, Translate } from "../types";
-import type { TemplateCategory } from "../filtering";
+import type { EnrichedTemplateEntry, Translate } from "../../../domain/popupMenuEntries";
+import type { TemplateCategory } from "../../../domain/filtering";
 import { TEMPLATE_LIST_TEXTS } from "@miragon/bpmn-modeler-types";
 import { ExpandableTemplateCard } from "./ExpandableTemplateCard";
 import { TemplateHoverCard } from "./TemplateHoverCard";
