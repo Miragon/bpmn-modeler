@@ -10,14 +10,14 @@ const CURRENT = ".";
 
 /** The last segment, trailing `/` ignored; `""` for a root or an empty path. */
 export function basename(path: string): string {
-    const withoutTrailingSeparators = path.replace(/\/+$/, "");
+    const withoutTrailingSeparators = path.slice(0, endWithoutTrailingSeparators(path));
     return withoutTrailingSeparators.slice(withoutTrailingSeparators.lastIndexOf(SEPARATOR) + 1);
 }
 
 /** Everything before the last segment, trailing `/` ignored; `.` when there is none. */
 export function dirname(path: string): string {
     const isAbsolute = path.startsWith(SEPARATOR);
-    const lastSegmentEnd = path.replace(/\/+$/, "").length;
+    const lastSegmentEnd = endWithoutTrailingSeparators(path);
     const parentEnd = path.lastIndexOf(SEPARATOR, lastSegmentEnd - 1);
     if (parentEnd <= 0) {
         return isAbsolute ? SEPARATOR : CURRENT;
@@ -65,6 +65,15 @@ export function relative(from: string, to: string): string {
     }
     const climbs = fromSegments.slice(shared).map(() => PARENT);
     return [...climbs, ...toSegments.slice(shared)].join(SEPARATOR);
+}
+
+// A scan, not `/\/+$/`: that regex backtracks quadratically on a long run of `/`.
+function endWithoutTrailingSeparators(path: string): number {
+    let end = path.length;
+    while (end > 0 && path[end - 1] === SEPARATOR) {
+        end--;
+    }
+    return end;
 }
 
 function resolvedSegments(path: string, keepsParentsAboveStart: boolean): string[] {
