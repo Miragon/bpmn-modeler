@@ -179,7 +179,8 @@ Check `architecture.spec.ts` in both modeler packages, `libs/modeler-core/src`,
 `@miragon/architecture-testing` (`tools/architecture-testing`). Package gates
 protect import direction and theme isolation. Core checks reject VS Code and
 transitive host-module imports (the core is still not browser-safe), a domain
-import of anything but a pure module and `path`, and context isolation
+import of anything but a pure module (no `path`: `kernel/domain/posixPath.ts`
+holds its posix functions, pinned to Node by a parity spec), and context isolation
 through `kernel/` (which imports nothing outside itself but
 `@miragon/bpmn-modeler-types` and npm) and `editorSession/`
 (which imports only `kernel/`) against known exceptions that may only shrink.

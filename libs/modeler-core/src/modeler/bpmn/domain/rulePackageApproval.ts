@@ -1,5 +1,3 @@
-import { posix } from "path";
-
 import { ActionNotice } from "../../../kernel/domain/actionNotice";
 import {
     ALLOWANCE_COVERS_TEXT,
@@ -25,6 +23,7 @@ import {
     installedSourceDirOf,
     packageNamePartsOf,
 } from "../../../kernel/domain/installedPackagePath";
+import { extname } from "../../../kernel/domain/posixPath";
 import { ChoicePrompt } from "../../../kernel/domain/prompts";
 import {
     isRootedPath,
@@ -375,7 +374,7 @@ export function rulePackageApprovalPrompt(
  * `acme.JSON` and `.json` run as scripts. The path is spelled like `toWorkspacePath`.
  */
 export function isParsedAsJson(path: string): boolean {
-    return posix.extname(path) === ".json";
+    return extname(path) === ".json";
 }
 
 /** A built-in module, which resolves to no path, or JSON data. */
