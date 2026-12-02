@@ -123,6 +123,10 @@ Find every action with **Find Action** (`Ctrl+Shift+A` / `Cmd+Shift+A`) or under
 | Review Add-ons | Open the **Add-ons** tab on the add-ons that need your review |
 | Refresh Add-ons | Read the plugins, rule packages and element templates of the **Add-ons** tab again |
 
+Format Diagram, Clean Up Diagram, Generate IDs from Names, Change Engine Version…, Copy and Save Diagram as SVG,
+Verify Deployment on Engine…, Generate Script Files for Script Tasks and Reload Modeler work on a BPMN diagram. They
+are enabled while a BPMN modeler is the selected tab, and off in a DMN decision or a text editor.
+
 ## Status bar
 
 The status bar shows the element-template load and, for the focused diagram, its engine version, its

@@ -228,6 +228,10 @@ Kotlin (`apps/intellij-plugin/src/main/kotlin/io/miragon/intellij/bpmn/`):
 
 - **Supervisor / composition root**: `CoreProcess.kt`; warmup `BridgeWarmupActivity.kt`
 - **JCEF editors**: `ModelerFileEditor.kt` (the shared base), `BpmnFileEditor(Provider).kt`, `DmnFileEditor(Provider).kt`; `ModelerKind.kt` holds what differs per editor kind; asset server `WebviewServer.kt`
+- **Tools actions on a diagram**: `BpmnEditorAction.kt` is the base of every action that acts on the BPMN diagram of the selected tab
+  (format, clean up, generate IDs, script files, engine version, SVG export, verify deployment, reload): enabled only while a BPMN
+  modeler is selected, because a DMN tab is a bridge session too and the bridge would aim the command at a page that ignores it. A new
+  such action extends it; `BpmnModelerActionsTest` fails until every Tools action is named as one that does or one that needs no diagram
 - **Element templates**: `ElementTemplatePreviewEditor(Provider).kt` and `ElementTemplatePreviewMessages.kt` (the page's protocol, answered in Kotlin);
   `ElementTemplateFiles.kt` and `NewElementTemplates.kt` copy the TypeScript rules and run their `*.cases.json` rows in tests
 - **Script tabs**: `ScriptCompletionContributor.kt` renders the catalog the bridge ships; `ScriptCompletion.kt` copies the core's

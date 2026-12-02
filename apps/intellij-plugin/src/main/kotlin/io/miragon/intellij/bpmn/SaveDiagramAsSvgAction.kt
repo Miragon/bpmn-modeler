@@ -1,12 +1,9 @@
 package io.miragon.intellij.bpmn
 
-import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileChooser.FileChooserFactory
 import com.intellij.openapi.fileChooser.FileSaverDescriptor
-import com.intellij.openapi.fileEditor.FileEditorManager
-import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
@@ -20,10 +17,10 @@ import com.intellij.openapi.vfs.VirtualFile
  * dialog can default to `<name>.svg` next to it even if focus moves while the
  * webview renders the export.
  */
-class SaveDiagramAsSvgAction : DumbAwareAction() {
+class SaveDiagramAsSvgAction : BpmnEditorAction() {
     override fun actionPerformed(event: AnActionEvent) {
         val project = event.project ?: return
-        val editor = FileEditorManager.getInstance(project).selectedEditor as? BpmnFileEditor ?: return
+        val editor = selectedBpmnEditor(project) ?: return
         val source = editor.file
         project.getService(CoreProcess::class.java).requestDiagramSvg(source.url) { svg ->
             ApplicationManager.getApplication().invokeLater { saveSvg(project, source, svg) }
@@ -47,14 +44,4 @@ class SaveDiagramAsSvgAction : DumbAwareAction() {
         target.writeText(svg)
         LocalFileSystem.getInstance().refreshAndFindFileByNioFile(target.toPath())
     }
-
-    /** Only meaningful with a BPMN modeler focused. */
-    override fun update(event: AnActionEvent) {
-        val project = event.project
-        event.presentation.isEnabled =
-            project != null &&
-            FileEditorManager.getInstance(project).selectedEditor is BpmnFileEditor
-    }
-
-    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
 }

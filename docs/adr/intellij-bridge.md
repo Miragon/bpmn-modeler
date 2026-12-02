@@ -1,7 +1,7 @@
 # IntelliJ bridge
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -77,9 +77,13 @@ and keeps no panel visibility.
 - Only the BPMN page is pre-warmed; a DMN tab loads its page when it opens. A second idle
   browser per project would cost every user who never opens a decision. Accepted cost: the
   first DMN open waits for its page.
-- A command aimed at the active editor that only BPMN understands (format, clean up,
-  generate IDs) reaches a focused DMN tab, whose page ignores it: as in VS Code, with no
-  hint.
+- A DMN tab is a session, so it can hold the command target, and a command aimed at it that
+  only BPMN understands does nothing: its page ignores it, and Generate IDs from Names leaves
+  its review waiting for rows the page never lists. The IntelliJ actions on a BPMN diagram
+  (`BpmnEditorAction`) are therefore enabled only while a BPMN tab is selected, which
+  `BpmnModelerActionsTest` holds. Accepted cost: they are off while a text editor is selected
+  too, where they used to act on the last diagram focused. VS Code's palette still offers the
+  commands with a DMN tab focused.
 
 ### Process lifecycle
 
