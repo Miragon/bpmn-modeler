@@ -162,7 +162,7 @@ work on the webview's main thread, visible on large diagrams.
 - There is no format-on-save or spacing option (a full relayout must be explicit and the engine has
   no options), and formatting/cleanup stay outside `StableModelerSurface`.
 
-The [real-model integration suite](../../libs/bpmn-layout/src/apply/integration.spec.ts) checks
+The [real-model integration suite](../../libs/bpmn-layout/src/composition/integration.spec.ts) checks
 semantic preservation and undo with a headless DOM that uses real matrix arithmetic and positive
 text metrics, not inert layout stubs.
 
@@ -216,6 +216,6 @@ the designer: names and IDs are engine-neutral.
 IDs in other files do not follow (call activities, a Camunda 8 process ID, tests, workers), and an open
 inline-script editor keeps the old ID; both are documented, not detected. Naming IDs at creation from
 lint rules (#1648) is complementary. The library's table-driven
-[rule specs](../../libs/element-ids/src/proposals.spec.ts) and the
+[rule specs](../../libs/element-ids/src/domain/proposals.spec.ts) and the
 [browser spec](../../packages/bpmn-modeler/src/elementIds.browser.spec.ts), which checks references,
 DI, labels, one undo, swaps, pools, collapsed sub-processes and the designer, enforce it.

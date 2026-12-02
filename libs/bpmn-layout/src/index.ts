@@ -1,10 +1,9 @@
 /**
  * Diagram formatting and cleanup for the bpmn-js modeler.
  *
- * The library is split so the layers can be reasoned about separately: the
- * pure files (`types`, `port`, `preflight`, `plan`, `cleanup/rules`) import
- * nothing, `engine/` is the only place that knows the layout engine, and
- * `apply/` is the only place that knows bpmn-js.
+ * `domain/` holds the pure geometry, plan, pre-flight and cleanup rules,
+ * `adapter/out/` is the only place that knows the layout engine, and
+ * `adapter/in/` and `service/` are the only places that know bpmn-js.
  *
  * Register as an `additionalModule` when creating the modeler:
  * ```ts
@@ -17,7 +16,7 @@ export {
     createBpmnLayoutModule,
     createBpmnLayoutServiceModule,
     createBpmnLayoutUiModule,
-} from "./module";
+} from "./composition/layoutModule";
 
 export type {
     Bounds,
@@ -28,36 +27,40 @@ export type {
     LayoutResult,
     Point,
     ShapeGeometry,
-} from "./types";
+} from "./domain/geometry";
 
-export type { LayoutEngine } from "./port";
-export { LayoutEngineError } from "./port";
+export type { LayoutEngine } from "./port/layoutEngine";
+export { LayoutEngineError } from "./domain/layoutEngineError";
 
-export { BpmnAutoLayoutEngine } from "./engine/autoLayoutEngine";
+export { BpmnAutoLayoutEngine } from "./adapter/out/autoLayoutEngine";
 
-export { LAYOUT_APPLY_COMMAND, LAYOUT_FORMATTED_EVENT, Layouter } from "./apply/Layouter";
-export type { LayoutOutcome } from "./apply/Layouter";
-export { CleanupService } from "./apply/CleanupService";
+export {
+    CLEANUP_COMMAND,
+    CLEANUP_MODDLE_COMMAND,
+    LAYOUT_APPLY_COMMAND,
+    LAYOUT_FORMATTED_EVENT,
+} from "./domain/layoutNames";
+export { cleanupWithoutLayout, formatWithoutLayout } from "./domain/layoutOutcomes";
+export type { LayoutOutcome } from "./domain/layoutOutcomes";
+export { Layouter } from "./service/Layouter";
+export { CleanupService } from "./service/CleanupService";
 export {
     cleanupSurfaceDiagram,
-    cleanupWithoutLayout,
     formatSurfaceDiagram,
-    formatWithoutLayout,
     hasSurfaceLayout,
     subscribeFormatted,
-} from "./apply/surfaceLayout";
-export type { SurfaceInjector } from "./apply/surfaceLayout";
-export { CLEANUP_COMMAND, CLEANUP_MODDLE_COMMAND } from "./apply/CleanupHandlers";
+} from "./service/surfaceLayout";
+export type { SurfaceInjector } from "./service/surfaceLayout";
 
-export { analyzeLayoutability } from "./preflight";
-export type { PreflightModel } from "./preflight";
+export { analyzeLayoutability } from "./domain/preflight";
+export type { PreflightModel } from "./domain/preflight";
 
-export { computeLayoutPlan } from "./plan";
+export { computeLayoutPlan } from "./domain/plan";
 
 export {
     findCleanupCandidates,
     indexModelElements,
     planCleanupActions,
     tidyWaypoints,
-} from "./cleanup/rules";
-export type { CleanupAction, ModdleNode } from "./cleanup/rules";
+} from "./domain/cleanupRules";
+export type { CleanupAction, ModdleNode } from "./domain/cleanupRules";
