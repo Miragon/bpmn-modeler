@@ -95,7 +95,7 @@ and its context pad, clamped to the canvas; stable task association wins over av
 with diagram elements. The index cannot tell missing from malformed JSON, so feedback names both.
 
 Enforced by the [service](../../libs/modeler-core/src/navigation/service/FormPreviewService.spec.ts),
-[reducer](../../libs/model-navigation/src/formPreviewState.spec.ts),
+[reducer](../../libs/model-navigation/src/domain/formPreviewState.spec.ts),
 [webview](../../apps/bpmn-webview/src/adapter/out/formPreview.spec.ts) and
 [browser](../../packages/bpmn-modeler/src/formPreview.browser.spec.ts) tests.
 
