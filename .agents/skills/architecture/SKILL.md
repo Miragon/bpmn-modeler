@@ -175,7 +175,7 @@ port has a suite.
   container-scoped. Use feature barrels for cross-feature access.
 
 Check `architecture.spec.ts` in both modeler packages, `libs/modeler-core/src`,
-`libs/bpmn-merge/src`, `libs/bpmn-diff/src`, `libs/modeler-types/src`,
+`libs/bpmn-merge/src`, `libs/bpmn-diff/src`, `libs/dmn-diff/src`, `libs/modeler-types/src`,
 `apps/vscode-plugin/src` and `tools/repo-checks/src`, plus root `eslint.config.cjs`. All specs read sources through the shared engine
 `@miragon/architecture-testing` (`tools/architecture-testing`). Package gates
 protect import direction and theme isolation. Core checks reject VS Code and

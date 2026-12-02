@@ -221,12 +221,12 @@ and so reports what the list excuses as remaining work
 
 ## Enforcement
 
-[Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts)
-(`RULES_BY_KIND` applied to every workspace of that kind, rules 10 to 13), the
-[core spec](../../libs/modeler-core/src/architecture.spec.ts) (contexts, kernel imports), the
-[merge library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (stages), the
-[diff library's spec](../../libs/bpmn-diff/src/architecture.spec.ts) (folders), the
-[types library's spec](../../libs/modeler-types/src/architecture.spec.ts) (folders), the
-[modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts) (kernel imports,
-subpath gates) and the ESLint override that bans an empty function in an adapter
-(`**/src/**/adapter/**`, #2053).
+[Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts) (`RULES_BY_KIND`
+applied to every workspace of that kind, rules 10 to 13), the [core
+spec](../../libs/modeler-core/src/architecture.spec.ts) (contexts, kernel imports), the [merge
+library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (stages), the [diff library's
+spec](../../libs/bpmn-diff/src/architecture.spec.ts) (folders), the [DMN diff library's
+spec](../../libs/dmn-diff/src/architecture.spec.ts) (folders), the [types library's
+spec](../../libs/modeler-types/src/architecture.spec.ts) (folders), the [modeler package's
+spec](../../packages/bpmn-modeler/src/architecture.spec.ts) (kernel imports, subpath gates) and the
+ESLint override that bans an empty function in an adapter (`**/src/**/adapter/**`, #2053).
