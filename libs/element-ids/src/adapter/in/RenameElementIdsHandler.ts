@@ -1,9 +1,8 @@
-import type { DiagramElementLike, ElementRegistryLike, RenameTarget } from "./candidates";
-import type { ModdleElementLike } from "./moddleElement";
-import { dropBlockedRenames, orderRenames, type Rename } from "./renameOrder";
-
-export const RENAME_ELEMENT_IDS_COMMAND = "elementIds.rename";
-export const UPDATE_LABEL_ID_COMMAND = "elementIds.updateLabelId";
+import type { DiagramElementLike, RenameTarget } from "../../domain/candidates";
+import { UPDATE_LABEL_ID_COMMAND } from "../../domain/commandNames";
+import type { ModdleElementLike } from "../../domain/moddleElement";
+import { dropBlockedRenames, orderRenames, type Rename } from "../../domain/renameOrder";
+import type { CommandStackLike, ElementRegistryLike, IdsLike } from "../../port/diagramServices";
 
 /** The slice of bpmn-js `modeling` the rename uses. */
 export interface ModelingLike {
@@ -15,14 +14,6 @@ export interface ModelingLike {
     ): void;
     claimId(id: string, moddleElement: unknown): void;
     unclaimId(id: string, moddleElement: unknown): void;
-}
-
-export interface IdsLike {
-    assigned(id: string): unknown;
-}
-
-export interface CommandStackLike {
-    execute(command: string, context: unknown): void;
 }
 
 export interface RenameContext {
