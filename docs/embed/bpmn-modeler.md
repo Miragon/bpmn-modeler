@@ -1254,11 +1254,12 @@ only the engine-neutral Design groups, even next to an engine feature.
   and transaction-boundary colours come with `kernel.css`, while the wider popups of the create,
   append and replace menus and the light transaction-boundary colour are only in `styles.css`, so
   a kernel client gets bpmn-js's defaults for them.
-- **Known DOM escapes.** A feature renders only into the canvas container and the roots you pass
-  in `extraRoots`, with one known exception: the element template chooser's overlay covers the
-  viewport ([#2874](https://github.com/Miragon/bpmn-modeler/issues/2874)). Like bpmn-js popup
-  menus, the append menu is `position: fixed` inside the canvas container, so a `transform`,
-  `filter` or `contain` on an ancestor of the container re-anchors it.
+- **DOM containment.** A feature renders only into the canvas container and the roots you pass
+  in `extraRoots`. Like bpmn-js popup menus, the append menu is `position: fixed` inside the
+  canvas container, so a `transform`, `filter` or `contain` on an ancestor of the container
+  re-anchors it.
+- **Template chooser.** The element template chooser covers the canvas's `.bjs-container` only, so
+  that element must stay positioned (bpmn-js sets `position: relative` on it).
 - **Not published yet.** Linting, inline scripting and template unlinking have no feature entry; use
   the presets for them.
 

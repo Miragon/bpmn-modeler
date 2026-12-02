@@ -59,16 +59,21 @@
 }
 
 /* ── Overlay root & backdrop ──────────────────────────────────────────── */
+/* The root covers `.bjs-container` (positioned by bpmn-js), not the page, */
+/* so host UI and the properties panel next to the canvas stay usable.    */
 
 .etc-overlay-root {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 5000;
+    container: etc-chooser / size;
 }
 
 .etc-backdrop {
-    position: fixed;
+    position: absolute;
     inset: 0;
+    box-sizing: border-box;
+    padding: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -87,8 +92,8 @@
 .etc-modal {
     display: flex;
     flex-direction: column;
-    width: min(820px, 90vw);
-    max-height: min(600px, 80vh);
+    width: min(820px, 100%);
+    max-height: min(600px, 100%);
     background: var(--etc-bg);
     border-radius: 12px;
     box-shadow:
@@ -645,9 +650,9 @@
     word-break: break-all;
 }
 
-/* ── Preview footer / apply button ────────────────────────────────────── */
+/* ── Footer / apply button ────────────────────────────────────────────── */
 
-.etc-preview-footer {
+.etc-footer {
     padding: 12px 20px;
     border-top: 1px solid var(--etc-border);
     flex-shrink: 0;
@@ -668,14 +673,125 @@
     transition: all 0.12s ease;
 }
 
-.etc-apply-btn:hover {
+.etc-apply-btn:hover:enabled {
     background: var(--etc-accent-hover);
     box-shadow: 0 2px 8px var(--etc-accent-shadow);
 }
 
-.etc-apply-btn:active {
+.etc-apply-btn:active:enabled {
     background: var(--etc-accent-active);
     transform: translateY(1px);
+}
+
+.etc-apply-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* ── Narrow container: list above preview, each scrolling ─────────────── */
+
+@container etc-chooser (width < 640px) {
+    .etc-modal {
+        height: min(600px, 100%);
+    }
+
+    .etc-body {
+        flex-direction: column;
+    }
+
+    .etc-list-panel {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        min-height: 0;
+        border-right: none;
+        border-bottom: 1px solid var(--etc-border);
+    }
+
+    .etc-preview-panel {
+        flex: 1 1 0;
+        min-height: 0;
+    }
+}
+
+/* ── Small container: full-bleed, preview collapsed to its name row ───── */
+
+@container etc-chooser (width < 480px) or (height < 420px) {
+    .etc-backdrop {
+        padding: 0;
+    }
+
+    .etc-modal {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+    }
+
+    .etc-header {
+        padding: 10px 16px 0;
+    }
+
+    .etc-search-wrapper {
+        margin: 8px 16px 0;
+    }
+
+    .etc-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 8px 16px 0;
+    }
+
+    .etc-body {
+        flex-direction: column;
+        margin-top: 8px;
+    }
+
+    .etc-list-panel {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        min-height: 0;
+        border-right: none;
+        border-bottom: 1px solid var(--etc-border);
+    }
+
+    .etc-preview-panel {
+        flex: 0 0 auto;
+    }
+
+    .etc-preview-scroll {
+        overflow: hidden;
+    }
+
+    .etc-preview-sticky {
+        padding: 8px 16px;
+        border-bottom: none;
+    }
+
+    .etc-preview-details,
+    .etc-preview-params {
+        display: none;
+    }
+
+    .etc-preview-empty {
+        flex-direction: row;
+        justify-content: flex-start;
+        height: auto;
+        padding: 8px 16px;
+    }
+
+    .etc-preview-empty svg {
+        display: none;
+    }
+
+    .etc-preview-empty p {
+        margin: 0;
+    }
+
+    .etc-footer {
+        padding: 8px 16px;
+    }
 }
 
 /* ── Dark theme ───────────────────────────────────────────────────────── */
