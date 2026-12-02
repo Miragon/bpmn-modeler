@@ -1,5 +1,5 @@
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import { createModeler } from "./composition/createModeler";
 import type { ModelerMode } from "./kernel/domain/surfaceMode";
@@ -119,10 +119,21 @@ function chooserControl(selector: string): HTMLElement | null {
     return document.querySelector<HTMLElement>(`.etc-overlay-root ${selector}`);
 }
 
-beforeAll(async () => {
-    // The chooser modal is wider than the default viewport, which hides its apply button.
-    await page.viewport(1280, 800);
-});
+function liesWithin(inner: DOMRect, outer: DOMRect): boolean {
+    return (
+        inner.left >= outer.left &&
+        inner.top >= outer.top &&
+        inner.right <= outer.right &&
+        inner.bottom <= outer.bottom
+    );
+}
+
+async function openChooserFromPanel(panel: HTMLElement): Promise<HTMLElement> {
+    const selectButton = () => panel.querySelector<HTMLElement>(SELECT_TEMPLATE_BUTTON);
+    await expect.poll(selectButton).not.toBeNull();
+    await userEvent.click(selectButton()!);
+    return selectButton()!;
+}
 
 afterEach(async () => {
     await afterPaint();
@@ -160,6 +171,64 @@ describe.each(ENGINES)("$engine element template chooser", (engine) => {
         expect(taskAttribute("name")).toBe("A");
         expect(commandStack.canUndo()).toBe(false);
         expect(await modeler.exportDiagram()).not.toContain(engine.templateAttribute);
+    });
+
+    it("fits a 400×300 canvas with its apply button in reach", async () => {
+        const { modeler, panel, taskAttribute } = await openModeler(engine, "implement");
+        await openChooserFromPanel(panel);
+        const canvas = modeler.getService("canvas").getContainer().getBoundingClientRect();
+
+        await userEvent.click(chooserControl(".etc-template-card")!);
+
+        expect(liesWithin(chooserControl(".etc-modal")!.getBoundingClientRect(), canvas)).toBe(
+            true,
+        );
+        expect(liesWithin(chooserControl(".etc-apply-btn")!.getBoundingClientRect(), canvas)).toBe(
+            true,
+        );
+        await userEvent.click(chooserControl(".etc-apply-btn")!);
+        expect(taskAttribute(engine.templateAttribute)).toBe(TEMPLATE_ID);
+    });
+
+    it("leaves the properties panel usable and keeps one chooser", async () => {
+        const { panel } = await openModeler(engine, "implement");
+        const selectButton = await openChooserFromPanel(panel);
+        const { left, top, width, height } = selectButton.getBoundingClientRect();
+
+        const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+        expect(selectButton.contains(hit)).toBe(true);
+
+        await userEvent.click(selectButton);
+        expect(chooserRoots()).toHaveLength(1);
+    });
+
+    it("closes when undo removes its element", async () => {
+        const { modeler } = await openModeler(engine, "implement");
+        const canvas = modeler.getService("canvas");
+        const created = modeler
+            .getService("modeling")
+            .createShape({ type: "bpmn:Task" }, { x: 600, y: 300 }, canvas.getRootElement());
+        modeler.getService("eventBus").fire("elementTemplates.select", { element: created });
+        expect(chooserRoots()).toHaveLength(1);
+
+        modeler.getService("commandStack").undo();
+
+        expect(chooserRoots()).toHaveLength(0);
+    });
+
+    it("stops swallowing Escape once destroyed while open", async () => {
+        const { modeler, panel } = await openModeler(engine, "implement");
+        await openChooserFromPanel(panel);
+        const escapesSeen = vi.fn();
+        window.addEventListener("keydown", escapesSeen);
+
+        modelers.splice(modelers.indexOf(modeler), 1);
+        modeler.destroy();
+        await userEvent.keyboard("{Escape}");
+        window.removeEventListener("keydown", escapesSeen);
+
+        expect(chooserRoots()).toHaveLength(0);
+        expect(escapesSeen).toHaveBeenCalledOnce();
     });
 
     it("opens no chooser in Design mode until the modeler switches to Implement", async () => {

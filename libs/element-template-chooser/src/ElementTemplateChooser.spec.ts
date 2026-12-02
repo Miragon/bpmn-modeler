@@ -1,8 +1,9 @@
+import EventBus from "diagram-js/lib/core/EventBus";
 import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { click, pressKey } from "./__fixtures__/dom";
+import { click, pressKey, typeInto } from "./__fixtures__/dom";
 import { template } from "./__fixtures__/templates";
 import { ElementTemplateChooser } from "./ElementTemplateChooser";
 import type { ElementTemplate } from "./types";
@@ -17,14 +18,17 @@ const otherTemplate = template({
     ],
 });
 
-const element = {
-    id: "Task_1",
-    businessObject: {
-        get: (key: string) => (key === "modelerTemplate" ? appliedTemplate.id : undefined),
-    },
-};
+function taskWithAppliedTemplate(id: string) {
+    return {
+        id,
+        businessObject: {
+            get: (key: string) => (key === "modelerTemplate" ? appliedTemplate.id : undefined),
+        },
+    };
+}
 
-type SelectListener = (event: { element: unknown }) => void;
+const element = taskWithAppliedTemplate("Task_1");
+const otherElement = taskWithAppliedTemplate("Task_2");
 
 let themedHost: HTMLElement;
 
@@ -42,10 +46,8 @@ function createChooser(
     config: { elementTemplateChooser?: boolean } | null = null,
     services: Record<string, unknown> = {},
 ) {
-    const listeners = new Map<string, SelectListener>();
-    const eventBus = {
-        on: vi.fn((event: string, listener: SelectListener) => listeners.set(event, listener)),
-    };
+    const eventBus = new EventBus();
+    const subscribe = vi.spyOn(eventBus, "on");
     const elementTemplates = {
         getLatest: vi.fn((): ElementTemplate[] => [appliedTemplate, otherTemplate]),
         applyTemplate: vi.fn(),
@@ -61,26 +63,46 @@ function createChooser(
 
     new ElementTemplateChooser(
         config,
-        eventBus as never,
+        eventBus,
         elementTemplates as never,
         { getContainer: () => canvasContainer } as never,
         { get: <T>(name: string) => (services[name] ?? null) as T | null },
     );
 
-    const requestTemplateSelection = () =>
-        act(() => listeners.get("elementTemplates.select")?.({ element }));
-    const overlayRoot = () => canvasParent.querySelector<HTMLElement>(":scope > .etc-overlay-root");
+    const fire = (event: string, payload: object = {}) =>
+        act(() => {
+            eventBus.fire(event, payload);
+        });
+    const requestTemplateSelection = (forElement: object = element) =>
+        fire("elementTemplates.select", { element: forElement });
+    const overlayRoots = () =>
+        canvasParent.querySelectorAll<HTMLElement>(":scope > .etc-overlay-root");
+    const overlayRoot = () => overlayRoots()[0] ?? null;
+    const searchInput = () => overlayRoot()!.querySelector<HTMLInputElement>(".etc-search-input")!;
+    const applyFirstTemplate = () => {
+        click(overlayRoot()!.querySelector(".etc-template-card"));
+        click(overlayRoot()!.querySelector(".etc-apply-btn"));
+    };
 
-    return { eventBus, elementTemplates, requestTemplateSelection, overlayRoot };
+    return {
+        subscribe,
+        fire,
+        elementTemplates,
+        requestTemplateSelection,
+        overlayRoots,
+        overlayRoot,
+        searchInput,
+        applyFirstTemplate,
+    };
 }
 
 const settlePromises = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("ElementTemplateChooser", () => {
     it("leaves template selection to the properties panel when disabled by config", () => {
-        const { eventBus } = createChooser({ elementTemplateChooser: false });
+        const { subscribe } = createChooser({ elementTemplateChooser: false });
 
-        expect(eventBus.on).not.toHaveBeenCalled();
+        expect(subscribe).not.toHaveBeenCalled();
     });
 
     it("opens next to the canvas in the instance theme, offering only templates not yet applied", () => {
@@ -117,11 +139,11 @@ describe("ElementTemplateChooser", () => {
     });
 
     it("applies the confirmed template and closes the chooser", async () => {
-        const { elementTemplates, requestTemplateSelection, overlayRoot } = createChooser();
+        const { elementTemplates, requestTemplateSelection, overlayRoot, applyFirstTemplate } =
+            createChooser();
         requestTemplateSelection();
 
-        click(overlayRoot()!.querySelector(".etc-template-card"));
-        click(overlayRoot()!.querySelector(".etc-apply-btn"));
+        applyFirstTemplate();
         await settlePromises();
 
         expect(elementTemplates.applyTemplate).toHaveBeenCalledWith(element, otherTemplate);
@@ -154,5 +176,93 @@ describe("ElementTemplateChooser", () => {
         await settlePromises();
 
         expect(consoleError).toHaveBeenCalledWith("elementTemplate.select :: error", failure);
+    });
+
+    it("keeps the open chooser and its search when the same element asks again", () => {
+        const { requestTemplateSelection, overlayRoots, searchInput } = createChooser();
+        requestTemplateSelection();
+        typeInto(searchInput(), "oth");
+        searchInput().blur();
+
+        requestTemplateSelection();
+
+        expect(overlayRoots()).toHaveLength(1);
+        expect(searchInput().value).toBe("oth");
+        expect(document.activeElement).toBe(searchInput());
+    });
+
+    it("replaces the open chooser without applying when another element asks", async () => {
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        const { elementTemplates, requestTemplateSelection, overlayRoots, applyFirstTemplate } =
+            createChooser();
+        requestTemplateSelection(element);
+
+        requestTemplateSelection(otherElement);
+        await settlePromises();
+
+        expect(overlayRoots()).toHaveLength(1);
+        expect(elementTemplates.applyTemplate).not.toHaveBeenCalled();
+        expect(consoleError).not.toHaveBeenCalled();
+
+        applyFirstTemplate();
+        await settlePromises();
+
+        expect(elementTemplates.applyTemplate).toHaveBeenCalledExactlyOnceWith(
+            otherElement,
+            otherTemplate,
+        );
+    });
+
+    it("closes without applying when the selection changes", async () => {
+        const { fire, elementTemplates, requestTemplateSelection, overlayRoot } = createChooser();
+        requestTemplateSelection();
+
+        fire("selection.changed", { oldSelection: [element], newSelection: [otherElement] });
+        await settlePromises();
+
+        expect(overlayRoot()).toBeNull();
+        expect(elementTemplates.applyTemplate).not.toHaveBeenCalled();
+    });
+
+    it.each(["shape.remove", "connection.remove"])(
+        "closes when %s removes its element, not another one",
+        async (removal) => {
+            const { fire, elementTemplates, requestTemplateSelection, overlayRoot } =
+                createChooser();
+            requestTemplateSelection();
+
+            fire(removal, { element: otherElement });
+            expect(overlayRoot()).not.toBeNull();
+
+            fire(removal, { element });
+            await settlePromises();
+
+            expect(overlayRoot()).toBeNull();
+            expect(elementTemplates.applyTemplate).not.toHaveBeenCalled();
+        },
+    );
+
+    it("unmounts and stops swallowing Escape when the diagram is destroyed while open", () => {
+        const { fire, requestTemplateSelection, overlayRoot } = createChooser();
+        const escapesSeen = vi.fn();
+        window.addEventListener("keydown", escapesSeen);
+        requestTemplateSelection();
+
+        fire("diagram.destroy");
+        pressKey(document.body, "Escape");
+        window.removeEventListener("keydown", escapesSeen);
+
+        expect(overlayRoot()).toBeNull();
+        expect(escapesSeen).toHaveBeenCalledOnce();
+    });
+
+    it("ignores the session events while no chooser is open", () => {
+        const { fire, overlayRoot } = createChooser();
+
+        fire("selection.changed", { oldSelection: [], newSelection: [element] });
+        fire("shape.remove", { element });
+        fire("diagram.destroy");
+
+        expect(overlayRoot()).toBeNull();
     });
 });

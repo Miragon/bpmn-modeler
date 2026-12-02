@@ -486,7 +486,7 @@ describe("the template chooser", () => {
         expect(mount.container.contains(overlay)).toBe(true);
     });
 
-    it.fails("covers only its surface's container (#2874)", async () => {
+    it("covers only its surface's container", async () => {
         const { mount, overlay } = await openChooser();
         const covered = overlay!.getBoundingClientRect();
         const container = mount.container.getBoundingClientRect();
