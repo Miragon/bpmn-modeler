@@ -13,4 +13,4 @@ export const ElementTemplateChooserModule = {
 };
 
 export { CHOOSER_KEYS } from "./domain/chooserTexts";
-export type { TemplateOffer } from "./port/templateOffer";
+export type { TemplateOffer } from "./adapter/in/templateOffer";

@@ -10,7 +10,7 @@ import { render, h } from "preact";
 import { ChooserOverlay } from "./components/ChooserOverlay";
 import { chooserRequest } from "../../domain/chooserSession";
 import { fallbackTranslate } from "../../domain/translate";
-import type { TemplateOffer } from "../../port/templateOffer";
+import type { TemplateOffer } from "./templateOffer";
 import type { ElementTemplateView, Translate } from "@miragon/bpmn-modeler-types";
 import { getBusinessObject } from "bpmn-js/lib/util/ModelUtil";
 import type { Element } from "bpmn-js/lib/model/Types";
