@@ -36,7 +36,7 @@ export function createMissedPartnerFitnessFunction({
             `A partner with fewer than ${minSharedChanges} shared changes, so a copy that is new has no history to warn from, or a file split out of another, or code moved into a new file git does not record as a rename, whose history starts at the split (developerMessages.ts, split from hostText.ts in PR 2785).`,
             `A partner below ${minConfidencePercent} % confidence or a lift of ${minLift}, such as one that changed in 18 of 20 changes.`,
             "The known lint-config copy: LintConfigService.ts changed in 5 of 15 changes to BpmnLintConfigService.ts (33 %, lift 9.7 at f9560b0a).",
-            "Files change-coupling does not read: specs, barrels, build configs outside src/ and .mjs ones anywhere, shared build modules outside every workspace, such as the root vite.shared.ts, test folders and files .gitattributes marks linguist-generated.",
+            "Files change-coupling does not read: specs, barrels, build configs outside src/ and .mjs ones anywhere, any file outside every workspace, such as the root vite.shared.ts that the webview configs import and the scripts in .github/scripts/ (the import suffixes in vitest-target-imports.mjs that copy importGraph.ts, PR 2765), test folders and files .gitattributes marks linguist-generated.",
             "Untracked files: git diff lists tracked changes only.",
             "Shared changes from a stack of several PRs below the branch: the stack is mined as one change where main gets one squash each, so a partner can fall short on the stacked PR and warn after the retarget.",
         ],
