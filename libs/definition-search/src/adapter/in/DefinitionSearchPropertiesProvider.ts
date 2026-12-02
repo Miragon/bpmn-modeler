@@ -1,8 +1,8 @@
 import { DEFINITION_KINDS, type WorkspaceDefinition } from "@miragon/bpmn-modeler-types";
 
 import { DefinitionSearchEntry, type DefinitionSearchEntryProps } from "./DefinitionSearchEntry";
-import type { DefinitionSearchPort } from "./DefinitionSearchPort";
-import { linkDefinition, type LinkServices } from "./linkDefinition";
+import type { DefinitionSearchPort } from "../../port/DefinitionSearchPort";
+import { linkDefinition, type LinkServices } from "../../service/linkDefinition";
 
 /**
  * Below the engine (500) and element-template (300) providers, which rebuild

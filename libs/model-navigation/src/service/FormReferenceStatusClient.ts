@@ -1,7 +1,7 @@
 import { DisposableStore } from "@miragon/bpmn-modeler-types";
 
 import { extractReference } from "./extractReference";
-import type { ModelNavigationPort } from "./ModelNavigationPort";
+import type { ModelNavigationPort } from "../port/ModelNavigationPort";
 
 interface EventBus {
     on(event: string, callback: (event?: unknown) => void): void;
