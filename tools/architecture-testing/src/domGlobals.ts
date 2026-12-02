@@ -44,9 +44,7 @@ export function domOnlyReferences(
         const references: DomGlobalReference[] = [];
         const visit = (node: ts.Node): void => {
             if (ts.isIdentifier(node)) {
-                const symbol = ts.isShorthandPropertyAssignment(node.parent)
-                    ? checker.getShorthandAssignmentValueSymbol(node.parent)
-                    : checker.getSymbolAtLocation(node);
+                const symbol = referencedSymbol(checker, node);
                 if (symbol !== undefined && isDomOnlyGlobal(symbol)) {
                     const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart());
                     references.push({ file, line: line + 1, name: node.text });
@@ -102,6 +100,18 @@ function compiledFiles(configPath: string): string[] {
         );
     }
     return fileNames.map(normalized);
+}
+
+/** `{ window }` and `const { document } = globalThis` name the property, not a local. */
+function referencedSymbol(checker: ts.TypeChecker, node: ts.Identifier): ts.Symbol | undefined {
+    const { parent } = node;
+    if (ts.isShorthandPropertyAssignment(parent)) {
+        return checker.getShorthandAssignmentValueSymbol(parent);
+    }
+    if (ts.isBindingElement(parent) && parent.propertyName === undefined && parent.name === node) {
+        return checker.getTypeAtLocation(parent.parent).getProperty(node.text);
+    }
+    return checker.getSymbolAtLocation(node);
 }
 
 /** Declared at the top of its file: a lib's global, not a member or a local. */

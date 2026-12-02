@@ -59,6 +59,10 @@ describe("DOM-only globals", () => {
             text: "export const d = globalThis.document;",
         },
         { case: "a DOM global in a shorthand property", text: "export const page = { window };" },
+        {
+            case: "a DOM global destructured from globalThis",
+            text: "const { document } = globalThis;\nexport const title = document.title;",
+        },
     ])("reports $case", ({ text }) => {
         expect(referencesIn(text)).toHaveLength(1);
     });
@@ -83,6 +87,10 @@ describe("DOM-only globals", () => {
         {
             case: "a property name that shares a DOM name",
             text: 'export const kind = { window: 1 }.window;\nexport const verb = "document/save";',
+        },
+        {
+            case: "a name destructured from a local object",
+            text: "const { document } = { document: 1 };\nexport const page = document;",
         },
         {
             case: "a name no file declares",
