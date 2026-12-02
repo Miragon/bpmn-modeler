@@ -68,7 +68,7 @@ function webFontsOnly() {
 
 /**
  * Both editor pages in one build, so the code they share ships once, in `editor/shared/`:
- * unminified and with sourcemaps, but without the libraries' comments.
+ * unminified, so readable without sourcemaps, and without the libraries' comments.
  */
 export default defineConfig({
     root: __dirname,
@@ -81,7 +81,7 @@ export default defineConfig({
     build: {
         target: "es2021",
         minify: false,
-        sourcemap: true,
+        sourcemap: false,
         commonjsOptions: { transformMixedEsModules: true },
         chunkSizeWarningLimit: 10_000,
         outDir: "plugin",
