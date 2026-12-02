@@ -120,6 +120,25 @@ describe("missed partners", () => {
         expect(find({ change, history: A_WITH_B, measuredFiles })).toEqual([]);
     });
 
+    it("warns about no partner of a file whose change only moves code", () => {
+        expect(find({ history: A_WITH_B, moveOnlyFiles: new Set([A]) })).toEqual([]);
+    });
+
+    it("counts a file whose change only moves code as a partner that changed", () => {
+        // Each changed 7 times, 6 of them together; lift 6 × 38 ÷ (7 × 7) = 4.7.
+        const history = [
+            ...times(6, [A, B]),
+            ...times(1, [A]),
+            ...times(1, [B]),
+            ...times(30, [FILLER]),
+        ];
+
+        expect(find({ history, change: [B] })).toEqual([
+            expect.objectContaining({ file: B, partner: A }),
+        ]);
+        expect(find({ history, change: [A, B], moveOnlyFiles: new Set([A]) })).toEqual([]);
+    });
+
     it("sorts the partners of one file", () => {
         const history = [...times(6, [A, C, B]), ...times(80, [FILLER])];
 
@@ -208,6 +227,17 @@ describe("missed partners of the branch's change", () => {
             );
         },
     );
+
+    it("warns about no partner of a file the change only moved code out of", () => {
+        expect(
+            missedPartnersOfChange(
+                LAYOUT,
+                [{ kind: "modified", path: A }],
+                records(A_WITH_B),
+                new Set([A]),
+            ),
+        ).toEqual([]);
+    });
 
     it("warns for a modified file", () => {
         expect(

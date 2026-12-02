@@ -2,9 +2,11 @@ import {
     type Changeset,
     changesetsAtTodaysPaths,
     type CommitRecord,
+    type FileChange,
     HISTORY_WINDOW,
     HISTORY_WINDOW_READ_DEPTH,
     isMechanicalCommit,
+    todaysPathsByCommit,
 } from "../../history/domain/commitHistory";
 import {
     MISSED_PARTNER_THRESHOLDS,
@@ -54,7 +56,10 @@ interface ReplayedWarning {
     readonly chanceRate: number;
 }
 
-type ReplayChangeset = Pick<Changeset, "commit" | "subject" | "paths">;
+type ReplayChangeset = Pick<Changeset, "commit" | "subject" | "paths"> & {
+    /** Changed files that warn about no partner, at today's paths. */
+    readonly moveOnlyPaths?: readonly string[];
+};
 
 const LOOSEST_THRESHOLDS = {
     ...MISSED_PARTNER_THRESHOLDS,
@@ -70,14 +75,47 @@ export function checkReplayDepth(commitCount: number): void {
     }
 }
 
+export interface ReplayedCommit {
+    readonly commit: string;
+    /** Its first parent, the base its change is compared with. */
+    readonly parent: string;
+    readonly changes: readonly FileChange[];
+}
+
+/** The commits the replay warns for, newest first: those after the look-ahead that are not mechanical. */
+export function replayedCommits(commitsNewestFirst: readonly CommitRecord[]): ReplayedCommit[] {
+    checkReplayDepth(commitsNewestFirst.length);
+    return commitsNewestFirst
+        .slice(REPLAY_LOOK_AHEAD, REPLAY_LOOK_AHEAD + REPLAYED_COMMITS)
+        .flatMap(({ commit, subject, changes }, offset) =>
+            isMechanicalCommit(subject)
+                ? []
+                : [
+                      {
+                          commit,
+                          parent: commitsNewestFirst[REPLAY_LOOK_AHEAD + offset + 1].commit,
+                          changes,
+                      },
+                  ],
+        );
+}
+
+/** `moveOnlyFilesByCommit` holds, per commit, the files at the paths that commit changed. */
 export function replayMissedPartnersInTree(
     layout: SourceLayout,
     commitsNewestFirst: readonly CommitRecord[],
+    moveOnlyFilesByCommit: ReadonlyMap<string, ReadonlySet<string>> = new Map(),
 ): MissedPartnerReplay {
-    return replayMissedPartners(
-        changesetsAtTodaysPaths(commitsNewestFirst, layout.files),
-        measuredFiles(layout),
+    const todaysPaths = todaysPathsByCommit(commitsNewestFirst, layout.files);
+    const changesets = changesetsAtTodaysPaths(commitsNewestFirst, layout.files).map(
+        (changeset, index) => ({
+            ...changeset,
+            moveOnlyPaths: [...(moveOnlyFilesByCommit.get(changeset.commit) ?? [])].flatMap(
+                (path) => todaysPaths[index].get(path) ?? [],
+            ),
+        }),
     );
+    return replayMissedPartners(changesets, measuredFiles(layout));
 }
 
 /** Changesets at today's paths, newest first; a partner "changed" in any first-parent commit, mechanical ones included. */
@@ -101,6 +139,7 @@ export function replayMissedPartners(
             history,
             measuredFiles,
             thresholds: LOOSEST_THRESHOLDS,
+            moveOnlyFiles: new Set(replayed.moveOnlyPaths),
         })) {
             warnings.push({
                 pair,

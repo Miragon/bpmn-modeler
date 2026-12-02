@@ -1,13 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { HISTORY_WINDOW } from "../../history/domain/commitHistory";
+import {
+    type CommitRecord,
+    type FileChange,
+    HISTORY_WINDOW,
+} from "../../history/domain/commitHistory";
 import {
     REPLAY_CANDIDATES,
     REPLAY_LOOK_AHEAD,
     REPLAY_READ_DEPTH,
+    REPLAYED_COMMITS,
+    replayedCommits,
     replayMissedPartners,
+    replayMissedPartnersInTree,
 } from "./missedPartnerReplay";
 import { MISSED_PARTNER_THRESHOLDS } from "./missedPartners";
+import type { SourceLayout } from "./sourceLayout";
 
 const A = "libs/core/src/a.ts";
 const B = "libs/core/src/b.ts";
@@ -126,9 +134,76 @@ describe("the missed partner replay", () => {
         expect(replay.outcomes.filter(({ chosen }) => chosen)).toHaveLength(1);
     });
 
+    it("warns about no partner of a file whose replayed change only moved code", () => {
+        const replay = replayMissedPartners(
+            changesets({ ...A_WITH_B, [REPLAYED]: { paths: [A] } }).map((changeset, index) =>
+                index === REPLAYED ? { ...changeset, moveOnlyPaths: [A] } : changeset,
+            ),
+            MEASURED,
+        );
+
+        expect(outcomeOf(replay, 30, 1)?.warnings).toBe(0);
+    });
+
     it("fails when the history is shorter than the replay needs", () => {
         expect(() => replayMissedPartners(changesets({}).slice(1), MEASURED)).toThrow(
             `${REPLAY_READ_DEPTH - 1} first-parent commits reach back from here; the replay needs ${REPLAY_READ_DEPTH}`,
         );
+    });
+});
+
+const OLD_A = "libs/core/src/old-a.ts";
+
+// A was OLD_A before the commit at `renameAt`, which renames it.
+function records(overrides: Overrides, renameAt?: number): CommitRecord[] {
+    const pathThen = (path: string, index: number): string =>
+        renameAt !== undefined && index > renameAt && path === A ? OLD_A : path;
+    return changesets(overrides).map(({ commit, subject, paths }, index) => ({
+        commit,
+        subject,
+        changes:
+            index === renameAt
+                ? [{ kind: "renamed", previousPath: OLD_A, path: A }]
+                : paths.map((path): FileChange => ({
+                      kind: "modified",
+                      path: pathThen(path, index),
+                  })),
+    }));
+}
+
+const LAYOUT: SourceLayout = {
+    files: [A, B, FILLER],
+    barrels: [],
+    generatedFiles: [],
+    links: [],
+    workspaces: [
+        { dir: "libs/core", compositionFiles: [], namedPaths: [], contributesToHost: false },
+    ],
+};
+
+describe("the missed partner replay over commit records", () => {
+    it("maps a file that only moved code to today's path, through a later rename", () => {
+        const commits = records({ ...A_WITH_B, [REPLAYED]: { paths: [A] } }, 5);
+        const moveOnly = new Map([[`c${REPLAYED}`, new Set([OLD_A])]]);
+
+        expect(outcomeOf(replayMissedPartnersInTree(LAYOUT, commits), 30, 1)?.warnings).toBe(1);
+        expect(
+            outcomeOf(replayMissedPartnersInTree(LAYOUT, commits, moveOnly), 30, 1)?.warnings,
+        ).toBe(0);
+    });
+
+    it("compares each replayed commit that is not mechanical with its first parent", () => {
+        const replayed = replayedCommits(
+            records({ [REPLAYED]: { subject: "chore(deps): bump", paths: [A] } }),
+        );
+
+        expect(replayed).toHaveLength(REPLAYED_COMMITS - 1);
+        expect(replayed[0]).toEqual({
+            commit: `c${REPLAY_LOOK_AHEAD}`,
+            parent: `c${REPLAY_LOOK_AHEAD + 1}`,
+            changes: [{ kind: "modified", path: FILLER }],
+        });
+        expect(replayed[1].commit).toBe(`c${REPLAYED + 1}`);
+        expect(replayed.at(-1)?.parent).toBe(`c${REPLAY_LOOK_AHEAD + REPLAYED_COMMITS}`);
     });
 });

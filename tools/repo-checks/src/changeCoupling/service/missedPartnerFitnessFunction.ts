@@ -9,23 +9,27 @@ import { baseHistoryWindow } from "../../history/service/historyWindows";
 import { missedPartnerFindings } from "../domain/missedPartnerFindings";
 import { REPLAY_LOOK_AHEAD } from "../domain/missedPartnerReplay";
 import { MISSED_PARTNER_THRESHOLDS, missedPartnersOfChange } from "../domain/missedPartners";
+import type { ScriptSources } from "../port/ScriptSources";
 import type { SourceStructure } from "../port/SourceStructure";
 import { MISSED_PARTNER_EVIDENCE } from "./missedPartnerEvidence";
+import { moveOnlyFilesOfWorkingTree } from "./moveOnlyFilesService";
 
 export interface MissedPartnerPorts {
     readonly history: CommitHistory;
     readonly sources: SourceStructure;
+    readonly scripts: ScriptSources;
 }
 
 export function createMissedPartnerFitnessFunction({
     history,
     sources,
+    scripts,
 }: MissedPartnerPorts): FitnessFunction {
     const { minSharedChanges, minConfidencePercent, minLift, maxChangesetSize } =
         MISSED_PARTNER_THRESHOLDS;
     return defineFitnessFunction({
         id: "missed-partner",
-        version: 3,
+        version: 4,
         categories: { scope: "atomic", cadence: "triggered", result: "dynamic" },
         measures: `Files the branch changed (the working tree against the merge base, renames followed) without a partner they usually change with. A rule file → partner is mined from the ${HISTORY_WINDOW} first-parent commits up to the merge base and warns when the partner did not change. On a stacked PR, whose merge base is on its base branch, those commits end where that base branch meets the default branch, and the base branch is mined in front of them as the one change its squash will land as. A warning needs at least ${minSharedChanges} shared changes, confidence (shared ÷ the file's revisions) of at least ${minConfidencePercent} % and lift (confidence ÷ the partner's share of counted changesets) of at least ${minLift}. Counted and read as change-coupling: no ${MECHANICAL_COMMIT_KINDS} commits, none with more than ${maxChangesetSize} read files, none without a read file; generated files, the tracked files git check-attr marks linguist-generated, such as the translation overlays the root .gitattributes marks, are never read. The base and every snapshot measure no change and hold no warning, so each warning is new.`,
         reliesOn: {
@@ -60,8 +64,19 @@ export function createMissedPartnerFitnessFunction({
             if (window.kind === "tooShort") {
                 throw new InsufficientHistory(window.reason);
             }
+            const moveOnly = moveOnlyFilesOfWorkingTree(
+                { history, scripts },
+                context.repoRoot,
+                context.changeBase,
+                change,
+            );
             return missedPartnerFindings(
-                missedPartnersOfChange(sources.read(context.repoRoot), change, window.commits),
+                missedPartnersOfChange(
+                    sources.read(context.repoRoot),
+                    change,
+                    window.commits,
+                    moveOnly,
+                ),
             );
         },
     });

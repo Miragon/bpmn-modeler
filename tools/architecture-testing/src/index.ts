@@ -56,6 +56,8 @@ export {
     unexcusedViolations,
 } from "./knownExceptions";
 export type { KnownException, Violation } from "./knownExceptions";
+export { readModuleCode } from "./moduleCode";
+export type { CodeStatement } from "./moduleCode";
 export { readModuleImports } from "./moduleImports";
 export type { ModuleImport } from "./moduleImports";
 export { impureDomainImports, modulePurity, readModulePurity } from "./modulePurity";
