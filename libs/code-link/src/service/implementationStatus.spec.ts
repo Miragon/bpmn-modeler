@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-    applyImplementationStatus,
-    CODE_LINK_MAP_CLIENT,
-    hasSurfaceCodeLink,
-} from "./implementationStatus";
+import { CODE_LINK_MAP_CLIENT } from "../domain/codeLinkNames";
+import { applyImplementationStatus, hasSurfaceCodeLink } from "./implementationStatus";
 
 describe("applyImplementationStatus", () => {
     it("hands the host's status to the surface's map client", () => {
