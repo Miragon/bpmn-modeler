@@ -20,7 +20,7 @@ interface DiagramElement {
     businessObject?: { $type?: string };
 }
 
-interface ElementRegistryLike {
+interface ElementListLike {
     getAll(): DiagramElement[];
 }
 
@@ -89,7 +89,7 @@ export class Layouter {
 
     constructor(
         private readonly injector: InjectorLike,
-        private readonly elementRegistry: ElementRegistryLike,
+        private readonly elementRegistry: ElementListLike,
         private readonly commandStack: CommandStackLike,
         private readonly eventBus: EventBusLike,
         private readonly layoutEngine: LayoutEngine,

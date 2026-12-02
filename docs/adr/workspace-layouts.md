@@ -41,7 +41,7 @@ context, so its role folders sit directly in `src/`, placed as in the
 | entries in `src/` | `index.ts` and one file per published subpath, re-exporting role-folder modules, since nothing imports an entry; a DI module literal that registers one role's classes may stay there |
 | `composition/` | a DI module or factory that combines roles or picks a default (`createClipboardModules`) |
 | `domain/` | pure rules (traversal, menu entries, ID proposals), texts, DI-, command- and event-name constants, and the payload types of events and ports: structural types only, no npm import, not even `import type` |
-| `port/` | types only: the host capability the consumer passes in (`ClipboardBridge`), the `XLike` slices of bpmn-js services that a `service/` calls, a library's own engine seam |
+| `port/` | types only: the host capability the consumer passes in (`ClipboardBridge`), the `XLike` slices of bpmn-js services that a `service/` imports from another file (a slice a file declares for its own use stays in it), a library's own engine seam |
 | `service/` | DI services that hold state or orchestrate and register no UI, typed injector accessors, npm algorithm wrappers that UI calls |
 | `adapter/in/` | everything diagram-js calls into: providers, command handlers, behaviours, keyboard bindings, Preact UI and DOM, `upstreamInternals/` |
 | `adapter/out/` | implementations of the library's own port only |
