@@ -530,8 +530,26 @@ describe("KernelSurface handle", () => {
         handle.destroy();
 
         expect(() => handle.viewport).toThrow(NoModelerError);
+        expect(() => handle.selection).toThrow(NoModelerError);
+        expect(() => handle.rootElement).toThrow(NoModelerError);
         expect(() => handle.getService("canvas")).toThrow(NoModelerError);
         expect(handle.hasPendingInput()).toBe(false);
+    });
+
+    it.each([
+        { kind: "viewing", options: { base: FakeViewer as never } },
+        { kind: "editing", options: {} },
+        { kind: "modal", options: { mode: "implement" as const } },
+    ])("enumerates a destroyed $kind handle without throwing", async ({ options }) => {
+        const destroyed = surfaceOf(options);
+        const live = surfaceOf(options);
+        await Promise.all([destroyed.kernel.init(), live.kernel.init()]);
+        const handle = surfaceHandleOf(destroyed.kernel);
+        handle.destroy();
+
+        expect(() => ({ ...handle })).not.toThrow();
+        expect(() => JSON.stringify(handle)).not.toThrow();
+        expect(handle).not.toBe(surfaceHandleOf(live.kernel));
     });
 
     it("reports no pending input when `debounceInput` holds the stock panel's plain debounce", async () => {

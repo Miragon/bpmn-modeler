@@ -33,10 +33,11 @@ export function surfaceHandleOf(kernel: KernelSurface): BpmnSurface {
         selection: undefined as never,
         rootElement: undefined as never,
     };
+    // Not enumerable: they throw once destroyed, and a spread or a serialiser must not.
     Object.defineProperties(viewing, {
-        viewport: { get: () => kernel.viewport, enumerable: true },
-        selection: { get: () => kernel.selection, enumerable: true },
-        rootElement: { get: () => kernel.rootElement, enumerable: true },
+        viewport: { get: () => kernel.viewport, enumerable: false },
+        selection: { get: () => kernel.selection, enumerable: false },
+        rootElement: { get: () => kernel.rootElement, enumerable: false },
     });
     if (kernel.base === "viewer") {
         return viewing;
