@@ -20,8 +20,8 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/shared`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
-| `diagram-js` | the other diagram-js feature libraries in `libs/` and `packages/dmn-modeler`, until each moves into the [feature library layout](#feature-library-layout) |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/shared`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `diagram-js` | the other diagram-js feature libraries in `libs/`, until each moves into the [feature library layout](#feature-library-layout) |
 | `flat` | `bpmn-i18n-extras`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 
 A `diagram-js` or `flat` workspace holds no role folder, so no folder there
@@ -137,7 +137,7 @@ default modules, the presets `createModeler`, `createDesigner`, `createViewer` a
   names hold (`SurfaceModeService`, `SurfaceRoots`, `FlushableDebounceInput`, `DiagramTemplate`)
   and the `SurfaceModeChangedEvent` payload: a feature fills or receives them, so they are
   contracts, while the name constants are plain strings in `kernel/domain/kernelNames.ts`.
-  For this package only, `port/` departs from the [role table](role-folders.md#roles-and-rules), which
+  For this package and the [DMN modeler package](#dmn-modeler-package-layout), `port/` departs from the [role table](role-folders.md#roles-and-rules), which
   reads it as driven ports. A handle a host calls is a driving port: only `kernel/service/`
   builds the managers and no service receives one, so `convention-coverage` does not report
   their classes. With the surface handle in `kernel/port/`, the surfaces' `publicApi.ts` files
@@ -160,6 +160,28 @@ default modules, the presets `createModeler`, `createDesigner`, `createViewer` a
   `/design` and `/mode` may reach lint's accessor, its feature factory `lint()` and lint's `domain/` and
   `port/` in `bpmnlint/`, and nothing else there (the package's architecture spec). A path comment of an
   inlined library or npm package still counts, because it shows what got bundled.
+
+### DMN modeler package layout
+
+`packages/dmn-modeler` is `hexagonal` (#2249, B10 of #2562, decided 2026-12-02) and follows the
+[modeler package](#modeler-package-layout) without a kernel: `index.ts` is its one entry,
+`modeler/` the surface with `port/publicApi.ts` and in `domain/` the warning types, the operation
+errors and the facade's defaults, `composition/` the `createModeler` factory and the `@internal`
+`DmnModeler` facade, which wires dmn-js and the adapter modules, `propertiesPanel/adapter/in/` the
+group-label provider, and `diff/` the diff pane: its marks in `domain/`, its viewer in `service/`,
+which names `SurfaceThemeMode` rather than reach into `modeler/`. `styles/` and `types/` stay.
+Its `modeler/port/publicApi.ts` holds the handles a host calls (`DmnModelerHandle`,
+`DmnPendingInputHandle`), the same departure from the role table as the BPMN package's `port/`.
+
+- **Why:** the role rules, `convention-coverage` and the purity rule read it as they read the BPMN
+  package; the published types do not change, since the entry re-exports the same declarations.
+- **Cost:** the warning types sit in `domain/`, since the operation errors name them and a
+  `domain/` file imports no `port/`; `publicApi.ts` re-exports them type-only. Like the BPMN
+  facades, `DmnModeler` declares no `implements` of its handle: built outside `service/`,
+  `convention-coverage` would read it as a driven port's implementation outside `adapter/out/`.
+  `publicApi.spec.ts` and `createModeler`'s return type keep it conforming. No package spec checks
+  imports between its folders, as the BPMN package's feature-import rule does there; review keeps
+  `diff/` and `propertiesPanel/` out of `modeler/`.
 
 ## Enforcement
 

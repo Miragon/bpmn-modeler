@@ -1,5 +1,9 @@
 import type { SurfaceThemeMode } from "@miragon/bpmn-modeler-types";
 
+import type { DmnWarning } from "../domain/operationErrors";
+
+export type { DmnWarning, DmnWarningError } from "../domain/operationErrors";
+
 /** A view editor supported by dmn-js. */
 export type DmnViewType = "drd" | "decisionTable" | "literalExpression" | "boxedExpression";
 
@@ -17,18 +21,6 @@ export interface DmnView {
     readonly name?: string;
     readonly type: DmnViewType;
     readonly element: DmnViewElement;
-}
-
-/** Optional detail attached to a dmn-js import/open warning. */
-export interface DmnWarningError {
-    readonly message?: string;
-    readonly stack?: string;
-}
-
-/** A non-fatal warning produced while importing or opening a DMN view. */
-export interface DmnWarning {
-    readonly message: string;
-    readonly error?: DmnWarningError;
 }
 
 /** Result shared by DMN import and view-open operations. */

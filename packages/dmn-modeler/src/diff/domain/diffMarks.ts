@@ -1,6 +1,6 @@
-import type { DiffCounts, DmnDiffStatus } from "@miragon/bpmn-modeler-types";
+import type { DiffCounts, DmnDiffStatus } from "@miragon/bpmn-modeler-types/domain";
 
-export type { DmnDiffStatus } from "@miragon/bpmn-modeler-types";
+export type { DmnDiffStatus } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * One decision table's changes, as one diff pane marks them.
