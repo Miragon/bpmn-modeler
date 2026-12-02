@@ -215,10 +215,10 @@ command that is on no list.
 Each workspace declares its kind in the `"architecture"` field of its
 `package.json`: `hexagonal` (core, merge, diff, DMN diff, types and browser libraries, the BPMN
 modeler package, VS Code host, bridge, webviews, template builder, the
-clipboard, flow navigation, layout and element ID libraries, `tools/repo-checks`,
-`tools/architecture-testing`), `diagram-js` (the
+clipboard, flow navigation, layout, element ID, model navigation and definition search
+libraries, `tools/repo-checks`, `tools/architecture-testing`), `diagram-js` (the
 other feature libraries and the DMN modeler package, until each moves) or `flat`
-(`shared`, `dmn-diff`, `bpmn-i18n-extras`, `docs` and `apps/standalone`). A new workspace declares
+(`shared`, `bpmn-i18n-extras`, `docs` and `apps/standalone`). A new workspace declares
 one too. Only a `hexagonal` workspace has role folders; the first one in a file's
 path is its role. A feature library puts diagram-js modules in `adapter/in/` and
 the `XLike` slices a `service/` calls in `port/`

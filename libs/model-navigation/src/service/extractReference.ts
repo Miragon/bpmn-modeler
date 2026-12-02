@@ -14,8 +14,8 @@ import { is } from "bpmn-js/lib/util/ModelUtil";
 
 import type { ReferenceKind } from "@miragon/bpmn-modeler-types";
 
-import type { ModelReference } from "./ModelNavigationPort";
-import { resolveQualifiedReference, type ModdleElementLike } from "./qualifiedReference";
+import type { ModelReference } from "../port/ModelNavigationPort";
+import { resolveQualifiedReference, type ModdleElementLike } from "../domain/qualifiedReference";
 
 /**
  * The shape this module needs from a bpmn-js business object.  Kept loose so
