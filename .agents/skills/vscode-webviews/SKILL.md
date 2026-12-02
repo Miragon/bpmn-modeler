@@ -37,7 +37,7 @@ section in AGENTS.md).
 `apps/add-ons-webview` renders the core's add-on catalog. Its host shells ship
 only an empty `<div id="app"></div>` too; `src/adapter/in/addOnsView.ts`
 builds the DOM from the model with the DOM API, never `innerHTML`, as the model
-holds workspace text. Its protocol is `libs/shared/src/lib/addOnsView.ts`, and
+holds workspace text. Its protocol is `libs/shared/src/protocol/domain/addOnsView.ts`, and
 the core's `AddOnsFeature.attachPanel` answers it, so a host only passes
 messages through. VS Code serves it as the Add-ons view
 (`apps/vscode-plugin/src/addOns/`: `AddOnsViewHtml.ts`, `AddOnsViewProvider.ts`);
@@ -117,7 +117,7 @@ styles, images or fonts.
 
 ### Direction Convention
 
-Messages are defined in `libs/shared/src/lib/`:
+Messages are defined in `libs/shared/src/protocol/domain/`:
 
 - **`messages.ts`**: Base `Query` and `Command` abstract classes, plus cross-cutting messages (`SyncDocumentCommand`, `LogInfoCommand`, `LogErrorCommand`).
 - **`modeler.ts`**: The modeler-specific concrete message types that extend the base classes. A feature
@@ -171,8 +171,8 @@ host.postMessage(command);
 
 The BPMN webview's entry types its host as `BpmnWebviewHost`
 (`apps/bpmn-webview/src/port/hostChannel.ts`), which takes only the commands in
-`BPMN_EDITOR_COMMAND_TYPES` (`libs/shared/src/lib/bpmnEditorCommands.ts`) and
-`DIFF_PANE_COMMAND_TYPES` (`libs/shared/src/lib/diffPaneCommands.ts`);
+`BPMN_EDITOR_COMMAND_TYPES` (`libs/shared/src/surfaces/domain/bpmnEditorCommands.ts`) and
+`DIFF_PANE_COMMAND_TYPES` (`libs/shared/src/surfaces/domain/diffPaneCommands.ts`);
 `getHostApi` returns it and `bootstrap` takes it. The editor's adapters and
 services post through `HostChannel` (same file), which takes only the editor's
 list; `bootstrap` narrows its host to it once. `DiffMode` posts through
@@ -303,7 +303,7 @@ IntelliJ, or a plain browser. Two implementations back it:
   template editor's and the DMN editor's `PreviewHost`s (each in its own
   `adapter/out/browserPreview/`) route the same way. The table's type and its
   router are `PreviewCommandTable` and `routePreviewCommand` in
-  `libs/shared/src/lib/previewCommandTable.ts`: a table is keyed by its
+  `libs/shared/src/surfaces/domain/previewCommandTable.ts`: a table is keyed by its
   surface's command union, and every preview logs a dropped command as
   `[DEBUG] <type> ignored: <reason>`. `replyFromPreview` and the log rows
   `logPreviewDebug` to `logPreviewError` sit in
@@ -376,7 +376,7 @@ otherwise).
 The Add-ons view takes the Miragon brand look, not the IDE's colours. The
 host writes `data-cd-theme="light|dark"` (always) and `data-cd-kontrast="hoch"`
 (high contrast) on `<html>`: `addOnsViewHtml` from `window.activeColorTheme.kind`
-and the `colorTheme` setting through `brandModeOf` (`libs/shared/src/lib/brandMode.ts`),
+and the `colorTheme` setting through `brandModeOf` (`libs/shared/src/theme/domain/brandMode.ts`),
 then a `BrandModeQuery` on every change (`VsCodeBrandModeSignal`) and when the
 page asks for its catalog, since a post during its load can be lost. The page
 never reads body classes for it. IntelliJ writes the same attributes into its
@@ -415,11 +415,11 @@ See `apps/vscode-plugin/src/shared/adapter/out/WebviewHtml.ts`.
 - **Deployment HTML shell**: `apps/vscode-plugin/src/deployment/adapter/in/DeploymentWebviewHtml.ts` (CSP + asset URIs only)
 - **Shell CSP builder**: `apps/vscode-plugin/src/shared/domain/webviewContentSecurityPolicy.ts`
 - **Deployment form markup (single source)**: `apps/deployment-webview/src/adapter/in/formTemplate.ts` (`FORM_TEMPLATE`)
-- **Add-ons view**: `apps/add-ons-webview/src/adapter/in/addOnsView.ts` (DOM), `src/domain/viewState.ts` (reducer), `libs/shared/src/lib/addOnsView.ts` (protocol)
+- **Add-ons view**: `apps/add-ons-webview/src/adapter/in/addOnsView.ts` (DOM), `src/domain/viewState.ts` (reducer), `libs/shared/src/protocol/domain/addOnsView.ts` (protocol)
 - **Add-ons view shell and provider**: `apps/vscode-plugin/src/addOns/adapter/in/AddOnsViewHtml.ts`, `AddOnsViewProvider.ts`
 - **Message router**: `libs/modeler-core/src/editorSession/service/WebviewMessageRouter.ts`
-- **Base message types**: `libs/shared/src/lib/messages.ts`
-- **Modeler message types**: `libs/shared/src/lib/modeler.ts`; DMN diff panes: `libs/shared/src/lib/dmnDiffMessages.ts`
+- **Base message types**: `libs/shared/src/protocol/domain/messages.ts`
+- **Modeler message types**: `libs/shared/src/protocol/domain/modeler.ts`; DMN diff panes: `libs/shared/src/protocol/domain/dmnDiffMessages.ts`
 - **Host API interface + implementations** (`HostApi`, `HostApiImpl`/`MockHostApi`): `libs/editor-chrome/src/host/port/hostApi.ts`, `libs/editor-chrome/src/host/adapter/out/hostApiImpl.ts`
 - **Webview host wrapper + mock** (`getHostApi`/`PreviewHost`): `apps/bpmn-webview/src/adapter/out/host.ts`, `apps/bpmn-webview/src/adapter/out/browserPreview/previewHost.ts`
 - **Resolver utilities**: `libs/editor-chrome/src/host/service/hostReplies.ts` (`createResolver`, `createReplyRegistry`, `HOST_REPLY_TIMEOUT_MS`)

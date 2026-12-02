@@ -20,9 +20,9 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `libs/element-template-chooser`, `tools/architecture-testing`, `libs/append-menu`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `libs/element-template-chooser`, `tools/architecture-testing`, `libs/shared`, `libs/append-menu`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/`, until each moves into the [feature library layout](#feature-library-layout) |
-| `flat` | `shared`, `bpmn-i18n-extras`, `docs`, `apps/standalone` |
+| `flat` | `bpmn-i18n-extras`, `docs`, `apps/standalone` |
 
 A `diagram-js` or `flat` workspace holds no role folder, so no folder there
 reads as a role nothing checks.
@@ -82,6 +82,20 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
   `editor-chrome` would load for a timer.
 - **Cost:** a new `domain/` module is listed in both entries; rule 13 of
   [role folders](role-folders.md) catches a `domain/` file that imports the root entry.
+
+### Protocol folders
+
+`shared` sorts the protocol the same way, with only `domain/` inside
+([README](../../libs/shared/README.md#layout)): `protocol/` (the messages and their map),
+`surfaces/` (each surface's command list, the preview command table, the attributes a host
+writes into a page's shell), `flush/` (the flush reply rules, the page's revision tracking),
+`theme/` (the brand mode) and `deployment/` (the deployment-targets schema). The root entry
+re-exports only `domain/` modules, so it is pure and needs no `/domain` entry.
+
+- **Why:** as for the types library; the core's, the bridge's and the webviews' `domain/`
+  files import the protocol, which they may only while every module its entry reaches is pure.
+- **Cost:** a `service/` the protocol ever needs gets an entry of its own, as in
+  `modeler-types`; exported from the root, it would turn every `domain/` import of it impure.
 
 ### Architecture engine layout
 

@@ -1,4 +1,4 @@
-import type { MessageOfType, ProtocolCommandType } from "./protocolMessageMap";
+import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/protocolMessageMap";
 
 /**
  * Every command the element template editor's page may post to its host. A

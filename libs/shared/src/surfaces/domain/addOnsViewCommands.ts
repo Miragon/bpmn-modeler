@@ -1,4 +1,4 @@
-import type { MessageOfType, ProtocolCommandType } from "./protocolMessageMap";
+import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/protocolMessageMap";
 
 /** Every command the add-ons view may post to its host. */
 export const ADD_ONS_VIEW_COMMAND_TYPES = [

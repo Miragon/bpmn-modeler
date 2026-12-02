@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { LogErrorCommand } from "./messages";
 import { ElementTemplateFileQuery, GetElementTemplateFileCommand, LanguageQuery } from "./modeler";
-import { TEMPLATE_EDITOR_COMMAND_TYPES } from "./templateEditorCommands";
+import { TEMPLATE_EDITOR_COMMAND_TYPES } from "../../surfaces/domain/templateEditorCommands";
 
 // Shared with the IntelliJ host, which answers the preview page without a bridge session.
 const MESSAGES = JSON.parse(

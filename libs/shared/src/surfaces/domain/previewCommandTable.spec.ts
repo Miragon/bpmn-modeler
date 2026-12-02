@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
-import { GetAddOnCatalogCommand, OpenAddOnDetailCommand } from "./addOnsView";
-import { LogInfoCommand } from "./messages";
+import { GetAddOnCatalogCommand, OpenAddOnDetailCommand } from "../../protocol/domain/addOnsView";
+import { LogInfoCommand } from "../../protocol/domain/messages";
 import {
     type PreviewCommandTable,
     type PreviewRoute,

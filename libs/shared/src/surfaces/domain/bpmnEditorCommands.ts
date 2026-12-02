@@ -1,4 +1,4 @@
-import type { MessageOfType, ProtocolCommandType } from "./protocolMessageMap";
+import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/protocolMessageMap";
 
 /**
  * Every command the BPMN editor webview may post to its host; the diff pane,

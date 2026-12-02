@@ -1,5 +1,5 @@
 import type { BpmnEditorCommandType } from "./bpmnEditorCommands";
-import type { MessageOfType, ProtocolCommandType } from "./protocolMessageMap";
+import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/protocolMessageMap";
 
 /**
  * The commands every diff pane posts to its host as part of the diff session;

@@ -35,7 +35,7 @@ checked at runtime against their homes (`ENGINES`, `TARGET_AUTH_TYPES`) because 
 save's protocol payload is not checked on arrival; a malformed save is rejected before it
 writes a file that would no longer load. A broken value is reported as `targets[i]` plus
 the field, and a malformed file yields an error and no targets, never a crashed sidebar.
-The [JSON schema](../../libs/shared/src/lib/deploymentTargets.schema.json) is registered
+The [JSON schema](../../libs/shared/src/deployment/domain/deploymentTargets.schema.json) is registered
 for editor validation.
 
 Three copies are pinned to these homes: the schema's enums

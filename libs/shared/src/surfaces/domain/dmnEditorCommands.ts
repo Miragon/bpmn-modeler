@@ -1,4 +1,4 @@
-import type { MessageOfType, ProtocolCommandType } from "./protocolMessageMap";
+import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/protocolMessageMap";
 
 /**
  * Every command the DMN editor webview may post to its host. A value, not only
