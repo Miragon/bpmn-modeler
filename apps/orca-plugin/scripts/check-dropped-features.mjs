@@ -23,6 +23,7 @@ const DROPPED_WORKSPACE_MODULES = [
     "libs/code-link/src/composition/createCodeLinkModule.ts",
     "libs/inline-scripting/src/index.ts",
     "libs/model-navigation/src/index.ts",
+    "libs/model-navigation/src/composition/createModelNavigationModule.ts",
     "libs/definition-search/src/index.ts",
 ];
 // Modules every Orca build holds; without them the check no longer reads this bundler's output.

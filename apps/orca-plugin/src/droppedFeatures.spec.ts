@@ -68,6 +68,7 @@ describe("Orca's dropped-feature bundle check", () => {
         "/repo/libs/code-link/src/composition/createCodeLinkModule.ts",
         "/repo/libs/inline-scripting/src/index.ts",
         "/repo/libs/model-navigation/src/index.ts",
+        "/repo/libs/model-navigation/src/composition/createModelNavigationModule.ts",
         "C:\\repo\\libs\\definition-search\\src\\index.ts",
     ])("flags %s", (id) => {
         expect(droppedFeatureModules([...KEPT, id])).toEqual([id.replaceAll("\\", "/")]);
