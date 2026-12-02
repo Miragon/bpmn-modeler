@@ -69,6 +69,12 @@ macOS break them, often without an error.
 | A commit on main         | worktree of `<commit>`    | `<commit>^`, its first parent (its PR's `baseRefOid` adds the PRs merged since) |
 | A survey, no change      | worktree of `<commit>`    | `<commit>`: every finding is `existing`, `touched.txt` is empty                 |
 
+The history functions end their window where the merge base meets
+`--default-branch`, default `origin/main`. A PR, commit or survey block
+fetches `main` first: against a stale `origin/main`, `main`'s newer squashes
+count as one change, and the rows of `change-coupling`, `hotspots` and
+`missed-partner` shift.
+
 Run the block of your row. The current branch:
 
 ```sh
@@ -82,6 +88,7 @@ PR `<n>`:
 ```sh
 OUT="${TMPDIR:-/tmp}/architecture-review"; mkdir -p "$OUT"
 git worktree remove --force "$OUT/worktree" 2>/dev/null   # a leftover of an earlier review
+git fetch origin main
 git fetch origin "pull/<n>/head" && git worktree add --detach "$OUT/worktree" FETCH_HEAD
 echo "$OUT/worktree" > "$OUT/tree.txt"
 gh pr view <n> --json baseRefOid --jq .baseRefOid > "$OUT/rev.txt"
@@ -95,6 +102,7 @@ the same rows.
 ```sh
 OUT="${TMPDIR:-/tmp}/architecture-review"; mkdir -p "$OUT"
 git worktree remove --force "$OUT/worktree" 2>/dev/null
+git fetch origin main
 git worktree add --detach "$OUT/worktree" <commit>
 echo "$OUT/worktree" > "$OUT/tree.txt"
 git rev-parse "<commit>^" > "$OUT/rev.txt"
