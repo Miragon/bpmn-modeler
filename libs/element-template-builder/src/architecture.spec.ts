@@ -1,15 +1,13 @@
-import { buildImportGraph, readSourceTree, stripComments } from "@miragon/architecture-testing";
+import { buildImportGraph, readSourceTree } from "@miragon/architecture-testing";
 import { describe, expect, it } from "vitest";
 
 /**
  * What the repo-level role-folder rules do not read: inside `domain/`, the
- * catalog is the engines' data and the rest the rules over it; the domain
- * names no DOM global; and the panel's Preact and the stylesheet stay in the
- * UI. The page (`apps/bpmn-webview`) only reaches the library through
- * `index.ts`.
+ * catalog is the engines' data and the rest the rules over it, and the
+ * panel's Preact and the stylesheet stay in the UI. The page
+ * (`apps/bpmn-webview`) only reaches the library through `index.ts`.
  */
 const CATALOG = "domain/catalog/";
-const DOMAIN = "domain/";
 const UI = "adapter/in/";
 
 const tree = readSourceTree(__dirname);
@@ -33,16 +31,6 @@ describe("the template builder", () => {
         );
 
         expect(offenders.map(({ from, specifier }) => `${from} -> ${specifier}`)).toEqual([]);
-    });
-
-    it("keeps the domain free of the DOM", () => {
-        const browserGlobal = /\b(document|window|HTMLElement|navigator)\b/;
-        const offenders = tree.filter(
-            ({ path, text }) =>
-                path.startsWith(DOMAIN) && browserGlobal.test(stripComments(path, text)),
-        );
-
-        expect(offenders.map(({ path }) => path)).toEqual([]);
     });
 
     it("keeps rules out of the catalog, which only looks up an engine's data", () => {

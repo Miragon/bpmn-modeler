@@ -1,13 +1,16 @@
 import {
     buildImportGraph,
     describeDependency,
+    domOnlyReferences,
     exceptionsWithoutIssue,
     findImportCycles,
     instability,
     isWorkspaceKind,
     readAsyncSyntax,
+    readDomOnlyReferences,
     readRuntimeDeclarations,
     readSourceTree,
+    readTypeProgram,
     readWorkspaces,
     requireMatches,
     roleOf,
@@ -25,16 +28,18 @@ import type {
     Violation,
     WorkspaceKind,
 } from "@miragon/architecture-testing";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * Rules over every workspace at once: no import cycles inside a workspace or
  * between workspaces, no workspace depending on a less stable one (Stable
- * Dependencies Principle), and the role-folder rules of each workspace's
- * declared kind, with the syntax of its port/ and domain/ files. Type-only
- * imports count; a cycle of types still ties the files together.
+ * Dependencies Principle), the role-folder rules of each workspace's declared
+ * kind, with the syntax of its port/ and domain/ files, and no DOM-only global
+ * in any domain/. Type-only imports count; a cycle of types still ties the
+ * files together.
  */
 const REPO_ROOT = join(__dirname, "../../..");
 const ASSET_EXTENSIONS = [".css", ".json", ".svg"];
@@ -205,6 +210,66 @@ describe("role folders", () => {
                 ),
             ).toEqual([]);
         });
+    });
+});
+
+// Read in the program of the config that compiles each file, so its `types` decide what is DOM-only.
+describe("domain/ files of every workspace", () => {
+    const domains = requireMatches(
+        "workspaces with domain/ files",
+        workspacesWithSources.flatMap(({ dir }) => {
+            const files = readSourceTree(join(REPO_ROOT, dir, "src")).filter(isDomainFile);
+            return files.length === 0 ? [] : [{ dir, files }];
+        }),
+    );
+
+    it("a domain/ file names no DOM-only global", { timeout: 120_000 }, () => {
+        const references = domains.flatMap(({ dir, files }) =>
+            readDomOnlyReferences(
+                join(REPO_ROOT, dir),
+                files.map(({ path }) => join(REPO_ROOT, dir, "src", path)),
+            ),
+        );
+
+        expect(
+            references.map(
+                ({ file, line, name }) =>
+                    `${relative(REPO_ROOT, file)}:${line} names ${name}, which only the DOM declares; a domain/ file decides on values it is handed`,
+            ),
+        ).toEqual([]);
+    });
+
+    describe("a global Node declares too", () => {
+        let probeDir: string;
+        beforeAll(() => {
+            probeDir = mkdtempSync(join(tmpdir(), "dom-globals-probe-"));
+        });
+        afterAll(() => {
+            rmSync(probeDir, { recursive: true, force: true });
+        });
+
+        // The probe brings the DOM lib itself, so the case does not hang on what a focused install leaves out.
+        it.each([
+            { dir: "libs/modeler-core", reported: [] },
+            { dir: "libs/bpmn-merge", reported: ["console", "URL", "navigator"] },
+        ])(
+            "is reported in $dir only if its lib config leaves Node's types out",
+            { timeout: 60_000 },
+            ({ dir, reported }) => {
+                const probe = join(probeDir, `${dir.replace("/", "-")}.ts`);
+                writeFileSync(
+                    probe,
+                    '/// <reference lib="dom" />\nexport const globals = [console, new URL("a:b"), navigator];',
+                );
+                const program = readTypeProgram(join(REPO_ROOT, dir, "tsconfig.lib.json"), {
+                    files: [probe],
+                });
+
+                expect(domOnlyReferences(program, [probe]).map(({ name }) => name)).toEqual(
+                    reported,
+                );
+            },
+        );
     });
 });
 
