@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FormPreviewController } from "./FormPreviewController";
-import type { FormPreviewRequest } from "./ModelNavigationPort";
-import type { BusinessObjectLike } from "./extractReference";
+import type { FormPreviewRequest } from "../../port/ModelNavigationPort";
+import type { BusinessObjectLike } from "../../service/extractReference";
 
 vi.mock("bpmn-js/lib/util/ModelUtil", () => ({
     is: (element: { type?: string; $type?: string }, type: string) =>

@@ -25,11 +25,15 @@
  */
 import { referenceKindSupports, type Translate } from "@miragon/bpmn-modeler-types";
 
-import { extractModelReference, extractReference, referenceKindOf } from "./extractReference";
-import type { BusinessObjectLike } from "./extractReference";
-import type { FormReferenceStatusClient } from "./FormReferenceStatusClient";
-import { MODEL_NAVIGATION_TEXTS } from "./modelNavigationTexts";
-import type { ModelNavigationPort, ModelReference } from "./ModelNavigationPort";
+import {
+    extractModelReference,
+    extractReference,
+    referenceKindOf,
+} from "../../service/extractReference";
+import type { BusinessObjectLike } from "../../service/extractReference";
+import type { FormReferenceStatusClient } from "../../service/FormReferenceStatusClient";
+import { MODEL_NAVIGATION_TEXTS } from "../../domain/modelNavigationTexts";
+import type { ModelNavigationPort, ModelReference } from "../../port/ModelNavigationPort";
 import type { FormPreviewController } from "./FormPreviewController";
 
 interface ContextPad {

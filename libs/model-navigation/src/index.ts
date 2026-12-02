@@ -17,42 +17,16 @@
  * });
  * ```
  */
-import { FormReferenceStatusClient } from "./FormReferenceStatusClient";
-import { FormPreviewController } from "./FormPreviewController";
-import { NavigateContextPadProvider } from "./NavigateContextPadProvider";
-import type { ModelNavigationPort } from "./ModelNavigationPort";
-
-export { extractReference } from "./extractReference";
-export { MODEL_NAVIGATION_KEYS } from "./modelNavigationTexts";
-export { FormReferenceStatusClient };
-export type { ModelNavigationPort, ModelReference } from "./ModelNavigationPort";
+export { createModelNavigationModule } from "./composition/createModelNavigationModule";
+export { MODEL_NAVIGATION_KEYS } from "./domain/modelNavigationTexts";
 export type {
     PreviewRect,
     FormPreviewAnchor,
     FormPreviewRequest,
     FormPreviewHandle,
     FormPreviewPort,
-} from "./ModelNavigationPort";
-
-/**
- * Builds the DI bundle for the given host port. The port rides along as a
- * `value` so the provider's `["contextPad", "translate", "modelNavigationPort"]`
- * injection resolves.
- *
- * @internal Package-internal composition wiring: consumers enable this feature
- *   through the modeler's `capabilities.modelNavigation` port, not by calling
- *   this factory directly.
- */
-export function createModelNavigationModule(port: ModelNavigationPort) {
-    return {
-        __init__: [
-            "formReferenceStatusClient",
-            "formPreviewController",
-            "navigateContextPadProvider",
-        ],
-        formPreviewController: ["type", FormPreviewController],
-        formReferenceStatusClient: ["type", FormReferenceStatusClient],
-        navigateContextPadProvider: ["type", NavigateContextPadProvider],
-        modelNavigationPort: ["value", port],
-    };
-}
+    ModelNavigationPort,
+    ModelReference,
+} from "./port/ModelNavigationPort";
+export { extractReference } from "./service/extractReference";
+export { FormReferenceStatusClient } from "./service/FormReferenceStatusClient";
