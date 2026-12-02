@@ -24,7 +24,8 @@ Where code belongs and which imports are allowed is in the
 
 A library that adds diagram-js modules declares `bpmn-js` or `diagram-js` in its `dependencies` or
 `peerDependencies`, which is how the viewer-surface bundle guard keeps it out of a viewer-only bundle.
-Its role folders follow the [feature library layout](../docs/adr/workspace-layouts.md#feature-library-layout).
+Its role folders follow the [feature library layout](../docs/adr/workspace-layouts.md#feature-library-layout),
+except the properties panel fork, which stays `flat` to remain close to upstream.
 
 | Package                                                          | What it adds                                                                       |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |

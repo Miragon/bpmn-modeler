@@ -254,7 +254,7 @@ file or type name:
 10. A `port/` file declares only types: no `const`, function, class, enum,
     namespace, `export default`, value export, `import … =` or other
     statement. Re-export an interface with `export type`. Rule 10 keeps its
-    own exception list in the same spec; neither a blanket role exception
+    own exception list in the same spec; neither a role exception
     nor `convention-coverage` covers it.
 11. A `domain/` file declares no async function and uses no `await` or
     `for await`; the call it would wait on belongs to a service.
@@ -354,8 +354,8 @@ blocks this; the `convention-coverage` fitness function reports it. It skips a
 class that only its own workspace's services build, for that workspace's
 ports, when no service takes such a port as a parameter: it reads one as a
 handle a host calls. The skip holds in every hexagonal workspace, although the
-role table allows such a handle only as this package's exception above. It runs rules 1 to 9 without exceptions, so the files of a workspace not yet
-moved show as remaining work. The rules and the reasons are in the
+role table allows such a handle only as this package's exception above. It runs rules 1 to 9 without exceptions, so what an exception excuses shows
+as remaining work. The rules and the reasons are in the
 [ADR](../../../docs/adr/role-folders.md).
 
 ## Trace host and session behavior
