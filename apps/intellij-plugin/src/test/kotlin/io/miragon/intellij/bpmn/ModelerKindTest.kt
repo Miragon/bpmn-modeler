@@ -38,10 +38,15 @@ class ModelerKindTest {
 
     @Test
     fun `names the query that renders a document in the page`() {
-        assertEquals(
-            mapOf(ModelerKind.BPMN to "BpmnFileQuery", ModelerKind.DMN to "DmnFileQuery"),
-            ModelerKind.entries.associateWith { it.fileQueryType },
-        )
+        val queryTypes =
+            Regex("""class \w+ extends Query<"(\w+)">""")
+                .findAll(readTypeScriptFile("miragon.modelerMessages"))
+                .map { it.groupValues[1] }
+                .toSet()
+
+        ModelerKind.entries.forEach { kind ->
+            assertEquals(true, kind.fileQueryType in queryTypes, "$kind renders through ${kind.fileQueryType}, which modeler.ts does not declare")
+        }
     }
 
     @Test
