@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { runMissedPartnerCli } from "../../changeCoupling/adapter/in/missedPartnerCli";
+import { EngineScriptSources } from "../../changeCoupling/adapter/out/engineScriptSources";
 import { EngineSourceStructure } from "../../changeCoupling/adapter/out/engineSourceStructure";
 import { replayMissedPartnersAtHead } from "../../changeCoupling/service/missedPartnerReplayService";
 import { GitCommitHistory } from "../../history/adapter/out/gitCommitHistory";
@@ -54,7 +55,11 @@ function runMutation(args: readonly string[]): number {
 }
 
 function runMissedPartner(args: readonly string[]): number {
-    const ports = { history: new GitCommitHistory(), sources: new EngineSourceStructure() };
+    const ports = {
+        history: new GitCommitHistory(),
+        sources: new EngineSourceStructure(),
+        scripts: new EngineScriptSources(),
+    };
     return runMissedPartnerCli(
         args,
         { replay: () => replayMissedPartnersAtHead(ports, REPO_ROOT) },

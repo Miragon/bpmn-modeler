@@ -3,7 +3,7 @@ export interface ViewerSurfaceSignalOptions {
     packageDir?: string;
 }
 
-export function viewerSurfaceEntry(base?: string): string;
+export function viewerSurfaceEntry(): string;
 
 export function featureLibraryDirs(repoRoot?: string): string[];
 

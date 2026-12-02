@@ -6,6 +6,7 @@ import type { Element, ScriptModdle } from "./bpmnTypes";
 import { LISTENER_ENTRY_ID_PATTERN } from "./scriptEditorButtons";
 import { OPEN_SCRIPT_EDITOR_EVENT, OpenScriptEditorEvent } from "./scriptEditorEvents";
 import { OpenScriptEditorsStore } from "./openScriptEditorsStore";
+import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
 import {
     listenerScriptKind,
     listenerScriptOpenEvent,
@@ -204,7 +205,7 @@ export function LockedScriptEntry(props: LockedScriptEntryProps): unknown {
  * keystrokes stream into the model.
  */
 export class ScriptLockPropertiesProvider {
-    static $inject = ["propertiesPanel", "openScriptEditorsStore", "eventBus", "translate"];
+    static $inject = ["propertiesPanel", OPEN_SCRIPT_EDITORS_STORE, "eventBus", "translate"];
 
     constructor(
         propertiesPanel: PropertiesPanel,

@@ -44,6 +44,7 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly surface: DocumentSyncSurface;
     private readonly flushLock: InertLock;
     private disposed = false;
+    private latestDocument: { readonly content: string | undefined } | undefined;
 
     private readonly serializedOperation = serializeAsync(
         async (operation: () => Promise<void>): Promise<void> => operation(),
@@ -90,6 +91,7 @@ export class WebviewDocumentSync implements FlushSource {
     importNow(content: string | undefined, documentRevision: number): Promise<void> {
         return this.serializedOperation(async () => {
             await this.surface.importDocument(content);
+            this.latestDocument = { content };
             this.revisions.markImported(documentRevision);
         });
     }
@@ -167,6 +169,11 @@ export class WebviewDocumentSync implements FlushSource {
         this.flushLock.release();
     }
 
+    /** What the surface last imported or sent to the host; `undefined` before the first import. */
+    lastDocument(): { readonly content: string | undefined } | undefined {
+        return this.latestDocument;
+    }
+
     async exportContent(): Promise<string> {
         this.surface.flushPendingInput?.();
         return this.surface.exportDocument();
@@ -190,6 +197,7 @@ export class WebviewDocumentSync implements FlushSource {
                 return;
             }
             this.post(new SyncDocumentCommand(content, this.revisions.representedRevision));
+            this.latestDocument = { content };
             this.surface.afterSync?.();
         } catch (error) {
             const e = error instanceof Error ? error : new Error(String(error));

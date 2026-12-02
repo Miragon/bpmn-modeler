@@ -46,14 +46,23 @@ describe("elementTemplates", () => {
         expect(loaded.c8).not.toHaveBeenCalled();
     });
 
-    it("opens the replace menu on the BPMN tab and requires the upstream panel", async () => {
+    it("opens the replace menu on the BPMN tab and requires the upstream panel, its parent and the C8 engine", async () => {
         const feature = await elementTemplates("c8");
 
         expect(feature).toMatchObject({
             id: "elementTemplates",
             modules: ["c8 leading", ...SHARED_MODULES],
             config: { popupMenu: { defaultTab: BPMN_TAB } },
-            requires: ["propertiesPanel", "bpmnPropertiesProvider"],
+            requires: [
+                "propertiesPanel",
+                "bpmnPropertiesProvider",
+                "propertiesPanelRoot",
+                "camunda8Engine",
+            ],
         });
+    });
+
+    it("requires the engine it was built for", async () => {
+        expect((await elementTemplates("c7")).requires).toContain("camunda7Engine");
     });
 });

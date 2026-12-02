@@ -2,6 +2,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve, relative } from "node:path";
+import { withoutOwnSourcePaths } from "./ownSourcePaths.mjs";
 
 const distDir = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
 const ROOT_ENTRY = resolve(distDir, "design.js");
@@ -58,7 +59,7 @@ while (queue.length > 0) {
     visited.add(file);
 
     const code = readFileSync(file, "utf8");
-    if (FORBIDDEN_CONTENT.test(code)) {
+    if (FORBIDDEN_CONTENT.test(withoutOwnSourcePaths(code))) {
         offenders.push(`${relative(distDir, file)} → inlined lint stack`);
     }
 

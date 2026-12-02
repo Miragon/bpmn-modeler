@@ -44,29 +44,12 @@ const SKIP_DIRS = ["node_modules", "dist", "coverage"];
 /** Keyed by workspace dir; each names the issue that removes it. */
 const STABILITY_EXCEPTIONS: readonly KnownException[] = [];
 
-const BPMN_MODELER = "packages/bpmn-modeler/src";
-
-function bpmnModelerException(from: string, to: string, until: string): KnownException {
-    return { from: `${BPMN_MODELER}/${from}`, to: `${BPMN_MODELER}/${to}`, until };
-}
-
 /**
  * One blanket entry per workspace not yet moved into role folders, naming the issue that moves
  * it; pairs of files for one that moved without splitting a file, each naming the issue or the
  * step of it that removes it.
  */
-const ROLE_EXCEPTIONS: readonly KnownException[] = [
-    bpmnModelerException(
-        "modeler/port/publicApi.ts",
-        "bpmnlint/service/LintConfigService.ts",
-        "#2249 step 2: LintCallbacks split from LintConfigService into the LintModule port",
-    ),
-    bpmnModelerException(
-        "bpmnlint/service/LintConfigService.ts",
-        "bpmnlint/adapter/out/browserLinter.ts",
-        "#2249 step 2: the linter injected into LintConfigService",
-    ),
-];
+const ROLE_EXCEPTIONS: readonly KnownException[] = [];
 
 /** Keyed by file and `<form> <name>`, such as `const OPEN`; each names the issue that removes it. */
 const PORT_VALUE_EXCEPTIONS: readonly KnownException[] = [];

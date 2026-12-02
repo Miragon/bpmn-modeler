@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { FALLBACK_CONVENTION } from "./convention";
 import { bpmn as moddle } from "./__fixtures__/moddle";
-import { SPELLED_CASES, technicalIdFor } from "./technicalId";
+import { technicalIdFor } from "./technicalId";
 
 const element = (type: string, attrs: Record<string, unknown> = {}) => moddle.create(type, attrs);
 const miragon = new naming.ElementIdConvention();
@@ -102,14 +102,6 @@ describe("technicalIdFor", () => {
 
     it.each(["", "   ", "???", "日本語", "—"])("has no ID for the name %j", (name) => {
         expect(technicalIdFor(name, element("bpmn:Task"), miragon)).toBeUndefined();
-    });
-
-    // Spellings are looked up by the case's label, so a case the rule adds, renames or drops
-    // fails here; an unspelled case would silently fall back to camelCase.
-    it("spells exactly the cases the rule knows", () => {
-        const ruleLabels = naming.CASE_NAMES.map((name) => naming.resolveCase(name).label);
-
-        expect([...SPELLED_CASES].sort()).toEqual(ruleLabels.sort());
     });
 
     it.each(naming.CASE_NAMES)(

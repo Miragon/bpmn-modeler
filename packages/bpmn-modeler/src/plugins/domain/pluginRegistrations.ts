@@ -1,5 +1,7 @@
 import { type Engine, ENGINES } from "@miragon/bpmn-modeler-types/domain";
 
+import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+
 /**
  * One `{ type, plugin }` entry a plugin script pushed onto `window.plugins`,
  * the contract of `camunda-modeler-plugin-helpers`.
@@ -78,14 +80,13 @@ function isUsable(registration: PluginRegistration, scope: RegistrationScope): b
     return scope.kind === "modules" || moddlePrefixOf(registration.plugin) !== undefined;
 }
 
-/** The modules and moddle extensions of `plugins` that a model on `engine` gets. */
-export function pluginModulesFor(
-    plugins: readonly LoadedPlugin[],
+function modulesIn(
+    registrations: readonly PluginRegistration[],
     engine: Engine | undefined,
 ): PluginModules {
     const additionalModules: unknown[] = [];
     const moddleExtensions: Record<string, object> = {};
-    for (const registration of plugins.flatMap((plugin) => plugin.registrations)) {
+    for (const registration of registrations) {
         const scope = REGISTRATION_SCOPES.get(registration.type);
         if (!scope || !isUsable(registration, scope) || !appliesTo(scope, engine)) {
             continue;
@@ -97,6 +98,42 @@ export function pluginModulesFor(
         }
     }
     return { additionalModules, moddleExtensions };
+}
+
+/** The modules and moddle extensions of `plugins` that a model on `engine` gets. */
+export function pluginModulesFor(
+    plugins: readonly LoadedPlugin[],
+    engine: Engine | undefined,
+): PluginModules {
+    return modulesIn(
+        plugins.flatMap((plugin) => plugin.registrations),
+        engine,
+    );
+}
+
+/**
+ * One kernel descriptor per plugin that registers something a model on
+ * `engine` gets, named after the plugin, so the kernel's merge names it when
+ * it drops it. A plugin with nothing for the engine gets none.
+ */
+export function pluginFeaturesFor(
+    plugins: readonly LoadedPlugin[],
+    engine: Engine | undefined,
+): BpmnFeature[] {
+    return plugins.flatMap((plugin): BpmnFeature[] => {
+        const { additionalModules, moddleExtensions } = modulesIn(plugin.registrations, engine);
+        const hasModdle = Object.keys(moddleExtensions).length > 0;
+        if (additionalModules.length === 0 && !hasModdle) {
+            return [];
+        }
+        return [
+            {
+                id: plugin.name,
+                modules: additionalModules,
+                ...(hasModdle && { moddleExtensions }),
+            },
+        ];
+    });
 }
 
 export function ignoredRegistrations(plugins: readonly LoadedPlugin[]): IgnoredRegistration[] {

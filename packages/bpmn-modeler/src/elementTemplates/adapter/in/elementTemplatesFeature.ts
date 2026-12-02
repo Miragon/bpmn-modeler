@@ -2,6 +2,7 @@ import { ElementTemplateChooserModule } from "@miragon/bpmn-modeler-element-temp
 import { type Engine, isEngine, UnsupportedEngineError } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnFeature } from "../../../kernel/domain/bpmnFeature";
+import { ENGINE_FEATURE_NAMES } from "../../../kernel/domain/engineNames";
 import {
     BPMN_TAB,
     ElementTemplateEngineRefreshModule,
@@ -19,7 +20,8 @@ const TEMPLATE_MODULE_LOADERS: Record<Engine, () => Promise<EngineTemplateModule
 /**
  * @experimental Element templates for one engine: its template providers and
  * menus, the chooser, the offer that hides templates, the Templates tab and the
- * mode filter. Needs an engine feature, whose upstream panel the providers render in.
+ * mode filter. Needs the engine feature of the same engine, whose upstream panel
+ * the providers render in, and `propertiesPanel()` for that panel's parent.
  */
 export async function elementTemplates(engine: Engine): Promise<BpmnFeature> {
     if (!isEngine(engine)) {
@@ -40,6 +42,11 @@ export async function elementTemplates(engine: Engine): Promise<BpmnFeature> {
         ],
         config: { popupMenu: { defaultTab: BPMN_TAB } },
         // The forked panel provides `propertiesPanel` too, but never `bpmnPropertiesProvider`.
-        requires: ["propertiesPanel", "bpmnPropertiesProvider"],
+        requires: [
+            "propertiesPanel",
+            "bpmnPropertiesProvider",
+            "propertiesPanelRoot",
+            ENGINE_FEATURE_NAMES[engine],
+        ],
     };
 }

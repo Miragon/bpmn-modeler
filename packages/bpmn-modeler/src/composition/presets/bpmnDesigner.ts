@@ -21,14 +21,13 @@ import type {
     ViewportManager,
 } from "../../kernel/port/canvasManagers";
 import { wireContentSaved } from "../../kernel/service/contentSaved";
-import { createSurfaceLintHandle } from "../../kernel/service/editableSurface";
-import type { LintHandleMethods } from "../../kernel/service/lintHandle";
+import type { LintAccessor } from "../../bpmnlint/service/lintAccessor";
 import { createReporter, type SurfaceReporter } from "../../kernel/service/reporting";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
 import { layoutOf } from "../../layout/service/layoutAccessor";
 import type { ElementIdOptions } from "../../modeler/port/publicApi";
 import { lintElementIdConvention } from "../lintModules";
-import { surfaceServicesOf } from "./surfaceServices";
+import { lintHandleOf } from "./lintHandle";
 
 // A surface built without the layout feature never formats, so nothing to unsubscribe.
 const NO_SUBSCRIPTION = (): void => undefined;
@@ -60,7 +59,7 @@ export class BpmnDesigner {
 
     private readonly reporter: SurfaceReporter;
 
-    private readonly lintHandle: LintHandleMethods;
+    private readonly lintHandle: LintAccessor;
 
     private readonly store = new DisposableStore();
 
@@ -71,7 +70,7 @@ export class BpmnDesigner {
         private readonly options: DesignerOptions,
     ) {
         this.reporter = createReporter({ onError: options.onError });
-        this.lintHandle = createSurfaceLintHandle(surfaceServicesOf(surface), this.reporter);
+        this.lintHandle = lintHandleOf(surface, this.reporter);
     }
 
     private attach(): void {

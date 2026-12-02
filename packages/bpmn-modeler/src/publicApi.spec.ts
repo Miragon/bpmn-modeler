@@ -1,4 +1,7 @@
+import type Modeler from "bpmn-js/lib/Modeler";
+import type NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { describe, it, expect, expectTypeOf } from "vitest";
+import type * as KernelEntry from "./kernel";
 import type { ModelNavigationPort } from "@miragon/bpmn-model-navigation";
 import type { ElementIdOptions as LibraryElementIdOptions } from "@miragon/bpmn-modeler-element-ids";
 import { BpmnModeler } from "./composition/presets/bpmnModeler";
@@ -22,6 +25,8 @@ import type {
 import type { ViewState } from "./kernel/domain/viewState";
 import type { PendingInputHandle, PendingSaveHandle } from "./kernel/port/surfaceHandle";
 import { isEditableSurface, isModelerSurface } from "./mode";
+import type { buildWithPluginsOrWithout, LoadedPlugins, PluginModules } from "./plugins";
+import type { Engine } from "@miragon/bpmn-modeler-types";
 import type {
     BpmnViewerHandle,
     CoreViewerServices,
@@ -676,6 +681,117 @@ const _rootSurfaceGuardExports = (root: _RootEntry) => {
     void root.isModelerSurface;
 };
 void _rootSurfaceGuardExports;
+
+// `/plugins` keeps its 1.x surface until a major release; add-ons reach the kernel through the
+// in-repo `unpublished-plugins` alias instead (#2803).
+describe("/plugins", () => {
+    it("keeps buildWithPluginsOrWithout, PluginModules and LoadedPlugins as they are", () => {
+        expectTypeOf<keyof typeof import("./plugins")>().toEqualTypeOf<
+            "buildWithPluginsOrWithout" | "loadPlugins"
+        >();
+        expectTypeOf<typeof buildWithPluginsOrWithout>().toEqualTypeOf<
+            <Surface>(
+                plugins: Pick<LoadedPlugins, "modulesFor">,
+                engine: Engine | undefined,
+                build: (modules: PluginModules) => Surface | Promise<Surface>,
+                onFallback: (error: unknown) => void,
+            ) => Promise<Surface>
+        >();
+        expectTypeOf<PluginModules>().toEqualTypeOf<{
+            readonly additionalModules: unknown[];
+            readonly moddleExtensions: Record<string, object>;
+        }>();
+        expectTypeOf<keyof LoadedPlugins>().toEqualTypeOf<
+            "plugins" | "failures" | "ignored" | "modulesFor"
+        >();
+    });
+
+    it("declares no add-on option on the published presets", () => {
+        // @ts-expect-error -- read off the options by the presets, declared in-repo only
+        type _ModelerPlugins = ModelerOptions["plugins"];
+        // @ts-expect-error -- read off the options by the presets, declared in-repo only
+        type _DesignerPlugins = DesignerOptions["plugins"];
+        // @ts-expect-error -- the designer's warning sink is in-repo only
+        type _DesignerWarnings = DesignerOptions["onWarning"];
+        expect(true).toBe(true);
+    });
+});
+
+// `/kernel` is experimental, so these pins move with a minor release; they keep it from changing
+// by accident. `keyof typeof` lists only values, so a type added to `/kernel` passes them, and
+// check-dts lets a root type through on purpose: it stays the root's semver type.
+describe("/kernel", () => {
+    it("exports createSurface, the mode session over its surfaces, the base loaders, engine detection and the kernel's DI names", () => {
+        expectTypeOf<keyof typeof KernelEntry>().toEqualTypeOf<
+            | "createSurface"
+            | "createSurfaceModeSession"
+            | "detectEngine"
+            | "modelerBase"
+            | "viewerBase"
+            | "SURFACE_MODE_SERVICE"
+            | "SURFACE_MODE_CHANGED"
+            | "SURFACE_ROOTS"
+            | "DEBOUNCE_INPUT"
+            | "DIAGRAM_TEMPLATE"
+        >();
+        expectTypeOf<typeof KernelEntry.modelerBase>().toEqualTypeOf<
+            () => Promise<typeof Modeler>
+        >();
+        expectTypeOf<typeof KernelEntry.viewerBase>().toEqualTypeOf<
+            () => Promise<typeof NavigatedViewer>
+        >();
+        expectTypeOf<typeof KernelEntry.SURFACE_MODE_SERVICE>().toEqualTypeOf<"surfaceMode">();
+        expectTypeOf<
+            typeof KernelEntry.SURFACE_MODE_CHANGED
+        >().toEqualTypeOf<"surface.mode.changed">();
+        expectTypeOf<typeof KernelEntry.SURFACE_ROOTS>().toEqualTypeOf<"surfaceRoots">();
+        expectTypeOf<typeof KernelEntry.DEBOUNCE_INPUT>().toEqualTypeOf<"debounceInput">();
+        expectTypeOf<typeof KernelEntry.DIAGRAM_TEMPLATE>().toEqualTypeOf<"diagramTemplate">();
+        expectTypeOf<typeof KernelEntry.detectEngine>().toEqualTypeOf<
+            (xml: string) => KernelEntry.DetectedEngine
+        >();
+        expectTypeOf<KernelEntry.DetectedEngine>().toEqualTypeOf<Engine | undefined>();
+        expectTypeOf<KernelEntry.DetectedEngine>().toEqualTypeOf<
+            KernelEntry.SurfaceModeSessionOptions["engine"]
+        >();
+    });
+
+    it("exports the types a client composes features and reads the DI names with", () => {
+        expectTypeOf<KernelEntry.SurfaceRoots>().toEqualTypeOf<readonly HTMLElement[]>();
+        expectTypeOf<KernelEntry.SurfaceModeService>().toEqualTypeOf<{
+            get(): KernelEntry.EditableSurfaceMode;
+        }>();
+        expectTypeOf<KernelEntry.SurfaceModeChangedEvent>().toEqualTypeOf<{
+            readonly mode: KernelEntry.EditableSurfaceMode;
+        }>();
+        expectTypeOf<KernelEntry.EditableSurfaceMode>().toEqualTypeOf<ModelerMode>();
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("flush");
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("hasPending");
+        expectTypeOf<KernelEntry.DiagramTemplate>().toEqualTypeOf<{ newDiagramXml(): string }>();
+        expectTypeOf<KernelEntry.FeatureEntry>().toEqualTypeOf<
+            KernelEntry.BpmnFeature | Promise<KernelEntry.BpmnFeature>
+        >();
+        expectTypeOf<KernelEntry.BpmnSurface>().toEqualTypeOf<
+            KernelEntry.ViewingSurface | KernelEntry.EditingSurface | KernelEntry.ModalSurface
+        >();
+        expectTypeOf<KernelEntry.ModalSurfaceOptions>().toExtend<KernelEntry.EditingSurfaceOptions>();
+        expectTypeOf<KernelEntry.ViewerSurfaceOptions["features"]>().toEqualTypeOf<
+            readonly KernelEntry.FeatureEntry[]
+        >();
+        expectTypeOf<keyof KernelEntry.ViewingSurfaceServices>().toEqualTypeOf<
+            "canvas" | "elementRegistry" | "eventBus" | "overlays" | "selection"
+        >();
+        expectTypeOf<
+            ReturnType<KernelEntry.SurfaceModeSession["getHandle"]>
+        >().toEqualTypeOf<KernelEntry.BpmnSurface>();
+        expectTypeOf<keyof KernelEntry.SurfaceModeFactories>().toEqualTypeOf<
+            "view" | "design" | "implement"
+        >();
+        expectTypeOf<
+            KernelEntry.SurfaceModeSessionOptions["surfaces"]
+        >().toEqualTypeOf<KernelEntry.SurfaceModeFactories>();
+    });
+});
 
 describe("public API conformance", () => {
     it("is a type-only conformance spec; the guarantee is the tsc pass", () => {

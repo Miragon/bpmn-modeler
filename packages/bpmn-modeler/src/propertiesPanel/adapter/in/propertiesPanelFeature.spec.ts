@@ -26,4 +26,12 @@ describe("propertiesPanel", () => {
             propertiesPanelMode: "design",
         });
     });
+
+    it("renders FEEL popups into the panel's parent without a container of their own", () => {
+        // toBe: toMatchObject would accept any value against an element, which has no own keys.
+        const { propertiesPanel: config } = propertiesPanel({ parent }).config as {
+            propertiesPanel: { feelPopupContainer?: unknown };
+        };
+        expect(config.feelPopupContainer).toBe(parent);
+    });
 });

@@ -7,21 +7,21 @@
  *   bun libs/bpmn-i18n-extras/tools/build-overlay.mjs --write   # rewrite files
  *
  * An overlay key earns its place only when the running modeler asks to
- * translate that string AND the shared @miragon/bpmn-modeler-i18n library has no
- * entry for it (exact or normalized). The C7 properties-panel strings the
+ * translate that exact string AND the shared @miragon/bpmn-modeler-i18n library
+ * has no entry for it. Keys compare exactly, as the translator looks them up: a
+ * requested `time` needs its own entry beside a shared `Time`. The C7 properties-panel strings the
  * overlay used to carry are now a first-class overlay in the shared library, so
  * they collide and drop out here. Three groups of keys are dead and pruned:
  *
- *   - shared-covered: the shared library ships the key (exact) or a modern twin
- *     of it (normalized). The modeler requests the shared form, so the local
- *     override is never used. This is the bulk — all the upstreamed C7 strings.
- *   - not-requested: no shared twin, but the harvest never recorded the modeler
- *     asking for it either — a legacy bpmn-js spelling the editor renamed or
- *     diagram/test junk. Dead by runtime truth. (Both the BPMN and DMN harvests
+ *   - shared-covered: the shared library ships the key, so the local override
+ *     only shadows it. This is the bulk — all the upstreamed C7 strings.
+ *   - not-requested: the harvest never recorded the modeler asking for that
+ *     string — a legacy bpmn-js spelling the editor renamed or diagram/test
+ *     junk. Dead by runtime truth. (Both the BPMN and DMN harvests
  *     feed the needed-key set now, so a live dmn-js label is no longer a drop
  *     reason — it survives via the normal keep rule.)
  *
- * Kept: keys with no shared twin that the harvest recorded (genuine gaps), plus
+ * Kept: keys the shared library lacks that the harvest recorded (genuine gaps), plus
  * the SOURCE_ONLY allowlist in src/sourceOnlyKeys.ts — strings our own webview
  * passes to translate() from a call site no harvest reaches. The merge view's
  * keys come from tools/harvested-merge.json, which
@@ -30,9 +30,8 @@
  * which the diffTextsHarvest.spec.ts files of bpmn-webview and dmn-webview write;
  * tools/README.md lists the other recording specs.
  *
- * The key normalization lives in src/normalizeKey.ts, the harvest file list in
- * src/harvestRecord.ts and the harvest union in src/harvestedKeys.ts, shared
- * with the guard specs.
+ * The harvest file list lives in src/harvestRecord.ts and the harvest union in
+ * src/harvestedKeys.ts, shared with the guard specs.
  */
 /* global console, process */
 import { writeFileSync } from "node:fs";
@@ -43,26 +42,23 @@ import { dictionaries as shared } from "@miragon/bpmn-modeler-i18n";
 
 import { readHarvestedKeys } from "../src/harvestedKeys.ts";
 import { extras } from "../src/index.ts";
-import { normalizeKey } from "../src/normalizeKey.ts";
 import { SOURCE_ONLY } from "../src/sourceOnlyKeys.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const LANG_DIR = join(HERE, "..", "src", "languages");
 const write = process.argv.includes("--write");
 
-const harvestedByNorm = new Set(readHarvestedKeys().map(normalizeKey));
-const sharedByNorm = new Set(Object.keys(shared.en).map(normalizeKey));
+const harvested = new Set(readHarvestedKeys());
+const sharedKeys = new Set(Object.keys(shared.en));
 
 const en = extras.en;
 
-const keep = (k) =>
-    SOURCE_ONLY.has(k) ||
-    (!sharedByNorm.has(normalizeKey(k)) && harvestedByNorm.has(normalizeKey(k)));
+const keep = (k) => SOURCE_ONLY.has(k) || (!sharedKeys.has(k) && harvested.has(k));
 
 const dead = Object.keys(en).filter((k) => !keep(k));
 const deadSet = new Set(dead);
-const sharedCovered = dead.filter((k) => sharedByNorm.has(normalizeKey(k)));
-const notRequested = dead.filter((k) => !sharedByNorm.has(normalizeKey(k)));
+const sharedCovered = dead.filter((k) => sharedKeys.has(k));
+const notRequested = dead.filter((k) => !sharedKeys.has(k));
 
 console.log(
     `overlay: ${Object.keys(en).length} | dead: ${dead.length} (shared-covered ${sharedCovered.length}, not-requested ${notRequested.length}) | kept: ${Object.keys(en).length - dead.length}`,

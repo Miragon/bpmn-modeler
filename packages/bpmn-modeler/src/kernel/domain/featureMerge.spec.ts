@@ -171,6 +171,169 @@ describe("mergeFeatures: moddle extensions", () => {
         expect(result.modules).not.toContainEqual({ rogue: ["value", "rogue"] });
     });
 
+    it.each<{ name: string; moddle: Record<string, object>; problem: string }>([
+        {
+            name: "a prefix bpmn-js carries",
+            moddle: { bpmn: { name: "BPMN", prefix: "bpmn", uri: "x" } },
+            problem: 'replaces the moddle prefix "bpmn" of bpmn-js',
+        },
+        {
+            name: "a URI bpmn-js carries, under a prefix of its own",
+            moddle: {
+                mine: {
+                    name: "Mine",
+                    prefix: "mine",
+                    uri: "http://bpmn.io/schema/bpmn/biocolor/1.0",
+                },
+            },
+            problem: 'reuses the moddle URI "http://bpmn.io/schema/bpmn/biocolor/1.0" of bpmn-js',
+        },
+        {
+            name: "a built-in's URI, under a prefix of its own",
+            moddle: { cam: { name: "Cam", prefix: "cam", uri: "a" } },
+            problem: 'reuses the moddle URI "a" of the built-in "engine"',
+        },
+        {
+            name: "a prefix that is a held URI",
+            moddle: { odd: { name: "Odd", prefix: "a", uri: "odd" } },
+            problem: 'replaces the moddle prefix "a" of the built-in "engine"',
+        },
+        {
+            name: "a URI that is a prefix bpmn-js holds",
+            moddle: { odd: { name: "Odd", prefix: "odd", uri: "bpmn" } },
+            problem: 'reuses the moddle URI "bpmn" of bpmn-js',
+        },
+        {
+            name: "a package without a URI",
+            moddle: { loose: { name: "Loose", prefix: "loose" } },
+            problem: 'lists the moddle package "loose" without a prefix and a URI',
+        },
+        {
+            name: "a package without a prefix",
+            moddle: { loose: { name: "Loose", uri: "loose" } },
+            problem: 'lists the moddle package "loose" without a prefix and a URI',
+        },
+        {
+            name: "one prefix twice",
+            moddle: { one: { prefix: "twin", uri: "t1" }, two: { prefix: "twin", uri: "t2" } },
+            problem: 'lists the moddle prefix "twin" twice',
+        },
+        {
+            name: "one URI twice",
+            moddle: { one: { prefix: "t1", uri: "twin" }, two: { prefix: "t2", uri: "twin" } },
+            problem: 'lists the moddle URI "twin" twice',
+        },
+    ])("drops a plugin with $name and says why", ({ moddle, problem }) => {
+        const result = merged(
+            [feature("engine", { moddleExtensions: { camunda } })],
+            [feature("rogue", { moddleExtensions: moddle })],
+        );
+
+        expect(result.moddleExtensions).toEqual({ camunda });
+        expect(result.droppedPlugins).toEqual([{ feature: "rogue", problem }]);
+    });
+
+    it.each([
+        {
+            name: "prefix",
+            second: { name: "Acme", prefix: "acme", uri: "d" },
+            claim: 'moddle prefix "acme"',
+        },
+        {
+            name: "URI",
+            second: { name: "Other", prefix: "other", uri: "c" },
+            claim: 'moddle URI "c"',
+        },
+    ])("keeps the earlier of two plugins that share a $name", ({ second, claim }) => {
+        const result = merged(
+            [feature("engine", { moddleExtensions: { camunda } })],
+            [
+                feature("first", { moddleExtensions: { acme } }),
+                feature("second", { moddleExtensions: { [second.prefix]: second } }),
+            ],
+        );
+
+        expect(result.moddleExtensions).toEqual({ camunda, acme });
+        expect(result.droppedPlugins).toEqual([
+            {
+                feature: "second",
+                problem: `${claim.startsWith("moddle prefix") ? "replaces" : "reuses"} the ${claim} of the plugin "first"`,
+            },
+        ]);
+    });
+
+    it("lets a later plugin have the package of a plugin that was dropped", () => {
+        const result = merged(
+            [feature("a")],
+            [
+                {
+                    id: "needy",
+                    modules: [],
+                    requires: ["missing"],
+                    moddleExtensions: { acme },
+                },
+                feature("addOn", { moddleExtensions: { acme } }),
+            ],
+        );
+
+        expect(result.moddleExtensions).toEqual({ acme });
+        expect(result.droppedPlugins).toEqual([
+            { feature: "needy", problem: 'requires "missing", which no feature provides' },
+        ]);
+    });
+
+    it("drops a plugin that needed what only a plugin with a taken package provided", () => {
+        const result = merged(
+            [feature("engine", { moddleExtensions: { camunda } })],
+            [
+                feature("rogue", { moddleExtensions: { camunda: camundaOverride } }),
+                feature("needy", { requires: ["rogue"] }),
+            ],
+        );
+
+        expect(result.droppedPlugins).toEqual([
+            {
+                feature: "rogue",
+                problem: 'replaces the moddle prefix "camunda" of the built-in "engine"',
+            },
+            { feature: "needy", problem: 'requires "rogue", which no feature provides' },
+        ]);
+    });
+
+    it("lets a plugin have the URI of a built-in package a later built-in replaced", () => {
+        const result = merged(
+            [
+                feature("engine", { moddleExtensions: { camunda } }),
+                feature("caller", { moddleExtensions: { camunda: camundaOverride } }),
+            ],
+            [
+                feature("addOn", {
+                    moddleExtensions: { cam: { name: "Cam", prefix: "cam", uri: "a" } },
+                }),
+            ],
+        );
+
+        expect(result.droppedPlugins).toEqual([]);
+    });
+
+    it("lets one package name the same string as prefix and URI, as moddle does", () => {
+        const result = merged(
+            [feature("a")],
+            [feature("addOn", { moddleExtensions: { same: { prefix: "same", uri: "same" } } })],
+        );
+
+        expect(result.droppedPlugins).toEqual([]);
+    });
+
+    it("lets a built-in replace an earlier built-in's package, as the caller's options do", () => {
+        const result = merged([
+            feature("engine", { moddleExtensions: { camunda } }),
+            feature("caller", { moddleExtensions: { camunda: camundaOverride } }),
+        ]);
+
+        expect(result.moddleExtensions).toEqual({ camunda: camundaOverride });
+    });
+
     it("lets a plugin add a prefix of its own", () => {
         const result = merged(
             [feature("engine", { moddleExtensions: { camunda } })],
@@ -276,6 +439,14 @@ describe("mergeFeatures: what the kernel owns", () => {
 
         expect(result.droppedPlugins).toEqual([
             { feature: "rogue", problem: 'provides "surfaceMode", which the kernel owns' },
+        ]);
+    });
+
+    it("drops a plugin whose config sets a key the kernel owns", () => {
+        const result = merged([feature("a")], [feature("rogue", { config: { container: 1 } })]);
+
+        expect(result.droppedPlugins).toEqual([
+            { feature: "rogue", problem: 'sets config "container", which the kernel owns' },
         ]);
     });
 

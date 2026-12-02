@@ -5,6 +5,7 @@ import { modelerOnlyFeatures } from "../../testing/presetPins";
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
 import { canvasBasics, editingTools, engineBasics } from "./editingSegments";
+import { hostCapabilities } from "./hostCapabilities";
 import { modelerFeatures } from "./modelerFeatures";
 
 const container = document.createElement("div");
@@ -52,7 +53,7 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
                 copyAsImage,
                 ...(await idsOf(engineBasics(options))),
                 elementTemplates,
-                ...(await idsOf(editingTools(container, options))),
+                ...(await idsOf(editingTools(container, options, hostCapabilities(options)))),
             ]);
         },
     );
@@ -62,11 +63,40 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
         const ids = await idsOf([
             ...canvasBasics(),
             ...engineBasics(options),
-            ...editingTools(container, options),
+            ...editingTools(container, options, hostCapabilities(options)),
         ]);
 
         expect(ids).not.toContain("copyAsImage");
         expect(ids).not.toContain("elementTemplates");
+    });
+
+    it("leave the host capabilities to the caller, so a client without them bundles none", async () => {
+        const options = optionsFor(engine, { capabilities, clipboard });
+        const withCapabilities = await idsOf(hostCapabilities(options));
+
+        expect(withCapabilities.length).toBeGreaterThan(0);
+        const ids = await idsOf(editingTools(container, options, []));
+        for (const id of withCapabilities) {
+            expect(ids).not.toContain(id);
+        }
+    });
+});
+
+describe("editing tools' properties panel", () => {
+    const popupContainer = document.createElement("div");
+
+    it.each([
+        ["inside the canvas container by default", undefined, container],
+        ["in the caller's popup container", popupContainer, popupContainer],
+    ])("opens FEEL popups %s", async (_label, feelPopupContainer, expected) => {
+        const options = optionsFor("c8", { propertiesPanel: { parent, feelPopupContainer } });
+        const features = await Promise.all(editingTools(container, options, []));
+        const panel = features.find(({ id }) => id === "propertiesPanel");
+
+        const config = panel?.config?.propertiesPanel as Record<string, unknown> | undefined;
+
+        expect(config?.parent).toBe(parent);
+        expect(config?.feelPopupContainer).toBe(expected);
     });
 });
 
@@ -75,7 +105,8 @@ describe("editing segments for an unknown engine", () => {
 
     it("throw before building any feature", () => {
         expect(() => engineBasics(options)).toThrow(UnsupportedEngineError);
-        expect(() => editingTools(container, options)).toThrow(UnsupportedEngineError);
+        expect(() => editingTools(container, options, [])).toThrow(UnsupportedEngineError);
+        expect(() => hostCapabilities(options)).toThrow(UnsupportedEngineError);
         expect(() => modelerFeatures(container, options)).toThrow(UnsupportedEngineError);
     });
 });

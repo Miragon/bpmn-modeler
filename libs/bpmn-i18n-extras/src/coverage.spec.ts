@@ -11,7 +11,9 @@
  * harvestedKeys.ts): every template the harvested pages asked to translate,
  * captured by the harvest drivers and, for the views no driver reaches, by the
  * specs that record their texts (see tools/README.md). Every one of those
- * must resolve via the shared library (exact or normalized) or via the overlay.
+ * must be a key of the shared library or the overlay, spelled exactly: the
+ * translator looks a template up as it is, so `time` stays English beside a
+ * shared `Time`.
  * When this fails, the named keys are genuine gaps — cover them upstream in the
  * shared library, or add them to the overlay (src/languages/*).
  *
@@ -25,18 +27,15 @@ import { dictionaries } from "@miragon/bpmn-modeler-i18n";
 
 import { readHarvestedKeys } from "./harvestedKeys";
 import { extras } from "./languages";
-import { normalizeKey } from "./normalizeKey";
 
 const harvested = readHarvestedKeys();
 
-const sharedByNorm = new Set(Object.keys(dictionaries.en).map(normalizeKey));
+const sharedKeys = new Set(Object.keys(dictionaries.en));
 const overlayKeys = new Set(Object.keys(extras.en ?? {}));
 
 describe("every string the modeler requests is translated (shared ∪ overlay)", () => {
     it("has no harvested key that neither the shared library nor the overlay covers", () => {
-        const gaps = harvested.filter(
-            (key) => !sharedByNorm.has(normalizeKey(key)) && !overlayKeys.has(key),
-        );
+        const gaps = harvested.filter((key) => !sharedKeys.has(key) && !overlayKeys.has(key));
 
         expect(
             gaps,

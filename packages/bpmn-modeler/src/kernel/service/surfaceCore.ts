@@ -1,15 +1,12 @@
 import type BaseViewer from "bpmn-js/lib/BaseViewer";
-import {
-    type DisposableStore,
-    type FlushableDebounceInput,
-    NoModelerError,
-} from "@miragon/bpmn-modeler-types";
+import { type DisposableStore, NoModelerError } from "@miragon/bpmn-modeler-types";
 import { ThemeController } from "@miragon/bpmn-modeler-browser";
 
 import { DEBOUNCE_INPUT, SURFACE_ROOTS } from "../domain/kernelNames";
 import type { ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
+import type { FlushableDebounceInput } from "../port/kernelServices";
 import { SurfaceView } from "./viewState";
 
 type SurfaceInstance = Pick<BaseViewer, "get" | "destroy">;
@@ -167,8 +164,15 @@ export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
         this.themeController.setMode(theme);
     }
 
+    // The stock properties panel fills the slot with a plain debounce function.
     private panelInput(): FlushableDebounceInput | undefined {
-        return this.liveInstance?.get<FlushableDebounceInput>(DEBOUNCE_INPUT, false) ?? undefined;
+        const input = this.liveInstance?.get<Partial<FlushableDebounceInput>>(
+            DEBOUNCE_INPUT,
+            false,
+        );
+        return typeof input?.hasPending === "function" && typeof input.flush === "function"
+            ? (input as FlushableDebounceInput)
+            : undefined;
     }
 
     // A half-built bpmn-js has no handle to destroy; its modules still hold page listeners.

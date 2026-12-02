@@ -53,6 +53,36 @@ describe("WebviewDocumentSync", () => {
         expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 4)]);
     });
 
+    it("holds the document the surface last imported or sent, and nothing before the first", async () => {
+        const { sync } = createSync();
+        expect(sync.lastDocument()).toBeUndefined();
+
+        sync.receive(1);
+        await sync.importNow(undefined, 1);
+        expect(sync.lastDocument()).toEqual({ content: undefined });
+
+        await sync.importNow("<host/>", 1);
+        expect(sync.lastDocument()).toEqual({ content: "<host/>" });
+
+        sync.scheduleSync();
+        await vi.advanceTimersByTimeAsync(300);
+        expect(sync.lastDocument()).toEqual({ content: "<exported/>" });
+    });
+
+    it("keeps the imported document when the surface fails to import another", async () => {
+        const importDocument = vi
+            .fn()
+            .mockResolvedValueOnce(undefined)
+            .mockRejectedValueOnce(new Error("unparsable"));
+        const { sync } = createSync({ importDocument });
+        sync.receive(1);
+        await sync.importNow("<good/>", 1);
+
+        await expect(sync.importNow("<broken", 1)).rejects.toThrow("unparsable");
+
+        expect(sync.lastDocument()).toEqual({ content: "<good/>" });
+    });
+
     it("drops a pending sync when the host pushes an update", async () => {
         const { sync, posted } = createSync();
         sync.receive(1);

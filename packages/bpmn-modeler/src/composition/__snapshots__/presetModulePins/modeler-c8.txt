@@ -117,6 +117,7 @@ dataPropertiesProvider=type(DataPropertiesProvider) init[dataPropertiesProvider]
 depends[exampleProvider, dataPropertiesProvider]
 diagramTemplate=value({newDiagramXml: fn newDiagramXml})
 popupMenuAnnotationOverrides=value({"additionalKeywords":{"message-end":["Job worker"],"message-intermediate-throw":["Job worker"],"script-task":["Job worker"],"send-task":["Job worker"],"service-task":["Job worker"]},"descriptions":{"service-task":"Automated work carried out by a job worker or connector"}})
+camunda8Engine=value("c8")
 appendMenuProvider=type(AppendMenuProvider) appendContextPadProvider=type(AppendContextPadProvider) appendRules=type(AppendRules) init[appendMenuProvider, appendContextPadProvider, appendRules]
 createMenuProvider=type(CreateMenuProvider) createPaletteProvider=type(CreatePaletteProvider) init[createMenuProvider, createPaletteProvider]
 createAppendEditorActions=type(CreateAppendEditorActions) init[createAppendEditorActions]
@@ -141,7 +142,7 @@ elementTemplateOffer=type(ElementTemplateOffer) hiddenTemplatePopupFilter=type(H
 elementTemplateEngineRefresh=type(ElementTemplateEngineRefresh) init[elementTemplateEngineRefresh]
 alignToOrigin=type(AlignToOrigin) init[alignToOrigin]
 grid=type(Grid) init[grid]
-customTranslator=value(CustomTranslator) translate=factory(translateFactory) init[customTranslator]
+customTranslator=value(CustomTranslator) translate=factory(<anonymous>(customTranslator)) init[customTranslator]
 startEventBehavior=type(StartEventBehavior) endEventBehavior=type(EndEventBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) intermediateCatchEventBehavior=type(IntermediateCatchEventBehavior) intermediateThrowEventBehavior=type(IntermediateThrowEventBehavior) exclusiveGatewayBehavior=type(ExclusiveGatewayBehavior) parallelGatewayBehavior=type(ParallelGatewayBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) inclusiveGatewayBehavior=type(InclusiveGatewayBehavior) activityBehavior=type(ActivityBehavior) subProcessBehavior=type(SubProcessBehavior) sequenceFlowBehavior=type(SequenceFlowBehavior) messageFlowBehavior=type(MessageFlowBehavior) eventBehaviors=type(EventBehaviors) scopeBehavior=type(ScopeBehavior) processBehavior=type(ProcessBehavior) transactionBehavior=type(TransactionBehavior) init[startEventBehavior, endEventBehavior, boundaryEventBehavior, intermediateCatchEventBehavior, intermediateThrowEventBehavior, exclusiveGatewayBehavior, parallelGatewayBehavior, eventBasedGatewayBehavior, inclusiveGatewayBehavior, subProcessBehavior, sequenceFlowBehavior, messageFlowBehavior, processBehavior]
 simulator=type(Simulator) init[fn <anonymous>(eventBus, simulator)]
 sequenceFlowBehavior=type(AnimatedSequenceFlowBehavior) messageFlowBehavior=type(AnimatedMessageFlowBehavior)
@@ -233,6 +234,7 @@ bpmnSearch: type(BpmnSearchProvider)
 bpmnUpdater: type(BpmnUpdater)
 bpmnjs: value(Modeler)
 callActivityVariablesPropagationBehavior: type(CallActivityVariablesPropagationBehavior)
+camunda8Engine: value("c8")
 canvas: type(Canvas)
 canvasLock: type(CanvasLock)
 canvasLockBehavior: type(CanvasLockBehavior)
@@ -493,7 +495,7 @@ tokenSimulationPalette: type(Palette)
 toolManager: type(ToolManager)
 tooltips: type(Tooltips)
 transactionBehavior: type(TransactionBehavior)
-translate: factory(translateFactory) @customTranslator ×2 over value(fn translate) @translate
+translate: factory(<anonymous>(customTranslator)) @customTranslator ×2 over value(fn translate) @translate
 unclaimIdBehavior: type(UnclaimIdBehavior)
 unsetDefaultFlowBehavior: type(DeleteSequenceFlowBehavior)
 updateCategoryValueRefsBehavior: type(UpdateCategoryValueRefsBehavior)

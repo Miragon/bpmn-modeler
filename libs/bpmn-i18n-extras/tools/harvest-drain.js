@@ -16,9 +16,9 @@
  * tools/harvested.json with tools/record-harvest.mjs and run
  * tools/build-overlay.mjs --write. See tools/README.md.
  *
- * Coverage is deliberately broad but not proven-exhaustive; build-overlay only
- * drops keys whose modern form was actually harvested, so gaps here shrink the
- * pruning, never cause a regression.
+ * Coverage is deliberately broad but not proven-exhaustive. A record only grows
+ * (record-harvest.mjs keeps the keys it holds), so a gap here never drops a key;
+ * a string no run reaches stays invisible to coverage.spec.ts.
  */
 /* global window, document, setTimeout */
 window.__harvestDrain = async function harvestDrain() {

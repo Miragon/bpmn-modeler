@@ -5,8 +5,6 @@
  * VS Code's own tokens; the --dt-* palette stands in where a host injects no
  * --vscode-* variables.
  */
-@import "colors.css";
-
 [data-bpmn-theme="dark"] .eid-id-actions {
     --eid-fg-muted: var(--vscode-descriptionForeground, var(--dt-surface-a50));
     --eid-focus: var(--vscode-focusBorder, var(--dt-primary-a0));

@@ -1,6 +1,5 @@
 import type Modeler from "bpmn-js/lib/Modeler";
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
-import { applyImplementationStatus } from "@miragon/bpmn-modeler-code-link";
 import { cleanupWithoutLayout, formatWithoutLayout } from "@miragon/bpmn-modeler-layout";
 import type { LayoutOutcome, SurfaceInjector } from "@miragon/bpmn-modeler-layout";
 import type { CleanupOutcome } from "@miragon/bpmn-modeler-types";
@@ -19,22 +18,22 @@ import {
     ScriptKind,
     ScriptTaskScript,
 } from "@miragon/bpmn-modeler-types";
-import {
-    applyOpenScriptEditors,
-    collectInlineScriptTasks,
-    writeSurfaceScriptField,
-} from "@miragon/bpmn-modeler-inline-scripting";
+// The surface glue only, never the barrels: a client without these features keeps their
+// modules, context pads and styles out of its bundle, while host pushes stay tolerated.
+import { collectInlineScriptTasks } from "@miragon/bpmn-modeler-inline-scripting/scriptModel";
+import { writeSurfaceScriptField } from "@miragon/bpmn-modeler-inline-scripting/surfaceScripts";
 import { lintElementIdConvention } from "../lintModules";
 import { alignToOriginOf } from "../../alignToOrigin/service/alignToOriginAccessor";
 import { appendMenuOf } from "../../appendMenu/service/appendMenuAccessor";
+import { codeLinkOf } from "../../codeLink/service/codeLinkAccessor";
 import { elementIdsOf } from "../../elementIds/service/elementIdsAccessor";
 import { elementTemplatesOf } from "../../elementTemplates/service/elementTemplatesAccessor";
+import { inlineScriptingOf } from "../../inlineScripting/service/inlineScriptingAccessor";
 import { layoutOf } from "../../layout/service/layoutAccessor";
 import { transactionBoundariesOf } from "../../transactionBoundaries/service/transactionBoundariesAccessor";
 import type { ModalSurface } from "../../kernel/port/bpmnSurface";
-import type { LintHandleMethods } from "../../kernel/service/lintHandle";
+import type { LintAccessor } from "../../bpmnlint/service/lintAccessor";
 import { wireContentSaved } from "../../kernel/service/contentSaved";
-import { createSurfaceLintHandle } from "../../kernel/service/editableSurface";
 import { createReporter, type SurfaceReporter } from "../../kernel/service/reporting";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
 import type {
@@ -50,7 +49,7 @@ import type {
     ElementIdOptions,
 } from "../../modeler/port/publicApi";
 import type { ThemeMode } from "../../kernel/domain/themeMode";
-import { surfaceServicesOf } from "./surfaceServices";
+import { lintHandleOf } from "./lintHandle";
 
 // A surface built without the layout feature never formats, so nothing to unsubscribe.
 const NO_SUBSCRIPTION = (): void => undefined;
@@ -94,7 +93,7 @@ export class BpmnModeler {
 
     private readonly reporter: SurfaceReporter;
 
-    private readonly lintHandle: LintHandleMethods;
+    private readonly lintHandle: LintAccessor;
 
     private readonly store = new DisposableStore();
 
@@ -119,7 +118,7 @@ export class BpmnModeler {
         }
         this.surface = wiring.surface;
         this.reporter = createReporter({ onWarning: options.onWarning, onError: options.onError });
-        this.lintHandle = createSurfaceLintHandle(surfaceServicesOf(this.surface), this.reporter);
+        this.lintHandle = lintHandleOf(this.surface, this.reporter);
     }
 
     private attach(): void {
@@ -418,7 +417,7 @@ export class BpmnModeler {
 
     /** @internal C7 only; C8 does not register the script-editor store. */
     applyOpenScriptEditors(refs: OpenScriptEditorRef[]): void {
-        applyOpenScriptEditors(this.injector(), refs);
+        inlineScriptingOf(this.surface)?.applyOpenScriptEditors(refs);
     }
 
     /**
@@ -454,7 +453,7 @@ export class BpmnModeler {
 
     /** @internal A missing code-link capability must tolerate host status pushes. */
     applyImplementationStatus(resolved: Record<string, boolean>): void {
-        applyImplementationStatus(this.injector(), resolved);
+        codeLinkOf(this.surface)?.applyImplementationStatus(resolved);
     }
 
     private injector(): SurfaceInjector {

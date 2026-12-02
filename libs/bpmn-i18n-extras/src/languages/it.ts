@@ -416,7 +416,6 @@ const dictionary: Record<string, string> = {
         "Conflitti aperti su elementi presenti in questa versione.",
     "Elements only the other version has are counted on the other pane only.":
         "Gli elementi presenti solo nell'altra versione sono contati solo nell'altro riquadro.",
-    "More actions": "Altre azioni",
     "This step has no shape, so it is listed here.":
         "Questo passaggio non ha una forma, quindi è elencato qui.",
     "Not visible in the diagram ({count})": "Non visibili nel diagramma ({count})",
@@ -610,6 +609,50 @@ const dictionary: Record<string, string> = {
         "Non è più scelto sul lato per cui l'hai unito.",
     "This BPMN file is empty.": "Questo file BPMN è vuoto.",
     "Choose execution platform": "Scegli la piattaforma di esecuzione",
+    "Complex Gateway": "Gateway complesso",
+    "Data Object Reference": "Oggetto dati",
+    "Data Store Reference": "Deposito dati",
+    "Event Based Gateway": "Gateway basato su eventi",
+    "Exclusive Gateway": "Gateway esclusivo basato su dati (XOR)",
+    "Intermediate Throw Event": "Evento intermedio (di lancio)",
+    "Manual Task": "Attività manuale",
+    "Message Intermediate Throw Event": "Evento intermedio di messaggio (di lancio)",
+    "Parallel Gateway": "Gateway parallelo (AND)",
+    "Send Task": "Attività di invio",
+    "Sequence Flow": "Flusso di sequenza",
+    "Service Task": "Attività di servizio",
+    "Timer Intermediate Catch Event": "Evento intermedio temporizzatore (di cattura)",
+    "Variable": "Variabile",
+    "time": "Ora",
+    "dateTime": "Data e ora",
+    "dayTimeDuration": "Durata (giorni e ore)",
+    "yearMonthDuration": "Durata (anni e mesi)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "L'ora deve corrispondere al pattern hh:mm:ss[fuso orario]",
+    "Date must match pattern yyyy-MM-dd": "La data deve corrispondere al pattern yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "La data e l'ora devono corrispondere al pattern yyyy-MM-ddTHH:mm:ss[fuso orario]",
+    "Must match PnDTnH": "Deve corrispondere a PnDTnH",
+    "Must match PnYnM": "Deve corrispondere a PnYnM",
+    "Simulate": "Simula",
+    "Reset": "Reimposta",
+    "Run the simulation": "Esegui la simulazione",
+    "Simulate DRD": "Simula DRD",
+    "no matching rule": "nessuna regola corrispondente",
+    "Rule {rules}": "Regola {rules}",
+    "Rules {rules}": "Regole {rules}",
+    "amount": "quantità",
+    "Years": "Anni",
+    "Months": "Mesi",
+    "Days": "Giorni",
+    "Hours": "Ore",
+    "Minutes": "Minuti",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Politica di hit UNIQUE violata: {count} regole corrispondenti (prevista al massimo una)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Politica di hit ANY violata: le regole corrispondenti hanno prodotto output diversi",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Politica di hit {policy}: nessun valore di output definito per l'ordinamento — si ricorre all'ordine delle regole",
 };
 
 export default dictionary;

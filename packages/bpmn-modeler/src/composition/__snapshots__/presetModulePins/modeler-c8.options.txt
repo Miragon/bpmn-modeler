@@ -6,11 +6,12 @@
 ## linting: { module } (in-page tier)
 modules:
 + linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulatorBoundaryEventBehavior)
-+ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
++ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
 + lintCallbacks: value({})
 + lintIssuePopover: type(LintIssuePopover)
++ lintRules: value({defaultConfig: fn defaultConfig, linterFor: fn linterFor})
 + lintTier: value({"engine":"c8","mode":"implement","tier":"in-page"})
 + lintUpdate: type(LintUpdateService)
 + linting: type(Linting)
@@ -25,11 +26,12 @@ __init__:
 ## linting: { module, results: "external" }
 modules:
 + linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulatorBoundaryEventBehavior)
-+ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"implement","tier":"external"}) lintCallbacks=value({}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
++ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"implement","tier":"external"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
 + lintCallbacks: value({})
 + lintIssuePopover: type(LintIssuePopover)
++ lintRules: value({defaultConfig: fn defaultConfig, linterFor: fn linterFor})
 + lintTier: value({"engine":"c8","mode":"implement","tier":"external"})
 + lintUpdate: type(LintUpdateService)
 + linting: type(Linting)
@@ -44,11 +46,12 @@ __init__:
 ## linting: { module } (in-page tier) with mode: "design"
 modules:
 + linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulatorBoundaryEventBehavior)
-+ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"design","tier":"in-page"}) lintCallbacks=value({}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
++ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"design","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
 + lintCallbacks: value({})
 + lintIssuePopover: type(LintIssuePopover)
++ lintRules: value({defaultConfig: fn defaultConfig, linterFor: fn linterFor})
 + lintTier: value({"engine":"c8","mode":"design","tier":"in-page"})
 + lintUpdate: type(LintUpdateService)
 + linting: type(Linting)
@@ -67,11 +70,12 @@ surface mode:
 ## linting: { module, config }, onLintResults, onLintingToggled and elementTemplates
 modules:
 + linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulatorBoundaryEventBehavior)
-+ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"config":{"rules":{"label-required":"off"}},"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({onLintResults: fn onLintResults, onLintingToggled: fn onLintingToggled}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
++ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"config":{"rules":{"label-required":"off"}},"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({onLintResults: fn onLintResults, onLintingToggled: fn onLintingToggled}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
 + lintCallbacks: value({onLintResults: fn onLintResults, onLintingToggled: fn onLintingToggled})
 + lintIssuePopover: type(LintIssuePopover)
++ lintRules: value({defaultConfig: fn defaultConfig, linterFor: fn linterFor})
 + lintTier: value({"config":{"rules":{"label-required":"off"}},"engine":"c8","mode":"implement","tier":"in-page"})
 + lintUpdate: type(LintUpdateService)
 + linting: type(Linting)
@@ -174,7 +178,7 @@ providers:
 ## in-page linting, every capability, clipboard and additionalModules at once
 modules:
 + linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulatorBoundaryEventBehavior)
-+ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
++ lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintTier=value({"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 + formPreviewController=type(FormPreviewController) formReferenceStatusClient=type(FormReferenceStatusClient) navigateContextPadProvider=type(NavigateContextPadProvider) modelNavigationPort=value(Object: modelNavigation port) init[formReferenceStatusClient, formPreviewController, navigateContextPadProvider] (after the defaults)
 + codeLinkMapClient=type(CodeLinkMapClient) codeLinkContextPadProvider=type(CodeLinkContextPadProvider) codeLinkPort=value(Object: codeLink port) init[codeLinkMapClient, codeLinkContextPadProvider] (after formPreviewController)
 + definitionSearchPropertiesProvider=type(DefinitionSearchPropertiesProvider) definitionSearchPort=value(Object: definitionSearch port) init[definitionSearchPropertiesProvider] (after codeLinkMapClient)
@@ -199,6 +203,7 @@ providers:
 + labelClipboard: type(LabelClipboard)
 + lintCallbacks: value({})
 + lintIssuePopover: type(LintIssuePopover)
++ lintRules: value({defaultConfig: fn defaultConfig, linterFor: fn linterFor})
 + lintTier: value({"engine":"c8","mode":"implement","tier":"in-page"})
 + lintUpdate: type(LintUpdateService)
 + linting: type(Linting)

@@ -3,7 +3,7 @@ import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { click, pressKey } from "./__fixtures__/dom";
+import { click, pointerDown, pressKey } from "./__fixtures__/dom";
 import { AppendMenuOverride } from "./AppendMenuOverride";
 import type { PopupMenuEntry } from "./types";
 
@@ -113,18 +113,74 @@ describe("AppendMenuOverride", () => {
     });
 
     it.each(["bpmn-append", "bpmn-create"])(
-        "renders the %s menu in its own overlay in the instance theme",
+        "renders the %s menu in its own overlay inside the themed canvas container",
         (providerId) => {
-            const { popupMenu, defaultPopup, openMenu } = createOverride();
+            const { popupMenu, defaultPopup, canvas, openMenu } = createOverride();
 
             openMenu(providerId);
 
             expect(defaultPopup.open).not.toHaveBeenCalled();
             expect(overlayRoots()).toHaveLength(1);
-            expect(overlayRoots()[0].getAttribute("data-bpmn-theme")).toBe("dark");
+            const [root] = overlayRoots();
+            expect(root.parentElement).toBe(canvas.getContainer());
+            expect(themedHost.contains(root)).toBe(true);
             expect(popupMenu.isOpen()).toBe(true);
         },
     );
+
+    // diagram-js zooms or scrolls the canvas on a wheel over its container unless the target is inside one.
+    it("marks its overlay as scrollable for the canvas wheel handling", () => {
+        const { openMenu } = createOverride();
+
+        openMenu();
+
+        expect(overlayRoots()[0].classList.contains("djs-scrollable")).toBe(true);
+    });
+
+    it("closes on a press outside the canvas and leaves focus to that press", () => {
+        const { popupMenu, canvas, openMenu } = createOverride();
+        const outside = document.createElement("button");
+        document.body.appendChild(outside);
+        openMenu();
+
+        const press = pointerDown(outside);
+
+        expect(overlayRoots()).toHaveLength(0);
+        expect(popupMenu.isOpen()).toBe(false);
+        expect(press.defaultPrevented).toBe(false);
+        expect(canvas.focus).not.toHaveBeenCalled();
+        outside.remove();
+    });
+
+    it.each([".am-search-input", ".am-panel", ".am-click-away"])(
+        "stays open on a press on %s",
+        (selector) => {
+            const { openMenu } = createOverride();
+            openMenu();
+
+            pointerDown(document.querySelector(selector)!);
+
+            expect(overlayRoots()).toHaveLength(1);
+        },
+    );
+
+    it("stops listening for outside presses once closed", () => {
+        const addListener = vi.spyOn(document, "addEventListener");
+        const removeListener = vi.spyOn(document, "removeEventListener");
+        const { popupMenu, openMenu } = createOverride();
+        openMenu();
+
+        act(() => popupMenu.close());
+
+        const pressListeners = (spy: typeof addListener) =>
+            spy.mock.calls
+                .filter(([type]) => type === "pointerdown")
+                .map(([, listener]) => listener);
+        expect(pressListeners(addListener)).toHaveLength(1);
+        expect(pressListeners(removeListener)).toEqual(pressListeners(addListener));
+        addListener.mockRestore();
+        removeListener.mockRestore();
+    });
 
     it("closes an open default popup before showing the overlay", () => {
         const { defaultPopup, openMenu } = createOverride();
