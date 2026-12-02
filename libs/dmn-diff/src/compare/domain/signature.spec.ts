@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ModdleElement } from "./moddleElement";
+import type { ModdleElement } from "../../moddle/domain/moddleElement";
 import { signature } from "./signature";
 
 function element(
