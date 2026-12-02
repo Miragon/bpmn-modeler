@@ -1,7 +1,7 @@
 # Architecture enforcement
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -60,23 +60,24 @@ strings never count), resolves a relative import through a fixed suffix list and
 package import to a workspace by package name, and needs no `node_modules`. A rule
 that needs types, not syntax, gets a type-checked `ts.Program`
 (`readTypeProgram`); it throws when a named file or base class is missing, so a
-moved declaration cannot make a rule match nothing and pass. The engine lives under
-`tools/` because it is dev-only. A workspace's own spec keeps only rules specific to
-it (the core's contexts and domain imports, the merge library's stages, the diff and types
-libraries' folders). A rule two specs apply lives in the engine once, and each spec passes what
-differs: the core and the modeler package run `kernelImportViolations` (`kernel/` imports nothing
-outside itself), each with the workspace libraries its kernel may import, so the check itself cannot
-drift between them.
+moved declaration cannot make a rule match nothing and pass. The engine is dev-only,
+so it lives under `tools/`. A workspace's own spec keeps only rules specific to it (the
+core's contexts and domain imports, the merge library's stages, the diff and types
+libraries' folders). A rule two specs apply lives in the engine once, and each spec passes
+what differs: the core and the modeler package run `kernelImportViolations` (`kernel/`
+imports nothing outside itself), each with the workspace libraries its kernel may import.
 
 - [`tools/repo-checks`](../../tools/repo-checks/src/architecture.spec.ts) holds the
   repo-wide rules for every root workspace with a `src/`: no import cycle inside a
   workspace (type-only imports count), every relative import resolves, no cycle
   between workspaces, no workspace depends on a less stable one (instability
   `I = Ce / (Ca + Ce)`, compared on integers), and the
-  [role-folder rules](role-folders.md) of each workspace's declared kind. It also
-  reads every `port/` file of a hexagonal workspace and fails on any runtime value
-  (rule 10). That guard is no import rule, so it keeps its own exception list. Every
-  `domain/` file is read for an async function or an `await` (rule 11).
+  [role-folder rules](role-folders.md) of each workspace's declared kind. It reads
+  each `port/` file of a hexagonal workspace for a runtime value (rule 10, no import
+  rule, so with its own exception list), each such `domain/` file for an async
+  function or an `await` (rule 11), and every `domain/` file for a global only the
+  DOM declares (rule 12, by symbol; one Node declares too passes where the config
+  loads Node's types).
 - **Two exception regimes.** Cycles take no exceptions; a cycle is fixed. Role,
   layer and stability rules take `KnownException` entries that name the issue
   removing them; a stale or unnamed entry fails the gate, so the lists only shrink.
@@ -245,7 +246,7 @@ that are not visible there. Source lives in `tools/repo-checks/src/<id>/`.
 | `hotspots` (#2057) | Top 20 files by revisions × code lines: a place to look for a rule in the wrong home | A module that runs no code (a table of constants, a type-only file, a barrel) is not ranked, by `size-and-complexity`'s test, so its size cannot crowd logic out of the top 20. The cost: a rule written as a table or in types, in a module that runs no code, is no longer ranked however often it changes. Message classes run code, their constructors, and stay ranked. The product is ours, not Tornhill's script's. A branch, and a stacked PR's base branch, add one revision to each file they changed, as their squashes will |
 | `host-text` (#2052, #2167) | User-visible text written in host code, TypeScript and Kotlin | A text is a literal with two words; markup, error and log arguments and the messages of Kotlin's preconditions are not read; Kotlin is read by a small lexer in `tools/architecture-testing` instead of a new parser dependency. Kotlin loggers are derived from their declarations, not from variable names. Two names stay (`log…`, the members of the core's `LoggerPort`, and the global `Error`), each guarded by `hostTextNames.spec.ts`, which fails when one no longer takes a text in host code; deciding them by type took ten times as long and changed no finding. `console` is no logger: host code logs through `LoggerPort`. Host chrome and host-failure messages are correct host text, so it never blocks and has no allowlist (the delta shows what is new) |
 | `contract-suites` (#2054) | Each adapter of a core port whose specs run no contract suite of that port | Resolved by types, not names. A class without `implements` is an adapter when production code hands it over where the port is expected (a handover is the composition's own statement; structural assignability to every port would make any `dispose()` holder an adapter). Implementers inside the core count like a host's. Render-only ports (every member returns `void`) and ports with one adapter are set aside in collapsed groups; the types cannot see a value the core reads back through another port, so such a port needs a suite of its own ([testing](testing.md#test-environments)) |
-| `mutation-score` (#2057) | Mutation score per domain folder from stored full Stryker runs | No floors; see [testing](testing.md#mutation-testing) |
+| `mutation-score` (#2057, #2712) | Mutation score per domain folder of every workspace, from stored full Stryker runs | Workspaces found by folder, not a list; a new folder moves no score; no floors; see [testing](testing.md#mutation-testing) |
 
 ### Architecture review
 
@@ -320,10 +321,9 @@ leaves 4 out of the comment, against 8 with three rising steps instead of two.
 
 ## Consequences
 
-Reported fitness functions never block a merge, so reviewers and the review agent
-read their new findings; the report is as complete as the functions plugged into
-it. The review runs by hand, with no CI job. A new workspace falls under the repo-level cycle and stability rules without
-registration. The engine depends on the TypeScript 6 JS API, so moving to
-TypeScript 7 alone needs another parser ([dependencies](dependencies.md#typescript-compilers)).
-Rules move into `domain/` before or together with the feature that needs them, so
-services shrink to orchestration.
+Reported fitness functions never block a merge, so reviewers and the review agent read
+their new findings; the report is as complete as the functions plugged into it. A new
+workspace falls under the repo-level cycle and stability rules without registration. The
+engine depends on the TypeScript 6 JS API, so moving to TypeScript 7 alone needs another
+parser ([dependencies](dependencies.md#typescript-compilers)). Rules move into `domain/`
+before or together with the feature that needs them, so services shrink to orchestration.

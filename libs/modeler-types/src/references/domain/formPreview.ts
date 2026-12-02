@@ -7,3 +7,16 @@ export type FormPreviewResult =
           kind: "unavailable";
           reason: "noScope" | "notFound" | "ambiguous" | "unreadable" | "timeout";
       };
+
+export interface PreviewRect {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+export interface FormPreviewAnchor {
+    task: PreviewRect;
+    /** Allowed preview area in viewport coordinates. */
+    canvas: PreviewRect;
+    contextPad?: PreviewRect;
+}

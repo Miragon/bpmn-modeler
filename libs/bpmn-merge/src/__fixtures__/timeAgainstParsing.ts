@@ -2,6 +2,10 @@ import { loadBpmnModdle } from "@miragon/bpmn-modeler-diff";
 
 // The library types no host globals; the specs run in Node, which has a sub-millisecond clock.
 declare const performance: { now(): number };
+declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
+
+// Stryker instruments the measured rules and not the parser, which makes the ratio meaningless.
+const UNDER_MUTATION_TESTING = process.env.STRYKER_MUTATOR_WORKER !== undefined;
 
 async function fastestMillisecondsOf(run: () => unknown): Promise<number> {
     let fastest = Number.POSITIVE_INFINITY;
@@ -19,6 +23,9 @@ async function fastestMillisecondsOf(run: () => unknown): Promise<number> {
  * barely moves the ratio, unlike a denominator of a few milliseconds.
  */
 export async function perParseOf(xml: string, work: () => unknown): Promise<number> {
+    if (UNDER_MUTATION_TESTING) {
+        return 0;
+    }
     const moddle = (await loadBpmnModdle())();
     const parsing = await fastestMillisecondsOf(() => moddle.fromXML(xml));
     return (await fastestMillisecondsOf(work)) / parsing;

@@ -8,7 +8,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import type { WorkspaceDefinition } from "@miragon/bpmn-modeler";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { createProtocolCapabilities, DEFINITION_SEARCH_TIMEOUT_MS } from "./protocolCapabilities";
 
 const orderDefinition: WorkspaceDefinition = {

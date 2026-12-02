@@ -26,7 +26,7 @@ import {
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
 
 import { applyDesignerSettings, type HostModelerState } from "../../domain/hostModelerState";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { receiveErrorPrefix } from "../../domain/receiveErrorPrefix";
 import type { HostChannel } from "../../port/hostChannel";
 

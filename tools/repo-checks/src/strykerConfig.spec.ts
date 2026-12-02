@@ -1,0 +1,51 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const CONFIG_URL = pathToFileURL(join(__dirname, "../../../stryker.config.mjs")).href;
+const WORKSPACE_ONLY = "Run `corepack yarn test:mutation` from a workspace directory";
+
+// Stryker loads the config in the directory test:mutation runs in, which a Vitest worker cannot change.
+function readConfigIn(dir: string, key: "mutate" | "vitest") {
+    const result = spawnSync(
+        process.execPath,
+        [
+            "--input-type=module",
+            "-e",
+            `const { default: config } = await import(${JSON.stringify(CONFIG_URL)});
+            process.stdout.write(JSON.stringify(config[${JSON.stringify(key)}]));`,
+        ],
+        { cwd: join(__dirname, "../../..", dir), encoding: "utf8" },
+    );
+    return {
+        value: result.status === 0 ? JSON.parse(result.stdout) : undefined,
+        stderr: result.stderr,
+    };
+}
+
+describe("the root Stryker config", () => {
+    it.each([
+        { dir: "libs/modeler-core", configFile: "vitest.config.ts" },
+        { dir: "packages/bpmn-modeler", configFile: "vitest.unit.config.ts" },
+    ])("runs $dir's specs with its $configFile", ({ dir, configFile }) => {
+        expect(readConfigIn(dir, "vitest").value).toEqual({ configFile, related: true });
+    });
+
+    it.each([
+        { case: "the repository root", dir: "." },
+        { case: "a directory without a Vitest config", dir: "libs/modeler-core/src" },
+    ])("refuses to run from $case", ({ dir }) => {
+        const { value, stderr } = readConfigIn(dir, "vitest");
+
+        expect(value).toBeUndefined();
+        expect(stderr).toContain(WORKSPACE_ONLY);
+    });
+
+    it("gives its mutate globs from any directory", () => {
+        expect(readConfigIn(".", "mutate").value).toEqual([
+            "src/**/domain/**/*.ts",
+            "!src/**/*.{spec,test}.ts",
+        ]);
+    });
+});

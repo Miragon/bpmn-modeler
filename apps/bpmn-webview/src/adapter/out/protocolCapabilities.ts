@@ -24,7 +24,7 @@ import {
 import { isModelerSurface } from "@miragon/bpmn-modeler/mode";
 
 import { FormReferenceAvailability } from "../../domain/formReferenceAvailability";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { HostChannel } from "../../port/hostChannel";
 import { createFormPreview } from "./formPreview";
 

@@ -10,7 +10,7 @@ import {
     type Query,
 } from "@miragon/bpmn-modeler-shared";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { WebviewState } from "../../port/webviewState";
 import { createSurfaceBinder } from "./surfaceBinding";
 
