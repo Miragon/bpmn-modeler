@@ -640,6 +640,25 @@ const dictionary: Record<string, string> = {
         "Datum und Uhrzeit müssen dem Muster yyyy-MM-ddTHH:mm:ss[Zeitzone] entsprechen",
     "Must match PnDTnH": "Muss PnDTnH entsprechen",
     "Must match PnYnM": "Muss PnYnM entsprechen",
+    "Simulate": "Simulieren",
+    "Reset": "Zurücksetzen",
+    "Run the simulation": "Simulation ausführen",
+    "Simulate DRD": "DRD simulieren",
+    "no matching rule": "keine zutreffende Regel",
+    "Rule {rules}": "Regel {rules}",
+    "Rules {rules}": "Regeln {rules}",
+    "amount": "Anzahl",
+    "Years": "Jahre",
+    "Months": "Monate",
+    "Days": "Tage",
+    "Hours": "Stunden",
+    "Minutes": "Minuten",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Trefferregel UNIQUE verletzt: {count} Regeln treffen zu (höchstens eine erwartet)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Trefferregel ANY verletzt: Die zutreffenden Regeln liefern unterschiedliche Ausgaben",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Trefferregel {policy}: Keine Ausgabewerte zum Sortieren definiert — es wird auf die Regelreihenfolge zurückgegriffen",
 };
 
 export default dictionary;

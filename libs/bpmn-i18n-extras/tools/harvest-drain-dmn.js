@@ -32,6 +32,13 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
             /* keep draining */
         }
     };
+    const guardAsync = async (fn) => {
+        try {
+            return await fn();
+        } catch {
+            /* keep draining */
+        }
+    };
 
     const manager = window.__injector.get("_parent");
     const views = manager.getViews();
@@ -199,8 +206,116 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
         await expandPanels();
     };
 
+    // ── Simulation (@emaarco/dmn-js-simulation) ──────────────────────────────
+    // The result line translates only what a run shows, so the table runs once
+    // per outcome: matches under several hit policies, the policy warnings, a
+    // miss. The DRD panel mounts only on import, for a DRD with input data and at
+    // least two decisions.
+    const drainSimulation = async () => {
+        const tableView = manager.getViews().find((view) => view.type === "decisionTable");
+        if (!tableView) return;
+        await guardAsync(() => manager.open(tableView));
+        await sleep(200);
+        const table = manager.getActiveViewer();
+        const modeling = guard(() => table.get("modeling"));
+        const editorActions = guard(() => table.get("editorActions"));
+        const decisionTable = guard(() => table.get("sheet").getRoot().businessObject);
+        if (!modeling || !decisionTable) return;
+
+        const run = async () => {
+            document.querySelector(".dmn-sim-run")?.click();
+            await sleep(120);
+        };
+        const editRules = (inputText, outputText) => {
+            decisionTable.rule.forEach((rule, index) => {
+                rule.inputEntry.forEach((entry) =>
+                    guard(() => modeling.editCell(entry, inputText)),
+                );
+                rule.outputEntry.forEach((entry) =>
+                    guard(() => modeling.editCell(entry, outputText(index))),
+                );
+            });
+        };
+
+        for (const input of decisionTable.input) {
+            guard(() => modeling.editInputExpressionTypeRef(input.inputExpression, "string"));
+        }
+        while (decisionTable.rule.length < 2) {
+            guard(() => editorActions.trigger("addRule"));
+            await sleep(60);
+        }
+        // Catch-all rules with different outputs: every policy matches them all.
+        // Each policy also renders its own explanation as the hit-policy tooltip.
+        editRules("", (index) => `"out${index}"`);
+        for (const [hitPolicy, aggregation] of [
+            ["UNIQUE"],
+            ["FIRST"],
+            ["PRIORITY"],
+            ["ANY"],
+            ["COLLECT"],
+            ["COLLECT", "SUM"],
+            ["COLLECT", "MIN"],
+            ["COLLECT", "MAX"],
+            ["COLLECT", "COUNT"],
+            ["RULE ORDER"],
+            ["OUTPUT ORDER"],
+        ]) {
+            guard(() => modeling.editHitPolicy(hitPolicy, aggregation));
+            await sleep(80);
+            await run();
+        }
+        // A duration input renders the amount field and the unit names, but only
+        // while its column holds no literal: literals turn it into a dropdown.
+        guard(() =>
+            modeling.editInputExpressionTypeRef(
+                decisionTable.input[0].inputExpression,
+                "dayTimeDuration",
+            ),
+        );
+        await sleep(120);
+        editRules('"never"', (index) => `"out${index}"`);
+        guard(() => modeling.editHitPolicy("UNIQUE", undefined));
+        await sleep(80);
+        await run();
+
+        const drdView = manager.getViews().find((view) => view.type === "drd");
+        if (!drdView) return;
+        await guardAsync(() => manager.open(drdView));
+        await sleep(200);
+        const drd = manager.getActiveViewer();
+        const elementFactory = guard(() => drd.get("elementFactory"));
+        const drdModeling = guard(() => drd.get("modeling"));
+        const root = guard(() => drd.get("canvas").getRootElement());
+        if (!elementFactory || !drdModeling || !root) return;
+        guard(() =>
+            drdModeling.createShape(
+                elementFactory.createShape({ type: "dmn:InputData" }),
+                { x: 120, y: 420 },
+                root,
+            ),
+        );
+        guard(() =>
+            drdModeling.createShape(
+                elementFactory.createShape({ type: "dmn:Decision" }),
+                { x: 420, y: 420 },
+                root,
+            ),
+        );
+        const saved = await guardAsync(() => manager.saveXML());
+        if (!saved) return;
+        await guardAsync(() => manager.importXML(saved.xml));
+        await sleep(300);
+        const reimportedDrd = manager.getViews().find((view) => view.type === "drd");
+        if (reimportedDrd) await guardAsync(() => manager.open(reimportedDrd));
+        await sleep(300);
+        document
+            .querySelector(".dmn-sim-decision-requirements-diagram-panel .dmn-sim-run")
+            ?.click();
+        await sleep(120);
+    };
+
     for (const view of views) {
-        await guard(() => manager.open(view));
+        await guardAsync(() => manager.open(view));
         await sleep(200);
         const viewer = manager.getActiveViewer();
         if (!viewer) continue;
@@ -208,6 +323,7 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
         else if (view.type === "decisionTable") await drainDecisionTable(viewer);
         else await drainExpression();
     }
+    await drainSimulation();
 
     return window.__harvested.size;
 };

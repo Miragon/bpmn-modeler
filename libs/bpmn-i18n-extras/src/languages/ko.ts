@@ -603,6 +603,25 @@ const dictionary: Record<string, string> = {
         "날짜 및 시간은 패턴 yyyy-MM-ddTHH:mm:ss[시간대]과(와) 일치해야 합니다",
     "Must match PnDTnH": "PnDTnH과(와) 일치해야 합니다",
     "Must match PnYnM": "PnYnM과(와) 일치해야 합니다",
+    "Simulate": "시뮬레이션",
+    "Reset": "초기화",
+    "Run the simulation": "시뮬레이션 실행",
+    "Simulate DRD": "DRD 시뮬레이션",
+    "no matching rule": "일치하는 규칙 없음",
+    "Rule {rules}": "규칙 {rules}",
+    "Rules {rules}": "규칙 {rules}",
+    "amount": "값",
+    "Years": "년",
+    "Months": "개월",
+    "Days": "일",
+    "Hours": "시간",
+    "Minutes": "분",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "UNIQUE 히트 정책 위반: 규칙 {count}개가 일치했습니다(최대 하나만 일치해야 함)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "ANY 히트 정책 위반: 일치하는 규칙들의 출력이 서로 다릅니다",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} 히트 정책: 정렬 기준이 될 출력 값이 정의되지 않았습니다 — 규칙 순서를 대신 사용합니다",
 };
 
 export default dictionary;

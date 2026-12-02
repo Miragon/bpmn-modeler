@@ -626,6 +626,25 @@ const dictionary: Record<string, string> = {
         "Дата и время должны соответствовать образцу yyyy-MM-ddTHH:mm:ss[часовой пояс]",
     "Must match PnDTnH": "Должно соответствовать PnDTnH",
     "Must match PnYnM": "Должно соответствовать PnYnM",
+    "Simulate": "Симулировать",
+    "Reset": "Сбросить",
+    "Run the simulation": "Запустить симуляцию",
+    "Simulate DRD": "Симуляция DRD",
+    "no matching rule": "нет подходящего правила",
+    "Rule {rules}": "Правило {rules}",
+    "Rules {rules}": "Правила {rules}",
+    "amount": "количество",
+    "Years": "Годы",
+    "Months": "Месяцы",
+    "Days": "Дни",
+    "Hours": "Часы",
+    "Minutes": "Минуты",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Нарушена политика срабатывания UNIQUE: совпало правил: {count} (ожидалось не более одного)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Нарушена политика срабатывания ANY: совпавшие правила дали разные выходные значения",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Политика срабатывания {policy}: не заданы выходные значения для упорядочивания — используется порядок правил",
 };
 
 export default dictionary;
