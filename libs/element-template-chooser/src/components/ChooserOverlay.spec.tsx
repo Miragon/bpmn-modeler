@@ -353,6 +353,28 @@ describe("ChooserOverlay", () => {
         document.body.removeEventListener("keydown", hostEscapeHandler);
     });
 
+    it("cancels on Escape when nothing outside the chooser holds focus", () => {
+        const { onCancel } = renderOverlay();
+
+        pressKey(document.body, "Escape");
+
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves Escape to an element outside the chooser that holds focus", () => {
+        const panelInput = document.createElement("input");
+        document.body.appendChild(panelInput);
+        const panelEscapeHandler = vi.fn();
+        panelInput.addEventListener("keydown", panelEscapeHandler);
+        const { onCancel } = renderOverlay();
+
+        pressKey(panelInput, "Escape");
+
+        expect(onCancel).not.toHaveBeenCalled();
+        expect(panelEscapeHandler).toHaveBeenCalledTimes(1);
+        panelInput.remove();
+    });
+
     it("cancels on a backdrop click or the close button, but not on a click inside the modal", () => {
         const { onCancel } = renderOverlay();
 

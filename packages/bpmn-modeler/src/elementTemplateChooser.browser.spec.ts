@@ -163,7 +163,9 @@ describe.each(ENGINES)("$engine element template chooser", (engine) => {
         expect(offeredTemplateNames()).toEqual(["Audit task"]);
 
         await userEvent.click(chooserControl(".etc-template-card")!);
-        await expect.poll(() => chooserControl(".etc-apply-btn")).not.toBeNull();
+        await expect
+            .poll(() => (chooserControl(".etc-apply-btn") as HTMLButtonElement | null)?.disabled)
+            .toBe(false);
         await userEvent.click(chooserControl(".etc-apply-btn")!);
 
         expect(chooserRoots()).toHaveLength(0);
