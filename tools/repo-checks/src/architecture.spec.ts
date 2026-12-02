@@ -4,10 +4,12 @@ import {
     domOnlyReferences,
     exceptionsWithoutIssue,
     findImportCycles,
+    impureDomainImports,
     instability,
     isWorkspaceKind,
     readAsyncSyntax,
     readDomOnlyReferences,
+    readModulePurity,
     readRuntimeDeclarations,
     readSourceTree,
     readTypeProgram,
@@ -38,13 +40,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * between workspaces, no workspace depending on a less stable one (Stable
  * Dependencies Principle), the role-folder rules of each workspace's declared
  * kind, with the syntax of its port/ and domain/ files, and no DOM-only global
- * in any domain/. Type-only imports count; a cycle of types still ties the
- * files together.
+ * and no package but a pure module in any domain/. Type-only imports count; a
+ * cycle of types still ties the files together.
  */
 const REPO_ROOT = join(__dirname, "../../..");
 const ASSET_EXTENSIONS = [".css", ".json", ".svg"];
 // Fixtures stay in: production code imports them (the bpmn-webview dev host).
 const SKIP_DIRS = ["node_modules", "dist", "coverage"];
+// Read once: each workspace it is asked about costs a compiler run.
+const IS_PURE_MODULE = readModulePurity(REPO_ROOT);
 
 /** Keyed by workspace dir; each names the issue that removes it. */
 const STABILITY_EXCEPTIONS: readonly KnownException[] = [];
@@ -58,6 +62,25 @@ const ROLE_EXCEPTIONS: readonly KnownException[] = [];
 
 /** Keyed by file and `<form> <name>`, such as `const OPEN`; each names the issue that removes it. */
 const PORT_VALUE_EXCEPTIONS: readonly KnownException[] = [];
+
+/** Keyed by workspace dir and specifier; each names the issue that removes it. */
+const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [
+    {
+        from: "apps/modeler-bridge",
+        to: "@miragon/bpmn-modeler-core",
+        until: "#2562 B10: the core's pure domain entry",
+    },
+    {
+        from: "apps/vscode-plugin",
+        to: "@miragon/bpmn-modeler-core",
+        until: "#2562 B10: the core's pure domain entry",
+    },
+    {
+        from: "tools/repo-checks",
+        to: "@miragon/architecture-testing",
+        until: "#2562 B10: architecture-testing's role folders",
+    },
+];
 
 const workspaces = readWorkspaces(REPO_ROOT);
 const workspacesWithSources = requireMatches(
@@ -221,6 +244,55 @@ describe("domain/ files of every workspace", () => {
             const files = readSourceTree(join(REPO_ROOT, dir, "src")).filter(isDomainFile);
             return files.length === 0 ? [] : [{ dir, files }];
         }),
+    );
+    // Read at load: its compiler runs can outlast a test's timeout.
+    const impureImports = domains.flatMap(({ dir, files }) =>
+        impureDomainImports(buildImportGraph(files), IS_PURE_MODULE).map(({ from, specifier }) => ({
+            from: `${dir}/src/${from}`,
+            to: specifier,
+        })),
+    );
+
+    it("a domain/ file imports no package but a pure module, type-only imports included", () => {
+        expect(
+            unexcusedViolations(impureImports, DOMAIN_IMPORT_EXCEPTIONS).map(
+                ({ from, to }) =>
+                    `${from} imports ${to}, which is not pure; a domain/ file imports only modules that reach no role folder, platform module or DOM`,
+            ),
+        ).toEqual([]);
+    });
+
+    it("lists no exception the code no longer needs", () => {
+        expect(staleExceptions(impureImports, DOMAIN_IMPORT_EXCEPTIONS)).toEqual([]);
+    });
+
+    it("names the issue that removes each exception", () => {
+        expect(exceptionsWithoutIssue(DOMAIN_IMPORT_EXCEPTIONS)).toEqual([]);
+    });
+
+    it(
+        "reads the merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries and the browser libraries not",
+        { timeout: 120_000 },
+        () => {
+            expect(
+                [
+                    "@miragon/bpmn-modeler-merge/domain",
+                    "@miragon/bpmn-modeler-diff/domain",
+                    "@miragon/bpmn-modeler-types/domain",
+                    "@miragon/bpmn-modeler-merge",
+                    "@miragon/bpmn-modeler-diff",
+                    "@miragon/bpmn-modeler-types",
+                    "@miragon/bpmn-modeler-shared",
+                    "@miragon/bpmn-modeler-browser",
+                    "@miragon/bpmn-modeler-editor-chrome",
+                ].filter(IS_PURE_MODULE),
+            ).toEqual([
+                "@miragon/bpmn-modeler-merge/domain",
+                "@miragon/bpmn-modeler-diff/domain",
+                "@miragon/bpmn-modeler-types/domain",
+                "@miragon/bpmn-modeler-shared",
+            ]);
+        },
     );
 
     it("a domain/ file names no DOM-only global", { timeout: 120_000 }, () => {
