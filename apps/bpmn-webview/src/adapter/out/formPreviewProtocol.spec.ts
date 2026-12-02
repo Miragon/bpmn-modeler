@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FormPreviewQuery } from "@miragon/bpmn-modeler-shared";
 import type { FormPreviewResult } from "@miragon/bpmn-modeler-types";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { FormPreviewRequest } from "@miragon/bpmn-modeler";
 import { createProtocolCapabilities, FORM_PREVIEW_TIMEOUT_MS } from "./protocolCapabilities";
 

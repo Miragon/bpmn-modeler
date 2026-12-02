@@ -21,7 +21,7 @@ import {
 
 import type { HostModelerState } from "../../domain/hostModelerState";
 import type { WebviewStateManager } from "../../service/state";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSession } from "../../service/documentSession";
 import type { HostChannel } from "../../port/hostChannel";
 import type { SurfaceBinder, SurfaceBinding } from "./surfaceBinding";

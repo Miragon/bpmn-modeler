@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 
-import type { SurfaceHandle } from "../domain/surface";
+import type { SurfaceHandle } from "../port/surface";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";
 import { createLintBridge } from "../adapter/out/lintBridge";
