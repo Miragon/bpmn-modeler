@@ -99,7 +99,7 @@ serves BPMN, DMN, and Forms through it. The core's `EditorSessionStore` tracks
 editor handles, and `WebviewMessageRouter` dispatches incoming messages to
 registered handlers. BPMN diff uses coordinated viewer panes.
 
-The private protocol lives in `libs/shared/src/lib/`: `messages.ts` defines
+The private protocol lives in `libs/shared/src/protocol/domain/`: `messages.ts` defines
 base and cross-cutting messages, while feature files define their payloads.
 **Commands travel webview → host; Queries travel host → webview.** These names
 identify direction, rather than a generic request/response mechanism.

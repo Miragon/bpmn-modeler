@@ -15,6 +15,21 @@ Internal workspace, never published: it encodes the internal transport contract.
   import this package.
 - No DOM, no `window`, no host bridge: such code goes to `editor-chrome`.
 
+## Layout
+
+Every module sits in a `domain/` folder of its concept, and `src/index.ts` re-exports them all, so
+the entry stays pure ([protocol folders](../../docs/adr/workspace-layouts.md#protocol-folders)):
+
+| Folder | Holds |
+| --- | --- |
+| `protocol/domain/` | `messages.ts` (the `Query` and `Command` bases, sync and log messages), `modeler.ts`, the feature protocols (`addOnsView.ts`, `dmnDiffMessages.ts`, `mergePaneMessages.ts`) and `protocolMessageMap.ts` |
+| `surfaces/domain/` | each surface's command list, `webviewSurfaces.ts`, the preview command table and its shared reasons, the attributes a host writes into a page's shell |
+| `flush/domain/` | the flush queries and reply rules (`documentFlush.ts`), `HostDocumentRevisions` |
+| `theme/domain/` | `brandModeOf` |
+| `deployment/domain/` | `deploymentTargets.schema.json`, which the VS Code and IntelliJ builds copy |
+
+A `*.cases.json` file beside a module holds rows that its spec and a Kotlin test both run.
+
 ## Usage
 
 ```ts

@@ -1,4 +1,4 @@
-// A copy of the flush reply table in libs/shared/src/lib/documentFlush.ts, which this
+// A copy of the flush reply table in libs/shared/src/flush/domain/documentFlush.ts, which this
 // package's build cannot import; the spec runs the shared rows and pins the types to it.
 
 const FLUSH_REPLY_STATUSES = ["clean", "flushed", "host-updated", "unavailable"] as const;

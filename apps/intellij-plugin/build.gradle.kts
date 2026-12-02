@@ -85,7 +85,7 @@ val statusViewTypes = layout.projectDirectory.file("../../libs/modeler-core/src/
 val elementTemplateFileCases =
     layout.projectDirectory.file("../../libs/modeler-types/src/elements/domain/elementTemplateFile.cases.json")
 val elementTemplatePreviewMessages =
-    layout.projectDirectory.file("../../libs/shared/src/lib/elementTemplatePreviewMessages.cases.json")
+    layout.projectDirectory.file("../../libs/shared/src/protocol/domain/elementTemplatePreviewMessages.cases.json")
 val elementIdReviewViewCases =
     layout.projectDirectory.file("../../libs/modeler-core/src/modeler/bpmn/domain/elementIdReviewView.cases.json")
 val colorThemes = layout.projectDirectory.file("../../libs/modeler-types/src/surface/domain/settings.ts")
@@ -104,9 +104,9 @@ val codeApprovalChangeCases =
 val templatePreferenceChangeCases =
     layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/templatePreferenceChange.cases.json")
 val projectScopes = layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/projectScopes.ts")
-val brandModeCases = layout.projectDirectory.file("../../libs/shared/src/lib/brandMode.cases.json")
+val brandModeCases = layout.projectDirectory.file("../../libs/shared/src/theme/domain/brandMode.cases.json")
 val documentFlushReplyCases =
-    layout.projectDirectory.file("../../libs/shared/src/lib/documentFlushReply.cases.json")
+    layout.projectDirectory.file("../../libs/shared/src/flush/domain/documentFlushReply.cases.json")
 val intellijPasswordSafeCases =
     layout.projectDirectory.file("../modeler-bridge/src/__fixtures__/intellijPasswordSafe.cases.json")
 val intellijDocumentWriteCases =
@@ -283,11 +283,12 @@ val bridgeDistRoot = layout.projectDirectory.dir("../../apps/modeler-bridge/dist
 val stagedResourcesRoot = layout.buildDirectory.dir("modeler-resources")
 
 // Single source of truth: the `deployment-targets.json` JSON Schema lives in
-// libs/shared next to the type it mirrors. Staged into resources so the
+// libs/shared/src/deployment/domain/; the core's deploymentTargetsSchema.spec.ts
+// pins its enums to the core's target types. Staged into resources so the
 // JsonSchemaProviderFactory loads it from the classpath at
 // `/schemas/deployment-targets.schema.json`.
 val deploymentTargetsSchema =
-    layout.projectDirectory.file("../../libs/shared/src/lib/deploymentTargets.schema.json")
+    layout.projectDirectory.file("../../libs/shared/src/deployment/domain/deploymentTargets.schema.json")
 
 /**
  * Release distribution mode: when set, stage every per-platform bridge binary

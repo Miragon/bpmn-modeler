@@ -3,7 +3,7 @@ import {
     type DocumentFlushStatus,
     FlushDocumentQuery,
     ReleaseDocumentFlushQuery,
-} from "./messages";
+} from "../../protocol/domain/messages";
 
 /** The queries a page's flush responder answers. */
 export type FlushQuery = FlushDocumentQuery | ReleaseDocumentFlushQuery;

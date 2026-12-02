@@ -26,7 +26,7 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = normalize(join(__dirname, "../../.."));
 const SHARED_PACKAGE = "@miragon/bpmn-modeler-shared";
 const TABLE_TYPE = "PreviewCommandTable";
-const SHARED_REASONS_MODULE = "libs/shared/src/lib/previewIgnoreReasons.ts";
+const SHARED_REASONS_MODULE = "libs/shared/src/surfaces/domain/previewIgnoreReasons.ts";
 
 function readRepoSources(): SourceFile[] {
     return readWorkspaces(REPO_ROOT).flatMap(({ dir }) => {

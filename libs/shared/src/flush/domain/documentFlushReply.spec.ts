@@ -10,7 +10,7 @@ import {
     type ObservedPageSync,
     parseFlushReply,
 } from "./documentFlush";
-import { DOCUMENT_FLUSH_STATUSES, DocumentFlushedCommand } from "./messages";
+import { DOCUMENT_FLUSH_STATUSES, DocumentFlushedCommand } from "../../protocol/domain/messages";
 
 // The Theia frontend's copy and the IntelliJ host run the same rows.
 const CASES = JSON.parse(

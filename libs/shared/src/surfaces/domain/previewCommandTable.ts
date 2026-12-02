@@ -1,5 +1,5 @@
 import { requireIgnoreReason } from "./ignoredCommand";
-import type { ProtocolCommand } from "./protocolMessageMap";
+import type { ProtocolCommand } from "../../protocol/domain/protocolMessageMap";
 
 /** What a browser preview does with a command, or why it drops it. */
 export type PreviewRoute<TCommand extends ProtocolCommand, TSession> =

@@ -110,7 +110,7 @@ Webviews run in sandboxed iframes without `clipboard-read`/`clipboard-write` per
 
 ### Message Types
 
-Defined in `libs/shared/src/lib/modeler.ts`:
+Defined in `libs/shared/src/protocol/domain/modeler.ts`:
 
 Two separate host round-trips: **element** clipboard (BPMN shapes as JSON) and
 **text** clipboard (labels, FEEL editor):
@@ -223,7 +223,7 @@ tokens, Geist, Lucide icons), not VS Code's colours, and reads no `--vscode-*`
 variable. It still respects the user's theme through the brand mode: the host
 writes `data-cd-theme="light|dark"` and `data-cd-kontrast="hoch"` on `<html>`
 from the theme kind and the `miragon.bpmnModeler.colorTheme` setting
-(`brandModeOf` in `libs/shared/src/lib/brandMode.ts`), so light, dark, high
+(`brandModeOf` in `libs/shared/src/theme/domain/brandMode.ts`), so light, dark, high
 contrast and high contrast light all apply. Colour is never its only signal:
 a kind or status also has an icon and a word. Keep any new surface of this
 view on the brand tokens; do not add `--vscode-*` fallbacks to it. See

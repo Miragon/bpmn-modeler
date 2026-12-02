@@ -15,7 +15,7 @@ module.exports = [
     {
         ignores: [
             "**/dist",
-            // Theia build output; a bare `**/lib` would also hide `libs/shared/src/lib`.
+            // Theia build output; a bare `**/lib` would also hide any source folder named `lib`.
             "apps/standalone/lib",
             "libs/standalone-extension/lib",
             // Gradle output of the IntelliJ plugin. Stages minified webview

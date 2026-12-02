@@ -21,7 +21,7 @@ import {
 
 const CASES = JSON.parse(
     readFileSync(
-        resolve(__dirname, "../../../shared/src/lib/documentFlushReply.cases.json"),
+        resolve(__dirname, "../../../shared/src/flush/domain/documentFlushReply.cases.json"),
         "utf8",
     ),
 ) as {
