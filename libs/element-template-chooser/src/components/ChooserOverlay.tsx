@@ -2,7 +2,8 @@
  * Root Preact component for the element template chooser overlay.
  *
  * Renders a modal with a split layout: a searchable/filterable template
- * list on the left and a detail preview panel on the right.
+ * list beside (or, in a narrow container, above) a detail preview panel,
+ * and a footer that holds the apply button.
  */
 import { useState, useMemo, useCallback, useEffect, useRef } from "preact/hooks";
 import type { ElementTemplate, Translate } from "../types";
@@ -19,7 +20,7 @@ interface ChooserOverlayProps {
 }
 
 /**
- * Full-screen overlay that presents the template chooser UI.
+ * Overlay over the canvas container that presents the template chooser UI.
  *
  * @param props.templates Available element templates for the selected element.
  * @param props.onSelect Callback invoked with the chosen template.
@@ -299,11 +300,7 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
                     {/* Preview panel */}
                     <div class="etc-preview-panel">
                         {selectedTemplate ? (
-                            <TemplatePreview
-                                template={selectedTemplate}
-                                translate={translate}
-                                onApply={() => onSelect(selectedTemplate)}
-                            />
+                            <TemplatePreview template={selectedTemplate} translate={translate} />
                         ) : (
                             <div class="etc-preview-empty">
                                 <svg
@@ -319,6 +316,17 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
                             </div>
                         )}
                     </div>
+                </div>
+
+                <div class="etc-footer">
+                    <button
+                        class="etc-apply-btn"
+                        type="button"
+                        disabled={!selectedTemplate}
+                        onClick={selectedTemplate ? () => onSelect(selectedTemplate) : undefined}
+                    >
+                        {translate(CHOOSER_TEXTS.apply)}
+                    </button>
                 </div>
             </div>
         </div>

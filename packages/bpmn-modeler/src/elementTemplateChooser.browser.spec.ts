@@ -37,6 +37,14 @@ const TEMPLATE_ID = "com.example.audit";
 
 const SELECT_TEMPLATE_BUTTON = ".bio-properties-panel-select-template-button";
 
+interface Modeling {
+    createShape(
+        attrs: { type: string },
+        position: { x: number; y: number },
+        parent: unknown,
+    ): { id: string };
+}
+
 const modelers: BpmnModeler[] = [];
 
 function auditTemplate(engine: EngineCase) {
@@ -206,7 +214,7 @@ describe.each(ENGINES)("$engine element template chooser", (engine) => {
         const { modeler } = await openModeler(engine, "implement");
         const canvas = modeler.getService("canvas");
         const created = modeler
-            .getService("modeling")
+            .getService<Modeling>("modeling")
             .createShape({ type: "bpmn:Task" }, { x: 600, y: 300 }, canvas.getRootElement());
         modeler.getService("eventBus").fire("elementTemplates.select", { element: created });
         expect(chooserRoots()).toHaveLength(1);

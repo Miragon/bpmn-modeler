@@ -211,10 +211,13 @@ describe("ChooserOverlay", () => {
         );
     });
 
-    it("previews a clicked template and applies it from the preview", () => {
+    it("previews a clicked template and applies it from the footer, disabled until then", () => {
         const { onSelect } = renderOverlay();
+        const applyButton = () => container.querySelector<HTMLButtonElement>(".etc-apply-btn")!;
+        expect(applyButton().disabled).toBe(true);
 
         click(cards()[1]);
+        expect(applyButton().disabled).toBe(false);
         expect(previewName()).toBe("Send Mail");
         expect(cards()[1].classList).toContain("etc-template-card--selected");
         expect(onSelect).not.toHaveBeenCalled();

@@ -1246,10 +1246,10 @@ only the engine-neutral Design groups, even next to an engine feature.
   append and replace menus and the light transaction-boundary colour are only in `styles.css`, so
   a kernel client gets bpmn-js's defaults for them.
 - **Known DOM escapes.** A feature renders only into the canvas container and the roots you pass
-  in `extraRoots`, with two known exceptions: the append menu mounts its overlay on
-  `document.body` ([#2873](https://github.com/Miragon/bpmn-modeler/issues/2873)), and the element
-  template chooser's overlay covers the viewport
-  ([#2874](https://github.com/Miragon/bpmn-modeler/issues/2874)).
+  in `extraRoots`, with one known exception: the append menu mounts its overlay on
+  `document.body` ([#2873](https://github.com/Miragon/bpmn-modeler/issues/2873)).
+- **Template chooser.** The element template chooser covers the canvas's `.bjs-container` only, so
+  that element must stay positioned (bpmn-js sets `position: relative` on it).
 - **Not published yet.** Linting, inline scripting and template unlinking have no feature entry; use
   the presets for them.
 
