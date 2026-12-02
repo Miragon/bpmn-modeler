@@ -1,9 +1,5 @@
-import {
-    MockHostApi,
-    replyFromPreview,
-    routePreviewCommand,
-    type TemplateEditorCommand,
-} from "@miragon/bpmn-modeler-shared";
+import { MockHostApi, replyFromPreview } from "@miragon/bpmn-modeler-editor-chrome";
+import { routePreviewCommand, type TemplateEditorCommand } from "@miragon/bpmn-modeler-shared";
 
 import { PREVIEW_COMMANDS } from "./previewCommands";
 

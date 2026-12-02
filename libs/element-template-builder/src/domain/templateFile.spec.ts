@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { readTemplateFile } from "./templateFile";
-import { applyTemplateEdits } from "./templateText";
+import { applyTemplateEdits } from "../service/templateEdits";
 
 const C7_SCHEMA = "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json";
 const C8_SCHEMA =

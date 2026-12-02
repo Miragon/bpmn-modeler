@@ -46,10 +46,12 @@ decision itself is not exempt.
 
 - Pure code in `libs/modeler-core/src/<feature>/domain/`, the workspace's pure
   core: decisions, state transitions, display logic, texts and message tables.
-  It calls no port and holds no handle: no ports, fakes, timers, DOM, `vscode`,
-  Node host modules or `@miragon/bpmn-modeler-shared` imports.
-  `tools/repo-checks/src/architecture.spec.ts` enforces the role folders'
-  import direction; the domain imports no `port/`. Where the BPMN element model
+  It calls no port and holds no handle: no ports, fakes, timers or DOM, and it
+  imports only pure modules. The protocol (`@miragon/bpmn-modeler-shared`)
+  counts as pure; `@miragon/bpmn-modeler-editor-chrome`, `vscode`, DOM and Node
+  host modules do not. `tools/repo-checks/src/architecture.spec.ts` enforces
+  the role folders' import direction (the domain imports no `port/`),
+  `libs/modeler-core/src/architecture.spec.ts` the pure imports. Where the BPMN element model
   and the document rules live: [architecture](../architecture/SKILL.md#place-the-change).
 - Aggregates and value objects own their invariants: a factory that validates,
   no public mutation, derived state computed instead of stored.

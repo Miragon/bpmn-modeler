@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { HostApiImpl, RequestFormDefaultsCommand } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
+import { RequestFormDefaultsCommand } from "@miragon/bpmn-modeler-shared";
 
 import { PreviewHost } from "./browserPreview/previewHost";
 import { getHostApi } from "./host";

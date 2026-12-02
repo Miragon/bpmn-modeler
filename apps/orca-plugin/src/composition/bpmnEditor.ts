@@ -1,6 +1,6 @@
 // The modeler's sheets load with the page: the viewer brings none, and a read-only tab loads only it.
 import "../../../../packages/bpmn-modeler/src/styles/default.css";
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../packages/bpmn-modeler/src/styles/diff.css";
 import "../../../../libs/modeler-browser/src/canvasOverlays.css";
 import "../../../../packages/bpmn-modeler/src/styles/themesWithoutElementTemplates.css";
@@ -8,7 +8,7 @@ import "./orcaEditor.css";
 
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras } from "@miragon/bpmn-modeler-i18n-extras";
-import { applyPageThemeScope } from "@miragon/bpmn-modeler-shared";
+import { applyPageThemeScope } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { type BpmnCanvas, createBpmnCanvas } from "../adapter/out/bpmnCanvas";
 import {

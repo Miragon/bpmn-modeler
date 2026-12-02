@@ -4,7 +4,8 @@ vi.mock("@theia/core/lib/browser/widget-manager", () => ({
     WidgetManager: class {},
 }));
 
-import { LogErrorCommand, SYNC_DEBOUNCE_MS } from "@miragon/bpmn-modeler-shared";
+import { SYNC_DEBOUNCE_MS } from "@miragon/bpmn-modeler-editor-chrome";
+import { LogErrorCommand } from "@miragon/bpmn-modeler-shared";
 import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
 
 import {

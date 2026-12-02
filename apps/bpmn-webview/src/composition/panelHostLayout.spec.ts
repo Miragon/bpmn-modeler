@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 
 const sheet = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
-const panelChromeCss = sheet("../../../../libs/shared/src/lib/panelChrome.css");
+const panelChromeCss = sheet("../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css");
 const modeCss = sheet("../../../../packages/bpmn-modeler/src/styles/mode.css");
 
 afterEach(() => {

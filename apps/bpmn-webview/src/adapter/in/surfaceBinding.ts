@@ -1,18 +1,20 @@
 import type { ModelerCapabilities } from "@miragon/bpmn-modeler";
 import {
     createWebviewStateStore,
+    PropertiesPanelUiStateAdapter,
+    type WebviewStateHost,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
     DiagramFormattedCommand,
     type ElementTemplatesQuery,
     GetBpmnlintConfigCommand,
     GetElementTemplatesCommand,
-    PropertiesPanelUiStateAdapter,
-    type WebviewStateHost,
 } from "@miragon/bpmn-modeler-shared";
 import { type DetectedEngine, engineSupports } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
 
 import { WebviewStateManager } from "../../service/state";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { WebviewState } from "../../port/webviewState";
 import type { BpmnDocumentSession } from "../../service/documentSession";
 import type { HostChannel } from "../../port/hostChannel";

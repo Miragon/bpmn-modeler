@@ -1,5 +1,5 @@
 import { createModeler, type DmnModelerHandle, type DmnView } from "@miragon/dmn-modeler";
-import type { HostThemeKind } from "@miragon/bpmn-modeler-shared";
+import type { HostThemeKind } from "@miragon/bpmn-modeler-editor-chrome";
 import { EMPTY_DMN_DIAGRAM, isBlankDocument } from "@miragon/bpmn-modeler-types";
 
 import type { ModelCanvas } from "../../port/modelCanvas";

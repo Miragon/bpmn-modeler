@@ -1,4 +1,4 @@
-import { posix } from "path";
+import { dirname, normalize } from "./posixPath";
 
 const FILE_SCHEME = "file://";
 const UNC_ROOT = /^[\\/]{2}(?=[^\\/])/;
@@ -38,7 +38,7 @@ export function parentWorkspacePath(path: string): string | undefined {
     ) {
         return undefined;
     }
-    const parent = posix.dirname(schemeless);
+    const parent = dirname(schemeless);
     return parent === schemeless || parent === "." ? undefined : scheme + parent;
 }
 
@@ -88,7 +88,7 @@ export function joinWorkspacePath(directory: string, ...segments: string[]): str
         .filter((segment) => segment !== "")
         .join("/")
         .replace(/\\/g, "/");
-    return scheme + uncRoot + posix.normalize(joined);
+    return scheme + uncRoot + normalize(joined);
 }
 
 /**

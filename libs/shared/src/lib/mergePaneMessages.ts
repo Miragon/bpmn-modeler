@@ -4,7 +4,7 @@ import type {
     MergeMarker,
     MergeSide,
     MergeSideCaption,
-} from "@miragon/bpmn-modeler-types";
+} from "@miragon/bpmn-modeler-types/domain";
 
 import { Command, Query } from "./messages";
 

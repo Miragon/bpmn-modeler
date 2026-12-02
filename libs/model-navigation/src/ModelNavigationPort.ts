@@ -1,4 +1,6 @@
-import type { ReferenceKind } from "@miragon/bpmn-modeler-types";
+import type { FormPreviewAnchor, ReferenceKind } from "@miragon/bpmn-modeler-types";
+
+export type { FormPreviewAnchor, PreviewRect } from "@miragon/bpmn-modeler-types";
 
 /**
  * A resolvable model reference the context-pad entry navigates to: the
@@ -17,18 +19,6 @@ export interface ModelReference {
     namespace?: string;
 }
 
-export interface PreviewRect {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-}
-export interface FormPreviewAnchor {
-    task: PreviewRect;
-    /** Allowed preview area in viewport coordinates. */
-    canvas: PreviewRect;
-    contextPad?: PreviewRect;
-}
 export interface FormPreviewRequest {
     id: string;
     /** Automatic previews must not prompt for target selection. */

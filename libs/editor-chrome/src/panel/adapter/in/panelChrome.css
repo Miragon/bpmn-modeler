@@ -1,0 +1,269 @@
+/*
+ * The editor page `mountPanelChrome` and `mountEditorCanvas` build: the canvas,
+ * the divider and the properties panel. Each page that mounts them imports this
+ * sheet. Its BPMN dark theme is at the end; the DMN modeler's dark theme
+ * recolours it from its own package.
+ */
+
+* {
+    box-sizing: border-box;
+}
+
+body,
+html {
+    color: #1f1f1f;
+    background-color: #fff;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 12px;
+    height: 100%;
+    max-height: 100%;
+    padding: 0;
+    margin: 0;
+}
+
+a:link {
+    text-decoration: none;
+}
+
+.editor-page {
+    height: 100%;
+}
+
+#js-properties-panel {
+    width: 400px;
+}
+
+.content {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+}
+
+.content .canvas {
+    width: 100%;
+}
+
+.content .canvas:has(.dmn-decision-table-container) {
+    padding: 16px 20px;
+}
+
+.content .canvas,
+.content .panel-resizer,
+.content .properties-panel-parent {
+    display: none;
+}
+
+.content.with-diagram .canvas,
+.content.with-diagram .panel-resizer,
+.content.with-diagram .properties-panel-parent:not(.panel-host) {
+    display: block;
+}
+
+/* A DMN view the properties panel does not serve leaves the panel and its divider out. */
+.content.with-diagram .panel-resizer[hidden],
+.content.with-diagram .properties-panel-parent[hidden] {
+    display: none;
+}
+
+.panel-resizer {
+    width: 4px;
+    flex-shrink: 0;
+    cursor: col-resize;
+    background-color: transparent;
+    border-left: 1px solid #e0e0e0;
+    transition:
+        background-color 0.15s ease,
+        width 0.15s ease;
+    position: relative;
+    /* Declared here (0,1,0) so a theme override on `.panel-resizer.collapsed`
+     * (0,2,0) wins whatever the stylesheet order. */
+    --panel-resizer-accent-color: rgba(0, 120, 212, 0.4);
+    --panel-resizer-accent-hover-color: rgba(0, 120, 212, 0.8);
+}
+
+.panel-resizer:hover {
+    background-color: rgba(0, 120, 212, 0.15);
+    border-left-color: rgba(0, 120, 212, 0.6);
+}
+
+/* The button supplies its own hover styling; suppress the resizer's tint so
+ * the two don't stack into a halo around the pill. */
+.panel-resizer:has(.panel-resizer-toggle:hover) {
+    background-color: transparent;
+    border-left-color: #e0e0e0;
+}
+
+/* The accent line is two pseudo-element segments around the toggle button
+ * instead of `border-left`: Chromium can paint a border above the button's
+ * background. The width is zeroed, not made transparent, so no hover rule can
+ * recolour a border back into view. */
+.panel-resizer.collapsed {
+    width: 8px;
+    border-left-width: 0;
+}
+
+/* The gap comes from the button's 40px height: 20px half-height plus 2px. */
+.panel-resizer.collapsed::before,
+.panel-resizer.collapsed::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 1px;
+    background-color: var(--panel-resizer-accent-color);
+    pointer-events: none;
+}
+
+.panel-resizer.collapsed::before {
+    top: 0;
+    bottom: calc(50% + 22px);
+}
+
+.panel-resizer.collapsed::after {
+    top: calc(50% + 22px);
+    bottom: 0;
+}
+
+.panel-resizer.collapsed:hover {
+    background-color: rgba(0, 120, 212, 0.2);
+}
+
+.panel-resizer.collapsed:hover::before,
+.panel-resizer.collapsed:hover::after {
+    background-color: var(--panel-resizer-accent-hover-color);
+}
+
+.panel-resizer.collapsed:has(.panel-resizer-toggle:hover) {
+    background-color: transparent;
+}
+
+.panel-resizer.collapsed:has(.panel-resizer-toggle:hover)::before,
+.panel-resizer.collapsed:has(.panel-resizer-toggle:hover)::after {
+    background-color: var(--panel-resizer-accent-color);
+}
+
+/* Always visible: "open" while collapsed, "close" while open (the chevron is
+ * flipped from JavaScript). It juts slightly left over the canvas. */
+.panel-resizer-toggle {
+    display: flex;
+    position: absolute;
+    /* Not `transform: translateY(-50%)`: a transform gives the button its own
+     * compositor layer, and Chromium then paints the resizer's border through
+     * the button's background. */
+    top: 50%;
+    margin-top: -20px;
+    right: 0;
+    width: 14px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid rgba(0, 120, 212, 0.4);
+    border-right: none;
+    border-radius: 4px 0 0 4px;
+    background-color: #f5f5f5;
+    color: #555;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+}
+
+.panel-resizer-toggle:hover {
+    background-color: rgba(0, 120, 212, 0.15);
+    color: rgba(0, 120, 212, 0.9);
+}
+
+.panel-resizer-toggle:focus-visible {
+    outline: 2px solid rgba(0, 120, 212, 0.8);
+    outline-offset: 1px;
+}
+
+.properties-panel-parent {
+    flex-shrink: 0;
+    border-left: 1px solid #ccc;
+    overflow: auto;
+    user-select: none;
+}
+
+/* dmn-js-properties-panel's `height:100%` container needs a definite height to
+ * scroll inside itself; a `.panel-host` flex column sizes the mount instead. */
+.properties-panel-parent:not(.panel-host) > .panel-mount {
+    height: 100%;
+}
+
+.properties-panel-parent.collapsed {
+    overflow: hidden;
+    border-left-width: 0;
+}
+
+.properties-panel-parent input,
+.properties-panel-parent textarea,
+.properties-panel-parent [contenteditable="true"] {
+    user-select: text;
+}
+
+/* VS Code webviews inherit a scrollbar-color that hides the native scrollbar. */
+@supports selector(::-webkit-scrollbar) {
+    html {
+        scrollbar-color: unset;
+    }
+}
+
+/* BPMN dark theme. The colours are the `--dt-*` palette the BPMN modeler's sheet defines;
+ * the host sets the attribute on `<html>` because this chrome sits outside any modeler
+ * instance. The dark body hides the white strip a 1-px rounding gap in the flex layout
+ * shows, e.g. while the panel is collapsed. */
+:root[data-bpmn-theme="dark"],
+:root[data-bpmn-theme="dark"] body {
+    background-color: var(--dt-surface-a0);
+    color: var(--dt-surface-a70);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer {
+    border-left-color: var(--dt-surface-a20);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer:hover {
+    background-color: var(--dt-primary-a0-opacity-30);
+    border-left-color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer:has(.panel-resizer-toggle:hover) {
+    background-color: transparent;
+    border-left-color: var(--dt-surface-a20);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer.collapsed {
+    --panel-resizer-accent-color: var(--dt-surface-a30);
+    --panel-resizer-accent-hover-color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer.collapsed:hover {
+    background-color: var(--dt-primary-a0-opacity-30);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer.collapsed:has(.panel-resizer-toggle:hover) {
+    background-color: transparent;
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer-toggle {
+    background-color: var(--dt-surface-a10);
+    border-color: var(--dt-surface-a30);
+    color: var(--dt-surface-a70);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer-toggle:hover {
+    background-color: var(--dt-primary-a0-opacity-30);
+    border-color: var(--dt-primary-a10);
+    color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer-toggle:focus-visible {
+    outline-color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .properties-panel-parent {
+    border-left-color: var(--dt-surface-a30);
+}

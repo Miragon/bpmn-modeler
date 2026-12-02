@@ -144,8 +144,8 @@ injects, which the module pins list. The base and `transactionBoundaries` on Cam
 unchecked.
 
 A feature renders only into the roots the client hands over (`surfaceRoots`: the canvas container
-and the panel parent) and imports no host module or `@miragon/bpmn-modeler-shared`, type-only
-imports included. The append menu mounts in the canvas container; its panel stays `position:
+and the panel parent) and imports no host module, `@miragon/bpmn-modeler-shared` or
+`@miragon/bpmn-modeler-editor-chrome`, type-only imports included. The append menu mounts in the canvas container; its panel stays `position:
 fixed`, as bpmn-js's popup menus are, so it still paints over the properties panel, and a press
 outside the canvas closes it without being swallowed. The template chooser covers only the
 canvas's `.bjs-container`, which leaves the panel usable, so it keeps one chooser open and closes

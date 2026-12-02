@@ -1,6 +1,6 @@
 import { getDiffPaneHostApi, getHostApi, isDiffPane } from "./adapter/out/host";
 import { bootstrap } from "./composition/bootstrap";
-import { createHarvestRecorder } from "@miragon/bpmn-modeler-shared";
+import { createHarvestRecorder } from "@miragon/bpmn-modeler-editor-chrome";
 
 if (isDiffPane()) {
     // A diff pane needs neither the modeler nor its properties panel.

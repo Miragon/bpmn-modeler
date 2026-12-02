@@ -6,7 +6,7 @@ import {
     type ModeSession,
     type SurfaceFactories,
 } from "@miragon/bpmn-modeler/mode";
-import type { HostThemeKind } from "@miragon/bpmn-modeler-shared";
+import type { HostThemeKind } from "@miragon/bpmn-modeler-editor-chrome";
 import { detectEngine, isBlankDocument } from "@miragon/bpmn-modeler-types";
 
 import type { ModelCanvas } from "../../port/modelCanvas";

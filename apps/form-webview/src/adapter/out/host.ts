@@ -1,4 +1,5 @@
-import { type FormEditorCommand, HostApiImpl } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
+import type { FormEditorCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { FormHost, WebviewState } from "../../port/formHost";
 import { PreviewHost } from "./browserPreview/previewHost";

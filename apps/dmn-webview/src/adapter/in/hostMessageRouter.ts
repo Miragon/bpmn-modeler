@@ -1,11 +1,10 @@
+import { type HostThemeAdapter, takeFocus } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     asProtocolMessage,
     type Command,
     type DmnModelerSettingQuery,
-    type HostThemeAdapter,
     type PropertiesPanelStateQuery,
     type Query,
-    takeFocus,
 } from "@miragon/bpmn-modeler-shared";
 
 import type { DmnDocumentSession } from "../../service/documentSession";

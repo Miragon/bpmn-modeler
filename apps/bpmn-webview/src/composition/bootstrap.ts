@@ -2,27 +2,29 @@ import type { ClipboardOptions, LintingOptions, ModelerCapabilities } from "@mir
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
 import {
-    type BpmnModelerSettingQuery,
-    type BpmnPluginsQuery,
-    type ElementTemplatesQuery,
-    GetBpmnFileCommand,
-    OpenElementIdReviewCommand,
-    GetBpmnModelerSettingCommand,
-    GetBpmnPluginsCommand,
-    GetPropertiesPanelStateCommand,
-    HOST_REPLY_TIMEOUT_MS,
-    type PropertiesPanelStateQuery,
-    RequestFocusCommand,
-    type WebviewStateHost,
     applyPageThemeScope,
     createHostThemeAdapter,
     createInertLockGroup,
     createResolver,
+    HOST_REPLY_TIMEOUT_MS,
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
     mountEditorCanvas,
     resolveHostThemeKind,
     takeFocus,
+    type WebviewStateHost,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    type BpmnModelerSettingQuery,
+    type BpmnPluginsQuery,
+    type ElementTemplatesQuery,
+    GetBpmnFileCommand,
+    GetBpmnModelerSettingCommand,
+    GetBpmnPluginsCommand,
+    GetPropertiesPanelStateCommand,
+    OpenElementIdReviewCommand,
+    type PropertiesPanelStateQuery,
+    RequestFocusCommand,
 } from "@miragon/bpmn-modeler-shared";
 import type { BpmnViewerMode, LintRunEvent } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
@@ -54,7 +56,7 @@ import { readSavedMode } from "../service/state";
 import { modeEntry } from "../domain/modeEntry";
 import { prefetchSurfaceModules } from "../adapter/out/surfaceModules";
 import type { WebviewState } from "../port/webviewState";
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../packages/bpmn-modeler/src/styles/mode.css";
 // The diff legend is set in Geist; the browser fetches it only where a legend shows.
 import "@fontsource-variable/geist/wght.css";

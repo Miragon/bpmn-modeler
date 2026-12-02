@@ -17,6 +17,7 @@
     "dependencies": {
         "@fontsource-variable/geist": "5.3.0",
         "@fontsource-variable/geist-mono": "5.3.0",
+        "@miragon/bpmn-modeler-editor-chrome": "workspace:*",
         "@miragon/bpmn-modeler-shared": "workspace:*",
         "lucide": "1.81.0",
         "marked": "18.3.0",

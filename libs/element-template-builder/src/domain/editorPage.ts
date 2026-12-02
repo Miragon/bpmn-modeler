@@ -1,6 +1,6 @@
 import type { Engine } from "@miragon/bpmn-modeler-types/domain";
 
-import { templateDiagnostics, type Diagnostic } from "./diagnostics";
+import { templateDiagnostics, type Diagnostic, type ValidateTemplate } from "./diagnostics";
 import {
     readTemplateFile,
     type TemplateChoice,
@@ -82,11 +82,11 @@ export function pageForSelection(page: EditorPage, text: string, position: numbe
 }
 
 /** What the validator and the builder's rules find, once editing pauses. */
-export function pageWithDiagnostics(page: EditorPage): EditorPage {
+export function pageWithDiagnostics(page: EditorPage, validate: ValidateTemplate): EditorPage {
     if (page.file.kind !== "template" || !page.lastShown) {
         return page;
     }
-    const diagnostics = templateDiagnostics(page.file.template, page.file.engine);
+    const diagnostics = templateDiagnostics(page.file.template, page.file.engine, validate);
     return { ...page, lastShown: { ...page.lastShown, diagnostics } };
 }
 

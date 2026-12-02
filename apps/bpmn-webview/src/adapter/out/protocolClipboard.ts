@@ -1,15 +1,14 @@
 import type { ClipboardBridge, ClipboardOptions } from "@miragon/bpmn-modeler";
+import { createResolver, HOST_REPLY_TIMEOUT_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type BpmnEditorCommand,
     type ClipboardQuery,
     GetClipboardCommand,
     GetTextClipboardCommand,
-    HOST_REPLY_TIMEOUT_MS,
     LogWarningCommand,
     SetClipboardCommand,
     SetTextClipboardCommand,
     type TextClipboardQuery,
-    createResolver,
 } from "@miragon/bpmn-modeler-shared";
 
 import type { HostChannel } from "../../port/hostChannel";
