@@ -9,7 +9,7 @@ import {
     MIRAGON_LIGHT_THEME_ID,
     MiragonThemeContribution,
 } from "./miragon-theme-contribution";
-import standalonePackage from "../../../apps/standalone/package.json";
+import standalonePackage from "../../../../../apps/standalone/package.json";
 
 const FIRST_RUN_KEY = "miragon.firstRunCompleted";
 

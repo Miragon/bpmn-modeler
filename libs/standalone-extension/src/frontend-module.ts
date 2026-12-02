@@ -35,16 +35,16 @@ import { NativeTabDragService } from "@theia/core/lib/browser/shell/native-tab-d
 import { SecondaryWindowService } from "@theia/core/lib/browser/window/secondary-window-service";
 import { WindowService } from "@theia/core/lib/browser/window/window-service";
 import { PluginViewRegistry } from "@theia/plugin-ext/lib/main/browser/view/plugin-view-registry";
-import { CurrentTitlePluginViewRegistry } from "./current-title-plugin-view-registry";
-import { HideBuiltinViewsContribution } from "./hide-builtin-views-contribution";
-import { MiragonThemeContribution } from "./miragon-theme-contribution";
-import { ModelerCustomEditorContribution } from "./modeler-custom-editor-contribution";
-import { ModelerNativeTabDragService } from "./modeler-native-tab-drag-service";
-import { ModelerSecondaryWindowCloseContribution } from "./modeler-secondary-window-close-contribution";
-import { ModelerSecondaryWindowHandler } from "./modeler-secondary-window-handler";
-import { ModelerSecondaryWindowService } from "./modeler-secondary-window-service";
-import { ModelerWindowService } from "./modeler-window-service";
-import { StandardTextEditorContribution } from "./standard-text-editor-contribution";
+import { CurrentTitlePluginViewRegistry } from "./adapter/in/current-title-plugin-view-registry";
+import { HideBuiltinViewsContribution } from "./adapter/in/hide-builtin-views-contribution";
+import { MiragonThemeContribution } from "./adapter/in/miragon-theme-contribution";
+import { ModelerCustomEditorContribution } from "./adapter/in/modeler-custom-editor-contribution";
+import { ModelerNativeTabDragService } from "./adapter/in/modeler-native-tab-drag-service";
+import { ModelerSecondaryWindowCloseContribution } from "./adapter/in/modeler-secondary-window-close-contribution";
+import { ModelerSecondaryWindowHandler } from "./adapter/in/modeler-secondary-window-handler";
+import { ModelerSecondaryWindowService } from "./adapter/in/modeler-secondary-window-service";
+import { ModelerWindowService } from "./adapter/in/modeler-window-service";
+import { StandardTextEditorContribution } from "./adapter/in/standard-text-editor-contribution";
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(ModelerCustomEditorContribution).toSelf().inSingletonScope();

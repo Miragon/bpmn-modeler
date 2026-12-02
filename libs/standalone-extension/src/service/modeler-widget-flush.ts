@@ -1,13 +1,6 @@
 import type { Widget } from "@theia/core/lib/browser";
 import type { CommandService } from "@theia/core/lib/common/command";
-
-export const FLUSH_DOCUMENT_COMMAND = "bpmn-modeler.flushDocument";
-export const MODELER_CUSTOM_EDITOR_FACTORY_ID = "plugin-custom-editor";
-const MODELER_VIEW_TYPES = new Set(["bpmn-modeler.bpmn", "bpmn-modeler.dmn"]);
-
-export function isModelerViewType(viewType: unknown): viewType is string {
-    return typeof viewType === "string" && MODELER_VIEW_TYPES.has(viewType);
-}
+import { FLUSH_DOCUMENT_COMMAND, isModelerViewType } from "../domain/modeler-editor-ids";
 
 export function isModelerWidget(widget: Widget): widget is Widget & {
     resource: { toString(): string };
