@@ -1,6 +1,7 @@
 import {
     buildImportGraph,
     describeDependency,
+    domOnlyReferences,
     exceptionsWithoutIssue,
     findImportCycles,
     instability,
@@ -9,6 +10,7 @@ import {
     readDomOnlyReferences,
     readRuntimeDeclarations,
     readSourceTree,
+    readTypeProgram,
     readWorkspaces,
     requireMatches,
     roleOf,
@@ -26,9 +28,10 @@ import type {
     Violation,
     WorkspaceKind,
 } from "@miragon/architecture-testing";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 /**
  * Rules over every workspace at once: no import cycles inside a workspace or
@@ -234,6 +237,42 @@ describe("domain/ files of every workspace", () => {
                     `${relative(REPO_ROOT, file)}:${line} names ${name}, which only the DOM declares; a domain/ file decides on values it is handed`,
             ),
         ).toEqual([]);
+    });
+
+    describe("a global Node declares too", () => {
+        let probeDir: string;
+        beforeAll(() => {
+            probeDir = mkdtempSync(join(tmpdir(), "dom-globals-probe-"));
+        });
+        afterAll(() => {
+            rmSync(probeDir, { recursive: true, force: true });
+        });
+
+        // The domain files come along because their imports bring the DOM lib into the program.
+        it.each([
+            { dir: "libs/modeler-core", reported: [] },
+            { dir: "libs/bpmn-merge", reported: ["console", "URL", "navigator"] },
+        ])(
+            "is reported in $dir only if its lib config leaves Node's types out",
+            { timeout: 60_000 },
+            ({ dir, reported }) => {
+                const probe = join(probeDir, `${dir.replace("/", "-")}.ts`);
+                writeFileSync(
+                    probe,
+                    'export const globals = [console, new URL("a:b"), navigator];',
+                );
+                const domainFiles = (
+                    domains.find((workspace) => workspace.dir === dir)?.files ?? []
+                ).map(({ path }) => join(REPO_ROOT, dir, "src", path));
+                const program = readTypeProgram(join(REPO_ROOT, dir, "tsconfig.lib.json"), {
+                    files: [...requireMatches(`${dir} domain/ files`, domainFiles), probe],
+                });
+
+                expect(domOnlyReferences(program, [probe]).map(({ name }) => name)).toEqual(
+                    reported,
+                );
+            },
+        );
     });
 });
 

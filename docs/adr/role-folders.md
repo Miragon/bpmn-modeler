@@ -80,13 +80,13 @@ rules 10 and 11 the syntax of a `port/` and a `domain/` file, rule 12 its symbol
     in ESLint, because that spec knows each workspace's kind; the adapter override
     is in ESLint only because `no-empty-function` already said it. A function that
     returns a promise without `async` is not read.
-12. A `domain/` file of any workspace and kind names no global only the DOM declares
-    (`document`, `KeyboardEvent`), resolved in the program of the first config, root
-    first, that compiles it, so a parameter or a local `Element` is no global. Its
-    `types` decide: a global Node declares too (`navigator`, `Event`, `URL`, `fetch`)
-    is missed, as every `domain/` compiles with Node's types. The selection is "compiles
-    with the DOM", not "runs in a browser"; TypeScript 6 adds preact's DOM to every
-    program, so Node workspaces are read too. A name list (`no-restricted-globals`) drifts.
+12. A `domain/` file of any workspace names no global only the DOM declares (`document`,
+    `KeyboardEvent`), resolved by symbol, not a drifting name list, in the TypeScript 6 JS
+    API program of the first config, root first, that compiles it; preact adds the DOM to
+    every such program, but the native build of merge, diff and types stays DOM-free. Its
+    `types` decide: the core, bridge, VS Code plugin, template builder, modeler package and
+    repo-checks load Node's, so a global Node declares too (`URL`, `console`) passes; in the
+    webviews and merge, diff and types it is reported.
 
 Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal at the
 level of direction rather than per adapter, because one technology spans

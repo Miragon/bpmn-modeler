@@ -75,9 +75,9 @@ imports nothing outside itself), each with the workspace libraries its kernel ma
   [role-folder rules](role-folders.md) of each workspace's declared kind. It reads
   each `port/` file of a hexagonal workspace for a runtime value (rule 10, no import
   rule, so with its own exception list), each such `domain/` file for an async
-  function or an `await` (rule 11), and every `domain/` file, of any kind, for a
-  global only the DOM declares (rule 12, by symbol; one Node declares too, such as
-  `navigator`, passes).
+  function or an `await` (rule 11), and every `domain/` file for a global only the
+  DOM declares (rule 12, by symbol; one Node declares too passes where the config
+  loads Node's types).
 - **Two exception regimes.** Cycles take no exceptions; a cycle is fixed. Role,
   layer and stability rules take `KnownException` entries that name the issue
   removing them; a stale or unnamed entry fails the gate, so the lists only shrink.

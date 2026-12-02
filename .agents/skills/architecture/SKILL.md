@@ -253,9 +253,9 @@ file or type name:
 11. A `domain/` file declares no async function and uses no `await` or
     `for await`; the call it would wait on belongs to a service.
 12. A `domain/` file of any workspace names no global only the DOM declares
-    (`document`, `window`, `KeyboardEvent`); pass the value in instead. It is
-    resolved by symbol, so a global Node declares too (`navigator`, `Event`)
-    passes it unseen.
+    (`document`, `KeyboardEvent`). One Node declares too (`URL`) passes only
+    where the config loads Node's types: core, bridge, VS Code, template
+    builder, modeler package, repo-checks; not webviews, merge, diff, types.
 
 An object that holds or calls a port (a store, a session with handles) stays
 in `service/`, and its decisions move to `domain/` as values it asks for. An
