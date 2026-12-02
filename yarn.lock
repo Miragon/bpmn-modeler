@@ -1674,12 +1674,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@emaarco/dmn-js-simulation@npm:0.4.1":
-  version: 0.4.1
-  resolution: "@emaarco/dmn-js-simulation@npm:0.4.1"
+"@emaarco/dmn-js-simulation@npm:0.5.1":
+  version: 0.5.1
+  resolution: "@emaarco/dmn-js-simulation@npm:0.5.1"
   peerDependencies:
     diagram-js: ">=15"
-    dmn-js: ^18.0.2
+    dmn-js: ^18.1.0
     inferno: ">=5.6 <6"
   peerDependenciesMeta:
     diagram-js:
@@ -1688,7 +1688,7 @@ __metadata:
       optional: true
     inferno:
       optional: true
-  checksum: 10c0/25680e2002671e7c1eae7eee5caf54972d486172fcca559f0b371bb7bc7b82e46392add6a059cfe6c141506a19009740d05e722128dd69bb1a76aa044866278b
+  checksum: 10c0/f910ca428262fb92064671c837a180143f0bc89ebbe15c0579e8411be805b9f7aa3ef443396acb70aab5c363b867290732584f5374b7ec2a53bfab9de2f9e562
   languageName: node
   linkType: hard
 
@@ -3757,7 +3757,7 @@ __metadata:
   dependencies:
     "@bpmn-io/cm-theme": "npm:0.2.2"
     "@bpmn-io/properties-panel": "npm:3.57.0"
-    "@emaarco/dmn-js-simulation": "npm:0.4.1"
+    "@emaarco/dmn-js-simulation": "npm:0.5.1"
     "@microsoft/api-extractor": "npm:7.60.1"
     "@miragon/architecture-testing": "workspace:*"
     "@miragon/bpmn-modeler-browser": "workspace:*"

@@ -1,8 +1,9 @@
 // Keep injected surface dependencies out of the mode entry, including its emitted chunks.
 import { readFileSync, existsSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { dirname, resolve, relative } from "node:path";
 import { withoutOwnSourcePaths } from "./ownSourcePaths.mjs";
+import { isEntryPoint } from "../../../.github/scripts/entry-point.mjs";
 
 const DIST_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../dist");
 const MODE_ENTRY = "mode.js";
@@ -83,11 +84,7 @@ export function checkModePureEntry({ distDir = DIST_DIR } = {}) {
     return { staticChunkCount: visited.size - 1 };
 }
 
-function isMain() {
-    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-}
-
-if (isMain()) {
+if (isEntryPoint(import.meta.url)) {
     try {
         const { staticChunkCount } = checkModePureEntry();
         console.log(

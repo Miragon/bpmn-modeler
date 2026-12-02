@@ -52,8 +52,11 @@
 
 /* ── Overlay root & click-away layer ──────────────────────────────────── */
 
+/* The root and click-away cover the canvas container only; the panel and the
+ * hover card stay `position: fixed`, which escapes the container's overflow
+ * clip unless an ancestor sets a transform, filter or containment. */
 .am-overlay-root {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 5000;
     pointer-events: none;
@@ -64,7 +67,7 @@
 }
 
 .am-click-away {
-    position: fixed;
+    position: absolute;
     inset: 0;
 }
 

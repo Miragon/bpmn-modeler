@@ -194,8 +194,7 @@ describe("createSurfaceModeSession over real kernel surfaces", () => {
         await opened.requestMode("implement");
 
         expect(onModeChanged).toHaveBeenCalledExactlyOnceWith("implement", "recreate");
-        // `not.toBe` would deep-compare the destroyed surface, whose manager getters throw.
-        expect(opened.getHandle() === designSurface).toBe(false);
+        expect(opened.getHandle()).not.toBe(designSurface);
         await expect(opened.getHandle().exportDiagram()).resolves.toContain(
             'name="Renamed in Design"',
         );

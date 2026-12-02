@@ -29,9 +29,8 @@ entry (`src/features/<kebab>.ts`) with its accessor and the option and port type
 publish, and its sheet, if it has one, as `features/<kebab>.css`. There is no barrel, so leaving a
 feature out keeps it out of the bundle whatever the bundler's tree shaking. `lint` (its options
 repeat the surface's mode), `inline-scripting` (#2878) and `templateUnlinking` (only Orca composes
-it) are held back; `append-menu` ships with its known DOM escape (#2873). The cost: the lib build
-has 28 more entries and takes about twice as long, and the root and preset entries now load the
-same code from more, smaller chunks.
+it) are held back. The cost: the lib build has 28 more entries and takes about twice as long, and
+the root and preset entries now load the same code from more, smaller chunks.
 
 A kernel client that loads a tagged model on a modeler base without that engine's feature gets one
 `onWarning` per engine (`reportMissingEngineModdle`, on by default). A viewer base never warns:
@@ -65,12 +64,13 @@ until the kernel one moves into `/mode`, `kernel.d.ts` carries the preset handle
 `kernel.css` is a seventh published sheet: bpmn-js's diagram and font sheets, the fit button and the
 dark diagram overrides with the `--dt-*` palette that the feature sheets read but do not define. It
 cuts only leaves `viewer.css` ships, in that order, so it never loads with a surface sheet; only
-`mode.css`, the mode strip's chrome, may load beside it. Its own Vite build sets `base: "./"`,
-because the viewer build writes the font's legacy `url()`s root-relative (`/bpmn.eot`), which a
-client's bundler cannot resolve. A palette copy in each feature sheet was rejected, since it would
-reverse #2884 and still give no dark canvas, and so was requiring a surface sheet, which carries
-other features' rules. The cost is 128 kB (53 kB gzipped, mostly the embedded font) beside the
-feature sheets, and an esbuild client needs file loaders for the font's `.eot` and `.svg`.
+`mode.css`, the mode strip's chrome, may load beside it. Like every sheet build outside library
+mode, its build sets `base: "./"`: the default writes the font's legacy `url()`s root-relative
+(`/bpmn.eot`), which a client's bundler cannot resolve. A palette copy in each feature sheet was
+rejected, since it would reverse #2884 and still give no dark canvas, and so was requiring a
+surface sheet, which carries other features' rules. The cost is 128 kB (53 kB gzipped, mostly the
+embedded font) beside the feature sheets, and an esbuild client needs file loaders for the font's
+`.eot` and `.svg`.
 
 ### Kernel DI names
 
@@ -145,11 +145,14 @@ unchecked.
 
 A feature renders only into the roots the client hands over (`surfaceRoots`: the canvas container
 and the panel parent) and imports no host module or `@miragon/bpmn-modeler-shared`, type-only
-imports included. The cost is one known exception: the append menu mounts on `document.body`
-(#2873). The template chooser covers only the canvas's `.bjs-container`, which leaves the panel
-usable, so it keeps one chooser open and closes it when the selection changes or its element
-leaves the diagram. `propertiesPanel()` defaults `feelPopupContainer` to its `parent`, and inline
-scripting finds the panel only through `propertiesPanelRoot`. UI outside the editor area stays out of scope.
+imports included. The append menu mounts in the canvas container; its panel stays `position:
+fixed`, as bpmn-js's popup menus are, so it still paints over the properties panel, and a press
+outside the canvas closes it without being swallowed. The template chooser covers only the
+canvas's `.bjs-container`, which leaves the panel usable, so it keeps one chooser open and closes
+it when the selection changes or its element leaves the diagram. `propertiesPanel()` defaults
+`feelPopupContainer` to its `parent`, the presets pass the canvas container instead, and inline
+scripting finds the panel only through `propertiesPanelRoot`. UI outside the editor area stays out
+of scope.
 
 ### The modeler preset
 
@@ -315,10 +318,11 @@ The stay-in-roots
 [spec](../../packages/bpmn-modeler/src/composition/presets/featuresStayInRoots.browser.spec.ts)
 builds each catalog row and the four presets under a document-wide mutation observer, takes the same
 interactions on each and destroys it. A node added outside `surfaceRoots` fails unless a
-`KNOWN_ESCAPES` entry keyed to an issue lists it for that feature; a separate case holds the
-chooser's overlay to its container's rectangle. It cannot see document listeners, attribute
-writes, a stylesheet added to `<head>` (allowed for Vite's lazy CSS and CodeMirror), a node that
-stays inside a root but paints past it, or anything that needs an interaction it does not take.
+`KNOWN_ESCAPES` entry keyed to an issue lists it for that feature (none is listed now); the
+chooser's overlay and the append menu's click-away must lie within their container's rectangle.
+It cannot see document listeners, attribute writes, a stylesheet added to `<head>` (allowed for
+Vite's lazy CSS and CodeMirror), a node that stays inside a root but paints past it, or anything
+that needs an interaction it does not take.
 
 Orca's [Implement pins](../../apps/orca-plugin/src/adapter/out/implementFeatures.browser.spec.ts)
 hold its flattened list for C7 and C8 and its delta to `createModeler`: exactly the two features

@@ -7,6 +7,7 @@ import stripThemeScope from "./scripts/postcss-strip-theme-scope.mjs";
 // Preserve the filenames: legacy #theme-link switching depends on them.
 export default defineConfig({
     root: __dirname,
+    base: "./",
     cacheDir: "../../node_modules/.vite/dmn-modeler-themes",
     css: {
         postcss: {

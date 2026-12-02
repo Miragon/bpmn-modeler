@@ -558,6 +558,25 @@ const dictionary: Record<string, string> = {
         "日期和时间必须匹配模式 yyyy-MM-ddTHH:mm:ss[时区]",
     "Must match PnDTnH": "必须匹配 PnDTnH",
     "Must match PnYnM": "必须匹配 PnYnM",
+    "Simulate": "模拟",
+    "Reset": "重置",
+    "Run the simulation": "运行模拟",
+    "Simulate DRD": "模拟 DRD",
+    "no matching rule": "无匹配规则",
+    "Rule {rules}": "规则 {rules}",
+    "Rules {rules}": "规则 {rules}",
+    "amount": "数值",
+    "Years": "年",
+    "Months": "个月",
+    "Days": "天",
+    "Hours": "小时",
+    "Minutes": "分钟",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "违反 UNIQUE 命中策略：匹配了 {count} 条规则（最多应匹配一条）",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "违反 ANY 命中策略：匹配的规则产生了不同的输出",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "{policy} 命中策略：未定义可用于排序的输出值，改按规则顺序排列",
 };
 
 export default dictionary;

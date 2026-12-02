@@ -128,6 +128,28 @@ for (const [name, contents] of Object.entries(BROWSER_FIXTURES)) {
     }
 }
 
+// The fixtures above load CSS empty. Bundling each published sheet with the loaders the embed docs
+// give esbuild clients resolves its url()s as such a client does, so a sheet that needs more fails here.
+const DOCUMENTED_ASSET_LOADERS = { ".eot": "file", ".svg": "file" };
+const publishedSheets = Object.entries(installedManifest.exports)
+    .filter(([subpath]) => subpath.endsWith(".css"))
+    .map(([subpath]) => `${PKG}/${subpath.slice(2)}`);
+for (const specifier of publishedSheets) {
+    try {
+        await build({
+            stdin: { contents: `import "${specifier}";`, loader: "js", resolveDir: process.cwd() },
+            bundle: true,
+            platform: "browser",
+            outdir: "published-sheets",
+            loader: DOCUMENTED_ASSET_LOADERS,
+            write: false,
+            logLevel: "silent",
+        });
+    } catch (error) {
+        fail(`published sheet ${specifier} did not bundle: ${error.message}`);
+    }
+}
+
 // The kernel sample clients compose surfaces from `/kernel`, `/features/*` and their sheets alone:
 // they install no bpmn-js, and a bundler that drops unused exports leaves out the base a client
 // never asks for. Each one resolves to what it reads off the page; smoke-packed-consumer renders it
@@ -450,7 +472,7 @@ for (const [name, { contents, expected, bundles, bundlesNot, bundlesOnly }] of O
             outdir,
             entryNames: "index",
             // kernel.css names the bpmn font's legacy files beside it.
-            loader: { ".eot": "file", ".svg": "file" },
+            loader: DOCUMENTED_ASSET_LOADERS,
             metafile: true,
             logLevel: "silent",
         });
@@ -524,5 +546,5 @@ try {
 }
 
 console.log(
-    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${Object.keys(BROWSER_FIXTURES).length} browser consumers and ${Object.keys(KERNEL_CLIENTS).length} kernel clients with only the bases and features they list, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
+    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${publishedSheets.length} sheets with their assets, ${Object.keys(BROWSER_FIXTURES).length} browser consumers and ${Object.keys(KERNEL_CLIENTS).length} kernel clients with only the bases and features they list, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
 );
