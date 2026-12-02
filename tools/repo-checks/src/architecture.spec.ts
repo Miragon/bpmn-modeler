@@ -248,7 +248,7 @@ describe("domain/ files of every workspace", () => {
             rmSync(probeDir, { recursive: true, force: true });
         });
 
-        // The domain files come along because their imports bring the DOM lib into the program.
+        // The probe brings the DOM lib itself, so the case does not hang on what a focused install leaves out.
         it.each([
             { dir: "libs/modeler-core", reported: [] },
             { dir: "libs/bpmn-merge", reported: ["console", "URL", "navigator"] },
@@ -259,13 +259,10 @@ describe("domain/ files of every workspace", () => {
                 const probe = join(probeDir, `${dir.replace("/", "-")}.ts`);
                 writeFileSync(
                     probe,
-                    'export const globals = [console, new URL("a:b"), navigator];',
+                    '/// <reference lib="dom" />\nexport const globals = [console, new URL("a:b"), navigator];',
                 );
-                const domainFiles = (
-                    domains.find((workspace) => workspace.dir === dir)?.files ?? []
-                ).map(({ path }) => join(REPO_ROOT, dir, "src", path));
                 const program = readTypeProgram(join(REPO_ROOT, dir, "tsconfig.lib.json"), {
-                    files: [...requireMatches(`${dir} domain/ files`, domainFiles), probe],
+                    files: [probe],
                 });
 
                 expect(domOnlyReferences(program, [probe]).map(({ name }) => name)).toEqual(
