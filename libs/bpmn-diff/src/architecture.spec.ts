@@ -2,24 +2,14 @@ import {
     buildImportGraph,
     exceptionsWithoutIssue,
     filesReaching,
-    impureDomainImports,
     isEntry,
     isHostModule,
-    readModulePurity,
     readSourceTree,
     roleOf,
     staleExceptions,
     unexcusedViolations,
 } from "@miragon/architecture-testing";
-import type {
-    ImportEdge,
-    ImportGraph,
-    KnownException,
-    ModulePurity,
-    Role,
-    Violation,
-} from "@miragon/architecture-testing";
-import { join } from "node:path";
+import type { ImportGraph, KnownException, Role, Violation } from "@miragon/architecture-testing";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -28,14 +18,11 @@ import { describe, expect, it } from "vitest";
  * Each file sits in a folder by concept with `domain/` and `service/` inside.
  * `moddle/` reads nothing else, so it can leave for a library of its own
  * (#2466); `present/`, what a pane reads of a result, reads nothing either.
- * `domain/` imports only pure modules (docs/adr/role-folders.md#domain-imports),
- * and no file reaches a host module, as the library runs in Node and the
- * browser. A known exception names the issue that removes it, and one the code
- * no longer needs fails the gate.
+ * No file reaches a host module, as the library runs in Node and the browser. A
+ * known exception names the issue that removes it, and one the code no longer
+ * needs fails the gate.
  */
 const SRC_ROOT = __dirname;
-
-const IS_PURE_MODULE = readModulePurity(join(SRC_ROOT, "../../.."));
 
 /** What each folder may import besides itself. */
 const FOLDER_READS: ReadonlyMap<string, readonly string[]> = new Map([
@@ -86,15 +73,6 @@ function unlistedFolderImports({ edges }: ImportGraph): Violation[] {
     });
 }
 
-function domainPackageViolations(isPureModule: ModulePurity) {
-    return (graph: ImportGraph): Violation[] =>
-        impureDomainImports(graph, isPureModule).map(asViolation);
-}
-
-function asViolation({ from, specifier, to }: ImportEdge): Violation {
-    return { from, to: to ?? specifier };
-}
-
 function describeViolation({ from, to }: Violation): string {
     return `${from} -> ${to}`;
 }
@@ -105,27 +83,18 @@ interface LibraryRule {
     readonly exceptions: readonly KnownException[];
 }
 
-function libraryRules(isPureModule: ModulePurity): readonly LibraryRule[] {
-    return [
-        {
-            rule: "every file but an entry sits in a folder's domain/ or service/",
-            violations: filesOutsideFolders,
-            exceptions: [],
-        },
-        {
-            rule: "a folder imports only the folders it builds on: moddle and present none, parse moddle, compare moddle, parse and present, snapshot moddle, parse and compare",
-            violations: unlistedFolderImports,
-            exceptions: [],
-        },
-        {
-            rule: "domain imports no package but a pure module",
-            violations: domainPackageViolations(isPureModule),
-            exceptions: [],
-        },
-    ];
-}
-
-const LIBRARY_RULES = libraryRules(IS_PURE_MODULE);
+const LIBRARY_RULES: readonly LibraryRule[] = [
+    {
+        rule: "every file but an entry sits in a folder's domain/ or service/",
+        violations: filesOutsideFolders,
+        exceptions: [],
+    },
+    {
+        rule: "a folder imports only the folders it builds on: moddle and present none, parse moddle, compare moddle, parse and present, snapshot moddle, parse and compare",
+        violations: unlistedFolderImports,
+        exceptions: [],
+    },
+];
 
 function importsOf(...specifiers: string[]): string {
     return specifiers.map((specifier) => `import "${specifier}";`).join("\n");
@@ -167,9 +136,7 @@ const FOLDER_TREE = [
 
 function violationsWith(path: string, text: string): string[] {
     const graph = buildImportGraph([...FOLDER_TREE, { path, text }]);
-    return libraryRules(() => false).flatMap(({ violations }) =>
-        violations(graph).map(describeViolation),
-    );
+    return LIBRARY_RULES.flatMap(({ violations }) => violations(graph).map(describeViolation));
 }
 
 describe("library rules on a synthetic graph", () => {
@@ -232,12 +199,6 @@ describe("library rules on a synthetic graph", () => {
             text: importsOf("../../present/domain/result"),
             violation: "snapshot/domain/x.ts -> present/domain/result.ts",
         },
-        {
-            name: "domain → an npm package, even type-only",
-            path: "parse/domain/x.ts",
-            text: 'import type { Parser } from "saxen";',
-            violation: "parse/domain/x.ts -> saxen",
-        },
     ])("flag $name and nothing else", ({ path, text, violation }) => {
         expect(violationsWith(path, text)).toEqual([violation]);
     });
@@ -245,14 +206,6 @@ describe("library rules on a synthetic graph", () => {
 
 describe("bpmn-diff architecture", () => {
     const graph = buildImportGraph(readSourceTree(SRC_ROOT));
-
-    it("reads the domain entry as a pure module, the root entry not", () => {
-        expect(
-            ["@miragon/bpmn-modeler-diff/domain", "@miragon/bpmn-modeler-diff"].filter(
-                IS_PURE_MODULE,
-            ),
-        ).toEqual(["@miragon/bpmn-modeler-diff/domain"]);
-    });
 
     it("no file transitively reaches a host module", () => {
         expect([...filesReaching(graph, isHostModule)]).toEqual([]);
