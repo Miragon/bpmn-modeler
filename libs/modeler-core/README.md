@@ -22,7 +22,8 @@ Internal workspace, not published on its own.
 - Each feature folder uses the role folders `domain/`, `port/`, `service/`, `adapter/in/`,
   `adapter/out/` and `composition/`; `tools/repo-checks` checks their import direction. See
   [Role folders](../../docs/adr/role-folders.md).
-- Consumers import from the package entry only, never deep paths:
+- Consumers import from the package entry, a `domain/` file from the pure `/domain` entry, never deep
+  paths:
 
   ```ts
   import { BpmnModelerService, EditorSessionStore } from "@miragon/bpmn-modeler-core";

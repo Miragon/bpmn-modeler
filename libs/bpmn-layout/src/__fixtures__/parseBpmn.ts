@@ -6,7 +6,7 @@
  */
 import { loadBpmnModdle } from "@miragon/bpmn-modeler-diff";
 
-import type { ModdleNode } from "../cleanup/rules";
+import type { ModdleNode } from "../domain/cleanupRules";
 
 async function createModdle() {
     return (await loadBpmnModdle())();

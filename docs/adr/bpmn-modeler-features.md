@@ -162,7 +162,7 @@ work on the webview's main thread, visible on large diagrams.
 - There is no format-on-save or spacing option (a full relayout must be explicit and the engine has
   no options), and formatting/cleanup stay outside `StableModelerSurface`.
 
-The [real-model integration suite](../../libs/bpmn-layout/src/apply/integration.spec.ts) checks
+The [real-model integration suite](../../libs/bpmn-layout/src/composition/integration.spec.ts) checks
 semantic preservation and undo with a headless DOM that uses real matrix arithmetic and positive
 text metrics, not inert layout stubs.
 
