@@ -20,7 +20,7 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/shared`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/shared`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/` and `packages/dmn-modeler`, until each moves into the [feature library layout](#feature-library-layout) |
 | `flat` | `bpmn-i18n-extras`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 
@@ -52,9 +52,10 @@ context, so its role folders sit directly in `src/`, placed as in the
   calls it, so it has `adapter/in/`, unlike a library without I/O
   ([placement](role-folders.md#placement)). An `XLike` slice is a `port/` because a `service/`
   calls it and rule 4 bars a service from `adapter/in/`; diagram-js implements it, so it has no
-  `adapter/out/`. A slice only an adapter calls stays beside it, as `flow-navigation`'s
-  keyboard slices and the package's `PopupMenuModeFilter` do. A `domain/` type that names a
-  bpmn-js type makes its module impure, as every npm package is.
+  `adapter/out/`. A slice only one adapter or service calls stays beside it, as `flow-navigation`'s
+  keyboard slices, `code-link`'s map client slices and the package's `PopupMenuModeFilter` do. A
+  `domain/` type that names a bpmn-js type makes its module impure, as every npm package is, and
+  so does a call to bpmn-js' `is`, so `code-link`'s `collectImplementations` is a `service/`.
 - **Cost:** one library per change, each with no blanket exception, so `diagram-js` stays a
   kind with the flat rules until the last one moves. The viewer-surface bundle guard
   (`check-viewer-surface-bundle.mjs`) finds a feature library by `bpmn-js` or `diagram-js` in
