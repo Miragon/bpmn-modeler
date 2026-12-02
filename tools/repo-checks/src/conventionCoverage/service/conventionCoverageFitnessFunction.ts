@@ -1,3 +1,5 @@
+import { HEXAGONAL_RULES } from "@miragon/architecture-testing";
+
 import {
     defineFitnessFunction,
     type FitnessFunction,
@@ -52,7 +54,7 @@ export function createConventionCoverageFitnessFunction({
                     'no workspace manifest declares "architecture": "hexagonal"',
                 );
             }
-            return conventionCoverageFindings(workspaces);
+            return conventionCoverageFindings(workspaces, HEXAGONAL_RULES);
         },
     });
 }

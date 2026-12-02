@@ -264,8 +264,8 @@ file or type name:
     where the config loads Node's types: core, bridge, VS Code, template
     builder, modeler package, repo-checks; not webviews, merge, diff, types.
 13. A `domain/` file of any workspace imports no package but a pure module
-    (above), type-only imports included; `DOMAIN_IMPORT_EXCEPTIONS` lists
-    what is left.
+    (above), type-only imports included; `DOMAIN_IMPORT_EXCEPTIONS` is
+    empty.
 
 An object that holds or calls a port (a store, a session with handles) stays
 in `service/`, and its decisions move to `domain/` as values it asks for. An

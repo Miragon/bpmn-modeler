@@ -1,4 +1,4 @@
-import { type CodeStatement, SCRIPT_FILE } from "@miragon/architecture-testing";
+import { type CodeStatement, SCRIPT_FILE } from "@miragon/architecture-testing/domain";
 
 import type { FileChange } from "../../history/domain/commitHistory";
 

@@ -98,8 +98,8 @@ so `src/index.ts` exports `HEXAGONAL_RULES`, `RULES_BY_KIND` and `modulePurity` 
 - **Why:** rule 7 bars a domain or service from `node:module`, and a list of Node's built-ins
   kept by hand would drift.
 - **Cost:** no service calls the readers, so `adapter/out/` implements no port; `composition/`,
-  the entry and the specs call it directly. The root entry re-exports every role, so it is not pure, and
-  repo-checks' `domain/` imports of it stay excepted until a domain entry exists (#2562 B10).
+  the entry and the specs call it directly. The root entry re-exports every role, so it is not pure: repo-checks'
+  `domain/` imports `/domain` (only `domain/` modules, no DOM lib) and is handed `HEXAGONAL_RULES`.
 
 ### Modeler package layout
 

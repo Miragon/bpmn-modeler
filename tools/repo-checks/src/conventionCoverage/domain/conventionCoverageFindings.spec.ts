@@ -1,6 +1,7 @@
 import {
     buildImportGraph,
     type ClassImplementation,
+    HEXAGONAL_RULES,
     type SourceFile,
 } from "@miragon/architecture-testing";
 import { describe, expect, it } from "vitest";
@@ -57,7 +58,7 @@ describe("the convention coverage findings", () => {
             ],
         );
 
-        expect(conventionCoverageFindings([core])).toEqual([
+        expect(conventionCoverageFindings([core], HEXAGONAL_RULES)).toEqual([
             {
                 key: "libs/core/src/util/b.ts — every file sits in a role folder or is an entry",
                 path: "libs/core/src/util/b.ts",
@@ -132,7 +133,7 @@ describe("the convention coverage findings", () => {
             ],
         );
 
-        expect(conventionCoverageFindings([core])).toEqual([]);
+        expect(conventionCoverageFindings([core], HEXAGONAL_RULES)).toEqual([]);
     });
 
     it("read a file directly in src/features/ as an entry that may import a service", () => {
@@ -145,7 +146,7 @@ describe("the convention coverage findings", () => {
             ].join("\n"),
         });
 
-        expect(conventionCoverageFindings([modeler])).toEqual([]);
+        expect(conventionCoverageFindings([modeler], HEXAGONAL_RULES)).toEqual([]);
     });
 
     it("report a port of another workspace implemented outside adapter/out/, also in adapter/in/", () => {
@@ -165,7 +166,7 @@ describe("the convention coverage findings", () => {
             ],
         );
 
-        expect(conventionCoverageFindings([core, host])).toEqual([
+        expect(conventionCoverageFindings([core, host], HEXAGONAL_RULES)).toEqual([
             expect.objectContaining({
                 key: "apps/host/src/adapter/in/Documents.ts — implements a port",
                 group: "misplaced-port-implementation",
@@ -211,7 +212,7 @@ describe("the convention coverage findings", () => {
             ],
         );
 
-        expect(conventionCoverageFindings([core])).toEqual([
+        expect(conventionCoverageFindings([core], HEXAGONAL_RULES)).toEqual([
             expect.objectContaining({
                 key: "libs/core/src/service/Documents.ts — implements a port",
             }),
@@ -278,7 +279,7 @@ describe("the convention coverage findings", () => {
             const host = workspace("apps/host", {}, inCore ? [] : implementations);
             const shared = workspace("libs/shared", {});
 
-            expect(conventionCoverageFindings([core, host, shared])).toEqual([
+            expect(conventionCoverageFindings([core, host, shared], HEXAGONAL_RULES)).toEqual([
                 expect.objectContaining({ key: `${path} — implements a port` }),
             ]);
         },
@@ -296,7 +297,7 @@ describe("the convention coverage findings", () => {
             },
         ]);
 
-        expect(conventionCoverageFindings([core])).toEqual([
+        expect(conventionCoverageFindings([core], HEXAGONAL_RULES)).toEqual([
             expect.objectContaining({
                 line: 4,
                 message:
@@ -318,7 +319,7 @@ describe("the convention coverage findings", () => {
             "domain/b.ts": "export const b = 1;",
         });
 
-        expect(conventionCoverageFindings([core])).toEqual([
+        expect(conventionCoverageFindings([core], HEXAGONAL_RULES)).toEqual([
             expect.objectContaining({
                 key: "libs/core/src/domain/a.ts — domain/ imports only domain/",
                 line: 2,

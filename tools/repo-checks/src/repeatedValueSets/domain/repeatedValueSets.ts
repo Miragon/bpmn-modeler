@@ -3,7 +3,7 @@ import {
     isSpecOrSpecData,
     isTestOrDeclarationFile,
     SCRIPT_FILE,
-} from "@miragon/architecture-testing";
+} from "@miragon/architecture-testing/domain";
 
 import { compareText, type Finding, sortFindings } from "../../fitness/domain/finding";
 

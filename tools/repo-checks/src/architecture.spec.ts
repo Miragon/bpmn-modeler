@@ -64,22 +64,7 @@ const ROLE_EXCEPTIONS: readonly KnownException[] = [];
 const PORT_VALUE_EXCEPTIONS: readonly KnownException[] = [];
 
 /** Keyed by file and specifier, so a new domain/ file is reported; each names the issue that removes it. */
-const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [
-    ...[
-        "tools/repo-checks/src/changeCoupling/domain/moveOnlyChanges.ts",
-        "tools/repo-checks/src/changeCoupling/domain/sourceLayout.ts",
-        "tools/repo-checks/src/contractSuites/domain/contractSuites.ts",
-        "tools/repo-checks/src/conventionCoverage/domain/conventionCoverageFindings.ts",
-        "tools/repo-checks/src/conventionCoverage/domain/hexagonalWorkspaceSources.ts",
-        "tools/repo-checks/src/hostText/domain/hostText.ts",
-        "tools/repo-checks/src/repeatedValueSets/domain/repeatedValueSets.ts",
-        "tools/repo-checks/src/sourceFiles/domain/sourceFiles.ts",
-    ].map((from) => ({
-        from,
-        to: "@miragon/architecture-testing",
-        until: "#2562 B10: a pure /domain entry of architecture-testing",
-    })),
-];
+const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
 const workspaces = readWorkspaces(REPO_ROOT);
 const workspacesWithSources = requireMatches(
@@ -270,7 +255,7 @@ describe("domain/ files of every workspace", () => {
     });
 
     it(
-        "reads the core, merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries, the DMN diff's and the browser libraries not",
+        "reads the core, merge, diff, types and architecture-testing libraries' domain entries and the protocol as pure modules, their root entries, the DMN diff's and the browser libraries not",
         { timeout: 120_000 },
         () => {
             expect(
@@ -279,10 +264,12 @@ describe("domain/ files of every workspace", () => {
                     "@miragon/bpmn-modeler-merge/domain",
                     "@miragon/bpmn-modeler-diff/domain",
                     "@miragon/bpmn-modeler-types/domain",
+                    "@miragon/architecture-testing/domain",
                     "@miragon/bpmn-modeler-core",
                     "@miragon/bpmn-modeler-merge",
                     "@miragon/bpmn-modeler-diff",
                     "@miragon/bpmn-modeler-types",
+                    "@miragon/architecture-testing",
                     "@miragon/dmn-modeler-diff",
                     "@miragon/bpmn-modeler-shared",
                     "@miragon/bpmn-modeler-browser",
@@ -293,6 +280,7 @@ describe("domain/ files of every workspace", () => {
                 "@miragon/bpmn-modeler-merge/domain",
                 "@miragon/bpmn-modeler-diff/domain",
                 "@miragon/bpmn-modeler-types/domain",
+                "@miragon/architecture-testing/domain",
                 "@miragon/bpmn-modeler-shared",
             ]);
         },

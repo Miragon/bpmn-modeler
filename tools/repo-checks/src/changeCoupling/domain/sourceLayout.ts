@@ -5,7 +5,7 @@ import {
     SCRIPT_FILE,
     SPEC_FILE,
     TYPESCRIPT_FILE,
-} from "@miragon/architecture-testing";
+} from "@miragon/architecture-testing/domain";
 
 export interface ImportLink {
     readonly from: string;
