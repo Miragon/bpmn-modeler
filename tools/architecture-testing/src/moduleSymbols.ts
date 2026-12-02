@@ -67,7 +67,7 @@ export function readModuleSymbols(fileName: string, text: string): ModuleSymbols
     };
 }
 
-function isImport(statement: ts.Statement): boolean {
+export function isImport(statement: ts.Statement): boolean {
     return (
         ts.isImportDeclaration(statement) ||
         (ts.isImportEqualsDeclaration(statement) &&
@@ -156,7 +156,7 @@ function exportedDeclarationNames(statement: ts.Statement): string[] {
     return name !== undefined && ts.isIdentifier(name) ? [name.text] : [];
 }
 
-function bindingNames(name: ts.BindingName): string[] {
+export function bindingNames(name: ts.BindingName): string[] {
     if (ts.isIdentifier(name)) {
         return [name.text];
     }

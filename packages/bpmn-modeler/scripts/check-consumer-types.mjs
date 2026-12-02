@@ -182,6 +182,199 @@ const CONSUMER_FIXTURES = {
             return plugins.failures.length;
         }
     `,
+    "kernel.ts": `
+        import {
+            createSurface,
+            DIAGRAM_TEMPLATE,
+            modelerBase,
+            SURFACE_MODE_SERVICE,
+            SURFACE_ROOTS,
+            viewerBase,
+        } from "${PKG}/kernel";
+        import type {
+            BpmnFeature,
+            DiagramTemplate,
+            ModalSurface,
+            SurfaceModeChangedEvent,
+            SurfaceModeService,
+            SurfaceRoots,
+            ViewingSurface,
+        } from "${PKG}/kernel";
+
+        const template: DiagramTemplate = { newDiagramXml: () => "<definitions />" };
+        const templateFeature: BpmnFeature = {
+            id: "template",
+            modules: [{ [DIAGRAM_TEMPLATE]: ["value", template] }],
+        };
+
+        export async function useKernel(
+            canvas: HTMLElement,
+            panel: HTMLElement,
+            xml: string,
+        ): Promise<string> {
+            const viewer: ViewingSurface = await createSurface(canvas, {
+                base: viewerBase,
+                features: [],
+            });
+            await viewer.loadDiagram(xml);
+            viewer.destroy();
+
+            const modeler: ModalSurface = await createSurface(canvas, {
+                base: modelerBase,
+                features: [templateFeature],
+                extraRoots: [panel],
+                mode: "design",
+            });
+            await modeler.newDiagram();
+            const roots: SurfaceRoots = modeler.getService<SurfaceRoots>(SURFACE_ROOTS);
+            const changed: SurfaceModeChangedEvent = {
+                mode: modeler.getService<SurfaceModeService>(SURFACE_MODE_SERVICE).get(),
+            };
+            modeler.setMode("implement");
+            const exported = await modeler.exportDiagram();
+            modeler.destroy();
+            return \`\${roots.length} \${changed.mode} \${exported}\`;
+        }
+    `,
+    "kernel-mode.ts": `
+        import { createSurface, createSurfaceModeSession, detectEngine, modelerBase, viewerBase } from "${PKG}/kernel";
+        import type {
+            BpmnSurface,
+            DetectedEngine,
+            EditingSurface,
+            ModalSurface,
+            SurfaceModeFactories,
+            SurfaceModeSession,
+            ViewingSurface,
+        } from "${PKG}/kernel";
+        import { mountModeStrip, type SurfaceMode } from "${PKG}/mode";
+        import { camunda8 } from "${PKG}/features/camunda8";
+        import { propertiesPanel } from "${PKG}/features/properties-panel";
+
+        export async function useKernelModeSession(
+            container: HTMLElement,
+            panel: HTMLElement,
+            stripEl: HTMLElement,
+            xml: string,
+            save: (xml: string) => void,
+        ): Promise<readonly SurfaceMode[]> {
+            const surfaces: SurfaceModeFactories = {
+                view: ({ container, theme }) =>
+                    createSurface(container, { base: viewerBase, features: [], theme }),
+                implement: async ({ container, theme, mode }) =>
+                    createSurface(container, {
+                        base: modelerBase,
+                        features: [await camunda8(), propertiesPanel({ parent: panel })],
+                        extraRoots: [panel],
+                        theme,
+                        mode,
+                    }),
+            };
+            const engine: DetectedEngine = detectEngine(xml);
+            const session: SurfaceModeSession = await createSurfaceModeSession({
+                container,
+                engine,
+                surfaces,
+                onSurfaceCreated: (surface: BpmnSurface) => {
+                    if (surface.base === "viewer") {
+                        const viewer: ViewingSurface = surface;
+                        void viewer;
+                    } else if ("setMode" in surface) {
+                        const modal: ModalSurface = surface;
+                        void modal;
+                    } else {
+                        const editing: EditingSurface = surface;
+                        void editing;
+                    }
+                },
+                beforeDestroy: async () => save(await session.getHandle().exportDiagram()),
+            });
+            await session.getHandle().loadDiagram(xml);
+            const strip = mountModeStrip({
+                stripEl,
+                modes: session.availableModes(),
+                onSelect: (mode) => void session.requestMode(mode),
+            });
+            strip.render({ mode: session.getMode(), engine, busy: false });
+            session.flushPendingInput();
+            return session.availableModes();
+        }
+    `,
+    // Each feature entry rolls up its own copy of the kernel types, so this checks they still fit
+    // createSurface from /kernel and one another.
+    "features.ts": `
+        import type { ClipboardOptions, DefinitionSearchPort, ElementTemplateRef } from "${PKG}";
+        import { createSurface, modelerBase, viewerBase } from "${PKG}/kernel";
+        import { camunda8, type EngineFeatureOptions } from "${PKG}/features/camunda8";
+        import { clipboard } from "${PKG}/features/clipboard";
+        import {
+            codeLink,
+            codeLinkOf,
+            type CodeLinkPort,
+            type ImplementationEntry,
+            type ImplementationKind,
+        } from "${PKG}/features/code-link";
+        import { definitionSearch } from "${PKG}/features/definition-search";
+        import { elementTemplates, elementTemplatesOf } from "${PKG}/features/element-templates";
+        import { layout, layoutOf, type LayoutAccessor } from "${PKG}/features/layout";
+        import { minimap, type MinimapFeatureOptions } from "${PKG}/features/minimap";
+        import { outline } from "${PKG}/features/outline";
+        import {
+            propertiesPanel,
+            type PropertiesPanelFeatureOptions,
+        } from "${PKG}/features/properties-panel";
+        import { transactionBoundariesOf } from "${PKG}/features/transaction-boundaries";
+
+        export function recordingCodeLinks(opened: string[]): CodeLinkPort {
+            return {
+                navigateToImplementation(reference: string, kind: ImplementationKind): void {
+                    opened.push(\`\${kind} \${reference}\`);
+                },
+                syncActivities(entries: readonly ImplementationEntry[]): void {
+                    opened.push(...entries.map(({ activityId }) => activityId));
+                },
+            };
+        }
+
+        export async function useFeatures(
+            canvas: HTMLElement,
+            panel: HTMLElement,
+            clipboardOptions: ClipboardOptions,
+            search: DefinitionSearchPort,
+            links: CodeLinkPort,
+        ): Promise<string> {
+            const engine: EngineFeatureOptions = { engineVersion: "8.8.0" };
+            const panelOptions: PropertiesPanelFeatureOptions = { parent: panel, mode: "implement" };
+            const map: MinimapFeatureOptions = { open: true };
+            const modeler = await createSurface(canvas, {
+                base: modelerBase,
+                features: [
+                    await camunda8(engine),
+                    propertiesPanel(panelOptions),
+                    await elementTemplates("c8"),
+                    definitionSearch(search),
+                    clipboard(clipboardOptions),
+                    codeLink(links),
+                    layout(),
+                    minimap(map),
+                ],
+                extraRoots: [panel],
+            });
+            await modeler.newDiagram();
+            const hidden: readonly ElementTemplateRef[] = [{ id: "com.example.rest", version: 2 }];
+            elementTemplatesOf(modeler)?.setHidden(hidden);
+            codeLinkOf(modeler)?.applyImplementationStatus({ Task_1: true });
+            transactionBoundariesOf(modeler)?.setVisible(false);
+            const accessor: LayoutAccessor | undefined = layoutOf(modeler);
+            const formatted = await accessor?.formatDiagram();
+            const exported = await modeler.exportDiagram();
+            modeler.destroy();
+
+            const viewer = await createSurface(canvas, { base: viewerBase, features: [outline()] });
+            viewer.destroy();
+            return \`\${formatted?.status} \${exported}\`;
+        }
+    `,
 };
 
 export function checkConsumerTypes({ consumerDir, fixtures = CONSUMER_FIXTURES }) {

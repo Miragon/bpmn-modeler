@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { UserConfig } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkDts } from "../scripts/check-dts.mjs";
 
@@ -108,5 +109,24 @@ describe("declaration roll-up guard", () => {
         expect(() => checkDts({ distDir: join(root, "dist") })).toThrow(
             /not found — run the lib build first/,
         );
+    });
+});
+
+describe("sheet builds", () => {
+    // vite.config.mts is the library build; it reads its inventory through a file URL jsdom lacks.
+    const buildConfigs = import.meta.glob<UserConfig>("../vite.*.config.mts", {
+        eager: true,
+        import: "default",
+    });
+
+    // Library mode inlines a sheet's assets. Any other build writes its url()s against `base`,
+    // which defaults to the site root, and a client's bundler cannot resolve `/dmn.eot`.
+    it("write their url()s relative to the sheet outside library mode", () => {
+        const sheetBuilds = Object.entries(buildConfigs).filter(([, config]) => !config.build?.lib);
+
+        expect(sheetBuilds.map(([path]) => path)).toContain("../vite.themes.config.mts");
+        expect(
+            sheetBuilds.filter(([, config]) => config.base !== "./").map(([path]) => path),
+        ).toEqual([]);
     });
 });

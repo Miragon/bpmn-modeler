@@ -1,4 +1,4 @@
-import { isTemplatePopupEntry } from "@miragon/bpmn-modeler-append-menu";
+import { isTemplatePopupEntry } from "@miragon/bpmn-modeler-append-menu/templatePopupEntry";
 import type { Translate } from "@miragon/bpmn-modeler-types";
 
 interface PopupMenuRegistry {

@@ -1,6 +1,8 @@
 import { scriptIdentityKey } from "@miragon/bpmn-modeler-types";
 import type { OpenScriptEditorRef, ScriptKind } from "@miragon/bpmn-modeler-types";
 
+import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
+
 /**
  * Fired after the store replaced its open-script set, so listeners that keep
  * per-script state (e.g. the {@link ScriptSourceWatcher}'s model baselines)
@@ -67,6 +69,6 @@ export class OpenScriptEditorsStore {
  * Register via `additionalModules` when creating the C7 modeler.
  */
 export const OpenScriptEditorsStoreModule = {
-    __init__: ["openScriptEditorsStore"],
-    openScriptEditorsStore: ["type", OpenScriptEditorsStore],
+    __init__: [OPEN_SCRIPT_EDITORS_STORE],
+    [OPEN_SCRIPT_EDITORS_STORE]: ["type", OpenScriptEditorsStore],
 };

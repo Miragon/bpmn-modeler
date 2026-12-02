@@ -115,6 +115,7 @@ dataPropertiesProvider=type(DataPropertiesProvider) init[dataPropertiesProvider]
 depends[exampleProvider, dataPropertiesProvider]
 diagramTemplate=value({newDiagramXml: fn newDiagramXml})
 popupMenuAnnotationOverrides=value({"additionalKeywords":{"message-end":["Job worker"],"message-intermediate-throw":["Job worker"],"script-task":["Job worker"],"send-task":["Job worker"],"service-task":["Job worker"]},"descriptions":{"service-task":"Automated work carried out by a job worker or connector"}})
+camunda8Engine=value("c8")
 appendMenuProvider=type(AppendMenuProvider) appendContextPadProvider=type(AppendContextPadProvider) appendRules=type(AppendRules) init[appendMenuProvider, appendContextPadProvider, appendRules]
 createMenuProvider=type(CreateMenuProvider) createPaletteProvider=type(CreatePaletteProvider) init[createMenuProvider, createPaletteProvider]
 createAppendEditorActions=type(CreateAppendEditorActions) init[createAppendEditorActions]
@@ -223,6 +224,7 @@ bpmnUpdater: type(BpmnUpdater)
 bpmnjs: value(Modeler)
 bridgedClipboard: type(BridgedClipboard)
 callActivityVariablesPropagationBehavior: type(CallActivityVariablesPropagationBehavior)
+camunda8Engine: value("c8")
 canvas: type(Canvas)
 canvasLock: type(CanvasLock)
 canvasLockBehavior: type(CanvasLockBehavior)

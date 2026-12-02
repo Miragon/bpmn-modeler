@@ -65,6 +65,26 @@ const C8_STATUS_EVENT = {
     ],
 };
 
+const C8_FEEL_SERVICE_TASK = {
+    $schema: C8_SCHEMA,
+    name: "Scoring task",
+    id: "com.example.scoring",
+    appliesTo: ["bpmn:ServiceTask"],
+    properties: [
+        {
+            type: "Hidden",
+            value: "scoring",
+            binding: { type: "zeebe:taskDefinition", property: "type" },
+        },
+        {
+            label: "Score",
+            type: "String",
+            feel: "required",
+            binding: { type: "zeebe:input", name: "score" },
+        },
+    ],
+};
+
 const C7_ALL_GROUPS = {
     ...C7_MAIL_TASK,
     properties: [
@@ -350,6 +370,22 @@ describe("createTemplatePreview", () => {
 
             expect(isOpen(panel, "ElementTemplates__CustomProperties-status")).toBe(true);
         });
+    });
+
+    it("opens a FEEL popup visibly inside the preview's panel", async () => {
+        const { panel, preview } = await openPreview();
+        await preview.show(C8_FEEL_SERVICE_TASK, "c8");
+        await afterPaint();
+
+        const popupButton = () =>
+            panel.querySelector<HTMLElement>(".bio-properties-panel-open-feel-popup");
+        await expect.poll(popupButton).not.toBeNull();
+        popupButton()?.click();
+
+        const popup = () => document.querySelector(".bio-properties-panel-popup-container");
+        await expect.poll(popup).not.toBeNull();
+        expect(panel.contains(popup())).toBe(true);
+        expect(getComputedStyle(popup() as Element).visibility).toBe("visible");
     });
 
     it("renders the last of overlapping calls", async () => {

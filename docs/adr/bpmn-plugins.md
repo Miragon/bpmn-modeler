@@ -57,7 +57,7 @@ Each layer owns one part, so every host and npm consumer takes only what it need
   decides where plugins come from and whether to load them.
 - `/plugins` is a subpath like `/lint`, so a consumer without plugins never bundles the loader; the
   [plugins-free entry check](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) keeps
-  the root, `/design` and `/mode` from reaching it.
+  every other published entry from reaching it.
 - Add-ons and built-in features share one contract and one merge (#2803). `featuresFor(engine)`
   gives one kernel descriptor (`BpmnFeature`) per plugin that registers something the engine gets,
   named after the plugin, and the modeler and designer presets hand them to the kernel's `plugins`
@@ -80,11 +80,12 @@ Each layer owns one part, so every host and npm consumer takes only what it need
   the host file at boot, so a switch probes the edits it carries: the mode session's own fallback
   rebuilds the same plugins and could not drop them. Only a session with plugins pays it, and a
   Design↔Implement toggle on a tagged model builds nothing.
-- Until `/kernel` ships ([#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)), the
-  descriptors, `openWithPluginsOrWithout` and the presets' `plugins` option are in-repo only: the
-  `@miragon/bpmn-modeler/unpublished-plugins` alias and an option the presets read but no published
-  type declares, because no entry's declarations may name the kernel's types. A JavaScript caller
-  on npm who passes `plugins` already gets the merge's rules. `/plugins` keeps
+- `/kernel` ([#2217](https://github.com/Miragon/bpmn-modeler/issues/2217)) ships without plugin
+  loading. The descriptors, `openWithPluginsOrWithout`, `loadPluginFeatures` and the presets'
+  `plugins` option stay in-repo only: the `@miragon/bpmn-modeler/unpublished-plugins` alias and an
+  option the presets read but no published type declares. They are held back so their API stays
+  free to change; the kernel's own `plugins` option takes descriptors a client builds itself. A
+  JavaScript caller on npm who passes `plugins` to a preset already gets the merge's rules. `/plugins` keeps
   `buildWithPluginsOrWithout` and `PluginModules` unchanged until a major release
   (`publicApi.spec.ts`); its fallback covers construction only, so npm consumers get the new one
   with #2217.

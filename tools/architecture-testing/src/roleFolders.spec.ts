@@ -42,11 +42,18 @@ describe("roleOf", () => {
 });
 
 describe("isEntry", () => {
-    it.each(["index.ts", "main.ts"])("treats %s as an entry", (path) => {
-        expect(isEntry(path)).toBe(true);
-    });
+    it.each(["index.ts", "main.ts", "features/lint.ts", "features/drilldown-fit.ts"])(
+        "treats %s as an entry",
+        (path) => {
+            expect(isEntry(path)).toBe(true);
+        },
+    );
 
-    it("does not treat a nested index.ts as an entry", () => {
-        expect(isEntry("testing/index.ts")).toBe(false);
+    it.each([
+        "testing/index.ts",
+        "features/lint/adapter/in/lint.ts",
+        "deployment/features/lint.ts",
+    ])("does not treat %s as an entry", (path) => {
+        expect(isEntry(path)).toBe(false);
     });
 });

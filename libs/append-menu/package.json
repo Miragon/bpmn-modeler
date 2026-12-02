@@ -2,6 +2,11 @@
     "name": "@miragon/bpmn-modeler-append-menu",
     "architecture": "diagram-js",
     "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./templatePopupEntry": "./src/templatePopupEntry.ts",
+        "./package.json": "./package.json"
+    },
     "version": "0.0.1",
     "private": true,
     "scripts": {

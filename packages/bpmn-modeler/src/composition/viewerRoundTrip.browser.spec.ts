@@ -60,6 +60,13 @@ describe("createViewer (rendered round trip)", () => {
         await expect(viewer.loadDiagram(START_EVENT_XML)).rejects.toBeInstanceOf(NoModelerError);
     });
 
+    it("enumerates a destroyed viewer without throwing", async () => {
+        viewer = await createViewer(mountCanvas());
+        viewer.destroy();
+
+        expect(() => JSON.stringify(viewer)).not.toThrow();
+    });
+
     it("rejects a reload on a destroyed viewer with NoModelerError", async () => {
         viewer = await createViewer(mountCanvas());
         viewer.destroy();

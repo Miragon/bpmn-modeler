@@ -1,20 +1,33 @@
-import { SURFACE_MODE_SERVICE } from "@miragon/bpmn-modeler-types/domain";
+import {
+    SURFACE_MODE_CHANGED as MODE_CHANGED_EVENT,
+    SURFACE_MODE_SERVICE as MODE_SERVICE_NAME,
+} from "@miragon/bpmn-modeler-types/domain";
 
-/**
- * The four DI names a feature may get from the kernel, and nothing beyond them.
- * `surfaceMode` and `surfaceRoots` only the kernel provides; `debounceInput` and
- * `diagramTemplate` are slots a feature fills and the kernel reads.
+/*
+ * The four DI names a feature may get from the kernel, and nothing beyond them,
+ * plus the event that goes with `surfaceMode`. `surfaceMode` and `surfaceRoots`
+ * only the kernel provides; `debounceInput` and `diagramTemplate` are slots a
+ * feature fills and the kernel reads.
+ *
+ * The library's two names are aliased only for the published entry, which needs
+ * a declaration of its own to carry the tag. Kernel code reads the library's:
+ * an alias it read would add a variable to every bundle.
  */
-export { SURFACE_MODE_SERVICE };
 
-/** The canvas container, then the extra roots, known before construction. */
+/** @experimental The surface's mode; only a surface built with a `mode` has it. */
+export const SURFACE_MODE_SERVICE = MODE_SERVICE_NAME;
+
+/** @experimental The eventBus event the kernel fires after `surfaceMode` changed. */
+export const SURFACE_MODE_CHANGED = MODE_CHANGED_EVENT;
+
+/** @experimental The canvas container, then the extra roots, known before construction. */
 export const SURFACE_ROOTS = "surfaceRoots";
 
-/** The panel input that still waits in its debounce. */
+/** @experimental The panel input that still waits in its debounce. */
 export const DEBOUNCE_INPUT = "debounceInput";
 
-/** Optional: the XML `newDiagram` opens, asked before bpmn-js `createDiagram`. */
+/** @experimental Optional: the XML `newDiagram` opens, asked before bpmn-js `createDiagram`. */
 export const DIAGRAM_TEMPLATE = "diagramTemplate";
 
 /** The names a feature may never provide. */
-export const RESERVED_KERNEL_NAMES: readonly string[] = [SURFACE_MODE_SERVICE, SURFACE_ROOTS];
+export const RESERVED_KERNEL_NAMES: readonly string[] = [MODE_SERVICE_NAME, SURFACE_ROOTS];

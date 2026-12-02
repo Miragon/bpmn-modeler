@@ -2,7 +2,8 @@
  * Root Preact component for the element template chooser overlay.
  *
  * Renders a modal with a split layout: a searchable/filterable template
- * list on the left and a detail preview panel on the right.
+ * list beside (or, in a narrow container, above) a detail preview panel,
+ * and a footer that holds the apply button.
  */
 import { useState, useMemo, useCallback, useEffect, useRef } from "preact/hooks";
 import type { ElementTemplate, Translate } from "../types";
@@ -19,7 +20,7 @@ interface ChooserOverlayProps {
 }
 
 /**
- * Full-screen overlay that presents the template chooser UI.
+ * Overlay over the canvas container that presents the template chooser UI.
  *
  * @param props.templates Available element templates for the selected element.
  * @param props.onSelect Callback invoked with the chosen template.
@@ -32,6 +33,7 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
     const [focusIndex, setFocusIndex] = useState(-1);
     const searchRef = useRef<HTMLInputElement>(null);
     const listRef = useRef<HTMLDivElement>(null);
+    const backdropRef = useRef<HTMLDivElement>(null);
 
     // Extract unique categories from templates.
     const categories = useMemo(() => {
@@ -80,15 +82,21 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
         setFocusIndex(-1);
     }, [filtered]);
 
-    /**
-     * Close on Escape key.
-     */
+    // Capture phase so the host's Escape handling never sees the key, but only for
+    // Escape from the chooser or from no focused element: the panel and other
+    // surfaces stay usable beside the chooser and keep their own Escape.
     useEffect(() => {
         const handleKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                e.stopPropagation();
-                onCancel();
-            }
+            if (e.key !== "Escape") return;
+            const target = e.target;
+            const fromNowhere =
+                !(target instanceof Element) ||
+                target === document.body ||
+                target === document.documentElement;
+            const fromChooser = !fromNowhere && !!backdropRef.current?.contains(target);
+            if (!fromNowhere && !fromChooser) return;
+            e.stopPropagation();
+            onCancel();
         };
         document.addEventListener("keydown", handleKey, true);
         return () => document.removeEventListener("keydown", handleKey, true);
@@ -140,7 +148,7 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
     };
 
     return (
-        <div class="etc-backdrop" onClick={onCancel}>
+        <div class="etc-backdrop" ref={backdropRef} onClick={onCancel}>
             <div class="etc-modal" onClick={(e) => e.stopPropagation()} onKeyDown={handleKeyDown}>
                 {/* Header */}
                 <div class="etc-header">
@@ -299,11 +307,7 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
                     {/* Preview panel */}
                     <div class="etc-preview-panel">
                         {selectedTemplate ? (
-                            <TemplatePreview
-                                template={selectedTemplate}
-                                translate={translate}
-                                onApply={() => onSelect(selectedTemplate)}
-                            />
+                            <TemplatePreview template={selectedTemplate} translate={translate} />
                         ) : (
                             <div class="etc-preview-empty">
                                 <svg
@@ -319,6 +323,17 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
                             </div>
                         )}
                     </div>
+                </div>
+
+                <div class="etc-footer">
+                    <button
+                        class="etc-apply-btn"
+                        type="button"
+                        disabled={!selectedTemplate}
+                        onClick={selectedTemplate ? () => onSelect(selectedTemplate) : undefined}
+                    >
+                        {translate(CHOOSER_TEXTS.apply)}
+                    </button>
                 </div>
             </div>
         </div>

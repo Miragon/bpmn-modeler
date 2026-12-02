@@ -636,6 +636,25 @@ const dictionary: Record<string, string> = {
         "La date et l'heure doivent correspondre au modèle yyyy-MM-ddTHH:mm:ss[fuseau horaire]",
     "Must match PnDTnH": "Doit correspondre à PnDTnH",
     "Must match PnYnM": "Doit correspondre à PnYnM",
+    "Simulate": "Simuler",
+    "Reset": "Réinitialiser",
+    "Run the simulation": "Lancer la simulation",
+    "Simulate DRD": "Simuler le DRD",
+    "no matching rule": "aucune règle correspondante",
+    "Rule {rules}": "Règle {rules}",
+    "Rules {rules}": "Règles {rules}",
+    "amount": "nombre",
+    "Years": "Années",
+    "Months": "Mois",
+    "Days": "Jours",
+    "Hours": "Heures",
+    "Minutes": "Minutes",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Politique de correspondance UNIQUE non respectée : {count} règles correspondent (au plus une attendue)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Politique de correspondance ANY non respectée : les règles correspondantes ont produit des sorties différentes",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Politique de correspondance {policy} : aucune valeur de sortie définie pour le tri — repli sur l'ordre des règles",
 };
 
 export default dictionary;

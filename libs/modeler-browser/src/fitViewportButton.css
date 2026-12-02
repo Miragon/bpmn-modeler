@@ -1,0 +1,60 @@
+/* The fit button, which also shows the canvas keyboard focus. */
+
+.fit-viewport-button {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 37px;
+    height: 37px;
+    padding: 6px;
+    border: 1px solid hsl(225, 10%, 75%);
+    border-radius: 4px;
+    background-color: hsla(0, 0%, 100%, 0.9);
+    color: hsl(225, 10%, 15%);
+    cursor: pointer;
+}
+
+.fit-viewport-button:hover {
+    background-color: hsl(225, 10%, 95%);
+}
+
+.fit-viewport-button svg {
+    width: 100%;
+    height: 100%;
+}
+
+/* The halo in the button's own background keeps the dot apart from the border it overlaps. */
+.fit-viewport-button[data-canvas-focused]::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--vscode-focusBorder, var(--bio-focus, #0090f1));
+    box-shadow: 0 0 0 2px hsl(0, 0%, 100%);
+    pointer-events: none;
+}
+
+[data-bpmn-theme="dark"] .fit-viewport-button,
+[data-dmn-theme="dark"] .fit-viewport-button {
+    border-color: var(--dt-surface-tonal-a50);
+    background-color: var(--dt-surface-a10);
+    color: var(--dt-primary-a50);
+}
+
+[data-bpmn-theme="dark"] .fit-viewport-button:hover,
+[data-dmn-theme="dark"] .fit-viewport-button:hover {
+    background-color: var(--dt-surface-tonal-a20);
+}
+
+[data-bpmn-theme="dark"] .fit-viewport-button[data-canvas-focused]::after,
+[data-dmn-theme="dark"] .fit-viewport-button[data-canvas-focused]::after {
+    box-shadow: 0 0 0 2px var(--dt-surface-a10);
+}

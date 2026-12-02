@@ -639,6 +639,25 @@ const dictionary: Record<string, string> = {
         "Datum en tijd moeten overeenkomen met het patroon yyyy-MM-ddTHH:mm:ss[tijdzone]",
     "Must match PnDTnH": "Moet overeenkomen met PnDTnH",
     "Must match PnYnM": "Moet overeenkomen met PnYnM",
+    "Simulate": "Simuleren",
+    "Reset": "Resetten",
+    "Run the simulation": "Voer de simulatie uit",
+    "Simulate DRD": "DRD simuleren",
+    "no matching rule": "geen overeenkomende regel",
+    "Rule {rules}": "Regel {rules}",
+    "Rules {rules}": "Regels {rules}",
+    "amount": "aantal",
+    "Years": "Jaren",
+    "Months": "Maanden",
+    "Days": "Dagen",
+    "Hours": "Uren",
+    "Minutes": "Minuten",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Hit policy UNIQUE geschonden: {count} regels komen overeen (verwacht: maximaal één)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Hit policy ANY geschonden: overeenkomende regels leveren verschillende outputs op",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Hit policy {policy}: geen outputwaarden gedefinieerd om op te sorteren — er wordt teruggevallen op de regelvolgorde",
 };
 
 export default dictionary;

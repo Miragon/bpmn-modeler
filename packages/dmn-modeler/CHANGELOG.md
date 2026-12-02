@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.11.1](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.11.0...dmn-modeler-v0.11.1) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **dmn-modeler:** ship relative font urls in the theme css ([#2904](https://github.com/Miragon/bpmn-modeler/issues/2904)) [sync 65b2555] ([b3bf077](https://github.com/Miragon/bpmn-modeler/commit/b3bf07746fb30cbc7f9eb75256d7c9f151d80e76))
+* **dmn-modeler:** translate the DMN simulation ([#2864](https://github.com/Miragon/bpmn-modeler/issues/2864)) [sync ae009d5] ([c5c4d53](https://github.com/Miragon/bpmn-modeler/commit/c5c4d538506bc509d43fffa9221dc1b0e473fdd1))
+
 ## [0.11.0](https://github.com/Miragon/bpmn-modeler/compare/dmn-modeler-v0.10.0...dmn-modeler-v0.11.0) (2026-11-18)
 
 No user-facing changes. This version republishes the package built from the shared code of this release.

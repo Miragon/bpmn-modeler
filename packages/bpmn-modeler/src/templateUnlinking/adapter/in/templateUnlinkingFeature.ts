@@ -7,7 +7,7 @@ import {
 } from "./TemplateUnlinkOnReplace";
 
 /**
- * Unlinks a templated element from its template when it is replaced, for a list that loads no
+ * @experimental Unlinks a templated element from its template when it is replaced, for a list that loads no
  * element templates: the element templates feature does this itself.
  */
 export function templateUnlinking(engine: Engine): BpmnFeature {

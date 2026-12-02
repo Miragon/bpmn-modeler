@@ -674,3 +674,43 @@ describe("BpmnModeler design/implement mode", () => {
         });
     }
 });
+
+describe("BpmnModeler FEEL popup container", () => {
+    afterEach(removeMounts);
+
+    function popupHostOutsideTheMount(): HTMLElement {
+        const popupHost = document.createElement("div");
+        document.body.appendChild(popupHost);
+        return popupHost;
+    }
+
+    it("themes a popup container outside the canvas and the panel as one of its roots", async () => {
+        const { container, panel } = mountWithPanel();
+        const popupHost = popupHostOutsideTheMount();
+        const modeler = await createModeler(container, {
+            engine: "c8",
+            theme: "dark",
+            propertiesPanel: { parent: panel, feelPopupContainer: popupHost },
+        });
+
+        expect(popupHost.getAttribute("data-bpmn-theme")).toBe("dark");
+
+        modeler.destroy();
+        popupHost.remove();
+    });
+
+    it("adds no root for a popup container inside the panel", async () => {
+        const { container, panel } = mountWithPanel();
+        const popupHost = document.createElement("div");
+        panel.appendChild(popupHost);
+        const modeler = await createModeler(container, {
+            engine: "c8",
+            theme: "dark",
+            propertiesPanel: { parent: panel, feelPopupContainer: popupHost },
+        });
+
+        expect(popupHost.hasAttribute("data-bpmn-theme")).toBe(false);
+
+        modeler.destroy();
+    });
+});

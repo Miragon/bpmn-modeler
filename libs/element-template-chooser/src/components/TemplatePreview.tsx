@@ -4,7 +4,7 @@
  */
 import type { ElementTemplate, Translate } from "../types";
 import { extractImplementationDetail, partitionVisibleProperties } from "../templateProperties";
-import { CHOOSER_TEXTS, TEMPLATE_DETAIL_TEXTS } from "../chooserTexts";
+import { TEMPLATE_DETAIL_TEXTS } from "../chooserTexts";
 import { ParameterSection, type ParameterSectionVariant } from "./ParameterSection";
 
 const PREVIEW_PARAMETERS: ParameterSectionVariant = {
@@ -16,19 +16,17 @@ const PREVIEW_PARAMETERS: ParameterSectionVariant = {
 interface TemplatePreviewProps {
     template: ElementTemplate;
     translate: Translate;
-    onApply: () => void;
 }
 
 /**
- * Renders the right-side detail panel for the selected template.
+ * Renders the detail panel for the selected template.
  *
  * Shows the template name, description, documentation link, and
  * categorised parameter lists (inputs, outputs, properties).
  *
  * @param props.template The template to preview.
- * @param props.onApply Callback invoked when the user clicks "Apply Template".
  */
-export function TemplatePreview({ template, translate, onApply }: TemplatePreviewProps) {
+export function TemplatePreview({ template, translate }: TemplatePreviewProps) {
     const { properties, inputs, outputs } = partitionVisibleProperties(template.properties);
 
     const implDetail = extractImplementationDetail(template.properties);
@@ -107,13 +105,6 @@ export function TemplatePreview({ template, translate, onApply }: TemplatePrevie
                         </div>
                     )}
                 </div>
-            </div>
-
-            {/* Apply button — pinned at the bottom */}
-            <div class="etc-preview-footer">
-                <button class="etc-apply-btn" onClick={onApply} type="button">
-                    {translate(CHOOSER_TEXTS.apply)}
-                </button>
             </div>
         </div>
     );

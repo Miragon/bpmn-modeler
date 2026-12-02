@@ -23,7 +23,7 @@ function previewModeler(request: PreviewModelerRequest): Promise<BpmnModeler> {
     return createModeler(request.canvas, {
         engine: request.engine,
         theme: request.theme,
-        propertiesPanel: { parent: request.panelParent },
+        propertiesPanel: { parent: request.panelParent, feelPopupContainer: request.panelParent },
         linting: false,
         onElementTemplatesErrors: request.onElementTemplatesErrors,
     });

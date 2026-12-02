@@ -5,6 +5,7 @@ import { appendMenu } from "../../appendMenu/adapter/in/appendMenuFeature";
 import { createAppendAnything } from "../../appendMenu/adapter/in/createAppendAnythingFeature";
 import { clipboard } from "../../clipboard/adapter/in/clipboardFeature";
 import { nativeCopyPaste } from "../../clipboard/adapter/in/nativeCopyPasteFeature";
+import { drilldownFit } from "../../drilldownFit/adapter/in/drilldownFitFeature";
 import { elementIds } from "../../elementIds/adapter/in/elementIdsFeature";
 import { camunda7 } from "../../engines/adapter/in/camunda7Feature";
 import { camunda8 } from "../../engines/adapter/in/camunda8Feature";
@@ -15,15 +16,14 @@ import { i18n } from "../../i18n/adapter/in/i18nFeature";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { normalizeMode } from "../../kernel/domain/surfaceMode";
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
-import { DrilldownFitModule } from "../../kernel/service/viewState";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
-import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
+import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { transactionBoundaries } from "../../transactionBoundaries/adapter/in/transactionBoundariesFeature";
-import { buildLintModules } from "../lintModules";
+import { lint } from "../../bpmnlint/adapter/in/lintFeature";
 import { callerFeature } from "./callerFeature";
 
 const ENGINE_FEATURES: Record<Engine, typeof camunda7> = { c7: camunda7, c8: camunda8 };
@@ -34,20 +34,14 @@ const ENGINE_ONLY_FEATURES: Record<Engine, () => FeatureEntry[]> = {
     c8: () => [],
 };
 
-/** Fits the canvas when the user drills into a plane; the modeler preset's own. */
-function drilldownFit(): BpmnFeature {
-    return { id: "drilldownFit", modules: [DrilldownFitModule] };
-}
-
-function lint(options: CreateModelerOptions): BpmnFeature {
-    return {
-        id: "lint",
-        modules: buildLintModules(
-            options.linting,
-            { engine: options.engine, mode: normalizeMode(options.mode) },
-            { onLintResults: options.onLintResults, onLintingToggled: options.onLintingToggled },
-        ),
-    };
+function lintFeature(options: CreateModelerOptions): BpmnFeature {
+    return lint({
+        linting: options.linting,
+        engine: options.engine,
+        mode: normalizeMode(options.mode),
+        onLintResults: options.onLintResults,
+        onLintingToggled: options.onLintingToggled,
+    });
 }
 
 /** Throws before any factory loads a chunk, so an unknown engine fails with its own error. */
@@ -95,7 +89,7 @@ export function editingTools(
         grid(),
         i18n(),
         tokenSimulation(),
-        lint(options),
+        lintFeature(options),
         appendMenu(),
         popupMenuAnnotations(),
         flowNavigation(),
@@ -103,7 +97,7 @@ export function editingTools(
         elementIds(),
         propertiesPanel({
             parent: options.propertiesPanel.parent,
-            feelPopupContainer: container,
+            feelPopupContainer: options.propertiesPanel.feelPopupContainer ?? container,
             mode: normalizeMode(options.mode),
         }),
         drilldownFit(),

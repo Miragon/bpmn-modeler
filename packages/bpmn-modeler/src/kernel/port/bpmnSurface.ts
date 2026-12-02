@@ -1,16 +1,18 @@
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
 import type Modeler from "bpmn-js/lib/Modeler";
 import type NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
-import type { EditableSurfaceMode } from "@miragon/bpmn-modeler-types/domain";
-
 import type { BpmnFeature } from "../domain/bpmnFeature";
+import type { EditableSurfaceMode } from "../domain/surfaceMode";
 import type { ThemeMode } from "../domain/themeMode";
 import type { CoreModelerServices } from "./coreServices";
 import type { BpmnSurfaceHandle, PendingInputHandle } from "./surfaceHandle";
 
 type LazyBase<B> = () => Promise<B | { default: B }>;
 
-/** The readonly subset of {@link CoreModelerServices}; the viewer port's `CoreViewerServices` equals it. */
+/**
+ * @experimental The readonly subset of {@link CoreModelerServices}; the viewer port's
+ * `CoreViewerServices` equals it.
+ */
 export type ViewingSurfaceServices = Pick<
     CoreModelerServices,
     "canvas" | "elementRegistry" | "eventBus" | "overlays" | "selection"
@@ -22,7 +24,7 @@ type ModelerBase = typeof Modeler | LazyBase<typeof Modeler>;
 /** The viewing base, as a value or a lazy import. */
 type ViewerBase = typeof NavigatedViewer | LazyBase<typeof NavigatedViewer>;
 
-/** A feature, or a promise of one the kernel awaits before it constructs. */
+/** @experimental A feature, or a promise of one the kernel awaits before it constructs. */
 export type FeatureEntry = BpmnFeature | Promise<BpmnFeature>;
 
 interface SurfaceOptions {
@@ -42,6 +44,14 @@ interface SurfaceOptions {
     readonly theme?: ThemeMode;
     /** Opt in only for single-instance hosts; body events cannot identify a surface. */
     readonly handleGlobalEscape?: boolean;
+    /**
+     * On a modeler base, warns once per engine through `onWarning` when a loaded
+     * model targets an engine whose moddle package no feature registered. Defaults
+     * to `true`; a viewer base never warns. The presets turn it off: the designer
+     * carries no engine on purpose, and the modeler's engine is the one its host
+     * picked for the document.
+     */
+    readonly reportMissingEngineModdle?: boolean;
     onWarning?(message: string): void;
     onError?(error: unknown): void;
 }

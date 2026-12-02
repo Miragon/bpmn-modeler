@@ -1,4 +1,4 @@
-import { isTemplatePopupEntry } from "@miragon/bpmn-modeler-append-menu";
+import { isTemplatePopupEntry } from "@miragon/bpmn-modeler-append-menu/templatePopupEntry";
 import { surfaceModeSupports } from "@miragon/bpmn-modeler-types";
 import {
     type EditableSurfaceMode,

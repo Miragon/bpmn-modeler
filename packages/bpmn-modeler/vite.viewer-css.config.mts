@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 // library build does not merge them into the editor CSS; retain per-instance theme scoping.
 export default defineConfig({
     root: __dirname,
+    base: "./",
     cacheDir: "../../node_modules/.vite/bpmn-modeler-viewer-css",
     build: {
         target: "es2021",

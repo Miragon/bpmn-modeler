@@ -24,12 +24,18 @@ import { CodeLinkContextPadProvider } from "./CodeLinkContextPadProvider";
 import { CodeLinkMapClient } from "./CodeLinkMapClient";
 import type { CodeLinkPort } from "./CodeLinkPort";
 
+import { CODE_LINK_MAP_CLIENT } from "./implementationStatus";
+
 export { extractImplementation } from "./extractImplementation";
 export type { ImplementationKind, ImplementationReference } from "./extractImplementation";
 export { collectImplementations, IMPLEMENTABLE_TYPES } from "./collectImplementations";
 export { CodeLinkMapClient } from "./CodeLinkMapClient";
 export type { CodeLinkPort } from "./CodeLinkPort";
-export { applyImplementationStatus } from "./implementationStatus";
+export {
+    applyImplementationStatus,
+    CODE_LINK_MAP_CLIENT,
+    hasSurfaceCodeLink,
+} from "./implementationStatus";
 export type { CodeLinkInjector } from "./implementationStatus";
 
 /**
@@ -44,8 +50,8 @@ export type { CodeLinkInjector } from "./implementationStatus";
  */
 export function createCodeLinkModule(port: CodeLinkPort) {
     return {
-        __init__: ["codeLinkMapClient", "codeLinkContextPadProvider"],
-        codeLinkMapClient: ["type", CodeLinkMapClient],
+        __init__: [CODE_LINK_MAP_CLIENT, "codeLinkContextPadProvider"],
+        [CODE_LINK_MAP_CLIENT]: ["type", CodeLinkMapClient],
         codeLinkContextPadProvider: ["type", CodeLinkContextPadProvider],
         codeLinkPort: ["value", port],
     };

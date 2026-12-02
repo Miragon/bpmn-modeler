@@ -6,6 +6,9 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import dts from "unplugin-dts/vite";
 
 import { modelerBundlePreset } from "../../vite.shared";
+import editorSheetOrder from "./scripts/editorSheetOrder.mjs";
+import { featureReachCheck } from "./scripts/check-feature-reach.mjs";
+import { distName, PUBLISHED_ENTRIES, sourcePath } from "./scripts/publishedEntries.mjs";
 
 // Share the inventory with the peer guard to keep bundled libraries and runtime requirements aligned.
 const inlinedLibraries = JSON.parse(
@@ -38,7 +41,9 @@ export default defineConfig({
     root: __dirname,
     cacheDir: "../../node_modules/.vite/bpmn-modeler",
     plugins: [
+        editorSheetOrder({ rootEntry: resolve(__dirname, "src/index.ts") }),
         tsconfigPaths(),
+        featureReachCheck(),
         dts({
             tsconfigPath: "./tsconfig.lib.json",
             include: ["src", ...INLINED_LIB_SRC],
@@ -61,15 +66,12 @@ export default defineConfig({
         commonjsOptions: { transformMixedEsModules: true },
         chunkSizeWarningLimit: 1200,
         lib: {
-            entry: {
-                index: resolve(__dirname, "src/index.ts"),
-                diff: resolve(__dirname, "src/diff.ts"),
-                lint: resolve(__dirname, "src/lint.ts"),
-                viewer: resolve(__dirname, "src/viewer.ts"),
-                design: resolve(__dirname, "src/design.ts"),
-                mode: resolve(__dirname, "src/mode.ts"),
-                plugins: resolve(__dirname, "src/plugins.ts"),
-            },
+            entry: Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    distName(subpath),
+                    resolve(__dirname, sourcePath(subpath)),
+                ]),
+            ),
             formats: ["es"],
             cssFileName: "bpmn-modeler",
         },

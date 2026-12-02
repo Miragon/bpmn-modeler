@@ -51,6 +51,9 @@ const modeler = await createModeler( canvas, {
 compatibility path. It is optional; a missing
 `#theme-link` is a silent no-op. Because it is page-global, it cannot express per-instance themes —
 prefer the attribute mechanism (i.e. just `styles.css`).
+The two theme sheets reference the dmn font's legacy `.eot` and `.svg` files beside them, which
+Vite and webpack 5 (with `css-loader`) bundle by default; esbuild needs file loaders for them
+(`loader: { ".eot": "file", ".svg": "file" }`).
 
 > Caveat: setting `data-dmn-theme` on a page **root** element (`<html>`) themes
 > everything below it. Mixing that with two instances that hold _different_

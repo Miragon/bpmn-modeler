@@ -14,6 +14,6 @@ export function inlineScripting(port: InlineScriptingPort): BpmnFeature {
     return {
         id: "inlineScripting",
         modules: createInlineScriptingModules(port),
-        requires: ["propertiesPanel"],
+        requires: ["propertiesPanel", "propertiesPanelRoot"],
     };
 }

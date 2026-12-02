@@ -1,4 +1,12 @@
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+    copyFileSync,
+    existsSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -27,7 +35,60 @@ function run(command, args, cwd) {
     }
 }
 
-function testInstallStrategy(installStrategy) {
+// Opens each kernel client smoke-consumer bundled, in Chromium from this repository, and compares
+// what it read off the page with the expected.json smoke-consumer wrote beside it.
+async function renderKernelClients(clientsDirectory) {
+    const { chromium } = await import("playwright");
+    const browser = await chromium.launch();
+    try {
+        for (const name of readdirSync(clientsDirectory)) {
+            await renderKernelClient(browser, name, resolve(clientsDirectory, name));
+        }
+    } finally {
+        await browser.close();
+    }
+}
+
+async function renderKernelClient(browser, name, clientDirectory) {
+    const read = (file) => readFileSync(resolve(clientDirectory, file), "utf8");
+    const expected = JSON.parse(read("expected.json"));
+    const page = await browser.newPage();
+    try {
+        const pageErrors = [];
+        page.on("pageerror", (error) => pageErrors.push(error.message));
+        await page.setContent(
+            '<!doctype html><html><head><meta charset="utf-8"></head><body>' +
+                '<div id="canvas" style="position: relative; width: 800px; height: 600px"></div>' +
+                '<div id="panel" style="width: 300px; height: 600px"></div>' +
+                "</body></html>",
+        );
+        // A client that imports no sheet bundles no index.css.
+        if (existsSync(resolve(clientDirectory, "index.css"))) {
+            await page.addStyleTag({ content: read("index.css") });
+        }
+        await page.addScriptTag({ content: read("index.js") });
+        const rendered = await page.evaluate(() => globalThis.kernelClient);
+        const failures = [
+            ...pageErrors.map((message) => `page error: ${message}`),
+            ...Object.entries(expected)
+                .filter(([key, value]) => rendered[key] !== value)
+                .map(
+                    ([key, value]) =>
+                        `${key} is ${JSON.stringify(rendered[key])}, not ${JSON.stringify(value)}`,
+                ),
+        ];
+        if (failures.length > 0) {
+            throw new Error(`the ${name} client did not render:\n  ${failures.join("\n  ")}`);
+        }
+        console.log(
+            `smoke-packed-consumer: the ${name} client rendered ${Object.keys(expected).join(", ")}.`,
+        );
+    } finally {
+        await page.close();
+    }
+}
+
+async function testInstallStrategy(installStrategy) {
     const project = mkdtempSync(joinTemporaryPrefix(installStrategy));
     try {
         writeFileSync(
@@ -57,7 +118,8 @@ function testInstallStrategy(installStrategy) {
             ],
             project,
         );
-        run(process.execPath, ["smoke-consumer.mjs"], project);
+        run(process.execPath, ["smoke-consumer.mjs", installStrategy], project);
+        await renderKernelClients(resolve(project, "kernel-clients"));
     } catch (error) {
         throw new Error(`${installStrategy} consumer failed: ${error.message}`, { cause: error });
     } finally {
@@ -67,7 +129,7 @@ function testInstallStrategy(installStrategy) {
 
 try {
     for (const installStrategy of ["hoisted", "nested"]) {
-        testInstallStrategy(installStrategy);
+        await testInstallStrategy(installStrategy);
     }
 } catch (error) {
     fail(error.message);

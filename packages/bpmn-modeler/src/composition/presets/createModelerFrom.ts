@@ -26,8 +26,10 @@ export async function createModelerFrom(
         features,
         plugins: options.plugins,
         mode: normalizeMode(options.mode),
-        extraRoots: [options.propertiesPanel.parent],
+        extraRoots: panelRoots(container, options.propertiesPanel),
         theme: options.theme,
+        // Its engine is the one the host picked for the document.
+        reportMissingEngineModdle: false,
         handleGlobalEscape: options.handleGlobalEscape,
         onWarning: options.onWarning,
         onError: options.onError,
@@ -49,4 +51,16 @@ export async function createModelerFrom(
             }
         },
     );
+}
+
+// A popup container outside every root would miss the theme, the clipboard bridge and Escape.
+function panelRoots(
+    container: HTMLElement,
+    { parent, feelPopupContainer }: CreateModelerOptions["propertiesPanel"],
+): HTMLElement[] {
+    const insideARoot =
+        !feelPopupContainer ||
+        container.contains(feelPopupContainer) ||
+        parent.contains(feelPopupContainer);
+    return insideARoot ? [parent] : [parent, feelPopupContainer];
 }

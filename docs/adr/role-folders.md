@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -32,8 +32,14 @@ reads as a role nothing checks.
 In a `hexagonal` workspace the first role folder in a file's path is its role
 and the path before it is its context (`modeler/bpmn/service/x.ts` is the
 `service/` of context `modeler/bpmn`). The layout below a role folder is free.
-A file directly in `src/` is an entry (`index.ts`, `main.ts`). Technology gets
-no role folder; it shows in the imports.
+A file directly in `src/` is an entry (`index.ts`, `main.ts`), and so is a file
+directly in the entry folder `src/features/` (`ENTRY_FOLDERS` in `roleFolders.ts`),
+one per published `features/*` subpath, so a package with many subpaths keeps its
+root readable. A file deeper in `features/` is placed by its role folder. The name
+holds in every `hexagonal` workspace, like a role folder's, so no manifest lists it;
+the cost is that rule 1 no longer reports a module misplaced directly in any
+`src/features/`, only rule 9 at its importers.
+Technology gets no role folder; it shows in the imports.
 
 | Folder | Holds |
 | --- | --- |
@@ -207,29 +213,33 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 `packages/bpmn-modeler` is `hexagonal` (#2249, decided 2026-11-23). The entries of its export
 map sit directly in `src/` (`index.ts`, `diff.ts`, `lint.ts`, `viewer.ts`, `design.ts`,
-`mode.ts`, `plugins.ts`). `kernel/` is a feature folder of its own and imports nothing
-outside itself but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm (the
-package's architecture spec). It holds the [kernel](bpmn-modeler-kernel.md): the two-phase
-`KernelSurface` and `SurfaceCore` in `service/`, `BpmnFeature`, the pure feature merge and the four
-kernel DI names in `domain/`, the focus/Escape and fit-button modules in `adapter/in/`, the surface
-handle, the canvas managers, the surface reporter, the shared editable-surface helpers and the
+`mode.ts`, `plugins.ts`); the `/features/*` entries of #2217 go into `src/features/<kebab>.ts`.
+`kernel/` is a feature folder of its own and imports nothing
+outside itself but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm
+(`kernelImportViolations` in `@miragon/architecture-testing`, which the package's and the core's
+architecture specs run, each with the libraries its kernel may import). It holds the
+[kernel](bpmn-modeler-kernel.md): the two-phase `KernelSurface` and `SurfaceCore` in `service/`,
+`BpmnFeature`, the pure feature merge and the constants of the four kernel DI names in `domain/`
+(`kernelNames.ts`), the types of what those names hold in `port/` (`kernelServices.ts`), the
+focus/Escape and fit-button modules in `adapter/in/`, the surface handle, the canvas managers, the surface reporter, the shared editable-surface helpers and the
 vocabulary two features meet on (`ThemeMode`, `ELEMENT_POPUP_MENUS`). Vocabulary that `libs/properties-panel` or the core
 needs too, the mode type and the `surface.mode.changed` event name, lives in
 `libs/modeler-types`. `ExecutionPlatformAttributes` moves there as well, into `engine/domain`,
 because it reads the platform with the engine detection beside it
 (`executionPlatformAttributeNames`, `MODELER_NAMESPACE_URI`). Every other folder but
-`composition/` and `testing/` is a feature with role folders inside; diagram-js and bpmn-js
-modules and DOM UI are `adapter/in/`, and a feature's factory that returns a `BpmnFeature`
+`composition/` and `testing/` is a feature with role folders inside; `features/` is one too
+below its entries, so a file deeper there reaches no other feature either. A feature's
+diagram-js and bpmn-js modules and DOM UI are `adapter/in/`, and its factory that returns a `BpmnFeature`
 (`clipboard(bridge)`) sits there too, its typed accessor in `service/`. A feature reaches another
-folder only through `kernel/`, never by the package's own name, so features meet through
+folder only through `kernel/`, never through `composition/`, `testing/`, an entry or the
+package's own name, since each of those reaches every feature, so features meet through
 the kernel DI names, `requires`, optional lookups and the vocabulary in `kernel/domain/`,
 never an import; an accessor is for hosts and presets. A surface (`modeler`, `design`, `viewer`, `modeSession`,
 `templatePreview`), the folder that holds a `port/publicApi.ts`, is the exception: its handle and
 options name what the features behind it offer, so it may import another folder's `port/` and
 `domain/` types, type-only. `composition/` holds `createSurface`, the kernel's
 default modules, the presets `createModeler`, `createDesigner`, `createViewer` and
-`createTemplatePreview`, the lint module
-lists and, in `presets/`, each preset's feature list and facade (the modeler's `@internal`
+`createTemplatePreview`, lint's ID convention for the facades and, in `presets/`, each preset's feature list and facade (the modeler's `@internal`
 `BpmnModeler`, `BpmnDesigner`, `BpmnViewer`).
 `styles/` and `types/` hold CSS and declarations, which no rule reads.
 
@@ -238,9 +248,13 @@ lists and, in `presets/`, each preset's feature list and facade (the modeler's `
   in `composition/` supplies to a feature's service (`CreatePreviewModeler`), and the handle
   types a host calls. `kernel/port/` holds the surface handle (`BpmnSurfaceHandle`,
   `PendingInputHandle`), the canvas managers' interfaces (`ViewportManager`, `SelectionManager`,
-  `RootElementManager`) and `CoreModelerServices`; their implementations stay in
+  `RootElementManager`) and `CoreModelerServices`; the managers' implementations stay in
   `kernel/service/`, and the snapshots they hand over (`ViewState`, `ViewportData`) are
-  `kernel/domain/`. For this package only, `port/` departs from the role table above, which
+  `kernel/domain/`. It also holds, in `kernelServices.ts`, the types of what the four kernel DI
+  names hold (`SurfaceModeService`, `SurfaceRoots`, `FlushableDebounceInput`, `DiagramTemplate`)
+  and the `SurfaceModeChangedEvent` payload: a feature fills or receives them, so they are
+  contracts, while the name constants are plain strings in `kernel/domain/kernelNames.ts`.
+  For this package only, `port/` departs from the role table above, which
   reads it as driven ports. A handle a host calls is a driving port: only `kernel/service/`
   builds the managers and no service receives one, so `convention-coverage` does not report
   their classes. With the surface handle in `kernel/port/`, the surfaces' `publicApi.ts` files
@@ -259,8 +273,9 @@ lists and, in `presets/`, each preset's feature list and facade (the modeler's `
   folder that gains a `port/publicApi.ts` becomes a surface and may name other features' types;
   the spec pins the surface list, so that change shows in review. A `new Modeler()` in a feature's `service/` passes every
   import rule; only review and the browser specs catch it. The bundle checks read `bpmnlint`
-  anywhere in a chunk but skip the package's own `// src/…` path comments, so the root and
-  `/design` may reach lint's accessor and its DI names in `bpmnlint/`. A path comment of an
+  anywhere in a chunk but skip the package's own `// src/…` path comments, so the root,
+  `/design` and `/mode` may reach lint's accessor, its feature factory `lint()` and lint's `domain/` and
+  `port/` in `bpmnlint/`, and nothing else there (the package's architecture spec). A path comment of an
   inlined library or npm package still counts, because it shows what got bundled.
 
 ### Migration
@@ -307,10 +322,12 @@ and so reports what the list excuses as remaining work
 [Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts)
 (`RULES_BY_KIND` applied to every workspace of that kind, rules 10 and 11), the
 [core spec](../../libs/modeler-core/src/architecture.spec.ts) (domain imports
-through `readModulePurity`, contexts), the
+through `readModulePurity`, contexts, kernel imports), the
 [merge library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (domain imports,
 stages), the [diff library's spec](../../libs/bpmn-diff/src/architecture.spec.ts) (domain
 imports, folders), the [types library's spec](../../libs/modeler-types/src/architecture.spec.ts)
 (domain imports, folders), the [modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts)
-(domain imports, subpath gates) and the ESLint override that bans an empty
-function in an adapter (`**/src/**/adapter/**`, #2053).
+(domain imports, kernel imports, subpath gates) and the ESLint override that bans an empty
+function in an adapter (`**/src/**/adapter/**`, #2053). The core's and the package's specs run one
+kernel import rule, `kernelImportViolations` from `@miragon/architecture-testing`, each with the
+workspace libraries its kernel may import.
