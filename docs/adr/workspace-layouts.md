@@ -20,9 +20,9 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `libs/element-template-chooser`, `libs/append-menu`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `libs/element-template-chooser`, `tools/architecture-testing`, `libs/append-menu`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/`, until each moves into the [feature library layout](#feature-library-layout) |
-| `flat` | `shared`, `bpmn-i18n-extras`, `tools/architecture-testing`, `docs`, `apps/standalone` |
+| `flat` | `shared`, `bpmn-i18n-extras`, `docs`, `apps/standalone` |
 
 A `diagram-js` or `flat` workspace holds no role folder, so no folder there
 reads as a role nothing checks.
@@ -82,6 +82,24 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
   `editor-chrome` would load for a timer.
 - **Cost:** a new `domain/` module is listed in both entries; rule 13 of
   [role folders](role-folders.md) catches a `domain/` file that imports the root entry.
+
+### Architecture engine layout
+
+`tools/architecture-testing` reads files and runs the compiler, so it uses `adapter/out/`,
+which a library without I/O does not have ([placement](role-folders.md#placement)). Its role
+folders sit directly in `src/`: the rules, file kinds, exception bookkeeping, import cycles and
+reach, the Kotlin readers and the readers' result types in `domain/`; the readers of a source
+text or a given `typescript` program and the purity decision in `service/`; the file, workspace
+and tsconfig reads, the native compiler run, `readTypeProgram` and the host predicates on Node's
+`isBuiltin` in `adapter/out/`. `composition/` hands `isHostModule` to `hexagonalRules` and
+`isPlatformModule` to the purity decision and runs the DOM-only reader on each config's program,
+so `src/index.ts` exports `HEXAGONAL_RULES`, `RULES_BY_KIND` and `modulePurity` as before.
+
+- **Why:** rule 7 bars a domain or service from `node:module`, and a list of Node's built-ins
+  kept by hand would drift.
+- **Cost:** no service calls the readers, so `adapter/out/` implements no port; `composition/`,
+  the entry and the specs call it directly. The root entry re-exports every role, so it is not pure, and
+  repo-checks' `domain/` imports of it stay excepted until a domain entry exists (#2562 B10).
 
 ### Modeler package layout
 
