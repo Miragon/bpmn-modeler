@@ -249,26 +249,25 @@ orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
 
 - The root [`stryker.config.mjs`](../../stryker.config.mjs) runs in the workspace
   that calls `corepack yarn test:mutation [--mutate <file>]`, with its own Vitest
-  config (`vitest.unit.config.ts` beside one with a browser project the runner does
-  not support), so a mutant only another workspace's spec kills (the lint tier
-  agreement above) counts as surviving. It mutates in place, as a sandbox copy cannot
-  reach `../../vitest.shared`; an interrupted local run restores `src/` from
-  `.stryker-tmp/`. Static mutants are ignored; the TypeScript checker stays off
-  (TypeScript 6 compatibility is unproven).
-- The [workflow](../../.github/workflows/mutation.yml) is report-only, not part of
-  `ci`, one job per workspace: a full run weekly and on demand on `main`, incremental
-  runs on PRs and merges for the workspaces with a changed file (all when a file
-  outside every workspace changes). Each `main` run uploads every job's incremental
-  file as an artifact for the next to restore (a cache entry was evicted within
-  hours, the caches exceed 10 GB); runs on `main` are not cancelled by a merge.
+  config (`vitest.unit.config.ts` beside one with a browser project), so a mutant only
+  another workspace's spec kills counts as surviving. It mutates in place, as a sandbox
+  copy cannot reach `../../vitest.shared`. Static mutants are ignored; the TypeScript
+  checker stays off (TypeScript 6 compatibility is unproven).
+- The [workflow](../../.github/workflows/mutation.yml) is report-only, not in `ci`,
+  one job per workspace: a full run weekly and on demand on `main`, incremental runs
+  on PRs and merges for the workspaces with a changed file, or all when a root file
+  every run reads changes (vitest-targets' `global`, the Stryker config, the workflow,
+  `yarn.lock`). A merge whose pending run a later merge replaced waits for the weekly
+  run or the next merge touching its workspace. A job out of its time budget warns, not
+  fails. Each finished `main` job uploads its incremental file for the next to restore
+  (an artifact: a cache entry was evicted within hours); a merge cancels no `main` run.
 - There are no floors (a number picked from a few runs, and Stryker has one global
   break threshold). The score per domain folder is a trend reported by the
   `mutation-score` fitness function: detected (Killed, Timeout) over detected plus
-  undetected (Survived, NoCoverage), keyed by the folder's path, so a new folder
-  moves no other. Only full runs on `main` are stored, in one `mutation/<run id>.json`
-  on `fitness-history`; a workspace whose job fails gets no score in that run, so one
-  slow job does not cost the others theirs. `bpmn-merge`'s specs make its full run
-  infeasible (over 18 hours, estimated from its first 121 mutants), so it times out.
+  undetected (Survived, NoCoverage), keyed by the folder's path. Only full runs on
+  `main` are stored, on `fitness-history`; a job that fails or runs out of time costs
+  only its own workspace the score. `bpmn-merge`'s full run is infeasible (over 18
+  hours, estimated from 121 mutants): every run, PRs included, ends at the budget.
 
 ### CI test targets
 
