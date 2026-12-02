@@ -1,7 +1,7 @@
 # DMN modeler
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -61,7 +61,8 @@ Enforcement: [architecture tests](../../packages/dmn-modeler/src/architecture.sp
 viewer in public declarations) and
 [external dependency checks](../../packages/dmn-modeler/scripts/check-externals.mjs).
 Version alignment and the bundled consumer smoke test follow
-[Release and publishing](release-and-publishing.md).
+[Release and publishing](release-and-publishing.md). Its folders follow the
+[DMN modeler package layout](workspace-layouts.md#dmn-modeler-package-layout).
 
 ### Themes
 
