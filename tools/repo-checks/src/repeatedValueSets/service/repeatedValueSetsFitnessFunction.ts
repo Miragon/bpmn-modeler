@@ -41,7 +41,7 @@ export function createRepeatedValueSetsFitnessFunction({
             "The order of a union or an || chain means nothing, yet it is compared as written: at fe75e584 the only rows naming another order are the typeof chains of the element template builder's json.ts and transforms.ts.",
             "A copy pinned by a runtime spec, such as expect(copy).toEqual(home), stays listed: only the type equality assertion is read.",
             "A pin links two files, not two declarations: it also clears any other set the two files share.",
-            "A set moved into a file git does not record as a rename shows as new and its old place as resolved, because the key names the file; a git rename keeps it existing.",
+            "A set moved into a file git does not record as a rename shows as new and its old place as resolved, because the key names the file; a move the squash, one diff against the merge base, still records as a rename keeps it existing.",
         ],
         evidence: REPEATED_VALUE_SETS_EVIDENCE,
         findFindings: ({ repoRoot }) => repeatedValueSetFindings(sources.read(repoRoot)),
