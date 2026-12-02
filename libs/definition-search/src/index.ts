@@ -6,11 +6,11 @@
  */
 import "./definitionSearch.css";
 
-import { DefinitionSearchPropertiesProvider } from "./DefinitionSearchPropertiesProvider";
-import type { DefinitionSearchPort } from "./DefinitionSearchPort";
+import { DefinitionSearchPropertiesProvider } from "./adapter/in/DefinitionSearchPropertiesProvider";
+import type { DefinitionSearchPort } from "./port/DefinitionSearchPort";
 
 export type { DefinitionSearchPort };
-export { DEFINITION_SEARCH_KEYS } from "./definitionSearchTexts";
+export { DEFINITION_SEARCH_KEYS } from "./domain/definitionSearchTexts";
 
 /**
  * @internal Package-internal composition wiring: consumers enable this feature
