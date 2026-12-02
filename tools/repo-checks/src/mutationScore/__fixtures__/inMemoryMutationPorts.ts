@@ -1,5 +1,5 @@
 import type { MutationRun } from "../domain/mutationRun";
-import type { MutationWorkspace } from "../domain/mutationTargets";
+import type { MutationScope, MutationWorkspace } from "../domain/mutationTargets";
 import type { MutationRuns } from "../port/MutationRuns";
 import type { MutationRunWriter } from "../port/MutationRunWriter";
 import type { MutationSources } from "../port/MutationSources";
@@ -41,6 +41,7 @@ export class InMemoryMutationSources implements MutationSources {
         private readonly workspaceList: readonly MutationWorkspace[],
         private readonly tracked: readonly string[],
         private readonly changedSince: Readonly<Record<string, readonly string[]>>,
+        private readonly scope: MutationScope,
     ) {}
 
     workspaces(): readonly MutationWorkspace[] {
@@ -53,5 +54,9 @@ export class InMemoryMutationSources implements MutationSources {
 
     changedFiles(_repoRoot: string, base: string): readonly string[] {
         return this.changedSince[base] ?? [];
+    }
+
+    mutationScope(): MutationScope {
+        return this.scope;
     }
 }

@@ -56,8 +56,14 @@ export function mutationTargetsToRun(
     base?: string,
 ): MutationTarget[] {
     const workspaces = sources.workspaces(repoRoot);
-    const targets = mutationTargets(workspaces, sources.trackedFiles(repoRoot));
+    const { mutated, sharedFiles } = sources.mutationScope(repoRoot);
+    const targets = mutationTargets(workspaces, sources.trackedFiles(repoRoot), mutated);
     return base === undefined
         ? targets
-        : changedMutationTargets(targets, workspaces, sources.changedFiles(repoRoot, base));
+        : changedMutationTargets(
+              targets,
+              workspaces,
+              sources.changedFiles(repoRoot, base),
+              sharedFiles,
+          );
 }

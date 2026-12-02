@@ -1,4 +1,5 @@
 import { compareText } from "../../fitness/domain/finding";
+import type { GlobList } from "./globList";
 
 export interface MutationWorkspace {
     readonly dir: string;
@@ -9,8 +10,12 @@ export interface MutationTarget extends MutationWorkspace {
     readonly slug: string;
 }
 
-// The files the root stryker.config.mjs mutates: src/**/domain/**/*.ts without specs.
-const MUTATED_FILE = /^src\/(?:.+\/)?domain\/.+(?<!\.spec|\.test)\.ts$/;
+export interface MutationScope {
+    /** The files Stryker mutates, relative to the workspace it runs in. */
+    readonly mutated: GlobList;
+    /** The files outside every workspace that every mutation run reads. */
+    readonly sharedFiles: GlobList;
+}
 
 function holds(workspace: MutationWorkspace, path: string): boolean {
     return path.startsWith(`${workspace.dir}/`);
@@ -20,26 +25,30 @@ function holds(workspace: MutationWorkspace, path: string): boolean {
 export function mutationTargets(
     workspaces: readonly MutationWorkspace[],
     trackedFiles: readonly string[],
+    mutated: GlobList,
 ): MutationTarget[] {
     return workspaces
         .filter((workspace) =>
             trackedFiles.some(
                 (path) =>
-                    holds(workspace, path) &&
-                    MUTATED_FILE.test(path.slice(workspace.dir.length + 1)),
+                    holds(workspace, path) && mutated.matches(path.slice(workspace.dir.length + 1)),
             ),
         )
         .map(({ dir }) => ({ dir, slug: dir.replaceAll("/", "-") }))
         .sort((left, right) => compareText(left.dir, right.dir));
 }
 
-/** A file outside every workspace (a root config, the workflow) may change every run. */
 export function changedMutationTargets(
     targets: readonly MutationTarget[],
     workspaces: readonly MutationWorkspace[],
     changedFiles: readonly string[],
+    sharedFiles: GlobList,
 ): MutationTarget[] {
-    if (changedFiles.some((path) => !workspaces.some((workspace) => holds(workspace, path)))) {
+    const changesEveryRun = changedFiles.some(
+        (path) =>
+            !workspaces.some((workspace) => holds(workspace, path)) && sharedFiles.matches(path),
+    );
+    if (changesEveryRun) {
         return [...targets];
     }
     return targets.filter((target) => changedFiles.some((path) => holds(target, path)));

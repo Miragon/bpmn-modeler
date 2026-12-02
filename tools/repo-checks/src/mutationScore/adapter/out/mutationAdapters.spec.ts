@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { TempGitRepository } from "../../../fitness/__fixtures__/tempGitRepository";
+import { git } from "../../../fitness/adapter/out/git";
 import { type MutationRun, serializeMutationRun } from "../../domain/mutationRun";
 import { GitMutationRuns } from "./gitMutationRuns";
 import { GitMutationSources } from "./gitMutationSources";
@@ -69,6 +70,50 @@ describe("the mutation sources", () => {
             "libs/a/src/domain/rule.ts",
             "libs/b/src/domain/rule.ts",
         ]);
+    });
+});
+
+describe("the mutation scope", () => {
+    it("reads the mutate globs of the root Stryker config and the files every run reads", () => {
+        repository.write(
+            "stryker.config.mjs",
+            'export default { mutate: ["src/**/domain/**/*.ts", "!src/**/*.spec.ts"] };\n',
+        );
+        repository.write(
+            ".github/vitest-targets.json",
+            JSON.stringify({ global: ["vitest.shared.ts", ".github/actions/setup/**"] }),
+        );
+        const scope = new GitMutationSources().mutationScope(repository.root);
+
+        expect(scope.mutated.matches("src/a/domain/rule.ts")).toBe(true);
+        expect(scope.mutated.matches("src/a/domain/rule.spec.ts")).toBe(false);
+        expect(
+            [
+                "vitest.shared.ts",
+                ".github/actions/setup/action.yml",
+                "stryker.config.mjs",
+                ".github/workflows/mutation.yml",
+                "yarn.lock",
+                "AGENTS.md",
+            ].filter((path) => scope.sharedFiles.matches(path)),
+        ).toEqual([
+            "vitest.shared.ts",
+            ".github/actions/setup/action.yml",
+            "stryker.config.mjs",
+            ".github/workflows/mutation.yml",
+            "yarn.lock",
+        ]);
+    });
+
+    it("reads this repository's Stryker config from any directory", () => {
+        const scope = new GitMutationSources().mutationScope(
+            git(__dirname, ["rev-parse", "--show-toplevel"]).trim(),
+        );
+
+        expect(scope.mutated.matches("src/kernel/domain/rule.ts")).toBe(true);
+        expect(scope.mutated.matches("src/kernel/domain/rule.spec.ts")).toBe(false);
+        expect(scope.sharedFiles.matches("vitest.shared.ts")).toBe(true);
+        expect(scope.sharedFiles.matches("AGENTS.md")).toBe(false);
     });
 });
 

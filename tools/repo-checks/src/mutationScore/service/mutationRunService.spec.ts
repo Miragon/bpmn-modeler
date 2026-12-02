@@ -1,3 +1,4 @@
+import { matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -5,11 +6,14 @@ import {
     InMemoryMutationSources,
     InMemoryStrykerReports,
 } from "../__fixtures__/inMemoryMutationPorts";
+import { GlobList } from "../domain/globList";
 import {
     mutationTargetsToRun,
     recordMutationRun,
     summarizeMutationReport,
 } from "./mutationRunService";
+
+const globMatch = (glob: string, path: string): boolean => matchesGlob(path, glob);
 
 const REPORT = {
     files: {
@@ -91,7 +95,15 @@ describe("the mutation targets to run", () => {
     const sources = new InMemoryMutationSources(
         [{ dir: "libs/modeler-core" }, { dir: "apps/bpmn-webview" }],
         ["libs/modeler-core/src/kernel/domain/a.ts", "apps/bpmn-webview/src/domain/b.ts"],
-        { main: ["apps/bpmn-webview/src/domain/b.ts"] },
+        {
+            main: ["apps/bpmn-webview/src/domain/b.ts"],
+            config: ["stryker.config.mjs"],
+            docs: ["AGENTS.md"],
+        },
+        {
+            mutated: new GlobList(["src/**/domain/**/*.ts"], globMatch),
+            sharedFiles: new GlobList(["stryker.config.mjs"], globMatch),
+        },
     );
 
     it("are every target without a base", () => {
@@ -101,9 +113,13 @@ describe("the mutation targets to run", () => {
         ]);
     });
 
-    it("are the targets the change since the base selects", () => {
-        expect(mutationTargetsToRun(sources, "/repo", "main").map(({ dir }) => dir)).toEqual([
-            "apps/bpmn-webview",
-        ]);
+    it.each([
+        { base: "main", selected: ["apps/bpmn-webview"] },
+        { base: "config", selected: ["apps/bpmn-webview", "libs/modeler-core"] },
+        { base: "docs", selected: [] },
+    ])("are the targets the change since $base selects", ({ base, selected }) => {
+        expect(mutationTargetsToRun(sources, "/repo", base).map(({ dir }) => dir)).toEqual(
+            selected,
+        );
     });
 });
