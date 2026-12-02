@@ -1,6 +1,6 @@
 import { ELEMENT_TEMPLATE_SCHEMA_URL, type Engine } from "@miragon/bpmn-modeler-types/domain";
 
-import { applyTemplateEdits, type JsonPath, type TemplateEditResult } from "./templateText";
+import type { ApplyTemplateEdits, JsonPath, TemplateEditResult } from "./templateText";
 
 const FALLBACK_TEMPLATE_ID = "new-element-template";
 
@@ -52,6 +52,7 @@ export function withSchema(
     text: string,
     templatePath: JsonPath,
     engine: Engine,
+    applyTemplateEdits: ApplyTemplateEdits,
 ): TemplateEditResult {
     return applyTemplateEdits(text, templatePath, [
         { kind: "set", path: ["$schema"], value: ELEMENT_TEMPLATE_SCHEMA_URL[engine] },

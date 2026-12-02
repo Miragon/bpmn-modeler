@@ -11,7 +11,7 @@ const OPTIONS_ONLY_HOST: ts.ParseConfigHost = {
     readFile: ts.sys.readFile,
 };
 
-const DOM_LIB_FILE = /(^|[\\/])lib\.dom(\.[a-z]+)*\.d\.ts$/i;
+export const DOM_LIB_FILE = /(^|[\\/])lib\.dom(\.[a-z]+)*\.d\.ts$/i;
 
 /**
  * Whether the compiler loads a DOM lib file into the program of a workspace's
@@ -31,7 +31,8 @@ export function compilesWithDom(workspaceDir: string): boolean {
     });
 }
 
-function configsFrom(rootConfig: string): string[] {
+/** A config and every config it references, transitively, root first. */
+export function configsFrom(rootConfig: string): string[] {
     const configs = [rootConfig];
     for (let index = 0; index < configs.length; index++) {
         for (const reference of parseConfig(configs[index]).projectReferences ?? []) {

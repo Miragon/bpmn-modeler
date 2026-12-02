@@ -1,4 +1,4 @@
-import { HostApiImpl } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
 
 import type { AddOnsHost } from "../../port/addOnsHost";
 import { PreviewHost } from "./browserPreview/previewHost";

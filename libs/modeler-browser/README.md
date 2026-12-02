@@ -14,7 +14,7 @@ Internal workspace, not published on its own.
   [`@miragon/bpmn-modeler-types`](../modeler-types/README.md), which compiles without the DOM so a
   `domain/` file may import its domain entry (`@miragon/bpmn-modeler-types/domain`). A rule that does not touch the DOM goes there, not here.
 - It is free of the private protocol, as `modeler-types` is: the ESLint rule `BND-PROTOCOL-PRIVATE`
-  forbids `@miragon/bpmn-modeler-shared` here.
+  forbids `@miragon/bpmn-modeler-shared` and its runtime `@miragon/bpmn-modeler-editor-chrome` here.
 - A declaration here that a public type references ships in the published `.d.ts`, so the
   [`modeler-types` boundary](../modeler-types/README.md#the-boundary) on public API changes holds here too.
 

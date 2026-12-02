@@ -1,7 +1,6 @@
+import { logPreviewError, logPreviewWarning } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type DmnEditorCommand,
-    logPreviewError,
-    logPreviewWarning,
     PREVIEW_NO_FILE_TO_SAVE,
     PREVIEW_NO_FILE_TO_WRITE_EDIT_TO,
     PREVIEW_OPENS_PANEL_THE_SAME_WAY,

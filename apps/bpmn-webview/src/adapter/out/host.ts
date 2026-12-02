@@ -3,7 +3,7 @@
  * `bootstrap`'s host handshake). Lives in the app, outside the publishable
  * `@miragon/bpmn-modeler` boundary.
  */
-import { HostApiImpl } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
 
 import type { BpmnWebviewCommand, BpmnWebviewHost } from "../../port/hostChannel";
 import type { WebviewState } from "../../port/webviewState";

@@ -1,10 +1,10 @@
 import "../../../../packages/bpmn-modeler/src/styles/default.css";
-import "../../../../libs/shared/src/lib/panelChrome.css";
+import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "./orcaEditor.css";
 
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras } from "@miragon/bpmn-modeler-i18n-extras";
-import { applyPageThemeScope } from "@miragon/bpmn-modeler-shared";
+import { applyPageThemeScope } from "@miragon/bpmn-modeler-editor-chrome";
 
 import { createDmnCanvas, type DmnCanvas } from "../adapter/out/dmnCanvas";
 import {

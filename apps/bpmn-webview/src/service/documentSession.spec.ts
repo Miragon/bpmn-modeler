@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
+import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     BpmnFileQuery,
     type Command,
-    createInertLockGroup,
     FlushDocumentQuery,
     FocusElementQuery,
     isMessageOfType,

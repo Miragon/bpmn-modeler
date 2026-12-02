@@ -1,7 +1,7 @@
 # Architecture and hosts
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -37,16 +37,17 @@ libraries import neither applications nor modeler packages.
 | Private feature libraries in `libs/` | Reusable behavior, inlined into published packages where needed |
 | `libs/modeler-types` | Public, host-agnostic concepts suitable for publication and pure rules browser code shares with the core, compiled without the DOM |
 | `libs/modeler-browser` | The DOM widgets and helpers both packages and the webviews share, suitable for publication |
-| `libs/shared` | Private Query/Command protocol, host channel, document-flush plumbing and webview chrome |
+| `libs/shared` | Private Query/Command protocol and document-flush rules, compiled without the DOM |
+| `libs/editor-chrome` | Private page runtime: host channel, document sync, panel chrome, theme adapter |
 | `libs/modeler-core` | Host-independent services around a pure core (`domain/`), and shared editor, routing and diff registries |
 | Host applications and webview bootstraps | Concrete adapters, composition, transport, editor lifecycle and page integration |
 
 **Public contract.** The public browser contract is the factory/handle API, not
-Query/Command or host DI wiring. Published browser code cannot import `modeler-core` or
-`shared`. Private browser libraries are inlined; the upstream bpmn-io stacks stay
-declared npm dependencies so consumer plugins share their instances (upstream watermark
-and license notices still bind: document them in the package README). Do not publish
-each private library as an independently versioned API.
+Query/Command or host DI wiring. Published browser code cannot import `modeler-core`,
+`shared` or `editor-chrome`. Private browser libraries are inlined; the upstream bpmn-io
+stacks stay declared npm dependencies so consumer plugins share their instances (upstream
+watermark and license notices still bind: document them in the package README). Do not
+publish each private library as an independently versioned API.
 
 **`modeler-types`.** A module belongs here only if it is free of the private protocol
 and is a surface worth publishing (portable mode types, disposable primitives,
@@ -62,10 +63,10 @@ The package is private and inlined, and its modules have no top-level side effec
 a bundle that does not use one leaves it out. It compiles without the DOM, so the core's
 `domain/` imports its [domain entry](role-folders.md#types-library-folders) as a pure module;
 DOM code goes to `libs/modeler-browser`, which both packages inline.
-`libs/shared` also holds the editor page chrome and the VS Code body-class theme adapter,
-deliberately mixing private browser chrome with the protocol to avoid a workspace for a few
-helpers. Every editor page mounts `mountPanelChrome`, so host shells ship only an empty
-`#app` and the modeler packages' stylesheets do not lay out the page.
+
+**`editor-chrome`.** The page runtime is `libs/editor-chrome`, not `shared` (the DOM would make
+it impure) or `modeler-browser` (inlined into packages that may not import the protocol). Every
+page mounts `mountPanelChrome`, so shells ship an empty `#app` and package CSS lays out no page.
 
 **Protocol copies.** A model the core builds and browser code reads through a
 `libs/shared` message (the add-ons catalog, a merge pane's steps, their value sets) has
@@ -106,7 +107,7 @@ built-in other than `path`), directly or transitively.
 **Core contexts.** Each feature folder (`modeler/<editor>` for the editors) is a context
 with the [role folders](role-folders.md) it needs. Two contexts are shared; the others
 reach each other only through them, composition included, and a context's `domain/`
-imports only its own `domain/`, that of the shared two, pure modules and `path`
+imports only its own `domain/`, that of the shared two and pure modules
 ([domain imports](role-folders.md#domain-imports)).
 
 - `kernel/` is the vocabulary several features build on (`BpmnDocument`, engine
@@ -318,9 +319,8 @@ cached result must equal an uncached run.
   edits for a few hundred lines). They live in `modeler-types` instead, at two costs: a
   `feat` or `fix` there triggers both npm release lines ([release](release-and-publishing.md)),
   and only `modeler-types`' own specs count in their [mutation score](testing.md#mutation-testing).
-- The DOM modules of `modeler-types` did get a library of their own (#2776), at those config
-  edits: the npm packages may not import `libs/shared` (`BND-PROTOCOL-PRIVATE`), and left in
-  `modeler-types` they made it impure, behind a blanket exception for the core's `domain/`.
+- The DOM modules of `modeler-types` (#2776) and of `shared` got libraries of their own at
+  those config edits: the DOM is read per workspace, so beside them no module could be pure.
 - `kernel/` and `editorSession/` as workspaces would turn their direction into package
   dependencies at the price of manifests, aliases and Vitest targets for code only the core
   imports; they stay folders whose import direction the core architecture test enforces.

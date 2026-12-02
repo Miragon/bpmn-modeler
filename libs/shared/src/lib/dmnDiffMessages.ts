@@ -1,4 +1,9 @@
-import type { DiffCounts, DiffOrigin, DiffSide, TableScroll } from "@miragon/bpmn-modeler-types";
+import type {
+    DiffCounts,
+    DiffOrigin,
+    DiffSide,
+    TableScroll,
+} from "@miragon/bpmn-modeler-types/domain";
 
 import { Command, Query } from "./messages";
 

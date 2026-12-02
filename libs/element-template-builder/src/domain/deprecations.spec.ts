@@ -4,7 +4,7 @@ import { validateZeebe } from "@bpmn-io/element-templates-validator";
 import { ELEMENT_TEMPLATE_SCHEMA_URL } from "@miragon/bpmn-modeler-types/domain";
 
 import { deprecationAdvice } from "./deprecations";
-import { applyTemplateEdits } from "./templateText";
+import { applyTemplateEdits } from "../service/templateEdits";
 
 type Json = Record<string, unknown>;
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HostApiImpl, MockHostApi } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type AddOnActionResultPayload,
     AddOnActionResultQuery,
@@ -9,13 +10,11 @@ import {
     type AddOnRequestPayload,
     AddOnsViewCommandType,
     BrandModeQuery,
-    GetAddOnCatalogCommand,
     GetAddOnAboutCommand,
-    HostApiImpl,
+    GetAddOnCatalogCommand,
     LogErrorCommand,
     LogInfoCommand,
     MessageOfType,
-    MockHostApi,
     OpenAddOnDetailCommand,
     RevealAddOnsQuery,
 } from "@miragon/bpmn-modeler-shared";

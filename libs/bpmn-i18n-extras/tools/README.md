@@ -29,7 +29,7 @@ its note built by `harvestNote(subject, task)` from the running test's path and 
 test-only entry `@miragon/bpmn-modeler-i18n-extras/testing`. A moved spec fails until its record is rewritten
 with the new path. `harvestRecord.spec.ts` fails until every record is in that shape.
 
-The recorder is `libs/shared/src/lib/harvestRecorder.ts`. The webview entries (`apps/bpmn-webview/src/main.ts`,
+The recorder is `libs/editor-chrome/src/diagnostics/adapter/in/harvestRecorder.ts`. The webview entries (`apps/bpmn-webview/src/main.ts`,
 `templateEditorMain.ts`, `apps/dmn-webview/src/main.ts`) wire it only under `import.meta.env.DEV`, so
 production builds leave it out.
 

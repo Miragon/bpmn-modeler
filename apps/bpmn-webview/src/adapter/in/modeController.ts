@@ -10,11 +10,8 @@ import {
     type ModeTransition,
     type SurfaceFactories,
 } from "@miragon/bpmn-modeler/mode";
-import {
-    type HostThemeKind,
-    type InertLockGroup,
-    LogErrorCommand,
-} from "@miragon/bpmn-modeler-shared";
+import type { HostThemeKind, InertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
+import { LogErrorCommand } from "@miragon/bpmn-modeler-shared";
 import {
     type DetectedEngine,
     NoModelerError,
@@ -24,7 +21,7 @@ import {
 
 import type { HostModelerState } from "../../domain/hostModelerState";
 import type { WebviewStateManager } from "../../service/state";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSession } from "../../service/documentSession";
 import type { HostChannel } from "../../port/hostChannel";
 import type { SurfaceBinder, SurfaceBinding } from "./surfaceBinding";

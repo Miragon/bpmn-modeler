@@ -46,14 +46,16 @@ own domain entry must stay pure, import it instead of the root.
 
 ## The boundary
 
-Everything here may ship in the npm packages. The webview ↔ host protocol (`Query`, `Command`, `HostApi`,
-document flush) stays private in [`@miragon/bpmn-modeler-shared`](../shared/README.md).
+Everything here may ship in the npm packages. The webview ↔ host protocol (`Query`, `Command`, document
+flush) stays private in [`@miragon/bpmn-modeler-shared`](../shared/README.md), and its browser runtime
+(`HostApi`, the panel chrome) in [`@miragon/bpmn-modeler-editor-chrome`](../editor-chrome/README.md).
 
 - This package, `modeler-browser`, the bpmn-js modules (`append-menu`, `bpmn-clipboard`, `code-link`, `definition-search`,
   `element-template-builder`, `element-template-chooser`, `flow-navigation`, `inline-scripting`,
   `model-navigation`, `properties-panel`) and both npm packages must never import
-  `@miragon/bpmn-modeler-shared`. The ESLint rule `BND-PROTOCOL-PRIVATE` in `eslint.config.cjs` fails
-  otherwise, and each npm package's `architecture.spec.ts` forbids naming the protocol.
+  `@miragon/bpmn-modeler-shared` or `@miragon/bpmn-modeler-editor-chrome`. The ESLint rule
+  `BND-PROTOCOL-PRIVATE` in `eslint.config.cjs` fails otherwise, and each npm package's
+  `architecture.spec.ts` forbids naming either.
 - The webview apps are left out on purpose: they are the adapters that speak the protocol.
 - A declaration here that a public type references ships in the published `.d.ts`, even unnamed. The
   `check-dts` scripts catch protocol symbols and private imports there, and `publicApi.spec.ts` pins the

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { catalogFor } from "./catalog";
 import { ruleDiagnostics, schemaDiagnostics } from "./diagnostics";
+import { validateTemplate } from "../service/templateValidation";
 
 type Json = Record<string, unknown>;
 
@@ -31,11 +32,13 @@ const input = (extra: Json = {}): Json => ({
 
 describe("schemaDiagnostics", () => {
     it("finds nothing wrong with a valid template", () => {
-        expect(schemaDiagnostics("c8", c8Template([input()]))).toEqual([]);
+        expect(schemaDiagnostics("c8", c8Template([input()]), validateTemplate)).toEqual([]);
     });
 
     it("reports the validator's message at the field it concerns, without the noise around it", () => {
-        expect(schemaDiagnostics("c8", c8Template([input({ type: "Bogus" })]))).toEqual([
+        expect(
+            schemaDiagnostics("c8", c8Template([input({ type: "Bogus" })]), validateTemplate),
+        ).toEqual([
             {
                 path: ["properties", 0, "type"],
                 severity: "error",
@@ -47,7 +50,9 @@ describe("schemaDiagnostics", () => {
     });
 
     it("reports the validator's deprecations as warnings", () => {
-        expect(schemaDiagnostics("c8", c8Template([input({ optional: true })]))).toEqual([
+        expect(
+            schemaDiagnostics("c8", c8Template([input({ optional: true })]), validateTemplate),
+        ).toEqual([
             {
                 path: ["properties", 0],
                 severity: "warning",
@@ -64,7 +69,7 @@ describe("schemaDiagnostics", () => {
     it("points a missing key at where it belongs", () => {
         const template = c8Template([input({ binding: { type: "zeebe:input" } })]);
 
-        expect(schemaDiagnostics("c8", template)).toContainEqual(
+        expect(schemaDiagnostics("c8", template, validateTemplate)).toContainEqual(
             expect.objectContaining({
                 path: ["properties", 0, "binding", "name"],
                 severity: "error",
@@ -87,11 +92,9 @@ describe("schemaDiagnostics", () => {
             ],
         };
 
-        expect(schemaDiagnostics("c7", template).map((d) => d.path)).toContainEqual([
-            "properties",
-            0,
-            "type",
-        ]);
+        expect(
+            schemaDiagnostics("c7", template, validateTemplate).map((d) => d.path),
+        ).toContainEqual(["properties", 0, "type"]);
     });
 });
 

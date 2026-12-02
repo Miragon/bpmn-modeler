@@ -200,7 +200,8 @@ module.exports = [
     // Protocol-boundary guardrail (BND-PROTOCOL-PRIVATE): the publishable
     // libraries may import the public `@miragon/bpmn-modeler-types` package, but
     // never the private `@miragon/bpmn-modeler-shared` protocol package
-    // (Query/Command bases, `HostApi`, document-flush plumbing). The types
+    // (Query/Command bases, document-flush rules) or its browser runtime
+    // `@miragon/bpmn-modeler-editor-chrome` (`HostApi`, panel chrome). The types
     // package itself is included so it can never depend on the protocol side,
     // keeping the split acyclic.
     //
@@ -243,7 +244,16 @@ module.exports = [
                                 "@miragon/bpmn-modeler-shared/*",
                             ],
                             message:
-                                "Import public types/utilities from '@miragon/bpmn-modeler-types'; the '@miragon/bpmn-modeler-shared' host protocol (Query/Command/HostApi) is private to the bootstrap/host layers (BND-PROTOCOL-PRIVATE).",
+                                "Import public types/utilities from '@miragon/bpmn-modeler-types'; the '@miragon/bpmn-modeler-shared' host protocol (Query/Command) is private to the bootstrap/host layers (BND-PROTOCOL-PRIVATE).",
+                        },
+                        {
+                            group: [
+                                "@miragon/bpmn-modeler-editor-chrome",
+                                "@miragon/bpmn-modeler-editor-chrome/*",
+                                "**/editor-chrome/src/**",
+                            ],
+                            message:
+                                "Put shared DOM widgets in '@miragon/bpmn-modeler-browser'; the '@miragon/bpmn-modeler-editor-chrome' page runtime (host channel, panel chrome) is private to the webviews and hosts (BND-PROTOCOL-PRIVATE).",
                         },
                         {
                             group: [

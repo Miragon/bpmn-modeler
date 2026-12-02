@@ -5,7 +5,6 @@ import {
     impureDomainImports,
     isHostModule,
     kernelImportViolations,
-    PORTABLE_NODE_MODULES,
     readModulePurity,
     readSourceTree,
     readWorkspaces,
@@ -29,11 +28,12 @@ import { describe, expect, it } from "vitest";
  * role-folder rules the repo-level spec applies to every hexagonal workspace.
  * The engine stays host-agnostic: no file imports `vscode` or reaches another
  * host module (`electron`, a Node built-in). The portable Node modules (`path`)
- * exist in any Node host and are allowed; they are not host capabilities.
+ * exist in any Node host and are allowed outside `domain/`; they are not host
+ * capabilities.
  *
  * `domain/` imports only pure modules, decided per module from the files it
  * reaches and its workspace's compiler program, whatever the workspace's kind
- * (docs/adr/role-folders.md#domain-imports), and `path`.
+ * (docs/adr/role-folders.md#domain-imports).
  * Contexts meet only in `kernel/` and `editorSession/`, and `kernel/` imports
  * nothing outside itself but the shared types and npm. A known exception names
  * the issue that removes it, and an exception the code no longer needs fails
@@ -53,20 +53,6 @@ const KERNEL_LIBRARIES: readonly string[] = ["@miragon/bpmn-modeler-types"];
 function contextOf(path: string): string | undefined {
     const location = roleOf(path);
     return location === undefined || location.role === "testing" ? undefined : location.context;
-}
-
-function domainPackageViolations(isPureModule: ModulePurity) {
-    return (graph: ImportGraph): ImportEdge[] =>
-        impureDomainImports(graph, isPureModule).filter(
-            ({ specifier }) => !PORTABLE_NODE_MODULES.includes(specifier),
-        );
-}
-
-function domainImportsOfPath({ edges }: ImportGraph): ImportEdge[] {
-    return edges.filter(
-        ({ from, specifier }) =>
-            roleOf(from)?.role === "domain" && PORTABLE_NODE_MODULES.includes(specifier),
-    );
 }
 
 function crossContextViolations({ edges }: ImportGraph): ImportEdge[] {
@@ -102,8 +88,8 @@ function contextRules(
 ): readonly ContextRule[] {
     return [
         {
-            rule: "domain imports no package but a pure module and path",
-            violations: domainPackageViolations(isPureModule),
+            rule: "domain imports no package but a pure module",
+            violations: (graph) => impureDomainImports(graph, isPureModule),
             exceptions: [],
         },
         {
@@ -145,7 +131,7 @@ const CONTEXT_TREE = [
     {
         path: "deployment/domain/deploymentTarget.ts",
         text: [
-            importsOf("../../kernel/domain/errors", "../../editorSession/domain/session", "path"),
+            importsOf("../../kernel/domain/errors", "../../editorSession/domain/session"),
             'import { MERGE_SIDES } from "@miragon/bpmn-modeler-merge/domain";',
             'import type { BpmnDiff } from "@miragon/bpmn-modeler-diff/domain";',
         ].join("\n"),
@@ -191,10 +177,10 @@ describe("context rules on a synthetic graph", () => {
 
     it.each([
         {
-            name: "domain → protocol package, even type-only",
+            name: "domain → a workspace outside the pure set, even type-only",
             path: "deployment/domain/x.ts",
-            text: 'import type { Query } from "@miragon/bpmn-modeler-shared";',
-            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-shared",
+            text: 'import type { HostApi } from "@miragon/bpmn-modeler-editor-chrome";',
+            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-editor-chrome",
         },
         {
             name: "domain → a workspace that is not pure, value import",
@@ -209,10 +195,16 @@ describe("context rules on a synthetic graph", () => {
             violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler",
         },
         {
-            name: "domain → a Node module other than path",
+            name: "domain → a Node module",
             path: "deployment/domain/x.ts",
             text: importsOf("node:url"),
             violation: "deployment/domain/x.ts -> node:url",
+        },
+        {
+            name: "domain → path",
+            path: "deployment/domain/x.ts",
+            text: importsOf("path"),
+            violation: "deployment/domain/x.ts -> path",
         },
         {
             name: "context → another context",
@@ -247,7 +239,7 @@ describe("context rules on a synthetic graph", () => {
 describe("modeler-core architecture", () => {
     const graph = buildImportGraph(readSourceTree(SRC_ROOT));
 
-    it("reads the merge, diff and types libraries' domain entries as pure modules, their root entries and the protocol and browser libraries not", () => {
+    it("reads the merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries and the browser libraries not", () => {
         expect(
             [
                 "@miragon/bpmn-modeler-merge/domain",
@@ -258,16 +250,14 @@ describe("modeler-core architecture", () => {
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-shared",
                 "@miragon/bpmn-modeler-browser",
+                "@miragon/bpmn-modeler-editor-chrome",
             ].filter(IS_PURE_MODULE),
         ).toEqual([
             "@miragon/bpmn-modeler-merge/domain",
             "@miragon/bpmn-modeler-diff/domain",
             "@miragon/bpmn-modeler-types/domain",
+            "@miragon/bpmn-modeler-shared",
         ]);
-    });
-
-    it("still imports path in a domain file, or its allowance goes", () => {
-        expect(domainImportsOfPath(graph)).not.toEqual([]);
     });
 
     it("no engine file imports vscode", () => {

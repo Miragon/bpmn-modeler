@@ -1,4 +1,4 @@
-import { previewModeOf } from "@miragon/bpmn-modeler-shared";
+import { previewModeOf } from "@miragon/bpmn-modeler-editor-chrome";
 import type { DiffSide } from "@miragon/bpmn-modeler-types";
 
 /**

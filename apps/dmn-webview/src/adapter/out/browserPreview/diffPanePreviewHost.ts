@@ -1,9 +1,5 @@
-import {
-    type DmnDiffPaneCommand,
-    MockHostApi,
-    replyFromPreview,
-    routePreviewCommand,
-} from "@miragon/bpmn-modeler-shared";
+import { MockHostApi, replyFromPreview } from "@miragon/bpmn-modeler-editor-chrome";
+import { type DmnDiffPaneCommand, routePreviewCommand } from "@miragon/bpmn-modeler-shared";
 import type { DiffSide } from "@miragon/bpmn-modeler-types";
 
 import type { WebviewState } from "../../../port/dmnHost";

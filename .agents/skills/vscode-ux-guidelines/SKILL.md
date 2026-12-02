@@ -102,7 +102,7 @@ notifier.logWarning('No element templates found in workspace');
 notifier.logError(new Error('Failed to parse element template: invalid JSON'));  // Error object, not string
 ```
 
-The webview sends `LogInfoCommand` / `LogWarningCommand` / `LogErrorCommand` messages to the host, which writes them to the output channel. This project uses a single channel for the modeler. In the BPMN webview the document lines come from `apps/bpmn-webview/src/service/documentSession.ts` (open and refresh failures) and the shared `libs/shared/src/lib/webviewDocumentSync.ts` (sync failures) and `adapter/out/surfaceDocument.ts` (import warnings), the surface-creation and mode-switch failures from `adapter/in/modeController.ts`, and a failed host message is prefixed with its type by `adapter/in/messageRouter.ts`.
+The webview sends `LogInfoCommand` / `LogWarningCommand` / `LogErrorCommand` messages to the host, which writes them to the output channel. This project uses a single channel for the modeler. In the BPMN webview the document lines come from `apps/bpmn-webview/src/service/documentSession.ts` (open and refresh failures) and the shared `libs/editor-chrome/src/document/service/webviewDocumentSync.ts` (sync failures) and `adapter/out/surfaceDocument.ts` (import warnings), the surface-creation and mode-switch failures from `adapter/in/modeController.ts`, and a failed host message is prefixed with its type by `adapter/in/messageRouter.ts`.
 
 ## Clipboard Access
 
@@ -213,7 +213,7 @@ channels because `createClipboardModules` defaults `text` to `element`.
 Webviews **must** respect the user's VS Code theme:
 
 - Theme detection via VS Code's body classes: `document.body.classList.contains("vscode-dark")` / `"vscode-high-contrast"`, watched by a `MutationObserver` on the body `class` attribute
-- Both BPMN and DMN theme per-instance via their package's scope attribute (`data-bpmn-theme` / `data-dmn-theme`); theme CSS is in the bundle, no `#theme-link`. The shared host adapter lives in `libs/shared/src/lib/hostTheme.ts`. See [BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale) (BPMN) and [DMN modeler: themes](../../../docs/adr/dmn-modeler.md#themes) (DMN)
+- Both BPMN and DMN theme per-instance via their package's scope attribute (`data-bpmn-theme` / `data-dmn-theme`); theme CSS is in the bundle, no `#theme-link`. The shared host adapter lives in `libs/editor-chrome/src/theme/adapter/in/hostTheme.ts`. See [BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale) (BPMN) and [DMN modeler: themes](../../../docs/adr/dmn-modeler.md#themes) (DMN)
 - Use VS Code CSS custom properties (`--vscode-*`) for colors when possible
 - Test with light, dark, and high-contrast themes
 - See the vscode-webviews skill for implementation details

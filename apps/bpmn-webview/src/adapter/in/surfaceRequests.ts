@@ -1,4 +1,5 @@
 import type { ElementIdConvention } from "@miragon/bpmn-modeler";
+import type { HostThemeAdapter } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type BpmnModelerSettingQuery,
     type CleanupDiagramQuery,
@@ -8,7 +9,6 @@ import {
     type ElementTemplatesQuery,
     type GetDiagramAsSVGCommand,
     type HiddenElementTemplatesQuery,
-    type HostThemeAdapter,
     type ImplementationStatusQuery,
     LogErrorCommand,
     LogWarningCommand,
@@ -26,7 +26,7 @@ import {
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
 
 import { applyDesignerSettings, type HostModelerState } from "../../domain/hostModelerState";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { receiveErrorPrefix } from "../../domain/receiveErrorPrefix";
 import type { HostChannel } from "../../port/hostChannel";
 

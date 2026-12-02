@@ -8,7 +8,7 @@ import {
 import type { LintRunEvent } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { loadLintModule } from "./surfaceModules";
 import type { HostChannel } from "../../port/hostChannel";
 

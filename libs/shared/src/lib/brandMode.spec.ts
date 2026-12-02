@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { COLOR_THEMES, type ColorThemeSetting } from "@miragon/bpmn-modeler-types";
+import { COLOR_THEMES, type ColorThemeSetting } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     type BrandMode,
