@@ -317,7 +317,7 @@ cached result must equal an uncached run.
   manifest, path aliases, a Vitest target and inlined-library entries (about ten config
   edits for a few hundred lines). They live in `modeler-types` instead, at two costs: a
   `feat` or `fix` there triggers both npm release lines ([release](release-and-publishing.md)),
-  and the core's [mutation run](testing.md#mutation-testing) does not cover them.
+  and only `modeler-types`' own specs count in their [mutation score](testing.md#mutation-testing).
 - The DOM modules of `modeler-types` did get a library of their own (#2776), at those config
   edits: the npm packages may not import `libs/shared` (`BND-PROTOCOL-PRIVATE`), and left in
   `modeler-types` they made it impure, behind a blanket exception for the core's `domain/`.
