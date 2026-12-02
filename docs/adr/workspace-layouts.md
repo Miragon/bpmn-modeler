@@ -20,7 +20,7 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `tools/architecture-testing`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `libs/element-template-chooser`, `tools/architecture-testing`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/`, until each moves into the [feature library layout](#feature-library-layout) |
 | `flat` | `shared`, `bpmn-i18n-extras`, `docs`, `apps/standalone` |
 
@@ -61,6 +61,11 @@ context, so its role folders sit directly in `src/`, placed as in the
   (`check-viewer-surface-bundle.mjs`) finds a feature library by `bpmn-js` or `diagram-js` in
   its `dependencies` or `peerDependencies`, not by kind, so a flip leaves it whole; a feature
   library that declared neither would escape it.
+- **Vocabulary two libraries share:** a feature library compiles with the DOM, so no entry of it
+  is pure. What another library's `domain/` reads lives in `modeler-types`: the chooser's
+  `ElementTemplateView`, its property rules and `TEMPLATE_KEYS` sit in `elements/domain`, which
+  the append menu reads too. Rejected: keeping the append menu's entry model and texts out of
+  `domain/`. Cost: `modeler-types` holds view types that only two feature libraries read.
 
 ### Types library folders
 

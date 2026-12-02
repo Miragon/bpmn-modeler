@@ -12,11 +12,16 @@ Internal workspace, not published on its own.
 - `ElementTemplateChooserModule` registers `elementTemplateChooser`. It listens for the properties panel's
   `elementTemplates.select`, offers the applicable templates from `elementTemplates.getLatest(element)`, and
   applies the choice with `elementTemplates.applyTemplate(element, template)`.
-- `classifyBinding` and `extractImplementationDetail` read both Camunda 7 (`camunda:topic`,
-  `camunda:class`, ...) and Camunda 8 (`zeebe:taskDefinition:type`, ...) bindings.
-- `append-menu` reuses the template types. Because the engine-neutral `/design` entry reaches them, value
-  imports go to subpaths such as `/types`, never the barrel, which pulls in the DI module, minisearch and
-  the CSS. `packages/bpmn-modeler/src/architecture.spec.ts` enforces this.
+- The template types (`ElementTemplateView`), the property rules (`classifyBinding`,
+  `extractImplementationDetail`, which read both Camunda 7 and Camunda 8 bindings) and the texts the
+  append menu shares (`TEMPLATE_KEYS`) live in `@miragon/bpmn-modeler-types` `elements/domain`, so a
+  `domain/` file of either library imports them purely.
+- `append-menu` reuses `ParameterSection` and `fallbackTranslate`. Because the engine-neutral `/design`
+  entry reaches them, value imports go to the `/parameterSection` and `/translate` entries, never the
+  barrel, which pulls in the DI module, minisearch and the CSS.
+  `packages/bpmn-modeler/src/architecture.spec.ts` enforces this.
+- The files sit in role folders as in the
+  [feature library layout](../../docs/adr/workspace-layouts.md#feature-library-layout).
 
 ## Usage
 

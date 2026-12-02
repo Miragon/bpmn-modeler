@@ -1,6 +1,4 @@
-// Deep import: the chooser barrel value-imports the DI module (and with it
-// minisearch), which must stay out of the engine-neutral /design graph.
-import { TEMPLATE_KEYS } from "@miragon/bpmn-modeler-element-template-chooser/chooserTexts";
+import { TEMPLATE_KEYS } from "@miragon/bpmn-modeler-types/domain";
 
 export const APPEND_MENU_TEXTS = {
     search: "Search...",

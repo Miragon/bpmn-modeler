@@ -2,13 +2,15 @@
  * A labelled list of template properties, shared by the chooser's preview and
  * the append menu's hover card; each styles it under its own class names.
  */
-import { TEMPLATE_DETAIL_TEXTS } from "../chooserTexts";
 import {
     propertyDisplayLabel,
+    TEMPLATE_DETAIL_TEXTS,
     templatePropertyBadges,
     templatePropertyDisplayText,
-} from "../templateProperties";
-import type { TemplateProperty, TemplatePropertyBadge, Translate } from "../types";
+    type TemplateProperty,
+    type TemplatePropertyBadge,
+    type Translate,
+} from "@miragon/bpmn-modeler-types";
 
 /** The class names and heading level a parameter section renders with. */
 export interface ParameterSectionVariant {

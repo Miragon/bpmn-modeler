@@ -2,12 +2,12 @@
  * Type definitions for popup menu entries and utilities to classify them
  * into element template entries vs. standard BPMN element entries.
  */
-import type { ElementTemplate, TemplateStep } from "@miragon/bpmn-modeler-element-template-chooser";
+import type { ElementTemplateView, TemplateStep } from "@miragon/bpmn-modeler-types/domain";
 
 import { APPEND_MENU_TEXTS } from "./appendMenuTexts";
 import { isTemplatePopupEntry, templateIdOfEntryKey } from "./templatePopupEntry";
 
-export type { Translate } from "@miragon/bpmn-modeler-element-template-chooser/types";
+export type { Translate } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * Action shape for a popup menu entry.
@@ -46,13 +46,13 @@ export interface PopupMenuEntry {
 }
 
 /**
- * A template popup menu entry enriched with the full `ElementTemplate`
+ * A template popup menu entry enriched with the full `ElementTemplateView`
  * object so the UI can display implementation details and properties.
  */
 export interface EnrichedTemplateEntry {
     id: string;
     entry: PopupMenuEntry;
-    template: ElementTemplate | undefined;
+    template: ElementTemplateView | undefined;
     presetId?: string;
 }
 
@@ -80,7 +80,7 @@ export interface ClassifiedEntries {
 function flattenTemplateEntry(
     id: string,
     entry: PopupMenuEntry,
-    template: ElementTemplate | undefined,
+    template: ElementTemplateView | undefined,
     node: { presetId?: string; steps?: TemplateStep[] } | undefined = template,
 ): EnrichedTemplateEntry[] {
     if (!entry.entries) {
@@ -106,17 +106,17 @@ function flattenTemplateEntry(
  * Splits popup menu entries into element template entries and standard
  * BPMN element entries, grouping BPMN entries by their `group.id`.
  *
- * Template entries are optionally enriched with the full `ElementTemplate`
+ * Template entries are optionally enriched with the full `ElementTemplateView`
  * data for richer UI display (implementation detail, property preview).
  */
 export function classifyEntries(
     entries: Record<string, PopupMenuEntry>,
-    allTemplates: ElementTemplate[] = [],
+    allTemplates: ElementTemplateView[] = [],
 ): ClassifiedEntries {
     const templates: EnrichedTemplateEntry[] = [];
     const groupMap = new Map<string, BpmnElementGroup>();
 
-    const templateIndex = new Map<string, ElementTemplate>();
+    const templateIndex = new Map<string, ElementTemplateView>();
     for (const t of allTemplates) {
         templateIndex.set(t.id, t);
     }

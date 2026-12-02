@@ -487,7 +487,8 @@
             "package": "@miragon/bpmn-modeler-append-menu",
             "paths": [
                 "libs/append-menu/**",
-                "libs/element-template-chooser/**"
+                "libs/element-template-chooser/**",
+                "libs/modeler-types/**"
             ],
             "typecheck": "build"
         },
@@ -504,7 +505,8 @@
             "dir": "libs/element-template-chooser",
             "package": "@miragon/bpmn-modeler-element-template-chooser",
             "paths": [
-                "libs/element-template-chooser/**"
+                "libs/element-template-chooser/**",
+                "libs/modeler-types/**"
             ],
             "typecheck": "build"
         },
