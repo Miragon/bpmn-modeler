@@ -15,10 +15,13 @@ const DROPPED_PACKAGES = [
     "canvg",
 ];
 // The barrels of the host capabilities' workspace libraries: every feature factory imports one.
+// Rolldown leaves a barrel that only re-exports and imports no side effect out of the module ids,
+// so the module that holds a moved factory is named as well.
 // The modeler facade's surface glue (implementationStatus, the inline-scripting surface entry) may stay.
 const DROPPED_WORKSPACE_MODULES = [
     "libs/code-link/src/index.ts",
     "libs/inline-scripting/src/index.ts",
+    "libs/inline-scripting/src/composition/createInlineScriptingModules.ts",
     "libs/model-navigation/src/index.ts",
     "libs/definition-search/src/index.ts",
 ];
