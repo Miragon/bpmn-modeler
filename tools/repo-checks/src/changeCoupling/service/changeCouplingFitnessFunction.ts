@@ -37,8 +37,9 @@ export function createChangeCouplingFitnessFunction({
         misses: [
             "Drifted copies: a copy that changed without the other has low co-change. Recall on 9 known copies was 1 of 9 in the trial of 2026-10-31.",
             "Copies in a frequently changed file: its revisions dilute the degree (the auth types in libs/shared/src/lib/modeler.ts).",
-            "Copies in build configs (*.config.* outside a workspace's src/, and .mjs ones anywhere), which are not read.",
+            "Copies in files that are not read: build configs (*.config.* outside a workspace's src/, and .mjs ones anywhere), shared build modules outside every workspace, such as the root vite.shared.ts that the webview configs import, and specs, __fixtures__ and other test folders (the timing harness copied between two time specs of libs/bpmn-merge, PR 2616).",
             "A copy between two declarations of one file: it measures whole files.",
+            `A file split out of another, or code moved into a new file git does not record as a rename: the history stays with the old file, so its pairs linger there and the new file's pairs stay hidden until it has ${minSharedChanges} shared changes (PR 2568 moved the build-note texts from mergeTexts.ts to mergeBuildNoteTexts.ts).`,
             "A pair whose shared changes come from a stack of several PRs below the branch: the stack counts as one change where main gets one squash each, so the pair can be missing on the stacked PR and enter after the retarget.",
         ],
         reportsWrongly: [
@@ -54,7 +55,7 @@ export function createChangeCouplingFitnessFunction({
             `A pair the branch's own change makes new disappears once that change grows past ${maxChangesetSize} read files, as its squash would not count: that looks like a fix, and the pair shows as new again on the next PR that changes both files.`,
             "Files of one feature that change together because the feature grows over consecutive PRs, with no value or rule in common: the co-change follows the feature's pace, not a copy.",
             "A pair whose import, or whose mirrored type, the branch removes or moves: the pair is no longer linked at HEAD and shows as new, though the branch copied nothing.",
-            "A pair that a spec links with a type pin such as toEqualTypeOf: specs are not read, so two pinned mirror declarations, or a file typed by one side and the file that declares the other, show as hidden.",
+            "A pair that a spec links with a type pin such as toEqualTypeOf, or that a test in another language pins through a snapshot it loads: specs and tests are not read, so two pinned mirror declarations, a file typed by one side and the file that declares the other, or the Kotlin half that ProtocolHandlerCoverageTest.kt pins through protocol.json (CoreProcess.kt and HostUiRouter.kt ↔ descriptor.ts and protocol.json) show as hidden.",
             "A file that reaches the other's rule through a chain of typed calls and holds no copy of it: only an import of the other file, or of the file that declares the imported name, links a pair.",
             `Two files that share an import whose file is new: a shared import explains a pair only when it changed in at least ${MIN_EXPLAINING_SHARE_PERCENT} % of the pair's shared changes, so a module both files began to use recently leaves the pair hidden.`,
         ],

@@ -105,7 +105,9 @@ shells count no words); judge each, and leave the host's own text where it is.
 Log and error text is not read: TypeScript logs through the `log…` members of
 the core's `LoggerPort`, Kotlin through a value declared from IntelliJ's
 `Logger.getInstance(…)`, `logger<T>()` or `fileLogger()`, or through an
-imported `thisLogger()`, and a developer message goes in `new Error(…)`. A
+imported `thisLogger()`, and a developer message goes in `new Error(…)`, in
+the arguments of a call a Kotlin `throw` raises, or in the message lambda of
+`require`, `check`, `requireNotNull` or `checkNotNull`. A
 text handed to a logger named any other way, such as `console` or an object
 named `logger`, is reported.
 
