@@ -128,6 +128,33 @@ for (const [name, contents] of Object.entries(BROWSER_FIXTURES)) {
     }
 }
 
+// The fixtures above load CSS empty. Bundling each published sheet with file loaders resolves its
+// url()s as a client's bundler does, so one the sheet cannot carry along fails here.
+const ASSET_LOADERS = Object.fromEntries(
+    [".eot", ".svg", ".ttf", ".woff", ".woff2", ".png", ".gif", ".jpg"].map((extension) => [
+        extension,
+        "file",
+    ]),
+);
+const publishedSheets = Object.entries(installedManifest.exports)
+    .filter(([subpath]) => subpath.endsWith(".css"))
+    .map(([subpath]) => `${PKG}/${subpath.slice(2)}`);
+for (const specifier of publishedSheets) {
+    try {
+        await build({
+            stdin: { contents: `import "${specifier}";`, loader: "js", resolveDir: process.cwd() },
+            bundle: true,
+            platform: "browser",
+            outdir: "published-sheets",
+            loader: ASSET_LOADERS,
+            write: false,
+            logLevel: "silent",
+        });
+    } catch (error) {
+        fail(`published sheet ${specifier} did not bundle: ${error.message}`);
+    }
+}
+
 // The kernel sample clients compose surfaces from `/kernel`, `/features/*` and their sheets alone:
 // they install no bpmn-js, and a bundler that drops unused exports leaves out the base a client
 // never asks for. Each one resolves to what it reads off the page; smoke-packed-consumer renders it
@@ -524,5 +551,5 @@ try {
 }
 
 console.log(
-    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${Object.keys(BROWSER_FIXTURES).length} browser consumers and ${Object.keys(KERNEL_CLIENTS).length} kernel clients with only the bases and features they list, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
+    `smoke-consumer: installed ${PKG}@${installedManifest.version} resolves every subpath, bundles ${publishedSheets.length} sheets with their assets, ${Object.keys(BROWSER_FIXTURES).length} browser consumers and ${Object.keys(KERNEL_CLIENTS).length} kernel clients with only the bases and features they list, type-checks ${checkedFixtures} fixtures, and ./diff runs.`,
 );

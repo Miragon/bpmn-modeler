@@ -13,6 +13,7 @@ import { basename, dirname, join, relative } from "node:path";
 import postcss from "postcss";
 import selectorParser from "postcss-selector-parser";
 import ts from "typescript";
+import type { UserConfig } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
 import { workspaceAliases } from "../../../vitest.shared";
 import themesConfig from "../vite.themes.config.mjs";
@@ -1082,6 +1083,25 @@ describe("published entry list", () => {
                 ]),
             ),
         );
+    });
+});
+
+describe("sheet builds", () => {
+    // vite.config.mts is the library build; it reads its inventory through a file URL jsdom lacks.
+    const buildConfigs = import.meta.glob<UserConfig>("../vite.*.config.mts", {
+        eager: true,
+        import: "default",
+    });
+
+    // Library mode inlines a sheet's assets. Any other build writes its url()s against `base`,
+    // which defaults to the site root, and a client's bundler cannot resolve `/bpmn.eot`.
+    it("write their url()s relative to the sheet outside library mode", () => {
+        const sheetBuilds = Object.entries(buildConfigs).filter(([, config]) => !config.build?.lib);
+
+        expect(sheetBuilds.map(([path]) => path)).toContain("../vite.viewer-css.config.mts");
+        expect(
+            sheetBuilds.filter(([, config]) => config.base !== "./").map(([path]) => path),
+        ).toEqual([]);
     });
 });
 
