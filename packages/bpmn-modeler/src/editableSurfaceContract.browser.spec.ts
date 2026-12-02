@@ -5,7 +5,7 @@ import type { LayoutEngine } from "@miragon/bpmn-modeler-layout";
 import { NoModelerError } from "@miragon/bpmn-modeler-types";
 
 import { MESSY_LANES_BOUNDARY_SUBPROCESS } from "../../../libs/bpmn-layout/src/__fixtures__/integrationDiagrams";
-import { DIAGRAM_WITH_REAL_GARBAGE } from "../../../libs/bpmn-layout/src/cleanup/__fixtures__/models";
+import { DIAGRAM_WITH_REAL_GARBAGE } from "../../../libs/bpmn-layout/src/__fixtures__/cleanupModels";
 import * as lintModule from "./lint";
 import { createModeler } from "./composition/createModeler";
 import { createDesigner } from "./composition/createDesigner";
