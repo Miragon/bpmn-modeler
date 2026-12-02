@@ -16,9 +16,9 @@
 import { DisposableStore, implementationStatusKey } from "@miragon/bpmn-modeler-types";
 import type { ImplementationEntry } from "@miragon/bpmn-modeler-types";
 
-import { collectImplementations, ElementRegistryLike } from "./collectImplementations";
-import { Element, extractImplementation } from "./extractImplementation";
-import type { CodeLinkPort } from "./CodeLinkPort";
+import { collectImplementations, ElementRegistryLike } from "../domain/collectImplementations";
+import { Element, extractImplementation } from "../domain/extractImplementation";
+import type { CodeLinkPort } from "../port/CodeLinkPort";
 
 interface EventBus {
     on(event: string, callback: (event?: unknown) => void): void;
