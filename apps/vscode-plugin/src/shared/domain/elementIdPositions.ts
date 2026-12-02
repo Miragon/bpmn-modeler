@@ -1,4 +1,4 @@
-import { escapeRegExpLiteral } from "@miragon/bpmn-modeler-core";
+import { escapeRegExpLiteral } from "@miragon/bpmn-modeler-core/domain";
 
 export interface TextPosition {
     readonly line: number;

@@ -9,17 +9,13 @@ import {
     collectCandidates,
     type DiagramElementLike,
     type ElementIdCandidate,
-    type ElementRegistryLike,
-} from "./candidates";
-import { FALLBACK_CONVENTION, type IdConvention } from "./convention";
-import { keepsIdUnlessAsked } from "./elementKinds";
-import { proposeIds, type IdProposal } from "./proposals";
-import {
-    RENAME_ELEMENT_IDS_COMMAND,
-    type CommandStackLike,
-    type IdsLike,
-} from "./RenameElementIdsHandler";
-import { orderRenames } from "./renameOrder";
+} from "../domain/candidates";
+import { RENAME_ELEMENT_IDS_COMMAND } from "../domain/commandNames";
+import { FALLBACK_CONVENTION, type IdConvention } from "../domain/convention";
+import { keepsIdUnlessAsked } from "../domain/elementKinds";
+import { proposeIds, type IdProposal } from "../domain/proposals";
+import { orderRenames } from "../domain/renameOrder";
+import type { CommandStackLike, ElementRegistryLike, IdsLike } from "../port/diagramServices";
 
 export type ElementIdProposal = IdProposal<ElementIdCandidate>;
 
@@ -82,7 +78,7 @@ export class ElementIdsService {
     }
 
     propose(unchecked: ReadonlySet<string> = new Set()): ElementIdProposal[] {
-        const candidates = collectCandidates(this.elementRegistry);
+        const candidates = collectCandidates(this.elementRegistry.getAll());
         return proposeIds(candidates, {
             convention: this.convention,
             unchecked,
@@ -98,7 +94,7 @@ export class ElementIdsService {
     /** The IDs the review starts with unchecked. */
     initiallyUnchecked(): ReadonlySet<string> {
         return new Set(
-            collectCandidates(this.elementRegistry)
+            collectCandidates(this.elementRegistry.getAll())
                 .filter((candidate) => keepsIdUnlessAsked(candidate.type))
                 .map((candidate) => candidate.id),
         );
@@ -112,7 +108,7 @@ export class ElementIdsService {
     /** The proposal for one element against every other ID in the diagram; none for an element without an ID of its own. */
     proposalFor(element: DiagramElementLike): ElementIdProposal | undefined {
         const target = (element.labelTarget as DiagramElementLike | undefined) ?? element;
-        const candidate = collectCandidates(this.elementRegistry).find(
+        const candidate = collectCandidates(this.elementRegistry.getAll()).find(
             (each) => each.target.kind === "element" && each.target.element === target,
         );
         if (!candidate) {

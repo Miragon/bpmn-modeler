@@ -1,4 +1,4 @@
-import type { ElementIdKind } from "@miragon/bpmn-modeler-types";
+import type { ElementIdKind } from "@miragon/bpmn-modeler-types/domain";
 
 import { elementKindOf } from "./elementKinds";
 import type { ModdleElementLike } from "./moddleElement";
@@ -12,11 +12,6 @@ export interface DiagramElementLike {
     readonly labelTarget?: unknown;
     readonly label?: DiagramElementLike;
     readonly di?: { readonly id?: string };
-}
-
-export interface ElementRegistryLike {
-    getAll(): DiagramElementLike[];
-    get(id: string): DiagramElementLike | undefined;
 }
 
 /**
@@ -48,8 +43,8 @@ const UNNAMED_TYPES = new Set([
     "bpmn:Collaboration",
 ]);
 
-/** Every element whose ID can follow a name, in registry order, each business object once. */
-export function collectCandidates(registry: ElementRegistryLike): ElementIdCandidate[] {
+/** Every element whose ID can follow a name, in diagram order, each business object once. */
+export function collectCandidates(elements: readonly DiagramElementLike[]): ElementIdCandidate[] {
     const seen = new Set<ModdleElementLike>();
     const candidates: ElementIdCandidate[] = [];
 
@@ -74,7 +69,7 @@ export function collectCandidates(registry: ElementRegistryLike): ElementIdCandi
         });
     };
 
-    for (const element of registry.getAll()) {
+    for (const element of elements) {
         const businessObject = element.businessObject;
         // A label shares its element's business object, and so does the plane of a collapsed sub-process.
         if (!businessObject || element.labelTarget || element.id !== businessObject.id) {
