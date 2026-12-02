@@ -1,4 +1,4 @@
-import type { ElementTemplate } from "@miragon/bpmn-modeler-element-template-chooser";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +13,7 @@ function paletteEntry(label: string): PopupMenuEntry {
     return { label, group: TASKS, action: vi.fn<(event: Event) => void>() };
 }
 
-const notifyTemplate: ElementTemplate = {
+const notifyTemplate: ElementTemplateView = {
     id: "notify",
     name: "Notify Customer",
     appliesTo: ["bpmn:ServiceTask", "bpmn:SendTask"],

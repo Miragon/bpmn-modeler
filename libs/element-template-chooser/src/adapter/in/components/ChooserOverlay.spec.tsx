@@ -2,10 +2,10 @@ import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { click, pressKey, typeInto } from "../__fixtures__/dom";
-import { template } from "../__fixtures__/templates";
-import { fallbackTranslate } from "../translate";
-import type { ElementTemplate } from "../types";
+import { click, pressKey, typeInto } from "../../../__fixtures__/dom";
+import { template } from "../../../__fixtures__/templates";
+import { fallbackTranslate } from "../../../domain/translate";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 import { ChooserOverlay } from "./ChooserOverlay";
 
 const rest = template({
@@ -41,7 +41,7 @@ afterEach(() => {
     container.remove();
 });
 
-function renderOverlay(templates: ElementTemplate[] = [rest, mail, audit]) {
+function renderOverlay(templates: ElementTemplateView[] = [rest, mail, audit]) {
     const onSelect = vi.fn();
     const onCancel = vi.fn();
     act(() => {

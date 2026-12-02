@@ -8,7 +8,7 @@
  * adjacency, and let one field's tail match the next field's head across the join.
  */
 import MiniSearch from "minisearch";
-import type { ElementTemplate } from "./types";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 
 /**
  * Lowercases and strips diacritics so a query like "resources" matches the
@@ -42,9 +42,9 @@ export class TemplateSearchIndex {
      * results back to the caller's objects to preserve reference identity that
      * the component relies on (selection, keyboard focus).
      */
-    private readonly templates: ElementTemplate[];
+    private readonly templates: ElementTemplateView[];
 
-    constructor(templates: ElementTemplate[]) {
+    constructor(templates: ElementTemplateView[]) {
         this.templates = templates;
         this.index = new MiniSearch({
             // Flat, pre-mapped fields: MiniSearch cannot index nested objects
@@ -78,7 +78,7 @@ export class TemplateSearchIndex {
      * An empty or whitespace-only query returns all templates in their original
      * authored order, preserving the chooser's default (unsearched) behavior.
      */
-    search(query: string): ElementTemplate[] {
+    search(query: string): ElementTemplateView[] {
         if (!query.trim()) {
             return this.templates;
         }

@@ -1,6 +1,1 @@
-import type { Translate } from "./types";
-
-// Used when no TranslateModule is registered (third-party bpmn-js setups):
-// echoes the template while still resolving {placeholders}, matching diagram-js.
-export const fallbackTranslate: Translate = (template, replacements = {}) =>
-    template.replace(/{([^}]+)}/g, (_, key: string) => replacements[key] ?? `{${key}}`);
+export { fallbackTranslate } from "./domain/translate";

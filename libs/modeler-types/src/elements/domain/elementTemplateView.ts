@@ -1,5 +1,3 @@
-export type Translate = (template: string, replacements?: Record<string, string>) => string;
-
 /** A single property (input/output, binding, or user-configurable field) an element template applies. */
 export interface TemplateProperty {
     id?: string;
@@ -43,8 +41,8 @@ export interface TemplatePreset {
     properties: Record<string, TemplateProperty["value"]>;
 }
 
-/** A Camunda element template as loaded from a JSON file. */
-export interface ElementTemplate {
+/** A Camunda element template as loaded from a JSON file, typed for the chooser and the append menu. */
+export interface ElementTemplateView {
     $schema?: string;
     id: string;
     name: string;

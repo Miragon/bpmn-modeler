@@ -6,16 +6,20 @@
  * and a footer that holds the apply button.
  */
 import { useState, useMemo, useCallback, useEffect, useRef } from "preact/hooks";
-import type { ElementTemplate, Translate } from "../types";
-import { extractImplementationDetail } from "../templateProperties";
-import { TemplateSearchIndex } from "../search";
-import { CHOOSER_TEXTS, TEMPLATE_LIST_TEXTS } from "../chooserTexts";
+import {
+    extractImplementationDetail,
+    TEMPLATE_LIST_TEXTS,
+    type ElementTemplateView,
+    type Translate,
+} from "@miragon/bpmn-modeler-types";
+import { TemplateSearchIndex } from "../../../service/search";
+import { CHOOSER_TEXTS } from "../../../domain/chooserTexts";
 import { TemplatePreview } from "./TemplatePreview";
 
 interface ChooserOverlayProps {
-    templates: ElementTemplate[];
+    templates: ElementTemplateView[];
     translate: Translate;
-    onSelect: (template: ElementTemplate) => void;
+    onSelect: (template: ElementTemplateView) => void;
     onCancel: () => void;
 }
 
@@ -137,10 +141,10 @@ export function ChooserOverlay({ templates, translate, onSelect, onCancel }: Cho
         }
     }, [focusIndex]);
 
-    const visiblePropertyCount = (t: ElementTemplate) =>
+    const visiblePropertyCount = (t: ElementTemplateView) =>
         t.properties.filter((p) => p.type !== "Hidden").length;
 
-    const propertyCountLabel = (t: ElementTemplate) => {
+    const propertyCountLabel = (t: ElementTemplateView) => {
         const count = visiblePropertyCount(t);
         return translate(count === 1 ? CHOOSER_TEXTS.oneProperty : CHOOSER_TEXTS.manyProperties, {
             count: String(count),

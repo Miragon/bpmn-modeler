@@ -12,11 +12,11 @@
  * `changeTemplate` on the still-detached shape, where `elementType` triggered
  * a `bpmnReplace` that crashed in the ordering provider.
  */
-import type { ElementTemplate } from "@miragon/bpmn-modeler-element-template-chooser";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types/domain";
 
 export interface TemplateTypeActionServices {
     elementTemplates: {
-        createElement(template: ElementTemplate, options?: { presetId?: string }): unknown;
+        createElement(template: ElementTemplateView, options?: { presetId?: string }): unknown;
     };
     autoPlace?: { append(source: unknown, element: unknown): void };
     create: { start(event: Event, element: unknown, context?: { source?: unknown }): void };
@@ -30,7 +30,7 @@ export interface TemplateTypeActionContext {
 
 // An `elementType` fixes the created type (and its event definition), so only templates
 // without one leave the type to pick from `appliesTo`.
-export function offersTypePick(template: ElementTemplate | undefined): boolean {
+export function offersTypePick(template: ElementTemplateView | undefined): boolean {
     return !!template && !template.elementType && template.appliesTo.length > 1;
 }
 
@@ -42,7 +42,7 @@ const NON_AUTO_PLACEABLE = new Set(["bpmn:BoundaryEvent"]);
 export function executeTemplateTypeAction(
     services: TemplateTypeActionServices,
     context: TemplateTypeActionContext,
-    template: ElementTemplate,
+    template: ElementTemplateView,
     bpmnType: string,
     event: Event,
     presetId: string | undefined,
@@ -50,7 +50,7 @@ export function executeTemplateTypeAction(
     const { elementTemplates, autoPlace, create, mouse } = services;
     const { providerId, target } = context;
 
-    const typed: ElementTemplate = { ...template, elementType: { value: bpmnType } };
+    const typed: ElementTemplateView = { ...template, elementType: { value: bpmnType } };
     const newElement = elementTemplates.createElement(typed, { presetId });
 
     if (providerId === "bpmn-append" && autoPlace && !NON_AUTO_PLACEABLE.has(bpmnType)) {

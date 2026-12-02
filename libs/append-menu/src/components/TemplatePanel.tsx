@@ -10,7 +10,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import type { EnrichedTemplateEntry, Translate } from "../types";
 import type { TemplateCategory } from "../filtering";
-import { TEMPLATE_LIST_TEXTS } from "@miragon/bpmn-modeler-element-template-chooser/chooserTexts";
+import { TEMPLATE_LIST_TEXTS } from "@miragon/bpmn-modeler-types";
 import { ExpandableTemplateCard } from "./ExpandableTemplateCard";
 import { TemplateHoverCard } from "./TemplateHoverCard";
 import { useHoverCardPosition } from "./useHoverCardPosition";

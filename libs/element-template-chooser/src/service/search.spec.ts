@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 
-import { template } from "./__fixtures__/templates";
+import { template } from "../__fixtures__/templates";
 import { TemplateSearchIndex } from "./search";
-import type { ElementTemplate } from "./types";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 
 // The issue's repro template: "resources" is edit-distance 1 from "Resourcen".
 const repro = template({
@@ -39,7 +39,7 @@ const adjacency = template({ id: "adj-1", name: "Alpha", description: "Bravo" })
 const dupA = template({ id: "dup", name: "First Duplicate" });
 const dupB = template({ id: "dup", name: "Second Duplicate" });
 
-const templates: ElementTemplate[] = [
+const templates: ElementTemplateView[] = [
     repro,
     zahlungName,
     zahlungDesc,

@@ -8,9 +8,9 @@
  */
 import { render, h } from "preact";
 import { ChooserOverlay } from "./components/ChooserOverlay";
-import { chooserRequest } from "./chooserSession";
-import { fallbackTranslate } from "./translate";
-import type { ElementTemplate, Translate } from "./types";
+import { chooserRequest } from "../../domain/chooserSession";
+import { fallbackTranslate } from "../../domain/translate";
+import type { ElementTemplateView, Translate } from "@miragon/bpmn-modeler-types";
 import { getBusinessObject } from "bpmn-js/lib/util/ModelUtil";
 import type { Element } from "bpmn-js/lib/model/Types";
 import type EventBus from "diagram-js/lib/core/EventBus";
@@ -23,8 +23,8 @@ interface ElementTemplateChooserConfig {
 
 /** Minimal surface of the bpmn-js element-templates service used by the chooser. */
 interface ElementTemplatesService {
-    getLatest(element: Element): ElementTemplate[];
-    applyTemplate(element: Element, template: ElementTemplate): void;
+    getLatest(element: Element): ElementTemplateView[];
+    applyTemplate(element: Element, template: ElementTemplateView): void;
 }
 
 interface InjectorLike {
@@ -33,7 +33,7 @@ interface InjectorLike {
 
 /** The modeler's `elementTemplateOffer` service, when one is registered. */
 export interface TemplateOffer {
-    isOffered(template: ElementTemplate): boolean;
+    isOffered(template: ElementTemplateView): boolean;
 }
 
 /** The one open chooser: the element it was opened for and how to act on it. */
@@ -125,12 +125,12 @@ class ElementTemplateChooser {
         canvas: Canvas,
         translate: Translate,
         offer: TemplateOffer | null,
-    ): Promise<ElementTemplate> {
+    ): Promise<ElementTemplateView> {
         return new Promise((resolve, reject) => {
-            const templates: ElementTemplate[] = elementTemplates
+            const templates: ElementTemplateView[] = elementTemplates
                 .getLatest(element)
-                .filter((t: ElementTemplate) => !isTemplateApplied(element, t))
-                .filter((t: ElementTemplate) => offer?.isOffered(t) ?? true);
+                .filter((t: ElementTemplateView) => !isTemplateApplied(element, t))
+                .filter((t: ElementTemplateView) => offer?.isOffered(t) ?? true);
 
             const container = document.createElement("div");
             container.className = "etc-overlay-root";
@@ -152,7 +152,7 @@ class ElementTemplateChooser {
                 container.remove();
             };
 
-            const onSelect = (template: ElementTemplate) => {
+            const onSelect = (template: ElementTemplateView) => {
                 close();
                 resolve(template);
             };
@@ -180,7 +180,7 @@ class ElementTemplateChooser {
  * @param template The template to check against.
  * @returns `true` if the template is currently applied.
  */
-function isTemplateApplied(element: Element, template: ElementTemplate): boolean {
+function isTemplateApplied(element: Element, template: ElementTemplateView): boolean {
     const bo = getBusinessObject(element);
     return bo ? bo.get("modelerTemplate") === template.id : false;
 }

@@ -4,7 +4,7 @@
  * Replaces `@bpmn-io/element-template-chooser` with a Preact-based UI
  * offering search, category filtering, and a property preview panel.
  */
-import { ElementTemplateChooser } from "./ElementTemplateChooser";
+import { ElementTemplateChooser } from "./adapter/in/ElementTemplateChooser";
 import "./chooser.css";
 
 export const ElementTemplateChooserModule = {
@@ -12,14 +12,5 @@ export const ElementTemplateChooserModule = {
     elementTemplateChooser: ["type", ElementTemplateChooser],
 };
 
-export type {
-    ElementTemplate,
-    TemplateStep,
-    TemplatePreset,
-    TemplateProperty,
-    ImplementationDetail,
-    BindingDirection,
-} from "./types";
-export { classifyBinding, extractImplementationDetail } from "./templateProperties";
-export { CHOOSER_KEYS } from "./chooserTexts";
-export type { TemplateOffer } from "./ElementTemplateChooser";
+export { CHOOSER_KEYS } from "./domain/chooserTexts";
+export type { TemplateOffer } from "./adapter/in/ElementTemplateChooser";
