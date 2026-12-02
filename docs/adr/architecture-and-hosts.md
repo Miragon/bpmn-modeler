@@ -318,7 +318,7 @@ cached result must equal an uncached run.
   manifest, path aliases, a Vitest target and inlined-library entries (about ten config
   edits for a few hundred lines). They live in `modeler-types` instead, at two costs: a
   `feat` or `fix` there triggers both npm release lines ([release](release-and-publishing.md)),
-  and the core's [mutation run](testing.md#mutation-testing) does not cover them.
+  and only `modeler-types`' own specs count in their [mutation score](testing.md#mutation-testing).
 - The DOM modules of `modeler-types` (#2776) and of `shared` got libraries of their own at
   those config edits: the DOM is read per workspace, so beside them no module could be pure.
 - `kernel/` and `editorSession/` as workspaces would turn their direction into package

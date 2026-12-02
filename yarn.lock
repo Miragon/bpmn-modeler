@@ -3123,8 +3123,6 @@ __metadata:
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@miragon/bpmnlint-plugin-rules": "npm:0.25.0"
     "@miragon/dmn-modeler-diff": "workspace:*"
-    "@stryker-mutator/core": "npm:10.1.1"
-    "@stryker-mutator/vitest-runner": "npm:10.1.1"
     "@types/node": "npm:26.6.11"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
@@ -9388,6 +9386,8 @@ __metadata:
   dependencies:
     "@eslint/eslintrc": "npm:3.3.7"
     "@eslint/js": "npm:10.0.1"
+    "@stryker-mutator/core": "npm:10.1.1"
+    "@stryker-mutator/vitest-runner": "npm:10.1.1"
     "@typescript-eslint/eslint-plugin": "npm:8.74.0"
     "@typescript-eslint/parser": "npm:8.74.0"
     "@typescript/native": "npm:typescript@7.0.2"

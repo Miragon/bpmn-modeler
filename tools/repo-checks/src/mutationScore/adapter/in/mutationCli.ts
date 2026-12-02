@@ -1,15 +1,13 @@
 import { parseArgs } from "node:util";
 
 import type { MutationRun } from "../../domain/mutationRun";
+import type { MutationTarget } from "../../domain/mutationTargets";
+import type { RecordedRun, WorkspaceReportPath } from "../../service/mutationRunService";
 
 export interface MutationUseCases {
-    record(run: {
-        readonly reportPath: string;
-        readonly commit: string;
-        readonly runId: string;
-        readonly outDir: string;
-    }): MutationRun;
-    summary(reportPath: string): string;
+    record(run: RecordedRun & { readonly outDir: string }): MutationRun;
+    summary(report: WorkspaceReportPath): string;
+    targets(base: string | undefined): readonly MutationTarget[];
 }
 
 export interface MutationCliOutput {
@@ -18,8 +16,9 @@ export interface MutationCliOutput {
 }
 
 const MUTATION_USAGE = [
-    "usage: fitness mutation record --report <json> --commit <sha> --run <id> --out <dir>",
-    "       fitness mutation summary --report <json>",
+    "usage: fitness mutation record --report <workspace dir>=<json> ... --commit <sha> --run <id> --out <dir>",
+    "       fitness mutation summary --report <workspace dir>=<json>",
+    "       fitness mutation targets [--base <sha>]",
 ].join("\n");
 
 const EXIT_OK = 0;
@@ -28,12 +27,35 @@ const EXIT_USAGE = 2;
 
 class UsageError extends Error {}
 
-function required(values: Record<string, string | undefined>, name: string): string {
+type Values = Record<string, string | readonly string[] | undefined>;
+
+function required(values: Values, name: string): string {
     const value = values[name];
-    if (value === undefined || value.trim() === "") {
+    if (typeof value !== "string" || value.trim() === "") {
         throw new UsageError(`needs --${name}`);
     }
     return value;
+}
+
+function refuse(values: Values, command: string, names: readonly string[]): void {
+    const unexpected = names.find((name) => values[name] !== undefined);
+    if (unexpected !== undefined) {
+        throw new UsageError(`${command} does not take --${unexpected}`);
+    }
+}
+
+function workspaceReports(values: Values): WorkspaceReportPath[] {
+    const reports = (values.report as readonly string[] | undefined) ?? [];
+    if (reports.length === 0) {
+        throw new UsageError("needs --report");
+    }
+    return reports.map((value) => {
+        const separator = value.indexOf("=");
+        if (separator <= 0 || separator === value.length - 1) {
+            throw new UsageError(`--report needs <workspace dir>=<report>, not ${value}`);
+        }
+        return { workspaceDir: value.slice(0, separator), reportPath: value.slice(separator + 1) };
+    });
 }
 
 function parseCommand(args: readonly string[]) {
@@ -42,10 +64,11 @@ function parseCommand(args: readonly string[]) {
         parsed = parseArgs({
             args: [...args],
             options: {
-                report: { type: "string" },
+                report: { type: "string", multiple: true },
                 commit: { type: "string" },
                 run: { type: "string" },
                 out: { type: "string" },
+                base: { type: "string" },
             },
             allowPositionals: true,
         });
@@ -58,25 +81,32 @@ function parseCommand(args: readonly string[]) {
         throw new UsageError(`unexpected argument ${extra[0]}`);
     }
     if (command === "record") {
+        refuse(values, command, ["base"]);
         return {
             command,
-            reportPath: required(values, "report"),
+            reports: workspaceReports(values),
             commit: required(values, "commit"),
             runId: required(values, "run"),
             outDir: required(values, "out"),
         } as const;
     }
     if (command === "summary") {
-        const unexpected = (["commit", "run", "out"] as const).find(
-            (name) => values[name] !== undefined,
-        );
-        if (unexpected !== undefined) {
-            throw new UsageError(`summary does not take --${unexpected}`);
+        refuse(values, command, ["commit", "run", "out", "base"]);
+        const reports = workspaceReports(values);
+        if (reports.length > 1) {
+            throw new UsageError("summary takes one --report");
         }
-        return { command, reportPath: required(values, "report") } as const;
+        return { command, report: reports[0] } as const;
+    }
+    if (command === "targets") {
+        refuse(values, command, ["report", "commit", "run", "out"]);
+        return {
+            command,
+            base: values.base === undefined ? undefined : required(values, "base"),
+        } as const;
     }
     throw new UsageError(
-        command === undefined ? "needs record or summary" : `unknown command ${command}`,
+        command === undefined ? "needs record, summary or targets" : `unknown command ${command}`,
     );
 }
 
@@ -89,7 +119,9 @@ export function runMutationCli(
     try {
         const command = parseCommand(args);
         if (command.command === "summary") {
-            output.out(useCases.summary(command.reportPath));
+            output.out(useCases.summary(command.report));
+        } else if (command.command === "targets") {
+            output.out(`${JSON.stringify(useCases.targets(command.base))}\n`);
         } else {
             const run = useCases.record(command);
             output.out(`Recorded run ${run.runId} at ${run.commit}\n`);

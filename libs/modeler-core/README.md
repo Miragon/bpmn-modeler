@@ -32,5 +32,5 @@ Internal workspace, not published on its own.
 
 ```bash
 corepack yarn workspace @miragon/bpmn-modeler-core test
-corepack yarn test:mutation
+cd libs/modeler-core && corepack yarn test:mutation
 ```
