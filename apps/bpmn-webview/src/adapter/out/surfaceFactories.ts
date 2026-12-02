@@ -16,7 +16,7 @@ import { type ElementIdConventionOptions, elementIdSettingsOf } from "@miragon/b
 
 import { elementTemplateRejectionReport } from "../../domain/elementTemplateRejectionReport";
 import type { HostModelerState } from "../../domain/hostModelerState";
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { loadElementIdConvention } from "./elementIdConvention";
 import { loadDesignerModule, loadModelerModule, loadViewerModule } from "./surfaceModules";
 import type { HostChannel } from "../../port/hostChannel";

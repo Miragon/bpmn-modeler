@@ -8,9 +8,11 @@ import { EngineSourceStructure } from "../../changeCoupling/adapter/out/engineSo
 import { replayMissedPartnersAtHead } from "../../changeCoupling/service/missedPartnerReplayService";
 import { GitCommitHistory } from "../../history/adapter/out/gitCommitHistory";
 import { runMutationCli } from "../../mutationScore/adapter/in/mutationCli";
+import { GitMutationSources } from "../../mutationScore/adapter/out/gitMutationSources";
 import { MutationRunDirectory } from "../../mutationScore/adapter/out/mutationRunDirectory";
 import { StrykerReportFile } from "../../mutationScore/adapter/out/strykerReportFile";
 import {
+    mutationTargetsToRun,
     recordMutationRun,
     summarizeMutationReport,
 } from "../../mutationScore/service/mutationRunService";
@@ -43,12 +45,20 @@ function runMutation(args: readonly string[]): number {
     return runMutationCli(
         args,
         {
-            record: ({ outDir, reportPath, ...run }) =>
+            record: ({ outDir, reports: reportPaths, ...run }) =>
                 recordMutationRun(reports, new MutationRunDirectory(callerPath(outDir)), {
                     ...run,
+                    reports: reportPaths.map(({ workspaceDir, reportPath }) => ({
+                        workspaceDir,
+                        reportPath: callerPath(reportPath),
+                    })),
+                }),
+            summary: ({ workspaceDir, reportPath }) =>
+                summarizeMutationReport(reports, {
+                    workspaceDir,
                     reportPath: callerPath(reportPath),
                 }),
-            summary: (reportPath) => summarizeMutationReport(reports, callerPath(reportPath)),
+            targets: (base) => mutationTargetsToRun(new GitMutationSources(), REPO_ROOT, base),
         },
         OUTPUT,
     );

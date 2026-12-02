@@ -3,7 +3,6 @@ import {
     impureDomainImports,
     readModulePurity,
     readSourceTree,
-    stripComments,
 } from "@miragon/architecture-testing";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,12 +11,11 @@ import { describe, expect, it } from "vitest";
  * What the repo-level role-folder rules do not read: inside `domain/`, the
  * catalog is the engines' data and the rest the rules over it; the domain
  * imports no package but a pure module (docs/adr/role-folders.md#domain-imports),
- * so the validator and jsonc-parser stay in `service/`, and names no DOM global;
- * and the panel's Preact and the stylesheet stay in the UI. The page
+ * so the validator and jsonc-parser stay in `service/`; and the panel's
+ * Preact and the stylesheet stay in the UI. The page
  * (`apps/bpmn-webview`) only reaches the library through `index.ts`.
  */
 const CATALOG = "domain/catalog/";
-const DOMAIN = "domain/";
 const UI = "adapter/in/";
 
 const tree = readSourceTree(__dirname);
@@ -53,16 +51,6 @@ describe("the template builder", () => {
         );
 
         expect(offenders.map(({ from, specifier }) => `${from} -> ${specifier}`)).toEqual([]);
-    });
-
-    it("keeps the domain free of the DOM", () => {
-        const browserGlobal = /\b(document|window|HTMLElement|navigator)\b/;
-        const offenders = tree.filter(
-            ({ path, text }) =>
-                path.startsWith(DOMAIN) && browserGlobal.test(stripComments(path, text)),
-        );
-
-        expect(offenders.map(({ path }) => path)).toEqual([]);
     });
 
     it("keeps rules out of the catalog, which only looks up an engine's data", () => {
