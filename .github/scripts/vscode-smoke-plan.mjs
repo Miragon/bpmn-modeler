@@ -6,9 +6,10 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { argv, stdout } from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { matchesGlobs } from "./glob.mjs";
+import { isEntryPoint } from "./entry-point.mjs";
 
 const SUITE_FOLDER = "apps/vscode-plugin/test/smoke";
 const SUITE_FILE = /^apps\/vscode-plugin\/test\/smoke\/([^/]+)\.smoke\.test\.ts$/;
@@ -96,4 +97,4 @@ function main(args) {
     stdout.write(`${JSON.stringify({ suites, jobs: planJobs(registry, suites) })}\n`);
 }
 
-if (import.meta.url === pathToFileURL(argv[1] ?? "").href) main(argv.slice(2));
+if (isEntryPoint(import.meta.url)) main(argv.slice(2));

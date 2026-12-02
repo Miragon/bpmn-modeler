@@ -1,7 +1,8 @@
 // Consumers cannot resolve private workspace imports or our local dmn-js ambient types.
 import { readFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { isEntryPoint } from "../../../.github/scripts/entry-point.mjs";
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ENTRY_DTS = ["index.d.ts"];
@@ -83,11 +84,7 @@ function checkEntry(distDir, fileName, privateLibs) {
     }
 }
 
-function isMain() {
-    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-}
-
-if (isMain()) {
+if (isEntryPoint(import.meta.url)) {
     try {
         const { checkedEntries } = checkDts();
         console.log(`check-dts: ${checkedEntries} entries are clean.`);

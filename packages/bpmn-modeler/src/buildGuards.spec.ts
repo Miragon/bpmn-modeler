@@ -5,8 +5,10 @@ import {
     readdirSync,
     readFileSync,
     rmSync,
+    symlinkSync,
     writeFileSync,
 } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
@@ -716,6 +718,22 @@ describe("inlined library peer guard", () => {
         });
 
         expect(checkInlinedPeers({ packageRoot })).toEqual({ checkedLibraries: 2 });
+    });
+});
+
+describe("check script entry point", () => {
+    it("runs its check when invoked by an absolute path through a symlink", () => {
+        const linkedPackage = join(temporaryDirectory(), "linked-package");
+        symlinkSync(PACKAGE_ROOT, linkedPackage, "dir");
+
+        const run = spawnSync(
+            process.execPath,
+            [join(linkedPackage, "scripts", "check-inlined-peers.mjs")],
+            { encoding: "utf8" },
+        );
+
+        // A peer violation is the build check's to report; here only "the check ran" matters.
+        expect(`${run.stdout}${run.stderr}`).toMatch(/^check-inlined-peers: /m);
     });
 });
 
