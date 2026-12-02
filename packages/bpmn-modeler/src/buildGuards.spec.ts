@@ -859,7 +859,11 @@ describe("feature reach guard", () => {
     }
 
     // Each entry's chunk imports its factory's chunk and a chunk all entries share.
-    function buildWith(overrides: ReachChunk[] = [], extraImports: Record<string, string[]> = {}) {
+    function buildWith(
+        overrides: ReachChunk[] = [],
+        extraImports: Record<string, string[]> = {},
+        factoryOverrides: Record<string, string> = {},
+    ) {
         const entries = FEATURE_ENTRY_FILES.flatMap((entryFile): ReachChunk[] => {
             const factoryChunk = `chunks/${folderOf(entryFile)}.js`;
             return [
@@ -887,7 +891,12 @@ describe("feature reach guard", () => {
         for (const output of overrides) byFile.set(output.fileName, output);
         const importsOf = (id: string): string[] => {
             const entryFile = FEATURE_ENTRY_FILES.find((file) => entryModuleOf(file) === id);
-            return entryFile ? [factoryOf(entryFile), ...(extraImports[entryFile] ?? [])] : [];
+            return entryFile
+                ? [
+                      factoryOverrides[entryFile] ?? factoryOf(entryFile),
+                      ...(extraImports[entryFile] ?? []),
+                  ]
+                : [];
         };
         return featureReachViolations([...byFile.values()], { importsOf, sourceDir: SOURCE_DIR });
     }
@@ -953,6 +962,48 @@ describe("feature reach guard", () => {
         expect(violations).toEqual([
             `${entry} → src/${folderOf(otherEntry)}/service/accessor.ts (in chunks/accessor.js)`,
         ]);
+    });
+
+    describe("in a folder that holds two entries' factories", () => {
+        const [camunda7, camunda8] = ["features/camunda7.js", "features/camunda8.js"];
+        const engines = `${SOURCE_DIR}/engines`;
+        const camunda7Factory = `${engines}/adapter/in/camunda7Feature.ts`;
+        const camunda8Factory = `${engines}/adapter/in/camunda8Feature.ts`;
+
+        function enginesBuild(camunda7Reaches: string[]): string[] {
+            const engineEntry = (entryFile: string, factoryChunk: string): ReachChunk => ({
+                ...chunk(entryFile, [entryModuleOf(entryFile)], [factoryChunk]),
+                facadeModuleId: entryModuleOf(entryFile),
+            });
+            return buildWith(
+                [
+                    engineEntry(camunda7, "chunks/camunda7.js"),
+                    engineEntry(camunda8, "chunks/camunda8.js"),
+                    chunk("chunks/camunda7.js", [camunda7Factory, ...camunda7Reaches]),
+                    chunk("chunks/camunda8.js", [camunda8Factory]),
+                ],
+                {},
+                { [camunda7]: camunda7Factory, [camunda8]: camunda8Factory },
+            );
+        }
+
+        it("accepts a shared module of the folder that is no entry's factory or accessor", () => {
+            expect(
+                enginesBuild([
+                    `${engines}/adapter/in/engineFeature.ts`,
+                    `${engines}/domain/popupMenuAnnotationOverrides.ts`,
+                ]),
+            ).toEqual([]);
+        });
+
+        it.each([
+            { name: "factory", module: "adapter/in/camunda8Feature.ts" },
+            { name: "accessor", module: "service/camunda8Accessor.ts" },
+        ])("rejects the sibling entry's $name", ({ module }) => {
+            expect(enginesBuild([`${engines}/${module}`])).toEqual([
+                `${camunda7} → src/engines/${module} (in chunks/camunda7.js)`,
+            ]);
+        });
     });
 
     it("refuses to pass when a feature entry is not an entry chunk of the build", () => {

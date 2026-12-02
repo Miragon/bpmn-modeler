@@ -310,11 +310,11 @@ folder, never another entry's factory or accessor; a re-export of another functi
 passes. The [feature reach check](../../packages/bpmn-modeler/scripts/check-feature-reach.mjs)
 verifies the reach in the built bundle: it fails the lib build when a `/features/<kebab>` entry,
 through any chunk it imports statically or lazily, holds a package module outside `kernel/` and the
-folder of the factory the entry imports. It reads Rolldown's module ids per chunk, because Rolldown
-leaves the `// src/…` comment out of some one-module chunks. Library code passes, as in the source
-rule; an output chunking that groups features together fails it. The [feature merge
-spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order and
-the failure rules. The [preset module
+folder of the factory the entry imports, or another entry's factory or accessor from that folder.
+As in the source rule, the folder's other modules pass, even one only a sibling's factory imports,
+and library code passes; an output chunking that groups features together fails it. The [feature
+merge spec](../../packages/bpmn-modeler/src/kernel/domain/featureMerge.spec.ts) pins the merge order
+and the failure rules. The [preset module
 pins](../../packages/bpmn-modeler/src/composition/presetModulePins.browser.spec.ts) hold the order
 the modeler's feature list flattens to, and the
 [builds-alone](../../packages/bpmn-modeler/src/composition/presets/featuresBuildAlone.browser.spec.ts)

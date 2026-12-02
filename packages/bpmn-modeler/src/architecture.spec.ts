@@ -35,7 +35,7 @@ import { dirname, join, normalize, posix, resolve } from "node:path";
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
-import { factoryFileOf } from "../scripts/publishedEntries.mjs";
+import { accessorFileOf, factoryFileOf } from "../scripts/publishedEntries.mjs";
 import {
     DEBOUNCE_INPUT,
     DIAGRAM_TEMPLATE,
@@ -106,19 +106,30 @@ function hostOrPrivateImports(files: readonly SourceFile[]): string[] {
     );
 }
 
+interface InlinedLibraryReach {
+    readonly files: SourceFile[];
+    /** `file → specifier` naming an inlined workspace that no alias resolves. */
+    readonly unresolved: string[];
+}
+
+const ASSET_SPECIFIER = /\.(?![cm]?[jt]sx?$)[a-z0-9]+$/i;
+
 /**
  * The `libs/` files the files under `root` reach through relative and workspace imports, type-only
- * ones included: the library code the package inlines. Paths are the repo's.
+ * ones included: the library code the package inlines. A workspace outside `inlined` stays
+ * external in the build. Paths are the repo's.
  */
-function inlinedLibraryFiles(
+function inlinedLibraryReach(
     repoTree: readonly SourceFile[],
     root: string,
     aliases: readonly PathAlias[],
-): SourceFile[] {
+    inlined: readonly Workspace[],
+): InlinedLibraryReach {
     const byPath = new Map(repoTree.map((file) => [file.path, file]));
     const known = new Set(byPath.keys());
     const pending = [...known].filter((path) => path.startsWith(`${root}/`));
     const reached = new Set(pending);
+    const unresolved: string[] = [];
     for (let path = pending.pop(); path !== undefined; path = pending.pop()) {
         for (const specifier of importedModules(byPath.get(path)!)) {
             // A private module is the offence itself; what it imports is not inlined code.
@@ -126,13 +137,23 @@ function inlinedLibraryFiles(
             const target = specifier.startsWith(".")
                 ? resolveRelativeImport(path, specifier, known)
                 : resolveAliasImport(specifier, aliases, known);
-            if (target !== undefined && !reached.has(target)) {
+            if (target === undefined) {
+                if (
+                    workspaceOfSpecifier(specifier, inlined) !== undefined &&
+                    !ASSET_SPECIFIER.test(specifier)
+                ) {
+                    unresolved.push(`${path} → ${specifier}`);
+                }
+            } else if (!reached.has(target)) {
                 reached.add(target);
                 pending.push(target);
             }
         }
     }
-    return [...reached].filter((path) => path.startsWith("libs/")).map((path) => byPath.get(path)!);
+    const files = [...reached]
+        .filter((path) => path.startsWith("libs/"))
+        .map((path) => byPath.get(path)!);
+    return { files, unresolved };
 }
 
 function sourcesIn(folder: string): SourceFile[] {
@@ -298,11 +319,29 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         const aliases = readPathAliases(
             readFileSync(join(REPO_ROOT, "tsconfig.base.json"), "utf8"),
         );
-        const inlined = requireMatches(
-            "inlined library files",
-            inlinedLibraryFiles(repoTree, PKG_DIR, aliases),
+        const inlinedNames = new Set(
+            (
+                JSON.parse(readFileSync(join(PKG_SRC, "../inlined-libraries.json"), "utf8")) as {
+                    name: string;
+                }[]
+            ).map(({ name }) => name),
         );
-        const offenders = hostOrPrivateImports(inlined);
+        const inlinedWorkspaces = requireMatches(
+            "inlined workspaces",
+            readWorkspaces(REPO_ROOT).filter(({ name }) => inlinedNames.has(name)),
+        );
+        const { files, unresolved } = inlinedLibraryReach(
+            repoTree,
+            PKG_DIR,
+            aliases,
+            inlinedWorkspaces,
+        );
+        expect(
+            unresolved,
+            `these inlined workspace imports resolve through no tsconfig alias, so this rule ` +
+                `would not read their code:\n${unresolved.join("\n")}`,
+        ).toEqual([]);
+        const offenders = hostOrPrivateImports(requireMatches("inlined library files", files));
         expect(
             offenders,
             `a library @miragon/bpmn-modeler inlines must not import a host module, the ` +
@@ -336,12 +375,34 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             { path: "libs/shared/src/lib/panelChrome.ts", text: 'import { Uri } from "vscode";' },
         ];
 
-        expect(
-            hostOrPrivateImports(inlinedLibraryFiles(repoTree, PKG_DIR, aliases)).sort(),
-        ).toEqual([
+        const { files } = inlinedLibraryReach(repoTree, PKG_DIR, aliases, []);
+        expect(hostOrPrivateImports(files).sort()).toEqual([
             "libs/lib-a/src/b.ts → @miragon/bpmn-modeler-shared",
             `libs/lib-b/src/c.ts → ${"../../shared/src/lib/panelChrome"}`,
             "libs/lib-b/src/c.ts → vscode",
+        ]);
+    });
+
+    it("records an inlined workspace import no alias resolves, but not an asset or an external workspace", () => {
+        const aliases: readonly PathAlias[] = [
+            { pattern: "@miragon/lib-a", targets: ["libs/lib-a/src/index.ts"] },
+        ];
+        const inlined: readonly Workspace[] = [{ name: "@miragon/lib-a", dir: "libs/lib-a" }];
+        const repoTree: SourceFile[] = [
+            {
+                path: `${PKG_DIR}/grid/x.ts`,
+                text: [
+                    'import { a } from "@miragon/lib-a";',
+                    'import { deep } from "@miragon/lib-a/deep";',
+                    'import "@miragon/lib-a/assets/a.css";',
+                    'import { e } from "@miragon/lib-external";',
+                ].join("\n"),
+            },
+            { path: "libs/lib-a/src/index.ts", text: "" },
+        ];
+
+        expect(inlinedLibraryReach(repoTree, PKG_DIR, aliases, inlined).unresolved).toEqual([
+            `${PKG_DIR}/grid/x.ts → @miragon/lib-a/deep`,
         ]);
     });
 
@@ -1132,7 +1193,7 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
 const FEATURE_ENTRIES = "features/";
 
 function accessorOf(factory: string, files: readonly string[]): string | undefined {
-    const accessorName = posix.basename(factory).replace(/Feature\.ts$/, "Accessor.ts");
+    const accessorName = accessorFileOf(factory);
     return files.find(
         (path) => topFolder(path) === topFolder(factory) && posix.basename(path) === accessorName,
     );
