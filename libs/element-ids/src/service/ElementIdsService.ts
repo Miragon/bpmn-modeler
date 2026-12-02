@@ -10,16 +10,13 @@ import {
     type DiagramElementLike,
     type ElementIdCandidate,
     type ElementRegistryLike,
-} from "./candidates";
-import { FALLBACK_CONVENTION, type IdConvention } from "./convention";
-import { keepsIdUnlessAsked } from "./elementKinds";
-import { proposeIds, type IdProposal } from "./proposals";
-import {
-    RENAME_ELEMENT_IDS_COMMAND,
-    type CommandStackLike,
-    type IdsLike,
-} from "./RenameElementIdsHandler";
-import { orderRenames } from "./renameOrder";
+} from "../domain/candidates";
+import { RENAME_ELEMENT_IDS_COMMAND } from "../domain/commandNames";
+import { FALLBACK_CONVENTION, type IdConvention } from "../domain/convention";
+import { keepsIdUnlessAsked } from "../domain/elementKinds";
+import { proposeIds, type IdProposal } from "../domain/proposals";
+import { orderRenames } from "../domain/renameOrder";
+import type { CommandStackLike, IdsLike } from "../port/diagramServices";
 
 export type ElementIdProposal = IdProposal<ElementIdCandidate>;
 

@@ -1,6 +1,6 @@
 import * as bpmnModdle from "bpmn-moddle";
 
-import type { ModdleElementLike } from "../moddleElement";
+import type { ModdleElementLike } from "../domain/moddleElement";
 
 /** A business object as bpmn-moddle creates it, with what the specs read. */
 type BusinessObject = ModdleElementLike & {

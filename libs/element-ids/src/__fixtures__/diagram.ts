@@ -1,5 +1,5 @@
-import type { DiagramElementLike, ElementRegistryLike } from "../candidates";
-import type { ModdleElementLike } from "../moddleElement";
+import type { DiagramElementLike, ElementRegistryLike } from "../domain/candidates";
+import type { ModdleElementLike } from "../domain/moddleElement";
 import { bpmn } from "./moddle";
 
 /** A moddle element as bpmn-moddle would hand it over, minus everything the review never reads. */

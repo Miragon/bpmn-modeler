@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { collectCandidates } from "./candidates";
-import { fakeDiagram, labelOf, moddle, shape } from "./__fixtures__/diagram";
+import { fakeDiagram, labelOf, moddle, shape } from "../__fixtures__/diagram";
 
 describe("collectCandidates", () => {
     it("lists named and unnamed flow elements with their kind, skipping labels", () => {

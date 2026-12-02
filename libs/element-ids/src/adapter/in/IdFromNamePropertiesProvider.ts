@@ -1,9 +1,9 @@
 import type { Translate } from "@miragon/bpmn-modeler-types";
 
-import type { DiagramElementLike } from "./candidates";
-import type { ElementIdsService } from "./ElementIdsService";
+import type { DiagramElementLike } from "../../domain/candidates";
+import { fallbackTranslate } from "../../domain/translate";
+import type { ElementIdsService } from "../../service/ElementIdsService";
 import { IdFromNameEntry } from "./IdFromNameEntry";
-import { fallbackTranslate } from "./translate";
 
 /**
  * Below the engine (500) and element-template (300) providers, which rebuild

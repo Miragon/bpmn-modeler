@@ -216,6 +216,6 @@ the designer: names and IDs are engine-neutral.
 IDs in other files do not follow (call activities, a Camunda 8 process ID, tests, workers), and an open
 inline-script editor keeps the old ID; both are documented, not detected. Naming IDs at creation from
 lint rules (#1648) is complementary. The library's table-driven
-[rule specs](../../libs/element-ids/src/proposals.spec.ts) and the
+[rule specs](../../libs/element-ids/src/domain/proposals.spec.ts) and the
 [browser spec](../../packages/bpmn-modeler/src/elementIds.browser.spec.ts), which checks references,
 DI, labels, one undo, swaps, pools, collapsed sub-processes and the designer, enforce it.

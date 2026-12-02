@@ -2,10 +2,10 @@ import { h, render } from "@bpmn-io/properties-panel/preact";
 import { act } from "preact/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ElementIdProposal, ElementIdsService } from "./ElementIdsService";
+import type { ElementIdProposal, ElementIdsService } from "../../service/ElementIdsService";
 import { IdFromNameEntry, type IdFromNameEntryProps } from "./IdFromNameEntry";
 import { IdFromNamePropertiesProvider } from "./IdFromNamePropertiesProvider";
-import { fallbackTranslate } from "./translate";
+import { fallbackTranslate } from "../../domain/translate";
 
 const task = { id: "Activity_1", type: "bpmn:Task" };
 
