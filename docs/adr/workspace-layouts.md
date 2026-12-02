@@ -20,7 +20,7 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/element-template-chooser`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/modeler-browser`, `libs/editor-chrome`, `libs/bpmn-clipboard`, `libs/flow-navigation`, `libs/bpmn-layout`, `libs/element-ids`, `libs/dmn-diff`, `libs/model-navigation`, `libs/definition-search`, `libs/code-link`, `libs/inline-scripting`, `libs/element-template-chooser`, `packages/bpmn-modeler`, `packages/dmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `libs/standalone-extension`, `tools/repo-checks` |
 | `diagram-js` | the other diagram-js feature libraries in `libs/`, until each moves into the [feature library layout](#feature-library-layout) |
 | `flat` | `shared`, `bpmn-i18n-extras`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 

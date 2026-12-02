@@ -1,9 +1,9 @@
 import { DisposableStore } from "@miragon/bpmn-modeler-types";
 
-import type { Element as BpmnElement } from "./bpmnTypes";
+import type { Element as BpmnElement } from "../../domain/bpmnTypes";
 import { EDITOR_ICON_SVG } from "./editorIcon";
-import type { ScriptEditorOpener } from "./scriptEditorOpener";
-import { PANEL_LISTENER_TYPES, type PanelListenerType } from "./scriptModel";
+import type { ScriptEditorOpener } from "../../service/scriptEditorOpener";
+import { PANEL_LISTENER_TYPES, type PanelListenerType } from "../../domain/scriptModel";
 
 /**
  * bpmn-js DI module that injects "Open script in editor" icon buttons into

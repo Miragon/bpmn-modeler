@@ -1,11 +1,10 @@
 {
     "name": "@miragon/bpmn-modeler-inline-scripting",
-    "architecture": "diagram-js",
+    "architecture": "hexagonal",
     "types": "./src/index.ts",
     "exports": {
         ".": "./src/index.ts",
-        "./scriptModel": "./src/scriptModel.ts",
-        "./surfaceScripts": "./src/surfaceScripts.ts",
+        "./surface": "./src/surface.ts",
         "./package.json": "./package.json"
     },
     "version": "0.0.1",

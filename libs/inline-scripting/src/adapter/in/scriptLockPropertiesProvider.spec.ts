@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { OpenScriptEditorsStore } from "./openScriptEditorsStore";
+import { OpenScriptEditorsStore } from "../../service/openScriptEditorsStore";
 import {
     LockedScriptEntry,
     LockedScriptEntryProps,
     PropertiesEntry,
     ScriptLockPropertiesProvider,
 } from "./scriptLockPropertiesProvider";
-import { OPEN_SCRIPT_EDITOR_EVENT } from "./scriptEditorEvents";
+import { OPEN_SCRIPT_EDITOR_EVENT } from "../../domain/scriptEditorEvents";
 
 /** The slice of a preact vnode these tree-walking helpers touch. */
 interface VNode {

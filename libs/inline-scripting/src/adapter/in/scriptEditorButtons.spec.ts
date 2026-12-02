@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Element as BpmnElement } from "./bpmnTypes";
+import type { Element as BpmnElement } from "../../domain/bpmnTypes";
 import { ScriptEditorButtons } from "./scriptEditorButtons";
 
 // ---------------------------------------------------------------------------
