@@ -44,10 +44,10 @@ libraries import neither applications nor modeler packages.
 
 **Public contract.** The public browser contract is the factory/handle API, not
 Query/Command or host DI wiring. Published browser code cannot import `modeler-core`,
-`shared` or `editor-chrome`. Private browser libraries are inlined; the upstream bpmn-io stacks stay
-declared npm dependencies so consumer plugins share their instances (upstream watermark
-and license notices still bind: document them in the package README). Do not publish
-each private library as an independently versioned API.
+`shared` or `editor-chrome`. Private browser libraries are inlined; the upstream bpmn-io
+stacks stay declared npm dependencies so consumer plugins share their instances (upstream
+watermark and license notices still bind: document them in the package README). Do not
+publish each private library as an independently versioned API.
 
 **`modeler-types`.** A module belongs here only if it is free of the private protocol
 and is a surface worth publishing (portable mode types, disposable primitives,
@@ -64,10 +64,9 @@ a bundle that does not use one leaves it out. It compiles without the DOM, so th
 `domain/` imports its [domain entry](role-folders.md#types-library-folders) as a pure module;
 DOM code goes to `libs/modeler-browser`, which both packages inline.
 
-**`editor-chrome`.** The page runtime (host channel, document sync, panel chrome, theme
-adapter) is `libs/editor-chrome`, not `shared` (whose modules the DOM would make impure) or
-`modeler-browser` (inlined into the packages, which may not import the protocol). Every page
-mounts `mountPanelChrome`, so shells ship an empty `#app` and package CSS lays out no page.
+**`editor-chrome`.** The page runtime is `libs/editor-chrome`, not `shared` (the DOM would make
+it impure) or `modeler-browser` (inlined into packages that may not import the protocol). Every
+page mounts `mountPanelChrome`, so shells ship an empty `#app` and package CSS lays out no page.
 
 **Protocol copies.** A model the core builds and browser code reads through a
 `libs/shared` message (the add-ons catalog, a merge pane's steps, their value sets) has
@@ -78,10 +77,11 @@ only for a copy that cannot import any home: another language, a manifest, a JSO
 HTML or a published API snapshot. The TypeScript pins in place today (the add-ons view
 payloads, the merge pane types, `AuthTypePayload`) move the next time their type changes;
 nothing moves ahead of that. A pin keeps two spellings equal but does not make them one:
-every change still edits both files, and no finding shows the pair. A threshold of pins
-per boundary was rejected because a count does not say whether the copy could import its
-home. The cost: `modeler-types` takes types not worth publishing on their own, and a
-`feat` or `fix` to one of them triggers both npm release lines.
+every change still edits both files (`mergePaneView.ts` and `mergePaneMessages.ts` changed
+together in 6 PRs, 75 %), and no finding shows the pair. A threshold of pins per boundary
+was rejected because a count does not say whether the copy could import its home. The
+cost: `modeler-types` takes types not worth publishing on their own, and a `feat` or `fix`
+to one of them triggers both npm release lines.
 
 A public type that references a declaration in a private library publishes that
 declaration too, even unnamed. A consumer cannot import it, but editing it changes the

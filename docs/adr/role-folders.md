@@ -81,9 +81,8 @@ rules 10 and 11 the syntax of a `port/` and a `domain/` file:
     is in ESLint only because `no-empty-function` already said it. A function that
     returns a promise without `async` is not read.
 
-Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal at the
-level of direction rather than per adapter, because one technology spans
-contexts here.
+Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal by direction rather
+than per adapter, because one technology spans contexts here.
 
 ### Domain imports
 
@@ -106,10 +105,11 @@ Pure today: the entries of `dmn-diff` and `shared`, `@miragon/bpmn-modeler-diff/
 entries of the diff, merge and types libraries, which re-export their `service/` modules.
 `modeler-types` compiles without the DOM since its ten canvas and chrome modules moved to
 `modeler-browser` (#2776) and its `diff.ts` reads the diff library's domain entry; `shared`
-since its page runtime moved to `editor-chrome`. Not pure: `editor-chrome` and
-`modeler-browser`, which compile with the DOM. `modeler-browser` stays `flat`: it holds
-widgets and helpers and no rule, so a `domain/` there would stay empty and its role folders
-would separate nothing; its rules live in `modeler-types`.
+since its page runtime moved to `editor-chrome`, so a `domain/` file may import the protocol
+(`Query`, `Command`) and the merge-view rules held in the core's `diff/service/` can move to
+`domain/` (#2780). Not pure: `editor-chrome` and `modeler-browser`, which compile with the
+DOM. `modeler-browser` stays `flat`: it holds widgets and no rule, so its role folders would
+separate nothing; its rules live in `modeler-types`.
 `path` is allowed in the core's domain but makes a module impure, because pure
 libraries also run in the browser (`packages/bpmn-modeler` imports them) and the
 core runs only in Node hosts. Seven domain files compute workspace paths with

@@ -193,8 +193,8 @@ describe("context rules on a synthetic graph", () => {
         {
             name: "domain → a workspace outside the pure set, even type-only",
             path: "deployment/domain/x.ts",
-            text: 'import type { Query } from "@miragon/bpmn-modeler-shared";',
-            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-shared",
+            text: 'import type { HostApi } from "@miragon/bpmn-modeler-editor-chrome";',
+            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-editor-chrome",
         },
         {
             name: "domain → a workspace that is not pure, value import",

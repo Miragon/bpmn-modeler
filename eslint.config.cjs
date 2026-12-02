@@ -244,7 +244,7 @@ module.exports = [
                                 "@miragon/bpmn-modeler-shared/*",
                             ],
                             message:
-                                "Import public types/utilities from '@miragon/bpmn-modeler-types'; the '@miragon/bpmn-modeler-shared' host protocol (Query/Command/HostApi) is private to the bootstrap/host layers (BND-PROTOCOL-PRIVATE).",
+                                "Import public types/utilities from '@miragon/bpmn-modeler-types'; the '@miragon/bpmn-modeler-shared' host protocol (Query/Command) is private to the bootstrap/host layers (BND-PROTOCOL-PRIVATE).",
                         },
                         {
                             group: [

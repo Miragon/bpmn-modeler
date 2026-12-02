@@ -24,6 +24,7 @@ describe("dmn-modeler import direction", () => {
                 const forbidden =
                     spec === "@miragon/bpmn-modeler-shared" ||
                     spec === "@miragon/bpmn-modeler-editor-chrome" ||
+                    spec.startsWith("@miragon/bpmn-modeler-editor-chrome/") ||
                     spec === "@miragon/bpmn-modeler-core" ||
                     spec.startsWith("@miragon/bpmn-modeler-core/") ||
                     /(^|\/)(apps|libs\/editor-chrome)\//.test(spec);
