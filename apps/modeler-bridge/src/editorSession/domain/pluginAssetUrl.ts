@@ -2,7 +2,7 @@ import {
     CACHED_PLUGIN_FILE_PATTERN,
     relativeToRoot,
     toWorkspacePath,
-} from "@miragon/bpmn-modeler-core";
+} from "@miragon/bpmn-modeler-core/domain";
 
 /**
  * The IntelliJ `WebviewRoute` serves exactly these files from its own copy of

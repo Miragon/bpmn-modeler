@@ -1,4 +1,4 @@
-import { LOCAL_HOST } from "@miragon/bpmn-modeler-core";
+import { LOCAL_HOST } from "@miragon/bpmn-modeler-core/domain";
 
 import { UriParts } from "./canonicalPath";
 

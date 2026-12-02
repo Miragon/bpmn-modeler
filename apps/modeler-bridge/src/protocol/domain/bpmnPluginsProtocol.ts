@@ -1,4 +1,4 @@
-import { PluginApproval } from "@miragon/bpmn-modeler-core";
+import { PluginApproval } from "@miragon/bpmn-modeler-core/domain";
 
 import { EmptyParams, ProtocolEntry } from "./protocolEntry";
 import { PLUGIN_APPROVAL_SAMPLE } from "./sharedSamples";
