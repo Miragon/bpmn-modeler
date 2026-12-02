@@ -94,7 +94,7 @@ contexts here.
 
 ### Domain imports
 
-The core's `domain/` imports `domain/` (rule 2), a pure module and `path`, value
+The core's `domain/` imports `domain/` (rule 2) and a pure module, value
 imports included. Purity is decided per imported module, whatever the kind of its
 workspace. A module is pure when no file it reaches sits in a `port/`, `service/`,
 `adapter/`, `composition/` or `testing/` folder, none imports a platform module (a host module
@@ -114,12 +114,12 @@ entries of the diff, merge and types libraries, which re-export their `service/`
 Not pure: `shared` and `modeler-browser`, which compile with the DOM. `modeler-browser`
 stays `flat`: it holds widgets and no rule, so a `domain/` there would stay empty; its
 rules live in `modeler-types`.
-`path` is allowed in the core's domain but makes a module impure, because pure
-libraries also run in the browser (`packages/bpmn-modeler` imports them) and the
-core runs only in Node hosts. Seven domain files compute workspace paths with
-`path.posix`; rewriting it would copy Node's normalisation into the domain. The
-core spec fails once no domain file imports `path`, so the allowance goes with its
-last use.
+The core's domain imports no `path` either: it computes workspace paths with
+`kernel/domain/posixPath.ts`, the five `path.posix` functions it used, so its domain
+modules reach no platform module. A copy of Node's normalisation drifts unless
+checked, so a parity spec compares each function with `node:path` over a table of
+edge cases and every path of up to five characters, `relative` over absolute pairs;
+it reads a relative input from `/`, since the domain knows no working directory.
 
 - **Why:** a pinned copy of a pure library's type (`StageRefusal` of the merge
   library's `MergeRefusal`) only hid that the core speaks that library's language,
