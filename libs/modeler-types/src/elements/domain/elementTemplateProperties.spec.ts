@@ -9,15 +9,15 @@ import {
     templatePropertyBadges,
     templatePropertyDisplayText,
     templatePropertyValue,
-} from "./templateProperties";
+} from "./elementTemplateProperties";
 import type {
     BindingDirection,
-    ElementTemplate,
+    ElementTemplateView,
     TemplateProperty,
     TemplatePropertyBadge,
-} from "./types";
+} from "./elementTemplateView";
 
-const template: ElementTemplate = {
+const template: ElementTemplateView = {
     id: "rest",
     name: "REST",
     appliesTo: ["bpmn:ServiceTask"],

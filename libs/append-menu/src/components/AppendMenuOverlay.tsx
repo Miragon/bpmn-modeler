@@ -20,7 +20,7 @@ import type {
     PopupMenuEntryAction,
     Translate,
 } from "../types";
-import type { ElementTemplate } from "@miragon/bpmn-modeler-element-template-chooser";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 import {
     filterTemplates,
     extractCategories,
@@ -38,7 +38,7 @@ import {
 } from "../navigation";
 import { clampToCanvas, type CanvasBounds } from "../positioning";
 import { offersTypePick } from "../templateTypeAction";
-import { TEMPLATE_LIST_TEXTS } from "@miragon/bpmn-modeler-element-template-chooser/chooserTexts";
+import { TEMPLATE_LIST_TEXTS } from "@miragon/bpmn-modeler-types";
 import { APPEND_MENU_TEXTS } from "../appendMenuTexts";
 import { TemplatePanel } from "./TemplatePanel";
 import { BpmnElementPalette } from "./BpmnElementPalette";
@@ -53,7 +53,7 @@ interface AppendMenuOverlayProps {
     canvasBounds: CanvasBounds;
     onSelect: (action: PopupMenuEntryAction | undefined, event: Event) => void;
     onTemplateTypeSelect: (
-        template: ElementTemplate,
+        template: ElementTemplateView,
         bpmnType: string,
         event: Event,
         presetId: string | undefined,

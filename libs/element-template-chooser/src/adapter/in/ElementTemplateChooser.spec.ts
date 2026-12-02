@@ -3,10 +3,10 @@ import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { click, pressKey, typeInto } from "./__fixtures__/dom";
-import { template } from "./__fixtures__/templates";
+import { click, pressKey, typeInto } from "../../__fixtures__/dom";
+import { template } from "../../__fixtures__/templates";
 import { ElementTemplateChooser } from "./ElementTemplateChooser";
-import type { ElementTemplate } from "./types";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 
 const appliedTemplate = template({ id: "applied", name: "Applied Template" });
 const otherTemplate = template({
@@ -49,7 +49,7 @@ function createChooser(
     const eventBus = new EventBus();
     const subscribe = vi.spyOn(eventBus, "on");
     const elementTemplates = {
-        getLatest: vi.fn((): ElementTemplate[] => [appliedTemplate, otherTemplate]),
+        getLatest: vi.fn((): ElementTemplateView[] => [appliedTemplate, otherTemplate]),
         applyTemplate: vi.fn(),
     };
 
@@ -118,7 +118,7 @@ describe("ElementTemplateChooser", () => {
 
     it("lists only the templates the offer service offers", () => {
         const thirdTemplate = template({ id: "third", name: "Third Template" });
-        const offer = { isOffered: (offered: ElementTemplate) => offered.id !== "other" };
+        const offer = { isOffered: (offered: ElementTemplateView) => offered.id !== "other" };
         const { elementTemplates, requestTemplateSelection, overlayRoot } = createChooser(null, {
             elementTemplateOffer: offer,
         });

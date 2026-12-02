@@ -13,7 +13,7 @@ import { classifyEntries, executeEntryAction } from "./types";
 import { executeTemplateTypeAction } from "./templateTypeAction";
 import { getPopupMenuContext } from "./upstreamInternals/popupMenuInternals";
 import type { PopupMenuEntryAction, Translate } from "./types";
-import type { ElementTemplate } from "@miragon/bpmn-modeler-element-template-chooser";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 import { fallbackTranslate } from "@miragon/bpmn-modeler-element-template-chooser/translate";
 
 interface MenuPosition {
@@ -42,8 +42,8 @@ interface InjectorLike {
 }
 
 interface ElementTemplatesLike {
-    getLatest(): ElementTemplate[];
-    createElement(template: ElementTemplate, options?: { presetId?: string }): unknown;
+    getLatest(): ElementTemplateView[];
+    createElement(template: ElementTemplateView, options?: { presetId?: string }): unknown;
 }
 
 // Provider IDs that this override intercepts.
@@ -123,7 +123,7 @@ class AppendMenuOverride {
             // The upstream providers build their entries from `getLatest()` (latest
             // engine-compatible version per id); enriching from any other set could
             // pair an entry with another version and resolve the wrong step preset.
-            let allTemplates: ElementTemplate[] = [];
+            let allTemplates: ElementTemplateView[] = [];
             if (elementTemplates) {
                 try {
                     allTemplates = elementTemplates.getLatest();
@@ -185,7 +185,7 @@ class AppendMenuOverride {
             };
 
             const handleTemplateTypeSelect = (
-                template: ElementTemplate,
+                template: ElementTemplateView,
                 bpmnType: string,
                 event: Event,
                 presetId: string | undefined,

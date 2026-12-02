@@ -12,4 +12,8 @@ describe("fallbackTranslate", () => {
     it("echoes a template without placeholders", () => {
         expect(fallbackTranslate("Apply Template")).toBe("Apply Template");
     });
+
+    it("resolves the innermost placeholder when braces nest", () => {
+        expect(fallbackTranslate("{a{b}", { b: "x" })).toBe("{ax");
+    });
 });

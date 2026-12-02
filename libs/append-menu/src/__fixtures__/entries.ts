@@ -1,4 +1,4 @@
-import type { ElementTemplate } from "@miragon/bpmn-modeler-element-template-chooser";
+import type { ElementTemplateView } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnElementGroup, EnrichedTemplateEntry, PopupMenuEntry } from "../types";
 
@@ -7,7 +7,7 @@ interface TemplateEntryOptions {
     category?: { id: string; name: string };
     search?: PopupMenuEntry["search"];
     description?: string;
-    template?: Partial<ElementTemplate>;
+    template?: Partial<ElementTemplateView>;
     presetId?: string;
 }
 
