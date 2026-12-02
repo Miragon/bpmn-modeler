@@ -52,3 +52,7 @@ const modeler = await createModeler(container, {
 
 The modeler's `inlineScripting(port)` feature then adds `createInlineScriptingModules(port)`. The
 factory carries the port, so the modules cannot be registered without a host.
+
+The `/surface` entry holds what a preset calls on any surface, C8 included: the script-task list and
+the script writes, without the DI modules or the stylesheet. The files sit in role folders as in the
+[feature library layout](../../docs/adr/workspace-layouts.md#feature-library-layout).

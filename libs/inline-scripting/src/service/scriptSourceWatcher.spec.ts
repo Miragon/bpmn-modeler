@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import type { OpenScriptEditorRef } from "@miragon/bpmn-modeler-types";
 
-import type { Element } from "./bpmnTypes";
-import { OpenScriptEditorsStore } from "./openScriptEditorsStore";
+import type { Element } from "../domain/bpmnTypes";
 import {
     SCRIPT_SOURCE_CHANGED_EVENT,
     ScriptSourceChangedEvent,
-    ScriptSourceWatcher,
-} from "./scriptSourceWatcher";
+} from "../domain/scriptEditorEvents";
+import { OpenScriptEditorsStore } from "./openScriptEditorsStore";
+import { ScriptSourceWatcher } from "./scriptSourceWatcher";
 
 /**
  * Minimal eventBus double: `on` registers, `fire` dispatches synchronously —

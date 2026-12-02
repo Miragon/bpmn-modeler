@@ -100,8 +100,8 @@ chooser library's own `elementTemplateOffer` literal is the exception, pinned to
 feature, and each preset keeps its own answer for a missing feature (a lint push to a surface
 without lint warns and does nothing).
 
-The code-link and inline-scripting accessors deep-import glue files in their libraries instead of
-the barrels, so a client without the features keeps their modules, context pads and styles out of
+The code-link accessor deep-imports a glue file and the inline-scripting accessor the library's
+`/surface` entry instead of the barrels, so a client without the features keeps their modules, context pads and styles out of
 its bundle. The modeler preset's script writes and script-task list call the glue directly, because
 a host sends them to any modeler surface, C8 included, where the feature is never built. Two
 features meet on shared vocabulary in `kernel/domain/`, which is not a kernel DI name: the engine
