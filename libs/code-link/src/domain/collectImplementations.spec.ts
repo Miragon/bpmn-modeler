@@ -1,46 +1,39 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-// `is()` is mocked to compare against each element's own `type`, so a single
-// registry can hold elements of mixed BPMN types.
-vi.mock("bpmn-js/lib/util/ModelUtil", () => ({
-    is: (element: { type?: string } | undefined, type: string) => element?.type === type,
-}));
+import { collectImplementations } from "./collectImplementations";
 
-import { collectImplementations, ElementRegistryLike } from "./collectImplementations";
-
-interface FakeElement {
-    id?: string;
-    type?: string;
-    businessObject?: { get(name: string): unknown; extensionElements?: { values?: unknown[] } };
+interface FakeBusinessObject {
+    $type: string;
+    $instanceOf(type: string): boolean;
+    get(name: string): unknown;
+    extensionElements?: { values?: { $type?: string; type?: string }[] };
 }
 
-function registry(elements: FakeElement[]): ElementRegistryLike {
-    return { getAll: () => elements as never };
-}
-
-function bo(attrs: Record<string, unknown>): FakeElement["businessObject"] {
+function bo(
+    $type: string,
+    attrs: Record<string, unknown>,
+    supertypes: string[] = [],
+): FakeBusinessObject {
     return {
+        $type,
+        $instanceOf: (type) => type === $type || supertypes.includes(type),
         get: (name) => attrs[name],
-        extensionElements: attrs.extensionElements as { values?: unknown[] } | undefined,
+        extensionElements: attrs.extensionElements as FakeBusinessObject["extensionElements"],
     };
 }
 
 describe("collectImplementations", () => {
     it("collects one entry per implementable task with a resolvable binding", () => {
-        const entries = collectImplementations(
-            registry([
-                {
-                    id: "Activity_Charge",
-                    type: "bpmn:ServiceTask",
-                    businessObject: bo({ "camunda:class": "com.example.Charge" }),
-                },
-                {
-                    id: "Activity_Mail",
-                    type: "bpmn:SendTask",
-                    businessObject: bo({ "camunda:delegateExpression": "${mailer}" }),
-                },
-            ]),
-        );
+        const entries = collectImplementations([
+            {
+                id: "Activity_Charge",
+                businessObject: bo("bpmn:ServiceTask", { "camunda:class": "com.example.Charge" }),
+            },
+            {
+                id: "Activity_Mail",
+                businessObject: bo("bpmn:SendTask", { "camunda:delegateExpression": "${mailer}" }),
+            },
+        ]);
 
         expect(entries).toEqual([
             { activityId: "Activity_Charge", kind: "javaClass", reference: "com.example.Charge" },
@@ -49,59 +42,60 @@ describe("collectImplementations", () => {
     });
 
     it("skips non-implementable element types even when they carry attributes", () => {
-        const entries = collectImplementations(
-            registry([
-                {
-                    id: "Task_User",
-                    type: "bpmn:UserTask",
-                    businessObject: bo({ "camunda:class": "com.example.X" }),
-                },
-                {
-                    id: "Flow_1",
-                    type: "bpmn:SequenceFlow",
-                    businessObject: bo({}),
-                },
-            ]),
-        );
+        const entries = collectImplementations([
+            {
+                id: "Task_User",
+                businessObject: bo("bpmn:UserTask", { "camunda:class": "com.example.X" }),
+            },
+            { id: "Flow_1", businessObject: bo("bpmn:SequenceFlow", {}) },
+            { id: "__implicitroot" },
+        ]);
 
         expect(entries).toEqual([]);
     });
 
+    it("collects a subtype of an implementable task, as bpmn-js reads the type", () => {
+        const entries = collectImplementations([
+            {
+                id: "Activity_Custom",
+                businessObject: bo("custom:AuditTask", { "camunda:class": "com.example.Audit" }, [
+                    "bpmn:ServiceTask",
+                ]),
+            },
+        ]);
+
+        expect(entries).toEqual([
+            { activityId: "Activity_Custom", kind: "javaClass", reference: "com.example.Audit" },
+        ]);
+    });
+
     it("skips implementable tasks without a binding", () => {
-        const entries = collectImplementations(
-            registry([{ id: "Activity_Empty", type: "bpmn:ServiceTask", businessObject: bo({}) }]),
-        );
+        const entries = collectImplementations([
+            { id: "Activity_Empty", businessObject: bo("bpmn:ServiceTask", {}) },
+        ]);
 
         expect(entries).toEqual([]);
     });
 
     it("skips elements without an id (the status map is keyed by activity id)", () => {
-        const entries = collectImplementations(
-            registry([
-                {
-                    type: "bpmn:ServiceTask",
-                    businessObject: bo({ "camunda:class": "com.example.NoId" }),
-                },
-            ]),
-        );
+        const entries = collectImplementations([
+            { businessObject: bo("bpmn:ServiceTask", { "camunda:class": "com.example.NoId" }) },
+        ]);
 
         expect(entries).toEqual([]);
     });
 
     it("reads a C8 zeebe:taskDefinition job type", () => {
-        const entries = collectImplementations(
-            registry([
-                {
-                    id: "Activity_Pay",
-                    type: "bpmn:ServiceTask",
-                    businessObject: bo({
-                        extensionElements: {
-                            values: [{ $type: "zeebe:TaskDefinition", type: "payment-service" }],
-                        },
-                    }),
-                },
-            ]),
-        );
+        const entries = collectImplementations([
+            {
+                id: "Activity_Pay",
+                businessObject: bo("bpmn:ServiceTask", {
+                    extensionElements: {
+                        values: [{ $type: "zeebe:TaskDefinition", type: "payment-service" }],
+                    },
+                }),
+            },
+        ]);
 
         expect(entries).toEqual([
             { activityId: "Activity_Pay", kind: "jobType", reference: "payment-service" },
@@ -109,20 +103,16 @@ describe("collectImplementations", () => {
     });
 
     it("sorts entries by activity id so the list is order-stable across calls", () => {
-        const entries = collectImplementations(
-            registry([
-                {
-                    id: "Activity_Z",
-                    type: "bpmn:ServiceTask",
-                    businessObject: bo({ "camunda:class": "com.example.Z" }),
-                },
-                {
-                    id: "Activity_A",
-                    type: "bpmn:ServiceTask",
-                    businessObject: bo({ "camunda:class": "com.example.A" }),
-                },
-            ]),
-        );
+        const entries = collectImplementations([
+            {
+                id: "Activity_Z",
+                businessObject: bo("bpmn:ServiceTask", { "camunda:class": "com.example.Z" }),
+            },
+            {
+                id: "Activity_A",
+                businessObject: bo("bpmn:ServiceTask", { "camunda:class": "com.example.A" }),
+            },
+        ]);
 
         expect(entries.map((entry) => entry.activityId)).toEqual(["Activity_A", "Activity_Z"]);
     });

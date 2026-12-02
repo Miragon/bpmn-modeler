@@ -25,6 +25,7 @@ export * from "./merge/domain/mergeBuildNotes";
 export * from "./merge/domain/mergeBuildNoteReaders";
 export * from "./merge/domain/conflictMarkers";
 export * from "./elements/domain/elementTypeNames";
+export * from "./elements/domain/elementType";
 export * from "./surface/domain/translate";
 export * from "./geometry/domain/layout";
 export * from "./surface/domain/errors";

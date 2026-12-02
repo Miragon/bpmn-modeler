@@ -1,14 +1,13 @@
 /**
  * Reads the diagram's implementation bindings straight off the bpmn-js model so
  * the host never has to parse the BPMN XML. bpmn-js already parsed the
- * (possibly huge) `.bpmn` to render it; this walks the resulting
- * `elementRegistry`, keeps the task types that can carry a Camunda
+ * (possibly huge) `.bpmn` to render it; this walks the elements of the
+ * resulting `elementRegistry`, keeps the task types that can carry a Camunda
  * implementation, and turns each one into a cheap `(activityId, kind, reference)`
  * triple for {@link SyncActivitiesCommand}.
  */
-import { is } from "bpmn-js/lib/util/ModelUtil";
-
-import type { ImplementationEntry } from "@miragon/bpmn-modeler-types";
+import { isType } from "@miragon/bpmn-modeler-types/domain";
+import type { ImplementationEntry } from "@miragon/bpmn-modeler-types/domain";
 
 import { BusinessObjectLike, extractImplementation } from "./extractImplementation";
 
@@ -20,15 +19,16 @@ import { BusinessObjectLike, extractImplementation } from "./extractImplementati
 export const IMPLEMENTABLE_TYPES = ["bpmn:ServiceTask", "bpmn:SendTask", "bpmn:BusinessRuleTask"];
 
 /** The minimal slice of a bpmn-js element this module reads. */
-interface RegistryElement {
+export interface RegistryElement {
     id?: string;
-    type?: string;
     businessObject?: BusinessObjectLike;
 }
 
-/** The slice of bpmn-js' `elementRegistry` this module needs. */
-export interface ElementRegistryLike {
-    getAll(): RegistryElement[];
+function isImplementable({ businessObject }: RegistryElement): boolean {
+    return (
+        businessObject !== undefined &&
+        IMPLEMENTABLE_TYPES.some((type) => isType(businessObject, type))
+    );
 }
 
 /**
@@ -37,14 +37,14 @@ export interface ElementRegistryLike {
  * is order-stable across calls — that lets the client cheaply skip re-sending an
  * unchanged diagram and gives the persisted artifact a deterministic ordering.
  *
- * @param elementRegistry bpmn-js' element registry for the live diagram.
+ * @param elements every element of bpmn-js' element registry for the live diagram.
  */
 export function collectImplementations(
-    elementRegistry: ElementRegistryLike,
+    elements: readonly RegistryElement[],
 ): ImplementationEntry[] {
     const entries: ImplementationEntry[] = [];
-    for (const element of elementRegistry.getAll()) {
-        if (!element.id || !IMPLEMENTABLE_TYPES.some((type) => is(element, type))) {
+    for (const element of elements) {
+        if (!element.id || !isImplementable(element)) {
             continue;
         }
         const implementation = extractImplementation(element.businessObject);
