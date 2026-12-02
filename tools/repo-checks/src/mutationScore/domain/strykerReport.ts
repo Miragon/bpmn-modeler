@@ -6,7 +6,8 @@ import type { MutationTally } from "./mutationTally";
 const DETECTED: ReadonlySet<string> = new Set(["Killed", "Timeout"]);
 const UNDETECTED: ReadonlySet<string> = new Set(["Survived", "NoCoverage"]);
 
-const DOMAIN_FILE = /^src\/(.+?)\/domain\//;
+// The outermost domain folder under src/, `src/domain` included.
+const DOMAIN_FILE = /^(src\/(?:.+?\/)??domain)\//;
 
 export interface ContextTally extends MutationTally {
     /** `path:line mutator` of each undetected mutant. */
@@ -47,41 +48,48 @@ function count(tally: OpenTally, path: string, mutant: StrykerMutant): void {
     }
 }
 
-/** Per context (`modeler/bpmn` for `src/modeler/bpmn/domain/`), sorted by context. */
-export function contextTallies(report: unknown): ReadonlyMap<string, ContextTally> {
+/** Per domain folder relative to the workspace (`src/modeler/bpmn/domain`), sorted by folder. */
+export function domainFolderTallies(report: unknown): ReadonlyMap<string, ContextTally> {
     if (!isJsonRecord(report) || !isJsonRecord(report.files)) {
         throw new Error("the Stryker report has no files");
     }
     const tallies = new Map<string, OpenTally>();
     for (const [path, file] of Object.entries(report.files)) {
-        const context = DOMAIN_FILE.exec(path)?.[1];
-        if (context === undefined) {
-            throw new Error(`${path} is not in a src/<context>/domain/ folder`);
+        const folder = DOMAIN_FILE.exec(path)?.[1];
+        if (folder === undefined) {
+            throw new Error(`${path} is not in a domain folder under src/`);
         }
-        const tally = tallies.get(context) ?? { detected: 0, undetected: 0, survivors: [] };
+        const tally = tallies.get(folder) ?? { detected: 0, undetected: 0, survivors: [] };
         for (const mutant of strykerMutants(path, file)) {
             count(tally, path, mutant);
         }
-        tallies.set(context, tally);
+        tallies.set(folder, tally);
     }
     return new Map([...tallies].sort(([left], [right]) => compareText(left, right)));
 }
 
-export function mutationRunFromStrykerReport(
-    report: unknown,
-    workspaceDir: string,
+export interface WorkspaceReport {
+    /** Relative to the repository root; the report names files relative to it. */
+    readonly workspaceDir: string;
+    readonly report: unknown;
+}
+
+/** One run over every workspace's report, keyed by domain folder from the repository root. */
+export function mutationRunFromStrykerReports(
+    reports: readonly WorkspaceReport[],
     commit: string,
     runId: string,
 ): MutationRun {
-    return {
-        schemaVersion: 1,
-        runId,
-        commit,
-        contexts: Object.fromEntries(
-            [...contextTallies(report)].map(([context, { detected, undetected }]) => [
-                `${workspaceDir}/src/${context}/domain`,
-                { detected, undetected },
-            ]),
-        ),
-    };
+    const contexts: Record<string, MutationTally> = {};
+    const seen = new Set<string>();
+    for (const { workspaceDir, report } of reports) {
+        if (seen.has(workspaceDir)) {
+            throw new Error(`two reports of ${workspaceDir}`);
+        }
+        seen.add(workspaceDir);
+        for (const [folder, { detected, undetected }] of domainFolderTallies(report)) {
+            contexts[`${workspaceDir}/${folder}`] = { detected, undetected };
+        }
+    }
+    return { schemaVersion: 1, runId, commit, contexts };
 }

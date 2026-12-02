@@ -242,33 +242,32 @@ as CI does.
 ### Mutation testing
 
 Coverage shows which lines a spec executed, not whether it would notice them
-change. [Stryker](https://stryker-mutator.io/) mutates the pure domain rules of
-`libs/modeler-core` (`src/**/domain/**`). Services are left out on purpose: they
+change. [Stryker](https://stryker-mutator.io/) mutates `src/**/domain/**` in every
+workspace whose `src/` holds such a folder, found by folder and never by a list
+(`corepack yarn fitness mutation targets`). Services are left out on purpose: they
 orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
-Rules browser code shares live in `modeler-types`, which Stryker does not mutate;
-break those by hand.
 
-- It runs the workspace's own Vitest config (the root one has a browser project
-  the runner does not support) and mutates in place, because a sandbox copy cannot
-  reach `../../vitest.shared`; a local run rewrites `src/` until it finishes and
-  restores it from `.stryker-tmp/` if interrupted. Static mutants are ignored; the
-  TypeScript checker stays off (TypeScript 6 compatibility with the workspace
-  tsconfig is unproven). `corepack yarn test:mutation [--mutate <file>]`.
+- The root [`stryker.config.mjs`](../../stryker.config.mjs) runs in the workspace
+  that calls `corepack yarn test:mutation [--mutate <file>]`, with its own Vitest
+  config (`vitest.unit.config.ts` where the main one adds a browser project the
+  runner does not support). It mutates in place, because a sandbox copy cannot reach
+  `../../vitest.shared`; a local run rewrites `src/` until it finishes and restores
+  it from `.stryker-tmp/` if interrupted. Static mutants are ignored; the TypeScript
+  checker stays off (TypeScript 6 compatibility is unproven). Only the workspace's
+  own specs run, so a mutant only another workspace's spec kills (the lint tier
+  agreement above, over the package's tier machine) counts as surviving.
 - The [workflow](../../.github/workflows/mutation.yml) is report-only, not part of
-  `ci`: a full run weekly and on demand on `main`, incremental runs on PRs and
-  merges that touch a `domain/` folder. Each `main` run uploads Stryker's incremental
-  file as an artifact and the next run restores the newest one, so a pull request is
-  compared against the `main` it branched from. A cache entry held the baseline first;
-  the repository's caches exceed the 10 GB limit, eviction removed it within hours,
-  and every run fell back to all mutants and hit the timeout. Runs on `main` are not
-  cancelled by the next merge, which would lose the baseline again.
+  `ci`, one job per workspace: a full run weekly and on demand on `main`, incremental
+  runs on PRs and merges for the workspaces with a changed file (all when a file
+  outside every workspace changes). Each `main` run uploads every job's incremental
+  file as an artifact for the next to restore (a cache entry was evicted within
+  hours, the caches exceed 10 GB); runs on `main` are not cancelled by a merge.
 - There are no floors (a number picked from a few runs, and Stryker has one global
   break threshold). The score per domain folder is a trend reported by the
   `mutation-score` fitness function: detected (Killed, Timeout) over detected plus
-  undetected (Survived, NoCoverage). Only full runs on `main` are stored (the
-  `store-score` job writes `mutation/<run id>.json` to the `fitness-history`
-  branch), keyed by run id so two runs on one commit both count; incremental runs
-  re-test a subset and are not stored.
+  undetected (Survived, NoCoverage), keyed by the folder's path, so a new folder
+  moves no other. Only full runs on `main` are stored, all jobs' tallies in one
+  `mutation/<run id>.json` on `fitness-history`; a run with a failed job stores none.
 
 ### CI test targets
 
@@ -307,5 +306,5 @@ Tests in the environment that exposes the failure add browser/runtime
 maintenance and explicit upstream pin reviews, but catch what compile checks and
 import mocks miss. A new Vitest workspace needs a registry entry; forgetting it
 is a lint failure, not a silently untested workspace. The mutation run is one more
-workflow to keep green and its score says little until rules move from services
-into `domain/`.
+workflow to keep green, with a job and an install per workspace with a `domain/`
+folder (#2712); its score says little until rules move there from services.

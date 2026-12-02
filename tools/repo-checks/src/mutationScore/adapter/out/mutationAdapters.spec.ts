@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { TempGitRepository } from "../../../fitness/__fixtures__/tempGitRepository";
 import { type MutationRun, serializeMutationRun } from "../../domain/mutationRun";
 import { GitMutationRuns } from "./gitMutationRuns";
+import { GitMutationSources } from "./gitMutationSources";
 import { MutationRunDirectory } from "./mutationRunDirectory";
 import { StrykerReportFile } from "./strykerReportFile";
 
@@ -47,6 +48,27 @@ describe("the stored mutation runs", () => {
         repository.commit("a.ts", "1");
 
         expect(new GitMutationRuns().storedRuns(repository.root)).toEqual([]);
+    });
+});
+
+describe("the mutation sources", () => {
+    it("read the workspace dirs, the tracked files and a move since a base as both paths", () => {
+        repository.write("package.json", JSON.stringify({ workspaces: ["libs/*"] }));
+        repository.write("libs/a/package.json", JSON.stringify({ name: "a" }));
+        repository.write("libs/b/package.json", JSON.stringify({ name: "b" }));
+        const base = repository.commit("libs/a/src/domain/rule.ts", "export const a = 1;\n");
+        repository.git("rm", "--quiet", "libs/a/src/domain/rule.ts");
+        repository.commit("libs/b/src/domain/rule.ts", "export const a = 1;\n");
+        const sources = new GitMutationSources();
+
+        expect(sources.workspaces(repository.root)).toEqual([
+            { dir: "libs/a" }, { dir: "libs/b" }
+        ]);
+        expect(sources.trackedFiles(repository.root)).toContain("libs/b/src/domain/rule.ts");
+        expect([...sources.changedFiles(repository.root, base)].sort()).toEqual([
+            "libs/a/src/domain/rule.ts",
+            "libs/b/src/domain/rule.ts",
+        ]);
     });
 });
 

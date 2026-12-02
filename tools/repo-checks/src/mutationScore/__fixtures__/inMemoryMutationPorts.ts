@@ -1,6 +1,8 @@
 import type { MutationRun } from "../domain/mutationRun";
+import type { MutationWorkspace } from "../domain/mutationTargets";
 import type { MutationRuns } from "../port/MutationRuns";
 import type { MutationRunWriter } from "../port/MutationRunWriter";
+import type { MutationSources } from "../port/MutationSources";
 import type { StrykerReports } from "../port/StrykerReports";
 
 export class InMemoryMutationRuns implements MutationRuns {
@@ -31,5 +33,25 @@ export class InMemoryMutationRunWriter implements MutationRunWriter {
 
     write(run: MutationRun): void {
         this.written.push(run);
+    }
+}
+
+export class InMemoryMutationSources implements MutationSources {
+    constructor(
+        private readonly workspaceList: readonly MutationWorkspace[],
+        private readonly tracked: readonly string[],
+        private readonly changedSince: Readonly<Record<string, readonly string[]>>,
+    ) {}
+
+    workspaces(): readonly MutationWorkspace[] {
+        return this.workspaceList;
+    }
+
+    trackedFiles(): readonly string[] {
+        return this.tracked;
+    }
+
+    changedFiles(_repoRoot: string, base: string): readonly string[] {
+        return this.changedSince[base] ?? [];
     }
 }

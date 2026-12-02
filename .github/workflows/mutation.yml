@@ -3,15 +3,21 @@ name: Mutation
 on:
   pull_request:
     paths:
-      - 'libs/modeler-core/src/**/domain/**'
-      - 'libs/modeler-core/stryker.config.mjs'
+      - '**/src/**/domain/**'
+      - '**/vitest*.config.ts'
+      - 'vitest.shared.ts'
+      - 'stryker.config.mjs'
+      - '.github/vitest-targets.json'
       - '.github/workflows/mutation.yml'
       - 'tools/repo-checks/src/mutationScore/**'
   push:
     branches: [main]
     paths:
-      - 'libs/modeler-core/src/**/domain/**'
-      - 'libs/modeler-core/stryker.config.mjs'
+      - '**/src/**/domain/**'
+      - '**/vitest*.config.ts'
+      - 'vitest.shared.ts'
+      - 'stryker.config.mjs'
+      - '.github/vitest-targets.json'
       - '.github/workflows/mutation.yml'
       - 'tools/repo-checks/src/mutationScore/**'
   schedule:
@@ -29,18 +35,63 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  modeler-core-domain:
+  # Every workspace whose src/ holds a domain folder. Pull requests and merges keep those with a
+  # changed file, or all of them when a file outside every workspace changed.
+  targets:
     runs-on: ubuntu-latest
-    # A full run (every mutant) takes about 30 minutes; a pull request with a baseline takes a few.
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 30 || 60 }}
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.targets.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspaces
+        with:
+          focus: '@miragon/bpmn-modeler-repo-checks'
+      - id: targets
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
+        run: |
+          if [ -n "$BASE" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+            matrix=$(yarn fitness mutation targets --base "$BASE")
+          else
+            matrix=$(yarn fitness mutation targets)
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  domain:
+    needs: targets
+    if: needs.targets.outputs.matrix != '[]'
+    name: domain (${{ matrix.dir }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.targets.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    # Full runs of the core took about 30 minutes; a pull request with a baseline takes a few,
+    # without one (a new workspace) as long as a full run.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }}
     permissions:
       contents: read
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The Vitest target's focused install, which check-vitest-targets.mjs keeps complete.
+      - id: install
+        env:
+          DIR: ${{ matrix.dir }}
+        run: |
+          target=$(jq -c --arg dir "$DIR" '.targets[] | select(.dir == $dir)' .github/vitest-targets.json)
+          if [ -z "$target" ]; then
+            echo "::error::$DIR is no Vitest target in .github/vitest-targets.json"
+            exit 1
+          fi
+          echo "focus=$(jq -r '["bpmn-modeler", "@miragon/bpmn-modeler-repo-checks", .package] + (.focus // []) | unique | join(" ")' <<<"$target")" >> "$GITHUB_OUTPUT"
+          echo "native=$(jq -r '.nativeBuildDeps // false' <<<"$target")" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-workspaces
         with:
-          focus: bpmn-modeler @miragon/bpmn-modeler-core @miragon/bpmn-modeler-shared @miragon/bpmn-modeler-types @miragon/bpmn-modeler-repo-checks
+          focus: ${{ steps.install.outputs.focus }}
+          native-build-deps: ${{ steps.install.outputs.native }}
       # Pull requests and merges mutate only what changed since the last main run; a merge's run
       # becomes the baseline the next pull request restores. The weekly run re-runs everything.
       # The baseline is an artifact, not a cache entry: the repository's caches exceed the 10 GB
@@ -49,42 +100,48 @@ jobs:
         name: Restore the incremental baseline of the last main run
         env:
           GH_TOKEN: ${{ github.token }}
+          ARTIFACT: stryker-incremental-${{ matrix.slug }}
+          DIR: ${{ matrix.dir }}
         run: |
-          artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=stryker-incremental-modeler-core&per_page=100" \
+          artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$ARTIFACT&per_page=100" \
             --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$artifact_id" ]; then
             echo "::warning::No incremental baseline from main; Stryker tests every mutant."
             exit 0
           fi
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$RUNNER_TEMP/stryker-baseline.zip"
-          mkdir -p libs/modeler-core/reports/mutation
-          unzip -o "$RUNNER_TEMP/stryker-baseline.zip" -d libs/modeler-core/reports/mutation
+          mkdir -p "$DIR/reports/mutation"
+          unzip -o "$RUNNER_TEMP/stryker-baseline.zip" -d "$DIR/reports/mutation"
       # Vitest appends a job summary per Stryker test run, which outgrows the 1 MB step summary limit.
       - if: github.event_name == 'pull_request' || github.event_name == 'push'
-        run: env -u GITHUB_STEP_SUMMARY yarn workspace @miragon/bpmn-modeler-core test:mutation
+        working-directory: ${{ matrix.dir }}
+        run: env -u GITHUB_STEP_SUMMARY yarn test:mutation
       - if: github.event_name != 'pull_request' && github.event_name != 'push'
-        run: env -u GITHUB_STEP_SUMMARY yarn workspace @miragon/bpmn-modeler-core test:mutation --force
+        working-directory: ${{ matrix.dir }}
+        run: env -u GITHUB_STEP_SUMMARY yarn test:mutation --force
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: stryker-incremental-modeler-core
-          path: libs/modeler-core/reports/mutation/incremental.json
+          name: stryker-incremental-${{ matrix.slug }}
+          path: ${{ matrix.dir }}/reports/mutation/incremental.json
           if-no-files-found: error
           retention-days: 30
       - if: always()
-        run: yarn fitness mutation summary --report libs/modeler-core/reports/mutation/mutation.json >> "$GITHUB_STEP_SUMMARY"
+        env:
+          DIR: ${{ matrix.dir }}
+        run: yarn fitness mutation summary --report "$DIR=$DIR/reports/mutation/mutation.json" >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: mutation-report-modeler-core
-          path: libs/modeler-core/reports/mutation/
+          name: mutation-report-${{ matrix.slug }}
+          path: ${{ matrix.dir }}/reports/mutation/
           retention-days: 14
 
   # Only full runs on main are stored: an incremental run re-tests a subset, so
   # its tallies are not a score of the whole domain. A failed store can be
-  # re-run while the 14-day artifact exists.
+  # re-run while the 14-day artifacts exist.
   store-score:
-    needs: modeler-core-domain
+    needs: [targets, domain]
     if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -97,15 +154,20 @@ jobs:
           focus: '@miragon/bpmn-modeler-repo-checks'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: mutation-report-modeler-core
+          pattern: mutation-report-*
           path: ${{ runner.temp }}/mutation-report
-      - name: Record the score per context
-        run: >-
-          yarn fitness mutation record
-          --report "$RUNNER_TEMP/mutation-report/mutation.json"
-          --commit "$GITHUB_SHA"
-          --run "$GITHUB_RUN_ID"
-          --out "$RUNNER_TEMP/fitness"
+      - name: Record the score per domain folder
+        env:
+          TARGETS: ${{ needs.targets.outputs.matrix }}
+        run: |
+          reports=()
+          while read -r dir slug; do
+            reports+=(--report "$dir=$RUNNER_TEMP/mutation-report/mutation-report-$slug/mutation.json")
+          done < <(jq -r '.[] | "\(.dir) \(.slug)"' <<<"$TARGETS")
+          yarn fitness mutation record "${reports[@]}" \
+            --commit "$GITHUB_SHA" \
+            --run "$GITHUB_RUN_ID" \
+            --out "$RUNNER_TEMP/fitness"
       - name: Commit the score to fitness-history
         uses: ./.github/actions/store-fitness-history
         with:
