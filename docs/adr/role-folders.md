@@ -40,7 +40,7 @@ Technology gets no role folder; it shows in the imports.
 | `testing/` | the test kit |
 
 Every rule blocks, because each is static: rules 1 to 9 read only folders and imports,
-rules 10 and 11 the syntax of a `port/` and a `domain/` file, rule 12 its symbols:
+rules 10 and 11 the syntax of a `port/` and a `domain/` file, 12 its symbols, 13 its imports:
 
 1. Every file sits in a role folder or is an entry.
 2. `domain/` imports only `domain/`, so the domain decides and does not call
@@ -75,15 +75,17 @@ rules 10 and 11 the syntax of a `port/` and a `domain/` file, rule 12 its symbol
     `types` decide: the core, bridge, VS Code plugin, template builder, modeler package and
     repo-checks load Node's, so a global Node declares too (`URL`, `console`) passes; in the
     webviews and merge, diff and types it is reported.
+13. A `domain/` file of any workspace imports no package but a pure module, type-only
+    imports included ([domain imports](#domain-imports)).
 
 Rule 6 follows `adapters.dontDependOnEachOther` of Hombergs' buckpal by direction rather
 than per adapter, because one technology spans contexts here.
 
 ### Domain imports
 
-The core's `domain/` imports `domain/` (rule 2) and a pure module, value
-imports included. Purity is decided per imported module, whatever the kind of its
-workspace. A module is pure when no file it reaches sits in a `port/`, `service/`,
+Every workspace's `domain/` imports `domain/` (rule 2) and a pure module, value imports
+included (rule 13, in the repo-level spec). Purity is decided per imported module, whatever
+the kind of its workspace. A module is pure when no file it reaches sits in a `port/`, `service/`,
 `adapter/`, `composition/` or `testing/` folder, none imports a platform module (a host module
 of rule 7, or `path`), and the program the native compiler builds from its
 workspace's tsconfig, and from each config it references, holds no DOM lib file.
@@ -135,9 +137,9 @@ characters, `relative` over absolute pairs, reading a relative input from `/`, a
   be followed. The importer need not be a `domain/` file: `dmn-diff` imports
   `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
-- **Scope:** only the specs of the core, the merge, diff, types and template builder libraries
-  and the modeler package apply it; in the other hexagonal workspaces it would flag imports
-  of `@miragon/bpmn-modeler-core` and `@miragon/architecture-testing` most, #2562 B10.
+- **Scope:** every workspace, in the repo-level spec. What it reports today, the bridge's and
+  the VS Code plugin's imports of `@miragon/bpmn-modeler-core` and repo-checks' of
+  `@miragon/architecture-testing`, sits in `DOMAIN_IMPORT_EXCEPTIONS` (#2562 B10).
 
 ### Placement
 
@@ -179,8 +181,8 @@ characters, `relative` over absolute pairs, reading a relative input from `/`, a
   (rule 11), the rules it applies in `domain/`; the merge and diff libraries still keep some
   beside their parse ([stages](merge.md#stages), [library folders](diff.md#library-folders)).
 - The template builder library keeps the engines' data in `domain/catalog/` and the rules
-  over it in the rest of `domain/`; its own spec checks that the domain imports only pure
-  modules, the catalog no rule, and that only `adapter/in/` imports Preact or a stylesheet.
+  over it in the rest of `domain/`; its own spec checks that the catalog holds no rule and
+  that only `adapter/in/` imports Preact or a stylesheet.
 
 ### Migration
 
@@ -222,12 +224,11 @@ and so reports what the list excuses as remaining work
 ## Enforcement
 
 [Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts)
-(`RULES_BY_KIND` applied to every workspace of that kind, rules 10 to 12), the
-[core spec](../../libs/modeler-core/src/architecture.spec.ts) (domain imports
-through `readModulePurity`, contexts, kernel imports), the
-[merge library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (domain imports,
-stages), the [diff library's spec](../../libs/bpmn-diff/src/architecture.spec.ts) (domain
-imports, folders), the [types library's spec](../../libs/modeler-types/src/architecture.spec.ts)
-(domain imports, folders), the [modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts)
-(domain imports, kernel imports, subpath gates) and the ESLint override that bans an empty
-function in an adapter (`**/src/**/adapter/**`, #2053).
+(`RULES_BY_KIND` applied to every workspace of that kind, rules 10 to 13), the
+[core spec](../../libs/modeler-core/src/architecture.spec.ts) (contexts, kernel imports), the
+[merge library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (stages), the
+[diff library's spec](../../libs/bpmn-diff/src/architecture.spec.ts) (folders), the
+[types library's spec](../../libs/modeler-types/src/architecture.spec.ts) (folders), the
+[modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts) (kernel imports,
+subpath gates) and the ESLint override that bans an empty function in an adapter
+(`**/src/**/adapter/**`, #2053).

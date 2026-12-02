@@ -74,9 +74,8 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 - **Why:** decided 2026-11-23 (#2562) for every flat logic library.
 - **Rejected:** the lifecycle helpers in `modeler-browser`, which the core's services and
   `editor-chrome` would load for a timer.
-- **Cost:** a new `domain/` module is listed in both entries, and outside the core and the
-  merge, diff and types libraries no spec catches a `domain/` file that imports the root
-  entry (#2562, B10).
+- **Cost:** a new `domain/` module is listed in both entries; rule 13 of
+  [role folders](role-folders.md) catches a `domain/` file that imports the root entry.
 
 ### Modeler package layout
 

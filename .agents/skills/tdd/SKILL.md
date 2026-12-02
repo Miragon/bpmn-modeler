@@ -50,8 +50,8 @@ decision itself is not exempt.
   imports only pure modules. The protocol (`@miragon/bpmn-modeler-shared`)
   counts as pure; `@miragon/bpmn-modeler-editor-chrome`, `vscode`, DOM and Node
   host modules do not. `tools/repo-checks/src/architecture.spec.ts` enforces
-  the role folders' import direction (the domain imports no `port/`),
-  `libs/modeler-core/src/architecture.spec.ts` the pure imports. Where the BPMN element model
+  the role folders' import direction (the domain imports no `port/`) and the
+  pure imports. Where the BPMN element model
   and the document rules live: [architecture](../architecture/SKILL.md#place-the-change).
 - Aggregates and value objects own their invariants: a factory that validates,
   no public mutation, derived state computed instead of stored.
