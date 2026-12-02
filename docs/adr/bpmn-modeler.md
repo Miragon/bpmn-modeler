@@ -294,7 +294,7 @@ stays internal: only the session needs it.
 The package is a `hexagonal` workspace laid out like the core: the subpath entries directly in
 `src/`, [the kernel](bpmn-modeler-kernel.md) in `kernel/`, feature folders with role folders
 inside, and the presets and module lists in `composition/`
-([modeler package layout](role-folders.md#modeler-package-layout)). The export map and every
+([modeler package layout](workspace-layouts.md#modeler-package-layout)). The export map and every
 exported name stayed as they were. Every preset runs on the kernel
 ([modeler preset](bpmn-modeler-kernel.md#the-modeler-preset) and the sections after it).
 

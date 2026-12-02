@@ -1,5 +1,6 @@
-import { BridgedClipboardModule, type ClipboardBridge } from "./BridgedClipboardModule";
-import { LabelClipboardModule } from "./LabelClipboardModule";
+import { BridgedClipboardModule } from "../adapter/in/BridgedClipboardModule";
+import { LabelClipboardModule } from "../adapter/in/LabelClipboardModule";
+import type { ClipboardBridge } from "../port/ClipboardBridge";
 
 /**
  * Builds the bpmn-js DI modules that override the native clipboard with a host

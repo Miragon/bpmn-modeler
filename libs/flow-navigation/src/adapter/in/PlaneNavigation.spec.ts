@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { PlaneNavigation } from "./PlaneNavigation";
-import type { NavElement } from "./traversal";
+import type { NavElement } from "../../domain/traversal";
 
 // ---------------------------------------------------------------------------
 // Graph builders
