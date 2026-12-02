@@ -62,7 +62,7 @@ that needs types, not syntax, gets a type-checked `ts.Program`
 (`readTypeProgram`); it throws when a named file or base class is missing, so a
 moved declaration cannot make a rule match nothing and pass. The engine is dev-only,
 so it lives under `tools/`. A workspace's own spec keeps only rules specific to it (the
-core's contexts and domain imports, the merge library's stages, the diff and types
+core's contexts, the merge library's stages, the diff and types
 libraries' folders). A rule two specs apply lives in the engine once, and each spec passes
 what differs: the core and the modeler package run `kernelImportViolations` (`kernel/`
 imports nothing outside itself), each with the workspace libraries its kernel may import.
@@ -77,7 +77,7 @@ imports nothing outside itself), each with the workspace libraries its kernel ma
   rule, so with its own exception list), each such `domain/` file for an async
   function or an `await` (rule 11), and every `domain/` file for a global only the
   DOM declares (rule 12, by symbol; one Node declares too passes where the config
-  loads Node's types).
+  loads Node's types) and an import of a module that is not pure (rule 13).
 - **Two exception regimes.** Cycles take no exceptions; a cycle is fixed. Role,
   layer and stability rules take `KnownException` entries that name the issue
   removing them; a stale or unnamed entry fails the gate, so the lists only shrink.

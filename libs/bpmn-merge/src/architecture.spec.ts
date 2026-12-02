@@ -2,24 +2,14 @@ import {
     buildImportGraph,
     exceptionsWithoutIssue,
     filesReaching,
-    impureDomainImports,
     isEntry,
     isHostModule,
-    readModulePurity,
     readSourceTree,
     roleOf,
     staleExceptions,
     unexcusedViolations,
 } from "@miragon/architecture-testing";
-import type {
-    ImportEdge,
-    ImportGraph,
-    KnownException,
-    ModulePurity,
-    Role,
-    Violation,
-} from "@miragon/architecture-testing";
-import { join } from "node:path";
+import type { ImportGraph, KnownException, Role, Violation } from "@miragon/architecture-testing";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -28,16 +18,13 @@ import { describe, expect, it } from "vitest";
  * The library is a pipeline of stages, each a folder with `domain/` and
  * `service/` inside, and the vocabulary they share in `kernel/`. A stage
  * imports only `kernel/` and the stages before it; `build` and `project` both
- * read `sources` and neither reads the other. `domain/` imports only pure
- * modules (docs/adr/role-folders.md#domain-imports), and no file reaches a
- * host module: the core's engine runs the library and stays host-agnostic only
- * if the library does, as the core's own check stops at its package imports. A
- * known exception names the issue that removes it, and one the code no longer
- * needs fails the gate.
+ * read `sources` and neither reads the other. No file reaches a host module:
+ * the core's engine runs the library and stays host-agnostic only if the
+ * library does, as the core's own check stops at its package imports. A known
+ * exception names the issue that removes it, and one the code no longer needs
+ * fails the gate.
  */
 const SRC_ROOT = __dirname;
-
-const IS_PURE_MODULE = readModulePurity(join(SRC_ROOT, "../../.."));
 
 /** What each stage may import besides itself. */
 const STAGE_READS: ReadonlyMap<string, readonly string[]> = new Map([
@@ -89,15 +76,6 @@ function laterStageImports({ edges }: ImportGraph): Violation[] {
     });
 }
 
-function domainPackageViolations(isPureModule: ModulePurity) {
-    return (graph: ImportGraph): Violation[] =>
-        impureDomainImports(graph, isPureModule).map(asViolation);
-}
-
-function asViolation({ from, specifier, to }: ImportEdge): Violation {
-    return { from, to: to ?? specifier };
-}
-
 function describeViolation({ from, to }: Violation): string {
     return `${from} -> ${to}`;
 }
@@ -108,27 +86,18 @@ interface LibraryRule {
     readonly exceptions: readonly KnownException[];
 }
 
-function libraryRules(isPureModule: ModulePurity): readonly LibraryRule[] {
-    return [
-        {
-            rule: "every file but an entry sits in a stage's domain/ or service/",
-            violations: filesOutsideStages,
-            exceptions: [],
-        },
-        {
-            rule: "a stage imports only kernel/ and the stages before it, build and project not each other",
-            violations: laterStageImports,
-            exceptions: [],
-        },
-        {
-            rule: "domain imports no package but a pure module",
-            violations: domainPackageViolations(isPureModule),
-            exceptions: [],
-        },
-    ];
-}
-
-const LIBRARY_RULES = libraryRules(IS_PURE_MODULE);
+const LIBRARY_RULES: readonly LibraryRule[] = [
+    {
+        rule: "every file but an entry sits in a stage's domain/ or service/",
+        violations: filesOutsideStages,
+        exceptions: [],
+    },
+    {
+        rule: "a stage imports only kernel/ and the stages before it, build and project not each other",
+        violations: laterStageImports,
+        exceptions: [],
+    },
+];
 
 function importsOf(...specifiers: string[]): string {
     return specifiers.map((specifier) => `import "${specifier}";`).join("\n");
@@ -149,7 +118,7 @@ const STAGE_TREE = [
         path: "sources/service/prepare.ts",
         text: importsOf("../../classify/service/classify", "../../decide/domain/picks"),
     },
-    { path: "sources/domain/sources.ts", text: importsOf("@miragon/bpmn-modeler-diff/domain") },
+    { path: "sources/domain/sources.ts", text: "" },
     {
         path: "build/service/buildMerged.ts",
         text: importsOf("../../sources/service/prepare", "../domain/layout/repair"),
@@ -163,9 +132,7 @@ const STAGE_TREE = [
 
 function violationsWith(path: string, text: string): string[] {
     const graph = buildImportGraph([...STAGE_TREE, { path, text }]);
-    return libraryRules((specifier) => specifier === "@miragon/bpmn-modeler-diff/domain").flatMap(
-        ({ violations }) => violations(graph).map(describeViolation),
-    );
+    return LIBRARY_RULES.flatMap(({ violations }) => violations(graph).map(describeViolation));
 }
 
 describe("library rules on a synthetic graph", () => {
@@ -222,12 +189,6 @@ describe("library rules on a synthetic graph", () => {
             text: importsOf("../../project/domain/paneView"),
             violation: "build/domain/x.ts -> project/domain/paneView.ts",
         },
-        {
-            name: "domain → an npm package, even type-only",
-            path: "decide/domain/x.ts",
-            text: 'import type { Parser } from "saxen";',
-            violation: "decide/domain/x.ts -> saxen",
-        },
     ])("flag $name and nothing else", ({ path, text, violation }) => {
         expect(violationsWith(path, text)).toEqual([violation]);
     });
@@ -235,14 +196,6 @@ describe("library rules on a synthetic graph", () => {
 
 describe("bpmn-merge architecture", () => {
     const graph = buildImportGraph(readSourceTree(SRC_ROOT));
-
-    it("reads the domain entry as a pure module, the root entry not", () => {
-        expect(
-            ["@miragon/bpmn-modeler-merge/domain", "@miragon/bpmn-modeler-merge"].filter(
-                IS_PURE_MODULE,
-            ),
-        ).toEqual(["@miragon/bpmn-modeler-merge/domain"]);
-    });
 
     it("no file transitively reaches a host module", () => {
         expect([...filesReaching(graph, isHostModule)]).toEqual([]);

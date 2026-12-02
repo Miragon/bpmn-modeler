@@ -154,7 +154,7 @@ parse) inside and no `port/` or `adapter/`, as the [merge library](merge.md#stag
 | `compare/` | `computeDiff`, the tracked-element rule, the adapter over the differ's private keys | `moddle/`, `parse/`, `present/` |
 | `snapshot/` | `elementSnapshots`, `elementXml`, `elementTexts` | `moddle/`, `parse/`, `compare/` for its default unit rule |
 
-`architecture.spec.ts` checks the imports and that `domain/` imports only pure modules; the
+`architecture.spec.ts` checks the imports, the repo-level spec that `domain/` imports only pure modules; the
 `upstreamInternals/` adapters ([dependencies](dependencies.md#private-upstream-apis)) sit in their
 callers' role folders.
 

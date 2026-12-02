@@ -319,6 +319,7 @@
                 "docs/package.json",
                 "{apps,libs,packages,tools}/*/tsconfig*.json",
                 "tsconfig.base.json",
+                "yarn.lock",
                 ".gitattributes",
                 ".github/workflows/sync-release-lines.yml",
                 ".github/workflows/release-attribution.yml",
