@@ -53,7 +53,10 @@ const modeler = await createModeler( canvas, {
 `@miragon/bpmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent,
 page-global compatibility path. It is optional; a missing
 `#theme-link` is a silent no-op. Because it is page-global, it cannot express per-instance themes —
-prefer the attribute mechanism (i.e. just `styles.css`). Neither path paints your page's
+prefer the attribute mechanism (i.e. just `styles.css`). The theme sheets reference the bpmn
+font's legacy `bpmn.eot` and `bpmn.svg` beside them in `dist/`, so serve those two files next to
+the linked sheet; imported through a bundler, Vite and webpack bundle them by default and esbuild
+needs file loaders (`loader: { ".eot": "file", ".svg": "file" }`). Neither path paints your page's
 `<body>`: the modeler's sheets style only its own containers, so a dark page background is yours
 to set.
 
