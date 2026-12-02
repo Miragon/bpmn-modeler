@@ -1,6 +1,5 @@
-import { posix } from "path";
-
 import { configFolderPath } from "../../kernel/domain/configArtifacts";
+import { dirname } from "../../kernel/domain/posixPath";
 import { relativeToRoot } from "../../kernel/domain/rootContainment";
 import { joinWorkspacePath, toWorkspacePath } from "../../kernel/domain/workspacePath";
 import { ScriptUri, TMP_SCRIPTING_SEGMENT } from "./ScriptUri";
@@ -47,7 +46,7 @@ export function workspaceScriptBaseDir(
 
 /** One level up, so it covers all of `tmp/`. */
 export function scriptGitignorePath(baseDir: string): string {
-    return joinWorkspacePath(posix.dirname(baseDir), ".gitignore");
+    return joinWorkspacePath(dirname(baseDir), ".gitignore");
 }
 
 export function scriptFilePath(baseDir: string, script: ScriptUri): string {
