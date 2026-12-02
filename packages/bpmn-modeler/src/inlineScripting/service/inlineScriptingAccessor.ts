@@ -4,15 +4,15 @@ import type {
     ScriptIdentity,
     ScriptTaskScript,
 } from "@miragon/bpmn-modeler-types";
-// The glue files, not the barrel: a client without inline scripting keeps its modules out of its bundle.
-import { collectInlineScriptTasks } from "@miragon/bpmn-modeler-inline-scripting/scriptModel";
+// The glue entry, not the barrel: a client without inline scripting keeps its modules out of its bundle.
 import {
     applyOpenScriptEditors,
+    collectInlineScriptTasks,
     hasSurfaceInlineScripting,
     type ScriptingInjector,
     type ScriptWriteOutcome,
     writeSurfaceScriptField,
-} from "@miragon/bpmn-modeler-inline-scripting/surfaceScripts";
+} from "@miragon/bpmn-modeler-inline-scripting/surface";
 
 import type { EditingSurface } from "../../kernel/port/bpmnSurface";
 

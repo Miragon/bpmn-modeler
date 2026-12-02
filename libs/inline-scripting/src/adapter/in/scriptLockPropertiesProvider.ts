@@ -2,18 +2,18 @@ import { Fragment, jsx, jsxs } from "@bpmn-io/properties-panel/preact/jsx-runtim
 import { findListenerAt, listenerPosition } from "@miragon/bpmn-modeler-types";
 import type { ScriptKind, Translate } from "@miragon/bpmn-modeler-types";
 
-import type { Element, ScriptModdle } from "./bpmnTypes";
+import type { Element, ScriptModdle } from "../../domain/bpmnTypes";
 import { LISTENER_ENTRY_ID_PATTERN } from "./scriptEditorButtons";
-import { OPEN_SCRIPT_EDITOR_EVENT, OpenScriptEditorEvent } from "./scriptEditorEvents";
-import { OpenScriptEditorsStore } from "./openScriptEditorsStore";
-import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
+import { OPEN_SCRIPT_EDITOR_EVENT, OpenScriptEditorEvent } from "../../domain/scriptEditorEvents";
+import { OpenScriptEditorsStore } from "../../service/openScriptEditorsStore";
+import { OPEN_SCRIPT_EDITORS_STORE } from "../../domain/scriptingNames";
 import {
     listenerScriptKind,
     listenerScriptOpenEvent,
     type PanelListenerType,
     readScriptField,
     scriptTaskOpenEvent,
-} from "./scriptModel";
+} from "../../domain/scriptModel";
 
 /**
  * Runs *below* the stock Camunda provider (which registers at priority 500).

@@ -1,4 +1,4 @@
-import type { ScriptEditorOpener } from "./scriptEditorOpener";
+import type { ScriptEditorOpener } from "../../service/scriptEditorOpener";
 
 /**
  * Wires the "o" keyboard shortcut to open the selected element's script in

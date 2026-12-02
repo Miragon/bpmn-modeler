@@ -1,29 +1,15 @@
 import { scriptIdentityKey } from "@miragon/bpmn-modeler-types";
 import type { OpenScriptEditorRef, ScriptKind } from "@miragon/bpmn-modeler-types";
 
-import type { ElementLookup } from "./bpmnTypes";
+import type { ElementLookup } from "../domain/bpmnTypes";
 import {
     OPEN_SCRIPT_EDITORS_CHANGED_EVENT,
-    OpenScriptEditorsStore,
-} from "./openScriptEditorsStore";
-import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
-import { readScriptContent } from "./scriptModel";
-
-/** Fired when an open script's *model* content diverged from its editor tab. */
-export const SCRIPT_SOURCE_CHANGED_EVENT = "scriptEditor.sourceChanged";
-
-/**
- * Payload of {@link SCRIPT_SOURCE_CHANGED_EVENT}. `content === undefined`
- * means the script surface no longer exists (element deleted, listener
- * removed) — the host closes the tab; otherwise the host overwrites the open
- * buffer with the new content.
- */
-export interface ScriptSourceChangedEvent {
-    readonly elementId: string;
-    readonly kind: ScriptKind;
-    readonly listenerIndex: number | undefined;
-    readonly content: string | undefined;
-}
+    SCRIPT_SOURCE_CHANGED_EVENT,
+    type ScriptSourceChangedEvent,
+} from "../domain/scriptEditorEvents";
+import { OPEN_SCRIPT_EDITORS_STORE } from "../domain/scriptingNames";
+import { readScriptContent } from "../domain/scriptModel";
+import { OpenScriptEditorsStore } from "./openScriptEditorsStore";
 
 /**
  * bpmn-js DI service that watches the *model side* of every open inline

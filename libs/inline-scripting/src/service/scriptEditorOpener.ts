@@ -1,8 +1,8 @@
 import { findListenerAt, scriptPropertyName } from "@miragon/bpmn-modeler-types";
 import type { ScriptKind } from "@miragon/bpmn-modeler-types";
 
-import type { Element, ElementLookup, ListenerModdle, ModdleElement } from "./bpmnTypes";
-import { OPEN_SCRIPT_EDITOR_EVENT } from "./scriptEditorEvents";
+import type { Element, ElementLookup, ListenerModdle, ModdleElement } from "../domain/bpmnTypes";
+import { OPEN_SCRIPT_EDITOR_EVENT } from "../domain/scriptEditorEvents";
 import {
     listenerScriptKind,
     listenerScriptOpenEvent,
@@ -10,7 +10,7 @@ import {
     type PanelListenerType,
     readScriptField,
     scriptTaskOpenEvent,
-} from "./scriptModel";
+} from "../domain/scriptModel";
 
 /**
  * Model-side entry point for opening a script in the host editor, shared by

@@ -1,6 +1,6 @@
-import type { Element } from "./bpmnTypes";
+import type { Element } from "../../domain/bpmnTypes";
 import { EDITOR_ICON_SVG } from "./editorIcon";
-import type { ScriptEditorOpener } from "./scriptEditorOpener";
+import type { ScriptEditorOpener } from "../../service/scriptEditorOpener";
 
 interface ContextPad {
     registerProvider(provider: ScriptTaskContextPadProvider): void;
