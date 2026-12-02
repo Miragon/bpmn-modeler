@@ -63,7 +63,10 @@ that needs types, not syntax, gets a type-checked `ts.Program`
 moved declaration cannot make a rule match nothing and pass. The engine lives under
 `tools/` because it is dev-only. A workspace's own spec keeps only rules specific to
 it (the core's contexts and domain imports, the merge library's stages, the diff and types
-libraries' folders).
+libraries' folders). A rule two specs apply lives in the engine once, and each spec passes what
+differs: the core and the modeler package run `kernelImportViolations` (`kernel/` imports nothing
+outside itself), each with the workspace libraries its kernel may import, so the check itself cannot
+drift between them.
 
 - [`tools/repo-checks`](../../tools/repo-checks/src/architecture.spec.ts) holds the
   repo-wide rules for every root workspace with a `src/`: no import cycle inside a

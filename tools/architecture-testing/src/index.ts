@@ -19,6 +19,7 @@ export { buildDeclarationGraph } from "./declarationGraph";
 export type { DeclarationEdge, DeclarationGraphOptions } from "./declarationGraph";
 export { filesReaching, isHostModule, PORTABLE_NODE_MODULES } from "./hostReach";
 export { readCodeLines, readFunctionComplexities } from "./functionComplexity";
+export { kernelImportViolations } from "./kernelImports";
 export { readKotlinImports } from "./kotlinImports";
 export { readKotlinInitializedValues } from "./kotlinInitializedValues";
 export type { KotlinInitializedValue } from "./kotlinInitializedValues";
