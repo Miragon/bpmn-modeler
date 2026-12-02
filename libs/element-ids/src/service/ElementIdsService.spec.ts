@@ -1,10 +1,11 @@
 import { naming } from "@miragon/bpmnlint-plugin-rules";
 import { describe, expect, it } from "vitest";
 
-import { FALLBACK_CONVENTION } from "./convention";
+import type { RenameContext } from "../adapter/in/RenameElementIdsHandler";
+import { RENAME_ELEMENT_IDS_COMMAND } from "../domain/commandNames";
+import { FALLBACK_CONVENTION } from "../domain/convention";
 import { ElementIdsService } from "./ElementIdsService";
-import { RENAME_ELEMENT_IDS_COMMAND, type RenameContext } from "./RenameElementIdsHandler";
-import { fakeDiagram, labelOf, moddle, shape, type FakeElement } from "./__fixtures__/diagram";
+import { fakeDiagram, labelOf, moddle, shape, type FakeElement } from "../__fixtures__/diagram";
 
 const miragon = new naming.ElementIdConvention();
 
