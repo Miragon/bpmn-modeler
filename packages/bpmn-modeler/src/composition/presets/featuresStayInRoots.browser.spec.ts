@@ -483,7 +483,9 @@ describe("the append menu", () => {
             await afterPaint();
             const target =
                 providerId === "bpmn-append"
-                    ? modeler.getService<{ get(id: string): Shape }>("elementRegistry").get("Task_1")
+                    ? modeler
+                          .getService<{ get(id: string): Shape }>("elementRegistry")
+                          .get("Task_1")
                     : modeler.getService("canvas").getRootElement();
             modeler.getService<PopupMenu>("popupMenu").open(target, providerId, MENU_POSITION);
             await afterPaint();

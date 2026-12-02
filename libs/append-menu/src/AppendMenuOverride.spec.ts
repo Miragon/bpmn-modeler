@@ -173,7 +173,9 @@ describe("AppendMenuOverride", () => {
         act(() => popupMenu.close());
 
         const pressListeners = (spy: typeof addListener) =>
-            spy.mock.calls.filter(([type]) => type === "pointerdown").map(([, listener]) => listener);
+            spy.mock.calls
+                .filter(([type]) => type === "pointerdown")
+                .map(([, listener]) => listener);
         expect(pressListeners(addListener)).toHaveLength(1);
         expect(pressListeners(removeListener)).toEqual(pressListeners(addListener));
         addListener.mockRestore();
