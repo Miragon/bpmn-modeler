@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.13.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.12.0...bpmn-modeler-v1.13.0) (2026-12-02)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** add an experimental mode session over kernel surfaces ([#2895](https://github.com/Miragon/bpmn-modeler/issues/2895)) [sync f647306] ([fc86fe2](https://github.com/Miragon/bpmn-modeler/commit/fc86fe27221053726a34ba6f574c9b000d6bb383))
+* **bpmn-modeler:** publish experimental /features entries and their sheets ([#2893](https://github.com/Miragon/bpmn-modeler/issues/2893)) [sync 180efcc] ([2e4fac4](https://github.com/Miragon/bpmn-modeler/commit/2e4fac477ffdd1e8c0f80c3657cd819db07288bb))
+* **bpmn-modeler:** publish the experimental /kernel entry and kernel.css ([#2891](https://github.com/Miragon/bpmn-modeler/issues/2891)) [sync 6ca5d24] ([ffd568e](https://github.com/Miragon/bpmn-modeler/commit/ffd568e8f7879d371fcab48da6c39b200c0df60c))
+
+
+### 🐞 Bug Fixes
+
+* **append-menu:** mount the append menu inside the canvas container ([#2902](https://github.com/Miragon/bpmn-modeler/issues/2902)) [sync 9192362] ([c6b4cbc](https://github.com/Miragon/bpmn-modeler/commit/c6b4cbc5e8c63c82cf926af26d1df7327e230bf6))
+* **bpmn-modeler:** open the template preview's FEEL popups in its panel ([#2877](https://github.com/Miragon/bpmn-modeler/issues/2877)) [sync 980ae6d] ([85bcae8](https://github.com/Miragon/bpmn-modeler/commit/85bcae8b2363dd7aa0fd4f2c12c71538f431c479))
+* **bpmn-modeler:** restore the modeling behaviours token simulation replaces ([#2828](https://github.com/Miragon/bpmn-modeler/issues/2828)) [sync 5b55e74] ([657801a](https://github.com/Miragon/bpmn-modeler/commit/657801a65b5110f95d4fc8767e18de6c6e4853ed))
+* **bpmn-modeler:** ship relative font urls in viewer, design and theme css ([#2899](https://github.com/Miragon/bpmn-modeler/issues/2899)) [sync 5b397ac] ([3daac80](https://github.com/Miragon/bpmn-modeler/commit/3daac8076b774c2909b42b7e9edfe6c63fa5c47b))
+* **bpmn-modeler:** stop the dark theme sheets from painting the host page ([#2890](https://github.com/Miragon/bpmn-modeler/issues/2890)) [sync 9e535bd] ([c747298](https://github.com/Miragon/bpmn-modeler/commit/c747298efd06ac9601721c49eaa9fa2c944d96d5))
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **deps:** bump bpmnlint to 12.2.0 and Miragon rules to 0.25.0 ([#2832](https://github.com/Miragon/bpmn-modeler/issues/2832)) [sync b2ef03d] ([3486190](https://github.com/Miragon/bpmn-modeler/commit/34861903f2fa38c5cf463eee6cc87feb5f8ec03f))
+* **element-template-chooser:** confine the template chooser to the canvas ([#2903](https://github.com/Miragon/bpmn-modeler/issues/2903)) [sync 67526e5] ([297e59d](https://github.com/Miragon/bpmn-modeler/commit/297e59dff3fc98190903f15bd80f86f4cb6bf448))
+
 ## [1.12.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.11.0...bpmn-modeler-v1.12.0) (2026-11-23)
 
 

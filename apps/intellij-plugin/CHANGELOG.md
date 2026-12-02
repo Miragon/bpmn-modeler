@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.22.1](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.22.0...intellij-v1.22.1) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **append-menu:** mount the append menu inside the canvas container ([#2902](https://github.com/Miragon/bpmn-modeler/issues/2902)) [sync 9192362] ([c6b4cbc](https://github.com/Miragon/bpmn-modeler/commit/c6b4cbc5e8c63c82cf926af26d1df7327e230bf6))
+* **bpmn-modeler:** open the template preview's FEEL popups in its panel ([#2877](https://github.com/Miragon/bpmn-modeler/issues/2877)) [sync 980ae6d] ([85bcae8](https://github.com/Miragon/bpmn-modeler/commit/85bcae8b2363dd7aa0fd4f2c12c71538f431c479))
+* **bpmn-modeler:** restore the modeling behaviours token simulation replaces ([#2828](https://github.com/Miragon/bpmn-modeler/issues/2828)) [sync 5b55e74] ([657801a](https://github.com/Miragon/bpmn-modeler/commit/657801a65b5110f95d4fc8767e18de6c6e4853ed))
+* **bpmn-webview:** open without add-ons when one breaks the first import ([#2861](https://github.com/Miragon/bpmn-modeler/issues/2861)) [sync 0d34167] ([9a2cab3](https://github.com/Miragon/bpmn-modeler/commit/9a2cab3df5b1ec75ca4e12fe25d79be8d8bb76e3))
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **deps:** bump bpmnlint to 12.2.0 and Miragon rules to 0.25.0 ([#2832](https://github.com/Miragon/bpmn-modeler/issues/2832)) [sync b2ef03d] ([3486190](https://github.com/Miragon/bpmn-modeler/commit/34861903f2fa38c5cf463eee6cc87feb5f8ec03f))
+* **element-template-chooser:** confine the template chooser to the canvas ([#2903](https://github.com/Miragon/bpmn-modeler/issues/2903)) [sync 67526e5] ([297e59d](https://github.com/Miragon/bpmn-modeler/commit/297e59dff3fc98190903f15bd80f86f4cb6bf448))
+* **intellij-plugin:** keep the engine picker usable when a dialog covers it ([#2841](https://github.com/Miragon/bpmn-modeler/issues/2841)) [sync 002d349] ([94afedb](https://github.com/Miragon/bpmn-modeler/commit/94afedba20b786bbe9700c5b4732c1c5c29f21fe))
+* **modeler-bridge:** adopt chokidar 6 in the workspace watcher ([#2838](https://github.com/Miragon/bpmn-modeler/issues/2838)) [sync 92ab2b7] ([73da738](https://github.com/Miragon/bpmn-modeler/commit/73da738486185b30e9a6a4f0daa7ce016f7adbfc))
+
 ## [1.22.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.21.0...intellij-v1.22.0) (2026-11-24)
 
 
