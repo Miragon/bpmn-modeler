@@ -2,14 +2,18 @@ import {
     buildImportGraph,
     exceptionsWithoutIssue,
     filesReaching,
-    isEntry,
+    folderTableRules,
     isHostModule,
     readSourceTree,
-    roleOf,
     staleExceptions,
     unexcusedViolations,
 } from "@miragon/architecture-testing";
-import type { ImportGraph, KnownException, Role, Violation } from "@miragon/architecture-testing";
+import type {
+    ArchitectureRule,
+    KnownException,
+    Role,
+    Violation,
+} from "@miragon/architecture-testing";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -33,68 +37,31 @@ const FOLDER_READS: ReadonlyMap<string, readonly string[]> = new Map([
     ["snapshot", ["moddle", "parse", "compare"]],
 ]);
 
-/** The path before the role folder; a folder of the library only if `FOLDER_READS` names it. */
-function folderOf(path: string): string | undefined {
-    return roleOf(path)?.context;
-}
-
 /** No `port/` or `adapter/`: the library does no I/O. */
 const FOLDER_ROLES: readonly Role[] = ["domain", "service"];
 
-function filesOutsideFolders({ files }: ImportGraph): Violation[] {
-    return files
-        .filter((path) => !isEntry(path) && !sitsInAFolderRole(path))
-        .map((path) => ({ from: path, to: "(no folder)" }));
-}
-
-function sitsInAFolderRole(path: string): boolean {
-    const location = roleOf(path);
-    return (
-        location !== undefined &&
-        FOLDER_READS.has(location.context) &&
-        FOLDER_ROLES.includes(location.role)
-    );
-}
-
-function unlistedFolderImports({ edges }: ImportGraph): Violation[] {
-    return edges.flatMap(({ from, to }) => {
-        if (to === undefined) {
-            return [];
-        }
-        const fromFolder = folderOf(from) ?? "";
-        const toFolder = folderOf(to) ?? "";
-        const reads = FOLDER_READS.get(fromFolder);
-        return reads !== undefined &&
-            FOLDER_READS.has(toFolder) &&
-            toFolder !== fromFolder &&
-            !reads.includes(toFolder)
-            ? [{ from, to }]
-            : [];
-    });
-}
+const { misplacedFiles, unlistedReads } = folderTableRules({
+    reads: FOLDER_READS,
+    roles: FOLDER_ROLES,
+    folderNoun: "folder",
+});
 
 function describeViolation({ from, to }: Violation): string {
     return `${from} -> ${to}`;
 }
 
-interface LibraryRule {
-    readonly rule: string;
-    readonly violations: (graph: ImportGraph) => Violation[];
-    readonly exceptions: readonly KnownException[];
-}
-
-const LIBRARY_RULES: readonly LibraryRule[] = [
+const LIBRARY_RULES: readonly ArchitectureRule[] = [
     {
-        rule: "every file but an entry sits in a folder's domain/ or service/",
-        violations: filesOutsideFolders,
-        exceptions: [],
+        rule: "every file in a role folder sits in a folder's domain/ or service/",
+        violations: misplacedFiles,
     },
     {
         rule: "a folder imports only the folders it builds on: moddle and present none, parse moddle, compare moddle, parse and present, snapshot moddle, parse and compare",
-        violations: unlistedFolderImports,
-        exceptions: [],
+        violations: unlistedReads,
     },
 ];
+
+const LIBRARY_EXCEPTIONS: readonly KnownException[] = [];
 
 function importsOf(...specifiers: string[]): string {
     return specifiers.map((specifier) => `import "${specifier}";`).join("\n");
@@ -211,22 +178,18 @@ describe("bpmn-diff architecture", () => {
         expect([...filesReaching(graph, isHostModule)]).toEqual([]);
     });
 
-    it.each(LIBRARY_RULES)("$rule", ({ violations, exceptions }) => {
-        expect(unexcusedViolations(violations(graph), exceptions).map(describeViolation)).toEqual(
-            [],
-        );
+    it.each(LIBRARY_RULES)("$rule", ({ violations }) => {
+        expect(
+            unexcusedViolations(violations(graph), LIBRARY_EXCEPTIONS).map(describeViolation),
+        ).toEqual([]);
     });
 
     it("lists no exception the code no longer needs", () => {
-        const stale = LIBRARY_RULES.flatMap(({ violations, exceptions }) =>
-            staleExceptions(violations(graph), exceptions),
-        );
-        expect(stale).toEqual([]);
+        const violations = LIBRARY_RULES.flatMap((rule) => rule.violations(graph));
+        expect(staleExceptions(violations, LIBRARY_EXCEPTIONS)).toEqual([]);
     });
 
     it("names the issue that removes each exception", () => {
-        expect(
-            exceptionsWithoutIssue(LIBRARY_RULES.flatMap(({ exceptions }) => exceptions)),
-        ).toEqual([]);
+        expect(exceptionsWithoutIssue(LIBRARY_EXCEPTIONS)).toEqual([]);
     });
 });
