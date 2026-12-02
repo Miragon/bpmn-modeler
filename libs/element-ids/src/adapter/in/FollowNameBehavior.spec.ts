@@ -1,10 +1,10 @@
 import { naming } from "@miragon/bpmnlint-plugin-rules";
 import { describe, expect, it } from "vitest";
 
-import type { DiagramElementLike } from "./candidates";
-import type { ElementIdsService } from "./ElementIdsService";
+import type { DiagramElementLike } from "../../domain/candidates";
+import type { ElementIdsService } from "../../service/ElementIdsService";
 import { FollowNameBehavior } from "./FollowNameBehavior";
-import { labelOf, shape, type FakeElement } from "./__fixtures__/diagram";
+import { labelOf, shape, type FakeElement } from "../../__fixtures__/diagram";
 
 const miragon = new naming.ElementIdConvention();
 

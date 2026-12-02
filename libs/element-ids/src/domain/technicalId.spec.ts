@@ -1,9 +1,9 @@
 import { naming } from "@miragon/bpmnlint-plugin-rules";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { FALLBACK_CONVENTION } from "./convention";
-import { bpmn as moddle } from "./__fixtures__/moddle";
-import { technicalIdFor } from "./technicalId";
+import { bpmn as moddle } from "../__fixtures__/moddle";
+import { technicalIdFor, type SpelledCase } from "./technicalId";
 
 const element = (type: string, attrs: Record<string, unknown> = {}) => moddle.create(type, attrs);
 const miragon = new naming.ElementIdConvention();
@@ -127,4 +127,10 @@ describe("technicalIdFor", () => {
             }
         },
     );
+});
+
+describe("SpelledCase", () => {
+    it("is the rule's case names, so a case the rule adds or drops fails to compile", () => {
+        expectTypeOf<SpelledCase>().toEqualTypeOf<naming.CaseName>();
+    });
 });
