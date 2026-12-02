@@ -56,6 +56,34 @@ const MINIMAL_DMN = `<?xml version="1.0" encoding="UTF-8"?>
 </definitions>`;
 
 const { build } = await import("esbuild");
+
+// The consumer bundle below loads CSS empty. Bundling each published sheet with file loaders
+// resolves its url()s as a client's bundler does, so one the sheet cannot carry along fails here.
+const ASSET_LOADERS = Object.fromEntries(
+    [".eot", ".svg", ".ttf", ".woff", ".woff2", ".png", ".gif", ".jpg"].map((extension) => [
+        extension,
+        "file",
+    ]),
+);
+const publishedSheets = Object.keys(installedManifest.exports)
+    .filter((subpath) => subpath.endsWith(".css"))
+    .map((subpath) => `${PKG}/${subpath.slice(2)}`);
+for (const specifier of publishedSheets) {
+    try {
+        await build({
+            stdin: { contents: `import "${specifier}";`, loader: "js", resolveDir: process.cwd() },
+            bundle: true,
+            platform: "browser",
+            outdir: "published-sheets",
+            loader: ASSET_LOADERS,
+            write: false,
+            logLevel: "silent",
+        });
+    } catch (error) {
+        fail(`published sheet ${specifier} did not bundle: ${error.message}`);
+    }
+}
+
 const bundlePath = fileURLToPath(
     new URL("./dmn-modeler.smoke-bundle.mjs", pathToFileURL(`${process.cwd()}/`)),
 );
@@ -134,12 +162,12 @@ try {
     modeler.destroy();
     console.log(
         `smoke-consumer: bundled consumer of ${PKG}@${installedManifest.version} resolves ` +
-            `every subpath and createModeler + loadDiagram round-trips a DMN under jsdom.`,
+            `every subpath, bundles ${publishedSheets.length} sheets with their assets, and createModeler + loadDiagram round-trips a DMN under jsdom.`,
     );
 } catch (error) {
     console.log(
         `smoke-consumer: bundled consumer of ${PKG}@${installedManifest.version} resolves ` +
-            `every subpath and imports; dmn-js could not render headless (import-only smoke): ${error.message}`,
+            `every subpath, bundles ${publishedSheets.length} sheets with their assets, and imports; dmn-js could not render headless (import-only smoke): ${error.message}`,
     );
 }
 
