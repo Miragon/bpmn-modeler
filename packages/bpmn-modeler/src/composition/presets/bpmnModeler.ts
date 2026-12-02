@@ -20,8 +20,10 @@ import {
 } from "@miragon/bpmn-modeler-types";
 // The surface glue only, never the barrels: a client without these features keeps their
 // modules, context pads and styles out of its bundle, while host pushes stay tolerated.
-import { collectInlineScriptTasks } from "@miragon/bpmn-modeler-inline-scripting/scriptModel";
-import { writeSurfaceScriptField } from "@miragon/bpmn-modeler-inline-scripting/surfaceScripts";
+import {
+    collectInlineScriptTasks,
+    writeSurfaceScriptField,
+} from "@miragon/bpmn-modeler-inline-scripting/surface";
 import { lintElementIdConvention } from "../lintModules";
 import { alignToOriginOf } from "../../alignToOrigin/service/alignToOriginAccessor";
 import { appendMenuOf } from "../../appendMenu/service/appendMenuAccessor";

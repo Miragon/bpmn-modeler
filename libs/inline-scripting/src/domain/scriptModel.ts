@@ -1,10 +1,10 @@
-import { resolveScriptWriteTarget, scriptPropertyName } from "@miragon/bpmn-modeler-types";
+import { resolveScriptWriteTarget, scriptPropertyName } from "@miragon/bpmn-modeler-types/domain";
 import type {
     ScriptField,
     ScriptKind,
     ScriptPropertyName,
     ScriptTaskScript,
-} from "@miragon/bpmn-modeler-types";
+} from "@miragon/bpmn-modeler-types/domain";
 
 import type {
     ElementCollection,

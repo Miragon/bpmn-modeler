@@ -17,11 +17,12 @@ const DROPPED_PACKAGES = [
 // The barrels of the host capabilities' workspace libraries: every feature factory imports one.
 // The module that holds a moved factory is named too, so the check does not rest on the bundler
 // keeping a barrel that only re-exports in the module ids.
-// The modeler facade's surface glue (implementationStatus, surfaceScripts, scriptModel) may stay.
+// The modeler facade's surface glue (implementationStatus, the inline-scripting surface entry) may stay.
 const DROPPED_WORKSPACE_MODULES = [
     "libs/code-link/src/index.ts",
     "libs/code-link/src/composition/createCodeLinkModule.ts",
     "libs/inline-scripting/src/index.ts",
+    "libs/inline-scripting/src/composition/createInlineScriptingModules.ts",
     "libs/model-navigation/src/index.ts",
     "libs/model-navigation/src/composition/createModelNavigationModule.ts",
     "libs/definition-search/src/index.ts",

@@ -1,8 +1,9 @@
-import { OPEN_SCRIPT_EDITOR_EVENT } from "./scriptEditorEvents";
-import type { OpenScriptEditorEvent } from "./scriptEditorEvents";
-import { SCRIPT_SOURCE_CHANGED_EVENT } from "./scriptSourceWatcher";
-import type { ScriptSourceChangedEvent } from "./scriptSourceWatcher";
-import type { InlineScriptingPort } from "./InlineScriptingPort";
+import {
+    OPEN_SCRIPT_EDITOR_EVENT,
+    SCRIPT_SOURCE_CHANGED_EVENT,
+} from "../domain/scriptEditorEvents";
+import type { OpenScriptEditorEvent, ScriptSourceChangedEvent } from "../domain/scriptEditorEvents";
+import type { InlineScriptingPort } from "../port/InlineScriptingPort";
 
 interface EventBus {
     on(event: string, callback: (event: unknown) => void): void;
