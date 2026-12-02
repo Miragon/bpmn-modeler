@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { computeDmnDiff } from "./computeDmnDiff";
-import { SHIPPING_AFTER_XML, SHIPPING_BEFORE_XML } from "./__fixtures__/shipping";
+import { SHIPPING_AFTER_XML, SHIPPING_BEFORE_XML } from "../../__fixtures__/shipping";
 import {
     TWO_RULES,
     decision,
@@ -11,7 +11,7 @@ import {
     shape,
     withTable,
     type TableSpec,
-} from "./__fixtures__/dmnXml";
+} from "../../__fixtures__/dmnXml";
 
 const NO_COUNTS = { added: 0, removed: 0, changed: 0, layoutChanged: 0 };
 
