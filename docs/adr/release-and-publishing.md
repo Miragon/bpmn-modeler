@@ -206,11 +206,17 @@ publisher.
   the Node-safe BPMN diff entry. DMN's smoke bundles its consumer with esbuild
   because its upstream extensionless browser imports do not resolve under bare Node
   ESM; one parameterized workflow keeps the shared logic consistent.
-- BPMN's smoke also bundles a kernel sample client, a viewer through `/kernel`'s `viewerBase` with
-  `kernel.css`, in the hoisted and the nested install, and renders it in Chromium. Under nested
-  the client cannot resolve bpmn-js itself, so the run proves a kernel client needs no bpmn-js
-  install, and its bundle must hold no `Modeler`. The cost is a Chromium install in the build and
-  publish jobs.
+- BPMN's smoke also bundles three kernel sample clients in the hoisted and the nested install and
+  renders them in Chromium: a bare viewer on `/kernel`, a Camunda 8 modeler built from
+  `/features/*` (properties panel, minimap, grid, append menu, layout) and a viewer with readonly
+  features, each with `kernel.css` and its features' sheets. Under nested a client cannot resolve
+  bpmn-js itself, so the run proves a kernel client needs no bpmn-js install. Each client's
+  bundle must hold the base and the packages of the features it lists and none of those it leaves
+  out (a viewer, no `Modeler`). The page must show most features at work: the modeler's Camunda 8
+  diagram stamp, a Zeebe panel group in Implement mode, the open minimap, the grid and a formatted
+  layout; the viewer's outline and token-simulation toggle. The append menu is checked only
+  through its accessor, and drill-down fit only by its bundle. The cost is a Chromium install in
+  the build and publish jobs.
 
 ### Experimental exports
 
@@ -233,7 +239,12 @@ change in a minor release. The presets and every other export keep semver.
   inlines it, the root included, and one declaration cannot be experimental in `/kernel` and
   semver in the root. A name that `/kernel` or a `/features/*` entry publishes from a private
   library therefore gets a tagged alias in the package, and the library's declaration stays
-  untagged.
+  untagged. A root function a kernel client needs gets one under the same name: `/kernel`'s
+  `detectEngine` and `DetectedEngine` are tagged declarations of their own, so a kernel client
+  detects the engine without the root's bundle. The semver-name exemption would pass an untagged
+  re-export, but it exists for root types a kernel signature inlines, not to publish semver
+  functions from `/kernel`. The cost: one name with two declarations, which a client that imports
+  both entries tells apart with an import alias.
 - **Titles.** A PR that changes an experimental export's contract gives the `bpmn-modeler` line a
   `feat` subject without `!` (its title, or that line's own wording under "Ships in", which
   decides the bump) naming the export and the change, so the change ships in a minor release. `fix` is only for a

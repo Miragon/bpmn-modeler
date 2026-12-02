@@ -3,7 +3,8 @@
 // such a client and reads its module graph.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "../../../.github/scripts/entry-point.mjs";
 
 const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = resolve(PACKAGE_DIR, "../..");
@@ -142,11 +143,7 @@ export async function checkViewerSurfaceBundle({ code = viewerSurfaceEntry() } =
     return { modules: moduleIds.length };
 }
 
-function isMain() {
-    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-}
-
-if (isMain()) {
+if (isEntryPoint(import.meta.url)) {
     try {
         const { modules } = await checkViewerSurfaceBundle();
         console.log(

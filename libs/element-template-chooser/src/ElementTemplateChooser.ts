@@ -3,11 +3,12 @@
  * from the properties panel and opens a modern overlay for template selection.
  *
  * Renders a Preact component tree into a container appended to the canvas
- * parent, providing search, category filtering, and a parameter preview
- * before applying a chosen template.
+ * parent (`.bjs-container`), which it covers and no more, providing search,
+ * category filtering, and a parameter preview before applying a chosen template.
  */
 import { render, h } from "preact";
 import { ChooserOverlay } from "./components/ChooserOverlay";
+import { chooserRequest } from "./chooserSession";
 import { fallbackTranslate } from "./translate";
 import type { ElementTemplate, Translate } from "./types";
 import { getBusinessObject } from "bpmn-js/lib/util/ModelUtil";
@@ -35,12 +36,21 @@ export interface TemplateOffer {
     isOffered(template: ElementTemplate): boolean;
 }
 
+/** The one open chooser: the element it was opened for and how to act on it. */
+interface ChooserSession {
+    element: Element;
+    focusSearch(): void;
+    cancel(): void;
+}
+
 /**
  * Opens the element template chooser overlay when the properties panel
  * fires an `elementTemplates.select` event.
  *
  * Resolves the matching templates for the selected element, renders the
- * overlay, and applies the chosen template when the user confirms.
+ * overlay, and applies the chosen template when the user confirms. At most
+ * one chooser is open; it closes when the selection changes, its element
+ * leaves the diagram, or the diagram is destroyed.
  */
 class ElementTemplateChooser {
     static $inject = [
@@ -50,6 +60,8 @@ class ElementTemplateChooser {
         "canvas",
         "injector",
     ];
+
+    private session: ChooserSession | null = null;
 
     constructor(
         config: ElementTemplateChooserConfig | null,
@@ -69,6 +81,15 @@ class ElementTemplateChooser {
 
         eventBus.on<{ element: Element }>("elementTemplates.select", (event) => {
             const { element } = event;
+            const request = chooserRequest(this.session?.element.id, element.id);
+
+            if (request.kind === "keep") {
+                this.session?.focusSearch();
+                return;
+            }
+            if (request.kind === "replace") {
+                this.session?.cancel();
+            }
 
             this.open(element, elementTemplates, canvas, translate, offer)
                 .then((template) => {
@@ -79,6 +100,13 @@ class ElementTemplateChooser {
                         console.error("elementTemplate.select :: error", err);
                     }
                 });
+        });
+
+        eventBus.on(["selection.changed", "diagram.destroy"], () => this.session?.cancel());
+        eventBus.on<{ element: Element }>(["shape.remove", "connection.remove"], (event) => {
+            if (event.element === this.session?.element) {
+                this.session.cancel();
+            }
         });
     }
 
@@ -119,6 +147,7 @@ class ElementTemplateChooser {
             canvasContainer.parentElement!.appendChild(container);
 
             const close = () => {
+                this.session = null;
                 render(null, container);
                 container.remove();
             };
@@ -133,6 +162,12 @@ class ElementTemplateChooser {
                 reject("user-canceled");
             };
 
+            this.session = {
+                element,
+                focusSearch: () =>
+                    container.querySelector<HTMLInputElement>(".etc-search-input")?.focus(),
+                cancel: onCancel,
+            };
             render(h(ChooserOverlay, { templates, translate, onSelect, onCancel }), container);
         });
     }

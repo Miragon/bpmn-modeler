@@ -1,3 +1,6 @@
+import "./styles/default.css";
+import "./styles/themes.css";
+
 import type { Shape } from "bpmn-js/lib/model/Types";
 import { isExpanded } from "bpmn-js/lib/util/DiUtil";
 import {
@@ -9,7 +12,7 @@ import {
     TASK,
 } from "bpmn-js-create-append-anything";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import { PLAIN_ENTRY_ACTION_BY_BPMN_TYPE } from "@miragon/bpmn-modeler-append-menu";
 
@@ -452,5 +455,191 @@ describe("append menu", () => {
         handle.getService("commandStack").undo();
 
         expect(elementRegistry.getAll().map((element) => element.id)).toEqual(elementIdsBefore);
+    });
+});
+
+interface EditorPage {
+    handle: BpmnModeler;
+    panel: HTMLElement;
+    panelClicks: EventTarget[];
+}
+
+const NARROW_CANVAS_WIDTH = 480;
+
+const SCROLLING_TEMPLATES = Array.from({ length: 30 }, (_, index) => ({
+    ...MAIL_TASK_TEMPLATE,
+    id: `mail-task-${index}`,
+    name: `Mail task ${index}`,
+}));
+
+// Shaped like the webviews' panel chrome: a narrow canvas beside a 400px properties panel.
+async function openEditorPage(options: Partial<ModelerOptions> = {}): Promise<EditorPage> {
+    await page.viewport(1280, 800);
+    const editorPage = document.createElement("div");
+    editorPage.style.cssText =
+        "position:absolute;left:0;top:0;width:880px;height:640px;display:flex";
+    const container = document.createElement("div");
+    container.style.cssText = `flex:none;width:${NARROW_CANVAS_WIDTH}px;height:100%`;
+    const panel = document.createElement("div");
+    panel.style.cssText = "flex:none;width:400px;height:100%;overflow:auto";
+    editorPage.append(container, panel);
+    document.body.append(editorPage);
+    mountedNodes.push(editorPage);
+    const panelClicks: EventTarget[] = [];
+    panel.addEventListener("click", (event) => {
+        if (event.target) {
+            panelClicks.push(event.target);
+        }
+    });
+    const handle = await createModeler(container, {
+        engine: "c7",
+        locale: "en",
+        propertiesPanel: { parent: panel },
+        ...options,
+    });
+    handles.push(handle);
+    await handle.loadDiagram(XML);
+    await afterPaint();
+    return { handle, panel, panelClicks };
+}
+
+function appendMenuPanel(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(".am-panel");
+}
+
+function selectTask(handle: BpmnModeler): void {
+    const task = handle.getService<{ get(id: string): Shape }>("elementRegistry").get("Task_1");
+    handle.getService<{ select(element: Shape): void }>("selection").select(task);
+}
+
+function selectedIds(handle: BpmnModeler): string[] {
+    return handle
+        .getService<{ get(): Shape[] }>("selection")
+        .get()
+        .map((element) => element.id);
+}
+
+// The menu focuses its search field in an effect, after it paints.
+function isSearchFocused(): boolean {
+    return document.activeElement?.classList.contains("am-search-input") ?? false;
+}
+
+function isCanvasFocused(handle: BpmnModeler): boolean {
+    return handle.getService<{ isFocused(): boolean }>("canvas").isFocused();
+}
+
+// Painting normalises any CSS colour syntax to sRGB channels.
+function brightness(cssColor: string): number {
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.fillStyle = cssColor;
+    context.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+    return (red + green + blue) / 3;
+}
+
+describe("append menu in an editor page", () => {
+    afterEach(teardown);
+
+    it.each([
+        ["light", (value: number) => value > 128],
+        ["dark", (value: number) => value < 128],
+    ] as const)(
+        "paints above the properties panel where it overhangs a narrow canvas in the %s theme",
+        async (theme, matchesTheme) => {
+            const { handle, panel } = await openEditorPage();
+            handle.setTheme(theme);
+            openAppendMenuOn(handle, { x: NARROW_CANVAS_WIDTH - 40, y: 200 });
+
+            const menu = appendMenuPanel()!;
+            await expect
+                .poll(() => menu.getBoundingClientRect().right)
+                .toBeGreaterThan(NARROW_CANVAS_WIDTH);
+            const menuBounds = menu.getBoundingClientRect();
+            const panelBounds = panel.getBoundingClientRect();
+            const hit = document.elementFromPoint(
+                (panelBounds.left + menuBounds.right) / 2,
+                menuBounds.top + menuBounds.height / 2,
+            );
+
+            expect(handle.getService("canvas").getContainer().contains(menu)).toBe(true);
+            expect(hit?.closest(".am-panel")).toBe(menu);
+            expect(matchesTheme(brightness(getComputedStyle(menu).backgroundColor))).toBe(true);
+        },
+    );
+
+    it("scrolls the template list under the wheel and leaves the canvas where it is", async () => {
+        await page.viewport(1280, 800);
+        // Wide enough that the description card opens beside the list, not over it.
+        const handle = await openModeler({
+            engine: "c7",
+            locale: "en",
+            elementTemplates: SCROLLING_TEMPLATES,
+        });
+        openAppendMenuOn(handle);
+        const canvas = handle.getService("canvas");
+        const viewboxBefore = canvas.viewbox();
+        const list = document.querySelector<HTMLElement>(".am-template-list")!;
+        await expect.poll(() => list.scrollHeight).toBeGreaterThan(list.clientHeight);
+
+        await userEvent.wheel(list, { delta: { y: 200 } });
+
+        await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
+        expect(canvas.viewbox()).toEqual(viewboxBefore);
+        expect(appendMenuPanel()).not.toBeNull();
+    });
+
+    it("models with the keyboard alone: append, cancel, clear the selection and create", async () => {
+        const { handle } = await openEditorPage();
+        selectTask(handle);
+        handle.getService("canvas").focus();
+
+        await userEvent.keyboard("a");
+        await expect.poll(isSearchFocused).toBe(true);
+        // A gateway opens no label editor, which would keep the focus.
+        await userEvent.keyboard("exclusive gateway");
+        await expect
+            .poll(() => document.querySelector(".am-bpmn-button--focused")?.getAttribute("title"))
+            .toBe("Exclusive gateway");
+        await userEvent.keyboard("{ArrowDown}{ArrowUp}{Enter}");
+
+        const appended = handle
+            .getService("elementRegistry")
+            .filter((element) => element.type === "bpmn:ExclusiveGateway") as Shape[];
+        expect(appended.map((shape) => shape.incoming.map((flow) => flow.source?.id))).toEqual([
+            ["Task_1"],
+        ]);
+        expect(appendMenuPanel()).toBeNull();
+        await expect.poll(() => isCanvasFocused(handle)).toBe(true);
+
+        await userEvent.keyboard("a");
+        await expect.poll(isSearchFocused).toBe(true);
+        await userEvent.keyboard("{Escape}");
+
+        expect(appendMenuPanel()).toBeNull();
+        expect(selectedIds(handle)).toEqual([appended[0].id]);
+        expect(isCanvasFocused(handle)).toBe(true);
+
+        await userEvent.keyboard("{Escape}");
+
+        expect(selectedIds(handle)).toEqual([]);
+
+        await userEvent.keyboard("n");
+        await expect.poll(isSearchFocused).toBe(true);
+        await userEvent.keyboard("{Escape}");
+
+        expect(appendMenuPanel()).toBeNull();
+        expect(isCanvasFocused(handle)).toBe(true);
+    });
+
+    it("closes on a click in the properties panel and lets the click reach it", async () => {
+        const { handle, panel, panelClicks } = await openEditorPage();
+        openAppendMenuOn(handle, { x: NARROW_CANVAS_WIDTH - 40, y: 300 });
+        await expect.poll(() => appendMenuPanel()).not.toBeNull();
+        const header = panel.querySelector<HTMLElement>(".bio-properties-panel-header")!;
+
+        await userEvent.click(header);
+
+        expect(appendMenuPanel()).toBeNull();
+        expect(panelClicks.some((target) => header.contains(target as Node))).toBe(true);
     });
 });

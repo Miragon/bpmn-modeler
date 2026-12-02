@@ -9,7 +9,7 @@ import selectorParser from "postcss-selector-parser";
  *   - the attribute stands alone in its compound (`[data-bpmn-theme="dark"] S`)
  *     → replace it with `:root`, preserving the descendant relationship;
  *   - the attribute is compounded onto another simple selector
- *     (`:root[data-bpmn-theme="dark"]`, `.am-overlay-root[data-bpmn-theme="dark"]`)
+ *     (`:root[data-bpmn-theme="dark"]`, `.etc-overlay-root[data-bpmn-theme="dark"]`)
  *     → delete just the attribute node, leaving the rest of the compound.
  *
  * A no-op on selectors that never mention the attribute (e.g. the light input).

@@ -13,6 +13,11 @@ export interface CommitRecord {
     readonly changes: readonly FileChange[];
 }
 
+export interface FileAtCommit {
+    readonly commit: string;
+    readonly path: string;
+}
+
 export interface Changeset {
     readonly commit: string;
     readonly subject: string;
@@ -20,23 +25,35 @@ export interface Changeset {
     readonly paths: readonly string[];
 }
 
-/**
- * Each change resolves against the paths as they stood after its commit. Rename
- * sources are mapped last, so a swap or a path re-added in the same commit
- * keeps the right history.
- */
 export function changesetsAtTodaysPaths(
     commitsNewestFirst: readonly CommitRecord[],
     todaysFiles: Iterable<string>,
 ): Changeset[] {
+    const todaysPaths = todaysPathsByCommit(commitsNewestFirst, todaysFiles);
+    return commitsNewestFirst.map(({ commit, subject }, index) => ({
+        commit,
+        subject,
+        paths: [...new Set(todaysPaths[index].values())].sort(),
+    }));
+}
+
+/**
+ * Per commit, each path it changed mapped to that file's path today; a file that no longer exists
+ * is dropped. Each change resolves against the paths as they stood after its commit. Rename
+ * sources are mapped last, so a swap or a path re-added in the same commit keeps the right history.
+ */
+export function todaysPathsByCommit(
+    commitsNewestFirst: readonly CommitRecord[],
+    todaysFiles: Iterable<string>,
+): ReadonlyMap<string, string>[] {
     const todaysPathOf = new Map([...todaysFiles].map((path) => [path, path]));
-    return commitsNewestFirst.map(({ commit, subject, changes }) => {
-        const paths = new Set<string>();
+    return commitsNewestFirst.map(({ changes }) => {
+        const paths = new Map<string, string>();
         const renameSources: [string, string][] = [];
         for (const change of changes) {
             const todaysPath = todaysPathOf.get(change.path);
             if (todaysPath !== undefined) {
-                paths.add(todaysPath);
+                paths.set(change.path, todaysPath);
                 if (change.kind === "renamed") {
                     renameSources.push([change.previousPath, todaysPath]);
                 }
@@ -50,7 +67,7 @@ export function changesetsAtTodaysPaths(
         for (const [previousPath, todaysPath] of renameSources) {
             todaysPathOf.set(previousPath, todaysPath);
         }
-        return { commit, subject, paths: [...paths].sort() };
+        return paths;
     });
 }
 

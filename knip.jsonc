@@ -49,6 +49,7 @@
         "packages/bpmn-modeler/scripts/check-plugins-free-entry.d.mts",
         "packages/bpmn-modeler/scripts/check-mode-pure-entry.d.mts",
         "packages/bpmn-modeler/scripts/check-viewer-surface-bundle.d.mts",
+        "packages/bpmn-modeler/scripts/check-feature-reach.d.mts",
         "packages/bpmn-modeler/scripts/ownSourcePaths.d.mts",
         "packages/bpmn-modeler/scripts/editorSheetOrder.d.mts",
         "packages/bpmn-modeler/scripts/publishedEntries.d.mts",
@@ -67,6 +68,7 @@
         ".github/scripts/release-check.d.mts",
         ".github/scripts/github-pull-requests.d.mts",
         ".github/scripts/glob.d.mts",
+        ".github/scripts/entry-point.d.mts",
         ".claude/hooks/ships-in-check.d.mts",
         ".claude/hooks/decision-home-reminder.d.mts",
         // Types the shared rule rows for the spec that imports them; a JSON

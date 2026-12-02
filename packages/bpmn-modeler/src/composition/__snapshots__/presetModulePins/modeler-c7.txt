@@ -114,6 +114,7 @@ colorContextPadProvider=type(ColorContextPadProvider) colorPopupProvider=type(Co
 variableResolver=type(CamundaVariableResolver) init[variableResolver]
 diagramTemplate=value({newDiagramXml: fn newDiagramXml})
 popupMenuAnnotationOverrides=value({"additionalKeywords":{"message-end":["Java delegate","External task"],"message-intermediate-throw":["Java delegate","External task"],"send-task":["Java delegate","External task"],"service-task":["Java delegate","External task"]},"descriptions":{"service-task":"Automated work carried out by a Java delegate, expression, or external task"}})
+camunda7Engine=value("c7")
 appendMenuProvider=type(AppendMenuProvider) appendContextPadProvider=type(AppendContextPadProvider) appendRules=type(AppendRules) init[appendMenuProvider, appendContextPadProvider, appendRules]
 createMenuProvider=type(CreateMenuProvider) createPaletteProvider=type(CreatePaletteProvider) init[createMenuProvider, createPaletteProvider]
 createAppendEditorActions=type(CreateAppendEditorActions) init[createAppendEditorActions]
@@ -233,6 +234,7 @@ bpmnjs: value(Modeler)
 c7ApplyTemplateOnShapeCreateBehavior: type(ApplyTemplateOnShapeCreateBehavior)
 c7ExtendedElementTemplates: type(ExtendElementTemplates)
 c7TemplateElementFactory: type(TemplateElementFactory)
+camunda7Engine: value("c7")
 camundaPlatformPropertiesProvider: type(CamundaPlatformPropertiesProvider)
 canvas: type(Canvas)
 canvasLock: type(CanvasLock)

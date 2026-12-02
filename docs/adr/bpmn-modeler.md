@@ -79,7 +79,7 @@ that must resolve a target or answer a query. Internal DI factories are composit
   published guards, `isModelerSurface` and `isEditableSurface` (root and `/mode`), never with
   its own `"member" in handle` check. One guard per handle type keeps a capability from being
   checked through different members in different hosts. They import only types, so `/mode`
-  stays free of surface code.
+  stays free of surface code. [Kernel surfaces](bpmn-modeler-kernel.md#one-kernel) narrow otherwise.
 - **Pending input.** `hasPendingInput()` and `flushPendingInput()` are public on both editable
   handles: the IDE webview's flush, the Orca plugin's save and a recreating mode switch use
   them to apply a typed value before they export.
@@ -311,6 +311,7 @@ Enforced by [API conformance tests](../../packages/bpmn-modeler/src/publicApi.sp
 [declaration checks](../../packages/bpmn-modeler/scripts/check-dts.mjs), the
 [design](../../packages/bpmn-modeler/scripts/check-design-pure-entry.mjs),
 [mode](../../packages/bpmn-modeler/scripts/check-mode-pure-entry.mjs),
+[feature reach](../../packages/bpmn-modeler/scripts/check-feature-reach.mjs),
 [plugins-free](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) and
 [viewer-surface](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs) import
 checks, the [plugin loader browser tests](../../packages/bpmn-modeler/src/plugins/service/loadPlugins.browser.spec.ts)

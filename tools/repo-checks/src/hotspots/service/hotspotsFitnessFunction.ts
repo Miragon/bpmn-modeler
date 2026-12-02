@@ -32,6 +32,7 @@ export function createHotspotsFitnessFunction({
             "A rule in a small file, or in one that rarely changes.",
             "Kotlin, JavaScript and .mjs scripts: only TypeScript is read.",
             "A rule written as data or in types in a module that runs no code, such as a table that maps one value to another or a conditional type: the module is not ranked however often it changes.",
+            "A file split out of another, or code moved into a new file git does not record as a rename: its revisions start at the split, so it ranks low until it gathers its own.",
             "Revisions from a stack of several PRs below the branch: the stack counts as one revision where main gets one squash each, so a file can rank lower on the stacked PR, and another hold its place, until the retarget.",
         ],
         reportsWrongly: [

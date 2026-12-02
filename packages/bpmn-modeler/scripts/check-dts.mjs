@@ -5,11 +5,12 @@
 // workspace lib name (those are inlined, so a surviving import means the d.ts
 // roll-up leaked an un-bundled dependency the consumer cannot install).
 import { readFileSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 import ts from "typescript";
 
 import { distName, PUBLISHED_ENTRIES } from "./publishedEntries.mjs";
+import { isEntryPoint } from "../../../.github/scripts/entry-point.mjs";
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -21,15 +22,16 @@ const ENTRY_DTS = PUBLISHED_ENTRIES.map((subpath) => `${distName(subpath)}.d.ts`
 const FORBIDDEN_CONTENT =
     /\bHostApi\b|\bQuery\b|\bCommand\b|@miragon\/bpmn-modeler-shared|@miragon\/bpmn-modeler-core/g;
 
-// The kernel's surface, feature and DI slot types belong to `/kernel` and `/features/*`. A
-// preset facade that names one in a public signature would publish it on the wrong entry, so
-// a facade takes its surface through a module-private path instead. The names are read from
-// the files that declare them, so a new one is covered. `coreServices.ts` is not listed: the
-// root entry already publishes its `CoreModelerServices`.
+// The kernel's surface, feature, DI slot and mode-session types belong to `/kernel` and
+// `/features/*`. A preset facade or `/mode` that names one in a public signature would publish
+// it on the wrong entry, so a facade takes its surface through a module-private path instead.
+// The names are read from the files that declare them, so a new one is covered.
+// `coreServices.ts` is not listed: the root entry already publishes its `CoreModelerServices`.
 const KERNEL_TYPE_SOURCES = [
     "src/kernel/port/bpmnSurface.ts",
     "src/kernel/domain/bpmnFeature.ts",
     "src/kernel/port/kernelServices.ts",
+    "src/composition/createSurfaceModeSession.ts",
 ];
 
 const EXPORTED_TYPE = /^export\s+(?:interface|type)\s+(\w+)/gm;
@@ -236,11 +238,7 @@ function checkEntry(distDir, fileName, { privateLibs, kernelTypes, semverNames }
     }
 }
 
-function isMain() {
-    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-}
-
-if (isMain()) {
+if (isEntryPoint(import.meta.url)) {
     try {
         const { checkedEntries, privateLibs } = checkDts();
         console.log(

@@ -1,7 +1,7 @@
 {
     "name": "@miragon/bpmn-modeler",
     "architecture": "hexagonal",
-    "version": "1.12.0",
+    "version": "1.13.0",
     "license": "Apache-2.0",
     "description": "Host-free, embeddable BPMN modeler (Camunda 7 & 8) built on bpmn-js.",
     "type": "module",
@@ -68,6 +68,118 @@
             "types": "./dist/kernel.d.ts",
             "import": "./dist/kernel.js"
         },
+        "./features/align-to-origin": {
+            "types": "./dist/features/align-to-origin.d.ts",
+            "import": "./dist/features/align-to-origin.js"
+        },
+        "./features/append-menu": {
+            "types": "./dist/features/append-menu.d.ts",
+            "import": "./dist/features/append-menu.js"
+        },
+        "./features/camunda7": {
+            "types": "./dist/features/camunda7.d.ts",
+            "import": "./dist/features/camunda7.js"
+        },
+        "./features/camunda8": {
+            "types": "./dist/features/camunda8.d.ts",
+            "import": "./dist/features/camunda8.js"
+        },
+        "./features/clipboard": {
+            "types": "./dist/features/clipboard.d.ts",
+            "import": "./dist/features/clipboard.js"
+        },
+        "./features/code-link": {
+            "types": "./dist/features/code-link.d.ts",
+            "import": "./dist/features/code-link.js"
+        },
+        "./features/copy-as-image": {
+            "types": "./dist/features/copy-as-image.d.ts",
+            "import": "./dist/features/copy-as-image.js"
+        },
+        "./features/create-append-anything": {
+            "types": "./dist/features/create-append-anything.d.ts",
+            "import": "./dist/features/create-append-anything.js"
+        },
+        "./features/definition-search": {
+            "types": "./dist/features/definition-search.d.ts",
+            "import": "./dist/features/definition-search.js"
+        },
+        "./features/drilldown-fit": {
+            "types": "./dist/features/drilldown-fit.d.ts",
+            "import": "./dist/features/drilldown-fit.js"
+        },
+        "./features/element-ids": {
+            "types": "./dist/features/element-ids.d.ts",
+            "import": "./dist/features/element-ids.js"
+        },
+        "./features/element-templates": {
+            "types": "./dist/features/element-templates.d.ts",
+            "import": "./dist/features/element-templates.js"
+        },
+        "./features/executable-fix": {
+            "types": "./dist/features/executable-fix.d.ts",
+            "import": "./dist/features/executable-fix.js"
+        },
+        "./features/flow-navigation": {
+            "types": "./dist/features/flow-navigation.d.ts",
+            "import": "./dist/features/flow-navigation.js"
+        },
+        "./features/grid": {
+            "types": "./dist/features/grid.d.ts",
+            "import": "./dist/features/grid.js"
+        },
+        "./features/i18n": {
+            "types": "./dist/features/i18n.d.ts",
+            "import": "./dist/features/i18n.js"
+        },
+        "./features/layout": {
+            "types": "./dist/features/layout.d.ts",
+            "import": "./dist/features/layout.js"
+        },
+        "./features/minimap": {
+            "types": "./dist/features/minimap.d.ts",
+            "import": "./dist/features/minimap.js"
+        },
+        "./features/model-navigation": {
+            "types": "./dist/features/model-navigation.d.ts",
+            "import": "./dist/features/model-navigation.js"
+        },
+        "./features/native-copy-paste": {
+            "types": "./dist/features/native-copy-paste.d.ts",
+            "import": "./dist/features/native-copy-paste.js"
+        },
+        "./features/neutral-panel": {
+            "types": "./dist/features/neutral-panel.d.ts",
+            "import": "./dist/features/neutral-panel.js"
+        },
+        "./features/outline": {
+            "types": "./dist/features/outline.d.ts",
+            "import": "./dist/features/outline.js"
+        },
+        "./features/popup-menu-annotations": {
+            "types": "./dist/features/popup-menu-annotations.d.ts",
+            "import": "./dist/features/popup-menu-annotations.js"
+        },
+        "./features/properties-panel": {
+            "types": "./dist/features/properties-panel.d.ts",
+            "import": "./dist/features/properties-panel.js"
+        },
+        "./features/readonly-model-navigation": {
+            "types": "./dist/features/readonly-model-navigation.d.ts",
+            "import": "./dist/features/readonly-model-navigation.js"
+        },
+        "./features/readonly-token-simulation": {
+            "types": "./dist/features/readonly-token-simulation.d.ts",
+            "import": "./dist/features/readonly-token-simulation.js"
+        },
+        "./features/token-simulation": {
+            "types": "./dist/features/token-simulation.d.ts",
+            "import": "./dist/features/token-simulation.js"
+        },
+        "./features/transaction-boundaries": {
+            "types": "./dist/features/transaction-boundaries.d.ts",
+            "import": "./dist/features/transaction-boundaries.js"
+        },
         "./styles.css": "./dist/bpmn-modeler.css",
         "./viewer.css": "./dist/viewer.css",
         "./design.css": "./dist/design.css",
@@ -75,6 +187,20 @@
         "./light-theme.css": "./dist/lightTheme.css",
         "./dark-theme.css": "./dist/darkTheme.css",
         "./kernel.css": "./dist/kernel.css",
+        "./features/append-menu.css": "./dist/features/append-menu.css",
+        "./features/camunda7.css": "./dist/features/camunda7.css",
+        "./features/camunda8.css": "./dist/features/camunda8.css",
+        "./features/definition-search.css": "./dist/features/definition-search.css",
+        "./features/element-ids.css": "./dist/features/element-ids.css",
+        "./features/element-templates.css": "./dist/features/element-templates.css",
+        "./features/minimap.css": "./dist/features/minimap.css",
+        "./features/model-navigation.css": "./dist/features/model-navigation.css",
+        "./features/neutral-panel.css": "./dist/features/neutral-panel.css",
+        "./features/properties-panel.css": "./dist/features/properties-panel.css",
+        "./features/readonly-model-navigation.css": "./dist/features/readonly-model-navigation.css",
+        "./features/readonly-token-simulation.css": "./dist/features/readonly-token-simulation.css",
+        "./features/token-simulation.css": "./dist/features/token-simulation.css",
+        "./features/transaction-boundaries.css": "./dist/features/transaction-boundaries.css",
         "./package.json": "./package.json"
     },
     "scripts": {

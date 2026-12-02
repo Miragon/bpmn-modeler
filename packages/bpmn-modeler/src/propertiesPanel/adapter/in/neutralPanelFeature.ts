@@ -14,5 +14,7 @@ export function neutralPanel(): BpmnFeature {
     return {
         id: "neutralPanel",
         modules: [PropertiesPanelModule, NeutralPropertiesProviderModule],
+        // Its parent comes from `propertiesPanel()`; this marker is how to tell it is there.
+        requires: ["propertiesPanelRoot"],
     };
 }

@@ -634,6 +634,25 @@ const dictionary: Record<string, string> = {
         "La fecha y la hora deben coincidir con el patrón yyyy-MM-ddTHH:mm:ss[zona horaria]",
     "Must match PnDTnH": "Debe coincidir con PnDTnH",
     "Must match PnYnM": "Debe coincidir con PnYnM",
+    "Simulate": "Simular",
+    "Reset": "Restablecer",
+    "Run the simulation": "Ejecutar la simulación",
+    "Simulate DRD": "Simular DRD",
+    "no matching rule": "ninguna regla coincide",
+    "Rule {rules}": "Regla {rules}",
+    "Rules {rules}": "Reglas {rules}",
+    "amount": "cantidad",
+    "Years": "Años",
+    "Months": "Meses",
+    "Days": "Días",
+    "Hours": "Horas",
+    "Minutes": "Minutos",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Política de aciertos UNIQUE infringida: coincidieron {count} reglas (se esperaba como máximo una)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Política de aciertos ANY infringida: las reglas coincidentes produjeron salidas distintas",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Política de aciertos {policy}: no hay valores de salida definidos por los que ordenar; se usa el orden de las reglas",
 };
 
 export default dictionary;

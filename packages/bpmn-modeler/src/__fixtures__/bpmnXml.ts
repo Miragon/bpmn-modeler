@@ -1,4 +1,4 @@
-/** Diagrams shared by the browser specs; all are untagged unless passed through {@link tagAsCamunda7}. */
+/** Diagrams shared by the browser specs; all are untagged unless passed through {@link tagAsCamunda7} or {@link tagAsCamunda8}. */
 
 /** The smallest diagram a surface can round-trip: one start event near the origin. */
 export const START_EVENT_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -145,6 +145,14 @@ export function tagAsCamunda7(xml: string): string {
     return xml.replace(
         "<bpmn:definitions ",
         '<bpmn:definitions xmlns:modeler="http://camunda.org/schema/modeler/1.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0" ',
+    );
+}
+
+/** Stamps the Camunda 8 execution platform onto an untagged diagram, so `detectEngine` reports `c8`. */
+export function tagAsCamunda8(xml: string): string {
+    return xml.replace(
+        "<bpmn:definitions ",
+        '<bpmn:definitions xmlns:modeler="http://camunda.org/schema/modeler/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0" ',
     );
 }
 
