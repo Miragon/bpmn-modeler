@@ -5,7 +5,8 @@ the unmodified `@miragon/bpmn-modeler-core` and lets the host own the editor and
 ships as a Bun binary per platform, which the IntelliJ plugin bundles and supervises. Internal
 workspace, not published on its own.
 
-It imports only the public entry of `@miragon/bpmn-modeler-core`, never deep paths.
+It imports the public entry of `@miragon/bpmn-modeler-core`, a `domain/` file its pure `/domain` entry,
+never deep paths.
 
 ## How it works
 
