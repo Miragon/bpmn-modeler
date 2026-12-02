@@ -33,12 +33,39 @@ function declaredNames(statement: ts.Statement): string[] {
     return name !== undefined && ts.isIdentifier(name) ? [name.text] : [];
 }
 
-// Literals and template parts are leaves, so a `//` inside one stays code.
-function tokensOf(node: ts.Node, sourceFile: ts.SourceFile): string[] {
-    const children = node.getChildren(sourceFile);
-    if (children.length === 0) {
-        const token = node.getText(sourceFile);
-        return token === "" ? [] : [token];
-    }
-    return children.flatMap((child) => tokensOf(child, sourceFile));
+/**
+ * Literals and template parts are tokens of the tree, so a `//` inside one stays code. The text
+ * between a node's children holds only trivia and punctuation, which the scanner reads without
+ * context; `getChildren` would build a node for each of those tokens and keep it on the tree.
+ */
+function tokensOf(statement: ts.Statement, sourceFile: ts.SourceFile): string[] {
+    const tokens: string[] = [];
+    const skipTrivia = true;
+    const scanner = ts.createScanner(
+        ts.ScriptTarget.Latest,
+        skipTrivia,
+        sourceFile.languageVariant,
+        sourceFile.text,
+    );
+    const scan = (start: number, end: number): void => {
+        scanner.resetTokenState(start);
+        while (scanner.scan() !== ts.SyntaxKind.EndOfFileToken && scanner.getTokenStart() < end) {
+            tokens.push(scanner.getTokenText());
+        }
+    };
+    const visit = (node: ts.Node): void => {
+        if (ts.isToken(node)) {
+            tokens.push(node.getText(sourceFile));
+            return;
+        }
+        let gapStart = node.pos;
+        ts.forEachChild(node, (child) => {
+            scan(gapStart, child.pos);
+            visit(child);
+            gapStart = child.end;
+        });
+        scan(gapStart, node.end);
+    };
+    visit(statement);
+    return tokens;
 }

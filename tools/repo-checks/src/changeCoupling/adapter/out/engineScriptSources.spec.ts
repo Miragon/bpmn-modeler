@@ -26,7 +26,7 @@ describe("the engine's script sources", () => {
 
     it("parses a text as the script it names", () => {
         expect(new EngineScriptSources().parse("a.tsx", "const a = <b>c</b>;")).toEqual([
-            { names: ["a"], code: "const a = < b > c < / b > ;" },
+            { names: ["a"], code: "const a = < b > c </ b > ;" },
         ]);
     });
 });
