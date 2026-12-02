@@ -416,7 +416,6 @@ const dictionary: Record<string, string> = {
         "Conflictos abiertos en elementos que tiene esta versión.",
     "Elements only the other version has are counted on the other pane only.":
         "Los elementos que solo tiene la otra versión se cuentan solo en el otro panel.",
-    "More actions": "Más acciones",
     "This step has no shape, so it is listed here.":
         "Este paso no tiene forma, por eso aparece aquí.",
     "Not visible in the diagram ({count})": "No visibles en el diagrama ({count})",
@@ -610,6 +609,50 @@ const dictionary: Record<string, string> = {
         "Ya no está elegido en el lado para el que lo combinó.",
     "This BPMN file is empty.": "Este archivo BPMN está vacío.",
     "Choose execution platform": "Elegir plataforma de ejecución",
+    "Complex Gateway": "Compuerta compleja",
+    "Data Object Reference": "Objeto de datos",
+    "Data Store Reference": "Almacén de datos",
+    "Event Based Gateway": "Compuerta basada en eventos",
+    "Exclusive Gateway": "Compuerta exclusiva basada en datos (XOR)",
+    "Intermediate Throw Event": "Evento intermedio (de lanzamiento)",
+    "Manual Task": "Tarea manual",
+    "Message Intermediate Throw Event": "Evento intermedio de mensaje (de lanzamiento)",
+    "Parallel Gateway": "Compuerta paralela (AND)",
+    "Send Task": "Tarea de envío",
+    "Sequence Flow": "Flujo de secuencia",
+    "Service Task": "Tarea de servicio",
+    "Timer Intermediate Catch Event": "Evento intermedio de temporizador (de captura)",
+    "Variable": "Variable",
+    "time": "Hora",
+    "dateTime": "Fecha y hora",
+    "dayTimeDuration": "Duración (días y horas)",
+    "yearMonthDuration": "Duración (años y meses)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "La hora debe coincidir con el patrón hh:mm:ss[zona horaria]",
+    "Date must match pattern yyyy-MM-dd": "La fecha debe coincidir con el patrón yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "La fecha y la hora deben coincidir con el patrón yyyy-MM-ddTHH:mm:ss[zona horaria]",
+    "Must match PnDTnH": "Debe coincidir con PnDTnH",
+    "Must match PnYnM": "Debe coincidir con PnYnM",
+    "Simulate": "Simular",
+    "Reset": "Restablecer",
+    "Run the simulation": "Ejecutar la simulación",
+    "Simulate DRD": "Simular DRD",
+    "no matching rule": "ninguna regla coincide",
+    "Rule {rules}": "Regla {rules}",
+    "Rules {rules}": "Reglas {rules}",
+    "amount": "cantidad",
+    "Years": "Años",
+    "Months": "Meses",
+    "Days": "Días",
+    "Hours": "Horas",
+    "Minutes": "Minutos",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Política de aciertos UNIQUE infringida: coincidieron {count} reglas (se esperaba como máximo una)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Política de aciertos ANY infringida: las reglas coincidentes produjeron salidas distintas",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Política de aciertos {policy}: no hay valores de salida definidos por los que ordenar; se usa el orden de las reglas",
 };
 
 export default dictionary;

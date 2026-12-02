@@ -67,10 +67,8 @@ export class ScriptEditorButtons {
 
     private readonly store = new DisposableStore();
 
-    // The properties-panel host element to observe. Resolved from the optional
-    // `propertiesPanelRoot` DI value (the modeler facade registers it per
-    // instance) so two modelers on one page each watch their own panel; falls
-    // back to the legacy `#js-properties-panel` id for hosts that register none.
+    // Resolved per surface, never by a page-wide lookup, so two modelers on one
+    // page each watch their own panel.
     private readonly panelRoot: Element | null;
 
     static $inject = ["eventBus", "selection", "scriptEditorOpener", "injector"];
@@ -81,9 +79,7 @@ export class ScriptEditorButtons {
         private readonly opener: ScriptEditorOpener,
         injector: { get(name: string, strict: false): HTMLElement | null | undefined },
     ) {
-        this.panelRoot =
-            injector.get("propertiesPanelRoot", false) ??
-            document.querySelector("#js-properties-panel");
+        this.panelRoot = injector.get("propertiesPanelRoot", false) ?? null;
         this.startObserving();
         this.eventBus.on("diagram.destroy", () => this.store.dispose());
     }

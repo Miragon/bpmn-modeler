@@ -7,8 +7,9 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { argv, env, stdin, stdout } from "node:process";
-import { pathToFileURL } from "node:url";
+import { env, stdin, stdout } from "node:process";
+
+import { isEntryPoint } from "../../.github/scripts/entry-point.mjs";
 
 export const REMINDER = [
     "Where a decision belongs (shown once per session, on the first edit in a service/ or adapter/ folder):",
@@ -75,7 +76,7 @@ function main() {
     stdout.write(`${JSON.stringify(reminder.output)}\n`);
 }
 
-if (import.meta.url === pathToFileURL(argv[1] ?? "").href) {
+if (isEntryPoint(import.meta.url)) {
     try {
         main();
     } catch {

@@ -411,7 +411,6 @@ const dictionary: Record<string, string> = {
         "Conflitos abertos em elementos que esta versão tem.",
     "Elements only the other version has are counted on the other pane only.":
         "Elementos que só a outra versão tem são contados apenas no outro painel.",
-    "More actions": "Mais ações",
     "This step has no shape, so it is listed here.":
         "Esta etapa não tem forma, por isso aparece aqui.",
     "Not visible in the diagram ({count})": "Não visíveis no diagrama ({count})",
@@ -604,6 +603,50 @@ const dictionary: Record<string, string> = {
         "Não está mais escolhido no lado para o qual você o mesclou.",
     "This BPMN file is empty.": "Este arquivo BPMN está vazio.",
     "Choose execution platform": "Escolher plataforma de execução",
+    "Complex Gateway": "Gateway Complexo",
+    "Data Object Reference": "Referência de Objeto de Dados",
+    "Data Store Reference": "Referência de Repositório de Dados",
+    "Event Based Gateway": "Gateway Baseado em Eventos",
+    "Exclusive Gateway": "Gateway Exclusivo (XOR)",
+    "Intermediate Throw Event": "Evento Intermediário de Disparo",
+    "Manual Task": "Atividade Manual",
+    "Message Intermediate Throw Event": "Evento Intermediário de Disparo de Mensagem",
+    "Parallel Gateway": "Gateway Paralelo (AND)",
+    "Send Task": "Atividade de Envio de Mensagem",
+    "Sequence Flow": "Fluxo de Sequência",
+    "Service Task": "Atividade de Serviço",
+    "Timer Intermediate Catch Event": "Evento Intermediário de Temporizador",
+    "Variable": "Variável",
+    "time": "hora",
+    "dateTime": "data e hora",
+    "dayTimeDuration": "duração (dias e horas)",
+    "yearMonthDuration": "duração (anos e meses)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "A hora deve corresponder ao padrão hh:mm:ss[fuso horário]",
+    "Date must match pattern yyyy-MM-dd": "A data deve corresponder ao padrão yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "A data e a hora devem corresponder ao padrão yyyy-MM-ddTHH:mm:ss[fuso horário]",
+    "Must match PnDTnH": "Deve corresponder a PnDTnH",
+    "Must match PnYnM": "Deve corresponder a PnYnM",
+    "Simulate": "Simular",
+    "Reset": "Redefinir",
+    "Run the simulation": "Executar a simulação",
+    "Simulate DRD": "Simular DRD",
+    "no matching rule": "nenhuma regra correspondente",
+    "Rule {rules}": "Regra {rules}",
+    "Rules {rules}": "Regras {rules}",
+    "amount": "quantidade",
+    "Years": "Anos",
+    "Months": "Meses",
+    "Days": "Dias",
+    "Hours": "Horas",
+    "Minutes": "Minutos",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Política de acerto UNIQUE violada: {count} regras corresponderam (era esperada no máximo uma)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Política de acerto ANY violada: as regras correspondentes produziram saídas diferentes",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Política de acerto {policy}: nenhum valor de saída definido para ordenar — usando a ordem das regras",
 };
 
 export default dictionary;

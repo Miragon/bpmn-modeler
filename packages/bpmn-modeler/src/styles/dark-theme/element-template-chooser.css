@@ -11,8 +11,6 @@
  * even when VS Code itself uses a dark theme. The legacy dist/darkTheme.css
  * strips the scope (see overrides.css).
  */
-@import "colors.css";
-
 /* The overlay mounts outside its instance's container (onto the canvas parent),
  * so it copies `data-bpmn-theme` onto its own root at creation; the descendant
  * form covers a page root that carries the attribute. */

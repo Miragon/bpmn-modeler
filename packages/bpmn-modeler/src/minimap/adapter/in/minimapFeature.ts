@@ -2,6 +2,7 @@ import MinimapModule from "diagram-js-minimap";
 
 import type { BpmnFeature } from "../../../kernel/domain/bpmnFeature";
 
+/** @experimental */
 export interface MinimapFeatureOptions {
     /** Whether the overview starts open; the minimap decides without one. */
     readonly open?: boolean;

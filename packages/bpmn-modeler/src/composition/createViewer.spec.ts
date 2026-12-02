@@ -51,6 +51,14 @@ afterEach(() => {
 });
 
 describe("createViewer (runtime, jsdom)", () => {
+    it("rejects, rather than throws, when its options cannot be built into features", async () => {
+        let returned: Promise<unknown> | undefined;
+        expect(() => {
+            returned = createViewer(document.createElement("div"), null as never);
+        }).not.toThrow();
+        await expect(returned).rejects.toThrow();
+    });
+
     it("resolves a handle with viewport + selection accessors", async () => {
         container = mount();
         viewer = await createViewer(container);

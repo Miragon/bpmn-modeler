@@ -20,9 +20,10 @@ and prune the overlay against it.
 | `record-harvest.mjs` | Adds a driver's drained keys to its record and rewrites it in the shape `harvestRecord.spec.ts` checks, keeping the record's note. |
 | `build-overlay.mjs` | Prunes every registered overlay dictionary against the union of the harvests and the shared library. Keeps a key only when the shared library lacks it and a harvest recorded it, plus the `SOURCE_ONLY` allowlist for strings no driver can reach. |
 
-The builder and the guard specs share one copy of each rule in `src/`: the key normalization in
-`normalizeKey.ts`, the list of harvest files and the record's shape in `harvestRecord.ts`, their union in
-`harvestedKeys.ts`, and `SOURCE_ONLY` in `sourceOnlyKeys.ts`. A new harvest file goes into `HARVEST_FILES`
+The builder and the guard specs compare keys exactly, as the translator looks them up: a requested `time`
+needs its own entry beside a shared `Time`. They share one copy of each rule in `src/`: the list of harvest
+files and the record's shape in `harvestRecord.ts`, their union in `harvestedKeys.ts`, and `SOURCE_ONLY` in
+`sourceOnlyKeys.ts`. A new harvest file goes into `HARVEST_FILES`
 in `harvestRecord.ts`; a spec that records one writes it with `harvestRecord` to `harvestRecordPath(file)`,
 its note built by `harvestNote(subject, task)` from the running test's path and Vitest project, all from the
 test-only entry `@miragon/bpmn-modeler-i18n-extras/testing`. A moved spec fails until its record is rewritten

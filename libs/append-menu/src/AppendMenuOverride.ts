@@ -136,22 +136,24 @@ class AppendMenuOverride {
 
             const canvasContainer: HTMLElement = canvas.getContainer();
 
-            // Append the overlay to document.body so it renders above
-            // the properties panel (which is a sibling of the canvas).
+            // The click-away covers only the canvas; the panel and hover card are
+            // `position: fixed`, so they still paint over the properties panel.
+            // diagram-js zooms on any wheel over its container outside `.djs-scrollable`.
             const container = document.createElement("div");
-            container.className = "am-overlay-root";
-            // The overlay leaves the instance's themed subtree, so copy the
-            // instance's `data-bpmn-theme` onto its own root — otherwise a dark
-            // instance would show a light append menu.
-            const themeKind = canvasContainer
-                .closest("[data-bpmn-theme]")
-                ?.getAttribute("data-bpmn-theme");
-            if (themeKind) {
-                container.setAttribute("data-bpmn-theme", themeKind);
-            }
-            document.body.appendChild(container);
+            container.className = "am-overlay-root djs-scrollable";
+            canvasContainer.appendChild(container);
+
+            // A press beyond the canvas closes the menu without swallowing the press.
+            const closeOnOutsidePress = (event: Event) => {
+                if (event.target instanceof Node && container.contains(event.target)) {
+                    return;
+                }
+                destroyCustomMenu();
+            };
+            document.addEventListener("pointerdown", closeOnOutsidePress, true);
 
             const close = () => {
+                document.removeEventListener("pointerdown", closeOnOutsidePress, true);
                 render(null, container);
                 container.remove();
             };

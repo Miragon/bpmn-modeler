@@ -88,6 +88,11 @@ export class BpmnDocumentSession {
         return this.latestFile;
     }
 
+    /** The document the live surface holds, as last imported or synced; `undefined` before the first import. */
+    get latestDocument(): { readonly content: string | undefined } | undefined {
+        return this.document.lastDocument();
+    }
+
     get isReloadingForEngine(): boolean {
         return this.engineReloadPending;
     }

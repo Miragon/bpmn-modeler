@@ -12,6 +12,17 @@ interface SurfaceDocumentPorts {
     afterImport(): void;
 }
 
+/** Opens a host document in `surface` as the document session does. */
+export function openSurfaceContent(
+    surface: SurfaceHandle,
+    content: string | undefined,
+): Promise<{ warnings: unknown[] }> {
+    // The readonly viewer cannot start a blank diagram, so it always loads the host XML.
+    return isBlankDocument(content) && isEditableSurface(surface)
+        ? surface.newDiagram()
+        : surface.reloadDiagram(content ?? "");
+}
+
 /**
  * Backs the document session with whichever surface is live; the surface's
  * `reloadDiagram` keeps the user's plane, viewbox and selection across re-imports.
@@ -21,12 +32,7 @@ export function createSurfaceDocument(
     { getSurface, afterImport }: SurfaceDocumentPorts,
 ): BpmnDocumentSurface {
     async function openDocument(content: string | undefined): Promise<void> {
-        const surface = getSurface();
-        // The readonly viewer cannot start a blank diagram, so it always loads the host XML.
-        const result =
-            isBlankDocument(content) && isEditableSurface(surface)
-                ? await surface.newDiagram()
-                : await surface.reloadDiagram(content ?? "");
+        const result = await openSurfaceContent(getSurface(), content);
         if (result.warnings.length > 0) {
             host.postMessage(
                 new LogWarningCommand(

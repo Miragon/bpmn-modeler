@@ -15,10 +15,10 @@ export interface FitViewportButtonOptions {
 const FIT_SCREEN_SVG = `<svg viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M800-600v-120H680v-80h120q33 0 56.5 23.5T880-720v120h-80Zm-720 0v-120q0-33 23.5-56.5T160-800h120v80H160v120H80Zm600 440v-80h120v-120h80v120q0 33-23.5 56.5T800-160H680Zm-520 0q-33 0-56.5-23.5T80-240v-120h80v120h120v80H160Zm80-160v-320h480v320H240Zm80-80h320v-160H320v160Zm0 0v-160 160Z"/></svg>`;
 
 /**
- * Mounts the canvas's "fit diagram to view" button, styled by `canvasOverlays.css`.
+ * Mounts the canvas's "fit diagram to view" button, styled by `fitViewportButton.css`.
  * A pointer click hands the keyboard back to the canvas, so shortcuts keep
  * driving the diagram. While the canvas holds the keyboard the button carries
- * `data-canvas-focused`, which `canvasOverlays.css` draws as a dot: the canvas
+ * `data-canvas-focused`, which `fitViewportButton.css` draws as a dot: the canvas
  * shows its focus on the one control it owns instead of a frame of its own.
  */
 export function installFitViewportButton({

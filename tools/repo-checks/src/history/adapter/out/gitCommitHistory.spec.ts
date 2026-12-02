@@ -154,4 +154,17 @@ describe("the git commit history", () => {
         ]);
         expect(new GitCommitHistory().changesBetween(repository.root, baseTip, baseTip)).toEqual([]);
     });
+
+    it("reads each file's text at its commit, whatever the working tree holds", () => {
+        const first = repository.commit("src/a b.ts", "export const a = 'ä';\n");
+        const second = repository.commit("src/a b.ts", "export const a = 2;\n");
+        repository.write("src/a b.ts", "uncommitted");
+
+        expect(
+            new GitCommitHistory().fileTexts(repository.root, [
+                { commit: second, path: "src/a b.ts" },
+                { commit: first, path: "src/a b.ts" },
+            ]),
+        ).toEqual(["export const a = 2;\n", "export const a = 'ä';\n"]);
+    });
 });

@@ -33,7 +33,8 @@ vi.mock("./c8EngineModules", () => {
     };
 });
 
-import { camunda7, camunda8 } from "./engineFeatures";
+import { camunda7 } from "./camunda7Feature";
+import { camunda8 } from "./camunda8Feature";
 
 function slotValue<T>(feature: BpmnFeature, name: string): T {
     const module = feature.modules.find(
@@ -54,6 +55,7 @@ describe("the engine features", () => {
                 C7_MODULE,
                 { diagramTemplate: ["value", expect.anything()] },
                 { popupMenuAnnotationOverrides: ["value", C7_POPUP_MENU_ANNOTATIONS] },
+                { camunda7Engine: ["value", "c7"] },
             ],
             moddleExtensions: { camunda: { prefix: "camunda" } },
             config: { propertiesPanel: { tooltip: "c7 tooltip" } },
@@ -69,6 +71,7 @@ describe("the engine features", () => {
                 C8_MODULE,
                 { diagramTemplate: ["value", expect.anything()] },
                 { popupMenuAnnotationOverrides: ["value", C8_POPUP_MENU_ANNOTATIONS] },
+                { camunda8Engine: ["value", "c8"] },
             ],
             moddleExtensions: { zeebe: { prefix: "zeebe" } },
             config: { propertiesPanel: { tooltip: "c8 tooltip" } },

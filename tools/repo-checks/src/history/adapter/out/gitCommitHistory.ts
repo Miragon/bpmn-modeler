@@ -1,5 +1,5 @@
-import { git } from "../../../fitness/adapter/out/git";
-import type { CommitRecord, FileChange } from "../../domain/commitHistory";
+import { git, readBlobs } from "../../../fitness/adapter/out/git";
+import type { CommitRecord, FileAtCommit, FileChange } from "../../domain/commitHistory";
 import type { CommitHistory } from "../../port/CommitHistory";
 
 const RECORD_START = "\x01";
@@ -45,6 +45,13 @@ export class GitCommitHistory implements CommitHistory {
 
     changesBetween(repoRoot: string, from: string, to: string): readonly FileChange[] {
         return parseNameStatus(git(repoRoot, [...DIFF_ARGS, from, to, "--"]).split("\0"));
+    }
+
+    fileTexts(repoRoot: string, files: readonly FileAtCommit[]): readonly string[] {
+        return readBlobs(
+            repoRoot,
+            files.map(({ commit, path }) => `${commit}:${path}`),
+        );
     }
 }
 

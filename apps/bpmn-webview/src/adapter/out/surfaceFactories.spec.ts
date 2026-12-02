@@ -49,6 +49,7 @@ function factoriesWith(
     hostModelerState = new HostModelerState(),
     plugins: Promise<SurfacePlugins> | undefined = undefined,
     openElementIdReview: (() => void) | undefined = undefined,
+    diagramToOpen: (() => { content: string | undefined } | undefined) | undefined = undefined,
 ) {
     const posted: (Command | Query)[] = [];
     const propertiesPanelParent = document.createElement("div");
@@ -66,6 +67,7 @@ function factoriesWith(
             hostModelerState,
             openElementIdReview,
             onModelerModeChanged,
+            diagramToOpen,
         },
     );
     return {
@@ -132,7 +134,8 @@ describe("createSurfaceFactories", () => {
                 definitionSearch: capabilities.definitionSearch,
             },
             additionalModules: extraModules,
-            moddleExtensions: {},
+            plugins: [],
+            onWarning: expect.any(Function),
             ...lintOptions,
         });
         expect(designer.setFavouriteBpmnElements).not.toHaveBeenCalled();
@@ -321,22 +324,23 @@ describe("createSurfaceFactories", () => {
     });
 
     describe("plugins", () => {
-        const neutralModule = { __init__: ["neutral"] };
-        const platformModule = { __init__: ["platform"] };
-        const acmeModdle = { prefix: "acme" };
+        const neutral = { id: "neutral", modules: [{ __init__: ["neutral"] }] };
+        const platform = { id: "platform", modules: [{ __init__: ["platform"] }] };
         const builtEngines: (Engine | undefined)[] = [];
+        const probes: unknown[] = [];
         const plugins: SurfacePlugins = {
-            build: (engine, build) => {
+            open: (engine, opening, onWarning) => {
                 builtEngines.push(engine);
-                return build({
-                    additionalModules: engine ? [neutralModule, platformModule] : [neutralModule],
-                    moddleExtensions: { acme: acmeModdle },
-                });
+                if (opening.open) {
+                    probes.push(opening.open);
+                }
+                return opening.build({ plugins: engine ? [neutral, platform] : [neutral], onWarning });
             },
         };
 
         afterEach(() => {
             builtEngines.length = 0;
+            probes.length = 0;
         });
 
         it("leaves the readonly viewer without plugins", async () => {
@@ -357,8 +361,8 @@ describe("createSurfaceFactories", () => {
 
             expect(builtEngines).toEqual([undefined]);
             expect(mocks.createDesigner.mock.calls[0][1]).toMatchObject({
-                additionalModules: [...extraModules, neutralModule],
-                moddleExtensions: { acme: acmeModdle },
+                additionalModules: extraModules,
+                plugins: [neutral],
             });
         });
 
@@ -370,9 +374,25 @@ describe("createSurfaceFactories", () => {
 
             expect(builtEngines).toEqual(["c7"]);
             expect(mocks.createModeler.mock.calls[0][1]).toMatchObject({
-                additionalModules: [...extraModules, neutralModule, platformModule],
-                moddleExtensions: { acme: acmeModdle },
+                additionalModules: extraModules,
+                plugins: [neutral, platform],
             });
+        });
+
+        it("probes the plugins with the document about to open, and only when there is one", async () => {
+            mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
+            const reloadDiagram = vi.fn(async () => ({ warnings: [] }));
+            const toOpen: { file?: { content: string | undefined } } = {};
+            const { surfaces } = factoriesWith(undefined, Promise.resolve(plugins), undefined, () => toOpen.file);
+
+            await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+            toOpen.file = { content: "<definitions />" };
+            await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+            const [probe] = probes as ((surface: unknown) => Promise<unknown>)[];
+            await probe?.({ reloadDiagram });
+
+            expect(probes).toHaveLength(1);
+            expect(reloadDiagram).toHaveBeenCalledExactlyOnceWith("<definitions />");
         });
 
         it("builds an editable surface only once the plugins have loaded", async () => {

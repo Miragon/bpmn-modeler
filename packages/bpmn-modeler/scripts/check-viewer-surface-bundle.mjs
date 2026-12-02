@@ -1,29 +1,36 @@
-// The kernel takes its bpmn-js base as a value, so a client that builds only viewer surfaces
-// must bundle no Modeler and no feature: this builds such a client and reads its module graph.
+// The kernel takes its bpmn-js base as a value or a loader, so a client that builds only viewer
+// surfaces through `/kernel` and `viewerBase` must bundle no Modeler and no feature: this builds
+// such a client and reads its module graph.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "../../../.github/scripts/entry-point.mjs";
 
 const PACKAGE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPO_ROOT = resolve(PACKAGE_DIR, "../..");
-const CREATE_SURFACE = join(PACKAGE_DIR, "src/composition/createSurface.ts");
+const KERNEL_ENTRY = join(PACKAGE_DIR, "src/kernel.ts");
 
 const MODELER_MODULES = ["/bpmn-js/lib/Modeler.js", "/bpmn-js/lib/BaseModeler.js"];
 // The prebuilt bundles hold the whole Modeler in one module.
 const PREBUILT_MODELER = "/bpmn-js/dist/bpmn-modeler";
 const FEATURE_LIBRARY_KIND = "diagram-js";
-// What a viewer surface may reach in the package: the kernel, the factory that builds it and its defaults.
+// What a viewer surface may reach in the package: the `/kernel` entry, the kernel, the factory
+// that builds it, its defaults and the base loaders.
 const KERNEL_FOLDER = "kernel";
-const KERNEL_COMPOSITION = ["composition/createSurface.ts", "composition/kernelDefaults.ts"];
+const KERNEL_COMPOSITION = [
+    "kernel.ts",
+    "composition/createSurface.ts",
+    "composition/kernelDefaults.ts",
+    "composition/surfaceBases.ts",
+];
 
 const ENTRY_ID = "viewer-surface-entry";
 const RESOLVED_ENTRY_ID = `\0${ENTRY_ID}`;
 
-export function viewerSurfaceEntry(base = "bpmn-js/lib/NavigatedViewer") {
+export function viewerSurfaceEntry() {
     return [
-        `import Base from ${JSON.stringify(base)};`,
-        `import { createSurface } from ${JSON.stringify(CREATE_SURFACE)};`,
-        "export const open = (container) => createSurface(container, { base: Base, features: [] });",
+        `import { createSurface, viewerBase } from ${JSON.stringify(KERNEL_ENTRY)};`,
+        "export const open = (container) => createSurface(container, { base: viewerBase, features: [] });",
     ].join("\n");
 }
 
@@ -129,22 +136,18 @@ export async function checkViewerSurfaceBundle({ code = viewerSurfaceEntry() } =
     const offenders = modulesOutsideViewerSurface(moduleIds);
     if (offenders.length > 0) {
         throw new Error(
-            "a client that builds only viewer surfaces through createSurface bundles:\n  " +
+            "a client that builds only viewer surfaces through /kernel and viewerBase bundles:\n  " +
                 offenders.map((id) => relative(REPO_ROOT, id)).join("\n  "),
         );
     }
     return { modules: moduleIds.length };
 }
 
-function isMain() {
-    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-}
-
-if (isMain()) {
+if (isEntryPoint(import.meta.url)) {
     try {
         const { modules } = await checkViewerSurfaceBundle();
         console.log(
-            `check-viewer-surface-bundle: a viewer-only createSurface bundle (${modules} modules) holds no Modeler and no feature.`,
+            `check-viewer-surface-bundle: a viewer-only /kernel bundle on viewerBase (${modules} modules) holds no Modeler and no feature.`,
         );
     } catch (error) {
         console.error(`check-viewer-surface-bundle: ${error.message}`);

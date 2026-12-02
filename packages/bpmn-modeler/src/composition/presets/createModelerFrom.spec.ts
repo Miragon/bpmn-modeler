@@ -67,6 +67,15 @@ afterEach(() => {
 });
 
 describe("createModelerFrom", () => {
+    it("hands an in-repo caller's add-ons to the kernel as its plugins", async () => {
+        arrange();
+        const addOn = { id: "acme", modules: [] };
+
+        await createModeler(document.createElement("main"), options({ plugins: [addOn] }));
+
+        expect(mocks.createSurface.mock.calls[0]?.[1]).toMatchObject({ plugins: [addOn] });
+    });
+
     it("builds the surface from the resolved features and the options", async () => {
         arrange();
         const container = document.createElement("main");
@@ -92,6 +101,7 @@ describe("createModelerFrom", () => {
                 (opts as { propertiesPanel: { parent: HTMLElement } }).propertiesPanel.parent,
             ],
             theme: "dark",
+            reportMissingEngineModdle: false,
             handleGlobalEscape: true,
             onWarning,
             onError,

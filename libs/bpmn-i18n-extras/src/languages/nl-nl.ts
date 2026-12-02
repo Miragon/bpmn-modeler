@@ -417,7 +417,6 @@ const dictionary: Record<string, string> = {
         "Open conflicten op elementen die deze versie heeft.",
     "Elements only the other version has are counted on the other pane only.":
         "Elementen die alleen de andere versie heeft, worden alleen in het andere paneel geteld.",
-    "More actions": "Meer acties",
     "This step has no shape, so it is listed here.":
         "Deze stap heeft geen vorm en staat daarom hier.",
     "Not visible in the diagram ({count})": "Niet zichtbaar in het diagram ({count})",
@@ -615,6 +614,50 @@ const dictionary: Record<string, string> = {
         "Het is niet meer gekozen aan de kant waarvoor je het samenvoegde.",
     "This BPMN file is empty.": "Dit BPMN-bestand is leeg.",
     "Choose execution platform": "Uitvoeringsplatform kiezen",
+    "Complex Gateway": "Complex-Gateway",
+    "Data Object Reference": "Data-Object-Reference",
+    "Data Store Reference": "Data-Store-Reference",
+    "Event Based Gateway": "Event-Based-Gateway",
+    "Exclusive Gateway": "Exclusive-Gateway (XOR)",
+    "Intermediate Throw Event": "Intermediate-Throw-Event",
+    "Manual Task": "Manual-Task",
+    "Message Intermediate Throw Event": "Message-Intermediate-Throw-Event",
+    "Parallel Gateway": "Parallel-Gateway (AND)",
+    "Send Task": "Send-Task",
+    "Sequence Flow": "Sequence-Flow",
+    "Service Task": "Service-Task",
+    "Timer Intermediate Catch Event": "Timer-Intermediate-Catch-Event",
+    "Variable": "Variabele",
+    "time": "tijd",
+    "dateTime": "datum en tijd",
+    "dayTimeDuration": "duur (dagen en tijd)",
+    "yearMonthDuration": "duur (jaren en maanden)",
+    "Time must match pattern hh:mm:ss[time zone]":
+        "Tijd moet overeenkomen met het patroon hh:mm:ss[tijdzone]",
+    "Date must match pattern yyyy-MM-dd": "Datum moet overeenkomen met het patroon yyyy-MM-dd",
+    "Date and time must match pattern yyyy-MM-ddTHH:mm:ss[time zone]":
+        "Datum en tijd moeten overeenkomen met het patroon yyyy-MM-ddTHH:mm:ss[tijdzone]",
+    "Must match PnDTnH": "Moet overeenkomen met PnDTnH",
+    "Must match PnYnM": "Moet overeenkomen met PnYnM",
+    "Simulate": "Simuleren",
+    "Reset": "Resetten",
+    "Run the simulation": "Voer de simulatie uit",
+    "Simulate DRD": "DRD simuleren",
+    "no matching rule": "geen overeenkomende regel",
+    "Rule {rules}": "Regel {rules}",
+    "Rules {rules}": "Regels {rules}",
+    "amount": "aantal",
+    "Years": "Jaren",
+    "Months": "Maanden",
+    "Days": "Dagen",
+    "Hours": "Uren",
+    "Minutes": "Minuten",
+    "UNIQUE hit policy violated: {count} rules matched (expected at most one)":
+        "Hit policy UNIQUE geschonden: {count} regels komen overeen (verwacht: maximaal één)",
+    "ANY hit policy violated: matching rules produced different outputs":
+        "Hit policy ANY geschonden: overeenkomende regels leveren verschillende outputs op",
+    "{policy} hit policy: no output values defined to order by — falling back to rule order":
+        "Hit policy {policy}: geen outputwaarden gedefinieerd om op te sorteren — er wordt teruggevallen op de regelvolgorde",
 };
 
 export default dictionary;

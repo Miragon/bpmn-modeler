@@ -53,7 +53,12 @@ const modeler = await createModeler( canvas, {
 `@miragon/bpmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent,
 page-global compatibility path. It is optional; a missing
 `#theme-link` is a silent no-op. Because it is page-global, it cannot express per-instance themes —
-prefer the attribute mechanism (i.e. just `styles.css`).
+prefer the attribute mechanism (i.e. just `styles.css`). The theme sheets reference the bpmn
+font's legacy `bpmn.eot` and `bpmn.svg` beside them in `dist/`, so serve those two files next to
+the linked sheet; imported through a bundler, Vite and webpack bundle them by default and esbuild
+needs file loaders (`loader: { ".eot": "file", ".svg": "file" }`). Neither path paints your page's
+`<body>`: the modeler's sheets style only its own containers, so a dark page background is yours
+to set.
 
 > Caveat: setting `data-bpmn-theme` on a page **root** element (`<html>`) themes
 > everything below it. Mixing that with two instances that hold *different*
@@ -530,7 +535,7 @@ a host capability (see [Capabilities](#capabilities--default-overrides)).
 |----------------------------------------------------------------------------------------------------------------------|----------------------------------------|---------------|----------------------------------------------------------------------------------|
 | `engine`                                                                                                             | `"c7" \| "c8"`                         | — (required)  | Camunda engine version. Switching engines = `destroy()` + a new instance.        |
 | `engineVersion`                                                                                                      | `string`                               | latest for `engine` | Execution-platform version `newDiagram()` stamps verbatim as `modeler:executionPlatformVersion`. Never applied to loaded diagrams. |
-| `propertiesPanel`                                                                                                    | `{ parent: HTMLElement }`              | — (required)  | The per-instance panel host.                                                     |
+| `propertiesPanel`                                                                                                    | `{ parent: HTMLElement; feelPopupContainer?: HTMLElement }` | — (required)  | The per-instance panel host. FEEL popups open in `feelPopupContainer`, by default the canvas container; pass another element when the canvas is not shown. One outside the canvas container and the panel parent takes the theme like both. |
 | `mode`                                                                                                               | `"design" \| "implement"`              | `"implement"` | Initial design/implement mode; toggle live with `setMode`.                       |
 | `elementTemplates`                                                                                                   | `object[]`                             | —             | Initial element templates as data (never a path).                                |
 | `settings`                                                                                                           | `Partial<BpmnModelerSetting>`          | —             | Align-to-origin, transaction boundaries, favourites.                             |
@@ -686,6 +691,9 @@ base diagram/font CSS, the dark-theme diagram overrides, the neutral diff marker
 a diff consumer needs no other sheet), the properties-panel chrome for the opt-in readonly panel,
 and the minimap / token-simulation / fit-button / focus-ring chrome — none of the Camunda editor chrome. The
 two overlap, so do **not** load both on a viewer-only page.
+It references the bpmn font's legacy `.eot` and `.svg` files beside it, which Vite and webpack 5
+(with `css-loader`) bundle by default; esbuild needs file loaders for them
+(`loader: { ".eot": "file", ".svg": "file" }`).
 
 ## Design mode
 
@@ -814,6 +822,9 @@ base diagram/font CSS, the engine-neutral panel and append-menu chrome, the mini
 simulation, the fit button with its canvas focus dot, and the lint chrome (hide-until-configured, so it costs
 nothing unless you inject linting), plus the dark-theme overrides — none of the Camunda editor
 chrome. The two overlap, so do **not** load both on a design-only page.
+It references the bpmn font's legacy `.eot` and `.svg` files beside it, which Vite and webpack 5
+(with `css-loader`) bundle by default; esbuild needs file loaders for them
+(`loader: { ".eot": "file", ".svg": "file" }`).
 
 ## Mode session
 
@@ -961,6 +972,81 @@ host's `--vscode-*` custom properties with static fallbacks, and the dark rules 
 descendant `[data-bpmn-theme="dark"]` scope, so they work whether the attribute sits on `:root` or a
 container. Override the properties you care about to re-skin it to your own design tokens.
 
+### Mode session over kernel surfaces (experimental)
+
+`createSurfaceModeSession` from [`/kernel`](#kernel-experimental) runs the same session over surfaces
+you build with `createSurface`. It is experimental like the rest of `/kernel`; `createModeSession`
+and its types stay as they are. Its options are `ModeSessionOptions` with kernel factories
+(`SurfaceModeFactories`): `view` returns a surface on `viewerBase`, `design` and `implement` one on
+`modelerBase`. `getHandle()` and `onSurfaceCreated` give a `BpmnSurface`. Keep `mountModeStrip` and
+`mode.css` from `/mode` for the strip; `mode.css` may load beside `kernel.css`. Take `engine` from
+`/kernel`'s own `detectEngine`: the root's and `/design`'s bundle their entry's dependencies too.
+
+```ts
+import {
+    createSurface,
+    createSurfaceModeSession,
+    detectEngine,
+    modelerBase,
+    viewerBase,
+} from "@miragon/bpmn-modeler/kernel";
+import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
+import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
+
+let unsaved = false;
+const session = await createSurfaceModeSession( {
+    container,
+    engine: detectEngine( xml ),
+    surfaces: {
+        view: ( { container, theme } ) =>
+            createSurface( container, { base: viewerBase, features: [], theme } ),
+        implement: async ( { container, theme, mode } ) =>
+            createSurface( container, {
+                base: modelerBase,
+                features: [ await camunda8(), propertiesPanel( { parent: panel } ) ],
+                extraRoots: [ panel ],
+                theme,
+                mode, // a modal surface: Design↔Implement toggles live
+            } ),
+    },
+    beforeDestroy: async () => {
+        if (!unsaved) return;
+        await saveMyDiagram( await session.getHandle().exportDiagram() );
+        unsaved = false;
+    },
+    // Fires after a rebuild's import, so a change the import reports is not an edit.
+    onModeChanged: ( mode, transition ) => {
+        if (transition !== "toggle") unsaved = false;
+    },
+} );
+session.onContentChanged( () => {
+    unsaved = true;
+} );
+await session.getHandle().loadDiagram( xml );
+```
+
+- **Modal or not.** On a tagged model `implement` serves Design and Implement. Build it with
+  `mode: ctx.mode` and the surface is modal: a Design↔Implement change is a live `setMode`, so
+  undo, selection and the drilled-down plane survive, and the panel, the `data-bpmn-mode` attribute
+  and lint follow. Build it without a mode and the session rebuilds it with `ctx.mode` set to the
+  target, so you can pick different features per mode at the cost of the undo history. Prefer the
+  modal surface.
+- **Where the mode goes.** On a modal surface pass `ctx.mode` to `createSurface`: the surface mode
+  wins over the panel's. On a surface built without a mode pass it to
+  `propertiesPanel( { parent, mode } )`, or the panel shows only Design entries in Implement.
+- **Narrow with `base`, not the `/mode` guards.** `isEditableSurface` and `isModelerSurface` suit
+  preset handles only: they accept a kernel surface and narrow it to `never`. Use
+  `surface.base === "modeler"` for an editing surface and `"setMode" in surface` for a modal one.
+- **Accessor settings.** A rebuild builds a new surface, so a setting made through an accessor such
+  as `elementTemplatesOf(surface)?.setHidden(...)` is gone. Apply it again in `onSurfaceCreated`.
+- **Your save.** A kernel surface has no `onContentSaved`, so the session has no pending save to
+  deliver before a rebuild. `beforeDestroy` takes no arguments and runs on every rebuild, edited or
+  not: save there only when the outgoing surface has unsaved edits. Set a flag in
+  `session.onContentChanged`, clear it after your save and in `onModeChanged` for any transition but
+  `"toggle"`, which fires after the rebuilt surface's import (`onSurfaceCreated` fires before it).
+  In `beforeDestroy`, `session.getHandle()` is still the outgoing surface and the panel's pending
+  input is already applied.
+
 ## Lint
 
 `@miragon/bpmn-modeler/lint` is the injectable lint stack (`bpmn-js-bpmnlint`,
@@ -1033,6 +1119,149 @@ the callback and builds again without them, so a broken plugin never keeps a dia
 
 The package decides no trust: plugin code runs with the page's full authority. Load only scripts
 the user or you approved, from a source you control.
+
+## Kernel (experimental)
+
+`@miragon/bpmn-modeler/kernel` is the kernel the presets build on: `createSurface` puts a bpmn-js
+base and the features you list together, and nothing else. It is **experimental**: any export of
+`/kernel`, and any rule in `kernel.css`, may change in a minor release, and the changelog is the
+only place a change is announced. Pin the minor version (`"~1.13.0"`, not `"^1.13.0"`) when you
+use it. The presets above keep semver.
+
+```ts
+import { createSurface, viewerBase } from "@miragon/bpmn-modeler/kernel";
+import "@miragon/bpmn-modeler/kernel.css";
+
+const surface = await createSurface(document.querySelector("#canvas")!, {
+    base: viewerBase,
+    features: [],
+    theme: "automatic",
+});
+await surface.loadDiagram(xml);
+```
+
+- **Base.** `viewerBase` and `modelerBase` import bpmn-js's `NavigatedViewer` and `Modeler` when
+  `createSurface` calls them, from this package's own bpmn-js, so you do not install bpmn-js. A
+  bundler that drops unused exports keeps the `Modeler` out of a client that imports only
+  `viewerBase`. A `modelerBase` surface has `newDiagram`; one built with a `mode`
+  (`"design"`/`"implement"`) also has `setMode` and `getMode`.
+- **Features.** A feature is a `BpmnFeature`: an `id`, didi `modules`, and optional
+  `moddleExtensions`, bpmn-js `config` and `requires`. `features` merge in list order; a feature
+  may also be a promise of one.
+- **DI names.** A feature's module may inject the kernel's names, exported as constants:
+  `SURFACE_ROOTS` (the canvas container, then `extraRoots`), `SURFACE_MODE_SERVICE` (only on a
+  surface built with a `mode`) with the `SURFACE_MODE_CHANGED` event, and two slots a feature
+  fills: `DIAGRAM_TEMPLATE` (the XML `newDiagram` opens) and `DEBOUNCE_INPUT`. A properties panel
+  that fills `DEBOUNCE_INPUT` must provide a `FlushableDebounceInput`: the surface's
+  `hasPendingInput()` and `flushPendingInput()` call its `hasPending()` and `flush()`. The kernel
+  does not flush on its own, so for a save call `surface.flushPendingInput()` before
+  `exportDiagram()`. With the stock panel's plain debounce those calls report nothing pending and
+  the last keystrokes are lost.
+- **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the fit button and the dark
+  diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
+  with one of them: they carry the same rules. `mode.css` may load beside it for the mode strip.
+  It references the bpmn font's legacy `.eot` and
+  `.svg` files, which Vite and webpack 5 (with `css-loader`) bundle by default; esbuild needs file
+  loaders for them (`loader: { ".eot": "file", ".svg": "file" }`).
+- **Types.** `/kernel` exports the surface, option and feature types. Types the root entry already
+  publishes, such as `ThemeMode` or `CoreModelerServices`, stay there. `detectEngine` and
+  `DetectedEngine` are the exception: `/kernel` exports its own experimental copies, so a kernel
+  client detects the engine without loading the root entry.
+- **Mode session.** `createSurfaceModeSession` switches kernel surfaces between View, Design and
+  Implement: see [Mode session over kernel surfaces](#mode-session-over-kernel-surfaces-experimental).
+
+A feature you write yourself against `diagram-js/lib/*` needs `diagram-js` installed in your
+project, because this package's copy may not be reachable from your code. Install the version this
+package pins (see its `package.json`): in a nested install yours is a second copy beside the one
+bpmn-js uses, so a different version can break modules that both copies share.
+
+### Features (experimental)
+
+The presets' features are published one per subpath, `@miragon/bpmn-modeler/features/<name>`, under
+the same experimental rule as `/kernel`. Each exports its factory, which returns a `BpmnFeature`
+(or a promise of one) for `features`, and, where a host talks to the feature, an accessor named
+`<feature>Of(surface)` that returns `undefined` on a surface built without it. There is no barrel:
+import each feature you list, and the others stay out of your bundle.
+
+```ts
+import { createSurface, modelerBase } from "@miragon/bpmn-modeler/kernel";
+import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
+import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
+import { layout, layoutOf } from "@miragon/bpmn-modeler/features/layout";
+import { minimap } from "@miragon/bpmn-modeler/features/minimap";
+import "@miragon/bpmn-modeler/kernel.css";
+import "@miragon/bpmn-modeler/features/camunda8.css";
+import "@miragon/bpmn-modeler/features/properties-panel.css";
+import "@miragon/bpmn-modeler/features/minimap.css";
+
+const surface = await createSurface(canvas, {
+    base: modelerBase,
+    features: [await camunda8(), propertiesPanel({ parent: panel }), layout(), minimap()],
+    extraRoots: [panel],
+    mode: "implement",
+});
+await surface.newDiagram();
+await layoutOf(surface)?.formatDiagram();
+```
+
+Without a mode, on `propertiesPanel({ mode })` or on `createSurface`, the properties panel shows
+only the engine-neutral Design groups, even next to an engine feature.
+
+| Subpath (`features/…`) | Factory | Accessor and types | Needs | Sheet |
+| --- | --- | --- | --- | --- |
+| `camunda7`, `camunda8` | `camunda7(options?)`, `camunda8(options?)`, async | `EngineFeatureOptions` | modeler base | yes |
+| `properties-panel` | `propertiesPanel({ parent, feelPopupContainer?, mode? })` | `PropertiesPanelFeatureOptions`, `EditableSurfaceMode` (kernel) | an engine feature or `neutral-panel` | yes |
+| `neutral-panel` | `neutralPanel()`, the panel of a surface without an engine | | `properties-panel` for its parent | yes |
+| `element-templates` | `elementTemplates(engine)`, async | `elementTemplatesOf`, `ElementTemplatesAccessor`, `Engine` (root), `ElementTemplateRef` (root) | the matching engine feature (`camunda7` for `"c7"`, `camunda8` for `"c8"`), `properties-panel` | yes |
+| `definition-search` | `definitionSearch(port)` | `DefinitionSearchPort` (root), `DefinitionSearchQuery` (root), `WorkspaceDefinition` (root) | a panel | yes |
+| `create-append-anything` | `createAppendAnything()` | | modeler base | no |
+| `append-menu` | `appendMenu()` | `appendMenuOf`, `AppendMenuAccessor` | `create-append-anything` | yes |
+| `clipboard` | `clipboard({ bridge, text? })` | `ClipboardOptions` (root), `ClipboardBridge` (root) | `native-copy-paste` | no |
+| `native-copy-paste` | `nativeCopyPaste()` | | modeler base | no |
+| `code-link` | `codeLink(port)` | `codeLinkOf`, `CodeLinkAccessor`, `CodeLinkPort`, `ImplementationKind`, `ImplementationEntry` | modeler base | no |
+| `model-navigation` | `modelNavigation(port)` | `ModelNavigationPort` (root), `ModelReference` (root), `FormPreviewPort` (root) | modeler base | yes |
+| `readonly-model-navigation` | `readonlyModelNavigation(port)` | `ModelNavigationPort` (root), `ModelReference` (root), `FormPreviewPort` (root) | viewer base | yes |
+| `element-ids` | `elementIds()` | `elementIdsOf`, `ElementIdsAccessor`, `ElementIdOptions` (root), `ElementIdProposals` (root) | modeler base | yes |
+| `layout` | `layout()` | `layoutOf`, `LayoutAccessor`, `LayoutOutcome` (root), `CleanupOutcome` (root) | modeler base | no |
+| `align-to-origin` | `alignToOrigin()` | `alignToOriginOf`, `AlignToOriginAccessor` | modeler base | no |
+| `transaction-boundaries` | `transactionBoundaries()`, async, Camunda 7 only | `transactionBoundariesOf`, `TransactionBoundariesAccessor` | modeler base | yes |
+| `token-simulation` | `tokenSimulation()` | | modeler base | yes |
+| `readonly-token-simulation` | `readonlyTokenSimulation()` | | viewer base | yes |
+| `minimap` | `minimap({ open? })` | `MinimapFeatureOptions` | either base | yes |
+| `outline` | `outline()`, selection and hover outlines | | viewer base (a modeler has them) | no |
+| `grid` | `grid()` | | either base | no |
+| `copy-as-image` | `copyAsImage()` | | modeler base | no |
+| `drilldown-fit` | `drilldownFit()`, fits a sub-process the first time you open it | | either base | no |
+| `executable-fix` | `executableFix()` | | modeler base | no |
+| `flow-navigation` | `flowNavigation()` | | modeler base | no |
+| `i18n` | `i18n()`, the translator with this package's extra strings | | either base | no |
+| `popup-menu-annotations` | `popupMenuAnnotations()` | | modeler base | no |
+
+- **Needs.** `createSurface` checks only the DI names a feature declares in `requires`, and fails
+  when no listed feature provides one. It rejects `properties-panel` without an engine feature or
+  `neutral-panel`; `neutral-panel` without `properties-panel`; `element-templates` without
+  `properties-panel`, on `neutral-panel` or without the matching engine feature;
+  `definition-search` without a panel; `append-menu` without `create-append-anything`; and
+  `clipboard` without `native-copy-paste`. Two needs stay unchecked: the base (a feature on the
+  wrong base fails, if at all, only when bpmn-js finds no provider for a service it injects) and
+  `transaction-boundaries` on Camunda 7 (it builds without `camunda7`).
+- **Types.** The rest of a row's types come from its entry. Types marked (root) come from
+  `@miragon/bpmn-modeler`, under semver; (kernel) ones from `@miragon/bpmn-modeler/kernel`.
+- **Stylesheets.** A sheet is `@miragon/bpmn-modeler/features/<name>.css`. Load `kernel.css` first,
+  then one sheet per feature that has one; the features marked "no" carry no rules of their own.
+  Never load them together with `styles.css`, `viewer.css` or `design.css`. A feature sheet may
+  change in a minor release with its entry. For now some rules sit in other sheets: the dark grid
+  and transaction-boundary colours come with `kernel.css`, while the wider popups of the create,
+  append and replace menus and the light transaction-boundary colour are only in `styles.css`, so
+  a kernel client gets bpmn-js's defaults for them.
+- **DOM containment.** A feature renders only into the canvas container and the roots you pass
+  in `extraRoots`. Like bpmn-js popup menus, the append menu is `position: fixed` inside the
+  canvas container, so a `transform`, `filter` or `contain` on an ancestor of the container
+  re-anchors it.
+- **Template chooser.** The element template chooser covers the canvas's `.bjs-container` only, so
+  that element must stay positioned (bpmn-js sets `position: relative` on it).
+- **Not published yet.** Linting, inline scripting and template unlinking have no feature entry; use
+  the presets for them.
 
 ## Caveats
 

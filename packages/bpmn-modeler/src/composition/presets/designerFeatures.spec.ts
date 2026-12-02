@@ -3,13 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { DesignerOptions } from "../../design/port/publicApi";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+import { designerCapabilities } from "./designerCapabilities";
 import { designerFeatures } from "./designerFeatures";
 
 const container = document.createElement("div");
 const parent = document.createElement("div");
 
+// As `createDesigner` lists them, with the host's capabilities where the designer has them.
 function featuresOf(options: Partial<DesignerOptions> = {}): BpmnFeature[] {
-    return designerFeatures(container, { propertiesPanel: { parent }, ...options });
+    const designerOptions: DesignerOptions = { propertiesPanel: { parent }, ...options };
+    return designerFeatures(container, designerOptions, designerCapabilities(designerOptions));
 }
 
 function idsOf(options: Partial<DesignerOptions> = {}): string[] {
@@ -68,10 +71,12 @@ describe("designerFeatures", () => {
     });
 
     it("renders the panel in the given parent, with FEEL popups inside the canvas container", () => {
-        expect(featureOf("propertiesPanel").config).toEqual({
-            propertiesPanel: { parent, feelPopupContainer: container },
-            propertiesPanelMode: undefined,
-        });
+        const config = featureOf("propertiesPanel").config as {
+            propertiesPanel: { parent: unknown; feelPopupContainer: unknown };
+        };
+        // toBe: toEqual compares DOM nodes with isEqualNode, so two empty elements match.
+        expect(config.propertiesPanel.parent).toBe(parent);
+        expect(config.propertiesPanel.feelPopupContainer).toBe(container);
     });
 
     it("starts with the minimap closed", () => {
@@ -89,7 +94,7 @@ describe("designerFeatures", () => {
         const fresh = await import("./designerFeatures");
 
         const lint = fresh
-            .designerFeatures(container, { propertiesPanel: { parent } })
+            .designerFeatures(container, { propertiesPanel: { parent } }, [])
             .find(({ id }) => id === "lint");
 
         expect(lint?.modules).toEqual([]);

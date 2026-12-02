@@ -79,7 +79,7 @@ that must resolve a target or answer a query. Internal DI factories are composit
   published guards, `isModelerSurface` and `isEditableSurface` (root and `/mode`), never with
   its own `"member" in handle` check. One guard per handle type keeps a capability from being
   checked through different members in different hosts. They import only types, so `/mode`
-  stays free of surface code.
+  stays free of surface code. [Kernel surfaces](bpmn-modeler-kernel.md#one-kernel) narrow otherwise.
 - **Pending input.** `hasPendingInput()` and `flushPendingInput()` are public on both editable
   handles: the IDE webview's flush, the Orca plugin's save and a recreating mode switch use
   them to apply a typed value before they export.
@@ -186,6 +186,22 @@ trap the user in it with no way out. Nothing in the editor assigns a platform, s
 untagged model cannot reach Implement with the switch either. The cost: no View on any
 model, and no engine-neutral Design on a tagged one. IntelliJ therefore has no default
 mode setting; VS Code keeps both. The rule lives in the webview's `modeEntry`.
+
+Which client gets which features (decided 2026-12-01, #2366):
+
+| Features | VS Code, Standalone | IntelliJ | Orca |
+| --- | --- | --- | --- |
+| Editing, lint, token simulation, layout, element IDs | yes | yes | yes |
+| Modes | View, Design, Implement, with a switch | no switch: Implement on a tagged model, Design on an untagged one, no View | no switch: as IntelliJ, View for a read-only tab |
+| Element templates, copy as image | yes | yes | no |
+| Host capabilities: code links, inline scripting, model navigation, definition search | yes | yes | no |
+| Add-on plugins, diff | yes | yes | no |
+
+IntelliJ loads the same `apps/bpmn-webview` bundle as VS Code and is never split from it: one build
+to test, and a feature IntelliJ drops would leave VS Code too (token simulation stays for that
+reason). Orca composes its own lists (`createModelerFrom`, `createDesignerFrom`, `createViewerFrom`
+over Orca's lists) only because its plugin sandbox gives the plugin no file or network access and
+no clipboard permission; once Orca's plugin API allows it, Orca should load the shared webview too.
 
 Explicit creation differs: engine-bound `newDiagram()` uses a package-owned template
 with `modeler:executionPlatform`, `modeler:executionPlatformVersion` (`engineVersion`
@@ -295,6 +311,7 @@ Enforced by [API conformance tests](../../packages/bpmn-modeler/src/publicApi.sp
 [declaration checks](../../packages/bpmn-modeler/scripts/check-dts.mjs), the
 [design](../../packages/bpmn-modeler/scripts/check-design-pure-entry.mjs),
 [mode](../../packages/bpmn-modeler/scripts/check-mode-pure-entry.mjs),
+[feature reach](../../packages/bpmn-modeler/scripts/check-feature-reach.mjs),
 [plugins-free](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) and
 [viewer-surface](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs) import
 checks, the [plugin loader browser tests](../../packages/bpmn-modeler/src/plugins/service/loadPlugins.browser.spec.ts)

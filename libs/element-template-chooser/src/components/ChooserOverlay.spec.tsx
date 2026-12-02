@@ -211,10 +211,13 @@ describe("ChooserOverlay", () => {
         );
     });
 
-    it("previews a clicked template and applies it from the preview", () => {
+    it("previews a clicked template and applies it from the footer, disabled until then", () => {
         const { onSelect } = renderOverlay();
+        const applyButton = () => container.querySelector<HTMLButtonElement>(".etc-apply-btn")!;
+        expect(applyButton().disabled).toBe(true);
 
         click(cards()[1]);
+        expect(applyButton().disabled).toBe(false);
         expect(previewName()).toBe("Send Mail");
         expect(cards()[1].classList).toContain("etc-template-card--selected");
         expect(onSelect).not.toHaveBeenCalled();
@@ -348,6 +351,28 @@ describe("ChooserOverlay", () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
         expect(hostEscapeHandler).not.toHaveBeenCalled();
         document.body.removeEventListener("keydown", hostEscapeHandler);
+    });
+
+    it("cancels on Escape when nothing outside the chooser holds focus", () => {
+        const { onCancel } = renderOverlay();
+
+        pressKey(document.body, "Escape");
+
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves Escape to an element outside the chooser that holds focus", () => {
+        const panelInput = document.createElement("input");
+        document.body.appendChild(panelInput);
+        const panelEscapeHandler = vi.fn();
+        panelInput.addEventListener("keydown", panelEscapeHandler);
+        const { onCancel } = renderOverlay();
+
+        pressKey(panelInput, "Escape");
+
+        expect(onCancel).not.toHaveBeenCalled();
+        expect(panelEscapeHandler).toHaveBeenCalledTimes(1);
+        panelInput.remove();
     });
 
     it("cancels on a backdrop click or the close button, but not on a click inside the modal", () => {

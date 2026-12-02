@@ -6,13 +6,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import type { ViewerOptions } from "../../viewer/port/publicApi";
+import { viewerCapabilities } from "./viewerCapabilities";
 import { viewerFeatures } from "./viewerFeatures";
 
 const container = document.createElement("div");
 const parent = document.createElement("aside");
 
 function featuresOf(options: ViewerOptions = {}): BpmnFeature[] {
-    return viewerFeatures(container, options);
+    return viewerFeatures(container, options, viewerCapabilities(options));
 }
 
 function idsOf(options: ViewerOptions = {}): string[] {
@@ -44,10 +45,12 @@ describe("viewerFeatures", () => {
     });
 
     it("renders the panel in the given parent, with FEEL popups inside the canvas container", () => {
-        expect(featureOf("propertiesPanel", { propertiesPanel: { parent } }).config).toEqual({
-            propertiesPanel: { parent, feelPopupContainer: container },
-            propertiesPanelMode: undefined,
-        });
+        const config = featureOf("propertiesPanel", { propertiesPanel: { parent } }).config as {
+            propertiesPanel: { parent: unknown; feelPopupContainer: unknown };
+        };
+        // toBe: toEqual compares DOM nodes with isEqualNode, so two empty elements match.
+        expect(config.propertiesPanel.parent).toBe(parent);
+        expect(config.propertiesPanel.feelPopupContainer).toBe(container);
     });
 
     it("adds model navigation after the panel, for the one capability a viewer takes", () => {

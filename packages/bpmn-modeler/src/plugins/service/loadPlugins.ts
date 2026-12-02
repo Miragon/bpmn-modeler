@@ -1,9 +1,12 @@
 import type { Engine } from "@miragon/bpmn-modeler-types";
 
+import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+
 import {
     type IgnoredRegistration,
     ignoredRegistrations,
     type LoadedPlugin,
+    pluginFeaturesFor,
     type PluginModules,
     pluginModulesFor,
     type PluginRegistration,
@@ -35,6 +38,15 @@ export interface LoadedPlugins {
     modulesFor(engine: Engine | undefined): PluginModules;
 }
 
+/**
+ * The loaded plugins as the kernel's feature contract takes them. In-repo only,
+ * held back from `/kernel` so its API stays free to change.
+ */
+export interface LoadedPluginFeatures extends LoadedPlugins {
+    /** One descriptor per plugin that registers something a model on `engine` gets. */
+    featuresFor(engine: Engine | undefined): BpmnFeature[];
+}
+
 type PluginWindow = Window & { plugins?: unknown };
 
 // `window.plugins` is one page-wide array, so two loads at once would mix
@@ -50,6 +62,14 @@ export function loadPlugins(
     sources: readonly PluginSource[],
     target: Document = document,
 ): Promise<LoadedPlugins> {
+    return loadPluginFeatures(sources, target);
+}
+
+/** {@link loadPlugins}, with the plugins also as kernel descriptors. */
+export function loadPluginFeatures(
+    sources: readonly PluginSource[],
+    target: Document = document,
+): Promise<LoadedPluginFeatures> {
     const load = loadQueue.then(() => loadInOrder(sources, target));
     loadQueue = load.catch(() => undefined);
     return load;
@@ -58,7 +78,7 @@ export function loadPlugins(
 async function loadInOrder(
     sources: readonly PluginSource[],
     target: Document,
-): Promise<LoadedPlugins> {
+): Promise<LoadedPluginFeatures> {
     const plugins: LoadedPlugin[] = [];
     const failures: PluginLoadFailure[] = [];
     for (const source of sources) {
@@ -77,6 +97,7 @@ async function loadInOrder(
         failures,
         ignored: ignoredRegistrations(plugins),
         modulesFor: (engine) => pluginModulesFor(plugins, engine),
+        featuresFor: (engine) => pluginFeaturesFor(plugins, engine),
     };
 }
 

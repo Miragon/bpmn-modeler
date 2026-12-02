@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PanelGroupLabelsModule } from "./panelGroupLabels";
 import type { DmnView, DmnViewChangedEvent, DmnWarning } from "./publicApi";
 
 interface MockEventBus {
@@ -235,6 +236,7 @@ describe("DmnModeler", () => {
             mocks.drdPanel,
             mocks.drdProvider,
             mocks.camundaProvider,
+            PanelGroupLabelsModule,
             mocks.drdSimulation,
             { debounceInput: ["value", expect.any(Function)] },
             drdModule,

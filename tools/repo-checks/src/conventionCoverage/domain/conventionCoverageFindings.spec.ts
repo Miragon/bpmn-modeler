@@ -64,7 +64,8 @@ describe("the convention coverage findings", () => {
                 paths: ["libs/core/src/util/b.ts"],
                 line: 1,
                 group: "unmapped",
-                message: "sits in no role folder and is no entry directly in `src/`",
+                message:
+                    "sits in no role folder and is no entry directly in `src/` or `src/features/`",
             },
             {
                 key: "libs/core/src/service/c.ts — only adapter/, composition/ and entries import a host module",
@@ -132,6 +133,19 @@ describe("the convention coverage findings", () => {
         );
 
         expect(conventionCoverageFindings([core])).toEqual([]);
+    });
+
+    it("read a file directly in src/features/ as an entry that may import a service", () => {
+        const modeler = workspace("packages/modeler", {
+            "lint/service/lintOf.ts": "export const lintOf = () => undefined;",
+            "lint/adapter/in/lint.ts": "export const lint = () => undefined;",
+            "features/lint.ts": [
+                'export { lint } from "../lint/adapter/in/lint";',
+                'export { lintOf } from "../lint/service/lintOf";',
+            ].join("\n"),
+        });
+
+        expect(conventionCoverageFindings([modeler])).toEqual([]);
     });
 
     it("report a port of another workspace implemented outside adapter/out/, also in adapter/in/", () => {
