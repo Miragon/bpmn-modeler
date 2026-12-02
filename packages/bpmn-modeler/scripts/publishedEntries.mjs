@@ -68,3 +68,16 @@ export const PUBLISHED_STYLESHEETS = {
 export const distName = (subpath) => (subpath === "." ? "index" : subpath.slice(2));
 
 export const sourcePath = (subpath) => `src/${distName(subpath)}.ts`;
+
+/** `features/readonly-token-simulation.ts` (or `.js`) is named after `readonlyTokenSimulationFeature.ts`. */
+export function factoryFileOf(entry) {
+    const kebab = entry.slice(entry.lastIndexOf("/") + 1).replace(/\.[jt]s$/, "");
+    return `${kebab.replace(/-([a-z0-9])/g, (_dash, next) => next.toUpperCase())}Feature.ts`;
+}
+
+/** `tokenSimulationFeature.ts` keeps its accessor in `tokenSimulationAccessor.ts`, anywhere in its folder. */
+export function accessorFileOf(factoryFile) {
+    return factoryFile
+        .slice(factoryFile.lastIndexOf("/") + 1)
+        .replace(/Feature\.ts$/, "Accessor.ts");
+}
