@@ -147,9 +147,9 @@ it reads a relative input from `/`, since the domain knows no working directory.
   be followed. The importer need not be a `domain/` file: `dmn-diff` imports
   `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
-- **Scope:** only the specs of the core, the merge, diff and types libraries and the modeler
-  package apply it; in the other hexagonal workspaces it would flag 64 imports in 57 files,
-  most of `@miragon/bpmn-modeler-shared` (37) and `@miragon/bpmn-modeler-core` (12), #2562 B10.
+- **Scope:** only the specs of the core, the merge, diff, types and template builder libraries
+  and the modeler package apply it; elsewhere it would flag 64 imports in 57 files, most of
+  `@miragon/bpmn-modeler-shared` (37) and `@miragon/bpmn-modeler-core` (12), #2562 B10.
 
 ### Placement
 
@@ -191,8 +191,8 @@ it reads a relative input from `/`, since the domain knows no working directory.
   (rule 11), the rules it applies in `domain/`; the merge and diff libraries still keep some
   beside their parse ([stages](merge.md#stages), [library folders](diff.md#library-folders)).
 - The template builder library keeps the engines' data in `domain/catalog/` and the rules
-  over it in the rest of `domain/`; its own spec checks that the catalog imports no rule
-  and only `adapter/in/` imports Preact or a stylesheet.
+  over it in the rest of `domain/`; its own spec checks that the domain imports only pure
+  modules, the catalog no rule, and that only `adapter/in/` imports Preact or a stylesheet.
 
 ### Types library folders
 
