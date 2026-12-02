@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // LabelClipboard is not exported; reach the class through the DI tuple.
 import { LabelClipboardModule } from "./LabelClipboardModule";
-import { FakeClipboardEvent, FakeDataTransfer } from "./__fixtures__/clipboardEvents";
+import { FakeClipboardEvent, FakeDataTransfer } from "../../__fixtures__/clipboardEvents";
 
 type Bridge = {
     requestClipboard: () => Promise<string>;

@@ -10,11 +10,11 @@
  * new BpmnModeler({ additionalModules: [FlowNavigationModule] });
  * ```
  */
-import { ContextPadKeyboard } from "./ContextPadKeyboard";
-import { DeleteSelectionBehavior } from "./DeleteSelectionBehavior";
-import { FlowNavigation } from "./FlowNavigation";
-import { LinkNavigation } from "./LinkNavigation";
-import { PlaneNavigation } from "./PlaneNavigation";
+import { ContextPadKeyboard } from "./adapter/in/ContextPadKeyboard";
+import { DeleteSelectionBehavior } from "./adapter/in/DeleteSelectionBehavior";
+import { FlowNavigation } from "./adapter/in/FlowNavigation";
+import { LinkNavigation } from "./adapter/in/LinkNavigation";
+import { PlaneNavigation } from "./adapter/in/PlaneNavigation";
 
 export const FlowNavigationModule = {
     __init__: [

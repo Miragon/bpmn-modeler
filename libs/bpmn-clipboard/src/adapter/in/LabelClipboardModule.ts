@@ -13,7 +13,7 @@
  * Uses proper didi DI value injection (`textClipboardBridge`) instead of
  * `config.*` to ensure the bridge is always available when the module loads.
  */
-import { ClipboardBridge } from "./BridgedClipboardModule";
+import type { ClipboardBridge } from "../../port/ClipboardBridge";
 import { getDirectEditingContent } from "./upstreamInternals/directEditingInternals";
 
 interface EventBusLike {

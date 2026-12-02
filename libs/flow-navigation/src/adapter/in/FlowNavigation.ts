@@ -14,7 +14,7 @@ import {
     type Direction,
     type NavElement,
     type StepResult,
-} from "./traversal";
+} from "../../domain/traversal";
 
 // ---------------------------------------------------------------------------
 // Structural service interfaces — satisfied by diagram-js at runtime,

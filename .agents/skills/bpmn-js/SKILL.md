@@ -66,8 +66,8 @@ Services are accessed via `modeler.get('serviceName')`. Key services used:
 | `commandStack.changed`     | `packages/bpmn-modeler/src/kernel/service/commandStackChanged.ts` (`onCommandStackChanged`) | Triggered after any modeler command. The webview's `bindSurface` subscribes through the handle; the session's shared `WebviewDocumentSync` exports XML and sends a debounced `SyncDocumentCommand` to host. |
 | `layout.formatted`         | `libs/bpmn-layout/src/apply/surfaceLayout.ts` (`subscribeFormatted`)                   | Triggered once per format run (host command, palette, canvas shortcut); a call joining a run in flight adds none. `bindSurface` reports the outcome to the host as `DiagramFormattedCommand`. |
 | `canvas.viewbox.changed`   | `packages/bpmn-modeler/src/kernel/service/viewport.ts`                                  | Triggered on scroll/zoom. Debounced (100ms); `WebviewStateManager` (`service/state.ts`) persists it through its injected `WebviewStateStore.merge`, which calls `host.updateState()`. |
-| `copyPaste.elementsCopied` | `libs/bpmn-clipboard/src/BridgedClipboardModule.ts`                      | Triggered when elements are copied. Intercepted to write descriptor JSON to system clipboard via extension host. |
-| `copyPaste.pasteElements`  | `libs/bpmn-clipboard/src/BridgedClipboardModule.ts`                      | Triggered when paste occurs. Intercepted to read descriptor JSON from system clipboard via extension host.       |
+| `copyPaste.elementsCopied` | `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts`           | Triggered when elements are copied. Intercepted to write descriptor JSON to system clipboard via extension host. |
+| `copyPaste.pasteElements`  | `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts`           | Triggered when paste occurs. Intercepted to read descriptor JSON from system clipboard via extension host.       |
 | `elementTemplates.errors`  | `packages/bpmn-modeler/src/elementTemplates/service/elementTemplatesAccessor.ts` (`onErrors`) | Triggered when element template loading produces errors. Forwarded to the `onElementTemplatesErrors` callback.   |
 
 ### Event Priority System
@@ -205,8 +205,8 @@ through `@miragon/dmn-modeler` with a `data-dmn-theme` attribute — [DMN modele
 - **Host message routing** (type-keyed handler table, held import-bound replies): `apps/bpmn-webview/src/adapter/in/messageRouter.ts`; which messages an engine reload drops and which wait for the import: `apps/bpmn-webview/src/domain/sessionMessageAdmission.ts`
 - **Surface factories and binding** (View/Design/Implement factories; per-surface sync, format reports, C7 variable publisher, state manager): `apps/bpmn-webview/src/adapter/out/surfaceFactories.ts`, `apps/bpmn-webview/src/adapter/in/surfaceBinding.ts`
 - **Editor chrome** (canvas, resizer, panel mount, saved panel width and visibility, panel shortcuts): `libs/editor-chrome/src/panel/adapter/in/panelChrome.ts`; the BPMN page's mode strip and the shortcut gate that opens after the restore: `apps/bpmn-webview/src/adapter/in/editorChrome.ts`
-- **Element clipboard module** (priority 2051, `createReviver`): `libs/bpmn-clipboard/src/BridgedClipboardModule.ts` (built via `createClipboardModules`)
-- **Label overlay clipboard module**: `libs/bpmn-clipboard/src/LabelClipboardModule.ts`
+- **Element clipboard module** (priority 2051, `createReviver`): `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts` (built via `createClipboardModules`)
+- **Label overlay clipboard module**: `libs/bpmn-clipboard/src/adapter/in/LabelClipboardModule.ts`
 - **FEEL editor + Ctrl+A polyfill** (per-instance root registry + disposer): `packages/bpmn-modeler/src/clipboard/adapter/in/propertiesPanelClipboard.ts`, as a module in `clipboardTextPolyfillModule.ts` beside it
 - **Barrel exports**: `apps/bpmn-webview/src/index.ts`
 - **Host API wrapper + dev mock** (`getHostApi`/`PreviewHost`): `apps/bpmn-webview/src/adapter/out/host.ts`, `apps/bpmn-webview/src/adapter/out/browserPreview/previewHost.ts`

@@ -9,7 +9,7 @@
 it through one `BpmnFeature` contract (#2802). The presets (`createModeler`, `createDesigner`,
 `createViewer`, `createTemplatePreview`) all build on it. Surfaces, modes and the lifecycle contract
 are in [BPMN modeler](bpmn-modeler.md); the folder rules are in [Role
-folders](role-folders.md#modeler-package-layout).
+folders](workspace-layouts.md#modeler-package-layout).
 
 ## Decision
 
@@ -302,7 +302,7 @@ rule's allowance of host modules in `adapter/` and `composition/`, where the fac
 
 The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs)
 builds a viewer-only client of `src/kernel.ts` on `viewerBase` and allows no `Modeler`, no prebuilt
-`bpmn-modeler` bundle, no `diagram-js` feature library and no package file outside the kernel's own
+`bpmn-modeler` bundle, no [feature library](workspace-layouts.md#feature-library-layout) and no package file outside the kernel's own
 closure. The packed-package smoke ([release and
 publishing](release-and-publishing.md#packing-and-publishing)) renders three sample clients of the
 published entries and checks that each bundles only the base and the features it lists. The

@@ -8,7 +8,7 @@
  * incoming flows are still intact, then re-selects at postExecuted after
  * the deletion cascade has finished.
  */
-import { resolveDeleteAnchor, type NavElement } from "./traversal";
+import { resolveDeleteAnchor, type NavElement } from "../../domain/traversal";
 
 // ---------------------------------------------------------------------------
 // Structural service interfaces — satisfied by diagram-js at runtime,

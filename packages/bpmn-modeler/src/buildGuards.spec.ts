@@ -1128,10 +1128,35 @@ describe("viewer-surface bundle guard", () => {
         expect(missingViewerSurfaceControls([kernel[0]], { packageDir })).toHaveLength(2);
     });
 
-    it("reads the feature libraries from the manifests' declared kind", () => {
+    it("finds a feature library by its bpmn-js or diagram-js dependency, whatever its kind", () => {
+        const repoRoot = temporaryDirectory();
+        const manifests: Record<string, Record<string, unknown>> = {
+            "hexagonal-peer": {
+                architecture: "hexagonal",
+                peerDependencies: { "bpmn-js": "1" },
+            },
+            "flat-dependency": { architecture: "flat", dependencies: { "diagram-js": "1" } },
+            "diagram-js-kind-only": { architecture: "diagram-js" },
+            "dev-only": { architecture: "hexagonal", devDependencies: { "bpmn-js": "1" } },
+        };
+        for (const [name, manifest] of Object.entries(manifests)) {
+            mkdirSync(join(repoRoot, "libs", name), { recursive: true });
+            writeJson(join(repoRoot, "libs", name, "package.json"), manifest);
+        }
+        mkdirSync(join(repoRoot, "libs", "no-manifest"));
+
+        expect(
+            featureLibraryDirs(repoRoot)
+                .map((dir) => basename(dir))
+                .sort(),
+        ).toEqual(["flat-dependency", "hexagonal-peer"]);
+    });
+
+    it("finds the repo's feature libraries and skips the libraries without bpmn-js", () => {
         const dirs = featureLibraryDirs();
 
         expect(dirs.some((dir) => dir.endsWith("/libs/bpmn-clipboard/"))).toBe(true);
+        expect(dirs.some((dir) => dir.endsWith("/libs/flow-navigation/"))).toBe(true);
         expect(dirs.some((dir) => dir.endsWith("/libs/modeler-browser/"))).toBe(false);
         expect(dirs.some((dir) => dir.endsWith("/libs/modeler-types/"))).toBe(false);
     });

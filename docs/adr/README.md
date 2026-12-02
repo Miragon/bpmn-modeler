@@ -12,7 +12,8 @@ preserves earlier decisions and their evolution.
 | --- | --- |
 | [Architecture and hosts](architecture-and-hosts.md) | Package boundaries, core contexts, the host/core split (core-built text, features built once, listings, focus), shared host caches |
 | [Webview protocol and sync](webview-protocol-and-sync.md) | The host/webview seam: private protocol and closed command lists, document sync and the flush reply table, webview bundle and CSP |
-| [Role folders](role-folders.md) | Hexagonal role folders, workspace kinds and the rules that read them |
+| [Role folders](role-folders.md) | Hexagonal role folders, the rules that read them, domain imports and placement |
+| [Workspace layouts](workspace-layouts.md) | Workspace kinds and where each sort of workspace puts its role folders: feature libraries, the types library, the modeler package |
 | [IntelliJ bridge](intellij-bridge.md) | Bun binary, stdio JSON-RPC and protocol contract, process lifecycle and recovery, document causation, host-replicated state |
 | [BPMN modeler](bpmn-modeler.md) | Public API and capabilities, surfaces and modes, document identity, mode session and lifecycle |
 | [BPMN modeler kernel](bpmn-modeler-kernel.md) | `createSurface` and its bases, the four kernel DI names, the feature and plugin merge, the kernel's default modules |

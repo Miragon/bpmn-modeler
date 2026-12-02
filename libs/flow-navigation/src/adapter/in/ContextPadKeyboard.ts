@@ -7,7 +7,7 @@
  * diagram-js popup menu (ArrowUp/Down, Enter, Escape, and fuzzy search
  * come for free) with a dedicated provider id.
  */
-import { buildMenuEntries, type MenuEntry, type PadEntry } from "./contextPadMenu";
+import { buildMenuEntries, type MenuEntry, type PadEntry } from "../../domain/contextPadMenu";
 
 // ---------------------------------------------------------------------------
 // Structural service interfaces — satisfied by diagram-js at runtime,

@@ -147,7 +147,7 @@ receives its host bridge through didi value injection: a `{ requestClipboard,
 writeClipboard }` pair.
 
 **1. Diagram element copy/paste** (`BridgedClipboardModule`,
-`libs/bpmn-clipboard/src/BridgedClipboardModule.ts`, injected
+`libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.ts`, injected
 `elementClipboardBridge`):
 
 Intercepts bpmn-js `copyPaste.elementsCopied` / `copyPaste.pasteElements` at
@@ -157,7 +157,7 @@ priority 2051 (above `NativeCopyPaste`, which it disables on construction).
 - **Paste**: On cross-editor paste (no internal `context.tree`), snapshots the context, cancels the default paste, requests clipboard text via `GetClipboardCommand`, then reconstructs typed model objects with `createReviver(moddle)` and re-triggers `copyPaste.paste()`.
 
 **2. Direct-editing label overlays** (`LabelClipboardModule`,
-`libs/bpmn-clipboard/src/LabelClipboardModule.ts`, injected
+`libs/bpmn-clipboard/src/adapter/in/LabelClipboardModule.ts`, injected
 `textClipboardBridge`):
 
 Attaches a **capture-phase** keydown listener on the label element while direct
