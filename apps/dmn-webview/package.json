@@ -26,15 +26,15 @@
     },
     "devDependencies": {
         "@miragon/bpmn-modeler-i18n-extras": "workspace:*",
-        "@types/node": "26.6.6",
+        "@types/node": "26.6.11",
         "@types/vscode-webview": "1.57.5",
         "@typescript/native": "npm:typescript@7.0.2",
-        "@vitest/coverage-v8": "5.1.1",
-        "jsdom": "31.0.0",
+        "@vitest/coverage-v8": "5.1.2",
+        "jsdom": "31.0.1",
         "portless": "0.18.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
-        "vite": "8.3.8",
+        "vite": "8.4.0",
         "vite-tsconfig-paths": "6.1.1",
-        "vitest": "5.1.1"
+        "vitest": "5.1.2"
     }
 }

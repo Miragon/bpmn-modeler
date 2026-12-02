@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.8.0...orca-v0.8.1) (2026-12-02)
+
+
+### 🐞 Bug Fixes
+
+* **dmn-modeler:** bump dmn-js-simulation to 0.5.2 for multi-value string cells ([#2919](https://github.com/Miragon/bpmn-modeler/issues/2919)) [sync f4dead0] ([50f1abb](https://github.com/Miragon/bpmn-modeler/commit/50f1abb00fd62b214196b6bb65f0cfada7c1172f))
+
 ## [0.8.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.7.0...orca-v0.8.0) (2026-12-02)
 
 
