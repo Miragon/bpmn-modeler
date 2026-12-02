@@ -1,7 +1,6 @@
 import * as ts from "typescript";
 
 import { bindingNames, isImport } from "./moduleSymbols";
-import { parseSource } from "./parseSource";
 
 export interface CodeStatement {
     /** The names it declares; none for a statement such as a call or an export list. */
@@ -12,7 +11,11 @@ export interface CodeStatement {
 
 /** The top-level statements other than imports and re-exports (`export … from`), in source order. */
 export function readModuleCode(fileName: string, text: string): CodeStatement[] {
-    const sourceFile = parseSource(fileName, text);
+    // Not parseSource: its cache would keep the tree of every historical text a replay reads.
+    const sourceFile = ts.createSourceFile(fileName, text, {
+        languageVersion: ts.ScriptTarget.Latest,
+        jsDocParsingMode: ts.JSDocParsingMode.ParseNone,
+    });
     return sourceFile.statements
         .filter((statement) => !isImport(statement) && !isReExport(statement))
         .map((statement) => ({

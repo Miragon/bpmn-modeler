@@ -36,11 +36,11 @@ export function scriptsToCompare(change: readonly FileChange[]): ScriptToCompare
 
 /**
  * The scripts whose code at the head equals their code at the base once each base declaration
- * that left the file and is declared under the same name in another changed script is set aside:
- * their change moved code but changed none.
+ * that left the file and is newly declared under the same name in another changed script is set
+ * aside: their change moved code but changed none.
  */
 export function moveOnlyFiles(modules: readonly ChangedModule[]): Set<string> {
-    const declaredAtAnyHead = namesOf(modules.flatMap(({ head }) => head));
+    const newlyDeclared = new Set(modules.flatMap(newlyDeclaredNames));
     return new Set(
         modules
             .filter(({ base, head }) => {
@@ -49,7 +49,7 @@ export function moveOnlyFiles(modules: readonly ChangedModule[]): Set<string> {
                 }
                 const ownNames = namesOf(head);
                 const reappears = (name: string): boolean =>
-                    !ownNames.has(name) && declaredAtAnyHead.has(name);
+                    !ownNames.has(name) && newlyDeclared.has(name);
                 const kept = base.filter(
                     ({ names }) => names.length === 0 || !names.every(reappears),
                 );
@@ -57,6 +57,11 @@ export function moveOnlyFiles(modules: readonly ChangedModule[]): Set<string> {
             })
             .map(({ path }) => path),
     );
+}
+
+function newlyDeclaredNames({ base, head }: ChangedModule): string[] {
+    const baseNames = namesOf(base ?? []);
+    return [...namesOf(head)].filter((name) => !baseNames.has(name));
 }
 
 function namesOf(code: ModuleCode): Set<string> {

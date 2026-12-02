@@ -97,6 +97,14 @@ describe("move-only changes", () => {
             ],
             expected: [A],
         },
+        {
+            case: "a removal whose name an added file declares",
+            files: [
+                { path: A, base: `${KEEP}\n${MOVED}`, head: KEEP },
+                { path: B, head: `export const b = 1;\n${MOVED}` },
+            ],
+            expected: [A],
+        },
     ])("skips $case", ({ files, expected }) => {
         expect(moveOnly(files)).toEqual(expected);
     });
@@ -142,6 +150,17 @@ describe("move-only changes", () => {
             files: [
                 { path: A, base: `${KEEP}\nrun();\n`, head: KEEP },
                 { path: B, head: "run();\n" },
+            ],
+        },
+        {
+            case: "a removal whose name another touched file already declared at the base",
+            files: [
+                { path: A, base: `${KEEP}\n${MOVED}`, head: KEEP },
+                {
+                    path: B,
+                    base: `export const b = 1;\n${MOVED}`,
+                    head: `export const b = 2;\n${MOVED}`,
+                },
             ],
         },
         {

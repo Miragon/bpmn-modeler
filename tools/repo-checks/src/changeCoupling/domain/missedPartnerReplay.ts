@@ -82,22 +82,26 @@ export interface ReplayedCommit {
     readonly changes: readonly FileChange[];
 }
 
-/** The commits the replay warns for, newest first: those after the look-ahead that are not mechanical. */
-export function replayedCommits(commitsNewestFirst: readonly CommitRecord[]): ReplayedCommit[] {
+/** The positions, newest first, of the commits the replay warns for: those after the look-ahead that are not mechanical. */
+export function replayedIndices(
+    commitsNewestFirst: readonly { readonly subject: string }[],
+): number[] {
     checkReplayDepth(commitsNewestFirst.length);
-    return commitsNewestFirst
-        .slice(REPLAY_LOOK_AHEAD, REPLAY_LOOK_AHEAD + REPLAYED_COMMITS)
-        .flatMap(({ commit, subject, changes }, offset) =>
-            isMechanicalCommit(subject)
-                ? []
-                : [
-                      {
-                          commit,
-                          parent: commitsNewestFirst[REPLAY_LOOK_AHEAD + offset + 1].commit,
-                          changes,
-                      },
-                  ],
-        );
+    const indices: number[] = [];
+    for (let index = REPLAY_LOOK_AHEAD; index < REPLAY_LOOK_AHEAD + REPLAYED_COMMITS; index++) {
+        if (!isMechanicalCommit(commitsNewestFirst[index].subject)) {
+            indices.push(index);
+        }
+    }
+    return indices;
+}
+
+export function replayedCommits(commitsNewestFirst: readonly CommitRecord[]): ReplayedCommit[] {
+    return replayedIndices(commitsNewestFirst).map((index) => ({
+        commit: commitsNewestFirst[index].commit,
+        parent: commitsNewestFirst[index + 1].commit,
+        changes: commitsNewestFirst[index].changes,
+    }));
 }
 
 /** `moveOnlyFilesByCommit` holds, per commit, the files at the paths that commit changed. */
@@ -123,15 +127,10 @@ export function replayMissedPartners(
     changesetsNewestFirst: readonly ReplayChangeset[],
     measuredFiles: ReadonlySet<string>,
 ): MissedPartnerReplay {
-    checkReplayDepth(changesetsNewestFirst.length);
-    let replayedCommits = 0;
+    const indices = replayedIndices(changesetsNewestFirst);
     const warnings: ReplayedWarning[] = [];
-    for (let index = REPLAY_LOOK_AHEAD; index < REPLAY_LOOK_AHEAD + REPLAYED_COMMITS; index++) {
+    for (const index of indices) {
         const replayed = changesetsNewestFirst[index];
-        if (isMechanicalCommit(replayed.subject)) {
-            continue;
-        }
-        replayedCommits += 1;
         const lookAhead = changesetsNewestFirst.slice(index - REPLAY_LOOK_AHEAD, index);
         const history = changesetsNewestFirst.slice(index + 1, index + 1 + HISTORY_WINDOW);
         for (const pair of missedPartners({
@@ -150,7 +149,7 @@ export function replayMissedPartners(
     }
     return {
         head: changesetsNewestFirst[0].commit,
-        replayedCommits,
+        replayedCommits: indices.length,
         lookAhead: REPLAY_LOOK_AHEAD,
         outcomes: REPLAY_CANDIDATES.map((candidate) =>
             candidateOutcome(

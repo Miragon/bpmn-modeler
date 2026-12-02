@@ -11,6 +11,7 @@ import {
     REPLAY_READ_DEPTH,
     REPLAYED_COMMITS,
     replayedCommits,
+    replayedIndices,
     replayMissedPartners,
     replayMissedPartnersInTree,
 } from "./missedPartnerReplay";
@@ -205,5 +206,18 @@ describe("the missed partner replay over commit records", () => {
         });
         expect(replayed[1].commit).toBe(`c${REPLAYED + 1}`);
         expect(replayed.at(-1)?.parent).toBe(`c${REPLAY_LOOK_AHEAD + REPLAYED_COMMITS}`);
+    });
+
+    it("compares the same commits the replay warns for", () => {
+        const mechanical: Overrides = { [REPLAYED]: { subject: "chore(deps): bump", paths: [A] } };
+        const indices = replayedIndices(changesets(mechanical));
+
+        expect(indices).not.toContain(REPLAYED);
+        expect(replayedCommits(records(mechanical)).map(({ commit }) => commit)).toEqual(
+            indices.map((index) => `c${index}`),
+        );
+        expect(replayMissedPartners(changesets(mechanical), MEASURED).replayedCommits).toBe(
+            indices.length,
+        );
     });
 });
