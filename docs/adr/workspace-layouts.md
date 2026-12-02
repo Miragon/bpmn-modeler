@@ -48,7 +48,7 @@ context, so its role folders sit directly in `src/`, placed as in the
 | not moved | CSS and `.d.ts`, which consumers' paths name and no rule reads |
 
 - **Why:** the role rules and `convention-coverage` then read the libraries as they read the
-  package, with no kind of their own, and so will the purity rule once it reads every `domain/`. A feature library renders DOM and diagram-js
+  package, with no kind of their own, and so does the purity rule (rule 13 of [role folders](role-folders.md)). A feature library renders DOM and diagram-js
   calls it, so it has `adapter/in/`, unlike a library without I/O
   ([placement](role-folders.md#placement)). An `XLike` slice is a `port/` because a `service/`
   calls it and rule 4 bars a service from `adapter/in/`; diagram-js implements it, so it has no
