@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.8.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.7.0...orca-v0.8.0) (2026-12-02)
+
+
+### 🎉 New Features
+
+* **orca-plugin:** leave element templates and copy as image out of Orca ([#2835](https://github.com/Miragon/bpmn-modeler/issues/2835)) [sync 7e3cdc1] ([b252d6d](https://github.com/Miragon/bpmn-modeler/commit/b252d6d47c0b6ff4ed791337bf5bacbc7764cccb))
+
+
+### 🐞 Bug Fixes
+
+* **append-menu:** mount the append menu inside the canvas container ([#2902](https://github.com/Miragon/bpmn-modeler/issues/2902)) [sync 9192362] ([c6b4cbc](https://github.com/Miragon/bpmn-modeler/commit/c6b4cbc5e8c63c82cf926af26d1df7327e230bf6))
+* **bpmn-modeler:** restore the modeling behaviours token simulation replaces ([#2828](https://github.com/Miragon/bpmn-modeler/issues/2828)) [sync 5b55e74] ([657801a](https://github.com/Miragon/bpmn-modeler/commit/657801a65b5110f95d4fc8767e18de6c6e4853ed))
+* **deps:** bump bpmn-modeler-i18n to 0.2.2 and fill translation gaps ([#2860](https://github.com/Miragon/bpmn-modeler/issues/2860)) [sync e42c699] ([0da7728](https://github.com/Miragon/bpmn-modeler/commit/0da7728959886f0f5ed3e44c8c9e5c04f3b7d80e))
+* **deps:** bump bpmnlint to 12.2.0 and Miragon rules to 0.25.0 ([#2832](https://github.com/Miragon/bpmn-modeler/issues/2832)) [sync b2ef03d] ([3486190](https://github.com/Miragon/bpmn-modeler/commit/34861903f2fa38c5cf463eee6cc87feb5f8ec03f))
+* **dmn-modeler:** translate the DMN simulation ([#2864](https://github.com/Miragon/bpmn-modeler/issues/2864)) [sync ae009d5] ([c5c4d53](https://github.com/Miragon/bpmn-modeler/commit/c5c4d538506bc509d43fffa9221dc1b0e473fdd1))
+* **orca-plugin:** ship the Orca plugin without sourcemaps ([#2910](https://github.com/Miragon/bpmn-modeler/issues/2910)) [sync 88c050a] ([e91408c](https://github.com/Miragon/bpmn-modeler/commit/e91408c893854cb48a7a0e0c4f2c5fbdd4fe6a13))
+
 ## [0.7.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.6.0...orca-v0.7.0) (2026-11-24)
 
 
