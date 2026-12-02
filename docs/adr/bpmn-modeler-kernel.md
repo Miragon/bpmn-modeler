@@ -288,13 +288,14 @@ the console shows only the construction error.
 
 The [architecture spec](../../packages/bpmn-modeler/src/architecture.spec.ts) checks that `kernel/`
 imports nothing outside itself but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser`
-and npm, and that every DI name the kernel spells out, in a lookup or an `$inject` list, is one the
-bpmn-js base, the diagram-js core or the kernel provides, with no exception left. A name built at
-runtime instead of written as a literal escapes it. The engine-neutral rule for `/design` and the
-rule that keeps the panel library's root entry out of `/viewer` follow value imports from the entry,
-because the presets' features sit behind relative imports. The package spec forbids host modules
-(`isHostModule`: `vscode`, `electron`, every Node built-in but `path`), type-only imports included.
-For this host-free package that overrides the hexagonal rule's allowance of host modules in
+and npm, through `kernelImportViolations` in `@miragon/architecture-testing`, the rule the core's
+spec runs on its own `kernel/` with only `@miragon/bpmn-modeler-types`, and that every DI name the
+kernel spells out, in a lookup or an `$inject` list, is one the bpmn-js base, the diagram-js core
+or the kernel provides, with no exception left. A name built at runtime instead of written as a
+literal escapes it. The engine-neutral rule for `/design` and the rule that keeps the panel
+library's root entry out of `/viewer` follow value imports from the entry, because the presets'
+features sit behind relative imports. The package spec forbids host modules (`isHostModule`:
+`vscode`, `electron`, every Node built-in but `path`), type-only imports included. For this host-free package that overrides the hexagonal rule's allowance of host modules in
 `adapter/` and `composition/`, where the factories live.
 
 The [viewer-surface check](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs)

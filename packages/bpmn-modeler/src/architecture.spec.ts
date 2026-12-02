@@ -4,6 +4,7 @@ import {
     impureDomainImports,
     isEntry,
     isHostModule,
+    kernelImportViolations,
     readModuleImports,
     readModulePurity,
     readSourceTree,
@@ -12,7 +13,6 @@ import {
     staleExceptions,
     stripComments,
     unexcusedViolations,
-    workspaceOfSpecifier,
 } from "@miragon/architecture-testing";
 import type {
     ImportEdge,
@@ -737,19 +737,11 @@ const KERNEL_LIBRARIES: readonly string[] = [
 /** Keyed by file and specifier; each names the step that removes it. */
 const KERNEL_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
 
-function kernelImportViolations(workspaces: readonly Workspace[]) {
-    return ({ edges }: ImportGraph): Violation[] =>
-        edges
-            .filter(({ from }) => from.startsWith(KERNEL))
-            .flatMap(({ from, specifier, to }): Violation[] => {
-                if (to !== undefined) {
-                    return to.startsWith(KERNEL) ? [] : [{ from, to }];
-                }
-                const workspace = workspaceOfSpecifier(specifier, workspaces);
-                return workspace && !KERNEL_LIBRARIES.includes(workspace.name)
-                    ? [{ from, to: specifier }]
-                    : [];
-            });
+function packageKernelImportViolations(workspaces: readonly Workspace[]) {
+    return (graph: ImportGraph): Violation[] =>
+        kernelImportViolations(graph, workspaces, KERNEL_LIBRARIES).map(
+            ({ from, specifier, to }) => ({ from, to: to ?? specifier }),
+        );
 }
 
 describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
@@ -762,7 +754,7 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
     ];
     // One level deep, so the vitest-target check reads these specifiers as inside the package.
     const syntheticViolations = (text: string): string[] =>
-        kernelImportViolations(SYNTHETIC_WORKSPACES)(
+        packageKernelImportViolations(SYNTHETIC_WORKSPACES)(
             buildImportGraph([
                 { path: "kernel/x.ts", text },
                 { path: "kernel/y.ts", text: "" },
@@ -816,7 +808,7 @@ describe("bpmn-modeler kernel imports", TREE_PARSE, () => {
         expect(syntheticViolations(text)).toEqual([violation]);
     });
 
-    const violations = kernelImportViolations(readWorkspaces(REPO_ROOT))(
+    const violations = packageKernelImportViolations(readWorkspaces(REPO_ROOT))(
         buildImportGraph(packageSources),
     );
 
