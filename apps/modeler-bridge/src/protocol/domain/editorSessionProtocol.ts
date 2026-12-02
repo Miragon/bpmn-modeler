@@ -1,4 +1,4 @@
-import { PluginApproval, RawModelerSettings } from "@miragon/bpmn-modeler-core";
+import { PluginApproval, RawModelerSettings } from "@miragon/bpmn-modeler-core/domain";
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import {

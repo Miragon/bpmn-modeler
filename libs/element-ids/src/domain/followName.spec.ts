@@ -2,7 +2,7 @@ import { naming } from "@miragon/bpmnlint-plugin-rules";
 import { describe, expect, it } from "vitest";
 
 import type { IdConvention } from "./convention";
-import { bpmn as moddle } from "./__fixtures__/moddle";
+import { bpmn as moddle } from "../__fixtures__/moddle";
 import { followsChange } from "./followName";
 
 const miragon = new naming.ElementIdConvention();

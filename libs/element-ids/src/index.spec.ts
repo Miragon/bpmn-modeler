@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ElementIdsModule } from "./index";
-import { RENAME_ELEMENT_IDS_COMMAND, UPDATE_LABEL_ID_COMMAND } from "./RenameElementIdsHandler";
+import { RENAME_ELEMENT_IDS_COMMAND, UPDATE_LABEL_ID_COMMAND } from "./domain/commandNames";
 
 type Initializer = (
     eventBus: { on(event: string, listener: () => void): void },

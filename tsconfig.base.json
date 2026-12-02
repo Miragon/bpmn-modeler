@@ -47,6 +47,7 @@
             "@miragon/bpmn-modeler-merge/domain": ["./libs/bpmn-merge/src/domain.ts"],
             "@miragon/dmn-modeler-diff": ["./libs/dmn-diff/src/index.ts"],
             "@miragon/bpmn-modeler-core": ["./libs/modeler-core/src/index.ts"],
+            "@miragon/bpmn-modeler-core/domain": ["./libs/modeler-core/src/domain.ts"],
             "@miragon/bpmn-modeler-core/testing": ["./libs/modeler-core/src/testing/index.ts"],
             "@miragon/bpmn-modeler-clipboard": ["./libs/bpmn-clipboard/src/index.ts"],
             "@miragon/bpmn-modeler-i18n-extras": ["./libs/bpmn-i18n-extras/src/index.ts"],

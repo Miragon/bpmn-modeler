@@ -1,4 +1,4 @@
-import { type ElementIdReviewView, RawModelerSettings } from "@miragon/bpmn-modeler-core";
+import { type ElementIdReviewView, RawModelerSettings } from "@miragon/bpmn-modeler-core/domain";
 
 import { EditorRefParams } from "./editorSessionProtocol";
 import { EmptyParams, ProtocolEntry } from "./protocolEntry";

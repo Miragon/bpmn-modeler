@@ -1,4 +1,4 @@
-import { GlobalFunctionDef, MethodDef } from "@miragon/bpmn-modeler-core";
+import { GlobalFunctionDef, MethodDef } from "@miragon/bpmn-modeler-core/domain";
 import { VariableDef } from "@miragon/bpmn-modeler-types/domain";
 
 import { EmptyParams, ProtocolEntry } from "./protocolEntry";

@@ -215,7 +215,7 @@ command that is on no list.
 Each workspace declares its kind in the `"architecture"` field of its
 `package.json`: `hexagonal` (core, merge, diff, types and browser libraries, the BPMN
 modeler package, VS Code host, bridge, webviews, template builder, the
-clipboard, flow navigation, layout and element template chooser libraries, `tools/repo-checks`), `diagram-js` (the
+clipboard, flow navigation, layout, element ID and element template chooser libraries, `tools/repo-checks`), `diagram-js` (the
 other feature libraries and the DMN modeler package, until each moves) or `flat`
 (protocol and the rest of the tooling). A new workspace declares
 one too. Only a `hexagonal` workspace has role folders; the first one in a file's

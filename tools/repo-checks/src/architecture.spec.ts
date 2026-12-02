@@ -66,25 +66,6 @@ const PORT_VALUE_EXCEPTIONS: readonly KnownException[] = [];
 /** Keyed by file and specifier, so a new domain/ file is reported; each names the issue that removes it. */
 const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [
     ...[
-        "apps/modeler-bridge/src/editorSession/domain/pluginAssetUrl.ts",
-        "apps/modeler-bridge/src/protocol/domain/addOnsProtocol.ts",
-        "apps/modeler-bridge/src/protocol/domain/bpmnPluginsProtocol.ts",
-        "apps/modeler-bridge/src/protocol/domain/deploymentProtocol.ts",
-        "apps/modeler-bridge/src/protocol/domain/editorSessionProtocol.ts",
-        "apps/modeler-bridge/src/protocol/domain/kernelProtocol.ts",
-        "apps/modeler-bridge/src/protocol/domain/modelerProtocol.ts",
-        "apps/modeler-bridge/src/protocol/domain/scriptTaskProtocol.ts",
-        "apps/modeler-bridge/src/protocol/domain/templateMarketplaceProtocol.ts",
-        "apps/vscode-plugin/src/diff/domain/documentRevision.ts",
-        "apps/vscode-plugin/src/diff/domain/mergeEditorInputTitle.ts",
-        "apps/vscode-plugin/src/shared/domain/elementIdPositions.ts",
-        "apps/vscode-plugin/src/shared/domain/originHost.ts",
-    ].map((from) => ({
-        from,
-        to: "@miragon/bpmn-modeler-core",
-        until: "#2562 B10: the core's pure domain entry",
-    })),
-    ...[
         "tools/repo-checks/src/changeCoupling/domain/moveOnlyChanges.ts",
         "tools/repo-checks/src/changeCoupling/domain/sourceLayout.ts",
         "tools/repo-checks/src/contractSuites/domain/contractSuites.ts",
@@ -289,14 +270,16 @@ describe("domain/ files of every workspace", () => {
     });
 
     it(
-        "reads the merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries and the browser libraries not",
+        "reads the core, merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries and the browser libraries not",
         { timeout: 120_000 },
         () => {
             expect(
                 [
+                    "@miragon/bpmn-modeler-core/domain",
                     "@miragon/bpmn-modeler-merge/domain",
                     "@miragon/bpmn-modeler-diff/domain",
                     "@miragon/bpmn-modeler-types/domain",
+                    "@miragon/bpmn-modeler-core",
                     "@miragon/bpmn-modeler-merge",
                     "@miragon/bpmn-modeler-diff",
                     "@miragon/bpmn-modeler-types",
@@ -305,6 +288,7 @@ describe("domain/ files of every workspace", () => {
                     "@miragon/bpmn-modeler-editor-chrome",
                 ].filter(IS_PURE_MODULE),
             ).toEqual([
+                "@miragon/bpmn-modeler-core/domain",
                 "@miragon/bpmn-modeler-merge/domain",
                 "@miragon/bpmn-modeler-diff/domain",
                 "@miragon/bpmn-modeler-types/domain",
