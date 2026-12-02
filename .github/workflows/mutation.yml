@@ -68,9 +68,9 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.targets.outputs.matrix) }}
     runs-on: ubuntu-latest
-    # Full runs of the core took about 30 minutes; a pull request with a baseline takes a few,
-    # without one (a new workspace) as long as a full run.
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 90 }}
+    # A full run of the core takes about 25 minutes, of every other workspace but bpmn-merge under
+    # 7, of bpmn-merge an estimated 18 hours or more; a pull request with a baseline takes a few.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 45 || 60 }}
     permissions:
       contents: read
       actions: read
@@ -138,11 +138,13 @@ jobs:
           retention-days: 14
 
   # Only full runs on main are stored: an incremental run re-tests a subset, so
-  # its tallies are not a score of the whole domain. A failed store can be
-  # re-run while the 14-day artifacts exist.
+  # its tallies are not a score of the whole domain. A workspace whose job failed
+  # or timed out wrote no report and gets no score in this run; one such job must
+  # not cost every other workspace its score. A failed store can be re-run while
+  # the 14-day artifacts exist.
   store-score:
     needs: [targets, domain]
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: always() && needs.targets.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -162,8 +164,17 @@ jobs:
         run: |
           reports=()
           while read -r dir slug; do
-            reports+=(--report "$dir=$RUNNER_TEMP/mutation-report/mutation-report-$slug/mutation.json")
+            report="$RUNNER_TEMP/mutation-report/mutation-report-$slug/mutation.json"
+            if [ -f "$report" ]; then
+              reports+=(--report "$dir=$report")
+            else
+              echo "::warning::$dir wrote no mutation report; its domain folders get no score in this run."
+            fi
           done < <(jq -r '.[] | "\(.dir) \(.slug)"' <<<"$TARGETS")
+          if [ ${#reports[@]} -eq 0 ]; then
+            echo "::error::No job wrote a mutation report."
+            exit 1
+          fi
           yarn fitness mutation record "${reports[@]}" \
             --commit "$GITHUB_SHA" \
             --run "$GITHUB_RUN_ID" \

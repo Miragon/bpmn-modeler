@@ -68,7 +68,7 @@ export function domainFolderTallies(report: unknown): ReadonlyMap<string, Contex
     return new Map([...tallies].sort(([left], [right]) => compareText(left, right)));
 }
 
-export interface WorkspaceReport {
+interface WorkspaceReport {
     /** Relative to the repository root; the report names files relative to it. */
     readonly workspaceDir: string;
     readonly report: unknown;

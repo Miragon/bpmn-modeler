@@ -11,6 +11,8 @@ export default {
         related: true,
     },
     mutate: ["src/**/domain/**/*.ts", "!src/**/*.{spec,test}.ts"],
+    // The merge library's first run with per-test coverage outlasted the 5-minute default.
+    dryRunTimeoutMinutes: 20,
     // A workspace's vitest.config.ts imports ../../vitest.shared, which a sandbox copy cannot reach.
     inPlace: true,
     // Module-level tables (e.g. scriptApi.ts) would rerun every spec for each static mutant.

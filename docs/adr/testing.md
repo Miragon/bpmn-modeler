@@ -249,13 +249,12 @@ orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
 
 - The root [`stryker.config.mjs`](../../stryker.config.mjs) runs in the workspace
   that calls `corepack yarn test:mutation [--mutate <file>]`, with its own Vitest
-  config (`vitest.unit.config.ts` where the main one adds a browser project the
-  runner does not support). It mutates in place, because a sandbox copy cannot reach
-  `../../vitest.shared`; a local run rewrites `src/` until it finishes and restores
-  it from `.stryker-tmp/` if interrupted. Static mutants are ignored; the TypeScript
-  checker stays off (TypeScript 6 compatibility is unproven). Only the workspace's
-  own specs run, so a mutant only another workspace's spec kills (the lint tier
-  agreement above, over the package's tier machine) counts as surviving.
+  config (`vitest.unit.config.ts` beside one with a browser project the runner does
+  not support), so a mutant only another workspace's spec kills (the lint tier
+  agreement above) counts as surviving. It mutates in place, as a sandbox copy cannot
+  reach `../../vitest.shared`; an interrupted local run restores `src/` from
+  `.stryker-tmp/`. Static mutants are ignored; the TypeScript checker stays off
+  (TypeScript 6 compatibility is unproven).
 - The [workflow](../../.github/workflows/mutation.yml) is report-only, not part of
   `ci`, one job per workspace: a full run weekly and on demand on `main`, incremental
   runs on PRs and merges for the workspaces with a changed file (all when a file
@@ -266,8 +265,10 @@ orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
   break threshold). The score per domain folder is a trend reported by the
   `mutation-score` fitness function: detected (Killed, Timeout) over detected plus
   undetected (Survived, NoCoverage), keyed by the folder's path, so a new folder
-  moves no other. Only full runs on `main` are stored, all jobs' tallies in one
-  `mutation/<run id>.json` on `fitness-history`; a run with a failed job stores none.
+  moves no other. Only full runs on `main` are stored, in one `mutation/<run id>.json`
+  on `fitness-history`; a workspace whose job fails gets no score in that run, so one
+  slow job does not cost the others theirs. `bpmn-merge`'s specs make its full run
+  infeasible (over 18 hours, estimated from its first 121 mutants), so it times out.
 
 ### CI test targets
 
