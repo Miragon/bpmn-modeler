@@ -283,7 +283,8 @@ val bridgeDistRoot = layout.projectDirectory.dir("../../apps/modeler-bridge/dist
 val stagedResourcesRoot = layout.buildDirectory.dir("modeler-resources")
 
 // Single source of truth: the `deployment-targets.json` JSON Schema lives in
-// libs/shared next to the type it mirrors. Staged into resources so the
+// libs/shared/src/deployment/domain/; the core's deploymentTargetsSchema.spec.ts
+// pins its enums to the core's target types. Staged into resources so the
 // JsonSchemaProviderFactory loads it from the classpath at
 // `/schemas/deployment-targets.schema.json`.
 val deploymentTargetsSchema =
