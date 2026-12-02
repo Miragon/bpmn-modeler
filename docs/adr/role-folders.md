@@ -96,8 +96,8 @@ or a `/// <reference lib="dom" />` in a declaration it loads, as preact's JSX ty
 `.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`) decides it from
 structure; no list names a package.
 
-Pure today: the entry of `shared` and the `/domain` entries of the core, diff, merge and types
-libraries, not their root entries or the DMN diff's, which re-export `service/` modules. The core's
+Pure today: the entry of `shared` and the `/domain` entries of the core, diff, merge, types and
+architecture-testing libraries, not their root entries or the DMN diff's, which re-export `service/` modules. The core's
 (`@miragon/bpmn-modeler-core/domain`) holds what the bridge's and VS Code's `domain/` files use;
 its lib config leaves the DOM out; its spec config, outside the core's `references`, keeps it.
 `shared` compiles without the DOM since its page runtime moved to `editor-chrome`, so a `domain/`
@@ -136,8 +136,8 @@ characters, `relative` over absolute pairs, reading a relative input from `/`, a
   imports a domain-only entry by subpath, which needs a `tsconfig.base.json` alias to
   be followed. The importer need not be a `domain/` file: `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
-- **Scope:** every workspace, in the repo-level spec. `DOMAIN_IMPORT_EXCEPTIONS` keys what is
-  left by file: repo-checks' imports of `@miragon/architecture-testing` (#2562 B10).
+- **Scope:** every workspace, in the repo-level spec. `DOMAIN_IMPORT_EXCEPTIONS` is empty; it
+  would key an exception by file.
 
 ### Placement
 

@@ -1,4 +1,4 @@
-import { isTypeScriptSource } from "@miragon/architecture-testing";
+import { isTypeScriptSource } from "@miragon/architecture-testing/domain";
 
 import { type Finding, sortFindings } from "../../fitness/domain/finding";
 import {

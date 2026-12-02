@@ -3,6 +3,7 @@
     "compilerOptions": {
         "noEmit": true,
         "skipLibCheck": true,
+        "lib": ["ES2021"],
         "types": ["node"]
     },
     "include": ["src/**/*.ts"]

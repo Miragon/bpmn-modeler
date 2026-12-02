@@ -45,7 +45,8 @@ export { folderTableRules } from "./domain/folderTableRules";
 export type { FolderTable, FolderTableRules } from "./domain/folderTableRules";
 export { HEXAGONAL_RULES } from "./composition/architectureRules";
 export { findImplementations } from "./service/implementations";
-export type { ClassImplementation, ImplementationOptions } from "./service/implementations";
+export type { ClassImplementation } from "./domain/classImplementation";
+export type { ImplementationOptions } from "./service/implementations";
 export { findImportCycles } from "./domain/importCycles";
 export type { DirectedEdge } from "./domain/importCycles";
 export { buildImportGraph, resolveRelativeImport } from "./service/buildImportGraph";
@@ -63,7 +64,7 @@ export {
 } from "./domain/knownExceptions";
 export type { KnownException, Violation } from "./domain/knownExceptions";
 export { readModuleCode } from "./service/moduleCode";
-export type { CodeStatement } from "./service/moduleCode";
+export type { CodeStatement } from "./domain/codeStatement";
 export { readModuleImports } from "./service/moduleImports";
 export type { ModuleImport } from "./service/moduleImports";
 export { impureDomainImports } from "./service/modulePurity";

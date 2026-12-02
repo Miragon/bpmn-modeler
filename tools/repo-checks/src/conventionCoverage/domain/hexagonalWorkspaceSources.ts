@@ -1,4 +1,4 @@
-import type { ClassImplementation, ImportGraph } from "@miragon/architecture-testing";
+import type { ClassImplementation, ImportGraph } from "@miragon/architecture-testing/domain";
 
 export interface HexagonalWorkspaceSources {
     /** POSIX path relative to the repo root. */

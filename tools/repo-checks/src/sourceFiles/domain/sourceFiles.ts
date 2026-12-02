@@ -1,4 +1,4 @@
-import { isTypeScriptSource } from "@miragon/architecture-testing";
+import { isTypeScriptSource } from "@miragon/architecture-testing/domain";
 
 /** Every workspace's TypeScript, without specs, declaration files and test folders. */
 export function measuredTypeScriptFiles(

@@ -78,7 +78,8 @@
             "@miragon/bpmn-modeler-layout": ["./libs/bpmn-layout/src/index.ts"],
             "@miragon/bpmn-modeler-element-ids": ["./libs/element-ids/src/index.ts"],
             "@miragon/bpmn-modeler-webview": ["./apps/bpmn-webview/src/index.ts"],
-            "@miragon/architecture-testing": ["./tools/architecture-testing/src/index.ts"]
+            "@miragon/architecture-testing": ["./tools/architecture-testing/src/index.ts"],
+            "@miragon/architecture-testing/domain": ["./tools/architecture-testing/src/domain.ts"]
         }
     },
     "exclude": ["node_modules", "tmp", "dist", "**/src-gen"]

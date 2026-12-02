@@ -2,11 +2,10 @@ import {
     type ArchitectureRule,
     type ClassImplementation,
     ENTRY_FOLDERS,
-    HEXAGONAL_RULES,
     type ImportGraph,
     type Role,
     roleOf,
-} from "@miragon/architecture-testing";
+} from "@miragon/architecture-testing/domain";
 
 import type { Finding } from "../../fitness/domain/finding";
 import type { FindingGroup } from "../../fitness/domain/fitnessFunction";
@@ -18,7 +17,6 @@ export const CONVENTION_COVERAGE_GROUPS: readonly [FindingGroup, ...FindingGroup
     { id: "misplaced-port-implementation", title: "A port implemented outside adapter/out/" },
 ];
 
-const [PLACEMENT_RULE] = HEXAGONAL_RULES;
 const PORT_IMPLEMENTATION_ROLES: readonly Role[] = ["adapter/out", "testing"];
 
 function code(text: string): string {
@@ -29,13 +27,16 @@ const ENTRY_PLACES = ["src/", ...ENTRY_FOLDERS.map((folder) => `src/${folder}/`)
     .map(code)
     .join(" or ");
 
+/** `hexagonalRules` are the engine's `HEXAGONAL_RULES`; the first places each file in a role folder. */
 export function conventionCoverageFindings(
     workspaces: readonly HexagonalWorkspaceSources[],
+    hexagonalRules: readonly ArchitectureRule[],
 ): Finding[] {
+    const [placementRule] = hexagonalRules;
     const isPortFile = (path: string): boolean =>
         workspaces.some(({ dir }) => roleInWorkspace(dir, path) === "port");
     return workspaces.flatMap((workspace) => [
-        ...HEXAGONAL_RULES.flatMap((rule) => ruleFindings(workspace, rule)),
+        ...hexagonalRules.flatMap((rule) => ruleFindings(workspace, rule, rule === placementRule)),
         ...portImplementationFindings(workspace, isPortFile),
     ]);
 }
@@ -49,6 +50,7 @@ function roleInWorkspace(dir: string, path: string): Role | undefined {
 function ruleFindings(
     { dir, graph }: HexagonalWorkspaceSources,
     rule: ArchitectureRule,
+    isPlacementRule: boolean,
 ): Finding[] {
     const targetsByFile = new Map<string, string[]>();
     for (const { from, to } of rule.violations(graph)) {
@@ -57,7 +59,7 @@ function ruleFindings(
     return [...targetsByFile].map(([from, targets]) => {
         const path = `${dir}/src/${from}`;
         const key = `${path} — ${rule.rule}`;
-        if (rule === PLACEMENT_RULE) {
+        if (isPlacementRule) {
             return {
                 key,
                 path,
