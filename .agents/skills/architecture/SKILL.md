@@ -105,7 +105,9 @@ shells count no words); judge each, and leave the host's own text where it is.
 Log and error text is not read: TypeScript logs through the `log…` members of
 the core's `LoggerPort`, Kotlin through a value declared from IntelliJ's
 `Logger.getInstance(…)`, `logger<T>()` or `fileLogger()`, or through an
-imported `thisLogger()`, and a developer message goes in `new Error(…)`. A
+imported `thisLogger()`, and a developer message goes in `new Error(…)`, in
+the arguments of a call a Kotlin `throw` raises, or in the lambda after the
+parentheses of `require`, `check`, `requireNotNull` or `checkNotNull`. A
 text handed to a logger named any other way, such as `console` or an object
 named `logger`, is reported.
 
@@ -178,7 +180,8 @@ Check `architecture.spec.ts` in both modeler packages, `libs/modeler-core/src`,
 protect import direction and theme isolation. Core checks reject VS Code and
 transitive host-module imports (the core is still not browser-safe), a domain
 import of anything but a pure module and `path`, and context isolation
-through `kernel/` (which imports nothing outside itself) and `editorSession/`
+through `kernel/` (which imports nothing outside itself but
+`@miragon/bpmn-modeler-types` and npm) and `editorSession/`
 (which imports only `kernel/`) against known exceptions that may only shrink.
 A module is pure, whatever its workspace's kind, when no file it reaches sits
 in `port/`, `service/`, `adapter/`, `composition/` or `testing/` or imports a Node built-in,
@@ -290,11 +293,12 @@ The BPMN modeler package keeps its subpath entries directly in `src/`
 `plugins.ts`), and each `/features/*` entry in `src/features/<kebab>.ts`.
 `kernel/` is the one kernel and imports nothing outside itself
 but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm
-(package spec): `KernelSurface` and `SurfaceCore` in `service/`, the surface
-handles, the managers' interfaces and `CoreModelerServices` in `port/`,
-`BpmnFeature`, the pure feature merge, the four kernel DI names and the
-vocabulary features meet on (`ThemeMode`, `ELEMENT_POPUP_MENUS`, `ViewState`)
-in `domain/`, and the focus and fit-button modules in `adapter/in/`. Each
+(`kernelImportViolations`, which the package and core specs share):
+`KernelSurface` and `SurfaceCore` in `service/`, the surface handles, the
+managers' interfaces, `CoreModelerServices` and the types of what the kernel
+DI names hold in `port/`, `BpmnFeature`, the pure feature merge, the four
+kernel DI name constants and the vocabulary features meet on (`ThemeMode`,
+`ELEMENT_POPUP_MENUS`, `ViewState`) in `domain/`, and the focus and fit-button modules in `adapter/in/`. Each
 feature (`modeler`, `design`, `viewer`, `diff`, `bpmnlint`, `clipboard`,
 `modeSession`, …) has role folders, with diagram-js and bpmn-js modules, DOM UI
 and a factory returning a `BpmnFeature` in `adapter/in/`; `composition/` holds

@@ -311,6 +311,7 @@ Enforced by [API conformance tests](../../packages/bpmn-modeler/src/publicApi.sp
 [declaration checks](../../packages/bpmn-modeler/scripts/check-dts.mjs), the
 [design](../../packages/bpmn-modeler/scripts/check-design-pure-entry.mjs),
 [mode](../../packages/bpmn-modeler/scripts/check-mode-pure-entry.mjs),
+[feature reach](../../packages/bpmn-modeler/scripts/check-feature-reach.mjs),
 [plugins-free](../../packages/bpmn-modeler/scripts/check-plugins-free-entry.mjs) and
 [viewer-surface](../../packages/bpmn-modeler/scripts/check-viewer-surface-bundle.mjs) import
 checks, the [plugin loader browser tests](../../packages/bpmn-modeler/src/plugins/service/loadPlugins.browser.spec.ts)

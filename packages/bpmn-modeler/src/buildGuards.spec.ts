@@ -28,6 +28,11 @@ import { checkInlinedPeers } from "../scripts/check-inlined-peers.mjs";
 import { checkModePureEntry } from "../scripts/check-mode-pure-entry.mjs";
 import { checkPluginsFreeEntries } from "../scripts/check-plugins-free-entry.mjs";
 import {
+    FEATURE_ENTRY_FILES,
+    featureReachViolations,
+    type ReachChunk,
+} from "../scripts/check-feature-reach.mjs";
+import {
     featureLibraryDirs,
     missingViewerSurfaceControls,
     modulesOutsideViewerSurface,
@@ -36,6 +41,7 @@ import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
 import { EDITOR_SHEET_ORDER } from "../scripts/editorSheetOrder.mjs";
 import {
     distName,
+    factoryFileOf,
     PUBLISHED_ENTRIES,
     PUBLISHED_STYLESHEETS,
     sourcePath,
@@ -836,6 +842,187 @@ describe("plugins-free entry guard", () => {
     it("rejects a missing build output", () => {
         expect(() => checkPluginsFreeEntries({ distDir: temporaryDirectory() })).toThrow(
             /not found/,
+        );
+    });
+});
+
+describe("feature reach guard", () => {
+    const SOURCE_DIR = "/pkg/src";
+    const folderOf = (entryFile: string): string => factoryFileOf(entryFile).replace(/\.ts$/, "");
+    const factoryOf = (entryFile: string): string =>
+        `${SOURCE_DIR}/${folderOf(entryFile)}/adapter/in/${factoryFileOf(entryFile)}`;
+    const entryModuleOf = (entryFile: string): string =>
+        `${SOURCE_DIR}/${entryFile.replace(/\.js$/, ".ts")}`;
+
+    function chunk(fileName: string, moduleIds: string[], imports: string[] = []): ReachChunk {
+        return { fileName, facadeModuleId: null, imports, dynamicImports: [], moduleIds };
+    }
+
+    // Each entry's chunk imports its factory's chunk and a chunk all entries share.
+    function buildWith(
+        overrides: ReachChunk[] = [],
+        extraImports: Record<string, string[]> = {},
+        factoryOverrides: Record<string, string> = {},
+    ) {
+        const entries = FEATURE_ENTRY_FILES.flatMap((entryFile): ReachChunk[] => {
+            const factoryChunk = `chunks/${folderOf(entryFile)}.js`;
+            return [
+                {
+                    ...chunk(
+                        entryFile,
+                        [entryModuleOf(entryFile)],
+                        [factoryChunk, "chunks/shared.js"],
+                    ),
+                    facadeModuleId: entryModuleOf(entryFile),
+                },
+                chunk(factoryChunk, [
+                    factoryOf(entryFile),
+                    `${SOURCE_DIR}/${folderOf(entryFile)}/domain/rule.ts`,
+                ]),
+            ];
+        });
+        const shared = chunk("chunks/shared.js", [
+            `${SOURCE_DIR}/kernel/service/kernelSurface.ts`,
+            "/repo/libs/modeler-types/src/index.ts",
+            "/repo/node_modules/min-dash/dist/index.js",
+            "\0@oxc-project+runtime/helpers/defineProperty.js",
+        ]);
+        const byFile = new Map([...entries, shared].map((output) => [output.fileName, output]));
+        for (const output of overrides) byFile.set(output.fileName, output);
+        const importsOf = (id: string): string[] => {
+            const entryFile = FEATURE_ENTRY_FILES.find((file) => entryModuleOf(file) === id);
+            return entryFile
+                ? [
+                      factoryOverrides[entryFile] ?? factoryOf(entryFile),
+                      ...(extraImports[entryFile] ?? []),
+                  ]
+                : [];
+        };
+        return featureReachViolations([...byFile.values()], { importsOf, sourceDir: SOURCE_DIR });
+    }
+
+    const [entry, otherEntry] = FEATURE_ENTRY_FILES;
+    const entryChunk = (imports: string[], dynamicImports: string[] = []): ReachChunk => ({
+        ...chunk(entry, [entryModuleOf(entry)], imports),
+        facadeModuleId: entryModuleOf(entry),
+        dynamicImports,
+    });
+    const otherFeatureModule = `${SOURCE_DIR}/${folderOf(otherEntry)}/domain/rule.ts`;
+
+    it("accepts entries that reach their factory's folder, the kernel and libraries", () => {
+        expect(buildWith()).toEqual([]);
+    });
+
+    it("rejects an entry whose chunk graph holds another feature's module", () => {
+        const violations = buildWith([
+            entryChunk([`chunks/${folderOf(entry)}.js`, "chunks/leak.js"]),
+            chunk("chunks/leak.js", [otherFeatureModule]),
+        ]);
+
+        expect(violations).toEqual([
+            `${entry} → src/${folderOf(otherEntry)}/domain/rule.ts (in chunks/leak.js)`,
+        ]);
+    });
+
+    it("rejects another feature's module that only a lazy import reaches", () => {
+        const violations = buildWith([
+            entryChunk([`chunks/${folderOf(entry)}.js`], ["chunks/lazy.js"]),
+            chunk("chunks/lazy.js", [otherFeatureModule]),
+        ]);
+
+        expect(violations).toEqual([
+            `${entry} → src/${folderOf(otherEntry)}/domain/rule.ts (in chunks/lazy.js)`,
+        ]);
+    });
+
+    it("rejects a shared chunk that holds composition/ next to kernel modules", () => {
+        const violations = buildWith([
+            chunk("chunks/shared.js", [
+                `${SOURCE_DIR}/kernel/service/kernelSurface.ts`,
+                `${SOURCE_DIR}/composition/createSurface.ts`,
+            ]),
+        ]);
+
+        expect(violations).toHaveLength(FEATURE_ENTRY_FILES.length);
+        expect(violations[0]).toBe(
+            `${FEATURE_ENTRY_FILES[0]} → src/composition/createSurface.ts (in chunks/shared.js)`,
+        );
+    });
+
+    it("rejects the folder of a second import the entry makes beside its factory", () => {
+        const accessor = `${SOURCE_DIR}/${folderOf(otherEntry)}/service/accessor.ts`;
+        const violations = buildWith(
+            [
+                entryChunk([`chunks/${folderOf(entry)}.js`, "chunks/accessor.js"]),
+                chunk("chunks/accessor.js", [accessor]),
+            ],
+            { [entry]: [accessor] },
+        );
+
+        expect(violations).toEqual([
+            `${entry} → src/${folderOf(otherEntry)}/service/accessor.ts (in chunks/accessor.js)`,
+        ]);
+    });
+
+    describe("in a folder that holds two entries' factories", () => {
+        const [camunda7, camunda8] = ["features/camunda7.js", "features/camunda8.js"];
+        const engines = `${SOURCE_DIR}/engines`;
+        const camunda7Factory = `${engines}/adapter/in/camunda7Feature.ts`;
+        const camunda8Factory = `${engines}/adapter/in/camunda8Feature.ts`;
+
+        function enginesBuild(camunda7Reaches: string[]): string[] {
+            const engineEntry = (entryFile: string, factoryChunk: string): ReachChunk => ({
+                ...chunk(entryFile, [entryModuleOf(entryFile)], [factoryChunk]),
+                facadeModuleId: entryModuleOf(entryFile),
+            });
+            return buildWith(
+                [
+                    engineEntry(camunda7, "chunks/camunda7.js"),
+                    engineEntry(camunda8, "chunks/camunda8.js"),
+                    chunk("chunks/camunda7.js", [camunda7Factory, ...camunda7Reaches]),
+                    chunk("chunks/camunda8.js", [camunda8Factory]),
+                ],
+                {},
+                { [camunda7]: camunda7Factory, [camunda8]: camunda8Factory },
+            );
+        }
+
+        it("accepts a shared module of the folder that is no entry's factory or accessor", () => {
+            expect(
+                enginesBuild([
+                    `${engines}/adapter/in/engineFeature.ts`,
+                    `${engines}/domain/popupMenuAnnotationOverrides.ts`,
+                ]),
+            ).toEqual([]);
+        });
+
+        it.each([
+            { name: "factory", module: "adapter/in/camunda8Feature.ts" },
+            { name: "accessor", module: "service/camunda8Accessor.ts" },
+        ])("rejects the sibling entry's $name", ({ module }) => {
+            expect(enginesBuild([`${engines}/${module}`])).toEqual([
+                `${camunda7} → src/engines/${module} (in chunks/camunda7.js)`,
+            ]);
+        });
+    });
+
+    it("refuses to pass when a feature entry is not an entry chunk of the build", () => {
+        expect(buildWith([chunk(entry, [entryModuleOf(entry)])])).toEqual([
+            `${entry} is not an entry chunk of the build; update this check's signal`,
+        ]);
+    });
+
+    it("refuses to pass when an entry imports no factory named after it", () => {
+        const violations = featureReachViolations(
+            [{ ...chunk(entry, [entryModuleOf(entry)]), facadeModuleId: entryModuleOf(entry) }],
+            {
+                importsOf: () => [`${SOURCE_DIR}/kernel/service/kernelSurface.ts`],
+                sourceDir: SOURCE_DIR,
+            },
+        );
+
+        expect(violations[0]).toBe(
+            `${entry} imports no factory */adapter/in/${factoryFileOf(entry)}`,
         );
     });
 });
