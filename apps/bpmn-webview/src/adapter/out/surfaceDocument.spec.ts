@@ -8,7 +8,7 @@ import {
     type Query,
 } from "@miragon/bpmn-modeler-shared";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import { createSurfaceDocument } from "./surfaceDocument";
 
 const imported = { warnings: [] as unknown[] };

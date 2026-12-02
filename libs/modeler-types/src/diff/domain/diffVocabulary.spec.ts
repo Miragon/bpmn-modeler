@@ -10,6 +10,7 @@ import {
     DIFF_VIEW_KEYS,
     type DiffPaneLabelFacts,
     diffPaneLabel,
+    type DmnDiffStatus,
 } from "./diffVocabulary";
 
 const EVERY_CATEGORY: Record<DiffCategory, true> = {
@@ -23,6 +24,12 @@ describe("DiffCategory", () => {
     it("is a key of the diff counts", () => {
         expectTypeOf<DiffCategory>().toEqualTypeOf<keyof DiffCounts>();
         expectTypeOf<(typeof DIFF_CATEGORIES)[number]>().toEqualTypeOf<DiffCategory>();
+    });
+});
+
+describe("DmnDiffStatus", () => {
+    it("is every diff category but a layout change, which only the DRD shows", () => {
+        expectTypeOf<DmnDiffStatus>().toEqualTypeOf<Exclude<DiffCategory, "layoutChanged">>();
     });
 });
 

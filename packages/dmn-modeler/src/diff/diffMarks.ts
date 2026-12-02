@@ -1,10 +1,6 @@
-import type { DiffCategory, DiffCounts } from "@miragon/bpmn-modeler-types";
+import type { DiffCounts, DmnDiffStatus } from "@miragon/bpmn-modeler-types";
 
-/**
- * How an element a diff pane shows differs; a move is a DRD layout change only.
- * @internal
- */
-export type DmnDiffStatus = Exclude<DiffCategory, "layoutChanged">;
+export type { DmnDiffStatus } from "@miragon/bpmn-modeler-types";
 
 /**
  * One decision table's changes, as one diff pane marks them.

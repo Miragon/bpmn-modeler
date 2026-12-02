@@ -2,7 +2,7 @@ import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
 
-import type { SurfaceHandle } from "../../domain/surface";
+import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSurface } from "../../port/documentSessionPorts";
 import type { HostChannel } from "../../port/hostChannel";
 
