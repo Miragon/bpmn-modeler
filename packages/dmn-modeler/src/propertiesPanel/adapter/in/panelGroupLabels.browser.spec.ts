@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createModeler } from "./createModeler";
-import { decisionXml } from "./diff/__fixtures__/diffXml";
-import type { DmnModelerHandle } from "./publicApi";
+import { createModeler } from "../../../composition/createModeler";
+import { decisionXml } from "../../../diff/__fixtures__/diffXml";
+import type { DmnModelerHandle } from "../../../modeler/port/publicApi";
 
 const modelers: DmnModelerHandle[] = [];
 const mounts: HTMLElement[] = [];
