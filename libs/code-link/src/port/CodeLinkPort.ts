@@ -1,4 +1,4 @@
-import type { ImplementationKind } from "./extractImplementation";
+import type { ImplementationKind } from "../domain/extractImplementation";
 import type { ImplementationEntry } from "@miragon/bpmn-modeler-types";
 
 /**
