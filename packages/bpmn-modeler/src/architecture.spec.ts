@@ -1,12 +1,10 @@
 import {
     buildImportGraph,
     exceptionsWithoutIssue,
-    impureDomainImports,
     isEntry,
     isHostModule,
     kernelImportViolations,
     readModuleImports,
-    readModulePurity,
     readPathAliases,
     readSourceTree,
     readWorkspaces,
@@ -22,7 +20,6 @@ import type {
     ImportEdge,
     ImportGraph,
     KnownException,
-    ModulePurity,
     PathAlias,
     SourceFile,
     Violation,
@@ -55,9 +52,8 @@ import {
  * extension engine (`@miragon/bpmn-modeler-core`), or anything under `apps/`. Conversely, no `libs/*` may depend on the package (that would invert
  * the layering `packages → libs`, not `libs → packages`).
  *
- * The shared role-folder rules come from the repo-level spec; this one adds
- * that `domain/` imports only pure modules (docs/adr/role-folders.md#domain-imports).
- * The subpath gates read a surface as its folders, its entry and its preset in
+ * The shared role-folder rules come from the repo-level spec. The subpath
+ * gates read a surface as its folders, its entry and its preset in
  * `composition/`.
  */
 const PKG_SRC = __dirname;
@@ -837,69 +833,9 @@ describe("bpmn-modeler warning sink", TREE_PARSE, () => {
     });
 });
 
-/** Keyed by file and specifier; each names the change that removes it. */
-const DOMAIN_IMPORT_EXCEPTIONS: readonly KnownException[] = [];
-
-function impureDomainImportViolations(isPureModule: ModulePurity) {
-    return (graph: ImportGraph): Violation[] =>
-        impureDomainImports(graph, isPureModule).map(({ from, specifier }) => ({
-            from,
-            to: specifier,
-        }));
-}
-
 function describeViolation({ from, to }: Violation): string {
     return `${from} -> ${to}`;
 }
-
-describe("bpmn-modeler domain imports", TREE_PARSE, () => {
-    const SYNTHETIC_PURE_MODULES: readonly string[] = ["@miragon/bpmn-modeler-types/domain"];
-    const syntheticViolations = (text: string): string[] =>
-        impureDomainImportViolations((specifier) => SYNTHETIC_PURE_MODULES.includes(specifier))(
-            buildImportGraph([{ path: "bpmnlint/domain/x.ts", text }]),
-        ).map(describeViolation);
-
-    it("pass a domain file that imports a pure module", () => {
-        expect(
-            syntheticViolations(
-                'import type { Engine } from "@miragon/bpmn-modeler-types/domain";',
-            ),
-        ).toEqual([]);
-    });
-
-    it.each([
-        {
-            name: "an npm package, even type-only",
-            text: 'import type Canvas from "diagram-js/lib/core/Canvas";',
-            violation: "bpmnlint/domain/x.ts -> diagram-js/lib/core/Canvas",
-        },
-        {
-            name: "the root entry of the types library, which is not pure",
-            text: 'import { asyncDebounce } from "@miragon/bpmn-modeler-types";',
-            violation: "bpmnlint/domain/x.ts -> @miragon/bpmn-modeler-types",
-        },
-    ])("flag a domain file that imports $name", ({ text, violation }) => {
-        expect(syntheticViolations(text)).toEqual([violation]);
-    });
-
-    const violations = impureDomainImportViolations(readModulePurity(REPO_ROOT))(
-        buildImportGraph(packageSources),
-    );
-
-    it("domain/ imports no package but a pure module", () => {
-        expect(
-            unexcusedViolations(violations, DOMAIN_IMPORT_EXCEPTIONS).map(describeViolation),
-        ).toEqual([]);
-    });
-
-    it("lists no exception the code no longer needs", () => {
-        expect(staleExceptions(violations, DOMAIN_IMPORT_EXCEPTIONS)).toEqual([]);
-    });
-
-    it("names the issue that removes each exception", () => {
-        expect(exceptionsWithoutIssue(DOMAIN_IMPORT_EXCEPTIONS)).toEqual([]);
-    });
-});
 
 const KERNEL = "kernel/";
 

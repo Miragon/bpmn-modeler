@@ -48,7 +48,7 @@ context, so its role folders sit directly in `src/`, placed as in the
 | not moved | CSS and `.d.ts`, which consumers' paths name and no rule reads |
 
 - **Why:** the role rules and `convention-coverage` then read the libraries as they read the
-  package, with no kind of their own, and so will the purity rule once it reads every `domain/`. A feature library renders DOM and diagram-js
+  package, with no kind of their own, and so does the purity rule (rule 13 of [role folders](role-folders.md)). A feature library renders DOM and diagram-js
   calls it, so it has `adapter/in/`, unlike a library without I/O
   ([placement](role-folders.md#placement)). An `XLike` slice is a `port/` because a `service/`
   calls it and rule 4 bars a service from `adapter/in/`; diagram-js implements it, so it has no
@@ -74,9 +74,8 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 - **Why:** decided 2026-11-23 (#2562) for every flat logic library.
 - **Rejected:** the lifecycle helpers in `modeler-browser`, which the core's services and
   `editor-chrome` would load for a timer.
-- **Cost:** a new `domain/` module is listed in both entries, and outside the core and the
-  merge, diff and types libraries no spec catches a `domain/` file that imports the root
-  entry (#2562, B10).
+- **Cost:** a new `domain/` module is listed in both entries; rule 13 of
+  [role folders](role-folders.md) catches a `domain/` file that imports the root entry.
 
 ### Modeler package layout
 

@@ -72,7 +72,7 @@ Decided 2026-11-23 (#2562, A8 and B9): the library sorts its files into stage fo
 
 A stage imports `kernel/` and the stages before it in the table's order; `build` and `project`
 read the same stages and not each other. The order is of imports, not calls: the sources read
-decide's hand-merge scope. `architecture.spec.ts` checks it and, as the core's does, that
+decide's hand-merge scope. `architecture.spec.ts` checks it, and the repo-level spec that
 `domain/` imports only pure modules. The sources are a stage because the projections and a hand
 merge read the parsed versions, not the built file; the layout repair stays in `build/` because
 each reads the other's model.

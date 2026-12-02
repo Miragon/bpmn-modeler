@@ -179,13 +179,13 @@ Check `architecture.spec.ts` in both modeler packages, `libs/modeler-core/src`,
 `apps/vscode-plugin/src` and `tools/repo-checks/src`, plus root `eslint.config.cjs`. All specs read sources through the shared engine
 `@miragon/architecture-testing` (`tools/architecture-testing`). Package gates
 protect import direction and theme isolation. Core checks reject VS Code and
-transitive host-module imports (the core is still not browser-safe), a domain
-import of anything but a pure module (no `path`: `kernel/domain/posixPath.ts`
-holds its posix functions, pinned to Node by a parity spec), and context isolation
+transitive host-module imports (the core is still not browser-safe) and context isolation
 through `kernel/` (which imports nothing outside itself but
 `@miragon/bpmn-modeler-types` and npm) and `editorSession/`
 (which imports only `kernel/`) against known exceptions that may only shrink.
-A module is pure, whatever its workspace's kind, when no file it reaches sits
+Every workspace's `domain/` imports only pure modules (rule 13; the core's has no
+`path`: `kernel/domain/posixPath.ts` holds its posix functions, pinned to Node
+by a parity spec). A module is pure, whatever its workspace's kind, when no file it reaches sits
 in `port/`, `service/`, `adapter/`, `composition/` or `testing/` or imports a Node built-in,
 `vscode` or `electron`, and its workspace's compiler program loads no DOM lib;
 `readModulePurity` decides it from structure. A library may therefore get role
@@ -261,6 +261,9 @@ file or type name:
     (`document`, `KeyboardEvent`). One Node declares too (`URL`) passes only
     where the config loads Node's types: core, bridge, VS Code, template
     builder, modeler package, repo-checks; not webviews, merge, diff, types.
+13. A `domain/` file of any workspace imports no package but a pure module
+    (above), type-only imports included; `DOMAIN_IMPORT_EXCEPTIONS` lists
+    what is left.
 
 An object that holds or calls a port (a store, a session with handles) stays
 in `service/`, and its decisions move to `domain/` as values it asks for. An
