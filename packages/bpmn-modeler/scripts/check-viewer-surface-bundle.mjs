@@ -13,7 +13,7 @@ const KERNEL_ENTRY = join(PACKAGE_DIR, "src/kernel.ts");
 const MODELER_MODULES = ["/bpmn-js/lib/Modeler.js", "/bpmn-js/lib/BaseModeler.js"];
 // The prebuilt bundles hold the whole Modeler in one module.
 const PREBUILT_MODELER = "/bpmn-js/dist/bpmn-modeler";
-const FEATURE_LIBRARY_KIND = "diagram-js";
+const FEATURE_LIBRARY_RUNTIMES = ["bpmn-js", "diagram-js"];
 // What a viewer surface may reach in the package: the `/kernel` entry, the kernel, the factory
 // that builds it, its defaults and the base loaders.
 const KERNEL_FOLDER = "kernel";
@@ -36,7 +36,7 @@ export function viewerSurfaceEntry() {
 
 const posix = (path) => path.split(sep).join("/");
 
-/** The source folders of the workspace libraries that hold diagram-js features. */
+/** The libraries that need bpmn-js or diagram-js at run time: they hold features, whatever their kind. */
 export function featureLibraryDirs(repoRoot = REPO_ROOT) {
     const libs = join(repoRoot, "libs");
     return readdirSync(libs, { withFileTypes: true })
@@ -46,7 +46,8 @@ export function featureLibraryDirs(repoRoot = REPO_ROOT) {
                 const manifest = JSON.parse(
                     readFileSync(join(libs, entry.name, "package.json"), "utf8"),
                 );
-                return manifest.architecture === FEATURE_LIBRARY_KIND;
+                const runtime = { ...manifest.dependencies, ...manifest.peerDependencies };
+                return FEATURE_LIBRARY_RUNTIMES.some((name) => name in runtime);
             } catch {
                 return false;
             }

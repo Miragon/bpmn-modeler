@@ -9,7 +9,7 @@
 it through one `BpmnFeature` contract (#2802). The presets (`createModeler`, `createDesigner`,
 `createViewer`, `createTemplatePreview`) all build on it. Surfaces, modes and the lifecycle contract
 are in [BPMN modeler](bpmn-modeler.md); the folder rules are in [Role
-folders](role-folders.md#modeler-package-layout).
+folders](workspace-layouts.md#modeler-package-layout).
 
 ## Decision
 

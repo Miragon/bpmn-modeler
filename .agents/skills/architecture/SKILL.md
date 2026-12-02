@@ -212,11 +212,14 @@ command that is on no list.
 
 Each workspace declares its kind in the `"architecture"` field of its
 `package.json`: `hexagonal` (core, merge, diff and types libraries, the BPMN
-modeler package, VS Code host, bridge, webviews, template builder,
-`tools/repo-checks`), `diagram-js` (feature libraries and the DMN modeler
-package) or `flat` (protocol, browser helpers and the
-rest of the tooling). A new workspace declares one too. Only a `hexagonal` workspace
-has role folders; the first one in a file's path is its role:
+modeler package, VS Code host, bridge, webviews, template builder, the
+clipboard and flow navigation libraries, `tools/repo-checks`), `diagram-js` (the
+other feature libraries and the DMN modeler package, until each moves) or `flat`
+(protocol, browser helpers and the rest of the tooling). A new workspace declares
+one too. Only a `hexagonal` workspace has role folders; the first one in a file's
+path is its role. A feature library puts diagram-js modules in `adapter/in/` and
+the `XLike` slices a `service/` calls in `port/`
+([feature library layout](../../../docs/adr/workspace-layouts.md#feature-library-layout)):
 
 ```
 <context>/
@@ -329,7 +332,7 @@ exception to the role table above). A surface is the folder with a `port/publicA
 surface's option and factory types, so a surface alone may name another
 folder's `port/` and `domain/` types, type-only. The package keeps no known
 exception
-([modeler package layout](../../../docs/adr/role-folders.md#modeler-package-layout)).
+([modeler package layout](../../../docs/adr/workspace-layouts.md#modeler-package-layout)).
 
 A `diagram-js` or `flat` workspace holds no role folder (same spec). ESLint
 bans `() => {}` in `adapter/` (`eslint.config.cjs`). A workspace not yet moved

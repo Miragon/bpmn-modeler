@@ -21,6 +21,10 @@ Where code belongs and which imports are allowed is in the
 
 ## bpmn-js modules (inlined into `@miragon/bpmn-modeler`)
 
+A library that adds diagram-js modules declares `bpmn-js` or `diagram-js` in its `dependencies` or
+`peerDependencies`, which is how the viewer-surface bundle guard keeps it out of a viewer-only bundle.
+Its role folders follow the [feature library layout](../docs/adr/workspace-layouts.md#feature-library-layout).
+
 | Package                                                          | What it adds                                                                       |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | [`append-menu`](append-menu/README.md)                           | The two-panel overlay behind **Append element** and **Create element**.            |

@@ -13,7 +13,7 @@ import { mountWithPanel, removeMounts, trackDocumentListeners } from "./testing/
  * webview round trip the bridge exists for. The async bridge re-entry only
  * exercises real bpmn-js copy/paste rules, so it runs in the browser project
  * (see docs/adr/testing.md#test-environments). The wire format
- * stays covered by `libs/bpmn-clipboard/src/BridgedClipboardModule.spec.ts`.
+ * stays covered by `libs/bpmn-clipboard/src/adapter/in/BridgedClipboardModule.spec.ts`.
  */
 
 interface CopyPasteService {

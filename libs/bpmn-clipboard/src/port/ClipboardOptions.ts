@@ -1,4 +1,4 @@
-import type { ClipboardBridge } from "./BridgedClipboardModule";
+import type { ClipboardBridge } from "./ClipboardBridge";
 
 /**
  * [B] Clipboard override. Default (option omitted) is the native browser

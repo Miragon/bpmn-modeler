@@ -7,7 +7,7 @@
  * u jumps out one level and re-selects the subprocess shape.
  * bpmn-js's drilldown machinery handles viewport centering automatically.
  */
-import { resolveEntry, type NavElement } from "./traversal";
+import { resolveEntry, type NavElement } from "../../domain/traversal";
 
 /** Local constant to avoid importing from bpmn-js (keeps the lib dependency-free). */
 const PLANE_SUFFIX = "_plane";
