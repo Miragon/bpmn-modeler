@@ -1,12 +1,8 @@
-import type {
-    DiagramElementLike,
-    ElementRegistryLike,
-    RenameTarget,
-} from "../../domain/candidates";
+import type { DiagramElementLike, RenameTarget } from "../../domain/candidates";
 import { UPDATE_LABEL_ID_COMMAND } from "../../domain/commandNames";
 import type { ModdleElementLike } from "../../domain/moddleElement";
 import { dropBlockedRenames, orderRenames, type Rename } from "../../domain/renameOrder";
-import type { CommandStackLike, IdsLike } from "../../port/diagramServices";
+import type { CommandStackLike, ElementRegistryLike, IdsLike } from "../../port/diagramServices";
 
 /** The slice of bpmn-js `modeling` the rename uses. */
 export interface ModelingLike {
