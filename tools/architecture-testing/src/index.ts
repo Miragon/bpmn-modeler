@@ -17,6 +17,8 @@ export type {
 } from "./contractSuites";
 export { buildDeclarationGraph } from "./declarationGraph";
 export type { DeclarationEdge, DeclarationGraphOptions } from "./declarationGraph";
+export { readDomOnlyReferences } from "./domGlobals";
+export type { DomGlobalReference } from "./domGlobals";
 export { filesReaching, isHostModule, PORTABLE_NODE_MODULES } from "./hostReach";
 export { readCodeLines, readFunctionComplexities } from "./functionComplexity";
 export { kernelImportViolations } from "./kernelImports";

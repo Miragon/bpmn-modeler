@@ -252,6 +252,10 @@ file or type name:
     nor `convention-coverage` covers it.
 11. A `domain/` file declares no async function and uses no `await` or
     `for await`; the call it would wait on belongs to a service.
+12. A `domain/` file of any workspace names no global only the DOM declares
+    (`document`, `window`, `KeyboardEvent`); pass the value in instead. It is
+    resolved by symbol, so a global Node declares too (`navigator`, `Event`)
+    passes it unseen.
 
 An object that holds or calls a port (a store, a session with handles) stays
 in `service/`, and its decisions move to `domain/` as values it asks for. An

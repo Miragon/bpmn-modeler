@@ -1,7 +1,7 @@
 # Architecture enforcement
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -60,23 +60,24 @@ strings never count), resolves a relative import through a fixed suffix list and
 package import to a workspace by package name, and needs no `node_modules`. A rule
 that needs types, not syntax, gets a type-checked `ts.Program`
 (`readTypeProgram`); it throws when a named file or base class is missing, so a
-moved declaration cannot make a rule match nothing and pass. The engine lives under
-`tools/` because it is dev-only. A workspace's own spec keeps only rules specific to
-it (the core's contexts and domain imports, the merge library's stages, the diff and types
-libraries' folders). A rule two specs apply lives in the engine once, and each spec passes what
-differs: the core and the modeler package run `kernelImportViolations` (`kernel/` imports nothing
-outside itself), each with the workspace libraries its kernel may import, so the check itself cannot
-drift between them.
+moved declaration cannot make a rule match nothing and pass. The engine is dev-only,
+so it lives under `tools/`. A workspace's own spec keeps only rules specific to it (the
+core's contexts and domain imports, the merge library's stages, the diff and types
+libraries' folders). A rule two specs apply lives in the engine once, and each spec passes
+what differs: the core and the modeler package run `kernelImportViolations` (`kernel/`
+imports nothing outside itself), each with the workspace libraries its kernel may import.
 
 - [`tools/repo-checks`](../../tools/repo-checks/src/architecture.spec.ts) holds the
   repo-wide rules for every root workspace with a `src/`: no import cycle inside a
   workspace (type-only imports count), every relative import resolves, no cycle
   between workspaces, no workspace depends on a less stable one (instability
   `I = Ce / (Ca + Ce)`, compared on integers), and the
-  [role-folder rules](role-folders.md) of each workspace's declared kind. It also
-  reads every `port/` file of a hexagonal workspace and fails on any runtime value
-  (rule 10). That guard is no import rule, so it keeps its own exception list. Every
-  `domain/` file is read for an async function or an `await` (rule 11).
+  [role-folder rules](role-folders.md) of each workspace's declared kind. It reads
+  each `port/` file of a hexagonal workspace for a runtime value (rule 10, no import
+  rule, so with its own exception list), each such `domain/` file for an async
+  function or an `await` (rule 11), and every `domain/` file, of any kind, for a
+  global only the DOM declares (rule 12, by symbol; one Node declares too, such as
+  `navigator`, passes).
 - **Two exception regimes.** Cycles take no exceptions; a cycle is fixed. Role,
   layer and stability rules take `KnownException` entries that name the issue
   removing them; a stale or unnamed entry fails the gate, so the lists only shrink.
@@ -320,10 +321,9 @@ leaves 4 out of the comment, against 8 with three rising steps instead of two.
 
 ## Consequences
 
-Reported fitness functions never block a merge, so reviewers and the review agent
-read their new findings; the report is as complete as the functions plugged into
-it. The review runs by hand, with no CI job. A new workspace falls under the repo-level cycle and stability rules without
-registration. The engine depends on the TypeScript 6 JS API, so moving to
-TypeScript 7 alone needs another parser ([dependencies](dependencies.md#typescript-compilers)).
-Rules move into `domain/` before or together with the feature that needs them, so
-services shrink to orchestration.
+Reported fitness functions never block a merge, so reviewers and the review agent read
+their new findings; the report is as complete as the functions plugged into it. A new
+workspace falls under the repo-level cycle and stability rules without registration. The
+engine depends on the TypeScript 6 JS API, so moving to TypeScript 7 alone needs another
+parser ([dependencies](dependencies.md#typescript-compilers)). Rules move into `domain/`
+before or together with the feature that needs them, so services shrink to orchestration.

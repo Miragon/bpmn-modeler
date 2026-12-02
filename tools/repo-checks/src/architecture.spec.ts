@@ -6,6 +6,7 @@ import {
     instability,
     isWorkspaceKind,
     readAsyncSyntax,
+    readDomOnlyReferences,
     readRuntimeDeclarations,
     readSourceTree,
     readWorkspaces,
@@ -26,15 +27,16 @@ import type {
     WorkspaceKind,
 } from "@miragon/architecture-testing";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
  * Rules over every workspace at once: no import cycles inside a workspace or
  * between workspaces, no workspace depending on a less stable one (Stable
- * Dependencies Principle), and the role-folder rules of each workspace's
- * declared kind, with the syntax of its port/ and domain/ files. Type-only
- * imports count; a cycle of types still ties the files together.
+ * Dependencies Principle), the role-folder rules of each workspace's declared
+ * kind, with the syntax of its port/ and domain/ files, and no DOM-only global
+ * in any domain/. Type-only imports count; a cycle of types still ties the
+ * files together.
  */
 const REPO_ROOT = join(__dirname, "../../..");
 const ASSET_EXTENSIONS = [".css", ".json", ".svg"];
@@ -205,6 +207,33 @@ describe("role folders", () => {
                 ),
             ).toEqual([]);
         });
+    });
+});
+
+// Read in the program of the config that compiles each file, so its `types` decide what is DOM-only.
+describe("domain/ files of every workspace", () => {
+    const domains = requireMatches(
+        "workspaces with domain/ files",
+        workspacesWithSources.flatMap(({ dir }) => {
+            const files = readSourceTree(join(REPO_ROOT, dir, "src")).filter(isDomainFile);
+            return files.length === 0 ? [] : [{ dir, files }];
+        }),
+    );
+
+    it("a domain/ file names no DOM-only global", { timeout: 120_000 }, () => {
+        const references = domains.flatMap(({ dir, files }) =>
+            readDomOnlyReferences(
+                join(REPO_ROOT, dir),
+                files.map(({ path }) => join(REPO_ROOT, dir, "src", path)),
+            ),
+        );
+
+        expect(
+            references.map(
+                ({ file, line, name }) =>
+                    `${relative(REPO_ROOT, file)}:${line} names ${name}, which only the DOM declares; a domain/ file decides on values it is handed`,
+            ),
+        ).toEqual([]);
     });
 });
 
