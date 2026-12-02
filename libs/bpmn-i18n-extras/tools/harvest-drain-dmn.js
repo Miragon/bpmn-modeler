@@ -32,6 +32,13 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
             /* keep draining */
         }
     };
+    const guardAsync = async (fn) => {
+        try {
+            return await fn();
+        } catch {
+            /* keep draining */
+        }
+    };
 
     const manager = window.__injector.get("_parent");
     const views = manager.getViews();
@@ -207,7 +214,7 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
     const drainSimulation = async () => {
         const tableView = manager.getViews().find((view) => view.type === "decisionTable");
         if (!tableView) return;
-        await guard(() => manager.open(tableView));
+        await guardAsync(() => manager.open(tableView));
         await sleep(200);
         const table = manager.getActiveViewer();
         const modeling = guard(() => table.get("modeling"));
@@ -257,11 +264,8 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
             await sleep(80);
             await run();
         }
-        editRules('"never"', (index) => `"out${index}"`);
-        guard(() => modeling.editHitPolicy("UNIQUE", undefined));
-        await sleep(80);
-        await run();
-        // A duration input renders the amount field and the unit names.
+        // A duration input renders the amount field and the unit names, but only
+        // while its column holds no literal: literals turn it into a dropdown.
         guard(() =>
             modeling.editInputExpressionTypeRef(
                 decisionTable.input[0].inputExpression,
@@ -269,15 +273,20 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
             ),
         );
         await sleep(120);
+        editRules('"never"', (index) => `"out${index}"`);
+        guard(() => modeling.editHitPolicy("UNIQUE", undefined));
+        await sleep(80);
+        await run();
 
         const drdView = manager.getViews().find((view) => view.type === "drd");
         if (!drdView) return;
-        await guard(() => manager.open(drdView));
+        await guardAsync(() => manager.open(drdView));
         await sleep(200);
         const drd = manager.getActiveViewer();
-        const elementFactory = drd.get("elementFactory");
-        const drdModeling = drd.get("modeling");
-        const root = drd.get("canvas").getRootElement();
+        const elementFactory = guard(() => drd.get("elementFactory"));
+        const drdModeling = guard(() => drd.get("modeling"));
+        const root = guard(() => drd.get("canvas").getRootElement());
+        if (!elementFactory || !drdModeling || !root) return;
         guard(() =>
             drdModeling.createShape(
                 elementFactory.createShape({ type: "dmn:InputData" }),
@@ -292,11 +301,12 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
                 root,
             ),
         );
-        const { xml } = await manager.saveXML();
-        await manager.importXML(xml);
+        const saved = await guardAsync(() => manager.saveXML());
+        if (!saved) return;
+        await guardAsync(() => manager.importXML(saved.xml));
         await sleep(300);
         const reimportedDrd = manager.getViews().find((view) => view.type === "drd");
-        if (reimportedDrd) await guard(() => manager.open(reimportedDrd));
+        if (reimportedDrd) await guardAsync(() => manager.open(reimportedDrd));
         await sleep(300);
         document
             .querySelector(".dmn-sim-decision-requirements-diagram-panel .dmn-sim-run")
@@ -305,7 +315,7 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
     };
 
     for (const view of views) {
-        await guard(() => manager.open(view));
+        await guardAsync(() => manager.open(view));
         await sleep(200);
         const viewer = manager.getActiveViewer();
         if (!viewer) continue;
