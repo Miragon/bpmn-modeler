@@ -125,6 +125,7 @@ Messages are defined in `libs/shared/src/lib/`:
   `dmnDiffMessages.ts` (DMN diff panes).
 
 The naming convention:
+
 - **Query** (host → webview): Carries data for the webview to display or apply. Named `*Query` (e.g., `BpmnFileQuery`, `ClipboardQuery`, `BpmnModelerSettingQuery`).
 - **Command** (webview → host): Requests an action or reports a state change. Named `*Command` (e.g., `SyncDocumentCommand`, `GetClipboardCommand`, `SetClipboardCommand`).
 
@@ -133,6 +134,7 @@ Each message has a `type` string discriminator used for routing.
 ### Modeler Message Types (`modeler.ts`)
 
 **Queries (host → webview):**
+
 - `BpmnFileQuery`: delivers BPMN XML, engine type (`c7` | `c8`) and the initial UI locale
 - `DmnFileQuery`: delivers DMN XML
 - `ElementTemplatesQuery`: delivers the resolved element-template list and the templates hidden from new choices
@@ -141,6 +143,7 @@ Each message has a `type` string discriminator used for routing.
 - `ClipboardQuery`: delivers clipboard text (host mediates sandboxed reads)
 
 **Commands (webview → host):**
+
 - `GetBpmnFileCommand`: webview is ready; request the BPMN file
 - `GetDmnFileCommand`: webview is ready; request the DMN file
 - `GetElementTemplatesCommand`: request the current element-template list
@@ -152,17 +155,20 @@ Each message has a `type` string discriminator used for routing.
 ### Sending Messages
 
 **Host → Webview** (Query):
+
 ```typescript
 // EditorSessionStore wraps this (postMessage to the active editor's webview)
 webviewPanel.webview.postMessage(query);
 ```
 
 **Webview → Host** (Command):
+
 ```typescript
 // host.ts wraps the acquireVsCodeApi() singleton behind HostApi
 const host = getHostApi();
 host.postMessage(command);
 ```
+
 The BPMN webview's entry types its host as `BpmnWebviewHost`
 (`apps/bpmn-webview/src/port/hostChannel.ts`), which takes only the commands in
 `BPMN_EDITOR_COMMAND_TYPES` (`libs/shared/src/lib/bpmnEditorCommands.ts`) and
@@ -179,24 +185,28 @@ narrowed channel would fit a helper that posts any message.
 ### Receiving Messages
 
 **Host receives Commands:** the host side uses an open/closed `WebviewMessageRouter` (one per editor) instead of a `switch`. The core `EditorSessionLifecycle` (run by `ModelerEditorController` in VS Code and by the IntelliJ bridge) forwards every message into the router; handlers are small factories, host-agnostic ones in `libs/modeler-core`. VS Code registers the DMN and Form routers one handler at a time in `composition/editorFeature.ts`:
+
 ```typescript
 // handler factory (libs/modeler-core/src/editorSession/adapter/in/documentMessageHandlers.ts),
 // shared by the BPMN, DMN and Form editors
-export function syncDocumentHandler(service: ModelerDocumentService): MessageHandler<SyncDocumentCommand> {
-  return async (sync, editorId) => {
-    await service.sync(editorId, sync.content, sync.documentRevision);
-  };
+export function syncDocumentHandler(
+    service: ModelerDocumentService,
+): MessageHandler<SyncDocumentCommand> {
+    return async (sync, editorId) => {
+        await service.sync(editorId, sync.content, sync.documentRevision);
+    };
 }
 
 // wiring (composition/editorFeature.ts)
 const router = new WebviewMessageRouter()
-  .on('GetDmnFileCommand', displayDocumentHandler(dmnService, notifier, 'Dmn modeler is ready'))
-  .on('SyncDocumentCommand', syncDocumentHandler(dmnService))
-  .on('DocumentFlushedCommand', documentFlushedHandler(flushSvc));
+    .on("GetDmnFileCommand", displayDocumentHandler(dmnService, notifier, "Dmn modeler is ready"))
+    .on("SyncDocumentCommand", syncDocumentHandler(dmnService))
+    .on("DocumentFlushedCommand", documentFlushedHandler(flushSvc));
 
 // dispatch (EditorSessionLifecycle) — bracketed by received/processed log lines
 editorStore.subscribeToMessageEvent(editorId, (message, id) => router.dispatch(message, id));
 ```
+
 Adding a webview command is "register one more handler", with no shared `switch` to edit. Multiple handlers can register for the same type and run in registration order. A host that drops a command on purpose says so with `router.ignore(type, reason)`, once and with a non-blank reason, instead of leaving it unrouted; `router.routeOf(type)` reports `handled`, `ignored` (with the reason) or `unrouted`, and a type is never both handled and ignored.
 
 The BPMN editor's router comes from a table instead: the core `BpmnEditorFeature` (`libs/modeler-core/src/modeler/bpmn/composition/`) passes `WebviewMessageRouter.fromTable` a `CommandTable<BpmnEditorCommand>`, whose entry per command is its handlers in run order or `{ ignored: reason }`, so a new BPMN editor command does not compile until it has one. A `CommandTable`, an `EditorContribution`'s `CommandHandlers` and a browser preview's `PreviewCommandTable` all take the surface's command union, and each row gets the command of its key. Another feature's commands arrive as its `EditorContribution`; a host capability that is absent from `BpmnEditorHostExtensions` turns its commands into ignored entries, and the three document commands are handled or ignored together. Both hosts build this feature in their `composition/bpmnEditorFeature.ts`, and each pins the routes it gets in its surface coverage spec (`apps/vscode-plugin/src/composition/webviewSurfaceCoverage.spec.ts`, `apps/modeler-bridge/src/bridge.surfaceCoverage.spec.ts`).
@@ -204,16 +214,17 @@ The BPMN editor's router comes from a table instead: the core `BpmnEditorFeature
 Diff panes are not editor sessions. Both hosts route their commands through the core `createDiffPaneRouter` (`libs/modeler-core/src/diff/service/`), a `CommandTable` over `BpmnDiffPaneCommand` and `DiffPaneHandshakeCommand` (the editor requests the page posts before it knows it is a diff pane) whose handlers get the pane instead of an editor id; an entry missing from `DiffPaneHostExtensions` (swap, pane log) turns its command into an ignored entry. Each host pins those routes in the same surface coverage spec.
 
 **Webview receives Queries** (a switch, as in `apps/dmn-webview/src/adapter/in/hostMessageRouter.ts`; the BPMN webview looks the handler up in a type-keyed table instead, `apps/bpmn-webview/src/adapter/in/messageRouter.ts`):
+
 ```typescript
 const inbound = asProtocolMessage(message);
 switch (inbound.type) {
-  case 'DmnFileQuery':
-    await session.receiveHostFile(inbound);
-    break;
-  case 'PropertiesPanelStateQuery':
-    replies.panelState.done(inbound);
-    break;
-  // ...
+    case "DmnFileQuery":
+        await session.receiveHostFile(inbound);
+        break;
+    case "PropertiesPanelStateQuery":
+        replies.panelState.done(inbound);
+        break;
+    // ...
 }
 ```
 
@@ -226,10 +237,10 @@ Some operations need a response (e.g., clipboard read). The webview sends a Comm
 let clipboardResolver = createResolver<ClipboardQuery>();
 
 const requestClipboard = async (): Promise<string> => {
-  clipboardResolver = createResolver<ClipboardQuery>();
-  vscode.postMessage(new GetClipboardCommand());
-  const q = await clipboardResolver.wait(HOST_REPLY_TIMEOUT_MS);
-  return q?.text ?? "";
+    clipboardResolver = createResolver<ClipboardQuery>();
+    vscode.postMessage(new GetClipboardCommand());
+    const q = await clipboardResolver.wait(HOST_REPLY_TIMEOUT_MS);
+    return q?.text ?? "";
 };
 
 // The router hands the ClipboardQuery reply to its handler, which resolves the promise:
@@ -248,21 +259,21 @@ In this project, state persistence is used for **viewport position**:
 
 ```typescript
 // Save viewport on scroll/zoom
-eventBus.on('canvas.viewbox.changed', () => {
-  const viewbox = canvas.viewbox();
-  vscode.setState({ viewbox });
+eventBus.on("canvas.viewbox.changed", () => {
+    const viewbox = canvas.viewbox();
+    vscode.setState({ viewbox });
 });
 
 // Restore viewport on init
 const state = vscode.getState();
 if (state?.viewbox) {
-  canvas.viewbox(state.viewbox);
+    canvas.viewbox(state.viewbox);
 }
 ```
 
 Note: BPMN/DMN editors do **not** set `retainContextWhenHidden`: their
 webviews are torn down when hidden and recreated when shown, so `getState`/
-`setState` is the *only* thing that survives a hide, not just a restart.
+`setState` is the _only_ thing that survives a hide, not just a restart.
 (`VsCodeEditorHandle.postMessage` throws for a hidden panel precisely because
 the webview is gone.) Only the two side bar views set
 `retainContextWhenHidden: true` (`DeploymentController.ts`,
@@ -295,9 +306,10 @@ IntelliJ, or a plain browser. Two implementations back it:
   `libs/shared/src/lib/previewCommandTable.ts`: a table is keyed by its
   surface's command union, and every preview logs a dropped command as
   `[DEBUG] <type> ignored: <reason>`. `replyFromPreview` and the log rows
-  `logPreviewDebug` to `logPreviewError` sit in `previewOutput.ts` beside it,
-  and the reasons more than one preview gives in `previewIgnoreReasons.ts`. A
-  log row writes the text of `webviewLogText`, which the host's
+  `logPreviewDebug` to `logPreviewError` sit in
+  `libs/editor-chrome/src/preview/adapter/out/previewOutput.ts`, and the
+  reasons more than one preview gives in `previewIgnoreReasons.ts` beside the
+  table. A log row writes the text of `webviewLogText`, which the host's
   `routeWebviewLogCommand` logs too: only an error carries its stack. A new
   preview uses them instead of its own copy, so a webview keeps only its
   table, its session and the reasons no other preview gives. A reason is a
@@ -310,19 +322,20 @@ IntelliJ, or a plain browser. Two implementations back it:
 ```typescript
 // apps/bpmn-webview/src/adapter/out/host.ts
 export function getHostApi(): BpmnWebviewHost {
-  if (process.env.NODE_ENV === "development") {
-    return new PreviewHost();            // standalone browser
-  }
-  return new HostApiImpl<WebviewState, BpmnWebviewCommand>();  // VS Code
+    if (process.env.NODE_ENV === "development") {
+        return new PreviewHost(); // standalone browser
+    }
+    return new HostApiImpl<WebviewState, BpmnWebviewCommand>(); // VS Code
 }
 ```
 
 The API surface (the wrapped handle is conventionally named `host`):
+
 ```typescript
-host.postMessage(message);       // Send to host
-host.getState();                 // Read persisted state; undefined until the first write
-host.setState(state);            // Replace persisted state
-host.updateState(partial);       // Merge into persisted state, seeding it when empty
+host.postMessage(message); // Send to host
+host.getState(); // Read persisted state; undefined until the first write
+host.setState(state); // Replace persisted state
+host.updateState(partial); // Merge into persisted state, seeding it when empty
 ```
 
 ## Theme Handling
@@ -330,6 +343,7 @@ host.updateState(partial);       // Merge into persisted state, seeding it when 
 ### Detection
 
 VS Code adds a theme **class** to `document.body` (not a `data-` attribute):
+
 - `vscode-light`: light theme
 - `vscode-dark`: dark theme
 - `vscode-high-contrast`: high contrast
@@ -389,7 +403,7 @@ Files bundled with the extension must be converted to webview-safe URIs:
 // BPMN_WEBVIEW_PATH === "bpmn-webview"; extensionUri already points at the
 // packaged extension root (dist/apps/vscode-plugin), so it is not re-joined.
 const baseUri = vscode.Uri.joinPath(extensionUri, BPMN_WEBVIEW_PATH);
-const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(baseUri, 'index.js'));
+const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(baseUri, "index.js"));
 ```
 
 This converts `file://` paths to `vscode-resource:` URIs that pass the webview's CSP.

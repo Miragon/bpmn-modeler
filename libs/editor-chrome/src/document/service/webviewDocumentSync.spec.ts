@@ -7,7 +7,8 @@ import {
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
 
-import { type DocumentSyncSurface, WebviewDocumentSync } from "./webviewDocumentSync";
+import type { DocumentSyncSurface } from "../port/documentSyncSurface";
+import { WebviewDocumentSync } from "./webviewDocumentSync";
 
 function createSync(surface: Partial<DocumentSyncSurface> = {}) {
     const posted: unknown[] = [];

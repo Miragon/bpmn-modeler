@@ -72,7 +72,9 @@ a:link {
     cursor: col-resize;
     background-color: transparent;
     border-left: 1px solid #e0e0e0;
-    transition: background-color 0.15s ease, width 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        width 0.15s ease;
     position: relative;
     /* Declared here (0,1,0) so a theme override on `.panel-resizer.collapsed`
      * (0,2,0) wins whatever the stylesheet order. */
@@ -163,7 +165,9 @@ a:link {
     align-items: center;
     justify-content: center;
     z-index: 1;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
 }
 
 .panel-resizer-toggle:hover {

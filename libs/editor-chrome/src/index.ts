@@ -2,7 +2,7 @@ export * from "./host/port/hostApi";
 export * from "./host/adapter/out/hostApiImpl";
 export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
-export * from "./document/port/flushSource";
+export * from "./document/port/documentSyncSurface";
 export * from "./document/service/flushResponder";
 export * from "./document/service/inertLock";
 export * from "./document/service/webviewDocumentSync";

@@ -6,7 +6,7 @@ import {
     ReleaseDocumentFlushQuery,
 } from "@miragon/bpmn-modeler-shared";
 
-import type { FlushSource } from "../port/flushSource";
+import type { FlushSource } from "./flushResponder";
 import { createFlushResponder } from "./flushResponder";
 
 /**
