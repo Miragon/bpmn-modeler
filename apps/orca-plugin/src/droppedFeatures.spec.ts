@@ -19,8 +19,9 @@ const KEPT = [
     "/repo/libs/code-link/src/implementationStatus.ts",
     "/repo/libs/code-link/src/service/implementationStatus.ts",
     "/repo/libs/code-link/src/domain/codeLinkNames.ts",
-    "/repo/libs/inline-scripting/src/surfaceScripts.ts",
-    "/repo/libs/inline-scripting/src/scriptModel.ts",
+    "/repo/libs/inline-scripting/src/surface.ts",
+    "/repo/libs/inline-scripting/src/service/surfaceScripts.ts",
+    "/repo/libs/inline-scripting/src/domain/scriptModel.ts",
 ];
 
 const KEPT_CSS = [
@@ -70,6 +71,7 @@ describe("Orca's dropped-feature bundle check", () => {
         "/repo/libs/code-link/src/index.ts",
         "/repo/libs/code-link/src/composition/createCodeLinkModule.ts",
         "/repo/libs/inline-scripting/src/index.ts",
+        "/repo/libs/inline-scripting/src/composition/createInlineScriptingModules.ts",
         "/repo/libs/model-navigation/src/index.ts",
         "/repo/libs/model-navigation/src/composition/createModelNavigationModule.ts",
         "C:\\repo\\libs\\definition-search\\src\\index.ts",
