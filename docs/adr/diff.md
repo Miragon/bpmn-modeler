@@ -163,7 +163,7 @@ callers' role folders.
   and `/diff` read, imports no parser code.
 - **Domain entry:** the root barrel re-exports `service/` modules and is not pure, so
   `@miragon/bpmn-modeler-diff/domain` (`src/domain.ts`, a `tsconfig.base.json` alias) re-exports
-  what pure importers use and no more: the merge's `domain/`, `dmn-diff`, and `modeler-types`
+  what pure importers use and no more: the merge's and `dmn-diff`'s `domain/`, and `modeler-types`
   (`engine.ts`, and `diff.ts`, whose types the DMN package's declarations carry). Every other
   consumer keeps the root entry, whose names did not change.
 - **Cost:** API Extractor inlines the subpath into a package's declarations only through the
@@ -180,6 +180,9 @@ and without DOM, like [`libs/bpmn-diff`](#bpmn-diff), whose `DiffSide` and
 `DiffCounts` it reuses. Only the VS Code extension opens the DMN diff: IntelliJ has no
 DMN editor and Orca no diff.
 
+- *Folders*, as the [BPMN diff's](#library-folders): `moddle/` and `present/` import no folder,
+  `compare/` both; its `service/` holds only `computeDmnDiff`, which loads the parser, so the
+  root entry is not pure.
 - *Comparison by id*: DRG elements, artifacts, requirements, input and output clauses,
   rules and their cells. bpmn-js-differ, which the BPMN diff uses, knows BPMN only, so
   the comparison costs its own code and tests. The layout-only `biodi:*` attributes are
