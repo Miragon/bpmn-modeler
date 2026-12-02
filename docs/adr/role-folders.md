@@ -96,8 +96,8 @@ or a `/// <reference lib="dom" />` in a declaration it loads, as preact's JSX ty
 `.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`) decides it from
 structure; no list names a package.
 
-Pure today: the entries of `dmn-diff` and `shared` and the `/domain` entries of the core, diff,
-merge and types libraries, not their root entries, which re-export `service/` modules. The core's
+Pure today: the entry of `shared` and the `/domain` entries of the core, diff, merge and types
+libraries, not their root entries or the DMN diff's, which re-export `service/` modules. The core's
 (`@miragon/bpmn-modeler-core/domain`) holds what the bridge's and VS Code's `domain/` files use;
 its lib config leaves the DOM out; its spec config, outside the core's `references`, keeps it.
 `shared` compiles without the DOM since its page runtime moved to `editor-chrome`, so a `domain/`
@@ -128,14 +128,13 @@ characters, `relative` over absolute pairs, reading a relative input from `/`, a
   (decided 2026-11-23): the logic libraries, which do no I/O, get feature or stage folders
   with `domain/` (pure core) and `service/` (orchestration) inside, no `port/` or `adapter/`;
   `modeler-browser` renders DOM, so its widgets sit in `adapter/in/` as a webview's do.
-  `bpmn-merge` ([stages](merge.md#stages)), `bpmn-diff`
+  `bpmn-merge` ([stages](merge.md#stages)), `bpmn-diff` and `dmn-diff`
   ([library folders](diff.md#library-folders)) and `modeler-types`
   ([types library folders](workspace-layouts.md#types-library-folders)) have them. An
   entry that re-exports only `domain/` stays pure, and so does every library that
   imports it; an entry that re-exports a `service/` is not, so a pure importer then
   imports a domain-only entry by subpath, which needs a `tsconfig.base.json` alias to
-  be followed. The importer need not be a `domain/` file: `dmn-diff` imports
-  `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
+  be followed. The importer need not be a `domain/` file: `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
 - **Scope:** every workspace, in the repo-level spec. `DOMAIN_IMPORT_EXCEPTIONS` keys what is
   left by file: repo-checks' imports of `@miragon/architecture-testing` (#2562 B10).
@@ -222,12 +221,12 @@ and so reports what the list excuses as remaining work
 
 ## Enforcement
 
-[Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts)
-(`RULES_BY_KIND` applied to every workspace of that kind, rules 10 to 13), the
-[core spec](../../libs/modeler-core/src/architecture.spec.ts) (contexts, kernel imports), the
-[merge library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (stages), the
-[diff library's spec](../../libs/bpmn-diff/src/architecture.spec.ts) (folders), the
-[types library's spec](../../libs/modeler-types/src/architecture.spec.ts) (folders), the
-[modeler package's spec](../../packages/bpmn-modeler/src/architecture.spec.ts) (kernel imports,
-subpath gates) and the ESLint override that bans an empty function in an adapter
-(`**/src/**/adapter/**`, #2053).
+[Repo-level architecture spec](../../tools/repo-checks/src/architecture.spec.ts) (`RULES_BY_KIND`
+applied to every workspace of that kind, rules 10 to 13), the [core
+spec](../../libs/modeler-core/src/architecture.spec.ts) (contexts, kernel imports), the [merge
+library's spec](../../libs/bpmn-merge/src/architecture.spec.ts) (stages), the [diff library's
+spec](../../libs/bpmn-diff/src/architecture.spec.ts) (folders), the [DMN diff library's
+spec](../../libs/dmn-diff/src/architecture.spec.ts) (folders), the [types library's
+spec](../../libs/modeler-types/src/architecture.spec.ts) (folders), the [modeler package's
+spec](../../packages/bpmn-modeler/src/architecture.spec.ts) (kernel imports, subpath gates) and the
+ESLint override that bans an empty function in an adapter (`**/src/**/adapter/**`, #2053).

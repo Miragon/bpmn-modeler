@@ -445,9 +445,13 @@
         "dmn-diff": {
             "dir": "libs/dmn-diff",
             "package": "@miragon/dmn-modeler-diff",
+            "focus": [
+                "@miragon/architecture-testing"
+            ],
             "paths": [
                 "libs/dmn-diff/**",
                 "libs/bpmn-diff/src/**",
+                "tools/architecture-testing/**",
                 "yarn.lock"
             ],
             "typecheck": "build"

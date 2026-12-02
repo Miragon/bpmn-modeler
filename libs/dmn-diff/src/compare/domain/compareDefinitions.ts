@@ -1,8 +1,8 @@
 import { layoutOnlyEdgeIds } from "@miragon/bpmn-modeler-diff/domain";
 
 import { compareTable } from "./compareTable";
-import type { DecisionTableChanges, DmnDiffResult } from "./dmnDiffResult";
-import { many, one, type ModdleElement } from "./moddleElement";
+import type { DecisionTableChanges, DmnDiffResult } from "../../present/domain/dmnDiffResult";
+import { many, one, type ModdleElement } from "../../moddle/domain/moddleElement";
 import { canonical, signature, type PropertyOverride } from "./signature";
 
 const REQUIREMENTS = [
