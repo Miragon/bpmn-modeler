@@ -113,8 +113,8 @@ The core's domain imports no `path` either: it computes workspace paths with
 `kernel/domain/posixPath.ts`, the five `path.posix` functions it used, so its domain
 modules reach no platform module. A copy of Node's normalisation drifts unless
 checked, so a parity spec compares each function with `node:path` over a table of
-edge cases and every path of up to five characters; `relative` reads a relative
-input from `/`, since the domain knows no working directory.
+edge cases and every path of up to five characters, `relative` over absolute pairs;
+it reads a relative input from `/`, since the domain knows no working directory.
 
 - **Why:** a pinned copy of a pure library's type (`StageRefusal` of the merge
   library's `MergeRefusal`) only hid that the core speaks that library's language,

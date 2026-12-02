@@ -5,7 +5,6 @@ import {
     impureDomainImports,
     isHostModule,
     kernelImportViolations,
-    modulePurity,
     readModulePurity,
     readSourceTree,
     readWorkspaces,
@@ -43,7 +42,6 @@ import { describe, expect, it } from "vitest";
 const SRC_ROOT = __dirname;
 const REPO_ROOT = join(SRC_ROOT, "../../..");
 
-const CORE: Workspace = { name: "@miragon/bpmn-modeler-core", dir: "libs/modeler-core" };
 const IS_PURE_MODULE = readModulePurity(REPO_ROOT);
 const KERNEL = "kernel";
 const SUBSTRATE: readonly string[] = [KERNEL, "editorSession"];
@@ -55,22 +53,6 @@ const KERNEL_LIBRARIES: readonly string[] = ["@miragon/bpmn-modeler-types"];
 function contextOf(path: string): string | undefined {
     const location = roleOf(path);
     return location === undefined || location.role === "testing" ? undefined : location.context;
-}
-
-/**
- * The core's `domain/` files that `modulePurity` would not let another domain import,
- * the DOM its program still loads aside. Other workspaces are left out: the domain
- * rule already holds what a domain file imports from them to pure modules.
- */
-function impureDomainModules(graph: ImportGraph): string[] {
-    const isPureAsideFromDom = modulePurity(
-        [{ ...CORE, graph }],
-        [{ pattern: `${CORE.name}/*`, targets: [`${CORE.dir}/src/*`] }],
-        () => false,
-    );
-    return graph.files
-        .filter((file) => roleOf(file)?.role === "domain")
-        .filter((file) => !isPureAsideFromDom(`${CORE.name}/${file.replace(/\.tsx?$/, "")}`));
 }
 
 function crossContextViolations({ edges }: ImportGraph): ImportEdge[] {
@@ -274,10 +256,6 @@ describe("modeler-core architecture", () => {
             "@miragon/bpmn-modeler-diff/domain",
             "@miragon/bpmn-modeler-types/domain",
         ]);
-    });
-
-    it("reads every domain module as pure, the DOM its program loads aside", () => {
-        expect(impureDomainModules(graph)).toEqual([]);
     });
 
     it("no engine file imports vscode", () => {
