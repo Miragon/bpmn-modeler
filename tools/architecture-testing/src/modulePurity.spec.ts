@@ -246,7 +246,9 @@ describe("modulePurity", () => {
 
 describe("impureDomainImports", () => {
     const isPureModule: ModulePurity = (specifier) =>
-        specifier === "@x/merge" || specifier.startsWith("@x/merge/");
+        specifier === "@x/merge" ||
+        specifier.startsWith("@x/merge/") ||
+        specifier === "@x/types/domain";
 
     function offendersOf(path: string, text: string): string[] {
         return impureDomainImports(buildImportGraph([{ path, text }]), isPureModule).map(
@@ -259,6 +261,10 @@ describe("impureDomainImports", () => {
         ["a type import", 'import type { MergeRefusal } from "@x/merge";'],
         ["a subpath", 'import { closePicks } from "@x/merge/closure";'],
         ["a relative import", 'import { x } from "./rules";'],
+        [
+            "a pure subpath of an impure root entry",
+            'import type { Engine } from "@x/types/domain";',
+        ],
     ])("allows %s of a pure module or the tree", (_name, text) => {
         expect(offendersOf("diff/domain/x.ts", text)).toEqual([]);
     });
@@ -269,8 +275,24 @@ describe("impureDomainImports", () => {
             'import type { Query } from "@x/shared";',
             "@x/shared",
         ],
+        [
+            "an impure module, value import",
+            'import { createElement } from "@x/browser";',
+            "@x/browser",
+        ],
+        [
+            "the root entry of a workspace whose domain entry alone is pure",
+            'import { asyncDebounce } from "@x/types";',
+            "@x/types",
+        ],
         ["a package outside the repo", 'import debounce from "lodash";', "lodash"],
+        [
+            "a package outside the repo, even type-only",
+            'import type Canvas from "diagram-js/lib/core/Canvas";',
+            "diagram-js/lib/core/Canvas",
+        ],
         ["a platform module", 'import { posix } from "path";', "path"],
+        ["a Node module", 'import { pathToFileURL } from "node:url";', "node:url"],
     ])("refuses %s", (_name, text, specifier) => {
         expect(offendersOf("diff/domain/x.ts", text)).toEqual([`diff/domain/x.ts -> ${specifier}`]);
     });

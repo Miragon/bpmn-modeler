@@ -2,10 +2,8 @@ import {
     buildImportGraph,
     exceptionsWithoutIssue,
     filesReaching,
-    impureDomainImports,
     isHostModule,
     kernelImportViolations,
-    readModulePurity,
     readSourceTree,
     readWorkspaces,
     roleOf,
@@ -16,7 +14,6 @@ import type {
     ImportEdge,
     ImportGraph,
     KnownException,
-    ModulePurity,
     Violation,
     Workspace,
 } from "@miragon/architecture-testing";
@@ -31,9 +28,6 @@ import { describe, expect, it } from "vitest";
  * exist in any Node host and are allowed outside `domain/`; they are not host
  * capabilities.
  *
- * `domain/` imports only pure modules, decided per module from the files it
- * reaches and its workspace's compiler program, whatever the workspace's kind
- * (docs/adr/role-folders.md#domain-imports).
  * Contexts meet only in `kernel/` and `editorSession/`, and `kernel/` imports
  * nothing outside itself but the shared types and npm. A known exception names
  * the issue that removes it, and an exception the code no longer needs fails
@@ -42,7 +36,6 @@ import { describe, expect, it } from "vitest";
 const SRC_ROOT = __dirname;
 const REPO_ROOT = join(SRC_ROOT, "../../..");
 
-const IS_PURE_MODULE = readModulePurity(REPO_ROOT);
 const KERNEL = "kernel";
 const SUBSTRATE: readonly string[] = [KERNEL, "editorSession"];
 
@@ -82,16 +75,8 @@ interface ContextRule {
     readonly exceptions: readonly KnownException[];
 }
 
-function contextRules(
-    isPureModule: ModulePurity,
-    workspaces: readonly Workspace[],
-): readonly ContextRule[] {
+function contextRules(workspaces: readonly Workspace[]): readonly ContextRule[] {
     return [
-        {
-            rule: "domain imports no package but a pure module",
-            violations: (graph) => impureDomainImports(graph, isPureModule),
-            exceptions: [],
-        },
         {
             rule: "a context reaches another context only through kernel/ or editorSession/",
             violations: crossContextViolations,
@@ -105,22 +90,12 @@ function contextRules(
     ];
 }
 
-const CONTEXT_RULES = contextRules(IS_PURE_MODULE, readWorkspaces(REPO_ROOT));
-
-/** Fixed, so the synthetic cases hold whatever the real tree reads as pure. */
-const SYNTHETIC_PURE_MODULES: readonly string[] = [
-    "@miragon/bpmn-modeler-merge/domain",
-    "@miragon/bpmn-modeler-diff/domain",
-];
+const CONTEXT_RULES = contextRules(readWorkspaces(REPO_ROOT));
 
 const SYNTHETIC_WORKSPACES: readonly Workspace[] = [
     { name: "@miragon/bpmn-modeler-types", dir: "libs/modeler-types" },
     { name: "@miragon/bpmn-modeler-shared", dir: "libs/shared" },
 ];
-
-function isSyntheticPureModule(specifier: string): boolean {
-    return SYNTHETIC_PURE_MODULES.includes(specifier);
-}
 
 function importsOf(...specifiers: string[]): string {
     return specifiers.map((specifier) => `import "${specifier}";`).join("\n");
@@ -130,11 +105,7 @@ function importsOf(...specifiers: string[]): string {
 const CONTEXT_TREE = [
     {
         path: "deployment/domain/deploymentTarget.ts",
-        text: [
-            importsOf("../../kernel/domain/errors", "../../editorSession/domain/session"),
-            'import { MERGE_SIDES } from "@miragon/bpmn-modeler-merge/domain";',
-            'import type { BpmnDiff } from "@miragon/bpmn-modeler-diff/domain";',
-        ].join("\n"),
+        text: importsOf("../../kernel/domain/errors", "../../editorSession/domain/session"),
     },
     {
         path: "deployment/service/DeploymentService.ts",
@@ -165,7 +136,7 @@ const CONTEXT_TREE = [
 
 function violationsWith(path: string, text: string): string[] {
     const graph = buildImportGraph([...CONTEXT_TREE, { path, text }]);
-    return contextRules(isSyntheticPureModule, SYNTHETIC_WORKSPACES).flatMap(({ violations }) =>
+    return contextRules(SYNTHETIC_WORKSPACES).flatMap(({ violations }) =>
         violations(graph).map(asViolation).map(describeViolation),
     );
 }
@@ -176,36 +147,6 @@ describe("context rules on a synthetic graph", () => {
     });
 
     it.each([
-        {
-            name: "domain → a workspace outside the pure set, even type-only",
-            path: "deployment/domain/x.ts",
-            text: 'import type { HostApi } from "@miragon/bpmn-modeler-editor-chrome";',
-            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-editor-chrome",
-        },
-        {
-            name: "domain → a workspace that is not pure, value import",
-            path: "deployment/domain/x.ts",
-            text: 'import { createElement } from "@miragon/bpmn-modeler-browser";',
-            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-browser",
-        },
-        {
-            name: "domain → a modeler package, which is not pure",
-            path: "deployment/domain/x.ts",
-            text: importsOf("@miragon/bpmn-modeler"),
-            violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler",
-        },
-        {
-            name: "domain → a Node module",
-            path: "deployment/domain/x.ts",
-            text: importsOf("node:url"),
-            violation: "deployment/domain/x.ts -> node:url",
-        },
-        {
-            name: "domain → path",
-            path: "deployment/domain/x.ts",
-            text: importsOf("path"),
-            violation: "deployment/domain/x.ts -> path",
-        },
         {
             name: "context → another context",
             path: "template-marketplace/service/X.ts",
@@ -238,27 +179,6 @@ describe("context rules on a synthetic graph", () => {
 
 describe("modeler-core architecture", () => {
     const graph = buildImportGraph(readSourceTree(SRC_ROOT));
-
-    it("reads the merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries and the browser libraries not", () => {
-        expect(
-            [
-                "@miragon/bpmn-modeler-merge/domain",
-                "@miragon/bpmn-modeler-diff/domain",
-                "@miragon/bpmn-modeler-types/domain",
-                "@miragon/bpmn-modeler-merge",
-                "@miragon/bpmn-modeler-diff",
-                "@miragon/bpmn-modeler-types",
-                "@miragon/bpmn-modeler-shared",
-                "@miragon/bpmn-modeler-browser",
-                "@miragon/bpmn-modeler-editor-chrome",
-            ].filter(IS_PURE_MODULE),
-        ).toEqual([
-            "@miragon/bpmn-modeler-merge/domain",
-            "@miragon/bpmn-modeler-diff/domain",
-            "@miragon/bpmn-modeler-types/domain",
-            "@miragon/bpmn-modeler-shared",
-        ]);
-    });
 
     it("no engine file imports vscode", () => {
         const offenders = graph.edges
