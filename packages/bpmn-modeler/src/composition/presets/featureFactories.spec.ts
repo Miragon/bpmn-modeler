@@ -22,6 +22,8 @@ import { nativeCopyPaste } from "../../clipboard/adapter/in/nativeCopyPasteFeatu
 import { codeLink } from "../../codeLink/adapter/in/codeLinkFeature";
 import { copyAsImage } from "../../copyAsImage/adapter/in/copyAsImageFeature";
 import { definitionSearch } from "../../definitionSearch/adapter/in/definitionSearchFeature";
+import { drilldownFit } from "../../drilldownFit/adapter/in/drilldownFitFeature";
+import { DrilldownFitModule } from "../../drilldownFit/adapter/in/drilldownFitModule";
 import { elementIds } from "../../elementIds/adapter/in/elementIdsFeature";
 import { executableFix } from "../../executableFix/adapter/in/executableFixFeature";
 import { flowNavigation } from "../../flowNavigation/adapter/in/flowNavigationFeature";
@@ -50,6 +52,7 @@ describe("the modeler's feature factories", () => {
         ["flowNavigation", flowNavigation, [FlowNavigationModule]],
         ["layout", layout, [createBpmnLayoutModule()]],
         ["elementIds", elementIds, [ElementIdsModule]],
+        ["drilldownFit", drilldownFit, [DrilldownFitModule]],
     ])("%s registers its modules and needs nothing", (id, factory, modules) => {
         expect(factory()).toEqual({ id, modules });
     });
@@ -97,7 +100,7 @@ describe("the modeler's feature factories", () => {
             "inlineScripting",
             () => inlineScripting(scriptingPort),
             createInlineScriptingModules(scriptingPort),
-            ["propertiesPanel"],
+            ["propertiesPanel", "propertiesPanelRoot"],
         ],
     ])("%s carries its host port in its modules", (id, factory, modules, requires) => {
         expect(factory()).toEqual({ id, modules, ...(requires && { requires }) });

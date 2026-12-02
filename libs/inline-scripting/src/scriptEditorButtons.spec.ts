@@ -209,7 +209,7 @@ describe("ScriptEditorButtons", () => {
     });
 
     describe("panel root resolution", () => {
-        it("prefers the registered panel root over #js-properties-panel", () => {
+        it("watches the registered panel root, not a page-global #js-properties-panel", () => {
             const legacyRoot = panelRoot(SCRIPT_GROUP, "js-properties-panel");
             const registeredRoot = panelRoot(SCRIPT_GROUP);
 
@@ -219,12 +219,12 @@ describe("ScriptEditorButtons", () => {
             expect(editorButtonsIn(legacyRoot)).toHaveLength(0);
         });
 
-        it("falls back to #js-properties-panel when no root is registered", () => {
-            const legacyRoot = panelRoot(SCRIPT_GROUP, "js-properties-panel");
+        it("leaves a page-global #js-properties-panel alone when no root is registered", () => {
+            const pageGlobalPanel = panelRoot(SCRIPT_GROUP, "js-properties-panel");
 
             build(null);
 
-            expect(editorButtonsIn(legacyRoot)).toHaveLength(1);
+            expect(editorButtonsIn(pageGlobalPanel)).toHaveLength(0);
         });
 
         it("stays inert when there is no panel at all", () => {

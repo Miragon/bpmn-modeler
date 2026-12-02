@@ -2,6 +2,11 @@
     "name": "@miragon/bpmn-modeler-code-link",
     "architecture": "diagram-js",
     "types": "./src/index.ts",
+    "exports": {
+        ".": "./src/index.ts",
+        "./implementationStatus": "./src/implementationStatus.ts",
+        "./package.json": "./package.json"
+    },
     "version": "0.0.1",
     "private": true,
     "scripts": {

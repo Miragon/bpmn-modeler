@@ -2,6 +2,8 @@ import {
     buildImportGraph,
     exceptionsWithoutIssue,
     impureDomainImports,
+    isEntry,
+    isHostModule,
     readModuleImports,
     readModulePurity,
     readSourceTree,
@@ -41,9 +43,9 @@ import {
  *
  * The published package may reach only *downward* — relatives, the private
  * workspace libs it inlines at build time, and bare npm specifiers. It must
- * never name the private webview↔host protocol (`@miragon/bpmn-modeler-shared`),
- * the extension engine (`@miragon/bpmn-modeler-core`), or anything under
- * `apps/`. Conversely, no `libs/*` may depend on the package (that would invert
+ * never name a host module (`vscode`, `electron`, a Node built-in but `path`),
+ * the private webview↔host protocol (`@miragon/bpmn-modeler-shared`), the
+ * extension engine (`@miragon/bpmn-modeler-core`), or anything under `apps/`. Conversely, no `libs/*` may depend on the package (that would invert
  * the layering `packages → libs`, not `libs → packages`).
  *
  * The shared role-folder rules come from the repo-level spec; this one adds
@@ -68,6 +70,18 @@ function valueImportedModules({ path, text }: SourceFile): string[] {
     return readModuleImports(path, text)
         .filter(({ typeOnly }) => !typeOnly)
         .map(({ specifier }) => specifier);
+}
+
+// Type-only imports count: a host type in a feature's signature still ties it to that host.
+function namesHostOrPrivateModule(specifier: string): boolean {
+    return (
+        isHostModule(specifier) ||
+        specifier === "@miragon/bpmn-modeler-shared" ||
+        specifier.startsWith("@miragon/bpmn-modeler-shared/") ||
+        specifier === "@miragon/bpmn-modeler-core" ||
+        specifier.startsWith("@miragon/bpmn-modeler-core/") ||
+        /(^|\/)(apps|libs\/shared)\//.test(specifier)
+    );
 }
 
 function sourcesIn(folder: string): SourceFile[] {
@@ -176,25 +190,53 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         },
     );
 
-    it("package source never names the protocol, the engine, or apps/", () => {
+    it("package source never names a host module, the protocol, the engine, or apps/", () => {
         const offenders: string[] = [];
         for (const file of packageSources) {
             for (const spec of importedModules(file)) {
-                const forbidden =
-                    spec === "@miragon/bpmn-modeler-shared" ||
-                    spec === "@miragon/bpmn-modeler-core" ||
-                    spec.startsWith("@miragon/bpmn-modeler-core/") ||
-                    /(^|\/)apps\//.test(spec);
-                if (forbidden) {
+                if (namesHostOrPrivateModule(spec)) {
                     offenders.push(`${file.path} → ${spec}`);
                 }
             }
         }
         expect(
             offenders,
-            `@miragon/bpmn-modeler must not import the private protocol, the ` +
-                `engine core, or app code:\n${offenders.join("\n")}`,
+            `@miragon/bpmn-modeler must not import a host module, the private ` +
+                `protocol, the engine core, or app code:\n${offenders.join("\n")}`,
         ).toEqual([]);
+    });
+
+    it.each([
+        { name: "a VS Code type", text: 'import type { Uri } from "vscode";' },
+        { name: "an Electron subpath", text: 'import { ipcRenderer } from "electron/renderer";' },
+        { name: "a Node built-in", text: 'import { readFileSync } from "node:fs";' },
+        {
+            name: "a protocol subpath",
+            text: 'import type { Message } from "@miragon/bpmn-modeler-shared/messages";',
+        },
+        {
+            name: "the protocol by a relative path",
+            text: 'import { mountPanelChrome } from "../../../libs/shared/src/lib/panelChrome";',
+        },
+        { name: "the engine core", text: 'import { Engine } from "@miragon/bpmn-modeler-core";' },
+    ])("flag package source that imports $name", ({ text }) => {
+        expect(
+            importedModules({ path: "x.ts", text }).filter(namesHostOrPrivateModule),
+        ).toHaveLength(1);
+    });
+
+    it.each([
+        { name: "the portable path module", text: 'import { posix } from "path";' },
+        { name: "an npm package", text: 'import Modeler from "bpmn-js/lib/Modeler";' },
+        {
+            name: "an inlined library",
+            text: 'import { AppendMenuModule } from "@miragon/bpmn-modeler-append-menu";',
+        },
+        { name: "a relative file", text: 'import { lint } from "./lint";' },
+    ])("pass package source that imports $name", ({ text }) => {
+        expect(importedModules({ path: "x.ts", text }).filter(namesHostOrPrivateModule)).toEqual(
+            [],
+        );
     });
 
     it("package TS source reads no VS Code `<body>` theme classes", () => {
@@ -382,6 +424,21 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
+    it("the element templates deep-import the append menu, never its barrel", () => {
+        // The barrel value-imports the append menu's DI module and stylesheet, so the template
+        // feature would carry the whole menu into a client that lists only the templates.
+        const BARREL = "@miragon/bpmn-modeler-append-menu";
+        const offenders = sourcesIn("elementTemplates").flatMap((file) =>
+            valueImportedModules(file)
+                .filter((spec) => spec === BARREL)
+                .map((spec) => `${file.path} → ${spec}`),
+        );
+        expect(
+            offenders,
+            `the element templates must deep-import ${BARREL}/* (the barrel pulls the menu and its CSS)`,
+        ).toEqual([]);
+    });
+
     it("the append menu deep-imports the template chooser, never its barrel (#1505)", () => {
         // The chooser barrel value-imports the DI module — and with it
         // minisearch and the chooser CSS. The append menu is reachable from the
@@ -441,24 +498,29 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
-    it("the root, /design and /mode entries reach no lint code but the accessor (#2802)", () => {
+    it("the root, /design and /mode entries reach no lint code but the accessor and the feature factory", () => {
         // The bundle content checks skip the package's own path comments, so this walk is what
-        // keeps the lint module, its UI and its adapters behind the injected /lint entry.
+        // keeps the lint module, its UI and its adapters behind the injected /lint entry. The
+        // factory only calls the injected module, so it carries no lint stack either.
         const ENTRIES = ["index.ts", "design.ts", "mode.ts"];
-        const ACCESSOR = "bpmnlint/service/lintAccessor.ts";
-        for (const entry of [...ENTRIES, ACCESSOR]) {
+        const ALLOWED = ["bpmnlint/service/lintAccessor.ts", "bpmnlint/adapter/in/lintFeature.ts"];
+        for (const entry of [...ENTRIES, ...ALLOWED]) {
             requireMatches(
                 entry,
                 packageSources.filter(({ path }) => path === entry),
             );
         }
-        const accessorClosure = reachedFrom([ACCESSOR], valueImport);
+        // The two files themselves and lint's pure vocabulary; a value import of lint UI or a
+        // service into either file reaches another bpmnlint/ file and fails.
         const offenders = [...reachedFrom(ENTRIES, valueImport)].filter(
-            (path) => path.startsWith("bpmnlint/") && !accessorClosure.has(path),
+            (path) =>
+                path.startsWith("bpmnlint/") &&
+                !ALLOWED.includes(path) &&
+                !/^bpmnlint\/(domain|port)\//.test(path),
         );
         expect(
             offenders,
-            `only lintOf and what it imports may reach the root, /design or /mode bundles`,
+            `only lintOf, lint and what they import may reach the root, /design or /mode bundles`,
         ).toEqual([]);
     });
 
@@ -802,15 +864,16 @@ function featureImportViolations(surfaces: readonly string[]) {
     return ({ edges }: ImportGraph): Violation[] =>
         edges.flatMap(({ from, specifier, to, typeOnly }): Violation[] => {
             const source = topFolder(from);
-            if (source === undefined || NON_FEATURE_FOLDERS.has(source)) {
+            if (source === undefined || isEntry(from) || NON_FEATURE_FOLDERS.has(source)) {
                 return [];
             }
             // The package's own name resolves to an entry, which reaches every folder.
             if (to === undefined) {
                 return PACKAGE_SELF.test(specifier) ? [{ from, to: specifier }] : [];
             }
-            const target = topFolder(to);
-            if (target === undefined || source === target || NON_FEATURE_FOLDERS.has(target)) {
+            // composition/ and the entries import every feature, so only kernel/ is safe to reach.
+            // The shared hexagonal rules block those targets too; this copy fails closer to the import.
+            if (topFolder(to) === source || to.startsWith(KERNEL)) {
                 return [];
             }
             const surfaceReadsTypes =
@@ -834,6 +897,9 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
                 { path: "layout/service/s.ts", text: "" },
                 { path: "modeler/port/publicApi.ts", text: "" },
                 { path: "composition/z.ts", text: "" },
+                { path: "features/layout.ts", text: "" },
+                { path: "lint.ts", text: "" },
+                { path: "testing/t.ts", text: "" },
             ]),
         ).map(describeViolation);
 
@@ -861,6 +927,11 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
             from: "composition/w.ts",
             text: 'import { s } from "../layout/service/s";',
         },
+        {
+            name: "an entry in features/ that imports a feature and composition/",
+            from: "features/grid.ts",
+            text: 'export { s } from "../layout/service/s";\nexport { z } from "../composition/z";',
+        },
     ])("pass $name", ({ text, from }) => {
         expect(syntheticViolations(text, from)).toEqual([]);
     });
@@ -887,6 +958,33 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
             from: "modeler/x.ts",
             text: 'import type { S } from "../layout/service/s";',
             violation: "modeler/x.ts -> layout/service/s.ts",
+        },
+        {
+            name: "a feature that imports composition/, which imports every feature",
+            text: 'import { z } from "../composition/z";',
+            violation: "grid/x.ts -> composition/z.ts",
+        },
+        {
+            name: "a feature that imports an entry in features/",
+            text: 'import { layout } from "../features/layout";',
+            violation: "grid/x.ts -> features/layout.ts",
+        },
+        {
+            name: "a file below the entries in features/ that imports another feature",
+            from: "features/x/service/y.ts",
+            // Interpolated, so the vitest-target check does not resolve it outside the package.
+            text: `import { s } from "${"../../../layout/service/s"}";`,
+            violation: "features/x/service/y.ts -> layout/service/s.ts",
+        },
+        {
+            name: "a feature that imports an entry directly in src/",
+            text: 'import { lint } from "../lint";',
+            violation: "grid/x.ts -> lint.ts",
+        },
+        {
+            name: "a feature that imports the test kit",
+            text: 'import { t } from "../testing/t";',
+            violation: "grid/x.ts -> testing/t.ts",
         },
         {
             name: "a feature that imports this package by name",
@@ -922,6 +1020,166 @@ describe("bpmn-modeler feature imports", TREE_PARSE, () => {
 
     it("names the issue that removes each exception", () => {
         expect(exceptionsWithoutIssue(FEATURE_IMPORT_EXCEPTIONS)).toEqual([]);
+    });
+});
+
+const FEATURE_ENTRIES = "features/";
+
+/** `features/readonly-token-simulation.ts` is named after `readonlyTokenSimulationFeature.ts`. */
+function factoryFileOf(entry: string): string {
+    const kebab = posix.basename(entry, ".ts");
+    return `${kebab.replace(/-([a-z0-9])/g, (_dash, next: string) => next.toUpperCase())}Feature.ts`;
+}
+
+function accessorOf(factory: string, files: readonly string[]): string | undefined {
+    const accessorName = posix.basename(factory).replace(/Feature\.ts$/, "Accessor.ts");
+    return files.find(
+        (path) => topFolder(path) === topFolder(factory) && posix.basename(path) === accessorName,
+    );
+}
+
+// Entries are exempt as importers from the feature rule above, so a feature entry could
+// otherwise publish another feature's code under its own subpath. The folder comes from the
+// factory file, since camunda7 and camunda8 live in engines/. A folder may hold several
+// entries' factories, so another entry's factory and accessor stay out of reach as well.
+function featureEntryViolations({ files, edges }: ImportGraph): Violation[] {
+    const entries = files.filter((path) => path.startsWith(FEATURE_ENTRIES) && isEntry(path));
+    const factoryByEntry = new Map(
+        entries.map((entry) => {
+            const factorySuffix = `/adapter/in/${factoryFileOf(entry)}`;
+            const factory = files.find(
+                (path) => path.endsWith(factorySuffix) && !path.startsWith(FEATURE_ENTRIES),
+            );
+            return [entry, factory];
+        }),
+    );
+    const entryOwnedFiles = new Map(
+        [...factoryByEntry].map(([entry, factory]) => [
+            entry,
+            [factory, factory && accessorOf(factory, files)].filter(
+                (path): path is string => path !== undefined,
+            ),
+        ]),
+    );
+    return entries.flatMap((entry): Violation[] => {
+        const factory = factoryByEntry.get(entry);
+        if (factory === undefined) {
+            return [{ from: entry, to: `no factory file */adapter/in/${factoryFileOf(entry)}` }];
+        }
+        const ownFolder = topFolder(factory);
+        const otherEntriesFiles = new Set(
+            [...entryOwnedFiles].filter(([other]) => other !== entry).flatMap(([, owned]) => owned),
+        );
+        return edges
+            .filter(({ from }) => from === entry)
+            .filter(
+                ({ to }) =>
+                    to === undefined ||
+                    otherEntriesFiles.has(to) ||
+                    !(topFolder(to) === ownFolder || to.startsWith(KERNEL)),
+            )
+            .map(({ specifier, to }) => ({ from: entry, to: to ?? specifier }));
+    });
+}
+
+describe("bpmn-modeler feature entries", TREE_PARSE, () => {
+    const syntheticViolations = (text: string, from = "features/camunda7.ts"): string[] =>
+        featureEntryViolations(
+            buildImportGraph([
+                { path: from, text },
+                { path: "engines/adapter/in/camunda7Feature.ts", text: "" },
+                { path: "engines/domain/e.ts", text: "" },
+                { path: "kernel/domain/k.ts", text: "" },
+                { path: "layout/service/layoutAccessor.ts", text: "" },
+                { path: "composition/z.ts", text: "" },
+            ]),
+        ).map(describeViolation);
+
+    it.each([
+        {
+            name: "an entry that re-exports its factory from another folder's name",
+            text: 'export { camunda7 } from "../engines/adapter/in/camunda7Feature";',
+        },
+        {
+            name: "an entry that names its folder's types and the kernel's",
+            text: 'export type { E } from "../engines/domain/e";\nexport type { K } from "../kernel/domain/k";',
+        },
+    ])("pass $name", ({ text }) => {
+        expect(syntheticViolations(text)).toEqual([]);
+    });
+
+    it.each([
+        {
+            name: "an entry that re-exports another feature",
+            text: 'export { layoutOf } from "../layout/service/layoutAccessor";',
+            violation: "features/camunda7.ts -> layout/service/layoutAccessor.ts",
+        },
+        {
+            name: "an entry that re-exports composition/",
+            text: 'export { z } from "../composition/z";',
+            violation: "features/camunda7.ts -> composition/z.ts",
+        },
+        {
+            name: "an entry that re-exports a library directly",
+            text: 'export { x } from "@miragon/bpmn-modeler-layout";',
+            violation: "features/camunda7.ts -> @miragon/bpmn-modeler-layout",
+        },
+    ])("flag $name", ({ text, violation }) => {
+        expect(syntheticViolations(text)).toEqual([violation]);
+    });
+
+    const siblingViolations = (text: string): string[] =>
+        featureEntryViolations(
+            buildImportGraph([
+                { path: "features/create-append-anything.ts", text },
+                { path: "features/append-menu.ts", text: "" },
+                { path: "appendMenu/adapter/in/createAppendAnythingFeature.ts", text: "" },
+                { path: "appendMenu/adapter/in/appendMenuFeature.ts", text: "" },
+                { path: "appendMenu/service/appendMenuAccessor.ts", text: "" },
+                { path: "appendMenu/service/appendMenuEntries.ts", text: "" },
+            ]),
+        ).map(describeViolation);
+
+    it("passes an entry that names a shared file of the folder another factory sits in", () => {
+        expect(
+            siblingViolations(
+                'export { createAppendAnything } from "../appendMenu/adapter/in/createAppendAnythingFeature";\n' +
+                    'export type { E } from "../appendMenu/service/appendMenuEntries";',
+            ),
+        ).toEqual([]);
+    });
+
+    it.each([
+        {
+            name: "an entry that re-exports another entry's factory from its own folder",
+            text: 'export { appendMenu } from "../appendMenu/adapter/in/appendMenuFeature";',
+            violation:
+                "features/create-append-anything.ts -> appendMenu/adapter/in/appendMenuFeature.ts",
+        },
+        {
+            name: "an entry that re-exports another entry's accessor from its own folder",
+            text: 'export { appendMenuOf } from "../appendMenu/service/appendMenuAccessor";',
+            violation:
+                "features/create-append-anything.ts -> appendMenu/service/appendMenuAccessor.ts",
+        },
+    ])("flag $name", ({ text, violation }) => {
+        expect(siblingViolations(text)).toEqual([violation]);
+    });
+
+    it("flags an entry no factory file is named after", () => {
+        expect(syntheticViolations("", "features/camunda9.ts")).toEqual([
+            "features/camunda9.ts -> no factory file */adapter/in/camunda9Feature.ts",
+        ]);
+    });
+
+    const graph = buildImportGraph(packageSources);
+
+    it("reads the feature entries, the engines' included", () => {
+        expect(graph.files).toContain("features/camunda7.ts");
+    });
+
+    it("each entry in features/ reaches only kernel/ and its factory's folder, without another entry's factory or accessor", () => {
+        expect(featureEntryViolations(graph).map(describeViolation)).toEqual([]);
     });
 });
 

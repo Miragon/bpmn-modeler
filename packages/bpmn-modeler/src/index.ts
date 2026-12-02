@@ -5,7 +5,8 @@
  * exports below exist only for the in-repo `apps/bpmn-webview` adapter.
  */
 
-// Load theme overrides last so they take precedence over the base styles.
+// Load theme overrides last so they take precedence over the base styles. The npm build takes
+// the order from EDITOR_SHEET_ORDER (scripts/editorSheetOrder.mjs), and a spec keeps the two in step.
 import "./styles/default.css";
 import "./styles/diff.css";
 import "../../../libs/modeler-browser/src/canvasOverlays.css";

@@ -79,7 +79,7 @@ that must resolve a target or answer a query. Internal DI factories are composit
   published guards, `isModelerSurface` and `isEditableSurface` (root and `/mode`), never with
   its own `"member" in handle` check. One guard per handle type keeps a capability from being
   checked through different members in different hosts. They import only types, so `/mode`
-  stays free of surface code.
+  stays free of surface code. [Kernel surfaces](bpmn-modeler-kernel.md#one-kernel) narrow otherwise.
 - **Pending input.** `hasPendingInput()` and `flushPendingInput()` are public on both editable
   handles: the IDE webview's flush, the Orca plugin's save and a recreating mode switch use
   them to apply a typed value before they export.

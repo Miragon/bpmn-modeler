@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { argv, env, stdout } from "node:process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 import { fetchPullRequest, ghApi as gh, mergedPullRequest } from "./github-pull-requests.mjs";
 import { needsDeclaration, validate } from "./release-check.mjs";
@@ -24,6 +24,7 @@ import {
     suggest,
     syncedSha,
 } from "./release-routing.mjs";
+import { isEntryPoint } from "./entry-point.mjs";
 
 const TARGET_BRANCH = "main";
 const MAX_ATTEMPTS = 5;
@@ -328,7 +329,7 @@ function main(args) {
     }
 }
 
-if (import.meta.url === pathToFileURL(argv[1] ?? "").href) {
+if (isEntryPoint(import.meta.url)) {
     try {
         main(argv.slice(2));
     } catch (error) {

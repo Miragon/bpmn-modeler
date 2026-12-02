@@ -8,6 +8,7 @@ import { FAR_FROM_ORIGIN_XML, START_EVENT_XML } from "../__fixtures__/bpmnXml";
 import { mountWithPanel, removeMounts, wait } from "../testing/surfaceMount";
 import type { EditingSurface, ModalSurface, ViewingSurface } from "../kernel/port/bpmnSurface";
 import { createSurface } from "./createSurface";
+import { modelerBase, viewerBase } from "./surfaceBases";
 
 /**
  * The kernel end to end on real bpmn-js bases, with the smallest feature lists:
@@ -256,6 +257,85 @@ describe("createSurface with plugins", () => {
     });
 });
 
+describe("createSurface without the model's engine feature", () => {
+    const C8_XML = START_EVENT_XML.replace(
+        "<bpmn:definitions ",
+        '<bpmn:definitions xmlns:modeler="http://camunda.org/schema/modeler/1.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.8.0" ',
+    );
+
+    it("warns once, through onWarning, when a tagged model's engine package is missing", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, { base: Modeler, features: [], onWarning });
+        try {
+            await surface.loadDiagram(C8_XML);
+            await surface.reloadDiagram(C8_XML);
+
+            expect(onWarning).toHaveBeenCalledOnce();
+            expect(onWarning.mock.calls[0]?.[0]).toContain("this model targets Camunda 8");
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("warns once for each engine a surface meets", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const C7_XML = C8_XML.replace("Camunda Cloud", "Camunda Platform").replace(
+            "8.8.0",
+            "7.24.0",
+        );
+        const surface = await createSurface(container, { base: Modeler, features: [], onWarning });
+        try {
+            await surface.loadDiagram(C7_XML);
+            await surface.loadDiagram(C8_XML);
+            await surface.loadDiagram(C7_XML);
+
+            expect(onWarning.mock.calls.map(([message]) => String(message).slice(0, 36))).toEqual([
+                "this model targets Camunda 7, but th",
+                "this model targets Camunda 8, but th",
+            ]);
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("stays quiet on a viewer base, which needs no engine package to keep the properties", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, {
+            base: NavigatedViewer,
+            features: [],
+            onWarning,
+        });
+        try {
+            await surface.loadDiagram(C8_XML);
+
+            expect(onWarning).not.toHaveBeenCalled();
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("stays quiet for a client that turns the report off, as the presets do", async () => {
+        const { container } = mountWithPanel();
+        const onWarning = vi.fn();
+        const surface = await createSurface(container, {
+            base: Modeler,
+            features: [],
+            onWarning,
+            reportMissingEngineModdle: false,
+        });
+        try {
+            await surface.loadDiagram(C8_XML);
+
+            expect(onWarning).not.toHaveBeenCalled();
+        } finally {
+            surface.destroy();
+        }
+    });
+});
+
 describe("createSurface on the viewer base", () => {
     it("loads and exports a diagram, offers no editing and mounts the fit button last", async () => {
         const { container } = mountWithPanel();
@@ -289,6 +369,34 @@ describe("createSurface on the viewer base", () => {
     });
 });
 
+describe("createSurface on the published base loaders", () => {
+    it("builds a viewer through viewerBase", async () => {
+        const { container } = mountWithPanel();
+        const surface = await createSurface(container, { base: viewerBase, features: [] });
+        try {
+            await surface.loadDiagram(START_EVENT_XML);
+
+            expect(surface.base).toBe("viewer");
+            expect("newDiagram" in surface).toBe(false);
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("builds an editing surface through modelerBase", async () => {
+        const { container } = mountWithPanel();
+        const surface = await createSurface(container, { base: modelerBase, features: [] });
+        try {
+            await surface.newDiagram();
+
+            expect(surface.base).toBe("modeler");
+            expect(await surface.exportDiagram()).toContain("bpmn:startEvent");
+        } finally {
+            surface.destroy();
+        }
+    });
+});
+
 describe("createSurface types", () => {
     it("picks the surface kind from the base and the mode", () => {
         const container = document.createElement("div");
@@ -297,9 +405,13 @@ describe("createSurface types", () => {
             createSurface(container, { base: Modeler, features: [], mode: "design" });
         const _editing = () => createSurface(container, { base: Modeler, features: [] });
         const _viewing = () => createSurface(container, { base: NavigatedViewer, features: [] });
+        const _lazyEditing = () => createSurface(container, { base: modelerBase, features: [] });
+        const _lazyViewing = () => createSurface(container, { base: viewerBase, features: [] });
 
         expectTypeOf<Built<ReturnType<typeof _modal>>>().toEqualTypeOf<ModalSurface>();
         expectTypeOf<Built<ReturnType<typeof _editing>>>().toEqualTypeOf<EditingSurface>();
         expectTypeOf<Built<ReturnType<typeof _viewing>>>().toEqualTypeOf<ViewingSurface>();
+        expectTypeOf<Built<ReturnType<typeof _lazyEditing>>>().toEqualTypeOf<EditingSurface>();
+        expectTypeOf<Built<ReturnType<typeof _lazyViewing>>>().toEqualTypeOf<ViewingSurface>();
     });
 });

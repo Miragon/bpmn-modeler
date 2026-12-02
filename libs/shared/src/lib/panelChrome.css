@@ -1,7 +1,8 @@
 /*
  * The editor page `mountPanelChrome` and `mountEditorCanvas` build: the canvas,
  * the divider and the properties panel. Each page that mounts them imports this
- * sheet; the modeler packages' dark themes recolour it.
+ * sheet. Its BPMN dark theme is at the end; the DMN modeler's dark theme
+ * recolours it from its own package.
  */
 
 * {
@@ -204,4 +205,61 @@ a:link {
     html {
         scrollbar-color: unset;
     }
+}
+
+/* BPMN dark theme. The colours are the `--dt-*` palette the BPMN modeler's sheet defines;
+ * the host sets the attribute on `<html>` because this chrome sits outside any modeler
+ * instance. The dark body hides the white strip a 1-px rounding gap in the flex layout
+ * shows, e.g. while the panel is collapsed. */
+:root[data-bpmn-theme="dark"],
+:root[data-bpmn-theme="dark"] body {
+    background-color: var(--dt-surface-a0);
+    color: var(--dt-surface-a70);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer {
+    border-left-color: var(--dt-surface-a20);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer:hover {
+    background-color: var(--dt-primary-a0-opacity-30);
+    border-left-color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer:has(.panel-resizer-toggle:hover) {
+    background-color: transparent;
+    border-left-color: var(--dt-surface-a20);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer.collapsed {
+    --panel-resizer-accent-color: var(--dt-surface-a30);
+    --panel-resizer-accent-hover-color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer.collapsed:hover {
+    background-color: var(--dt-primary-a0-opacity-30);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer.collapsed:has(.panel-resizer-toggle:hover) {
+    background-color: transparent;
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer-toggle {
+    background-color: var(--dt-surface-a10);
+    border-color: var(--dt-surface-a30);
+    color: var(--dt-surface-a70);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer-toggle:hover {
+    background-color: var(--dt-primary-a0-opacity-30);
+    border-color: var(--dt-primary-a10);
+    color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .panel-resizer-toggle:focus-visible {
+    outline-color: var(--dt-primary-a10);
+}
+
+:root[data-bpmn-theme="dark"] .properties-panel-parent {
+    border-left-color: var(--dt-surface-a30);
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isEntryPoint } from "../../../.github/scripts/entry-point.mjs";
 
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -68,11 +69,7 @@ export function checkInlinedPeers({
     return { checkedLibraries: libraries.length };
 }
 
-function isMain() {
-    return process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-}
-
-if (isMain()) {
+if (isEntryPoint(import.meta.url)) {
     try {
         const { checkedLibraries } = checkInlinedPeers();
         console.log(`check-inlined-peers: checked ${checkedLibraries} inlined libraries.`);

@@ -1,11 +1,31 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    symlinkSync,
+    writeFileSync,
+} from "node:fs";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
+import postcss from "postcss";
+import selectorParser from "postcss-selector-parser";
+import ts from "typescript";
+import type { UserConfig } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
+import { workspaceAliases } from "../../../vitest.shared";
+import themesConfig from "../vite.themes.config.mjs";
+import kernelCssConfig from "../vite.kernel-css.config.mjs";
+import viewerCssConfig from "../vite.viewer-css.config.mjs";
 import { checkConsumerTypes } from "../scripts/check-consumer-types.mjs";
 import { checkDts } from "../scripts/check-dts.mjs";
 import { checkExternals, collectModuleSpecifiers } from "../scripts/check-externals.mjs";
 import { checkInlinedPeers } from "../scripts/check-inlined-peers.mjs";
+import { checkModePureEntry } from "../scripts/check-mode-pure-entry.mjs";
 import { checkPluginsFreeEntries } from "../scripts/check-plugins-free-entry.mjs";
 import {
     featureLibraryDirs,
@@ -13,6 +33,17 @@ import {
     modulesOutsideViewerSurface,
 } from "../scripts/check-viewer-surface-bundle.mjs";
 import { withoutOwnSourcePaths } from "../scripts/ownSourcePaths.mjs";
+import { EDITOR_SHEET_ORDER } from "../scripts/editorSheetOrder.mjs";
+import {
+    distName,
+    PUBLISHED_ENTRIES,
+    PUBLISHED_STYLESHEETS,
+    sourcePath,
+} from "../scripts/publishedEntries.mjs";
+import { sheetsWithRules } from "../scripts/sheetsWithRules.mjs";
+import { COVERED_THROUGH } from "./testing/featureCatalog";
+
+const requireFromPackage = createRequire(__filename);
 
 const temporaryDirectories: string[] = [];
 
@@ -222,6 +253,19 @@ describe("declaration roll-up guard", () => {
         );
     });
 
+    it("rejects the mode session over kernel surfaces in /mode, which stays in /kernel", () => {
+        const { distDir, configPath } = dtsFixture("export {};\n");
+        writeFileSync(
+            join(distDir, "mode.d.ts"),
+            "declare interface SurfaceModeSession {}\n" +
+                "export declare function open(): Promise<SurfaceModeSession>;\n",
+        );
+
+        expect(() => checkDts({ distDir, configPath, entries: ["mode.d.ts"] })).toThrow(
+            /leaked kernel types: SurfaceModeSession$/,
+        );
+    });
+
     it("reads the unpublished names from the kernel's own files, so a new one is covered", () => {
         const { distDir, configPath } = dtsFixture(
             "declare interface NewSurfaceOptions_2 {}\n" +
@@ -241,6 +285,238 @@ describe("declaration roll-up guard", () => {
                 kernelTypeSources: [kernelSource],
             }),
         ).toThrow(/leaked kernel types: NewSurfaceOptions$/);
+    });
+
+    describe("per entry", () => {
+        const FEATURE_DTS =
+            "/** @experimental */\nexport declare function feature(): BpmnFeature;\n";
+
+        function entryFixture(fileName: string): { distDir: string; configPath: string } {
+            const fixture = dtsFixture("export {};\n");
+            mkdirSync(join(fixture.distDir, "features"));
+            writeFileSync(join(fixture.distDir, fileName), FEATURE_DTS);
+            return fixture;
+        }
+
+        it.each(["kernel.d.ts", "features/minimap.d.ts"])(
+            "allows the kernel types in %s",
+            (fileName) => {
+                const { distDir, configPath } = entryFixture(fileName);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).not.toThrow();
+            },
+        );
+
+        it.each(["design.d.ts", "mode.d.ts", "plugins.d.ts"])(
+            "rejects the kernel types in %s",
+            (fileName) => {
+                const { distDir, configPath } = entryFixture(fileName);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).toThrow(
+                    `dist/${fileName} leaks private surface:\n  leaked kernel types: BpmnFeature`,
+                );
+            },
+        );
+
+        it("rejects the kernel's DI slot types in a preset", () => {
+            const { distDir, configPath } = dtsFixture(
+                "declare type SurfaceRoots = readonly HTMLElement[];\n" +
+                    "export declare function roots(): SurfaceRoots;\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).toThrow(
+                /leaked kernel types: SurfaceRoots$/,
+            );
+        });
+    });
+
+    describe("experimental tag", () => {
+        function experimentalFixture(
+            fileName: string,
+            dts: string,
+            indexDts = "export {};\n",
+        ): { distDir: string; configPath: string } {
+            const fixture = dtsFixture(indexDts);
+            mkdirSync(join(fixture.distDir, "features"));
+            writeFileSync(join(fixture.distDir, fileName), dts);
+            return fixture;
+        }
+
+        it.each(["kernel.d.ts", "features/layout.d.ts"])(
+            "rejects an export without @experimental in %s",
+            (fileName) => {
+                const { distDir, configPath } = experimentalFixture(
+                    fileName,
+                    "/** @experimental */\nexport declare function layout(): void;\n" +
+                        "/** Formats the diagram. */\nexport declare interface LayoutFeature {}\n" +
+                        'export declare const LAYOUT = "layout";\n',
+                );
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).toThrow(
+                    `dist/${fileName} leaks private surface:\n` +
+                        "  untagged experimental exports: LayoutFeature, LAYOUT",
+                );
+            },
+        );
+
+        it("needs no tag on a semver entry's export", () => {
+            const { distDir, configPath } = dtsFixture("export declare function stable(): void;\n");
+
+            expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).not.toThrow();
+        });
+
+        it("needs no tag on a name a semver entry exports too, so the root's stays untagged", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                'export declare type ThemeMode = "light" | "dark";\n',
+                'export declare type ThemeMode = "light" | "dark";\n',
+            );
+
+            expect(() =>
+                checkDts({ distDir, configPath, entries: ["index.d.ts", "kernel.d.ts"] }),
+            ).not.toThrow();
+        });
+
+        it("needs no tag on a declaration the roll-up carries but does not export", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "features/layout.d.ts",
+                "declare interface LayoutOutcome {}\n" +
+                    "/** @experimental */\nexport declare function layout(): LayoutOutcome;\n",
+            );
+
+            expect(() =>
+                checkDts({ distDir, configPath, entries: ["features/layout.d.ts"] }),
+            ).not.toThrow();
+        });
+
+        it("reads the tag of an export list's local declaration", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                '/** @experimental */\ndeclare const SURFACE_ROOTS_2 = "surfaceRoots";\n' +
+                    'declare const DEBOUNCE_INPUT_2 = "debounceInput";\n' +
+                    "export { SURFACE_ROOTS_2 as SURFACE_ROOTS, DEBOUNCE_INPUT_2 as DEBOUNCE_INPUT };\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                /untagged experimental exports: DEBOUNCE_INPUT$/,
+            );
+        });
+
+        it("rejects a re-export of an imported name, whose tag the entry cannot carry", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                "import { default as Modeler } from 'bpmn-js/lib/Modeler';\nexport { Modeler };\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                /untagged experimental exports: Modeler$/,
+            );
+        });
+
+        it.each([
+            [
+                "first",
+                "/** @experimental */\nexport declare function build(a: string): string;\n" +
+                    "export declare function build(a: number): number;\n",
+            ],
+            [
+                "second",
+                "export declare function build(a: string): string;\n" +
+                    "/** @experimental */\nexport declare function build(a: number): number;\n",
+            ],
+        ])("counts the tag on an overloaded function's %s signature for all of them", (_, dts) => {
+            const { distDir, configPath } = experimentalFixture("kernel.d.ts", dts);
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).not.toThrow();
+        });
+
+        it.each(["@deprecated", "@internal", "@experimentalish"])(
+            "does not count %s as @experimental",
+            (tag) => {
+                const { distDir, configPath } = experimentalFixture(
+                    "kernel.d.ts",
+                    `/** ${tag} */\nexport declare const LAYOUT = "layout";\n`,
+                );
+
+                expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                    /untagged experimental exports: LAYOUT$/,
+                );
+            },
+        );
+
+        it.each([
+            ["export *", 'export * from "./layout";\n', 'export * from "./layout"'],
+            [
+                "export * as",
+                'export * as layout from "./layout";\n',
+                'export * as layout from "./layout"',
+            ],
+            [
+                "export default",
+                "/** @experimental */\ndeclare const layout = 1;\nexport default layout;\n",
+                "export default layout",
+            ],
+            [
+                "a tagged export default declaration",
+                "/** @experimental */\nexport default function layout(): void;\n",
+                "export default layout",
+            ],
+            [
+                "export =",
+                "/** @experimental */\ndeclare const layout = 1;\nexport = layout;\n",
+                "export = layout",
+            ],
+        ])("rejects %s in an experimental entry", (_, dts, form) => {
+            for (const fileName of ["kernel.d.ts", "features/layout.d.ts"]) {
+                const { distDir, configPath } = experimentalFixture(fileName, dts);
+
+                expect(() => checkDts({ distDir, configPath, entries: [fileName] })).toThrow(
+                    `dist/${fileName} leaks private surface:\n` +
+                        `  export forms an experimental entry may not use: ${form}`,
+                );
+            }
+        });
+
+        it("lets a semver entry use export *", () => {
+            const { distDir, configPath } = dtsFixture('export * from "./stable";\n');
+
+            expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).not.toThrow();
+        });
+
+        it("counts only a JSDoc tag, not one in a line comment or another declaration's doc", () => {
+            const { distDir, configPath } = experimentalFixture(
+                "kernel.d.ts",
+                "// @experimental\nexport declare const A = 1;\n" +
+                    "/** @experimental */\ndeclare const B = 2;\nexport declare const C = 3;\n",
+            );
+
+            expect(() => checkDts({ distDir, configPath, entries: ["kernel.d.ts"] })).toThrow(
+                /untagged experimental exports: A, C$/,
+            );
+        });
+    });
+
+    it.each([
+        ["a class", "export class SurfaceSlot {}\n"],
+        ["an abstract class", "export abstract class SurfaceSlot {}\n"],
+        ["an enum", "export enum SurfaceSlot { Canvas }\n"],
+        ["a const enum", "export const enum SurfaceSlot { Canvas }\n"],
+        ["a default class", "export default class SurfaceSlot {}\n"],
+        ["a declared class", "export declare class SurfaceSlot {}\n"],
+        ["a class below its doc comment", "/** A slot. */\nexport class SurfaceSlot {}\n"],
+    ])("rejects a kernel source that exports %s", (_kind, source) => {
+        const { distDir, configPath } = dtsFixture("export {};\n");
+        const kernelSource = join(temporaryDirectory(), "surfaceSlot.ts");
+        writeFileSync(kernelSource, source);
+
+        expect(() =>
+            checkDts({
+                distDir,
+                configPath,
+                entries: ["index.d.ts"],
+                kernelTypeSources: [kernelSource],
+            }),
+        ).toThrow(`${kernelSource} exports SurfaceSlot as a class or enum`);
     });
 
     it("passes a published handle type whose name starts like a kernel type's", () => {
@@ -279,7 +555,92 @@ describe("declaration roll-up guard", () => {
             }),
         ).toThrow(/not found — run the lib build first/);
     });
+
+    // unplugin-dts hands API Extractor the base config's `paths` without rebasing them, so they
+    // miss and node resolution decides. A subpath it cannot resolve stays an import in the roll-up,
+    // and a value import carries its types as far as a type-only one does.
+    it("resolves each inlined library subpath through that library's exports map", () => {
+        const unresolved = rolledUpSourceFiles().flatMap((file) =>
+            bindingModuleSpecifiers(file)
+                .flatMap((specifier) => {
+                    const library = INLINED_LIBRARIES.find(({ name }) =>
+                        specifier.startsWith(`${name}/`),
+                    );
+                    return library ? [{ specifier, library }] : [];
+                })
+                .filter(
+                    ({ specifier, library }) =>
+                        !library.declaresExports ||
+                        ts.resolveModuleName(specifier, file, NODE_RESOLUTION, ts.sys)
+                            .resolvedModule === undefined,
+                )
+                .map(({ specifier }) => `${relative(PACKAGE_ROOT, file)} → ${specifier}`),
+        );
+
+        expect(unresolved).toEqual([]);
+        // It parses every source file the roll-ups reach, which outgrows the default on CI.
+    }, 30_000);
 });
+
+const PACKAGE_ROOT = join(__dirname, "..");
+
+const INLINED_LIBRARIES = (
+    JSON.parse(readFileSync(join(PACKAGE_ROOT, "inlined-libraries.json"), "utf8")) as {
+        name: string;
+        sourceRoot: string;
+    }[]
+).map(({ name, sourceRoot }) => {
+    const sourceDir = join(PACKAGE_ROOT, sourceRoot);
+    const manifest = JSON.parse(readFileSync(join(sourceDir, "../package.json"), "utf8")) as {
+        exports?: unknown;
+    };
+    return { name, sourceDir, declaresExports: manifest.exports !== undefined };
+});
+
+const NODE_RESOLUTION: ts.CompilerOptions = {
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+};
+
+function rolledUpSourceFiles(): string[] {
+    return [__dirname, ...INLINED_LIBRARIES.map(({ sourceDir }) => sourceDir)].flatMap((dir) =>
+        (readdirSync(dir, { recursive: true }) as string[])
+            .filter((path) => /\.tsx?$/.test(path) && !/\.(spec|test)\.tsx?$/.test(path))
+            .map((path) => join(dir, path)),
+    );
+}
+
+// A bare side-effect import binds nothing, so no declaration can carry it.
+function bindingModuleSpecifiers(file: string): string[] {
+    const specifiers: string[] = [];
+    const visit = (node: ts.Node): void => {
+        if (ts.isImportDeclaration(node) && node.importClause) {
+            specifiers.push((node.moduleSpecifier as ts.StringLiteral).text);
+        } else if (
+            ts.isExportDeclaration(node) &&
+            node.moduleSpecifier &&
+            ts.isStringLiteral(node.moduleSpecifier)
+        ) {
+            specifiers.push(node.moduleSpecifier.text);
+        } else if (
+            ts.isImportTypeNode(node) &&
+            ts.isLiteralTypeNode(node.argument) &&
+            ts.isStringLiteral(node.argument.literal)
+        ) {
+            specifiers.push(node.argument.literal.text);
+        } else if (
+            ts.isCallExpression(node) &&
+            node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+            node.arguments[0] !== undefined &&
+            ts.isStringLiteral(node.arguments[0])
+        ) {
+            specifiers.push(node.arguments[0].text);
+        }
+        ts.forEachChild(node, visit);
+    };
+    visit(ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true));
+    return specifiers;
+}
 
 describe("inlined library peer guard", () => {
     it("rejects a peer absent from published runtime dependencies", () => {
@@ -360,16 +721,38 @@ describe("inlined library peer guard", () => {
     });
 });
 
+describe("check script entry point", () => {
+    it("runs its check when invoked by an absolute path through a symlink", () => {
+        const linkedPackage = join(temporaryDirectory(), "linked-package");
+        symlinkSync(PACKAGE_ROOT, linkedPackage, "dir");
+
+        const run = spawnSync(
+            process.execPath,
+            [join(linkedPackage, "scripts", "check-inlined-peers.mjs")],
+            { encoding: "utf8" },
+        );
+
+        // A peer violation is the build check's to report; here only "the check ran" matters.
+        expect(`${run.stdout}${run.stderr}`).toMatch(/^check-inlined-peers: /m);
+    });
+});
+
 describe("plugins-free entry guard", () => {
     const PLUGIN_CODE = "// src/plugins/loadPlugins.ts\nfunction loadPlugins() {}";
 
     function distWith(files: Record<string, string>): string {
         const distDir = join(temporaryDirectory(), "dist");
         mkdirSync(join(distDir, "chunks"), { recursive: true });
+        mkdirSync(join(distDir, "features"), { recursive: true });
         const defaults: Record<string, string> = {
-            "index.js": 'import "./chunks/shared.js";',
-            "design.js": 'import "./chunks/shared.js";',
-            "mode.js": "export const mode = 1;",
+            ...Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    `${distName(subpath)}.js`,
+                    distName(subpath).includes("/")
+                        ? 'import "../chunks/shared.js";'
+                        : 'import "./chunks/shared.js";',
+                ]),
+            ),
             "plugins.js": `import "./chunks/shared.js";\n${PLUGIN_CODE}`,
             "chunks/shared.js": "// src/engines.ts\nexport const engines = [];",
         };
@@ -381,9 +764,44 @@ describe("plugins-free entry guard", () => {
 
     it("accepts entries that share chunks with the plugins entry but none of its code", () => {
         expect(checkPluginsFreeEntries({ distDir: distWith({}) })).toEqual({
-            checkedEntries: ["index.js", "design.js", "mode.js"],
+            checkedEntries: [
+                "index.js",
+                "diff.js",
+                "lint.js",
+                "viewer.js",
+                "design.js",
+                "mode.js",
+                "kernel.js",
+                ...featureEntries.map((name) => `features/${name}.js`),
+            ],
         });
     });
+
+    it("rejects a feature entry reaching plugin code from its folder", () => {
+        const featureEntry = `features/${featureEntries[0]}.js`;
+        const distDir = distWith({
+            [featureEntry]: 'import "../chunks/loader.js";',
+            "chunks/loader.js": PLUGIN_CODE,
+        });
+
+        expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
+            `${featureEntry} → chunks/loader.js`,
+        );
+    });
+
+    it.each(["viewer.js", "diff.js", "lint.js"])(
+        "rejects %s reaching plugin code, like every entry but /plugins",
+        (entry) => {
+            const distDir = distWith({
+                [entry]: 'import "./chunks/loader.js";',
+                "chunks/loader.js": PLUGIN_CODE,
+            });
+
+            expect(() => checkPluginsFreeEntries({ distDir })).toThrow(
+                `${entry} → chunks/loader.js`,
+            );
+        },
+    );
 
     it.each([
         ["a static import", 'import "./chunks/loader.js";'],
@@ -422,6 +840,61 @@ describe("plugins-free entry guard", () => {
     });
 });
 
+describe("mode-pure entry guard", () => {
+    function distWith(files: Record<string, string>): string {
+        const distDir = join(temporaryDirectory(), "dist");
+        mkdirSync(join(distDir, "chunks"), { recursive: true });
+        const defaults: Record<string, string> = {
+            "mode.js": 'import "./chunks/modeSession.js";',
+            "chunks/modeSession.js": "// src/modeSession/domain/mode.ts\nexport const mode = 1;",
+        };
+        for (const [name, code] of Object.entries({ ...defaults, ...files })) {
+            writeFileSync(join(distDir, name), code);
+        }
+        return distDir;
+    }
+
+    it("accepts a mode entry whose chunks reach no surface", () => {
+        expect(checkModePureEntry({ distDir: distWith({}) })).toEqual({ staticChunkCount: 1 });
+    });
+
+    it("accepts the package's own lint folder in a chunk's path comment", () => {
+        const distDir = distWith({
+            "chunks/modeSession.js":
+                "// src/bpmnlint/service/lintAccessor.ts\nexport const lintAccessor = {};",
+        });
+
+        expect(checkModePureEntry({ distDir })).toEqual({ staticChunkCount: 1 });
+    });
+
+    it.each([
+        ["bpmn-js", 'import Modeler from "bpmn-js/lib/Modeler";', "bpmn-js/lib/Modeler"],
+        ["Camunda", 'export { x } from "camunda-bpmn-moddle";', "camunda-bpmn-moddle"],
+        ["the lint stack", 'import Linter from "bpmnlint";', "bpmnlint"],
+    ])("rejects a chunk that imports %s", (_stack, importer, specifier) => {
+        const distDir = distWith({ "chunks/modeSession.js": importer });
+
+        expect(() => checkModePureEntry({ distDir })).toThrow(
+            `chunks/modeSession.js → ${specifier}`,
+        );
+    });
+
+    it("rejects lint code inlined into a chunk", () => {
+        const distDir = distWith({
+            "chunks/modeSession.js":
+                "// ../../node_modules/bpmnlint/lib/linter.js\nclass Linter {}",
+        });
+
+        expect(() => checkModePureEntry({ distDir })).toThrow(
+            "chunks/modeSession.js → inlined lint stack",
+        );
+    });
+
+    it("rejects a missing build output", () => {
+        expect(() => checkModePureEntry({ distDir: temporaryDirectory() })).toThrow(/not found/);
+    });
+});
+
 describe("viewer-surface bundle guard", () => {
     const packageDir = "/repo/packages/bpmn-modeler";
     const featureDirs = ["/repo/libs/bpmn-clipboard/"];
@@ -432,6 +905,8 @@ describe("viewer-surface bundle guard", () => {
         `${packageDir}/src/kernel/adapter/in/keyboardFocusModule.ts`,
         `${packageDir}/src/composition/createSurface.ts`,
         `${packageDir}/src/composition/kernelDefaults.ts`,
+        `${packageDir}/src/composition/surfaceBases.ts`,
+        `${packageDir}/src/kernel.ts`,
     ];
 
     it("passes the kernel, the viewer and the code viewer modules share with the modeler", () => {
@@ -454,6 +929,7 @@ describe("viewer-surface bundle guard", () => {
         `${packageDir}/src/composition/createModeler.ts`,
         `${packageDir}/src/clipboard/adapter/in/clipboardFeature.ts`,
         `${packageDir}/src/composition/presets/bpmnModeler.ts`,
+        `${packageDir}/src/unpublished.ts`,
     ])("rejects %s", (id) => {
         expect(modulesOutsideViewerSurface([...kernel, id], options)).toEqual([id]);
     });
@@ -496,3 +972,355 @@ describe("content checks on emitted chunks", () => {
         );
     });
 });
+
+const factorySubpathNames = Object.keys(import.meta.glob("./*/adapter/in/*Feature.ts"))
+    .map((path) => basename(path, ".ts"))
+    .filter((fileName) => !(fileName in COVERED_THROUGH))
+    .map((fileName) =>
+        fileName.replace(/Feature$/, "").replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`),
+    );
+
+const FEATURE_SUBPATH = "./features/";
+
+const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
+    subpath.startsWith(FEATURE_SUBPATH),
+).map((subpath) => subpath.slice(FEATURE_SUBPATH.length));
+
+// Factory files #2217 publishes later, each with the reason it waits.
+const HELD_BACK_FEATURES: Record<string, string> = {
+    "lint": "its options repeat the surface's mode; their shape is still open",
+    "inline-scripting": "its accessor's declarations leak a private-library import (#2878)",
+    "template-unlinking": "only Orca composes it, through /unpublished",
+};
+
+describe("published entry list", () => {
+    const packageFile = (path: string) => join(__dirname, "..", path);
+    const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
+
+    it("is the export map's JS subpaths, each pointing at its dist files", () => {
+        const { exports } = readJson(packageFile("package.json")) as {
+            exports: Record<string, string | Record<string, string>>;
+        };
+        const jsExports = Object.fromEntries(
+            Object.entries(exports).filter(
+                ([subpath]) => subpath !== "./package.json" && !subpath.endsWith(".css"),
+            ),
+        );
+
+        expect(jsExports).toEqual(
+            Object.fromEntries(
+                PUBLISHED_ENTRIES.map((subpath) => [
+                    subpath,
+                    {
+                        types: `./dist/${distName(subpath)}.d.ts`,
+                        import: `./dist/${distName(subpath)}.js`,
+                    },
+                ]),
+            ),
+        );
+    });
+
+    it("is the export map's stylesheet subpaths, each pointing at its dist file", () => {
+        const { exports } = readJson(packageFile("package.json")) as {
+            exports: Record<string, string | Record<string, string>>;
+        };
+        const stylesheetExports = Object.fromEntries(
+            Object.entries(exports).filter(([subpath]) => subpath.endsWith(".css")),
+        );
+
+        expect(stylesheetExports).toEqual(
+            Object.fromEntries(
+                Object.entries(PUBLISHED_STYLESHEETS).map(([subpath, file]) => [
+                    subpath,
+                    `./dist/${file}`,
+                ]),
+            ),
+        );
+    });
+
+    it("resolves every entry through a tsconfig path to its source file", () => {
+        const { paths } = readJson(packageFile("../../tsconfig.base.json")).compilerOptions as {
+            paths: Record<string, string[]>;
+        };
+        const specifier = (subpath: string) =>
+            subpath === "." ? "@miragon/bpmn-modeler" : `@miragon/bpmn-modeler/${subpath.slice(2)}`;
+
+        // One wildcard serves every feature entry, as `x/*` keys do for the libraries' subpaths.
+        const [featureTarget = ""] =
+            paths[`@miragon/bpmn-modeler/${FEATURE_SUBPATH.slice(2)}*`] ?? [];
+        // A path pattern holds exactly one `*`.
+        const [targetPrefix, targetSuffix] = featureTarget.split("*");
+        const resolvedPath = (subpath: string) =>
+            subpath.startsWith(FEATURE_SUBPATH)
+                ? `${targetPrefix}${subpath.slice(FEATURE_SUBPATH.length)}.ts${targetSuffix}`
+                : paths[specifier(subpath)]?.[0];
+
+        expect(PUBLISHED_ENTRIES.map((subpath) => [subpath, resolvedPath(subpath)])).toEqual(
+            PUBLISHED_ENTRIES.map((subpath) => [
+                subpath,
+                `./packages/bpmn-modeler/${sourcePath(subpath)}`,
+            ]),
+        );
+        expect(
+            PUBLISHED_ENTRIES.map(sourcePath).filter((path) => !existsSync(packageFile(path))),
+        ).toEqual([]);
+    });
+
+    it("publishes the kernel and its sheet", () => {
+        expect(PUBLISHED_ENTRIES).toContain("./kernel");
+        expect(PUBLISHED_STYLESHEETS["./kernel.css"]).toBe("kernel.css");
+    });
+
+    it("names each feature entry after a factory file", () => {
+        expect(factorySubpathNames).toContain("readonly-token-simulation");
+        expect(factorySubpathNames).not.toContain("engine");
+        expect(featureEntries).toContain("readonly-token-simulation");
+        expect(featureEntries.filter((name) => !factorySubpathNames.includes(name))).toEqual([]);
+    });
+
+    it("publishes every factory file but the held-back ones", () => {
+        expect(factorySubpathNames.filter((name) => !featureEntries.includes(name)).sort()).toEqual(
+            Object.keys(HELD_BACK_FEATURES).sort(),
+        );
+    });
+
+    it("publishes each feature entry's sheet beside it, and no sheet without its entry", () => {
+        const featureSheets = Object.entries(PUBLISHED_STYLESHEETS).filter(([subpath]) =>
+            subpath.startsWith(FEATURE_SUBPATH),
+        );
+        const entriesWithSheets = featureEntries.filter((name) =>
+            existsSync(join(__dirname, "styles/features", `${name}.css`)),
+        );
+
+        expect(entriesWithSheets).toContain("properties-panel");
+        expect(Object.fromEntries(featureSheets)).toEqual(
+            Object.fromEntries(
+                entriesWithSheets.map((name) => [
+                    `${FEATURE_SUBPATH}${name}.css`,
+                    `features/${name}.css`,
+                ]),
+            ),
+        );
+    });
+});
+
+describe("sheet builds", () => {
+    // vite.config.mts is the library build; it reads its inventory through a file URL jsdom lacks.
+    const buildConfigs = import.meta.glob<UserConfig>("../vite.*.config.mts", {
+        eager: true,
+        import: "default",
+    });
+
+    // Library mode inlines a sheet's assets. Any other build writes its url()s against `base`,
+    // which defaults to the site root, and a client's bundler cannot resolve `/bpmn.eot`.
+    it("write their url()s relative to the sheet outside library mode", () => {
+        const sheetBuilds = Object.entries(buildConfigs).filter(([, config]) => !config.build?.lib);
+
+        expect(sheetBuilds.map(([path]) => path)).toContain("../vite.viewer-css.config.mts");
+        expect(
+            sheetBuilds.filter(([, config]) => config.base !== "./").map(([path]) => path),
+        ).toEqual([]);
+    });
+});
+
+describe("kernel sheet", () => {
+    const kernelSheet = join(__dirname, "styles/kernel.css");
+    const kernelLeaves = sheetsWithRules(kernelSheet);
+
+    it("is built on its own", () => {
+        expect(kernelCssConfig.build?.rollupOptions?.input).toEqual({ kernel: kernelSheet });
+    });
+
+    // A kernel client loads it instead of a surface sheet, so it may only cut leaves the viewer
+    // sheet ships, in the viewer sheet's order.
+    it("holds only sheets the viewer sheet carries, in its order", () => {
+        const viewerLeaves = sheetsWithRules(join(__dirname, "styles/viewer.css"));
+
+        expect(kernelLeaves.filter((leaf) => !viewerLeaves.includes(leaf))).toEqual([]);
+        expect(kernelLeaves).toEqual(viewerLeaves.filter((leaf) => kernelLeaves.includes(leaf)));
+    });
+
+    it("carries the diagram, the font, the fit button and the dark palette, and no feature's rules", () => {
+        expect(kernelLeaves).toEqual([
+            expect.stringMatching(/\/diagram-js\/assets\/diagram-js\.css$/),
+            expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-js\.css$/),
+            expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-font\/css\/bpmn-embedded\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/fitViewportButton\.css$/),
+            expect.stringMatching(/\/styles\/dark-theme\/colors\.css$/),
+            expect.stringMatching(/\/styles\/dark-theme\/diagram-js\.css$/),
+        ]);
+    });
+});
+
+describe("feature sheets", () => {
+    const featureSheetsDir = join(__dirname, "styles/features");
+    const featureSheets = readdirSync(featureSheetsDir).filter((fileName) =>
+        fileName.endsWith(".css"),
+    );
+    const packageRelative = (path: string) => relative(join(__dirname, ".."), path);
+
+    it("names each feature sheet after a factory file", () => {
+        expect(featureSheets).toContain("readonly-token-simulation.css");
+        expect(
+            featureSheets.filter(
+                (fileName) => !factorySubpathNames.includes(basename(fileName, ".css")),
+            ),
+        ).toEqual([]);
+    });
+
+    // A feature sheet may only cut rules from sheets a surface ships today, so building it
+    // adds no CSS that no surface carries.
+    it("holds only sheets that a surface sheet already carries", () => {
+        const shippedSheets = new Set(
+            [...surfaceEntrySheets(), ...editorSheets()].flatMap((sheet) => sheetsWithRules(sheet)),
+        );
+
+        const offenders = featureSheets.flatMap((fileName) => {
+            const leaves = sheetsWithRules(join(featureSheetsDir, fileName));
+            if (leaves.length === 0) return [`${fileName} holds no rules`];
+            return leaves
+                .filter((leaf) => !shippedSheets.has(leaf))
+                .map((leaf) => `${fileName} → ${packageRelative(leaf)}`);
+        });
+
+        expect(offenders).toEqual([]);
+    });
+
+    // The page and the panel divider belong to the host; a client that loads one feature
+    // sheet must not get its page recoloured. A `:root` rule that only declares custom
+    // properties paints nothing.
+    it("styles no page element and no host panel chrome", () => {
+        const scanned = featureSheets.flatMap((fileName) =>
+            sheetsWithRules(join(featureSheetsDir, fileName)).map((leaf) => ({ fileName, leaf })),
+        );
+        const offenders = scanned.flatMap(({ fileName, leaf }) =>
+            pageRules(readFileSync(leaf, "utf8")).map(
+                (selector) => `${fileName} → ${packageRelative(leaf)}: ${selector}`,
+            ),
+        );
+
+        expect(scanned).not.toEqual([]);
+        expect(offenders).toEqual([]);
+    });
+
+    it.each([
+        ["body", "body { color: red }"],
+        ["html", "html { margin: 0 }"],
+        ["the root", ':root[data-bpmn-theme="dark"] { background-color: black }'],
+        ["the root as an ancestor of body", ':root[data-bpmn-theme="dark"] body { color: red }'],
+        ["the panel divider", ':root[data-bpmn-theme="dark"] .panel-resizer { color: red }'],
+        ["the divider's toggle", ".panel-resizer-toggle:hover { color: red }"],
+        ["the panel's host element", ".properties-panel-parent[data-bpmn-theme] { border: 0 }"],
+        ["body inside :where()", ":where(body) { margin: 0 }"],
+        ["the panel divider inside :is()", ":is(.panel-resizer) { color: red }"],
+        ["html inside :not()", ".am-x:not(html) { color: red }"],
+        ["the panel divider inside :has()", ".am-x:has(.panel-resizer) { color: red }"],
+        ["the root inside :is()", ':is(:root[data-bpmn-theme="dark"]) { background: black }'],
+        [
+            "the root through a nested &",
+            ':root[data-bpmn-theme="dark"] { & { background: black } }',
+        ],
+        ["body through a nested selector", ':root[data-bpmn-theme="dark"] { body { color: red } }'],
+    ])("reads a rule for %s as page styling", (_target, css) => {
+        expect(pageRules(css)).toHaveLength(1);
+    });
+
+    it.each([
+        ["custom properties on the root", ":root { --am-bg: #fff }"],
+        ["a class that ends in -body", ".am-body { flex: 1 }"],
+        [
+            "a panel element under the root scope",
+            ':root[data-bpmn-theme="dark"] .bio-x { color: red }',
+        ],
+        ["a panel element nested under the root scope", ":root { & .bio-x { color: red } }"],
+        ["a panel element under :not(:root)", ".bio-x:not(:root) { color: red }"],
+        ["a panel element under :has(:root)", ".bio-x:has(:root) { color: red }"],
+    ])("does not read %s as page styling", (_target, css) => {
+        expect(pageRules(css)).toEqual([]);
+    });
+});
+
+const HOST_CHROME_CLASSES = new Set([
+    "panel-resizer",
+    "panel-resizer-toggle",
+    "properties-panel-parent",
+]);
+
+/** The selectors in `css` that style the page itself or the host's panel chrome. */
+function pageRules(css: string): string[] {
+    const selectors: string[] = [];
+    postcss.parse(css).walkRules((rule) => {
+        const paintsElement = rule.nodes.some(
+            (node) => node.type === "decl" && !node.prop.startsWith("--"),
+        );
+        selectorParser((root) => {
+            root.each((selector) => {
+                if (namesPageOrChrome(selector) || (paintsElement && targetsRoot(selector))) {
+                    selectors.push(selector.toString().trim());
+                }
+            });
+        }).processSync(resolvedSelector(rule));
+    });
+    return selectors;
+}
+
+/** `rule`'s selector with CSS nesting resolved: `&` reads as `:is(<parent>)`. */
+function resolvedSelector(rule: postcss.Rule): string {
+    let ancestor: postcss.Node | undefined = rule.parent;
+    while (ancestor && ancestor.type !== "rule") ancestor = ancestor.parent;
+    if (!ancestor) return rule.selector;
+    const parent = `:is(${resolvedSelector(ancestor as postcss.Rule)})`;
+    return rule.selectors
+        .map((selector) =>
+            selector.includes("&") ? selector.replaceAll("&", parent) : `${parent} ${selector}`,
+        )
+        .join(", ");
+}
+
+function namesPageOrChrome(selector: selectorParser.Selector): boolean {
+    let names = false;
+    selector.walk((node) => {
+        if (
+            (node.type === "tag" && ["body", "html"].includes(node.value)) ||
+            (node.type === "class" && HOST_CHROME_CLASSES.has(node.value))
+        ) {
+            names = true;
+        }
+    });
+    return names;
+}
+
+// Only :is() and :where() put their argument in the subject's place; :not() and :has() do not.
+function targetsRoot(selector: selectorParser.Selector): boolean {
+    const nodes = selector.nodes;
+    const subjectStart = nodes.findLastIndex((node) => node.type === "combinator") + 1;
+    return nodes
+        .slice(subjectStart)
+        .some(
+            (node) =>
+                node.type === "pseudo" &&
+                (node.value === ":root" ||
+                    ([":is", ":where"].includes(node.value) && node.nodes.some(targetsRoot))),
+        );
+}
+
+/** The sheet entries of the CSS builds whose output a surface ships. */
+function surfaceEntrySheets(): string[] {
+    return [themesConfig, viewerCssConfig].flatMap((config) =>
+        Object.values(config.build?.rollupOptions?.input as Record<string, string>),
+    );
+}
+
+/** The sheets the lib build merges into `styles.css`, in the plugin's list. */
+function editorSheets(): string[] {
+    const rootEntry = join(__dirname, "index.ts");
+    return EDITOR_SHEET_ORDER.map((sheet) => resolveCssImport(sheet, rootEntry));
+}
+
+function resolveCssImport(specifier: string, importer: string): string {
+    if (specifier.startsWith(".")) return join(dirname(importer), specifier);
+    const alias = workspaceAliases.find(({ find }) => (find as RegExp).test(specifier));
+    return alias
+        ? specifier.replace(alias.find, alias.replacement)
+        : requireFromPackage.resolve(specifier);
+}

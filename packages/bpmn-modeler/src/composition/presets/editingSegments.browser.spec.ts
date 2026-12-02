@@ -82,6 +82,24 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
     });
 });
 
+describe("editing tools' properties panel", () => {
+    const popupContainer = document.createElement("div");
+
+    it.each([
+        ["inside the canvas container by default", undefined, container],
+        ["in the caller's popup container", popupContainer, popupContainer],
+    ])("opens FEEL popups %s", async (_label, feelPopupContainer, expected) => {
+        const options = optionsFor("c8", { propertiesPanel: { parent, feelPopupContainer } });
+        const features = await Promise.all(editingTools(container, options, []));
+        const panel = features.find(({ id }) => id === "propertiesPanel");
+
+        const config = panel?.config?.propertiesPanel as Record<string, unknown> | undefined;
+
+        expect(config?.parent).toBe(parent);
+        expect(config?.feelPopupContainer).toBe(expected);
+    });
+});
+
 describe("editing segments for an unknown engine", () => {
     const options = optionsFor("c9" as Engine, {});
 

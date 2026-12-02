@@ -225,6 +225,7 @@ has role folders; the first one in a file's path is its role:
   composition/   wiring (at the root in a host, per context in the core)
 testing/         the test kit
 index.ts         an entry: a file directly in src/
+features/x.ts    an entry too: a file directly in src/features/, one per published features/* subpath
 ```
 
 `tools/repo-checks/src/architecture.spec.ts` blocks on these, and reads no
@@ -286,7 +287,8 @@ entry ([README](../../../libs/modeler-types/README.md#layout)).
 
 The BPMN modeler package keeps its subpath entries directly in `src/`
 (`index.ts`, `diff.ts`, `lint.ts`, `viewer.ts`, `design.ts`, `mode.ts`,
-`plugins.ts`). `kernel/` is the one kernel and imports nothing outside itself
+`plugins.ts`), and each `/features/*` entry in `src/features/<kebab>.ts`.
+`kernel/` is the one kernel and imports nothing outside itself
 but `@miragon/bpmn-modeler-types`, `@miragon/bpmn-modeler-browser` and npm
 (package spec): `KernelSurface` and `SurfaceCore` in `service/`, the surface
 handles, the managers' interfaces and `CoreModelerServices` in `port/`,
@@ -299,14 +301,16 @@ and a factory returning a `BpmnFeature` in `adapter/in/`; `composition/` holds
 `createSurface`, the kernel's default modules, the presets and the module
 lists. A feature gets from the package only the kernel DI names
 (`surfaceMode`, `surfaceRoots`, `debounceInput`, `diagramTemplate`) and what
-`kernel/` exports, never another feature or the package's own name (package
-spec), and
-declares what another feature must provide in `requires`; a helper it shares with the kernel
-goes into `@miragon/bpmn-modeler-browser`. The kernel looks up no feature's DI
-name either (package spec): a host reaches a feature only through the typed
-accessor in the feature's `service/` (`layoutOf(surface)`, `lintOf(surface)`),
-which returns `undefined` without the feature and wraps the feature's library
-helpers or its service
+`kernel/` exports, never another feature, `composition/`, `testing/`, an
+entry or the package's own name (package spec), renders only into `surfaceRoots`
+(`featuresStayInRoots` spec; exceptions keyed to issues there), imports no host
+module or `@miragon/bpmn-modeler-shared`, type-only included (package spec), and
+declares what another feature must provide in `requires`; a helper it shares
+with the kernel goes into `@miragon/bpmn-modeler-browser`. The kernel looks up
+no feature's DI name either (package spec): a host reaches a feature only
+through the typed accessor in the feature's `service/` (`layoutOf(surface)`,
+`lintOf(surface)`), which returns `undefined` without the feature and wraps the
+feature's library helpers or its service
 ([kernel](../../../docs/adr/bpmn-modeler-kernel.md#kernel-di-names)). A type or
 constant two features share goes into `kernel/domain/`,
 not into one of them, or into

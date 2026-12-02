@@ -87,6 +87,7 @@ describe("createDesigner", () => {
             features: FEATURES,
             extraRoots: [opts.propertiesPanel.parent],
             theme: "dark",
+            reportMissingEngineModdle: false,
             onError,
         });
         expect(mocks.over).toHaveBeenCalledWith(SURFACE, opts);

@@ -33,7 +33,12 @@ export function roleOf(path: string): RoleLocation | undefined {
     return undefined;
 }
 
-/** A file directly in the source root, such as `index.ts` or `main.ts`. */
+/** Folders whose files are entries too, one per subpath the package publishes below them. */
+export const ENTRY_FOLDERS: readonly string[] = ["features"];
+
+/** A file directly in the source root, such as `index.ts` or `main.ts`, or directly in an entry folder. */
 export function isEntry(path: string): boolean {
-    return !path.includes("/");
+    const folders = path.split("/").slice(0, -1);
+    const [folder] = folders;
+    return folder === undefined || (folders.length === 1 && ENTRY_FOLDERS.includes(folder));
 }

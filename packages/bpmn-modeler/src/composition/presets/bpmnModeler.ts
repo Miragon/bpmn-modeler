@@ -1,6 +1,5 @@
 import type Modeler from "bpmn-js/lib/Modeler";
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
-import { applyImplementationStatus } from "@miragon/bpmn-modeler-code-link/implementationStatus";
 import { cleanupWithoutLayout, formatWithoutLayout } from "@miragon/bpmn-modeler-layout";
 import type { LayoutOutcome, SurfaceInjector } from "@miragon/bpmn-modeler-layout";
 import type { CleanupOutcome } from "@miragon/bpmn-modeler-types";
@@ -22,15 +21,14 @@ import {
 // The surface glue only, never the barrels: a client without these features keeps their
 // modules, context pads and styles out of its bundle, while host pushes stay tolerated.
 import { collectInlineScriptTasks } from "@miragon/bpmn-modeler-inline-scripting/scriptModel";
-import {
-    applyOpenScriptEditors,
-    writeSurfaceScriptField,
-} from "@miragon/bpmn-modeler-inline-scripting/surfaceScripts";
+import { writeSurfaceScriptField } from "@miragon/bpmn-modeler-inline-scripting/surfaceScripts";
 import { lintElementIdConvention } from "../lintModules";
 import { alignToOriginOf } from "../../alignToOrigin/service/alignToOriginAccessor";
 import { appendMenuOf } from "../../appendMenu/service/appendMenuAccessor";
+import { codeLinkOf } from "../../codeLink/service/codeLinkAccessor";
 import { elementIdsOf } from "../../elementIds/service/elementIdsAccessor";
 import { elementTemplatesOf } from "../../elementTemplates/service/elementTemplatesAccessor";
+import { inlineScriptingOf } from "../../inlineScripting/service/inlineScriptingAccessor";
 import { layoutOf } from "../../layout/service/layoutAccessor";
 import { transactionBoundariesOf } from "../../transactionBoundaries/service/transactionBoundariesAccessor";
 import type { ModalSurface } from "../../kernel/port/bpmnSurface";
@@ -419,7 +417,7 @@ export class BpmnModeler {
 
     /** @internal C7 only; C8 does not register the script-editor store. */
     applyOpenScriptEditors(refs: OpenScriptEditorRef[]): void {
-        applyOpenScriptEditors(this.injector(), refs);
+        inlineScriptingOf(this.surface)?.applyOpenScriptEditors(refs);
     }
 
     /**
@@ -455,7 +453,7 @@ export class BpmnModeler {
 
     /** @internal A missing code-link capability must tolerate host status pushes. */
     applyImplementationStatus(resolved: Record<string, boolean>): void {
-        applyImplementationStatus(this.injector(), resolved);
+        codeLinkOf(this.surface)?.applyImplementationStatus(resolved);
     }
 
     private injector(): SurfaceInjector {

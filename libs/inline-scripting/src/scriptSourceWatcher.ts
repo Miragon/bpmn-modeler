@@ -6,6 +6,7 @@ import {
     OPEN_SCRIPT_EDITORS_CHANGED_EVENT,
     OpenScriptEditorsStore,
 } from "./openScriptEditorsStore";
+import { OPEN_SCRIPT_EDITORS_STORE } from "./scriptingNames";
 import { readScriptContent } from "./scriptModel";
 
 /** Fired when an open script's *model* content diverged from its editor tab. */
@@ -56,7 +57,7 @@ export class ScriptSourceWatcher {
     // Until an import succeeds every surface reads as absent, which says nothing about an open tab.
     private diagramImported = false;
 
-    static $inject = ["eventBus", "elementRegistry", "openScriptEditorsStore"];
+    static $inject = ["eventBus", "elementRegistry", OPEN_SCRIPT_EDITORS_STORE];
 
     constructor(
         private readonly eventBus: EventBus,

@@ -209,6 +209,7 @@
             ],
             "paths": [
                 "packages/bpmn-modeler/**",
+                ".github/scripts/entry-point.{mjs,d.mts}",
                 "vite.shared.ts",
                 "tools/architecture-testing/**",
                 "libs/*/src/**",
@@ -241,6 +242,7 @@
             ],
             "paths": [
                 "packages/dmn-modeler/**",
+                ".github/scripts/entry-point.{mjs,d.mts}",
                 "packages/bpmn-modeler/src/styles/diffView.css",
                 "tools/architecture-testing/**",
                 "libs/*/src/**",
@@ -338,6 +340,7 @@
                 ".github/scripts/release-check.{mjs,d.mts}",
                 ".github/scripts/github-pull-requests.{mjs,d.mts}",
                 ".github/scripts/glob.{mjs,d.mts}",
+                ".github/scripts/entry-point.{mjs,d.mts}",
                 ".github/release-lines.json",
                 ".github/pull_request_template.md",
                 ".github/workflows/lint-pr-title.yml",

@@ -22,6 +22,7 @@ import { is } from "bpmn-js/lib/util/ModelUtil";
 import { Element, extractImplementation } from "./extractImplementation";
 import { IMPLEMENTABLE_TYPES } from "./collectImplementations";
 import type { CodeLinkMapClient } from "./CodeLinkMapClient";
+import { CODE_LINK_MAP_CLIENT } from "./implementationStatus";
 import type { CodeLinkPort } from "./CodeLinkPort";
 
 interface ContextPad {
@@ -56,7 +57,7 @@ const CODE_ICON_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" fill="non
  * {@link createCodeLinkModule}), so the library stays free of the host protocol.
  */
 export class CodeLinkContextPadProvider {
-    static $inject = ["contextPad", "translate", "codeLinkPort", "codeLinkMapClient"];
+    static $inject = ["contextPad", "translate", "codeLinkPort", CODE_LINK_MAP_CLIENT];
 
     private readonly translate: Translate;
 

@@ -9,27 +9,24 @@ import { i18n } from "../../i18n/adapter/in/i18nFeature";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
-import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsModule";
+import { popupMenuAnnotations } from "../../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 // The designer's bundles have always carried this sheet through the panel's root entry, on top
 // of design.css's copy. Dropping it moves the cascade, so it stays until each host is checked.
 import "@miragon/bpmn-modeler-properties-panel/properties-panel.css";
 import { neutralPanel } from "../../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../../propertiesPanel/adapter/in/propertiesPanelFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
-import { buildLintModules } from "../lintModules";
+import { lint } from "../../bpmnlint/adapter/in/lintFeature";
 import { callerFeature } from "./callerFeature";
 
-function lint(options: DesignerOptions): BpmnFeature {
-    return {
-        id: "lint",
-        modules: buildLintModules(
-            options.linting,
-            { engine: undefined, mode: "design" },
-            { onLintResults: options.onLintResults, onLintingToggled: options.onLintingToggled },
-            // Design never enabled linting implicitly, so omission needs no migration notice.
-            { nudgeWhenOmitted: false },
-        ),
-    };
+function lintFeature(options: DesignerOptions): BpmnFeature {
+    return lint({
+        linting: options.linting,
+        mode: "design",
+        onLintResults: options.onLintResults,
+        onLintingToggled: options.onLintingToggled,
+        nudgeWhenOmitted: false,
+    });
 }
 
 /**
@@ -54,7 +51,7 @@ export function designerFeatures(
         elementIds(),
         minimap({ open: false }),
         tokenSimulation(),
-        lint(options),
+        lintFeature(options),
         ...capabilities,
         // Registered even with a bridge: the bridge module expects to disable it.
         nativeCopyPaste(),

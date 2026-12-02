@@ -101,6 +101,7 @@ describe("createModelerFrom", () => {
                 (opts as { propertiesPanel: { parent: HTMLElement } }).propertiesPanel.parent,
             ],
             theme: "dark",
+            reportMissingEngineModdle: false,
             handleGlobalEscape: true,
             onWarning,
             onError,

@@ -39,8 +39,8 @@ export interface LoadedPlugins {
 }
 
 /**
- * The loaded plugins as the kernel's feature contract takes them. In-repo only
- * until `/kernel` ships (#2217): `plugins.d.ts` may not name the kernel's types.
+ * The loaded plugins as the kernel's feature contract takes them. In-repo only,
+ * held back from `/kernel` so its API stays free to change.
  */
 export interface LoadedPluginFeatures extends LoadedPlugins {
     /** One descriptor per plugin that registers something a model on `engine` gets. */
