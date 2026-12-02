@@ -1,4 +1,5 @@
 import type { ElementIdConvention } from "@miragon/bpmn-modeler";
+import type { HostThemeAdapter } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type BpmnModelerSettingQuery,
     type CleanupDiagramQuery,
@@ -8,7 +9,6 @@ import {
     type ElementTemplatesQuery,
     type GetDiagramAsSVGCommand,
     type HiddenElementTemplatesQuery,
-    type HostThemeAdapter,
     type ImplementationStatusQuery,
     LogErrorCommand,
     LogWarningCommand,

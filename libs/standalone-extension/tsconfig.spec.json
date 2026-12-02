@@ -6,6 +6,7 @@
     "lib": ["ES2022", "DOM"],
     "paths": {
       "@miragon/bpmn-modeler-shared": ["../shared/src/index.ts"],
+      "@miragon/bpmn-modeler-editor-chrome": ["../editor-chrome/src/index.ts"],
       "@miragon/bpmn-modeler-types": ["../modeler-types/src/index.ts"],
       "@miragon/bpmn-modeler-properties-panel/*": ["../properties-panel/src/*"]
     }

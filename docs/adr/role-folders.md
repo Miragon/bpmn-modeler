@@ -1,7 +1,7 @@
 # Role folders
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -20,7 +20,7 @@ missing or unknown kind.
 
 | Kind | Workspaces |
 | --- | --- |
-| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
+| `hexagonal` | `libs/modeler-core`, `libs/bpmn-merge`, `libs/bpmn-diff`, `libs/modeler-types`, `libs/editor-chrome`, `packages/bpmn-modeler`, `apps/vscode-plugin`, `apps/modeler-bridge`, the five webviews, the template builder, `apps/orca-plugin`, `tools/repo-checks` |
 | `diagram-js` | the diagram-js feature libraries in `libs/`, `packages/dmn-modeler` (bpmn-js module layout) |
 | `flat` | `modeler-browser`, `shared`, `dmn-diff`, `bpmn-i18n-extras`, `standalone-extension`, `tools/architecture-testing`, `docs`, `apps/standalone` |
 
@@ -101,11 +101,12 @@ shows the DOM however it came in: the `lib`, the default lib, or a
 once a `.tsx` file is in it. `readModulePurity` (`tools/architecture-testing`)
 decides it from structure; no list names a package.
 
-Pure today: the entry of `dmn-diff`, `@miragon/bpmn-modeler-diff/domain`,
+Pure today: the entries of `dmn-diff` and `shared`, `@miragon/bpmn-modeler-diff/domain`,
 `@miragon/bpmn-modeler-merge/domain` and `@miragon/bpmn-modeler-types/domain`, not the root
 entries of the diff, merge and types libraries, which re-export their `service/` modules.
 `modeler-types` compiles without the DOM since its ten canvas and chrome modules moved to
-`modeler-browser` (#2776), and its `diff.ts` reads the diff library's domain entry. Not pure: `shared` and
+`modeler-browser` (#2776) and its `diff.ts` reads the diff library's domain entry; `shared`
+since its page runtime moved to `editor-chrome`. Not pure: `editor-chrome` and
 `modeler-browser`, which compile with the DOM. `modeler-browser` stays `flat`: it holds
 widgets and helpers and no rule, so a `domain/` there would stay empty and its role folders
 would separate nothing; its rules live in `modeler-types`.
@@ -143,10 +144,9 @@ last use.
   `@miragon/bpmn-modeler-diff/domain` so that its own entry stays pure, and `modeler-types`'
   `engine.ts` does because the merge's domain entry reaches it.
 - **Scope:** only the core's spec, the merge, diff and types libraries' and the modeler package's
-  apply the rule. The other
-  hexagonal workspaces have no package rule for `domain/`; there it would flag 64
-  imports in 57 files, most of them `@miragon/bpmn-modeler-shared` (37) and
-  `@miragon/bpmn-modeler-core` (12). That rule is open (#2562, B10).
+  apply the rule. The other hexagonal workspaces have no package rule for `domain/`; there
+  it would flag 29 imports in 27 files, most of them `@miragon/bpmn-modeler-core` (13) and
+  `@miragon/architecture-testing` (8). That rule is open (#2562, B10).
 
 ### Placement
 
@@ -204,7 +204,7 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 
 - **Why:** decided 2026-11-23 (#2562) for every flat logic library.
 - **Rejected:** the lifecycle helpers in `modeler-browser`, which the core's services and
-  `shared` would load for a timer.
+  `editor-chrome` would load for a timer.
 - **Cost:** a new `domain/` module is listed in both entries, and outside the core and the
   merge, diff and types libraries no spec catches a `domain/` file that imports the root
   entry (#2562, B10).

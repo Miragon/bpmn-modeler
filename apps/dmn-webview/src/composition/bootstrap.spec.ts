@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+    HOST_REPLY_TIMEOUT_MS,
+    HOST_UPDATE_DEBOUNCE_MS,
+    SYNC_DEBOUNCE_MS,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import {
     DmnFileQuery,
     DmnModelerSettingQuery,
     FlushDocumentQuery,
-    HOST_REPLY_TIMEOUT_MS,
-    HOST_UPDATE_DEBOUNCE_MS,
     INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
     LanguageQuery,
     PropertiesPanelStateQuery,
     ReleaseDocumentFlushQuery,
-    SYNC_DEBOUNCE_MS,
 } from "@miragon/bpmn-modeler-shared";
 import type { DmnModelerOptions } from "@miragon/dmn-modeler";
 
@@ -57,9 +59,9 @@ vi.mock("@miragon/bpmn-modeler-i18n", () => ({
     },
 }));
 
-vi.mock("@miragon/bpmn-modeler-shared", async () => {
-    const actual = await vi.importActual<typeof import("@miragon/bpmn-modeler-shared")>(
-        "@miragon/bpmn-modeler-shared",
+vi.mock("@miragon/bpmn-modeler-editor-chrome", async () => {
+    const actual = await vi.importActual<typeof import("@miragon/bpmn-modeler-editor-chrome")>(
+        "@miragon/bpmn-modeler-editor-chrome",
     );
     return {
         ...actual,

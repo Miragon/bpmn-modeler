@@ -1,18 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HostApiImpl, MockHostApi } from "@miragon/bpmn-modeler-editor-chrome";
 import {
+    type DmnEditorCommand,
     DocumentFlushedCommand,
     GetDmnFileCommand,
     GetDmnModelerSettingCommand,
     GetPropertiesPanelStateCommand,
-    HostApiImpl,
     LogErrorCommand,
     LogWarningCommand,
-    MockHostApi,
     RequestFocusCommand,
     SetPropertiesPanelStateCommand,
     SyncDocumentCommand,
-    type DmnEditorCommand,
 } from "@miragon/bpmn-modeler-shared";
 
 import {

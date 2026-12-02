@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
 import {
+    type Command,
     FlushDocumentQuery,
     FormFileQuery,
-    HostApiImpl,
-    ReleaseDocumentFlushQuery,
-    type Command,
     type Query,
+    ReleaseDocumentFlushQuery,
 } from "@miragon/bpmn-modeler-shared";
 
 import packageJson from "../../package.json";

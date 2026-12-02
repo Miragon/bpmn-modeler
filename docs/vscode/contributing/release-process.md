@@ -18,7 +18,7 @@ does not force a release of the others:
 | **`dmn-modeler`** | `dmn-modeler-v<version>` | The publishable `@miragon/dmn-modeler` package + the libs it inlines | npm registry |
 
 VS Code, Open VSX and Standalone stay on **one** shared version because they are
-all built from the same frontend (`libs/shared`, the webviews). IntelliJ is a
+all built from the same frontend (`libs/shared`, `libs/editor-chrome`, the webviews). IntelliJ is a
 separate Gradle plugin and versions on its own. The private root `package.json`
 follows the `@miragon/bpmn-modeler` version.
 

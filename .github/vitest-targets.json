@@ -66,6 +66,7 @@
                 "bpmn-modeler",
                 "@miragon/bpmn-modeler",
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-i18n-extras",
                 "@miragon/bpmn-modeler-append-menu",
@@ -77,6 +78,7 @@
                 "apps/bpmn-webview/**",
                 "vite.shared.ts",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "packages/bpmn-modeler/**",
                 "scripts/perf/**",
                 "libs/modeler-types/**",
@@ -105,6 +107,7 @@
             "focus": [
                 "@miragon/dmn-modeler",
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-i18n-extras"
             ],
@@ -113,6 +116,7 @@
                 "vite.shared.ts",
                 "packages/dmn-modeler/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**",
                 "libs/bpmn-diff/**",
@@ -129,6 +133,7 @@
                 "@miragon/bpmn-modeler",
                 "@miragon/dmn-modeler",
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-i18n-extras",
                 "@miragon/bpmn-modeler-append-menu",
@@ -142,6 +147,7 @@
                 "packages/bpmn-modeler/**",
                 "packages/dmn-modeler/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**",
                 "libs/bpmn-diff/**",
@@ -167,11 +173,13 @@
             "package": "@miragon/form-modeler-webview",
             "focus": [
                 "bpmn-modeler",
-                "@miragon/bpmn-modeler-shared"
+                "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome"
             ],
             "paths": [
                 "apps/form-webview/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**"
             ],
@@ -184,6 +192,7 @@
                 "apps/add-ons-webview/**",
                 ".miragon/brand-assets.sha256",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**",
                 "libs/modeler-core/src/addOns/domain/**"
@@ -196,6 +205,7 @@
             "paths": [
                 "apps/deployment-webview/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**"
             ],
@@ -297,7 +307,8 @@
             "focus": [
                 "bpmn-modeler",
                 "@miragon/architecture-testing",
-                "@miragon/bpmn-modeler-shared"
+                "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome"
             ],
             "paths": [
                 "tools/repo-checks/**",
@@ -358,8 +369,19 @@
             "paths": [
                 "libs/shared/**",
                 "libs/modeler-types/**",
-                "libs/modeler-browser/**",
                 "apps/*/src/adapter/out/browserPreview/**"
+            ],
+            "typecheck": "typecheck"
+        },
+        "editor-chrome": {
+            "dir": "libs/editor-chrome",
+            "package": "@miragon/bpmn-modeler-editor-chrome",
+            "paths": [
+                "libs/editor-chrome/**",
+                "libs/shared/**",
+                "libs/modeler-types/**",
+                "libs/modeler-browser/**",
+                "libs/bpmn-diff/**"
             ],
             "typecheck": "typecheck"
         },
@@ -552,12 +574,14 @@
             "package": "@miragon/bpmn-modeler-standalone-extension",
             "focus": [
                 "@miragon/bpmn-modeler-shared",
+                "@miragon/bpmn-modeler-editor-chrome",
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-properties-panel"
             ],
             "paths": [
                 "libs/standalone-extension/**",
                 "libs/shared/**",
+                "libs/editor-chrome/**",
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**",
                 "libs/properties-panel/**",

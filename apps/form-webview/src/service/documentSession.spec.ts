@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 import {
-    createInertLockGroup,
     FORM_INVALID_JSON_MESSAGE,
     FORM_SCHEMA_IMPORT_ERROR_MESSAGE,
     SyncDocumentCommand,

@@ -191,7 +191,7 @@ describe("context rules on a synthetic graph", () => {
 
     it.each([
         {
-            name: "domain → protocol package, even type-only",
+            name: "domain → a workspace outside the pure set, even type-only",
             path: "deployment/domain/x.ts",
             text: 'import type { Query } from "@miragon/bpmn-modeler-shared";',
             violation: "deployment/domain/x.ts -> @miragon/bpmn-modeler-shared",
@@ -247,7 +247,7 @@ describe("context rules on a synthetic graph", () => {
 describe("modeler-core architecture", () => {
     const graph = buildImportGraph(readSourceTree(SRC_ROOT));
 
-    it("reads the merge, diff and types libraries' domain entries as pure modules, their root entries and the protocol and browser libraries not", () => {
+    it("reads the merge, diff and types libraries' domain entries and the protocol as pure modules, their root entries and the browser libraries not", () => {
         expect(
             [
                 "@miragon/bpmn-modeler-merge/domain",
@@ -258,11 +258,13 @@ describe("modeler-core architecture", () => {
                 "@miragon/bpmn-modeler-types",
                 "@miragon/bpmn-modeler-shared",
                 "@miragon/bpmn-modeler-browser",
+                "@miragon/bpmn-modeler-editor-chrome",
             ].filter(IS_PURE_MODULE),
         ).toEqual([
             "@miragon/bpmn-modeler-merge/domain",
             "@miragon/bpmn-modeler-diff/domain",
             "@miragon/bpmn-modeler-types/domain",
+            "@miragon/bpmn-modeler-shared",
         ]);
     });
 

@@ -1,4 +1,5 @@
-import { HostApiImpl, type DeploymentSidebarCommand } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
+import type { DeploymentSidebarCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { DeploymentHost, WebviewState } from "../../port/deploymentHost";
 import { PreviewHost } from "./browserPreview/previewHost";

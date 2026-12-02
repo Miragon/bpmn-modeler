@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { LayoutOutcome } from "@miragon/bpmn-modeler";
+import { PropertiesPanelUiStateAdapter } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type Command,
     isMessageOfType,
     type MessageOfType,
-    PropertiesPanelUiStateAdapter,
     type ProtocolMessageType,
     type Query,
 } from "@miragon/bpmn-modeler-shared";

@@ -38,7 +38,8 @@ by `apps/standalone` and `libs/standalone-extension`.
 | `libs/modeler-core` | Host-agnostic services for documents, editor sessions, deployment, templates, navigation, scripting, and diff coordination. |
 | `libs/modeler-types` | Public-facing model types suitable for inclusion in the published packages, and pure rules browser code shares with the core, compiled without the DOM. |
 | `libs/modeler-browser` | The DOM widgets and helpers the published packages and the webviews share: the diff legend, canvas fit and resize, the theme controller. |
-| `libs/shared` | Private Command/Query protocol, `HostApi`, document-flush helpers, and webview chrome such as panel resizing and host-theme adaptation. |
+| `libs/shared` | Private Command/Query protocol and document-flush rules, compiled without the DOM. |
+| `libs/editor-chrome` | The editor pages' private browser runtime: `HostApi`, document sync, panel chrome such as resizing, and host-theme adaptation. |
 | Other `libs/` | Reusable feature modules: menus, properties panel, clipboard, navigation, code links, scripting, diff, and translation overlays. |
 | `apps/` | Runnable applications and host adapters: IDE integrations, webviews, bridge, and standalone shell. |
 
@@ -82,8 +83,8 @@ boundary; see the
 
 Applications may depend on packages and libraries; packages may depend on
 reusable libraries; libraries must not depend back on applications or modeler
-packages. Published browser code cannot import `modeler-core` or the private
-`shared` protocol. Architecture specs in both modeler packages, the core, and
+packages. Published browser code cannot import `modeler-core`, the private
+`shared` protocol or its `editor-chrome` runtime. Architecture specs in both modeler packages, the core, and
 the VS Code plugin, together with ESLint import rules, guard these boundaries.
 The VS Code checks also cover host isolation, import cycles, and selected
 feature-barrel boundaries.

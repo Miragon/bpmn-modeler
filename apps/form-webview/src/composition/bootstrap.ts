@@ -1,9 +1,8 @@
 import { FormEditor } from "@bpmn-io/form-js-editor";
 import { Form } from "@bpmn-io/form-js-viewer";
+import { createFlushResponder, createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     Command,
-    createFlushResponder,
-    createInertLockGroup,
     GetFormFileCommand,
     GetFormInputValuesCommand,
     Query,

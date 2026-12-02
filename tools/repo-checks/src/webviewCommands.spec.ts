@@ -27,7 +27,7 @@ const COMMAND_BASE: BaseClass = {
 };
 // The one class that calls acquireVsCodeApi(), the bridge every host injects into a webview.
 const HOST_BRIDGE: BaseClass = {
-    fileName: join(REPO_ROOT, "libs/shared/src/lib/host.ts"),
+    fileName: join(REPO_ROOT, "libs/editor-chrome/src/host/adapter/out/hostApiImpl.ts"),
     className: "HostApiImpl",
 };
 const APP_PROGRAM = "tsconfig.app.json";

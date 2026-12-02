@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ModelerSurfaceContext, SurfaceFactories } from "@miragon/bpmn-modeler/mode";
+import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type Command,
-    createInertLockGroup,
     isMessageOfType,
     type MessageOfType,
     type ProtocolMessageType,

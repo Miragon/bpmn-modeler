@@ -3,7 +3,7 @@
  * `bootstrap`'s host handshake). Lives in the app, outside the publishable
  * `@miragon/dmn-modeler` boundary.
  */
-import { HostApiImpl } from "@miragon/bpmn-modeler-shared";
+import { HostApiImpl } from "@miragon/bpmn-modeler-editor-chrome";
 import type { DmnDiffPaneCommand, DmnEditorCommand, WebviewSurface } from "@miragon/bpmn-modeler-shared";
 import type { DiffSide } from "@miragon/bpmn-modeler-types";
 

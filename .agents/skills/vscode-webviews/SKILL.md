@@ -19,7 +19,7 @@ Webview HTML is generated at runtime by functions in the host adapters, not serv
 
 2. **Nonce generation:** A random nonce is generated per HTML render, set on the entry script and listed in the shell's CSP (see below).
 
-3. **Theme:** Both webviews theme **per-instance**: the theme CSS ships inside the main `index.css` bundle and a shared host adapter (`libs/shared/src/lib/hostTheme.ts`) sets a per-package scope attribute (`data-bpmn-theme` / `data-dmn-theme`) from the VS Code body classes, with no `#theme-link`. See [BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale) (BPMN) and [DMN modeler: themes](../../../docs/adr/dmn-modeler.md#themes) (DMN).
+3. **Theme:** Both webviews theme **per-instance**: the theme CSS ships inside the main `index.css` bundle and a shared host adapter (`libs/editor-chrome/src/theme/adapter/in/hostTheme.ts`) sets a per-package scope attribute (`data-bpmn-theme` / `data-dmn-theme`) from the VS Code body classes, with no `#theme-link`. See [BPMN modeler: themes and locale](../../../docs/adr/bpmn-modeler-features.md#themes-and-locale) (BPMN) and [DMN modeler: themes](../../../docs/adr/dmn-modeler.md#themes) (DMN).
 
 ### Deployment Webview (`DeploymentWebviewHtml.ts`)
 
@@ -219,7 +219,7 @@ switch (inbound.type) {
 
 ### Request-Response Pattern
 
-Some operations need a response (e.g., clipboard read). The webview sends a Command and waits for a Query response using the `createResolver` utility from `@miragon/bpmn-modeler-shared`:
+Some operations need a response (e.g., clipboard read). The webview sends a Command and waits for a Query response using the `createResolver` utility from `@miragon/bpmn-modeler-editor-chrome`:
 
 ```typescript
 // Webview side (simplified from apps/bpmn-webview/src/adapter/out/protocolClipboard.ts)
@@ -238,7 +238,7 @@ const requestClipboard = async (): Promise<string> => {
 
 The extension host handles `GetClipboardCommand` by reading the system clipboard via `vscode.env.clipboard.readText()`, then posts a `ClipboardQuery` back to the webview with the text, or with empty text when the read fails, so every request is answered.
 
-Bound every awaited host reply, because a reply can still be lost (e.g. IntelliJ drops best-effort frames while the bridge respawns): `wait(HOST_REPLY_TIMEOUT_MS)` for a single-slot reply, or `createReplyRegistry` (both in `libs/shared/src/lib/utils.ts`) when several requests are in flight and each reply carries a `requestId` (workspace definition search). An unanswered request then settles as `undefined`. The initial file requests (`BpmnDocumentSession.waitForInitialHostFile` in `apps/bpmn-webview/src/service/documentSession.ts`, `DmnDocumentSession.openInitialDocument`) deliberately wait indefinitely, since a cold first open can take longer than any backstop.
+Bound every awaited host reply, because a reply can still be lost (e.g. IntelliJ drops best-effort frames while the bridge respawns): `wait(HOST_REPLY_TIMEOUT_MS)` for a single-slot reply, or `createReplyRegistry` (both in `libs/editor-chrome/src/host/service/hostReplies.ts`) when several requests are in flight and each reply carries a `requestId` (workspace definition search). An unanswered request then settles as `undefined`. The initial file requests (`BpmnDocumentSession.waitForInitialHostFile` in `apps/bpmn-webview/src/service/documentSession.ts`, `DmnDocumentSession.openInitialDocument`) deliberately wait indefinitely, since a cold first open can take longer than any backstop.
 
 ## State Persistence
 
@@ -277,7 +277,7 @@ each validated on load. Its search and filter chips stay page-local.
 
 The webview gets a limited VS Code API via `acquireVsCodeApi()`. In this
 project, the raw API is wrapped behind a host-agnostic `HostApi<S, M>` interface
-(from `libs/shared/src/lib/host.ts`) so the same webview code runs under VS Code,
+(from `libs/editor-chrome/src/host/adapter/out/hostApiImpl.ts`) so the same webview code runs under VS Code,
 IntelliJ, or a plain browser. Two implementations back it:
 
 - **`HostApiImpl`**: wraps the real `acquireVsCodeApi()` singleton for
@@ -346,7 +346,7 @@ Both webviews theme each modeler **instance** through their package; see the
 [DMN theme decision](../../../docs/adr/dmn-modeler.md#themes). The theme CSS (unscoped light base +
 `[data-bpmn-theme="dark"]` / `[data-dmn-theme="dark"]`-scoped dark overrides) is
 folded into the main `index.css` bundle, so there is no `#theme-link`. The shared
-`libs/shared/src/lib/hostTheme.ts` adapter resolves the IDE kind from the body
+`libs/editor-chrome/src/theme/adapter/in/hostTheme.ts` adapter resolves the IDE kind from the body
 classes (`vscode-dark` / `vscode-high-contrast`, watched by a `MutationObserver`)
 and drives two sinks: the page-level scope on `<html>` (host chrome + surfaces
 with no live instance) and the modeler instance's `setTheme` (BPMN: through
@@ -406,6 +406,6 @@ See `apps/vscode-plugin/src/shared/adapter/out/WebviewHtml.ts`.
 - **Message router**: `libs/modeler-core/src/editorSession/service/WebviewMessageRouter.ts`
 - **Base message types**: `libs/shared/src/lib/messages.ts`
 - **Modeler message types**: `libs/shared/src/lib/modeler.ts`; DMN diff panes: `libs/shared/src/lib/dmnDiffMessages.ts`
-- **Host API interface + implementations** (`HostApi`/`HostApiImpl`/`MockHostApi`): `libs/shared/src/lib/host.ts`
+- **Host API interface + implementations** (`HostApi`, `HostApiImpl`/`MockHostApi`): `libs/editor-chrome/src/host/port/hostApi.ts`, `libs/editor-chrome/src/host/adapter/out/hostApiImpl.ts`
 - **Webview host wrapper + mock** (`getHostApi`/`PreviewHost`): `apps/bpmn-webview/src/adapter/out/host.ts`, `apps/bpmn-webview/src/adapter/out/browserPreview/previewHost.ts`
-- **Resolver utilities**: `libs/shared/src/lib/utils.ts` (`createResolver`, `createReplyRegistry`, `HOST_REPLY_TIMEOUT_MS`)
+- **Resolver utilities**: `libs/editor-chrome/src/host/service/hostReplies.ts` (`createResolver`, `createReplyRegistry`, `HOST_REPLY_TIMEOUT_MS`)

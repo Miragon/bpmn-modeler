@@ -3007,6 +3007,7 @@ __metadata:
   dependencies:
     "@fontsource-variable/geist": "npm:5.3.0"
     "@fontsource-variable/geist-mono": "npm:5.3.0"
+    "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@types/vscode-webview": "npm:1.57.5"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -3161,6 +3162,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-deployment-webview@workspace:apps/deployment-webview"
   dependencies:
+    "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@types/vscode-webview": "npm:1.57.5"
@@ -3210,6 +3212,24 @@ __metadata:
     vite: "npm:8.4.0"
     vitepress: "npm:1.6.4"
     vitepress-plugin-mermaid: "npm:2.0.17"
+    vitest: "npm:5.1.2"
+  languageName: unknown
+  linkType: soft
+
+"@miragon/bpmn-modeler-editor-chrome@workspace:*, @miragon/bpmn-modeler-editor-chrome@workspace:libs/editor-chrome":
+  version: 0.0.0-use.local
+  resolution: "@miragon/bpmn-modeler-editor-chrome@workspace:libs/editor-chrome"
+  dependencies:
+    "@miragon/bpmn-modeler-browser": "workspace:*"
+    "@miragon/bpmn-modeler-shared": "workspace:*"
+    "@miragon/bpmn-modeler-types": "workspace:*"
+    "@types/node": "npm:26.6.11"
+    "@types/vscode-webview": "npm:1.57.5"
+    "@typescript/native": "npm:typescript@7.0.2"
+    "@vitest/coverage-v8": "npm:5.1.2"
+    jsdom: "npm:31.0.1"
+    typescript: "npm:@typescript/typescript6@6.0.2"
+    vite: "npm:8.4.0"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3373,9 +3393,9 @@ __metadata:
   dependencies:
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@miragon/bpmn-modeler": "workspace:*"
+    "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
-    "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@miragon/dmn-modeler": "workspace:*"
     "@miragon/modeler-shell": "npm:0.15.0"
@@ -3442,13 +3462,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-shared@workspace:libs/shared"
   dependencies:
-    "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@types/node": "npm:26.6.11"
-    "@types/vscode-webview": "npm:1.57.5"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
-    jsdom: "npm:31.0.1"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.4.0"
@@ -3554,6 +3571,7 @@ __metadata:
     "@fontsource-variable/geist": "npm:5.3.0"
     "@miragon/bpmn-modeler": "workspace:*"
     "@miragon/bpmn-modeler-browser": "workspace:*"
+    "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-element-template-builder": "workspace:*"
     "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
@@ -3703,6 +3721,7 @@ __metadata:
   dependencies:
     "@fontsource-variable/geist": "npm:5.3.0"
     "@miragon/bpmn-modeler-browser": "workspace:*"
+    "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-i18n": "npm:0.2.2"
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
@@ -3783,6 +3802,7 @@ __metadata:
     "@bpmn-io/form-js-viewer": "npm:2.2.0"
     "@codemirror/state": "npm:6.7.6"
     "@miragon/bpmn-modeler-browser": "workspace:*"
+    "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@types/node": "npm:26.6.11"

@@ -1,11 +1,10 @@
+import { logPreviewError, logPreviewInfo } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     AddOnAboutQuery,
     AddOnActionResultQuery,
     AddOnCatalogQuery,
     type AddOnsViewCommand,
     BrandModeQuery,
-    logPreviewError,
-    logPreviewInfo,
     type PreviewCommandTable,
     type Query,
     RevealAddOnsQuery,

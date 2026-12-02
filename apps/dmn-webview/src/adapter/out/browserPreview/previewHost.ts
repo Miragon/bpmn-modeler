@@ -1,9 +1,5 @@
-import {
-    type DmnEditorCommand,
-    MockHostApi,
-    replyFromPreview,
-    routePreviewCommand,
-} from "@miragon/bpmn-modeler-shared";
+import { MockHostApi, replyFromPreview } from "@miragon/bpmn-modeler-editor-chrome";
+import { type DmnEditorCommand, routePreviewCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { WebviewState } from "../../../port/dmnHost";
 import { PREVIEW_COMMANDS } from "./previewCommands";

@@ -64,7 +64,7 @@
  * @see messages.ts for the base {@link Query} and {@link Command} classes.
  */
 import { Command, Query } from "./messages";
-import { DEFAULT_FORM_PREVIEW_AUTOMATIC } from "@miragon/bpmn-modeler-types";
+import { DEFAULT_FORM_PREVIEW_AUTOMATIC } from "@miragon/bpmn-modeler-types/domain";
 import type {
     BpmnlintConfig,
     BpmnModelerSetting,
@@ -97,7 +97,7 @@ import type {
     Viewport,
     WorkspaceDefinition,
     FormPreviewResult,
-} from "@miragon/bpmn-modeler-types";
+} from "@miragon/bpmn-modeler-types/domain";
 
 // =================================== Queries ==================================>
 export class BpmnFileQuery extends Query<"BpmnFileQuery"> {

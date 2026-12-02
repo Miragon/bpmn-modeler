@@ -1,4 +1,4 @@
-import type { DocumentSyncSurface } from "@miragon/bpmn-modeler-shared";
+import type { DocumentSyncSurface } from "@miragon/bpmn-modeler-editor-chrome";
 
 /** The document I/O and view actions the session needs from whichever surface is live. */
 export interface BpmnDocumentSurface extends DocumentSyncSurface {

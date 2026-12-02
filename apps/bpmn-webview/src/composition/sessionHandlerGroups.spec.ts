@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createInertLockGroup } from "@miragon/bpmn-modeler-shared";
+import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
 
 import type { SurfaceHandle } from "../domain/surface";
 import { BpmnDocumentSession } from "../service/documentSession";
