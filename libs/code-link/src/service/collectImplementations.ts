@@ -10,7 +10,7 @@ import { is } from "bpmn-js/lib/util/ModelUtil";
 
 import type { ImplementationEntry } from "@miragon/bpmn-modeler-types";
 
-import { BusinessObjectLike, extractImplementation } from "./extractImplementation";
+import { BusinessObjectLike, extractImplementation } from "../domain/extractImplementation";
 
 /**
  * The task types that can carry a Camunda implementation binding worth linking.

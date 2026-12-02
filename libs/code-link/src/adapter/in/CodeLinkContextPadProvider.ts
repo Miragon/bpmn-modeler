@@ -19,11 +19,11 @@
 import type { Translate } from "@miragon/bpmn-modeler-types";
 import { is } from "bpmn-js/lib/util/ModelUtil";
 
-import { Element, extractImplementation } from "./extractImplementation";
-import { IMPLEMENTABLE_TYPES } from "./collectImplementations";
-import type { CodeLinkMapClient } from "./CodeLinkMapClient";
-import { CODE_LINK_MAP_CLIENT } from "./implementationStatus";
-import type { CodeLinkPort } from "./CodeLinkPort";
+import { CODE_LINK_MAP_CLIENT } from "../../domain/codeLinkNames";
+import { Element, extractImplementation } from "../../domain/extractImplementation";
+import type { CodeLinkPort } from "../../port/CodeLinkPort";
+import type { CodeLinkMapClient } from "../../service/CodeLinkMapClient";
+import { IMPLEMENTABLE_TYPES } from "../../service/collectImplementations";
 
 interface ContextPad {
     registerProvider(provider: CodeLinkContextPadProvider): void;
