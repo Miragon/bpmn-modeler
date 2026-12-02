@@ -14,7 +14,7 @@
     },
     "peerDependencies": {
         "@bpmn-io/properties-panel": "3.57.1",
-        "bpmn-js": "18.33.0",
+        "bpmn-js": "18.33.1",
         "diagram-js": "15.30.1"
     },
     "devDependencies": {

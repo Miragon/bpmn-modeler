@@ -19,7 +19,7 @@
     },
     "peerDependencies": {
         "@bpmn-io/properties-panel": "3.57.1",
-        "bpmn-js": "18.33.0"
+        "bpmn-js": "18.33.1"
     },
     "devDependencies": {
         "@bpmn-io/properties-panel": "3.57.1",
