@@ -44,10 +44,11 @@
     "scripts": {
         "typecheck": "tsc --noEmit",
         "typecheck:public-api": "tsc --noEmit -p tsconfig.public-api.json",
-        "build": "npm-run-all -s typecheck typecheck:public-api build:lib build:themes check:dts check:externals check:dep-alignment",
+        "build": "npm-run-all -s typecheck typecheck:public-api build:lib build:themes check:dts check:strict-dts check:externals check:dep-alignment",
         "build:lib": "vite build",
         "build:themes": "vite build -c vite.themes.config.mts",
         "check:dts": "node scripts/check-dts.mjs",
+        "check:strict-dts": "node ../../.github/scripts/published-declarations.mjs",
         "check:externals": "node scripts/check-externals.mjs",
         "check:dep-alignment": "yarn constraints",
         "test": "vitest run --coverage"

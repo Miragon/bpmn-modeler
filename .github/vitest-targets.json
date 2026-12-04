@@ -212,9 +212,7 @@
         "bpmn-modeler": {
             "dir": "packages/bpmn-modeler",
             "package": "@miragon/bpmn-modeler",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "packages/bpmn-modeler/**",
                 ".github/scripts/entry-point.{mjs,d.mts}",
@@ -245,9 +243,7 @@
         "dmn-modeler": {
             "dir": "packages/dmn-modeler",
             "package": "@miragon/dmn-modeler",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "packages/dmn-modeler/**",
                 ".github/scripts/entry-point.{mjs,d.mts}",
@@ -292,12 +288,8 @@
         "architecture-testing": {
             "dir": "tools/architecture-testing",
             "package": "@miragon/architecture-testing",
-            "focus": [
-                "bpmn-modeler"
-            ],
-            "paths": [
-                "tools/architecture-testing/**"
-            ],
+            "focus": ["bpmn-modeler"],
+            "paths": ["tools/architecture-testing/**"],
             "typecheck": "typecheck"
         },
         "repo-checks": {
@@ -355,6 +347,7 @@
                 ".github/scripts/github-pull-requests.{mjs,d.mts}",
                 ".github/scripts/glob.{mjs,d.mts}",
                 ".github/scripts/entry-point.{mjs,d.mts}",
+                ".github/scripts/published-declarations.{mjs,d.mts}",
                 ".github/release-lines.json",
                 ".github/pull_request_template.md",
                 ".github/workflows/lint-pr-title.yml",
@@ -391,9 +384,7 @@
         "modeler-types": {
             "dir": "libs/modeler-types",
             "package": "@miragon/bpmn-modeler-types",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/modeler-types/**",
                 "libs/bpmn-diff/**",
@@ -416,22 +407,14 @@
         "bpmn-diff": {
             "dir": "libs/bpmn-diff",
             "package": "@miragon/bpmn-modeler-diff",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
-            "paths": [
-                "libs/bpmn-diff/**",
-                "tools/architecture-testing/**",
-                "yarn.lock"
-            ],
+            "focus": ["@miragon/architecture-testing"],
+            "paths": ["libs/bpmn-diff/**", "tools/architecture-testing/**", "yarn.lock"],
             "typecheck": "build"
         },
         "bpmn-merge": {
             "dir": "libs/bpmn-merge",
             "package": "@miragon/bpmn-modeler-merge",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/bpmn-merge/**",
                 "libs/bpmn-diff/**",
@@ -445,9 +428,7 @@
         "dmn-diff": {
             "dir": "libs/dmn-diff",
             "package": "@miragon/dmn-modeler-diff",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/dmn-diff/**",
                 "libs/bpmn-diff/src/**",
@@ -459,27 +440,19 @@
         "bpmn-i18n-extras": {
             "dir": "libs/bpmn-i18n-extras",
             "package": "@miragon/bpmn-modeler-i18n-extras",
-            "paths": [
-                "libs/bpmn-i18n-extras/**"
-            ],
+            "paths": ["libs/bpmn-i18n-extras/**"],
             "typecheck": "build"
         },
         "bpmn-clipboard": {
             "dir": "libs/bpmn-clipboard",
             "package": "@miragon/bpmn-modeler-clipboard",
-            "paths": [
-                "libs/bpmn-clipboard/**"
-            ],
+            "paths": ["libs/bpmn-clipboard/**"],
             "typecheck": "build"
         },
         "bpmn-layout": {
             "dir": "libs/bpmn-layout",
             "package": "@miragon/bpmn-modeler-layout",
-            "paths": [
-                "libs/bpmn-layout/**",
-                "libs/modeler-types/**",
-                "libs/bpmn-diff/src/**"
-            ],
+            "paths": ["libs/bpmn-layout/**", "libs/modeler-types/**", "libs/bpmn-diff/src/**"],
             "typecheck": "build"
         },
         "append-menu": {
@@ -495,36 +468,25 @@
         "element-ids": {
             "dir": "libs/element-ids",
             "package": "@miragon/bpmn-modeler-element-ids",
-            "paths": [
-                "libs/element-ids/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/element-ids/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "element-template-chooser": {
             "dir": "libs/element-template-chooser",
             "package": "@miragon/bpmn-modeler-element-template-chooser",
-            "paths": [
-                "libs/element-template-chooser/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/element-template-chooser/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "code-link": {
             "dir": "libs/code-link",
             "package": "@miragon/bpmn-modeler-code-link",
-            "paths": [
-                "libs/code-link/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/code-link/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "element-template-builder": {
             "dir": "libs/element-template-builder",
             "package": "@miragon/bpmn-modeler-element-template-builder",
-            "focus": [
-                "@miragon/architecture-testing"
-            ],
+            "focus": ["@miragon/architecture-testing"],
             "paths": [
                 "libs/element-template-builder/**",
                 "libs/modeler-types/**",
@@ -536,46 +498,31 @@
         "definition-search": {
             "dir": "libs/definition-search",
             "package": "@miragon/bpmn-modeler-definition-search",
-            "paths": [
-                "libs/definition-search/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/definition-search/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "flow-navigation": {
             "dir": "libs/flow-navigation",
             "package": "@miragon/bpmn-modeler-flow-navigation",
-            "paths": [
-                "libs/flow-navigation/**"
-            ],
+            "paths": ["libs/flow-navigation/**"],
             "typecheck": "build"
         },
         "inline-scripting": {
             "dir": "libs/inline-scripting",
             "package": "@miragon/bpmn-modeler-inline-scripting",
-            "paths": [
-                "libs/inline-scripting/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/inline-scripting/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "model-navigation": {
             "dir": "libs/model-navigation",
             "package": "@miragon/bpmn-model-navigation",
-            "paths": [
-                "libs/model-navigation/**",
-                "libs/modeler-types/**"
-            ],
+            "paths": ["libs/model-navigation/**", "libs/modeler-types/**"],
             "typecheck": "build"
         },
         "properties-panel": {
             "dir": "libs/properties-panel",
             "package": "@miragon/bpmn-modeler-properties-panel",
-            "paths": [
-                "libs/properties-panel/**",
-                "libs/modeler-types/**",
-                "yarn.lock"
-            ],
+            "paths": ["libs/properties-panel/**", "libs/modeler-types/**", "yarn.lock"],
             "typecheck": "build"
         },
         "standalone-extension": {

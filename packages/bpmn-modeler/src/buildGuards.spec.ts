@@ -194,6 +194,45 @@ describe("consumer type-check guard", { timeout: 30_000 }, () => {
         });
     });
 
+    it("rejects declarations a consumer with skipLibCheck: false cannot compile", () => {
+        const consumerDir = fakeInstall(
+            "export declare function createModeler(\n" +
+                "    container: HTMLElement,\n" +
+                '    options: { engine: "c7" | "c8" },\n' +
+                "): Promise<{ destroy(): void }>;\n" +
+                "export declare class NoModelerError extends Error {\n" +
+                '    constructor() { super("Modeler is not initialized!"); }\n' +
+                "}\n",
+        );
+
+        expect(() => checkConsumerTypes({ consumerDir, fixtures: FIXTURE })).toThrow(/TS1183/);
+    });
+
+    it("leaves an error in a dependency's declarations to that dependency", () => {
+        const consumerDir = fakeInstall(
+            'import type { Handle } from "broken-dependency";\n' +
+                "export declare function createModeler(\n" +
+                "    container: HTMLElement,\n" +
+                '    options: { engine: "c7" | "c8" },\n' +
+                "): Promise<Handle>;\n",
+        );
+        const dependencyDir = join(consumerDir, "node_modules", "broken-dependency");
+        mkdirSync(dependencyDir, { recursive: true });
+        writeJson(join(dependencyDir, "package.json"), {
+            name: "broken-dependency",
+            types: "./index.d.ts",
+        });
+        writeFileSync(
+            join(dependencyDir, "index.d.ts"),
+            'type Missing = import("undeclared-module").Thing;\n' +
+                "export interface Handle { destroy(): void; }\n",
+        );
+
+        expect(checkConsumerTypes({ consumerDir, fixtures: FIXTURE })).toEqual({
+            checkedFixtures: 1,
+        });
+    });
+
     it("rejects declarations with a broken factory arity", () => {
         const consumerDir = fakeInstall(
             "export declare function createModeler(\n" +

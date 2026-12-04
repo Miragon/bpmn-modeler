@@ -8,7 +8,7 @@
         "@types/vscode-webview", // ambient types for `acquireVsCodeApi`, no import site
         "@bpmn-io/cm-theme", // version pin: @bpmn-io/feelers-editor needs 0.2.2's feelLight/feelDark
         "@bpmn-io/form-js", // copied into the extension package by webpack
-        "@bpmn-io/form-json-schema" // copied into the extension package by webpack
+        "@bpmn-io/form-json-schema", // copied into the extension package by webpack
     ],
     "ignore": [
         // bpmnlint plugin fixture: resolved at runtime by bpmnlint via the
@@ -69,11 +69,12 @@
         ".github/scripts/github-pull-requests.d.mts",
         ".github/scripts/glob.d.mts",
         ".github/scripts/entry-point.d.mts",
+        ".github/scripts/published-declarations.d.mts",
         ".claude/hooks/ships-in-check.d.mts",
         ".claude/hooks/decision-home-reminder.d.mts",
         // Types the shared rule rows for the spec that imports them; a JSON
         // import resolves to it through the same sibling lookup.
-        "libs/modeler-types/src/elements/domain/elementTemplateFile.cases.d.json.ts"
+        "libs/modeler-types/src/elements/domain/elementTemplateFile.cases.d.json.ts",
     ],
     "ignoreWorkspaces": ["apps/standalone"],
     "workspaces": {
@@ -85,16 +86,13 @@
                 "cytoscape",
                 "cytoscape-cose-bilkent",
                 "dayjs",
-                "debug"
-            ]
+                "debug",
+            ],
         },
         "apps/vscode-plugin": {
             // The VS Code smoke test runs vsce's bin through `require.resolve`.
             "ignoreDependencies": ["@vscode/vsce"],
-            "entry": [
-                "test/e2e/.vscode-test.mjs",
-                "test/e2e/**/*.test.ts"
-            ]
+            "entry": ["test/e2e/.vscode-test.mjs", "test/e2e/**/*.test.ts"],
         },
         "apps/bpmn-webview": {
             // The webview bundles `@miragon/bpmn-modeler` from source, so the
@@ -103,7 +101,7 @@
             // the bare specifier from this workspace, so it must be declared.
             "ignoreDependencies": ["bpmn-auto-layout"],
             // Wired in by the `lazy-svg-to-image` resolveId plugin, not by an import.
-            "entry": ["src/index.ts", "src/adapter/out/lazySvgToImage.ts"]
+            "entry": ["src/index.ts", "src/adapter/out/lazySvgToImage.ts"],
         },
         "packages/bpmn-modeler": {
             // No entry list: knip maps each package.json export onto its
@@ -123,12 +121,12 @@
                 // Temporary upstream manifest workarounds, verified by the
                 // nested packed-consumer smoke rather than package imports.
                 "@lezer/lr",
-                "tiny-svg"
-            ]
+                "tiny-svg",
+            ],
         },
         "tools/repo-checks": {
             // bin/fitness.mjs loads it through Vite's runner by path, which knip cannot follow.
-            "entry": ["src/fitness/composition/main.ts"]
+            "entry": ["src/fitness/composition/main.ts"],
         },
         "packages/dmn-modeler": {
             // `src/index.ts` is the public `@miragon/dmn-modeler` entry (in
@@ -138,7 +136,7 @@
             // modeler-types barrel (asyncDebounce), which the Vite lib build
             // externalises; no package source imports it directly, so it must be
             // declared as a real dependency and ignored here.
-            "ignoreDependencies": ["lodash"]
-        }
-    }
+            "ignoreDependencies": ["lodash"],
+        },
+    },
 }
