@@ -48,6 +48,8 @@ const modeler = await createModeler( canvas, {
 The DRD canvas draws from the same semantic custom properties as the BPMN modeler's, set on
 `[data-dmn-theme]` (see the BPMN modeler's [Theming](./bpmn-modeler.md#theming)); its dark colours
 never follow an IDE's.
+The properties panel reads them too. The dark sheets no longer paint the page or a
+`.properties-panel-parent` border; style your own page around the modeler.
 
 **Legacy `#theme-link` fallback.** If you still link a theme stylesheet tagged
 `id="theme-link"`, the modeler keeps swapping its href between

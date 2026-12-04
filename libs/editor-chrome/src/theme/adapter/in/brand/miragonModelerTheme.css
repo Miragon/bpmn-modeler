@@ -8,6 +8,8 @@
 @import "@fontsource-variable/geist-mono/wght.css";
 @import "./modelerBrandTokens.generated.css";
 @import "./miragonCanvas.css";
+@import "./miragonLibraryTheme.css";
+@import "./miragonPanel.css";
 
 [data-bpmn-theme],
 [data-dmn-theme] {
@@ -40,7 +42,8 @@
     --modeler-shadow-2: var(--cd-shadow-2);
     --modeler-shadow-3: var(--cd-shadow-3);
     --modeler-font: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
-    --modeler-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --modeler-font-mono:
+        "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 /* The FEEL popup sits outside the panel, so it reads the font roles here, not from the package. */

@@ -3230,6 +3230,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"
+    lucide: "npm:1.81.0"
     postcss: "npm:8.5.34"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.4.0"

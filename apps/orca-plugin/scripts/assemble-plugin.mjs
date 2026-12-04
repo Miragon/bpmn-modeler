@@ -23,14 +23,20 @@ await cp(join(app, "images"), join(plugin, "images"), { recursive: true });
 await cp(join(app, "templates"), join(plugin, "templates"), { recursive: true });
 await cp(join(app, "CHANGELOG.md"), join(plugin, "CHANGELOG.md")).catch(() => undefined);
 
-// The editors ship Geist and Geist Mono (OFL-1.1), whose licence must travel with the fonts.
+// The editors ship Geist and Geist Mono (OFL-1.1) and Lucide icons (ISC), whose licences must travel
+// with them.
 const fromEditorChrome = createRequire(join(app, "../../libs/editor-chrome/package.json"));
-for (const font of ["geist", "geist-mono"]) {
+const BUNDLED_LICENSES = {
+    "geist": "@fontsource-variable/geist",
+    "geist-mono": "@fontsource-variable/geist-mono",
+    "lucide": "lucide",
+};
+for (const [name, packageName] of Object.entries(BUNDLED_LICENSES)) {
     const license = join(
-        dirname(fromEditorChrome.resolve(`@fontsource-variable/${font}/package.json`)),
+        dirname(fromEditorChrome.resolve(`${packageName}/package.json`)),
         "LICENSE",
     );
-    await cp(license, join(plugin, "licenses", `${font}.LICENSE`));
+    await cp(license, join(plugin, "licenses", `${name}.LICENSE`));
 }
 
 async function filesUnder(directory) {

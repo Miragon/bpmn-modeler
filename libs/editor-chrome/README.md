@@ -2,7 +2,8 @@
 
 The browser runtime of the editor pages: the host channel (`HostApi`, `HostApiImpl`, the preview
 `MockHostApi`), the webview document sync and flush responder, the panel chrome (`mountPanelChrome`
-with `panelChrome.css`, the properties-panel resizer, focus shortcuts and UI state), the host theme
+with `panelChrome.css`, the properties-panel header, edge button, resizer, focus shortcuts and UI
+state), the host theme
 adapter, global error forwarding and the browser-preview helpers. Every webview and the Orca
 editors use it.
 

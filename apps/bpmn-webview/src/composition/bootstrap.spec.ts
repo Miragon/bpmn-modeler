@@ -1118,7 +1118,7 @@ describe("bootstrap", () => {
             boot(host);
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
 
             expect(isCollapsed()).toBe(true);
             expect(host.updateState).toHaveBeenCalledExactlyOnceWith({ panelVisible: false });
@@ -1198,7 +1198,7 @@ describe("bootstrap", () => {
             boot(host);
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             await vi.advanceTimersByTimeAsync(HOST_REPLY_TIMEOUT_MS);
 
             expect(isCollapsed()).toBe(true);
@@ -1216,7 +1216,7 @@ describe("bootstrap", () => {
             boot(host);
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             releaseImport();
             await settle();
 
