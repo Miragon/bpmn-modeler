@@ -113,7 +113,11 @@ export interface DmnModelerOptions {
     /** Fired for each upstream `views.changed` notification. */
     onViewChanged?: (event: DmnViewChangedEvent) => void;
 
-    /** Fired once for each non-fatal warning returned by import or open. */
+    /**
+     * Fired once for each non-fatal warning returned by import or open, and for
+     * an input a decision view fails to apply before dmn-js leaves it, which a
+     * view switch inside dmn-js can cause without a handle call.
+     */
     onWarning?: (message: string) => void;
 }
 

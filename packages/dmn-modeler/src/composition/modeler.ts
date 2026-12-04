@@ -36,6 +36,7 @@ import {
     type DmnWarning,
     enhanceOperationError,
     formatWarning,
+    inputFlushWarning,
 } from "../modeler/domain/operationErrors";
 import type {
     DmnModelerOptions,
@@ -45,6 +46,12 @@ import type {
     DmnViewChangedEvent,
 } from "../modeler/port/publicApi";
 import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
+import {
+    DECISION_TABLE_CLEAR_EVENT,
+    flushInputBeforeClearModule,
+    VIEWER_CLEAR_EVENT,
+    type ViewClearEvent,
+} from "../viewEditorInput/adapter/in/flushInputBeforeClear";
 
 interface EventBus {
     on(event: string, callback: () => void): void;
@@ -128,21 +135,21 @@ export class DmnModeler {
                 additionalModules: [
                     TranslateModule,
                     DmnSimulationModule.decisionTable,
-                    debounceInputModule(this.viewEditorInput),
+                    this.viewEditorInputModule(DECISION_TABLE_CLEAR_EVENT),
                     ...(additionalModules.decisionTable ?? []),
                 ],
             },
             literalExpression: {
                 additionalModules: [
                     TranslateModule,
-                    debounceInputModule(this.viewEditorInput),
+                    this.viewEditorInputModule(VIEWER_CLEAR_EVENT),
                     ...(additionalModules.literalExpression ?? []),
                 ],
             },
             boxedExpression: {
                 additionalModules: [
                     TranslateModule,
-                    debounceInputModule(this.viewEditorInput),
+                    this.viewEditorInputModule(VIEWER_CLEAR_EVENT),
                     ...(additionalModules.boxedExpression ?? []),
                 ],
             },
@@ -307,6 +314,15 @@ export class DmnModeler {
 
     destroy(): void {
         this.store.dispose();
+    }
+
+    private viewEditorInputModule(clearEvent: ViewClearEvent) {
+        return {
+            ...debounceInputModule(this.viewEditorInput),
+            ...flushInputBeforeClearModule(this.viewEditorInput, clearEvent, (error) =>
+                this.reportWarnings([inputFlushWarning(error)]),
+            ),
+        };
     }
 
     private readonly handleViewsChanged = (event: DmnViewChangedEvent): void => {

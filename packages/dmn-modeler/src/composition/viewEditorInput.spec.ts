@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { DmnModeler } from "./modeler";
-import type { DmnViewType } from "../modeler/port/publicApi";
+import type { DmnModelerOptions, DmnViewType } from "../modeler/port/publicApi";
 
 // Without diagram interchange dmn-js opens the decision table first, so the DRD
 // canvas, which jsdom cannot lay out, is never rendered.
@@ -37,11 +37,13 @@ const innerTextDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototyp
 
 let modeler: DmnModeler | undefined;
 
-async function openDecisions(): Promise<DmnModeler> {
+async function openDecisions(
+    options: Pick<DmnModelerOptions, "onContentChanged" | "onWarning"> = {},
+): Promise<DmnModeler> {
     const container = document.createElement("main");
     const panel = document.createElement("aside");
     document.body.append(container, panel);
-    modeler = new DmnModeler(container, { propertiesPanel: { parent: panel } });
+    modeler = new DmnModeler(container, { propertiesPanel: { parent: panel }, ...options });
     await modeler.loadDiagram(DECISIONS_XML);
     return modeler;
 }
@@ -124,18 +126,71 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
         },
     );
 
-    it("applies input typed in the next view when a value left in the previous one fails", async () => {
-        const handle = await openDecisions();
+    it.each<[string, DmnViewType]>([
+        ["switches to another view", "literalExpression"],
+        ["reopens the view", "decisionTable"],
+    ])(
+        "applies a value left in the decision table as a change when dmn-js %s",
+        async (_case, nextViewType) => {
+            const onContentChanged = vi.fn();
+            const handle = await openDecisions({ onContentChanged });
+            vi.useFakeTimers();
+            typeAnnotation("Checks the amount");
+
+            await openViewOfType(handle, nextViewType);
+
+            expect(handle.hasPendingInput()).toBe(false);
+            expect(onContentChanged).toHaveBeenCalledOnce();
+            expect(await handle.exportDiagram()).toContain("Checks the amount");
+        },
+    );
+
+    it.each<[DmnViewType, DmnViewType]>([
+        ["decisionTable", "literalExpression"],
+        ["literalExpression", "boxedExpression"],
+        ["boxedExpression", "decisionTable"],
+    ])(
+        "applies input waiting in the %s view before dmn-js leaves it for the %s view",
+        async (viewType, nextViewType) => {
+            const handle = await openDecisions();
+            await openViewOfType(handle, viewType);
+            vi.useFakeTimers();
+            const applied = typeIntoActiveView(handle, "typed");
+
+            await openViewOfType(handle, nextViewType);
+
+            expect(applied).toEqual(["typed"]);
+            expect(handle.hasPendingInput()).toBe(false);
+        },
+    );
+
+    it("reports a waiting value that fails and still lets dmn-js switch the view", async () => {
+        const onWarning = vi.fn();
+        const handle = await openDecisions({ onWarning });
         vi.useFakeTimers();
-        typeAnnotation("Checks the amount");
+        handle.getService<DebounceInputService>("debounceInput")(() => {
+            throw new Error("apply failed");
+        })();
+
         await openViewOfType(handle, "literalExpression");
-        const applied = typeIntoActiveView(handle, "typed");
 
-        expect(() => handle.flushPendingInput()).toThrow();
-
-        expect(applied).toEqual(["typed"]);
+        expect(handle.getActiveView()?.type).toBe("literalExpression");
         expect(handle.hasPendingInput()).toBe(false);
-        expect(await handle.exportDiagram()).toContain("Checks the amount");
+        expect(onWarning).toHaveBeenCalledWith(expect.stringContaining("apply failed"));
+    });
+
+    it("reports a waiting value that fails and still imports the host's document", async () => {
+        const onWarning = vi.fn();
+        const handle = await openDecisions({ onWarning });
+        vi.useFakeTimers();
+        handle.getService<DebounceInputService>("debounceInput")(() => {
+            throw new Error("apply failed");
+        })();
+
+        await handle.loadDiagram(DECISIONS_XML.replace("Check amount", "Check limit"));
+
+        expect(await handle.exportDiagram()).toContain("Check limit");
+        expect(onWarning).toHaveBeenCalledWith(expect.stringContaining("apply failed"));
     });
 
     it("keeps the dmn-js 300 ms input delay", async () => {
