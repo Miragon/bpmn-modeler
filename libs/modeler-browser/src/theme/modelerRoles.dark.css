@@ -35,5 +35,8 @@
         --modeler-shadow-1: 0 1px 2px hsla(0, 0%, 0%, 40%);
         --modeler-shadow-2: 0 2px 6px hsla(0, 0%, 0%, 50%);
         --modeler-shadow-3: 0 1px 4px hsla(0, 0%, 0%, 60%);
+        /* The canvas islands are opaque and unblurred; a theme may make them glass. */
+        --modeler-chrome-opacity: 100%;
+        --modeler-chrome-backdrop: none;
     }
 }

@@ -2,52 +2,47 @@
 /* All classes are prefixed with `am-` to avoid collisions.                */
 
 /* ── Theme tokens ─────────────────────────────────────────────────────── */
-/* Light-mode defaults. Overridden by the dark-mode stylesheet when the   */
-/* VS Code webview has a dark theme active.                               */
+/* The modelers' roles, on the overlay root inside the instance, so they  */
+/* follow its mode; the fallbacks are the menu's own light look.          */
 
-:root {
-    --am-bg:               #ffffff;
-    --am-bg-elevated:      #fafafa;
-    --am-bg-hover:         #f5f7fa;
-    --am-bg-input:         #fafafa;
-    --am-bg-input-focus:   #ffffff;
-    --am-bg-code:          #e8edf2;
-    --am-bg-impl:          #f4f6f8;
-    --am-bg-icon:          #e8edf2;
-    --am-bg-clear:         #e8e8e8;
-    --am-bg-clear-hover:   #d0d0d0;
-    --am-bg-backdrop:      rgba(0, 0, 0, 0.35);
-    --am-bg-bpmn-btn:      #f8f9fb;
-    --am-bg-bpmn-btn-hover: #eef1f5;
-
-    --am-text:             #1a1a1a;
-    --am-text-secondary:   #666;
-    --am-text-muted:       #888;
-    --am-text-faint:       #aaa;
-    --am-text-code:        #555;
-    --am-text-icon:        #8899aa;
-    --am-text-impl:        #445;
-
-    --am-border:           #eee;
-    --am-border-input:     #ddd;
-    --am-border-impl:      #e8ecf0;
-    --am-border-bpmn-btn:  #e8ecf0;
-
-    --am-accent:           #4499c9;
-    --am-accent-hover:     #3388b8;
-    --am-accent-text:      #2b7aaf;
-    --am-accent-bg:        #eef6fb;
-    --am-accent-bg-hover:  #ddeef7;
-    --am-accent-ring:      rgba(68, 153, 201, 0.15);
-
-    --am-badge-cat-bg:     #f0eaff;
-    --am-badge-cat-text:   #7c5cbf;
-    --am-badge-props-bg:   #e8f4e8;
-    --am-badge-props-text: #4a8a4a;
-
-    --am-scrollbar:        #d0d0d0;
-    --am-shadow:           rgba(0, 0, 0, 0.18);
-    --am-shadow-outline:   rgba(0, 0, 0, 0.06);
+.am-overlay-root {
+    --am-bg:                  var(--modeler-surface-raised, #ffffff);
+    --am-bg-elevated:         var(--modeler-surface, #fafafa);
+    --am-bg-hover:            var(--modeler-hover, #f5f7fa);
+    --am-bg-input:            var(--modeler-surface, #fafafa);
+    --am-bg-input-focus:      var(--modeler-surface-raised, #ffffff);
+    --am-bg-code:             var(--modeler-hover, #e8edf2);
+    --am-bg-impl:             var(--modeler-hover, #f4f6f8);
+    --am-bg-icon:             var(--modeler-hover, #e8edf2);
+    --am-bg-clear:            var(--modeler-hover, #e8e8e8);
+    --am-bg-clear-hover:      var(--modeler-line, #d0d0d0);
+    --am-bg-backdrop:         rgba(0, 0, 0, 0.35);
+    --am-bg-bpmn-btn:         var(--modeler-surface, #f8f9fb);
+    --am-bg-bpmn-btn-hover:   var(--modeler-hover, #eef1f5);
+    --am-text:                var(--modeler-text, #1a1a1a);
+    --am-text-secondary:      var(--modeler-text-subtle, #666);
+    --am-text-muted:          var(--modeler-text-subtle, #888);
+    --am-text-faint:          var(--modeler-outline, #aaa);
+    --am-text-code:           var(--modeler-text-subtle, #555);
+    --am-text-icon:           var(--modeler-outline, #8899aa);
+    --am-text-impl:           var(--modeler-text, #445);
+    --am-border:              var(--modeler-line, #eee);
+    --am-border-input:        var(--modeler-outline, #ddd);
+    --am-border-impl:         var(--modeler-line, #e8ecf0);
+    --am-border-bpmn-btn:     var(--modeler-line, #e8ecf0);
+    --am-accent:              var(--modeler-interaction, #4499c9);
+    --am-accent-hover:        var(--modeler-focus, #3388b8);
+    --am-accent-text:         var(--modeler-text, #2b7aaf);
+    --am-accent-bg:           var(--modeler-hover, #eef6fb);
+    --am-accent-bg-hover:     color-mix(in srgb, var(--modeler-interaction, #4499c9) 15%, var(--modeler-surface-raised, #ffffff));
+    --am-accent-ring:         color-mix(in srgb, var(--modeler-interaction, #4499c9) 25%, transparent);
+    --am-badge-cat-bg:        var(--modeler-info-surface, #f0eaff);
+    --am-badge-cat-text:      var(--modeler-text, #7c5cbf);
+    --am-badge-props-bg:      var(--modeler-success-surface, #e8f4e8);
+    --am-badge-props-text:    var(--modeler-text, #4a8a4a);
+    --am-scrollbar:           var(--modeler-line, #d0d0d0);
+    --am-shadow:              rgba(0, 0, 0, 0.18);
+    --am-shadow-outline:      var(--modeler-line, rgba(0, 0, 0, 0.06));
 }
 
 /* ── Overlay root & click-away layer ──────────────────────────────────── */
@@ -81,9 +76,9 @@
     max-width: calc(100vw - 16px);
     max-height: min(420px, 70vh);
     background: var(--am-bg);
-    border-radius: 8px;
+    border-radius: var(--modeler-radius-md, 8px);
     box-shadow:
-        0 6px 24px var(--am-shadow),
+        var(--modeler-shadow-3, 0 6px 24px var(--am-shadow)),
         0 0 0 1px var(--am-shadow-outline);
     animation: am-appear 0.12s ease-out;
 }
@@ -148,7 +143,7 @@
     height: 32px;
     padding: 0 28px 0 30px;
     border: 1px solid var(--am-border-input);
-    border-radius: 6px;
+    border-radius: var(--modeler-radius-sm, 6px);
     background: var(--am-bg-input);
     font-size: 13px;
     color: var(--am-text);
@@ -370,9 +365,9 @@
     z-index: 5010;
     width: 300px;
     background: var(--am-bg);
-    border-radius: 8px;
+    border-radius: var(--modeler-radius-md, 8px);
     box-shadow:
-        0 6px 24px var(--am-shadow),
+        var(--modeler-shadow-3, 0 6px 24px var(--am-shadow)),
         0 0 0 1px var(--am-shadow-outline);
     animation: am-hover-appear 0.1s ease-out;
     overflow: hidden;
@@ -528,8 +523,8 @@
 /* ── Additional badge variants for hover card ────────────────────────── */
 
 .am-badge--required {
-    background: #fde8e8;
-    color: #c53030;
+    background: var(--modeler-danger-surface, #fde8e8);
+    color: var(--modeler-text, #c53030);
 }
 
 .am-badge--readonly {
