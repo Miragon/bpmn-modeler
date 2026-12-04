@@ -170,9 +170,9 @@ function settleContainersFirst(
 
 /**
  * Any move of a host counts. A parent, pool or lane moved by one side moved its contents with it there, which then
- * changed on both sides; a container the other side only resized leaves a child's own move alone. A parent whose side
- * draws the child on another plane, as a collapsed sub-process or a pool the result drops does, always counts; two
- * root planes the result keeps are one plane.
+ * changed on both sides; a container the other side only resized leaves a child's own move alone. A recoloured or
+ * relabelled container is no move. A parent whose side draws the child on another plane, as a collapsed sub-process
+ * or a pool the result drops does, always counts; two root planes the result keeps are one plane.
  */
 function followsContainer(
     drawn: {
@@ -198,8 +198,13 @@ function followsContainer(
     ) {
         return true;
     }
-    const containerMoved = by.container.layout !== "unchanged";
+    const containerMoved = shapesMoved(by.container);
     return by.kind === "host" ? containerMoved : containerMoved && element.layout === "bothChanged";
+}
+
+/** Without a move state, as for a container the base or a side does not draw with shapes, any layout change counts. */
+function shapesMoved(element: MergeElement): boolean {
+    return (element.moved ?? element.layout) !== "unchanged";
 }
 
 /** Host first, then the parent or, for a process, the pool drawing it, then the lanes. */

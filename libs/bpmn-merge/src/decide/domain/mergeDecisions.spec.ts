@@ -2556,6 +2556,63 @@ describe("MergeDecisions", () => {
             expect(layout).toEqual({ Lane_1: "incoming", T: "current" });
         });
 
+        it.each<{ container: string; elements: MergeElement[] }>([
+            {
+                container: "lane",
+                elements: [
+                    mergeElement("Lane_1", "unchanged", {
+                        type: "bpmn:Lane",
+                        layout: "takenFromIncoming",
+                        moved: "unchanged",
+                    }),
+                    mergeElement("T", "unchanged", {
+                        lanes: ["Lane_1"],
+                        layout: "bothChanged",
+                        moved: "takenFromCurrent",
+                    }),
+                ],
+            },
+            {
+                container: "pool drawing its process",
+                elements: [
+                    mergeElement("Participant", "unchanged", {
+                        type: "bpmn:Participant",
+                        layout: "takenFromIncoming",
+                        moved: "unchanged",
+                        references: [refersTo("bpmn:Participant#processRef", "Process")],
+                    }),
+                    mergeElement("Process", "unchanged", { type: "bpmn:Process", drawn: false }),
+                    mergeElement("T", "unchanged", {
+                        parent: "Process",
+                        layout: "bothChanged",
+                        moved: "takenFromCurrent",
+                    }),
+                ],
+            },
+            {
+                container: "host",
+                elements: [
+                    mergeElement("A", "unchanged", {
+                        layout: "takenFromIncoming",
+                        moved: "unchanged",
+                    }),
+                    mergeElement("T", "unchanged", {
+                        type: "bpmn:BoundaryEvent",
+                        references: [refersTo("bpmn:BoundaryEvent#attachedToRef", "A")],
+                        layout: "bothChanged",
+                        moved: "takenFromCurrent",
+                    }),
+                ],
+            },
+        ])(
+            "keeps one side's move of an element when the other side only recoloured its $container",
+            ({ elements }) => {
+                const { layout } = MergeDecisions.from(mergeResult(...elements)).resolution();
+
+                expect(layout.T).toBe("current");
+            },
+        );
+
         it("settles nested containers top-down, whatever the result order", () => {
             const { layout } = MergeDecisions.from(
                 mergeResult(
