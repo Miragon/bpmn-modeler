@@ -178,7 +178,7 @@ A host may offer no mode switch: IntelliJ does not, because its users implement
 processes and the switch was noise there (#2366). The host says so as a value
 (`BpmnEditorHostExtensions.modeSwitch: false`, carried as `BpmnFileQuery.modeSwitch`);
 the webview never detects its host. Without the switch the webview hands the package's
-strip only the landed mode, whose single-mode path shows no control but keeps the
+mode tabs only the landed mode, whose single-mode path shows no control but keeps the
 `data-surface-mode` / `aria-busy` stamp, so "no control" has one spelling. It ignores
 saved state and the host default, so a tagged model opens in Implement and an untagged
 one in Design, again after an engine reload. A preset or remembered mode would
@@ -218,12 +218,18 @@ without this message it would stay blank. Instead it offers to ask again by send
 
 ### Mode session and lifecycle
 
-`/mode` publishes the shared session and an optional mode strip. Consumers inject
+`/mode` publishes the shared session and optional mode tabs. Consumers inject
 View/Design/Implement factories and the entry imports no modeling stack. `servingSurfaces`, a
 `Record<SurfaceMode, …>`, names the factory that builds each mode (on a tagged model Design runs on
-the Implement modeler); available factories and the engine determine available modes. The strip is
-a chip on the canvas next to the token-simulation toggle, not a permanent row above the panel: modes
-switch rarely and a canvas control stays reachable while the panel is collapsed. Portable mode types,
+the Implement modeler); available factories and the engine determine available modes. The modes are
+tabs (`mountModeTabs`) in an element the host hands over; our hosts use the properties panel's
+header and stamp `data-surface-mode` / `aria-busy` on the panel host that holds them. Since
+2026-12-04 a collapsed panel shows no tabs and no key switches a mode: the switch sits where its
+effect (the panel's groups) shows, and a user opens the panel (Shift+P) to change it. That replaces
+the canvas chip, kept so a mode stayed reachable with the panel collapsed; `mountModeStrip` stays
+deprecated for one minor. Tabs switch on click, Enter or Space, never on an arrow key, because a
+switch may rebuild the surface, and take no Alt+digit shortcut, which VS Code and Theia on Linux bind
+to their editor tabs. Portable mode types,
 what each mode offers (`surfaceModeSupports`) and transition planning live in `modeler-types`.
 
 **Transitions.** Tagged Design/Implement switches toggle live. A recreate transition applies the old

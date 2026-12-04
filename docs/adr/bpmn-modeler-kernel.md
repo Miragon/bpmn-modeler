@@ -64,7 +64,7 @@ until the kernel one moves into `/mode`, `kernel.d.ts` carries the preset handle
 `kernel.css` is a seventh published sheet: bpmn-js's diagram and font sheets, the fit button and the
 dark diagram overrides with the `--dt-*` palette that the feature sheets read but do not define. It
 cuts only leaves `viewer.css` ships, in that order, so it never loads with a surface sheet; only
-`mode.css`, the mode strip's chrome, may load beside it. Like every sheet build outside library
+`mode.css`, the mode tabs' chrome, may load beside it. Like every sheet build outside library
 mode, its build sets `base: "./"`: the default writes the font's legacy `url()`s root-relative
 (`/bpmn.eot`), which a client's bundler cannot resolve. A palette copy in each feature sheet was
 rejected, since it would reverse #2884 and still give no dark canvas, and so was requiring a

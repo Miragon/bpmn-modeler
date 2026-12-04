@@ -25,7 +25,8 @@ import type {
 } from "./modeler/port/publicApi";
 import type { ViewState } from "./kernel/domain/viewState";
 import type { PendingInputHandle, PendingSaveHandle } from "./kernel/port/surfaceHandle";
-import { isEditableSurface, isModelerSurface } from "./mode";
+import { isEditableSurface, isModelerSurface, type mountModeTabs } from "./mode";
+import type { ModeTabs, ModeTabsOptions } from "./mode";
 import type { buildWithPluginsOrWithout, LoadedPlugins, PluginModules } from "./plugins";
 import type { Engine } from "@miragon/bpmn-modeler-types";
 import type {
@@ -667,6 +668,7 @@ type _ModeBarrel = typeof import("./mode");
 const _modeBarrelExports = (b: _ModeBarrel) => {
     void b.createModeSession;
     void b.mountModeStrip;
+    void b.mountModeTabs;
     void b.MODE_LABEL;
     void b.SURFACE_MODES;
     void b.defaultMode;
@@ -677,6 +679,14 @@ const _modeBarrelExports = (b: _ModeBarrel) => {
     void b.isModelerSurface;
 };
 void _modeBarrelExports;
+
+describe("/mode tabs", () => {
+    it("take their options and return the tabs the entry names", () => {
+        expectTypeOf<Parameters<typeof mountModeTabs>[0]>().toEqualTypeOf<ModeTabsOptions>();
+        expectTypeOf<ReturnType<typeof mountModeTabs>>().toEqualTypeOf<ModeTabs>();
+        expectTypeOf<ModeTabsOptions["tabsEl"]>().toEqualTypeOf<HTMLElement>();
+    });
+});
 
 type _RootEntry = typeof import("./index");
 const _rootSurfaceGuardExports = (root: _RootEntry) => {

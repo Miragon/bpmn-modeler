@@ -862,7 +862,7 @@ value-imports **no** bpmn-js / Camunda code — **you inject the per-mode surfac
 stays out of a viewer-only consumer's bundle.
 
 ```ts
-import { createModeSession, mountModeStrip } from "@miragon/bpmn-modeler/mode";
+import { createModeSession, mountModeTabs } from "@miragon/bpmn-modeler/mode";
 import "@miragon/bpmn-modeler/mode.css";
 import { createModeler } from "@miragon/bpmn-modeler";
 import { createViewer } from "@miragon/bpmn-modeler/viewer";
@@ -889,17 +889,18 @@ const session = await createModeSession( {
 // The session builds the initial surface but loads no diagram — you own the first import.
 await session.getHandle().loadDiagram( xml );
 
-// The strip is a separate opt-in export; it renders its chip only for two+ modes.
-const strip = mountModeStrip( {
-    stripEl,
+// The tabs are a separate opt-in export; they render only for two+ modes. `panelHeader` sits
+// inside `panel`, so the tabs follow the theme the modeler sets there.
+const tabs = mountModeTabs( {
+    tabsEl: panelHeader,
     host: panel,
     modes: session.availableModes(),
     onSelect: ( mode ) => void session.requestMode( mode ),
 } );
-strip.render( { mode: session.getMode(), engine, busy: false } );
+tabs.render( { mode: session.getMode(), engine, busy: false } );
 ```
 
-Supply a single factory and the session has one mode and the strip renders no control (the "single
+Supply a single factory and the session has one mode and the tabs render no control (the "single
 mode ⇒ no control" guarantee):
 
 ```ts
@@ -908,7 +909,7 @@ const viewerOnly = await createModeSession( {
     engine: undefined,
     surfaces: { view: ( { container, theme } ) => createViewer( container, { theme } ) },
 } );
-viewerOnly.availableModes(); // ["view"] — mountModeStrip renders no chip
+viewerOnly.availableModes(); // ["view"] — mountModeTabs renders no tabs
 ```
 
 ### `ModeSessionOptions`
@@ -963,23 +964,29 @@ if ( xml.trim() === "" && isEditableSurface( surface ) ) {
 }
 ```
 
-### `mountModeStrip`
+### `mountModeTabs`
 
-The mode chip and the menu it opens. The chip (`.mode-chip`) shows the current mode and mounts into
-`stripEl`. Place `stripEl` as a **direct child of the diagram container**, inside a positioned
-ancestor: `mode.css` puts it in the canvas's top-left corner, and the strip moves it right of the
-token-simulation toggle whenever the surface has one. The
-menu (`.mode-menu` with `.mode-menu-item` entries, each a label plus a one-line description) is
-positioned `fixed` and clamped to the viewport.
-
-`stripEl` is required; `host` gets `data-surface-mode` / `aria-busy`, and `modes` (default all three)
-chooses which entries the menu offers. Below two modes it mounts no chip and no menu. `translate` /
+View · Design · Implement as tabs (`.mode-tabs`, each a `.mode-tab[role=tab][data-mode]`). They
+replace the content of `tabsEl`, for example your properties panel's header, and give it back on
+`destroy()`. `host` gets `data-surface-mode` / `aria-busy`, and `modes` (default all three) chooses
+which tabs show. Below two modes they mount nothing and leave `tabsEl` as it is. A click, Enter or
+Space chooses a tab; the arrow keys, Home and End only move focus, because a switch may rebuild the
+surface. An unavailable mode (Implement on an untagged model) is `aria-disabled` with the reason as
+its tooltip. `onEscape` runs on Escape, e.g. to return focus to the canvas. `translate` /
 `onLabelChange` default to the package i18n; pass your own for a host with a different translator.
+In a narrow header the tabs shrink with an ellipsis and keep their full names for assistive
+technology. After a click, Enter or Space that rebuilds the surface, the chosen tab gets the focus
+back. Put `tabsEl` inside the properties panel parent you hand the modeler, which carries
+`data-bpmn-theme`, or set that attribute on an ancestor both share; otherwise the tabs keep the
+light look.
 
-The strip used to be a segmented control in the properties-panel header with a badge on the panel
-resizer. `.mode-group`, `.mode-button` and `.mode-badge` no longer exist, so a re-skin targeting them
-needs moving to the classes above, and `stripEl` needs moving from the panel host to the diagram
-container. `resizerEl`, `revealPanel` and `MODE_BADGE` are deprecated and ignored.
+### `mountModeStrip` (deprecated)
+
+The mode chip and the menu it opens, replaced by `mountModeTabs` and removed in a later minor. The
+chip (`.mode-chip`) mounts into `stripEl`, a direct child of the diagram container: `mode.css` puts
+it in the canvas's top-left corner, right of the token-simulation toggle. The menu (`.mode-menu`) is
+positioned `fixed` and clamped to the viewport. `resizerEl`, `revealPanel` and `MODE_BADGE` are
+ignored.
 
 ### Guaranteed absent from the module graph
 
@@ -990,10 +997,11 @@ never imported.
 
 ### Theming & stylesheet
 
-Load **`@miragon/bpmn-modeler/mode.css`** for the chip, menu and panel-host chrome. Its colours read the
-host's `--vscode-*` custom properties with static fallbacks, and the dark rules engage under a
-descendant `[data-bpmn-theme="dark"]` scope, so they work whether the attribute sits on `:root` or a
-container. Override the properties you care about to re-skin it to your own design tokens.
+Load **`@miragon/bpmn-modeler/mode.css`** for the tabs, the deprecated chip and menu, and the
+panel-host chrome. Its colours read the modelers' roles (`--modeler-text`, `--modeler-interaction` and
+their siblings), so they follow each instance's mode and contrast and never an IDE's colours. They
+resolve only inside an element with `data-bpmn-theme` (the canvas container, the panel parent, or an
+ancestor you mark); elsewhere they fall back to the neutral light values. Set the roles to re-skin it.
 
 ### Mode session over kernel surfaces (experimental)
 
@@ -1001,8 +1009,8 @@ container. Override the properties you care about to re-skin it to your own desi
 you build with `createSurface`. It is experimental like the rest of `/kernel`; `createModeSession`
 and its types stay as they are. Its options are `ModeSessionOptions` with kernel factories
 (`SurfaceModeFactories`): `view` returns a surface on `viewerBase`, `design` and `implement` one on
-`modelerBase`. `getHandle()` and `onSurfaceCreated` give a `BpmnSurface`. Keep `mountModeStrip` and
-`mode.css` from `/mode` for the strip; `mode.css` may load beside `kernel.css`. Take `engine` from
+`modelerBase`. `getHandle()` and `onSurfaceCreated` give a `BpmnSurface`. Keep `mountModeTabs` and
+`mode.css` from `/mode` for the tabs; `mode.css` may load beside `kernel.css`. Take `engine` from
 `/kernel`'s own `detectEngine`: the root's and `/design`'s bundle their entry's dependencies too.
 
 ```ts

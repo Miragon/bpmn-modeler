@@ -10,7 +10,7 @@ implementation details such as job types or expressions.
 
 ## Run a simulation
 
-1. Click **Token Simulation** at the top left of the canvas (next to the mode chip). The canvas gets a blue frame and
+1. Click **Token Simulation** at the top left of the canvas. The canvas gets a blue frame and
    editing is locked until you switch simulation off again.
 2. Click the play button on a start event. A token starts and runs along the sequence flows.
 3. At an exclusive or inclusive gateway, click the button on the gateway to choose the outgoing flow the next token

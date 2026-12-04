@@ -31,7 +31,7 @@ function mountPanelHost(): HTMLElement {
 }
 
 // A lazily loaded package chunk can land the mode sheet before or after the page's.
-describe("the mode strip's panel host on the editor page", () => {
+describe("the mode tabs' panel host on the editor page", () => {
     it.each([
         ["the page sheet before mode.css", [panelChromeCss, modeCss]],
         ["mode.css before the page sheet", [modeCss, panelChromeCss]],
@@ -42,5 +42,18 @@ describe("the mode strip's panel host on the editor page", () => {
 
         expect(computedStyle.display).toBe("flex");
         expect(computedStyle.overflow).toBe("hidden");
+    });
+
+    // The collapsed panel keeps its tabs out of reach: no key may switch a mode the user cannot see.
+    it("hides the mode tabs of a collapsed panel", () => {
+        injectStylesheets(panelChromeCss, modeCss);
+        const panelHost = mountPanelHost();
+        panelHost.classList.add("collapsed");
+        panelHost.innerHTML = `
+            <header class="panel-header"><div class="panel-header-slot">
+                <div class="mode-tabs" role="tablist"><button class="mode-tab" role="tab"></button></div>
+            </div></header>`;
+
+        expect(getComputedStyle(panelHost.querySelector(".mode-tab")!).visibility).toBe("hidden");
     });
 });
