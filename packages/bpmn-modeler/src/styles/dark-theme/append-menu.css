@@ -2,8 +2,8 @@
  * Dark theme overrides for the append menu overlay.
  *
  * Redefines the --am-* tokens (defined in libs/append-menu/src/append-menu.css)
- * using the --dt-* palette from colors.css, which in turn derives from
- * VS Code's injected --vscode-* variables.
+ * using the --dt-* palette from colors.css, which in turn derives from the
+ * modeler roles.
  *
  * Every rule is scoped under `[data-bpmn-theme="dark"]`, which the instance's
  * ThemeController and a host's page-level scope on <html> set from the

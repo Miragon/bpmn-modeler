@@ -9,6 +9,8 @@ const TEMPLATE_FILE = "smoke-template.json";
 const TEMPLATE_FIELD = "Recipient";
 /** The Add-ons view's frame, which tells its page from the Deploy view's. */
 const ADD_ONS_VIEW = 'main[aria-label="Add-ons"]';
+/** The Miragon theme's canvas ground per mode, never the workbench's editor background. */
+const CANVAS_GROUND = { light: "rgb(249, 247, 247)", dark: "rgb(29, 29, 29)" };
 
 type ColorTheme = (typeof COLOR_THEMES)[number];
 
@@ -37,6 +39,12 @@ describe("VS Code's color themes in the packaged extension's webviews", () => {
 
         await expect.poll(() => html.getAttribute("data-bpmn-theme")).toBe(theme.modelerTheme);
         expect(await diagramRendered(webview)).toBe(true);
+        expect(
+            await webview
+                .locator(".djs-container")
+                .first()
+                .evaluate((canvas) => getComputedStyle(canvas).backgroundColor),
+        ).toBe(CANVAS_GROUND[theme.modelerTheme]);
         await settle(webview);
         await suite.screenshot(`bpmn-${theme.id}`);
     });

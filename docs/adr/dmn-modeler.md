@@ -1,7 +1,7 @@
 # DMN modeler
 
 - Status: accepted
-- Last reviewed: 2026-12-02
+- Last reviewed: 2026-12-04
 
 ## Context
 
@@ -81,7 +81,9 @@ aliases `SurfaceThemeMode` and `publicApi.spec.ts` pins it. Contrast and the neu
 roles follow BPMN's rules: `data-dmn-contrast="high"` from the `contrast` option and
 `setContrast()`, `DmnContrastMode` aliasing `SurfaceContrast`, and the shared
 `--modeler-*` roles on `[data-dmn-theme]`
-([BPMN modeler](bpmn-modeler-features.md#themes-and-locale)).
+([BPMN modeler](bpmn-modeler-features.md#themes-and-locale)). The DRD canvas follows
+BPMN's canvas rules there: the shared `libraryCanvas.css` mapping, dark paint recoloured by
+value in CSS, an export identical in every mode, and no `--vscode-*` colour.
 
 ### Locale
 

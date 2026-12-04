@@ -7,6 +7,7 @@
 @import "@fontsource-variable/geist/wght.css";
 @import "@fontsource-variable/geist-mono/wght.css";
 @import "./modelerBrandTokens.generated.css";
+@import "./miragonCanvas.css";
 
 [data-bpmn-theme],
 [data-dmn-theme] {

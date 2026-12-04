@@ -148,13 +148,15 @@
         drop-shadow(0 0 3px var(--dmn-diff-current));
 }
 
-/* A decision's drill-down as a dark outline icon, not dmn-js's accent square. */
-.dmn-diff .dmn-drd-container {
+/* A decision's drill-down as a dark outline icon, not dmn-js's accent square. The doubled class
+   wins over the shared canvas mapping, whatever the load order. */
+.dmn-diff .dmn-drd-container.dmn-drd-container {
     --drill-down-overlay-background-color: transparent;
     --drill-down-overlay-color: #1d1d1d;
 }
 
-.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *) .dmn-drd-container {
+.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
+    .dmn-drd-container.dmn-drd-container {
     --drill-down-overlay-color: var(--dt-surface-a70);
 }
 
