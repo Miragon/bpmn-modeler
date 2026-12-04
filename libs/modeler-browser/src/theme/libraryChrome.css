@@ -155,24 +155,6 @@
     );
 }
 
-:where([data-bpmn-theme], [data-dmn-theme])
-    .dmn-drd-container
-    .djs-container.with-palette
-    .dmn-definitions.dmn-definitions {
-    top: var(--modeler-island-inset);
-    left: calc(2 * var(--modeler-island-inset) + var(--modeler-island-row));
-}
-
-:where([data-bpmn-theme], [data-dmn-theme])
-    .dmn-drd-container
-    .djs-container.with-palette-two-column
-    .dmn-definitions.dmn-definitions {
-    left: calc(
-        2 * var(--modeler-island-inset) + var(--modeler-island-row) + var(--modeler-island-target) +
-            2px
-    );
-}
-
 /* The pad's icons follow the mode, not the page around the canvas. */
 :where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-context-pad.djs-context-pad {
     color: var(--modeler-text);

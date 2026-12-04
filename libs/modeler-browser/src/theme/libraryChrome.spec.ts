@@ -138,9 +138,9 @@ describe("the library chrome mapping", () => {
         expect(new Set(reset.values())).toEqual(new Set(["initial"]));
     });
 
-    // The breadcrumbs and token simulation's corner are BPMN's, the definitions box the DRD's.
+    // The breadcrumbs and token simulation's corner are BPMN's.
     it("restyles the BPMN and the DRD canvas alike, but for their own chrome", () => {
-        const ownChrome = /bjs-breadcrumbs|bts-toggle-mode|dmn-definitions/;
+        const ownChrome = /bjs-breadcrumbs|bts-toggle-mode/;
         const oneCanvasOnly = [...blocks(CHROME).keys()].filter(
             (selector) =>
                 selector !== SWITCH_RESET &&
@@ -151,13 +151,11 @@ describe("the library chrome mapping", () => {
         expect(oneCanvasOnly).toEqual([]);
     });
 
-    it("places the DRD's definitions box beside its palette, as the breadcrumbs beside BPMN's", () => {
-        const definitions = [...blocks(CHROME).keys()].filter((selector) =>
-            selector.includes("dmn-definitions"),
-        );
-
-        expect(definitions).toHaveLength(2);
-        expect(definitions.every((selector) => selector.includes(".dmn-drd-container"))).toBe(true);
+    // The panel's root view replaced dmn-js's definitions box.
+    it("places no definitions box", () => {
+        expect(
+            [...blocks(CHROME).keys()].filter((selector) => selector.includes("dmn-definitions")),
+        ).toEqual([]);
     });
 });
 

@@ -77,19 +77,3 @@
 [data-dmn-theme="dark"] .bjs-powered-by svg path {
     fill: var(--modeler-text-subtle) !important;
 }
-
-[data-dmn-theme="dark"] .dmn-drd-container {
-    --dmn-definitions-background-color: var(--dt-surface-a10);
-    --dmn-definitions-border-color: var(--dt-surface-a30);
-    --dmn-definitions-focus-border-color: var(--dt-primary-a10);
-    --dmn-definitions-error-color: var(--dt-color-red-a10);
-    --dmn-definitions-error-border-color: var(--dt-color-red-a10);
-    --dmn-definitions-error-background-color: var(--dt-color-red-a20);
-}
-
-/* The definitions box uses --color-white for the focused/hover edit field. */
-[data-dmn-theme="dark"] .dmn-drd-container .dmn-definitions > [contenteditable]:hover,
-[data-dmn-theme="dark"] .dmn-drd-container .dmn-definitions > [contenteditable]:focus {
-    background-color: var(--dt-surface-a20);
-    color: var(--dt-surface-a70);
-}

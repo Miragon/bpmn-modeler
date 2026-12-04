@@ -654,6 +654,7 @@ const dictionary: Record<string, string> = {
     "Zoom to 100% (now {percent})": "100% で表示 (現在 {percent})",
     "{value}%": "{value}%",
     "Fit to view": "画面に合わせる",
+    "View DRD: {name}": "DRD を表示: {name}",
 };
 
 export default dictionary;
