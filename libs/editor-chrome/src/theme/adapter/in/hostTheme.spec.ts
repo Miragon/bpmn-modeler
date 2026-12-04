@@ -2,8 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+    applyPageContrastScope,
     applyPageThemeScope,
     createHostThemeAdapter,
+    followHostContrast,
+    resolveHostContrast,
     resolveHostThemeKind,
     type HostThemeKind,
 } from "./hostTheme";
@@ -34,6 +37,12 @@ describe("resolveHostThemeKind", () => {
         expect(resolveHostThemeKind()).toBe("dark");
     });
 
+    // VS Code's light high contrast theme also carries the plain high contrast class.
+    it("resolves light from vscode-high-contrast-light", () => {
+        document.body.classList.add("vscode-high-contrast", "vscode-high-contrast-light");
+        expect(resolveHostThemeKind()).toBe("light");
+    });
+
     it("resolves light otherwise", () => {
         document.body.classList.add("vscode-light");
         expect(resolveHostThemeKind()).toBe("light");
@@ -48,6 +57,17 @@ describe("applyPageThemeScope", () => {
     it("sets the given attribute on <html>", () => {
         applyPageThemeScope("data-dmn-theme", "dark");
         expect(document.documentElement.getAttribute("data-dmn-theme")).toBe("dark");
+    });
+});
+
+describe("applyPageContrastScope", () => {
+    it("marks <html> for high contrast and clears it for normal contrast", () => {
+        applyPageContrastScope("data-bpmn-contrast", "high");
+        const marked = document.documentElement.getAttribute("data-bpmn-contrast");
+        applyPageContrastScope("data-bpmn-contrast", "normal");
+
+        expect(marked).toBe("high");
+        expect(document.documentElement.hasAttribute("data-bpmn-contrast")).toBe(false);
     });
 });
 
@@ -96,5 +116,53 @@ describe("createHostThemeAdapter", () => {
         document.body.classList.add("vscode-dark");
         await flushObservers();
         expect(apply).not.toHaveBeenCalled();
+    });
+});
+
+describe("resolveHostContrast", () => {
+    beforeEach(() => {
+        document.body.className = "";
+    });
+
+    it.each([
+        ["vscode-light", "normal"],
+        ["vscode-dark", "normal"],
+        ["vscode-high-contrast", "high"],
+        ["vscode-high-contrast vscode-high-contrast-light", "high"],
+    ])("reads %s as %s contrast", (classes, contrast) => {
+        document.body.className = classes;
+        expect(resolveHostContrast()).toBe(contrast);
+    });
+});
+
+describe("followHostContrast", () => {
+    beforeEach(() => {
+        document.body.className = "vscode-dark";
+    });
+
+    it("applies the current contrast and each change", async () => {
+        const apply = vi.fn();
+        const stop = followHostContrast(apply);
+
+        document.body.className = "vscode-high-contrast";
+        await flushObservers();
+        document.body.className = "vscode-high-contrast vscode-high-contrast-light";
+        await flushObservers();
+        document.body.className = "vscode-light";
+        await flushObservers();
+        stop();
+
+        expect(apply.mock.calls).toEqual([["normal"], ["high"], ["normal"]]);
+    });
+
+    it("stops following once stopped", async () => {
+        const apply = vi.fn();
+        const stop = followHostContrast(apply);
+
+        stop();
+        document.body.className = "vscode-high-contrast";
+        await flushObservers();
+
+        expect(apply.mock.calls).toEqual([["normal"]]);
     });
 });

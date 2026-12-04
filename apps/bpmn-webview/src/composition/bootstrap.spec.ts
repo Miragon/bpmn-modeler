@@ -1044,6 +1044,24 @@ describe("bootstrap", () => {
         });
     });
 
+    it("follows the IDE's high contrast on the modeler and the page", async () => {
+        const modeler = makeModeler();
+        mocks.createModeler.mockResolvedValue(modeler);
+        boot(makeHost({ file: tagged() }));
+        await settle();
+
+        document.body.classList.add("vscode-high-contrast");
+        await settle();
+        const marked = document.documentElement.getAttribute("data-bpmn-contrast");
+        document.body.classList.remove("vscode-high-contrast");
+        await settle();
+
+        expect(marked).toBe("high");
+        expect(modeler.setContrast).toHaveBeenCalledWith("high");
+        expect(modeler.setContrast).toHaveBeenLastCalledWith("normal");
+        expect(document.documentElement.hasAttribute("data-bpmn-contrast")).toBe(false);
+    });
+
     it("flushes the pending sync and the viewport when the webview is hidden", async () => {
         let commandStackChanged!: () => void;
         mocks.createModeler.mockResolvedValue(

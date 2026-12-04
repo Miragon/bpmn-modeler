@@ -14,17 +14,59 @@
  * forbid them inside the published package sources.
  */
 
-import type { ResolvedThemeKind, SurfaceThemeMode } from "@miragon/bpmn-modeler-types/domain";
+import { brandModeOf, type BrandMode, type HostColorThemeKind } from "@miragon/bpmn-modeler-shared";
+import type {
+    ResolvedThemeKind,
+    SurfaceContrast,
+    SurfaceThemeMode,
+} from "@miragon/bpmn-modeler-types/domain";
 
 export type HostThemeKind = ResolvedThemeKind;
 export type HostThemeMode = SurfaceThemeMode;
 
+// VS Code's light high contrast theme carries the plain high contrast class too, so it is read first.
+function resolveHostColorThemeKind(): HostColorThemeKind {
+    const classes = document.body.classList;
+    if (classes.contains("vscode-high-contrast-light")) {
+        return "highContrastLight";
+    }
+    if (classes.contains("vscode-high-contrast")) {
+        return "highContrast";
+    }
+    return classes.contains("vscode-dark") ? "dark" : "light";
+}
+
+function hostBrandMode(): BrandMode {
+    return brandModeOf(resolveHostColorThemeKind(), "automatic");
+}
+
 /** Resolves the IDE theme from the VS Code `<body>` classes. */
 export function resolveHostThemeKind(): HostThemeKind {
-    const isDark =
-        document.body.classList.contains("vscode-dark") ||
-        document.body.classList.contains("vscode-high-contrast");
-    return isDark ? "dark" : "light";
+    return hostBrandMode().theme;
+}
+
+/** Resolves the IDE's contrast from the VS Code `<body>` classes. */
+export function resolveHostContrast(): SurfaceContrast {
+    return hostBrandMode().contrast === "hoch" ? "high" : "normal";
+}
+
+/**
+ * Applies the IDE's contrast now and on every change, until the returned
+ * function is called. Independent of the theme mode: a forced light theme keeps
+ * the IDE's high contrast, as an accessibility need.
+ */
+export function followHostContrast(apply: (contrast: SurfaceContrast) => void): () => void {
+    let current = resolveHostContrast();
+    apply(current);
+    const observer = new MutationObserver(() => {
+        const next = resolveHostContrast();
+        if (next !== current) {
+            current = next;
+            apply(next);
+        }
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
 }
 
 /**
@@ -35,6 +77,18 @@ export function resolveHostThemeKind(): HostThemeKind {
  */
 export function applyPageThemeScope(attribute: string, kind: HostThemeKind): void {
     document.documentElement.setAttribute(attribute, kind);
+}
+
+/**
+ * The contrast half of {@link applyPageThemeScope}: overlays and surfaces themed
+ * by the page scope follow the IDE's high contrast through it.
+ */
+export function applyPageContrastScope(attribute: string, contrast: SurfaceContrast): void {
+    if (contrast === "high") {
+        document.documentElement.setAttribute(attribute, contrast);
+    } else {
+        document.documentElement.removeAttribute(attribute);
+    }
 }
 
 export interface HostThemeAdapter {

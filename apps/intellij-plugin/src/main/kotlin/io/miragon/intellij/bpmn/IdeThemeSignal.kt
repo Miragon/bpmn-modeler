@@ -66,8 +66,20 @@ class IdeThemeSignal(
     /** LaF-based dark detection — matches the IDE chrome the webview sits in. */
     fun isDark(): Boolean = !JBColor.isBright()
 
-    /** The body class VS Code would set; `app/theme.ts` keys its stylesheet swap off this. */
-    fun bodyClass(): String = if (isDark()) "vscode-dark" else "vscode-light"
+    /**
+     * The body classes VS Code would set; the webviews read the theme and the
+     * contrast off them. Like VS Code, a light high contrast theme carries both
+     * high contrast classes.
+     */
+    fun bodyClass(): String {
+        val dark = isDark()
+        val highContrast = isHighContrast()
+        return listOfNotNull(
+            if (dark) "vscode-dark" else "vscode-light",
+            "vscode-high-contrast".takeIf { highContrast },
+            "vscode-high-contrast-light".takeIf { highContrast && !dark },
+        ).joinToString(" ")
+    }
 
     /**
      * The `:root` vars are read only by the webview's dark stylesheet, so
@@ -206,12 +218,15 @@ class IdeThemeSignal(
      */
     fun applyJs(varsCss: String = themeVarsCss()): String {
         val dark = isDark()
+        val highContrast = isHighContrast()
         val cssLiteral = gson.toJson(varsCss)
         return buildString {
             append("(function(){")
             append("var c=document.body.classList;")
             append("c.toggle('vscode-dark',$dark);")
             append("c.toggle('vscode-light',${!dark});")
+            append("c.toggle('vscode-high-contrast',$highContrast);")
+            append("c.toggle('vscode-high-contrast-light',${highContrast && !dark});")
             append("var e=document.getElementById('ide-theme-vars');")
             append("if(e)e.textContent=$cssLiteral;")
             append("})();")

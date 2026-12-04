@@ -15,6 +15,7 @@ const viewer = vi.hoisted(() => ({
     setTableScroll: vi.fn(),
     onTableScroll: vi.fn(() => () => undefined),
     setTheme: vi.fn(),
+    setContrast: vi.fn(),
     setLocale: vi.fn(async () => undefined),
     destroy: vi.fn(),
 }));
@@ -51,6 +52,7 @@ describe("bootstrapDiffPane", () => {
 
         expect(createDiffViewer).toHaveBeenCalledWith(document.getElementById("js-canvas"), {
             theme: "light",
+            contrast: "normal",
             topInset: 72,
         });
         expect(document.body.classList).toContain("dmn-diff-page");
@@ -63,6 +65,13 @@ describe("bootstrapDiffPane", () => {
         document.body.classList.add("vscode-dark");
         await vi.waitFor(() => expect(viewer.setTheme).toHaveBeenCalledWith("dark"));
         expect(document.documentElement.getAttribute("data-dmn-theme")).toBe("dark");
+    });
+
+    it("follows the IDE's high contrast", async () => {
+        bootstrapDiffPane(host);
+
+        document.body.classList.add("vscode-high-contrast");
+        await vi.waitFor(() => expect(viewer.setContrast).toHaveBeenLastCalledWith("high"));
     });
 
     it("forwards uncaught errors to the host log", async () => {

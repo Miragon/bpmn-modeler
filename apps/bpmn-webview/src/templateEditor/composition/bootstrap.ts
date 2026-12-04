@@ -6,10 +6,13 @@ import {
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
 import {
+    applyPageContrastScope,
     applyPageThemeScope,
     createHostThemeAdapter,
     createInertLock,
+    followHostContrast,
     initResizer,
+    resolveHostContrast,
     resolveHostThemeKind,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
@@ -71,6 +74,11 @@ export async function bootstrapTemplateEditor(
     fitToWidth();
     const preview = await createTemplatePreview(view.previewPanel, {
         theme: resolveHostThemeKind(),
+        contrast: resolveHostContrast(),
+    });
+    const stopFollowingContrast = followHostContrast((contrast) => {
+        applyPageContrastScope("data-bpmn-contrast", contrast);
+        preview.setContrast(contrast);
     });
     const themeAdapter = createHostThemeAdapter((kind) => {
         applyPageThemeScope("data-bpmn-theme", kind);
@@ -133,6 +141,7 @@ export async function bootstrapTemplateEditor(
         session.dispose();
         page.dispose();
         themeAdapter.dispose();
+        stopFollowingContrast();
         previewPane?.dispose();
         builder.destroy();
         preview.destroy();
