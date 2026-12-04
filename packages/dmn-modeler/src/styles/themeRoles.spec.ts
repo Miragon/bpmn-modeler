@@ -20,6 +20,8 @@ describe("theme roles in the legacy sheets", () => {
             "libraryFonts.css",
             "libraryCanvas.css",
             "libraryTheme.css",
+            "island.css",
+            "libraryChrome.css",
         ]);
     });
 
@@ -29,6 +31,8 @@ describe("theme roles in the legacy sheets", () => {
             "libraryFonts.css",
             "libraryCanvas.css",
             "libraryTheme.css",
+            "island.css",
+            "libraryChrome.css",
             "modelerRoles.dark.css",
             "libraryTheme.dark.css",
         ]);
@@ -43,6 +47,41 @@ describe("the DRD canvas's dark sheets", () => {
             expect(read(sheet)).not.toMatch(/--vscode-/);
         },
     );
+});
+
+// The palette, pad, popups and search read the roles through libraryChrome.css in every mode.
+describe("the DRD's chrome on the canvas", () => {
+    const source = (sheet: string) => read(sheet).replace(/\/\*[\s\S]*?\*\//g, "");
+
+    it("leaves its variables to libraryChrome.css", () => {
+        expect(source("dark-theme/diagram-js.css")).not.toMatch(
+            /--(palette|popup|context-pad|search)-[\w-]+\s*:/,
+        );
+    });
+
+    it("reads the `--dt-*` colours only for the definitions box, which leaves the canvas later", () => {
+        const darkColourReaders = [
+            ...source("dark-theme/diagram-js.css").matchAll(/([^{}]+)\{([^{}]*--dt-[^{}]*)\}/g),
+        ].map(([, selector, body]) => ({ selector: selector.trim(), body }));
+        const containerBlocks = darkColourReaders.filter(({ selector }) =>
+            selector.endsWith(".dmn-drd-container"),
+        );
+
+        expect(darkColourReaders.length).toBeGreaterThan(0);
+        expect(
+            darkColourReaders.every(
+                ({ selector }) =>
+                    selector.includes("dmn-definitions") || selector.endsWith(".dmn-drd-container"),
+            ),
+        ).toBe(true);
+        expect(
+            containerBlocks.flatMap(({ body }) =>
+                [...body.matchAll(/(--[\w-]+)\s*:/g)]
+                    .map(([, name]) => name)
+                    .filter((name) => !name.startsWith("--dmn-definitions-")),
+            ),
+        ).toEqual([]);
+    });
 });
 
 // The page and the divider belong to the hosts' page sheet; a client's page keeps its own look.
