@@ -35,6 +35,7 @@ import { describe, expect, it } from "vitest";
 
 import { accessorFileOf, factoryFileOf } from "../scripts/publishedEntries.mjs";
 import {
+    BOTTOM_LEFT_CORNER,
     DEBOUNCE_INPUT,
     DIAGRAM_TEMPLATE,
     SURFACE_MODE_SERVICE,
@@ -1314,6 +1315,7 @@ const CONSTRUCTOR_DI_NAMES: readonly string[] = ["injector", "config", "bpmnjs",
 const KERNEL_DI_NAMES: readonly string[] = [
     SURFACE_MODE_SERVICE,
     SURFACE_ROOTS,
+    BOTTOM_LEFT_CORNER,
     DEBOUNCE_INPUT,
     DIAGRAM_TEMPLATE,
 ];

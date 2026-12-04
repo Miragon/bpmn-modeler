@@ -51,11 +51,10 @@ const CARET_SVG =
     '<path d="M1 2.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
 
 const MENU_GAP = 4;
-const TOGGLE_GAP = 8;
 const VIEWPORT_MARGIN = 8;
 
 /**
- * Builds the mode chip (on the canvas, next to the token-simulation toggle) and
+ * Builds the mode chip (on the canvas, beside the palette) and
  * the mode menu it opens. {@link ModeStrip.render} is idempotent: it re-derives
  * the chip label and each entry's checked/disabled state from the given state.
  *
@@ -239,35 +238,6 @@ export function mountModeStrip(opts: ModeStripOptions): ModeStrip {
         }
     };
 
-    // The toggle belongs to the live surface, so it is recreated on a mode
-    // switch and absent before the first surface exists. It also grows once the
-    // host font has loaded, which in JCEF lands after the first render.
-    let observedToggle: HTMLElement | undefined;
-    const toggleResize =
-        typeof ResizeObserver === "undefined"
-            ? undefined
-            : new ResizeObserver(() => alignBesideTokenSimulationToggle());
-    const followToggle = (toggle: HTMLElement | undefined): void => {
-        if (toggle === observedToggle) {
-            return;
-        }
-        if (observedToggle) {
-            toggleResize?.unobserve(observedToggle);
-        }
-        if (toggle) {
-            toggleResize?.observe(toggle);
-        }
-        observedToggle = toggle;
-    };
-    const alignBesideTokenSimulationToggle = (): void => {
-        const toggle =
-            opts.stripEl.parentElement?.querySelector<HTMLElement>(".bts-toggle-mode") ?? undefined;
-        followToggle(toggle);
-        opts.stripEl.style.left = toggle
-            ? `${toggle.offsetLeft + toggle.offsetWidth + TOGGLE_GAP}px`
-            : "";
-    };
-
     registerLabelChange(() => {
         if (lastState) {
             applyLabels(lastState);
@@ -278,11 +248,9 @@ export function mountModeStrip(opts: ModeStripOptions): ModeStrip {
         render(state: ModeStripState): void {
             lastState = state;
             stampHost(state);
-            alignBesideTokenSimulationToggle();
             applyLabels(state);
         },
         destroy(): void {
-            toggleResize?.disconnect();
             labelDisposer?.();
             closeMenu({ restoreFocus: false });
             chip.remove();

@@ -655,6 +655,12 @@ const dictionary: Record<string, string> = {
         "Politique de correspondance ANY non respectée : les règles correspondantes ont produit des sorties différentes",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "Politique de correspondance {policy} : aucune valeur de sortie définie pour le tri — repli sur l'ordre des règles",
+    "Canvas tools": "Outils du canevas",
+    "Token simulation": "Simulation de jetons",
+    "Stop": "Arrêter",
+    "Lint": "Lint",
+    "Lint while editing": "Vérifier pendant l'édition",
+    "Lint off": "Lint désactivé",
 };
 
 export default dictionary;

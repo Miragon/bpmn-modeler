@@ -125,7 +125,7 @@ In IntelliJ, rule packages whose `package.json` sets `main` or `exports`, and mo
 |---|---|---|
 | `miragon.bpmnModeler.linting.enabled` | `true` | Turn off if you only design and do not want execution rules. |
 
-**Miragon BPMN Modeler: Toggle Linting**, the `BPMNlint: off` status bar item and the lint button on the canvas switch it too. Linting covers BPMN only, not DMN.
+**Miragon BPMN Modeler: Toggle Linting**, the `BPMNlint: off` status bar item and the **Lint** switch at the bottom left of the canvas switch it too. The counts beside the switch show or hide the marks on the diagram. Linting covers BPMN only, not DMN.
 
 ## Next steps
 

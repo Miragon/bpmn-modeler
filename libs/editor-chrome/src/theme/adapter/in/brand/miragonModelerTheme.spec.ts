@@ -98,7 +98,12 @@ describe("the Miragon modeler theme", () => {
             .map(([, , value]) => value.trim());
 
         expect(
-            values.filter((value) => !/^(var\(--cd-[\w-]+\)|none|blur\(8px\))$/.test(value)),
+            values.filter(
+                (value) =>
+                    !/^(var\(--cd-[\w-]+\)|none|blur\(8px\)|color-mix\(in srgb, var\(--cd-[\w-]+\) \d+%, var\(--cd-[\w-]+\)\))$/.test(
+                        value,
+                    ),
+            ),
         ).toEqual([]);
     });
 

@@ -170,59 +170,17 @@ describe("mountModeStrip", () => {
         expect(h.menu()?.hidden).toBe(true);
     });
 
-    it("sits right of the token-simulation toggle while the surface has one", () => {
-        const { strip, h } = mount();
-        strip.render({ mode: "view", engine: "c7", busy: true });
-        expect(h.stripEl.style.left).toBe("");
-
-        const toggle = document.createElement("div");
-        toggle.className = "bts-toggle-mode";
-        Object.defineProperties(toggle, {
-            offsetLeft: { value: 20 },
-            offsetWidth: { value: 156 },
-        });
-        h.stripEl.parentElement!.appendChild(toggle);
-        strip.render({ mode: "view", engine: "c7", busy: false });
-        expect(h.stripEl.style.left).toBe("184px");
-
-        toggle.remove();
-        strip.render({ mode: "view", engine: "c7", busy: false });
-        expect(h.stripEl.style.left).toBe("");
-    });
-
-    // The toggle's label grows once the host font has loaded, after the first render.
-    it("follows the token-simulation toggle when it changes size", () => {
-        const observed: { callback: () => void; targets: Element[] }[] = [];
-        vi.stubGlobal(
-            "ResizeObserver",
-            class {
-                private readonly entry: { callback: () => void; targets: Element[] };
-                constructor(callback: () => void) {
-                    this.entry = { callback, targets: [] };
-                    observed.push(this.entry);
-                }
-                observe(target: Element) {
-                    this.entry.targets.push(target);
-                }
-                unobserve = vi.fn();
-                disconnect = vi.fn();
-            },
-        );
+    // Token simulation's toggle now sits in the bottom-left corner, so the strip keeps its own place.
+    it("never moves itself beside a token-simulation toggle", () => {
         const { strip, h } = mount();
         const toggle = document.createElement("div");
         toggle.className = "bts-toggle-mode";
-        Object.defineProperty(toggle, "offsetLeft", { value: 20 });
-        Object.defineProperty(toggle, "offsetWidth", { value: 120, configurable: true });
+        Object.defineProperties(toggle, { offsetLeft: { value: 20 }, offsetWidth: { value: 156 } });
         h.stripEl.parentElement!.appendChild(toggle);
+
         strip.render({ mode: "view", engine: "c7", busy: false });
 
-        Object.defineProperty(toggle, "offsetWidth", { value: 156 });
-        observed
-            .filter((entry) => entry.targets.includes(toggle))
-            .forEach((entry) => entry.callback());
-
-        expect(h.stripEl.style.left).toBe("184px");
-        vi.unstubAllGlobals();
+        expect(h.stripEl.style.left).toBe("");
     });
 
     it("renders no badge on a supplied resizer element", () => {

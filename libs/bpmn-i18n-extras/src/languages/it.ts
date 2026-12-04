@@ -653,6 +653,12 @@ const dictionary: Record<string, string> = {
         "Politica di hit ANY violata: le regole corrispondenti hanno prodotto output diversi",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "Politica di hit {policy}: nessun valore di output definito per l'ordinamento — si ricorre all'ordine delle regole",
+    "Canvas tools": "Strumenti dell'area di disegno",
+    "Token simulation": "Simulazione dei token",
+    "Stop": "Interrompi",
+    "Lint": "Lint",
+    "Lint while editing": "Verifica durante la modifica",
+    "Lint off": "Lint disattivato",
 };
 
 export default dictionary;

@@ -20,12 +20,14 @@
     overflow: hidden;
 }
 
-/* Shares the token-simulation toggle's row; the strip sets `left` to sit right
- * of the toggle and keeps this corner position on a surface without one. */
+/* Beside the palette island, clear of it in one column or two. */
 .mode-strip {
     position: absolute;
-    top: 20px;
-    left: 20px;
+    top: var(--modeler-island-inset, 12px);
+    left: calc(
+        2 * var(--modeler-island-inset, 12px) + var(--modeler-island-row, 40px) +
+            var(--modeler-island-target, 32px) + 2px
+    );
     z-index: 11;
 }
 

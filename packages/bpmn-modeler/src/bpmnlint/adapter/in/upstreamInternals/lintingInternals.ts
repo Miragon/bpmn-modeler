@@ -9,9 +9,18 @@ import type { LintResults } from "@miragon/bpmn-modeler-types";
 
 import type { ElementIssue, ElementIssues } from "../../../domain/lintIssueDiff";
 
+/** What the vendor counts when it redraws its summary button. */
+export interface ButtonIssueCounts {
+    errors: number;
+    warnings: number;
+    infos: number;
+}
+
 interface VendorLinting {
     _issues: ElementIssues;
     _overlayIds: Record<string, string | undefined>;
+    _button: HTMLButtonElement;
+    _setButtonState(counts: ButtonIssueCounts): void;
     lint(): Promise<LintResults>;
     update(): void;
     isActive(): boolean;
@@ -31,9 +40,10 @@ const VENDOR_METHODS = [
     "_clearOverlays",
     "_updateButton",
     "_fireComplete",
+    "_setButtonState",
 ] as const;
 
-const VENDOR_STATE = ["_issues", "_overlayIds"] as const;
+const VENDOR_STATE = ["_issues", "_overlayIds", "_button"] as const;
 
 function assertVendorLinting(linting: unknown): asserts linting is VendorLinting {
     const candidate = linting as Record<string, unknown> | null;
@@ -105,5 +115,18 @@ export class LintingInternals {
 
     fireComplete(issues: ElementIssues): void {
         this.linting._fireComplete(issues);
+    }
+
+    summaryButton(): HTMLButtonElement {
+        return this.linting._button;
+    }
+
+    /** Runs `after` each time the vendor has redrawn its summary button. */
+    afterButtonState(after: (counts: ButtonIssueCounts) => void): void {
+        const vendorSetButtonState = this.linting._setButtonState.bind(this.linting);
+        this.linting._setButtonState = (counts) => {
+            vendorSetButtonState(counts);
+            after(counts);
+        };
     }
 }

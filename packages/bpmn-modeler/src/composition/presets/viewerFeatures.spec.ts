@@ -5,6 +5,7 @@ import MinimapModule from "diagram-js-minimap";
 import { describe, expect, it, vi } from "vitest";
 
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+import { SimulateIslandModule } from "../../tokenSimulation/adapter/in/simulateIsland";
 import type { ViewerOptions } from "../../viewer/port/publicApi";
 import { viewerCapabilities } from "./viewerCapabilities";
 import { viewerFeatures } from "./viewerFeatures";
@@ -95,7 +96,7 @@ describe("viewerFeatures", () => {
     it("simulates tokens without the modeling service a viewer lacks", () => {
         expect(featureOf("tokenSimulation")).toEqual({
             id: "tokenSimulation",
-            modules: [TokenSimulationViewerModule],
+            modules: [TokenSimulationViewerModule, SimulateIslandModule],
         });
     });
 
