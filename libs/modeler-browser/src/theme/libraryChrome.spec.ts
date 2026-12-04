@@ -18,7 +18,7 @@ const DIAGRAM_JS_SHEETS = [
     "node_modules/dmn-js/dist/assets/diagram-js.css",
 ];
 const THEMED = ":where([data-bpmn-theme], [data-dmn-theme])";
-const VARIABLES = `${THEMED} :is(.bjs-container) .djs-parent.djs-parent`;
+const VARIABLES = `${THEMED} :is(.bjs-container, .dmn-drd-container) .djs-parent.djs-parent`;
 const SWITCH_RESET = ":where([data-bpmn-theme], [data-dmn-theme])";
 
 // The variables whose neutral light role equals diagram-js's own value, by role.
@@ -138,16 +138,42 @@ describe("the library chrome mapping", () => {
         expect(new Set(reset.values())).toEqual(new Set(["initial"]));
     });
 
-    it("scopes every rule to the BPMN canvas, so the DRD keeps its look until it is restyled", () => {
-        const unscoped = [...blocks(CHROME).keys()].filter(
-            (selector) => selector !== SWITCH_RESET && !selector.includes(".bjs-container"),
+    // The breadcrumbs and token simulation's corner are BPMN's, the definitions box the DRD's.
+    it("restyles the BPMN and the DRD canvas alike, but for their own chrome", () => {
+        const ownChrome = /bjs-breadcrumbs|bts-toggle-mode|dmn-definitions/;
+        const oneCanvasOnly = [...blocks(CHROME).keys()].filter(
+            (selector) =>
+                selector !== SWITCH_RESET &&
+                !ownChrome.test(selector) &&
+                !(selector.includes(".bjs-container") && selector.includes(".dmn-drd-container")),
         );
 
-        expect(unscoped).toEqual([]);
+        expect(oneCanvasOnly).toEqual([]);
+    });
+
+    it("places the DRD's definitions box beside its palette, as the breadcrumbs beside BPMN's", () => {
+        const definitions = [...blocks(CHROME).keys()].filter((selector) =>
+            selector.includes("dmn-definitions"),
+        );
+
+        expect(definitions).toHaveLength(2);
+        expect(definitions.every((selector) => selector.includes(".dmn-drd-container"))).toBe(true);
     });
 });
 
 describe("the island", () => {
+    it("draws the DRD's palette wherever it draws BPMN's", () => {
+        const bpmnOnly = [...ISLAND.matchAll(/:is\(([^{]*?)\)/g)]
+            .map(([, list]) => list)
+            .filter(
+                (list) =>
+                    list.includes(".bjs-container .djs-palette") &&
+                    !list.includes(".dmn-drd-container .djs-palette"),
+            );
+
+        expect(bpmnOnly).toEqual([]);
+    });
+
     it("paints the island with roles only and carries its glass in two roles", () => {
         expect(ISLAND).toMatch(
             /color-mix\(\s*in srgb,\s*var\(--modeler-surface-raised\) var\(--modeler-chrome-opacity\),\s*transparent\s*\)/,

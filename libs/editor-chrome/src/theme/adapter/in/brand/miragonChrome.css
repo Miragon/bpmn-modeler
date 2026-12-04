@@ -3,9 +3,9 @@
  * the prototype: a light tooltip with an edge, the shortcut as a chip on the canvas colour, popups
  * edged, the search's preselection on the hover surface. As package defaults these would change the
  * neutral look. The instance attribute in front wins over the packages' mapping whatever the load
- * order; the DRD joins the `:is()` when its chrome is restyled.
+ * order.
  */
-:is([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-parent.djs-parent {
+:is([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-parent.djs-parent {
     --popup-border-color: var(--modeler-line);
     --popup-scrollbar-thumb-color: var(--modeler-line);
     --popup-search-focus-background-color: var(--modeler-hover);
@@ -18,12 +18,12 @@
     --palette-tooltip-shortcut-background-color: var(--modeler-canvas);
 }
 
-:is([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-hover-tooltip.djs-hover-tooltip {
+:is([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-hover-tooltip.djs-hover-tooltip {
     border-color: var(--modeler-line);
 }
 
 :is([data-bpmn-theme], [data-dmn-theme])
-    :is(.bjs-container)
+    :is(.bjs-container, .dmn-drd-container)
     .djs-palette-tooltip-shortcut.djs-palette-tooltip-shortcut {
     border-color: var(--modeler-line);
     color: var(--modeler-text-subtle);
