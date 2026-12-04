@@ -37,13 +37,19 @@ export class DmnDiffService {
 
     async sendViewerFile(handle: DiffPaneHandle): Promise<void> {
         try {
-            await handle.postMessage(new DmnFileQuery(handle.getText()));
+            const content = handle.getText();
+            this.relay.noteFileSent(handle, content);
+            await handle.postMessage(new DmnFileQuery(content));
         } catch (error) {
             this.notifier.logError(error as Error);
         }
     }
 
     async markReady(handle: DiffPaneHandle): Promise<void> {
+        if (this.relay.sentOutdatedFile(handle)) {
+            await this.sendViewerFile(handle);
+            return;
+        }
         const armed = await this.relay.markReady(handle);
         if (!armed) {
             return;

@@ -22,6 +22,8 @@ export interface ArmedDiff {
  * pane asks again on its next resolve.
  */
 export class DiffPaneRelay {
+    private readonly sentTexts = new WeakMap<DiffPaneHandle, string>();
+
     constructor(
         private readonly notifier: NotifierPort,
         private readonly settings: SettingsPort,
@@ -43,15 +45,37 @@ export class DiffPaneRelay {
         return session && panes ? { session, ...panes } : undefined;
     }
 
+    /** Notes the text the pane was sent to import. */
+    noteFileSent(handle: DiffPaneHandle, text: string): void {
+        this.sentTexts.set(handle, text);
+    }
+
     /**
-     * The ready panes that show `uri` in a diff that follows its files'
-     * changes. A pane not ready yet reads its file when it asks for it.
+     * Whether the pane, in a diff that follows its files' changes, was sent a
+     * text its document no longer holds; diffing it would mark the wrong file.
+     */
+    sentOutdatedFile(handle: DiffPaneHandle): boolean {
+        const sent = this.sentTexts.get(handle);
+        const session = this.store.sessionOf(handle);
+        return (
+            sent !== undefined &&
+            sent !== handle.getText() &&
+            session !== undefined &&
+            diffOriginSupports(session.origin, "followsFileChanges")
+        );
+    }
+
+    /**
+     * The ready panes showing `uri` that were sent a text its document no
+     * longer holds. A pane not ready yet is sent its file again when it
+     * reports ready for an outdated one.
      */
     panesFollowingChangesOf(uri: string): DiffPaneHandle[] {
         return [...this.store.allSessions()]
-            .filter((session) => diffOriginSupports(session.origin, "followsFileChanges"))
             .flatMap((session) => session.attachedPanes())
-            .filter((handle) => handle.uri === uri && handle.isReady());
+            .filter(
+                (handle) => handle.uri === uri && handle.isReady() && this.sentOutdatedFile(handle),
+            );
     }
 
     /** Re-posts the current locale to every ready pane of every session. */

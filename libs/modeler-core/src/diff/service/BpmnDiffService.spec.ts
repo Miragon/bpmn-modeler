@@ -188,6 +188,8 @@ describe("BpmnDiffService", () => {
     it("sends a changed file to its pane again and diffs anew once the pane reports ready", async () => {
         const { service, store } = createService();
         const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.sendViewerFile(before);
+        await service.sendViewerFile(after);
         await service.markReady(before);
         await service.markReady(after);
         before.posted.length = 0;
@@ -212,10 +214,13 @@ describe("BpmnDiffService", () => {
         expect(countsOf(after)).toEqual(noChange);
     });
 
-    it("leaves a pane that has not reported ready, which reads its file when it does", async () => {
+    it("leaves a pane that has not reported ready, which is sent its file again when it does", async () => {
         const { service, store } = createService();
         const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.sendViewerFile(after);
         await service.markReady(before);
+        after.changeText(beforeBpmn);
+        after.posted.length = 0;
 
         await service.followFileChange(RIGHT);
 
@@ -223,15 +228,54 @@ describe("BpmnDiffService", () => {
         expect(messageTypes(before)).toEqual(["LanguageQuery"]);
     });
 
+    it("sends the file again instead of diffing when it changed while the pane imported it", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        after.changeText(beforeBpmn);
+        await service.followFileChange(RIGHT);
+        before.posted.length = 0;
+        after.posted.length = 0;
+
+        await service.markReady(after);
+
+        expect(messageTypes(before)).toEqual([]);
+        expect(after.posted).toEqual([
+            expect.objectContaining({ type: "BpmnFileQuery", content: beforeBpmn }),
+        ]);
+        expect(after.isReady()).toBe(false);
+
+        await service.markReady(after);
+
+        expect(messageTypes(before)).toEqual(["ApplyDiffHighlightsQuery"]);
+    });
+
+    it("sends nothing to a pane that has its document's text already", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        await service.markReady(after);
+        after.posted.length = 0;
+
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toEqual([]);
+    });
+
     it("leaves a merge view's panes with the versions they opened with", async () => {
         const { service, current, incoming } = await mergeView();
+        await service.sendViewerFile(current);
         await service.markReady(current);
         await service.markReady(incoming);
+        current.changeText(ORDER_MERGE_STAGES.incoming);
         current.posted.length = 0;
 
         await service.followFileChange(current.uri);
+        await service.markReady(current);
 
-        expect(current.posted).toEqual([]);
+        expect(messageTypes(current)).not.toContain("BpmnFileQuery");
     });
 
     it("lists as each pane's added and removed exactly the changes only its version has", async () => {
