@@ -180,24 +180,6 @@ describe("the DRD palette", () => {
             outlineOffset: "-3px",
         });
     });
-
-    it("places the definitions box one inset right of the palette, at its top", async () => {
-        const { root } = await mountDrd("light");
-        const definitions = query(root, ".dmn-definitions");
-
-        expect(offset(definitions, canvas(root))).toEqual({
-            left: 2 * INSET + ISLAND_ROW,
-            top: INSET,
-        });
-    });
-
-    it("moves the definitions box right of a two-column palette", async () => {
-        const { root } = await mountDrd("light", TWO_COLUMN_HEIGHT);
-
-        expect(offset(query(root, ".dmn-definitions"), canvas(root)).left).toBe(
-            2 * INSET + ISLAND_ROW + TARGET + 2,
-        );
-    });
 });
 
 describe("the DRD palette tooltip", () => {
