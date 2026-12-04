@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getLatestVersion } from "../../engine/domain/engineVersions";
+import { getLatestVersion } from "./engineVersions";
 import { EMPTY_DMN_DIAGRAM } from "./emptyDmn";
 
 const CAMUNDA_DMN_NAMESPACE_URI = "http://camunda.org/schema/1.0/dmn";

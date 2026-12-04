@@ -18,6 +18,7 @@ import {
     executionPlatformAttributeNames,
     isBlankDocument,
     MODELER_NAMESPACE_URI,
+    NEW_MODEL_HISTORY_TIME_TO_LIVE,
     readConflictMarkers,
     readDefinitionsStartTag,
     readStartTag,
@@ -44,7 +45,7 @@ const BPMN_MODEL_NAMESPACE_URI = "http://www.omg.org/spec/BPMN/20100524/MODEL";
 const EMPTY_DIAGRAM: Record<Engine, (version: string) => string> = {
     c7: (version) => `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" id="Definitions_1d2hcmz" targetNamespace="http://bpmn.io/schema/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" exporter="Camunda Modeler" exporterVersion="5.20.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="${version}">
-  <bpmn:process id="Process_0gjrx3e" isExecutable="true" camunda:historyTimeToLive="180">
+  <bpmn:process id="Process_0gjrx3e" isExecutable="true" camunda:historyTimeToLive="${NEW_MODEL_HISTORY_TIME_TO_LIVE}">
     <bpmn:startEvent id="StartEvent_1" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
