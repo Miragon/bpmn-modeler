@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.28.3](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.28.2...vscode-v1.28.3) (2026-12-04)
+
+
+### 🐞 Bug Fixes
+
+* **modeler-types:** set a history ttl in the new dmn file scaffold ([#2949](https://github.com/Miragon/bpmn-modeler/issues/2949)) [sync 7e47320] ([75822c3](https://github.com/Miragon/bpmn-modeler/commit/75822c35a8a4a2e2b007d3efb5be181b7ee918cc))
+
 ## [1.28.2](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.28.1...vscode-v1.28.2) (2026-12-02)
 
 

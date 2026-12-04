@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.23.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.22.1...intellij-v1.23.0) (2026-12-04)
+
+
+### 🎉 New Features
+
+* **intellij-plugin:** open dmn files in the visual dmn modeler ([#2896](https://github.com/Miragon/bpmn-modeler/issues/2896)) [sync 75c8fc6] ([7c4238c](https://github.com/Miragon/bpmn-modeler/commit/7c4238c7b81bfc5bc564aecab7cf21576d5f9d6b))
+
+
+### 🐞 Bug Fixes
+
+* **modeler-types:** set a history ttl in the new dmn file scaffold ([#2949](https://github.com/Miragon/bpmn-modeler/issues/2949)) [sync 7e47320] ([75822c3](https://github.com/Miragon/bpmn-modeler/commit/75822c35a8a4a2e2b007d3efb5be181b7ee918cc))
+
 ## [1.22.1](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.22.0...intellij-v1.22.1) (2026-12-02)
 
 
