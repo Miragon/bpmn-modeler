@@ -2550,21 +2550,6 @@ describe("MergeDecisions", () => {
                     }),
                 ],
             },
-            {
-                container: "lane the base does not draw",
-                elements: [
-                    mergeElement("Lane_1", "unchanged", {
-                        type: "bpmn:Lane",
-                        layout: "takenFromIncoming",
-                        base: { drawn: false },
-                    }),
-                    mergeElement("T", "unchanged", {
-                        lanes: ["Lane_1"],
-                        layout: "bothChanged",
-                        moved: "bothChanged",
-                    }),
-                ],
-            },
         ])(
             "draws an element from its $container's side when that side moved the container and no side leads",
             ({ elements }) => {
@@ -2580,6 +2565,31 @@ describe("MergeDecisions", () => {
                 expect(layout.T).toBe("incoming");
             },
         );
+
+        it("draws an element from the side that alone draws its lane, against the leader", () => {
+            const resolution = MergeDecisions.from(
+                mergeResult(
+                    mergeElement("Lane_1", "unchanged", {
+                        type: "bpmn:Lane",
+                        layout: "takenFromIncoming",
+                        base: { drawn: false },
+                        current: { drawn: false },
+                    }),
+                    mergeElement("T", "unchanged", {
+                        lanes: ["Lane_1"],
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
+                    mergeElement("C", "unchanged", {
+                        layout: "takenFromCurrent",
+                        moved: "takenFromCurrent",
+                    }),
+                ),
+            ).resolution();
+
+            expect(resolution.layoutLeader).toBe("current");
+            expect(resolution.layout.T).toBe("incoming");
+        });
 
         it("keeps one side's move of an element when the other side only resized its lane", () => {
             const { layout } = MergeDecisions.from(
