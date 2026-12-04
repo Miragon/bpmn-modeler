@@ -18,7 +18,6 @@ const DEFAULT_STROKE = "rgb(34, 36, 42)";
 const USER_FILL = "rgb(187, 222, 251)";
 const USER_STROKE = "rgb(30, 136, 229)";
 const IDE_COLOUR = "rgb(1, 2, 3)";
-const DARK_DIFF_ADDED = "rgb(0, 230, 118)";
 const HIGH_CONTRAST_TEXT = 7;
 /** diagram-js draws the error tooltip at this opacity until it is hovered. */
 const ERROR_TOOLTIP_OPACITY = 0.75;
@@ -204,9 +203,9 @@ describe("the neutral BPMN canvas", () => {
     });
 
     it("keeps a diff marker's stroke on a default-coloured shape in dark", () => {
-        const { canvas } = instance({ "data-bpmn-theme": "dark" });
+        const { root, canvas } = instance({ "data-bpmn-theme": "dark" });
 
-        expect(paint(canvas, "diff-added").stroke).toBe(DARK_DIFF_ADDED);
+        expect(paint(canvas, "diff-added").stroke).toBe(role(root, "success"));
     });
 
     it("keeps the outline and icons of a shape in connect feedback in dark", () => {

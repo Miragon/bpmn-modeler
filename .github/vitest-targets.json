@@ -141,6 +141,7 @@
             "paths": [
                 "apps/orca-plugin/**",
                 "vite.shared.ts",
+                "apps/bpmn-webview/src/adapter/in/merge*.css",
                 "release-please-config.json",
                 "packages/bpmn-modeler/**",
                 "packages/dmn-modeler/**",
@@ -407,6 +408,11 @@
                 "libs/modeler-browser/**",
                 "libs/modeler-types/**",
                 "libs/bpmn-diff/**",
+                "packages/bpmn-modeler/src/styles/diff.css",
+                "packages/bpmn-modeler/src/styles/diffView.css",
+                "packages/dmn-modeler/src/styles/diff.css",
+                "apps/dmn-webview/src/adapter/in/diff.css",
+                "apps/bpmn-webview/src/adapter/in/merge*.css",
                 "yarn.lock"
             ],
             "focus": [
