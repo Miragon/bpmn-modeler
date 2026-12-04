@@ -38,7 +38,7 @@ const innerTextDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototyp
 let modeler: DmnModeler | undefined;
 
 async function openDecisions(
-    options: Pick<DmnModelerOptions, "onContentChanged"> = {},
+    options: Pick<DmnModelerOptions, "onContentChanged" | "onWarning"> = {},
 ): Promise<DmnModeler> {
     const container = document.createElement("main");
     const panel = document.createElement("aside");
@@ -163,6 +163,35 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
             expect(handle.hasPendingInput()).toBe(false);
         },
     );
+
+    it("reports a waiting value that fails and still lets dmn-js switch the view", async () => {
+        const onWarning = vi.fn();
+        const handle = await openDecisions({ onWarning });
+        vi.useFakeTimers();
+        handle.getService<DebounceInputService>("debounceInput")(() => {
+            throw new Error("apply failed");
+        })();
+
+        await openViewOfType(handle, "literalExpression");
+
+        expect(handle.getActiveView()?.type).toBe("literalExpression");
+        expect(handle.hasPendingInput()).toBe(false);
+        expect(onWarning).toHaveBeenCalledWith(expect.stringContaining("apply failed"));
+    });
+
+    it("reports a waiting value that fails and still imports the host's document", async () => {
+        const onWarning = vi.fn();
+        const handle = await openDecisions({ onWarning });
+        vi.useFakeTimers();
+        handle.getService<DebounceInputService>("debounceInput")(() => {
+            throw new Error("apply failed");
+        })();
+
+        await handle.loadDiagram(DECISIONS_XML.replace("Check amount", "Check limit"));
+
+        expect(await handle.exportDiagram()).toContain("Check limit");
+        expect(onWarning).toHaveBeenCalledWith(expect.stringContaining("apply failed"));
+    });
 
     it("keeps the dmn-js 300 ms input delay", async () => {
         const handle = await openDecisions();

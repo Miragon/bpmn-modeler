@@ -45,6 +45,12 @@ import type {
     DmnViewChangedEvent,
 } from "../modeler/port/publicApi";
 import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
+import {
+    DECISION_TABLE_CLEAR_EVENT,
+    flushInputBeforeClearModule,
+    VIEWER_CLEAR_EVENT,
+    type ViewClearEvent,
+} from "../viewEditorInput/adapter/in/flushInputBeforeClear";
 
 interface EventBus {
     on(event: string, callback: () => void): void;
@@ -128,21 +134,21 @@ export class DmnModeler {
                 additionalModules: [
                     TranslateModule,
                     DmnSimulationModule.decisionTable,
-                    viewEditorInputModule(this.viewEditorInput, "table.clear"),
+                    this.viewEditorInputModule(DECISION_TABLE_CLEAR_EVENT),
                     ...(additionalModules.decisionTable ?? []),
                 ],
             },
             literalExpression: {
                 additionalModules: [
                     TranslateModule,
-                    viewEditorInputModule(this.viewEditorInput, "viewer.clear"),
+                    this.viewEditorInputModule(VIEWER_CLEAR_EVENT),
                     ...(additionalModules.literalExpression ?? []),
                 ],
             },
             boxedExpression: {
                 additionalModules: [
                     TranslateModule,
-                    viewEditorInputModule(this.viewEditorInput, "viewer.clear"),
+                    this.viewEditorInputModule(VIEWER_CLEAR_EVENT),
                     ...(additionalModules.boxedExpression ?? []),
                 ],
             },
@@ -309,6 +315,20 @@ export class DmnModeler {
         this.store.dispose();
     }
 
+    private viewEditorInputModule(clearEvent: ViewClearEvent) {
+        return {
+            ...debounceInputModule(this.viewEditorInput),
+            ...flushInputBeforeClearModule(this.viewEditorInput, clearEvent, (error) =>
+                this.reportWarnings([
+                    {
+                        message: "Unable to apply input waiting in the DMN view",
+                        error: error instanceof Error ? error : { message: String(error) },
+                    },
+                ]),
+            ),
+        };
+    }
+
     private readonly handleViewsChanged = (event: DmnViewChangedEvent): void => {
         if (this.store.isDisposed) {
             return;
@@ -405,25 +425,4 @@ export class DmnModeler {
 
 function debounceInputModule(debounceInput: FlushableDebounceInput) {
     return { debounceInput: ["value", debounceInput] };
-}
-
-// Ahead of the view's own listeners, which empty its registry and root.
-const FLUSH_BEFORE_CLEAR_PRIORITY = 10_000;
-
-interface ClearEventBus {
-    on(event: string, priority: number, callback: () => void): void;
-}
-
-/**
- * dmn-js clears the view it leaves before it opens the next one. Input applied
- * after that writes the model but throws while re-rendering, before any
- * listener learns of the change, so the view applies it while it is still live.
- */
-function viewEditorInputModule(debounceInput: FlushableDebounceInput, clearEvent: string) {
-    const flushBeforeClear = (eventBus: ClearEventBus) =>
-        eventBus.on(clearEvent, FLUSH_BEFORE_CLEAR_PRIORITY, () => debounceInput.flush());
-    return {
-        ...debounceInputModule(debounceInput),
-        __init__: [["eventBus", flushBeforeClear]],
-    };
 }

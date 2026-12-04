@@ -99,7 +99,9 @@ const syncedContents = (posted: (Command | Query)[]) =>
 const flushReplies = (posted: (Command | Query)[]) =>
     posted.filter((message) => message instanceof DocumentFlushedCommand);
 
-const editsBeforeViewSwitch = [
+// A save already wrote a literal-expression text applied after the switch, so
+// only the decision-table edits pin the save.
+const decisionTableEditsBeforeViewSwitch = [
     {
         edit: "a decision-table rule annotation",
         viewId: "Decision_Table",
@@ -114,6 +116,10 @@ const editsBeforeViewSwitch = [
         label: "Decision name",
         typed: "Check the amount",
     },
+];
+
+const editsBeforeViewSwitch = [
+    ...decisionTableEditsBeforeViewSwitch,
     {
         edit: "a non-FEEL literal-expression text",
         viewId: "Decision_Literal",
@@ -168,7 +174,7 @@ describe("DmnDocumentSession input typed just before a dmn view switch", () => {
         },
     );
 
-    it.each(editsBeforeViewSwitch)(
+    it.each(decisionTableEditsBeforeViewSwitch)(
         "writes $edit on a save right after the switch",
         async ({ viewId, nextViewId, label, typed }) => {
             const { session, modeler, posted } = await openSession();
@@ -190,4 +196,24 @@ describe("DmnDocumentSession input typed just before a dmn view switch", () => {
             ]);
         },
     );
+
+    it("writes a decision-table annotation on a close right after the switch", async () => {
+        const { session, modeler, posted } = await openSession();
+        await openViewOf(modeler, "Decision_Table");
+        vi.useFakeTimers();
+
+        typeInto("Annotation", "Checks the amount");
+        switchInsideDmnJs(modeler, "Decision_Literal");
+        await vi.advanceTimersByTimeAsync(0);
+        await session.respondToFlush(new FlushDocumentQuery(4, true, true));
+
+        expect(flushReplies(posted)).toEqual([
+            new DocumentFlushedCommand(
+                4,
+                expect.stringContaining("Checks the amount"),
+                "flushed",
+                HOST_REVISION,
+            ),
+        ]);
+    });
 });

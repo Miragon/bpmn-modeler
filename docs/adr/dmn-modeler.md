@@ -54,9 +54,11 @@ which the IDE webview's flush and the Orca plugin's save use before they export.
 clears the view it leaves before it opens the next one, and a value applied after that
 throws while re-rendering and schedules no sync. So each of the three views flushes the
 shared instance on its own clear event (`table.clear`, `viewer.clear`) ahead of its own
-listeners; this covers dmn-js's own "View DRD" button, which bypasses the handle. The
-cost is a listener tied to dmn-js event names; `viewEditorInput.spec.ts` fails if an
-upgrade renames one. The DRD panel is left out: its fields commit on blur.
+listeners; this covers dmn-js's own "View DRD" button, which bypasses the handle. A
+value that fails there goes to `onWarning` rather than out of `clear()`, which would
+abort the view switch or the import. The cost is a listener tied to dmn-js event names;
+`viewEditorInput.spec.ts` fails if an upgrade renames one. The DRD panel is left out:
+its fields commit on blur.
 
 Enforcement: [architecture tests](../../packages/dmn-modeler/src/architecture.spec.ts)
 (boundaries and theme isolation), [declaration checks](../../packages/dmn-modeler/scripts/check-dts.mjs)
