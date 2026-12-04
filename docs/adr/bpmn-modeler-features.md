@@ -87,6 +87,20 @@ because the legacy split strips the scope: the light legacy sheet imports only t
 file, every dark sheet both, light first. The packages carry no brand value; a host that
 wants one loads its own theme.
 
+Our hosts load the Miragon one, `miragonModelerTheme.css` in `libs/editor-chrome`: the BPMN
+and DMN webviews (and through them IntelliJ and Theia) and the Orca plugin. It sets the roles
+from the brand tokens the add-ons view also uses. Unlike that page, whose host writes one
+page-level `data-cd-theme`, every modeler instance themes itself, so the theme reads a copy
+of the tokens keyed on the instance attributes (`data-bpmn-theme`, `data-dmn-theme`, the
+contrast ones), derived from the vendored file by `scripts/derive-modeler-brand-tokens.mjs`
+and re-derived by a spec. The copy keeps only tokens and drops what an attribute cannot
+express (`system`, `::selection`); dark follows the attribute in print too, like the
+packages' own dark sheets. The cost: a token release needs the script run after the copy.
+Hosts put the theme attribute on `<html>` too, so the page carries the tokens of its own
+mode. The hosts map the IDE's high contrast theme to `contrast` (`followHostContrast` in
+`libs/editor-chrome`); IntelliJ adds VS Code's high contrast body classes for it, Orca
+reports none.
+
 Author dark overrides once, scoped under the attribute; the main stylesheet combines
 them with the upstream light base and the unscoped legacy light/dark sheets are derived
 by stripping that scope. The light base imports each plugin's own stylesheet at the

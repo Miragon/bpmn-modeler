@@ -1,6 +1,6 @@
 import "@fontsource-variable/geist/wght.css";
 import "@fontsource-variable/geist-mono/wght.css";
-import "./adapter/in/styles/cd-tokens.generated.css";
+import "../../../libs/editor-chrome/src/theme/adapter/in/brand/cd-tokens.generated.css";
 import "./adapter/in/styles/base.css";
 import "./adapter/in/styles/addOnsView.css";
 

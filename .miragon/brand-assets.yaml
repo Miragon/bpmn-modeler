@@ -5,4 +5,4 @@
 skillVersion: 1.32.0
 files:
   - source: skills/modeler-tool-design/assets/cd-tokens.generated.css
-    out: apps/add-ons-webview/src/adapter/in/styles/cd-tokens.generated.css
+    out: libs/editor-chrome/src/theme/adapter/in/brand/cd-tokens.generated.css
