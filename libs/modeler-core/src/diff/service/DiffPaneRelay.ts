@@ -13,9 +13,13 @@ export interface ArmedDiff {
     readonly after: DiffPaneHandle;
 }
 
+/** The format's query that sends a pane `text` to import. */
+export type FileQueryOf = (handle: DiffPaneHandle, text: string) => Query;
+
 /**
- * What every diff format does with its panes, whatever it compares: marks a
- * pane ready and tells the format once both are, relays a pane's message to
+ * What every diff format does with its panes, whatever it compares: sends a
+ * pane its file, marks it ready and tells the format once both are, sends a
+ * pane its file again when its document changed, relays a pane's message to
  * its partner, and keeps each pane's locale current.
  *
  * A post to a pane that is hidden or gone is dropped with an info log line: the
@@ -28,14 +32,42 @@ export class DiffPaneRelay {
         private readonly notifier: NotifierPort,
         private readonly settings: SettingsPort,
         private readonly store: DiffPaneStore,
+        private readonly fileQueryOf: FileQueryOf,
     ) {}
 
-    /** Marks the pane ready and sends it the locale; returns the panes once both are ready. */
+    /** Sends the pane its document's text as it is now; a failure is logged. */
+    async sendFile(handle: DiffPaneHandle): Promise<void> {
+        try {
+            const text = handle.getText();
+            this.sentTexts.set(handle, text);
+            await handle.postMessage(this.fileQueryOf(handle, text));
+        } catch (error) {
+            this.notifier.logError(error as Error);
+        }
+    }
+
+    /**
+     * Marks the pane ready and sends it the locale; returns the panes once both
+     * are ready. A pane that imported a text its document no longer holds is
+     * sent its file again instead and stays not ready, so no diff marks the
+     * wrong file.
+     */
     async markReady(handle: DiffPaneHandle): Promise<ArmedDiff | undefined> {
+        if (this.sentOutdatedFile(handle)) {
+            await this.sendFile(handle);
+            return undefined;
+        }
         handle.setReady();
         await this.sendLanguage(handle);
 
         return this.armedOf(handle);
+    }
+
+    /** Sends the changed document at `uri` again to each ready pane that shows it, to import and compare anew. */
+    async followFileChange(uri: string): Promise<void> {
+        for (const handle of this.panesFollowingChangesOf(uri)) {
+            await this.sendFile(handle);
+        }
     }
 
     /** The pane's session with both of its panes, once both are attached and ready. */
@@ -45,16 +77,8 @@ export class DiffPaneRelay {
         return session && panes ? { session, ...panes } : undefined;
     }
 
-    /** Notes the text the pane was sent to import. */
-    noteFileSent(handle: DiffPaneHandle, text: string): void {
-        this.sentTexts.set(handle, text);
-    }
-
-    /**
-     * Whether the pane, in a diff that follows its files' changes, was sent a
-     * text its document no longer holds; diffing it would mark the wrong file.
-     */
-    sentOutdatedFile(handle: DiffPaneHandle): boolean {
+    /** Whether the pane, in a diff that follows its files' changes, was sent a text its document no longer holds. */
+    private sentOutdatedFile(handle: DiffPaneHandle): boolean {
         const sent = this.sentTexts.get(handle);
         const session = this.store.sessionOf(handle);
         return (
@@ -70,7 +94,7 @@ export class DiffPaneRelay {
      * longer holds. A pane not ready yet is sent its file again when it
      * reports ready for an outdated one.
      */
-    panesFollowingChangesOf(uri: string): DiffPaneHandle[] {
+    private panesFollowingChangesOf(uri: string): DiffPaneHandle[] {
         return [...this.store.allSessions()]
             .flatMap((session) => session.attachedPanes())
             .filter(

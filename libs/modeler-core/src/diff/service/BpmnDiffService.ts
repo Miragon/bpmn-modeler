@@ -68,7 +68,9 @@ export class BpmnDiffService {
         private readonly build?: MergeBuildService,
         private readonly elementXmlMerge?: ElementXmlMergeService,
     ) {
-        this.relay = new DiffPaneRelay(notifier, vsSettings, store);
+        this.relay = new DiffPaneRelay(notifier, vsSettings, store, (handle, text) =>
+            this.fileQueryOf(handle, text),
+        );
         build?.onComparisonChanged((session) => void this.rebroadcast(session));
     }
 
@@ -79,27 +81,23 @@ export class BpmnDiffService {
      * best-effort — an untagged diagram reports `undefined`, since viewer mode
      * does not render engine-specific extensions anyway.
      */
-    async sendViewerFile(handle: DiffPaneHandle): Promise<void> {
-        try {
-            const content = handle.getText();
-            this.relay.noteFileSent(handle, content);
-            const engine = new BpmnDocument(content).detectEngine();
-            const session = this.store.sessionOf(handle);
-            const viewerMode = session && this.merge?.shows(session) ? "merge" : "viewer";
-            await handle.postMessage(new BpmnFileQuery(content, engine, viewerMode));
-        } catch (error) {
-            this.notifier.logError(error as Error);
-        }
+    sendViewerFile(handle: DiffPaneHandle): Promise<void> {
+        return this.relay.sendFile(handle);
+    }
+
+    private fileQueryOf(handle: DiffPaneHandle, content: string): BpmnFileQuery {
+        const engine = new BpmnDocument(content).detectEngine();
+        const session = this.store.sessionOf(handle);
+        const viewerMode = session && this.merge?.shows(session) ? "merge" : "viewer";
+        return new BpmnFileQuery(content, engine, viewerMode);
     }
 
     /**
      * Sends the changed document at `uri` again to each ready pane that shows
      * it, which imports it and reports ready, so {@link markReady} diffs anew.
      */
-    async followFileChange(uri: string): Promise<void> {
-        for (const handle of this.relay.panesFollowingChangesOf(uri)) {
-            await this.sendViewerFile(handle);
-        }
+    followFileChange(uri: string): Promise<void> {
+        return this.relay.followFileChange(uri);
     }
 
     /**
@@ -109,10 +107,6 @@ export class BpmnDiffService {
      * that reloaded after a tab switch has lost what it showed.
      */
     async markReady(handle: DiffPaneHandle): Promise<void> {
-        if (this.relay.sentOutdatedFile(handle)) {
-            await this.sendViewerFile(handle);
-            return;
-        }
         const armed = await this.relay.markReady(handle);
         if (!armed) return;
         if (this.merge?.shows(armed.session)) {

@@ -32,24 +32,19 @@ export class DmnDiffService {
         settings: SettingsPort,
         store: DiffPaneStore,
     ) {
-        this.relay = new DiffPaneRelay(notifier, settings, store);
+        this.relay = new DiffPaneRelay(
+            notifier,
+            settings,
+            store,
+            (_handle, text) => new DmnFileQuery(text),
+        );
     }
 
-    async sendViewerFile(handle: DiffPaneHandle): Promise<void> {
-        try {
-            const content = handle.getText();
-            this.relay.noteFileSent(handle, content);
-            await handle.postMessage(new DmnFileQuery(content));
-        } catch (error) {
-            this.notifier.logError(error as Error);
-        }
+    sendViewerFile(handle: DiffPaneHandle): Promise<void> {
+        return this.relay.sendFile(handle);
     }
 
     async markReady(handle: DiffPaneHandle): Promise<void> {
-        if (this.relay.sentOutdatedFile(handle)) {
-            await this.sendViewerFile(handle);
-            return;
-        }
         const armed = await this.relay.markReady(handle);
         if (!armed) {
             return;
@@ -77,10 +72,8 @@ export class DmnDiffService {
     }
 
     /** Sends the changed document at `uri` again to each ready pane that shows it, to import and compare anew. */
-    async followFileChange(uri: string): Promise<void> {
-        for (const handle of this.relay.panesFollowingChangesOf(uri)) {
-            await this.sendViewerFile(handle);
-        }
+    followFileChange(uri: string): Promise<void> {
+        return this.relay.followFileChange(uri);
     }
 
     rebroadcastLanguage(): void {
