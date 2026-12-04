@@ -1,7 +1,7 @@
 # Diff
 
 - Status: accepted
-- Last reviewed: 2026-11-24
+- Last reviewed: 2026-12-01
 
 ## Context
 
@@ -177,8 +177,8 @@ callers' role folders.
 
 `libs/dmn-diff` owns `computeDmnDiff(beforeXml, afterXml)`, safe in Node and the browser
 and without DOM, like [`libs/bpmn-diff`](#bpmn-diff), whose `DiffSide` and
-`DiffCounts` it reuses. Only the VS Code extension opens the DMN diff: IntelliJ has no
-DMN editor and Orca no diff.
+`DiffCounts` it reuses. Only the VS Code extension opens the DMN diff: IntelliJ's diff
+viewer takes BPMN files only, so a DMN change shows in the IDE's text diff, and Orca has no diff.
 
 - *Folders*, as the [BPMN diff's](#library-folders): `moddle/` and `present/` import no folder,
   `compare/` both; its `service/` holds only `computeDmnDiff`, which loads the parser, so the

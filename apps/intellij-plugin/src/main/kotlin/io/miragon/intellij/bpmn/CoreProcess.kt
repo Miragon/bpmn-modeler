@@ -41,14 +41,14 @@ import io.miragon.intellij.bpmn.bridge.orderedCredentialStoreExecutor
  * **Topology.** A project-level service: one supervised bridge per project
  * window, lazily spawned on the first editor and torn down with the project.
  * Sessions are keyed by editor id so messages route correctly when several
- * `.bpmn` files are open at once.
+ * editors are open at once.
  *
  * **Robustness.** The bridge is spawned from a bundled, self-contained binary
  * (no system Node). A crash is detected via process exit and the bridge is
  * respawned with backoff; each page's edits the `Document` never received are
  * written into it, every live session is re-registered from that authoritative
- * IntelliJ `Document`, and a `GetBpmnFileCommand` is replayed so open editors
- * re-render. On dispose (project close / IDE exit) the process is
+ * IntelliJ `Document`, and each session's [ModelerKind.stateRequests] are replayed
+ * so open editors re-render. On dispose (project close / IDE exit) the process is
  * destroyed; because the bridge exits on stdin EOF, killing the JVM never
  * orphans it — the shutdown hook + `destroyForcibly` are belt-and-suspenders.
  */
@@ -95,7 +95,7 @@ class CoreProcess(private val project: Project) : Disposable {
 
         // Keep the core's active-editor pointer in sync with the focused tab so
         // operations that target "the active editor" address the right session
-        // when several `.bpmn` files are open. Parented to this service, so the
+        // when several editors are open. Parented to this service, so the
         // subscription dies with the project.
         val connection = project.messageBus.connect(this)
         connection.subscribe(

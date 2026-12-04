@@ -1,7 +1,7 @@
 # IntelliJ bridge
 
 - Status: accepted
-- Last reviewed: 2026-11-13
+- Last reviewed: 2026-12-02
 
 ## Context
 
@@ -14,6 +14,7 @@ records how that boundary behaves. The state mirrors the bridge keeps are in
 ## Contents
 
 - [Runtime and transport](#runtime-and-transport)
+- [One lifecycle per editor kind](#one-lifecycle-per-editor-kind)
 - [Process lifecycle](#process-lifecycle)
 - [Document causation and session identity](#document-causation-and-session-identity)
 - [Host-replicated state](#host-replicated-state)
@@ -57,6 +58,32 @@ reads the snapshot against the production `BridgeRouters`:
   parameter and result keys with the snapshot's.
 - The snapshot is an input of the Gradle test task and of the IntelliJ CI path
   filter, so a TypeScript-only protocol change runs the test.
+
+### One lifecycle per editor kind
+
+`session/register` names the editor the host opened (`kind`: `bpmn` or `dmn`; BPMN when
+it is absent), and the bridge runs each kind through its own `EditorSessionLifecycle` over
+the router and participants the core composes once for every host (`BpmnEditorFeature`,
+`DmnEditorFeature`). The host knows the kind from the file it opens, so the bridge never
+infers it from a path. A DMN session brings none of the BPMN editor's participants
+(templates, scripts, plugins, lint, deployment status), renders `host-driven` as BPMN does
+and keeps no panel visibility.
+
+- A new editor kind is a value of `EDITOR_KINDS`, a lifecycle in the bridge, its surface's
+  row in the coverage spec and a `ModelerKind` in Kotlin, which `ModelerKindTest` holds to
+  `EDITOR_KINDS`. What differs per kind in the host (the query that shows a host update,
+  what a restarted page is asked for) belongs to `ModelerKind`, not to a branch in the
+  router.
+- Only the BPMN page is pre-warmed; a DMN tab loads its page when it opens. A second idle
+  browser per project would cost every user who never opens a decision. Accepted cost: the
+  first DMN open waits for its page.
+- A DMN tab is a session, so it can hold the command target, and a command aimed at it that
+  only BPMN understands does nothing: its page ignores it, and Generate IDs from Names leaves
+  its review waiting for rows the page never lists. The IntelliJ actions on a BPMN diagram
+  (`BpmnEditorAction`) are therefore enabled only while a BPMN tab is selected, which
+  `BpmnModelerActionsTest` holds. Accepted cost: they are off while a text editor is selected
+  too, where they used to act on the last diagram focused. VS Code's palette still offers the
+  commands with a DMN tab focused.
 
 ### Process lifecycle
 

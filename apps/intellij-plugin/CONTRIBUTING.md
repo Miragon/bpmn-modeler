@@ -3,8 +3,8 @@
 For developers of `apps/intellij-plugin`: its architecture, build, tests and packaging. What the plugin does for its users is in [README.md](README.md); the setup of the whole repository is in the root [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 A third host for the Miragon BPMN modeler (after VS Code and Theia). It opens
-`.bpmn` files in a **JCEF** (embedded Chromium) editor, renders them with the
-**existing** bpmn-js webview bundle, and round-trips edits back to disk — while
+`.bpmn` and `.dmn` files in **JCEF** (embedded Chromium) editors, renders them with the
+**existing** bpmn-js and dmn-js webview bundles, and round-trips edits back to disk — while
 running the **unmodified TypeScript core out-of-process**, as a supervised,
 **Node-free** binary.
 
@@ -16,13 +16,13 @@ modeling engine is `@miragon/bpmn-modeler-core`, consumed over a bridge
 
 ```mermaid
 flowchart TD
-    file([".bpmn file"])
+    file([".bpmn / .dmn file"])
 
     subgraph host["IntelliJ host — Kotlin (transport + IDE port sinks)"]
-        provider["BpmnFileEditorProvider"]
-        editor["BpmnFileEditor<br/>(JCEF browser)"]
+        provider["BpmnFileEditorProvider /<br/>DmnFileEditorProvider"]
+        editor["ModelerFileEditor<br/>(JCEF browser)"]
         server["WebviewServer<br/>serves the pre-built bundle"]
-        webview["bpmn-js webview<br/>(Chromium)"]
+        webview["bpmn-js / dmn-js webview<br/>(Chromium)"]
         jsquery["JBCefJSQuery"]
         supervisor["CoreProcess<br/>supervisor · spawns / restarts the bridge"]
         notifier["Notifier → Notifications.Bus balloons"]
@@ -36,7 +36,7 @@ flowchart TD
     webview -->|"postMessage"| jsquery --> supervisor
 
     subgraph bridge["modeler-bridge — single Bun binary (Node-free)"]
-        router["Router + EditorSessionStore + BpmnModelerService"]
+        router["Router + EditorSessionStore<br/>+ one lifecycle per editor kind"]
         engine["@miragon/bpmn-modeler-core<br/>unmodified TS modeling engine"]
         ports["RPC port adapters<br/>EditorHandle · Document · Notifier<br/>StatusBar · Clipboard · Picker"]
         router -->|"in: dispatch Query/Command"| engine
@@ -58,7 +58,7 @@ flowchart TD
   seam). Single transport ⇒ simplest crash detection/recovery, smallest attack
   surface, leanest binary (no embedded HTTP/WS server, no open port).
 - **Topology — one core per project.** `CoreProcess` is a project-level service,
-  lazily spawned on the first `.bpmn` open and torn down with the project. A
+  lazily spawned on the first editor open and torn down with the project. A
   crash is isolated to one project window; closing the project leaves no orphan.
 
 ### Process supervisor (`CoreProcess`)
@@ -69,12 +69,12 @@ flowchart TD
 - **Crash recovery:** detects process exit, respawns with linear backoff (giving
   up after repeated rapid crashes), writes each page's edits the `Document` never
   received into it (the close flush), re-registers every live session from the
-  authoritative IntelliJ `Document`, replays `GetBpmnModelerSettingCommand` to
-  apply current preferences before restoring selection, and replays `GetBpmnFileCommand` so open
-  editors re-render, then `GetBpmnlintConfigCommand` so the page shows the new
-  bridge's lint state. Last it sends `session/setActive` for the selected
-  diagram tab, so commands without an editor id keep acting on it and not on
-  the session re-registered last. The page takes no edits until the render arrives, at
+  authoritative IntelliJ `Document`, and replays each session's page requests
+  (`ModelerKind.stateRequests`): the settings command to apply current preferences
+  before restoring selection, the file command so open editors re-render and, for
+  BPMN, `GetBpmnlintConfigCommand` so the page shows the new bridge's lint state.
+  Last it sends `session/setActive` for the selected editor tab, so commands
+  without an editor id keep acting on it and not on the session re-registered last. The page takes no edits until the render arrives, at
   most 5 s after the replay; a crash recovery with an edit to write first waits
   for an open modal dialog to close. Tools ▸ Reload Modeler runs the same
   recovery against the running bridge. Like a tab close, recovery writes only
@@ -184,7 +184,7 @@ sandbox IDE:
 corepack yarn intellij:run
 ```
 
-`intellij:run` = `intellij:build` (libs → bpmn, deployment and add-ons webviews → bridge
+`intellij:run` = `intellij:build` (libs → bpmn, dmn, deployment and add-ons webviews → bridge
 `compile`) then `./gradlew runIde`. Use `corepack yarn intellij:build` alone to
 refresh the artefacts without launching, then re-run `runIde` yourself.
 
@@ -194,6 +194,7 @@ refresh the artefacts without launching, then re-run `runIde` yourself.
 ```bash
 corepack yarn build:libs
 corepack yarn build:bpmn-webview          # → dist/webview-staging/bpmn-webview/
+corepack yarn build:dmn-webview           # → dist/webview-staging/dmn-webview/
 corepack yarn build:deployment-webview    # → dist/webview-staging/deployment-webview/
 corepack yarn build:add-ons-webview       # → dist/webview-staging/add-ons-webview/
 corepack yarn workspace @miragon/bpmn-modeler-bridge compile
@@ -317,10 +318,10 @@ modeler core or the bridge.
 
 ## Scope
 
-BPMN editor + element templates + Notifier/StatusBar, plus diff, deployment, the add-ons view, the
+BPMN and DMN editors + element templates + Notifier/StatusBar, plus the BPMN diff, deployment, the add-ons view, the
 inline "Edit Script" tab, approved workspace bpmn-js plugins, and the template marketplace (Tools ▸ Add / Update
 Template Marketplace; the source list is edited on the Settings page, per-host
-PATs live in `PasswordSafe`). DMN has no IntelliJ editor yet.
+PATs live in `PasswordSafe`). The DMN editor has no diff yet: a changed `.dmn` file opens in the IDE's text diff.
 
 ## Monorepo hygiene
 

@@ -73,16 +73,6 @@ export interface LintingPreferencePort {
 }
 
 /**
- * Persists the global default visibility of the BPMN properties panel across
- * sessions. {@link getVisibility} is synchronous so the webview HTML can be
- * pre-rendered with the correct collapsed state before the webview boots.
- */
-export interface PropertiesPanelStatePort {
-    getVisibility(): boolean;
-    setVisibility(visible: boolean): Promise<void>;
-}
-
-/**
  * A host's own panel for the element ID review, such as VS Code's Panel area
  * beside Problems: it draws the view the core builds and hands each action back
  * to the core's `ElementIdReviewService`. Without it, Generate IDs from Names

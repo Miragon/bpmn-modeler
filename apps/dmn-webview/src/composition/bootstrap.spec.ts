@@ -382,6 +382,104 @@ describe("DMN bootstrap", () => {
         ]);
     });
 
+    describe("undo and redo the host asks for", () => {
+        // The IDE consumes Ctrl+Z / Ctrl+Y before they reach the page, so it asks through the page's hook.
+        const commandStack = { undo: vi.fn(), redo: vi.fn() };
+
+        it.each(["undo", "redo"] as const)(
+            "runs %s on the command stack of the active view",
+            async (action) => {
+                mocks.handle.getActiveView.mockReturnValue({ type: "drd" });
+                mocks.handle.getService.mockReturnValue(commandStack);
+                await startReady();
+
+                window.__modelerTriggerEditorAction!(action);
+
+                expect(mocks.handle.getService).toHaveBeenCalledWith("commandStack");
+                expect(commandStack[action]).toHaveBeenCalledOnce();
+            },
+        );
+
+        // dmn-js answers `null` once an import failed and `undefined` before the first one.
+        it.each([undefined, null])("does nothing while no view is open (%s)", async (noView) => {
+            mocks.handle.getActiveView.mockReturnValue(noView);
+            await startReady();
+
+            window.__modelerTriggerEditorAction!("undo");
+
+            expect(mocks.handle.getService).not.toHaveBeenCalled();
+        });
+
+        describe("while a text field holds the caret", () => {
+            const execCommand = vi.fn<(commandId: string) => boolean>();
+
+            beforeEach(() => {
+                document.execCommand = execCommand as unknown as typeof document.execCommand;
+            });
+
+            function focusIn(parent: HTMLElement, tag: "div" | "input"): void {
+                const field = document.createElement(tag);
+                if (tag === "div") {
+                    field.contentEditable = "true";
+                    field.tabIndex = 0;
+                }
+                parent.appendChild(field);
+                field.focus();
+            }
+
+            it.each(["decisionTable", "literalExpression"])(
+                "undoes the model of a %s view, as its own keyboard handling does",
+                async (type) => {
+                    mocks.handle.getActiveView.mockReturnValue({ type });
+                    mocks.handle.getService.mockReturnValue(commandStack);
+                    await startReady();
+                    focusIn(mocks.createModeler.mock.calls[0][0], "div");
+
+                    window.__modelerTriggerEditorAction!("undo");
+
+                    expect(commandStack.undo).toHaveBeenCalledOnce();
+                    expect(execCommand).not.toHaveBeenCalled();
+                },
+            );
+
+            it("leaves the label editor of the diagram to the browser's text undo", async () => {
+                mocks.handle.getActiveView.mockReturnValue({ type: "drd" });
+                mocks.handle.getService.mockReturnValue(commandStack);
+                await startReady();
+                focusIn(mocks.createModeler.mock.calls[0][0], "div");
+
+                window.__modelerTriggerEditorAction!("undo");
+
+                expect(execCommand).toHaveBeenCalledWith("undo");
+                expect(commandStack.undo).not.toHaveBeenCalled();
+            });
+
+            it("leaves a field of the properties panel to the browser's text undo in every view", async () => {
+                mocks.handle.getActiveView.mockReturnValue({ type: "decisionTable" });
+                mocks.handle.getService.mockReturnValue(commandStack);
+                await startReady();
+                focusIn(
+                    mocks.createModeler.mock.calls[0][1].propertiesPanel!.parent as HTMLElement,
+                    "input",
+                );
+
+                window.__modelerTriggerEditorAction!("redo");
+
+                expect(execCommand).toHaveBeenCalledWith("redo");
+                expect(commandStack.redo).not.toHaveBeenCalled();
+            });
+        });
+
+        it("takes the hook away when the session stops", async () => {
+            const { stop } = await startReady();
+            expect(window.__modelerTriggerEditorAction).toBeTypeOf("function");
+
+            stop();
+
+            expect(window.__modelerTriggerEditorAction).toBeUndefined();
+        });
+    });
+
     describe("stopping a session", () => {
         it("stops reacting to the host and the page", async () => {
             const pageTheme = () => document.documentElement.getAttribute("data-dmn-theme");
@@ -464,6 +562,7 @@ describe("DMN bootstrap", () => {
 
             expect(mocks.handle.destroy).toHaveBeenCalledOnce();
             expect(ofType("GetDmnFileCommand")).toHaveLength(0);
+            expect(window.__modelerTriggerEditorAction).toBeUndefined();
         });
 
         it("skips the restore when stopped while waiting for the host settings", async () => {

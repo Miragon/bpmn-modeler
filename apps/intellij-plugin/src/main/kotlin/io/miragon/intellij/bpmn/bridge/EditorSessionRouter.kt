@@ -30,10 +30,10 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Routes the BPMN-editor feature: open-session registration, document-port
+ * Routes the editor features, BPMN and DMN: open-session registration, document-port
  * fulfilment (`document/write` / `document/save`) against the real IntelliJ
  * `Document`, and core→webview message delivery. Sessions are keyed by editor id
- * so messages reach the right JCEF browser when several `.bpmn` files are open.
+ * so messages reach the right JCEF browser when several editors are open.
  *
  * @param replicatedStateSeed The entries every replicated state adds to a `session/register` frame.
  * @param scheduler Debounces external `document/didChange` frames. Injectable so
@@ -215,6 +215,7 @@ internal class EditorSessionRouter(
                 // discovery; falls back to the file's dir for light-edit
                 // projects where basePath is null.
                 "workspaceRoot" to (deps.project.basePath ?: session.file.parent?.path),
+                "kind" to session.kind.wireName,
             ).apply {
                 putAll(replicatedStateSeed())
                 put("content", content)
@@ -416,13 +417,14 @@ internal class EditorSessionRouter(
     /**
      * Re-seeds every open session into the bridge (the document mirror is
      * rebuilt from the live IntelliJ `Document`, the authoritative source) and
-     * replays `GetBpmnFileCommand` so the still-alive JCEF page re-renders
+     * replays what the page of each [io.miragon.intellij.bpmn.ModelerKind] asks
+     * for, its file among them, so the still-alive JCEF page re-renders
      * without a reload. The replayed render re-imports the Document, so
      * [recoverPageEdits] first writes the edits the Document never received (a
      * sync dropped in the restart window or still debounced), and the page stays
      * locked until a render reaches it.
      *
-     * A replayed render does not make the page ask for the lint config again,
+     * A replayed BPMN render does not make the page ask for the lint config again,
      * so `GetBpmnlintConfigCommand` is replayed too: a new bridge holds no lint
      * state for the page, and the stored lint choice may have changed while the
      * bridge was down.
@@ -445,9 +447,7 @@ internal class EditorSessionRouter(
             flushesByEntry[entry]?.let(::holdUntilRendered)
             if (!reregisterCurrentOwner(entry)) return@forEach
             // A preference changed while the bridge was down must precede restored selection.
-            forwardWebviewMessage(entry, GET_BPMN_MODELER_SETTING_COMMAND)
-            forwardWebviewMessage(entry, GET_BPMN_FILE_COMMAND)
-            forwardWebviewMessage(entry, GET_BPMNLINT_CONFIG_COMMAND)
+            entry.session.kind.stateRequests.forEach { forwardWebviewMessage(entry, it) }
         }
         focusSelectedEditor()
     }
@@ -511,7 +511,7 @@ internal class EditorSessionRouter(
     private fun deliverToWebview(editorId: String, sessionId: Long?, message: JsonObject) {
         val entry = sessions[editorId] ?: return
         if (!matchesSession(sessionId, entry)) return
-        val query = message.takeIf { it.get("type")?.asStringOrNull() == BPMN_FILE_QUERY_TYPE }
+        val query = message.takeIf { it.get("type")?.asStringOrNull() == entry.session.kind.fileQueryType }
         val delivered = query?.get("content")?.asStringOrNull()
         val deliveredRevision =
             query?.get("documentRevision")
@@ -880,11 +880,6 @@ internal class EditorSessionRouter(
     }
 
     private companion object {
-        const val GET_BPMN_FILE_COMMAND = "{\"type\":\"GetBpmnFileCommand\"}"
-
-        const val GET_BPMNLINT_CONFIG_COMMAND = "{\"type\":\"GetBpmnlintConfigCommand\"}"
-        const val GET_BPMN_MODELER_SETTING_COMMAND = "{\"type\":\"GetBpmnModelerSettingCommand\"}"
-
         // Posted into the webview to request an SVG export; the webview echoes the
         // same command back with the rendered `svg` field populated.
         const val GET_DIAGRAM_SVG_COMMAND = "{\"type\":\"GetDiagramAsSVGCommand\"}"
@@ -898,8 +893,6 @@ internal class EditorSessionRouter(
         // a SyncDocumentCommand, so a substring match replaces a full JSON parse on
         // the forward thread.
         const val SYNC_COMMAND_MARKER = "\"type\":\"SyncDocumentCommand\""
-
-        const val BPMN_FILE_QUERY_TYPE = "BpmnFileQuery"
 
         // The webview's compact JSON.stringify emits exactly this substring for a
         // DocumentFlushedCommand, so a substring test gates the parse on the flush path.

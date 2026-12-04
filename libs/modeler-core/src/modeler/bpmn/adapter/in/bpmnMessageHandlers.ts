@@ -8,7 +8,6 @@ import {
     OpenElementIdReviewCommand,
     SetClipboardCommand,
     SetLintingEnabledCommand,
-    SetPropertiesPanelStateCommand,
     SetTextClipboardCommand,
     UpdateLintResultsCommand,
 } from "@miragon/bpmn-modeler-shared";
@@ -22,7 +21,6 @@ import { BpmnClipboardMediator } from "../../service/BpmnClipboardMediator";
 import { BpmnElementTemplatesService } from "../../service/BpmnElementTemplatesService";
 import { BpmnLayoutService } from "../../service/BpmnLayoutService";
 import { BpmnLintConfigService } from "../../service/BpmnLintConfigService";
-import { BpmnPropertiesPanelService } from "../../service/BpmnPropertiesPanelService";
 import { BpmnSettingsBroadcaster } from "../../service/BpmnSettingsBroadcaster";
 import { ElementIdReviewService } from "../../service/ElementIdReviewService";
 
@@ -77,15 +75,6 @@ export function getBpmnModelerSettingHandler(
     };
 }
 
-/** `GetPropertiesPanelStateCommand` → send the persisted panel visibility. */
-export function getPropertiesPanelStateHandler(
-    panelSvc: BpmnPropertiesPanelService,
-): MessageHandler {
-    return (_message: Command, editorId: string) => {
-        panelSvc.sendPropertiesPanelState(editorId);
-    };
-}
-
 /**
  * `UpdateLintResultsCommand` → feed the host's Problems panel + status bar from
  * findings the webview computed in its in-page default run. The
@@ -119,15 +108,6 @@ export function setLintingEnabledHandler(
             return;
         }
         await preference.setLintingEnabled(message.enabled);
-    };
-}
-
-/** `SetPropertiesPanelStateCommand` → persist the panel visibility. */
-export function setPropertiesPanelStateHandler(
-    panelSvc: BpmnPropertiesPanelService,
-): MessageHandler<SetPropertiesPanelStateCommand> {
-    return (message) => {
-        panelSvc.setPropertiesPanelVisibility(message.visible);
     };
 }
 

@@ -1,3 +1,4 @@
+import { DocumentRendering } from "../domain/documentRendering";
 import { EditorSessionContext, EditorSessionParticipant } from "../domain/EditorSessionParticipant";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { RenderedDocumentService } from "./EditorDocumentSync";
@@ -33,4 +34,30 @@ export class DocumentRenderParticipant implements EditorSessionParticipant {
 
         session.onDispose(() => this.service.disposeSession(session.editorId));
     }
+}
+
+/**
+ * Keeps a modeler's document session for a host that drives rendering itself:
+ * it registers the session on open and drops it on close, and renders nothing
+ * on a document change (see {@link DocumentRendering}).
+ */
+export class HostDrivenSessionParticipant implements EditorSessionParticipant {
+    constructor(private readonly service: RenderedDocumentService) {}
+
+    onResolve(session: EditorSessionContext): void {
+        this.service.registerSession(session.editorId);
+        session.onDispose(() => this.service.disposeSession(session.editorId));
+    }
+}
+
+/** The participant that owns a modeler editor's render lifecycle for the way its host renders. */
+export function renderParticipantFor(
+    rendering: DocumentRendering,
+    service: RenderedDocumentService,
+    fileExtension: string,
+    logger: LoggerPort,
+): EditorSessionParticipant {
+    return rendering === "on-host-document-change"
+        ? new DocumentRenderParticipant(service, fileExtension, logger)
+        : new HostDrivenSessionParticipant(service);
 }

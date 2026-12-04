@@ -1,7 +1,7 @@
 # Features
 
 Everything the modeler does, in the order you work: model, simulate, code, review and deploy. The pages describe VS Code.
-The desktop app runs the same extension, and the IntelliJ plugin shares the BPMN modeler (it does not edit DMN or forms).
+The desktop app runs the same extension, and the IntelliJ plugin shares the BPMN and DMN modelers (it does not edit forms).
 
 ## Model
 

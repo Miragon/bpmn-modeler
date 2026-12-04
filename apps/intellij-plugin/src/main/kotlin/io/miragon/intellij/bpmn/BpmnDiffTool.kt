@@ -61,7 +61,6 @@ class BpmnDiffTool : FrameDiffTool {
                 is DocumentContent -> content.highlightFile?.name
                 else -> null
             } ?: return false
-        return name.endsWith(".bpmn", ignoreCase = true) ||
-            name.endsWith(".bpmn20.xml", ignoreCase = true)
+        return ModelerKind.BPMN.opens(name)
     }
 }

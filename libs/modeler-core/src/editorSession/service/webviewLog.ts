@@ -1,6 +1,9 @@
+import { basename } from "path";
+
 import { Command, LogMessageCommand, webviewLogText } from "@miragon/bpmn-modeler-shared";
 
 import { LoggerPort } from "../../kernel/port/hostPorts";
+import { EditorSessionDocuments } from "./EditorSessionDocuments";
 
 /** Command types this module recognises, mapped to the logger method each drives. */
 const LOG_LEVELS = {
@@ -47,4 +50,21 @@ export function routeWebviewLogCommand(
 
     logger[method](`${tag} ${webviewLogText(command)}`);
     return true;
+}
+
+/**
+ * The file name a modeler editor's log lines are tagged with, so a warning can
+ * be matched to a file when several editors are open. An editor the store no
+ * longer tracks has no path: a bare `[webview]` tag beats dropping the line.
+ */
+export function logSourceOf(
+    documents: Pick<EditorSessionDocuments, "getFilePath">,
+): (editorId: string) => string | undefined {
+    return (editorId) => {
+        try {
+            return basename(documents.getFilePath(editorId));
+        } catch {
+            return undefined;
+        }
+    };
 }

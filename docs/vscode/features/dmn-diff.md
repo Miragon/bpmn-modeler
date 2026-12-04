@@ -51,7 +51,7 @@ Each pane names its version in its top left corner, in a Git diff with which ver
 
 The comparison follows element ids, as the [BPMN diff](/vscode/features/bpmn-diff) does: a rule you copy and paste gets a new id and shows as removed and added. The colours are the BPMN diff's.
 
-The DMN diff runs in VS Code. IntelliJ has no DMN editor yet.
+The DMN diff runs in VS Code. IntelliJ edits DMN files in the same modeler but opens no DMN diff yet.
 
 ## Next steps
 

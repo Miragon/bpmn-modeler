@@ -6,8 +6,8 @@ description: The IntelliJ host (apps/intellij-plugin) and the modeler-bridge bin
 # IntelliJ Plugin + Modeler Bridge
 
 The IntelliJ plugin is a **third host** for the modeler (after VS Code and
-Theia/standalone). It opens `.bpmn` files in a **JCEF** (embedded Chromium)
-editor rendering the _same_ bpmn-js webview bundle, and round-trips edits to
+Theia/standalone). It opens `.bpmn` and `.dmn` files in **JCEF** (embedded Chromium)
+editors rendering the _same_ webview bundles (bpmn-js, dmn-js), and round-trips edits to
 disk — while running the **unmodified** `@miragon/bpmn-modeler-core` engine
 **out-of-process** as a supervised, Node-free binary. The Kotlin side is **pure
 transport + port adapters**; the engine is never reimagined in Kotlin.
@@ -33,7 +33,7 @@ For the engine those two consume, use the `architecture` skill.
   (tail the IDE log for `[bridge stderr]`). One transport ⇒ one crash signal, no
   embedded HTTP/WS server, no open TCP port.
 - **One core per project.** `CoreProcess` is a project-level `@Service`, lazily
-  spawned on the first `.bpmn` open and torn down with the project. A bridge
+  spawned on the first editor open and torn down with the project. A bridge
   crash is isolated to one window; the bridge exits on stdin EOF so a dying JVM
   never orphans it.
 
@@ -46,6 +46,7 @@ already-built artefacts_. Build them from the repo root first, then run Gradle:
 # repo root — engine + webview + bridge binary:
 corepack yarn build:libs
 corepack yarn build:bpmn-webview          # → dist/webview-staging/bpmn-webview/
+corepack yarn build:dmn-webview           # → dist/webview-staging/dmn-webview/
 corepack yarn workspace @miragon/bpmn-modeler-bridge compile
                                           # → apps/modeler-bridge/dist/modeler-bridge
 
@@ -63,12 +64,13 @@ lint/tsc globs never touch the Kotlin sources.
 ### Staging (where "already-built artefacts" come from)
 
 `build.gradle.kts` registers copy tasks that `processResources` /
-`PrepareSandboxTask` depend on; `copyWebview` and `copyAddOnsWebview` are
-`Sync`s, so a renamed chunk or font leaves no stale file behind:
+`PrepareSandboxTask` depend on; `copyWebview`, `copyDmnWebview` and `copyAddOnsWebview`
+are `Sync`s, so a renamed chunk or font leaves no stale file behind:
 
 | Task                     | Source                                                                       | Lands at (classpath)                                        |
 | ------------------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `copyWebview`            | `dist/webview-staging/bpmn-webview/`                                         | `/webview/…`                                                |
+| `copyDmnWebview`         | `dist/webview-staging/dmn-webview/`                                          | `/webview-dmn/…` (served below `/dmn/`)                     |
 | `copyDeploymentWebview`  | `dist/webview-staging/deployment-webview/`                                   | deployment webview                                          |
 | `copyAddOnsWebview`      | `dist/webview-staging/add-ons-webview/`                                      | `/webview-add-ons/…` (the Add-ons tab)                      |
 | `copyThirdPartyLicenses` | `dist/webview-staging/add-ons-webview/licenses/` (Geist, Geist Mono, lucide) | `META-INF/licenses/` (the add-ons bundle's fonts and icons) |
@@ -90,7 +92,7 @@ regression. `WebviewServer` serves whatever was staged; if the bundle wasn't
 relaunch —
 
 ```bash
-corepack yarn build:bpmn-webview     # (or build:deployment-webview, build:add-ons-webview)
+corepack yarn build:bpmn-webview     # (or build:dmn-webview, build:deployment-webview, build:add-ons-webview)
 # then re-run ./gradlew runIde
 ```
 
@@ -129,7 +131,7 @@ in `apps/modeler-bridge/src/protocol/domain/protocol.json`):
 
 | Direction   | Method(s)                                      | Port / handle                                                                                                                    |
 | ----------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| host → core | `session/register`, `session/dispose`          | editor lifecycle (seeds the `DocumentMirror`)                                                                                    |
+| host → core | `session/register`, `session/dispose`          | editor lifecycle (seeds the `DocumentMirror`); `kind` (`bpmn`, `dmn`) picks the editor's lifecycle                               |
 | host → core | `document/didChange`                           | external edit → re-render, own-write echo → no-op                                                                                |
 | host → core | `session/setActive`                            | focused tab → active-editor pointer                                                                                              |
 | host → core | `webview/message`                              | inbound `Command` → `WebviewMessageRouter`                                                                                       |
@@ -198,8 +200,8 @@ To add a new synchronous port, follow
 
 | EP                                                    | Implementation                                                                                                                                                                       |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `fileType` (`.bpmn`)                                  | `BpmnFileType`                                                                                                                                                                       |
-| `fileEditorProvider`                                  | `BpmnFileEditorProvider` → `BpmnFileEditor` (JCEF); `ElementTemplatePreviewEditorProvider` → JSON editor + `ElementTemplatePreviewEditor` in a `TextEditorWithPreview` (bridge-free) |
+| `fileType` (`.bpmn`, `.dmn`)                          | `BpmnFileType`, `DmnFileType`                                                                                                                                                                       |
+| `fileEditorProvider`                                  | `BpmnFileEditorProvider` → `BpmnFileEditor`, `DmnFileEditorProvider` → `DmnFileEditor` (JCEF, both on `ModelerFileEditor`); `ElementTemplatePreviewEditorProvider` → JSON editor + `ElementTemplatePreviewEditor` in a `TextEditorWithPreview` (bridge-free) |
 | `postStartupActivity`                                 | `BridgeWarmupActivity` (pre-warm the bridge off-EDT)                                                                                                                                 |
 | `diff.DiffTool`                                       | `BpmnDiffTool` (two-pane JCEF diagram diff)                                                                                                                                          |
 | `statusBarWidgetFactory`                              | one `StatusSlotWidgetFactory` subclass per slot (element templates, engine, BPMNlint, deployment target)                                                                             |
@@ -225,7 +227,11 @@ stopped publishing as a standalone artifact in 2025.3; for 261+ use the unified
 Kotlin (`apps/intellij-plugin/src/main/kotlin/io/miragon/intellij/bpmn/`):
 
 - **Supervisor / composition root**: `CoreProcess.kt`; warmup `BridgeWarmupActivity.kt`
-- **JCEF editor**: `BpmnFileEditorProvider.kt`, `BpmnFileEditor.kt`; asset server `WebviewServer.kt`
+- **JCEF editors**: `ModelerFileEditor.kt` (the shared base), `BpmnFileEditor(Provider).kt`, `DmnFileEditor(Provider).kt`; `ModelerKind.kt` holds what differs per editor kind; asset server `WebviewServer.kt`
+- **Tools actions on a diagram**: `BpmnEditorAction.kt` is the base of every action that acts on the BPMN diagram of the selected tab
+  (format, clean up, generate IDs, script files, engine version, SVG export, verify deployment, reload): enabled only while a BPMN
+  modeler is selected, because a DMN tab is a bridge session too and the bridge would aim the command at a page that ignores it. A new
+  such action extends it; `BpmnModelerActionsTest` fails until every Tools action is named as one that does or one that needs no diagram
 - **Element templates**: `ElementTemplatePreviewEditor(Provider).kt` and `ElementTemplatePreviewMessages.kt` (the page's protocol, answered in Kotlin);
   `ElementTemplateFiles.kt` and `NewElementTemplates.kt` copy the TypeScript rules and run their `*.cases.json` rows in tests
 - **Script tabs**: `ScriptCompletionContributor.kt` renders the catalog the bridge ships; `ScriptCompletion.kt` copies the core's

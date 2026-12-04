@@ -1,11 +1,9 @@
-import type { SurfaceThemeMode } from "@miragon/bpmn-modeler-types";
+import type { DmnViewType, SurfaceThemeMode } from "@miragon/bpmn-modeler-types";
 
 import type { DmnWarning } from "../domain/operationErrors";
 
+export type { DmnViewType } from "@miragon/bpmn-modeler-types";
 export type { DmnWarning, DmnWarningError } from "../domain/operationErrors";
-
-/** A view editor supported by dmn-js. */
-export type DmnViewType = "drd" | "decisionTable" | "literalExpression" | "boxedExpression";
 
 /** The structural DMN element data associated with a view. */
 export interface DmnViewElement {

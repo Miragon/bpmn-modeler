@@ -26,11 +26,11 @@
  * the checked-in `protocol/domain/protocol.json` snapshot. `protocolTable()` renders
  * the canonical, un-rottable method index that used to live in this comment.
  *
- * DMN is deliberately out of scope here — it has no IntelliJ editor yet; this
- * covers the BPMN editor, diff, deployment, and the template marketplace. The
- * diff path reuses the production diff brain verbatim (`DiffPaneStore` +
- * `BpmnDiffService` + `bpmn-js-differ`), driven by host-originated `diff/*` RPC
- * instead of VS Code's `vscode.diff` + custom-editor resolution.
+ * The bridge serves the BPMN and DMN editors, the BPMN diff, deployment, and the
+ * template marketplace; it offers no DMN diff yet. The diff path reuses the
+ * production diff brain verbatim (`DiffPaneStore` + `BpmnDiffService` +
+ * `bpmn-js-differ`), driven by host-originated `diff/*` RPC instead of VS
+ * Code's `vscode.diff` + custom-editor resolution.
  */
 
 import { homedir } from "node:os";
@@ -45,6 +45,7 @@ import { buildSharedDeps } from "./sharedDeps";
 import * as diffFeature from "./diffFeature";
 import * as marketplaceFeature from "./marketplaceFeature";
 import * as bpmnEditorFeature from "./bpmnEditorFeature";
+import * as dmnEditorFeature from "./dmnEditorFeature";
 import * as bpmnPluginsFeature from "./bpmnPluginsFeature";
 import * as scriptFeature from "./scriptFeature";
 import * as editorSessionFeature from "./editorSessionFeature";
@@ -132,7 +133,8 @@ export function createBridge(
         plugins: plugins.editorContribution,
         rulePackageReview: new ViewReview("rulePackage", reveal, new ListReview(deps.picker)),
     });
-    editorSessionFeature.register(deps, editor, { pluginCacheRoot });
+    const dmnEditor = dmnEditorFeature.register(deps);
+    editorSessionFeature.register(deps, { bpmn: editor, dmn: dmnEditor }, { pluginCacheRoot });
     // Portable modeler commands (change engine version, layout, generate IDs, migrate
     // all) reuse the editor's services.
     commandsFeature.register(deps, {
@@ -154,6 +156,7 @@ export function createBridge(
         rpc: deps.rpc,
         surfaceRoutes: {
             bpmnEditor: editor.router,
+            dmnEditor: dmnEditor.router,
             bpmnDiffPane: diff.paneRoutes,
             deploymentSidebar: deployment.panelRoutes,
             addOnsView: addOns.panelRoutes,

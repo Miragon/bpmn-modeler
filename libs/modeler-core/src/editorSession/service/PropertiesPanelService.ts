@@ -1,22 +1,36 @@
 import { PropertiesPanelStateQuery } from "@miragon/bpmn-modeler-shared";
 
-import { NotifierPort } from "../../../kernel/port/hostPorts";
-import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
-import { PropertiesPanelStatePort } from "../port/bpmnPorts";
+import { NotifierPort } from "../../kernel/port/hostPorts";
+import { PropertiesPanelStatePort } from "../port/PropertiesPanelStatePort";
+import { EditorSessionStore } from "./EditorSessionStore";
+
+/** What a host that keeps no panel choice stores: every panel opens visible, and a toggle lasts as long as its webview. */
+const PANEL_ALWAYS_VISIBLE: PropertiesPanelStatePort = {
+    getVisibility: () => true,
+    setVisibility: () => Promise.resolve(),
+};
 
 /**
- * Owns persisted properties-panel visibility and pushes it to the webview.
+ * Owns persisted properties-panel visibility and pushes it to the webview, for
+ * every modeler editor: each editor passes the port that stores its own default.
  *
  * Reads are synchronous so the webview HTML can be pre-rendered with the
  * correct collapsed state — the async channel push only confirms the value
  * after the webview has booted.
  */
-export class BpmnPropertiesPanelService {
+export class PropertiesPanelService {
+    /** Whether the host stores the panel choice; without a store every panel opens visible. */
+    readonly keepsVisibility: boolean;
+    private readonly panelStateRepo: PropertiesPanelStatePort;
+
     constructor(
         private readonly editorStore: EditorSessionStore,
-        private readonly panelStateRepo: PropertiesPanelStatePort,
+        panelStateRepo: PropertiesPanelStatePort | undefined,
         private readonly notifier: NotifierPort,
-    ) {}
+    ) {
+        this.keepsVisibility = panelStateRepo !== undefined;
+        this.panelStateRepo = panelStateRepo ?? PANEL_ALWAYS_VISIBLE;
+    }
 
     /**
      * Sync read so the webview HTML can be pre-rendered with the correct

@@ -12,6 +12,7 @@ import {
     type HostThemeMode,
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
+    installHostEditorActions,
     mountPanelChrome,
     PropertiesPanelUiStateAdapter,
     resolveHostThemeKind,
@@ -31,6 +32,7 @@ import {
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { createModeler, type DmnAdditionalModules } from "@miragon/dmn-modeler";
 
+import { viewOwnsUndoInText } from "../domain/textUndo";
 import { DmnDocumentSession } from "../service/documentSession";
 import { routeDmnHostMessage } from "../adapter/in/hostMessageRouter";
 import type { DmnHost } from "../port/dmnHost";
@@ -164,6 +166,26 @@ async function run(
         return;
     }
     session.attachModeler(modeler);
+
+    // The IntelliJ host swallows Ctrl+Z / Ctrl+Y before the page sees them and
+    // asks through this hook, so it undoes what the keystroke would have.
+    stopSignal.addEventListener(
+        "abort",
+        installHostEditorActions(
+            (action) => {
+                if (!modeler.getActiveView()) return;
+                modeler.getService<{ undo(): void; redo(): void }>("commandStack")[action]();
+            },
+            {
+                modelerUndoesIn: (surface) => {
+                    const view = modeler.getActiveView();
+                    return (
+                        !!view && viewOwnsUndoInText(view.type) && chrome.canvas.contains(surface)
+                    );
+                },
+            },
+        ),
+    );
 
     // Drive the mode only after the instance exists so a forced `opts.theme`
     // (an entry that never gets a settings reply) actually reaches

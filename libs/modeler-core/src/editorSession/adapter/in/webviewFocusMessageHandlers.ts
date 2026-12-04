@@ -1,7 +1,7 @@
 import { RequestFocusCommand, TakeFocusQuery } from "@miragon/bpmn-modeler-shared";
 
 import { EditorSessionStore } from "../../service/EditorSessionStore";
-import { MessageHandler, WebviewMessageRouter } from "../../service/WebviewMessageRouter";
+import { MessageHandler } from "../../service/WebviewMessageRouter";
 
 /**
  * Handles the webview's {@link RequestFocusCommand}. Only the active editor is
@@ -16,12 +16,4 @@ export function requestFocusHandler(
             await editorStore.postMessage(editorId, new TakeFocusQuery());
         }
     };
-}
-
-/** Registers {@link requestFocusHandler} on `router`. */
-export function registerWebviewFocusHandlers(
-    router: WebviewMessageRouter,
-    editorStore: EditorSessionStore,
-): void {
-    router.on("RequestFocusCommand", requestFocusHandler(editorStore));
 }

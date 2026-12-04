@@ -42,6 +42,7 @@ export async function waitForFrame(
 type RegisterOverrides = Pick<
     RegisterParams,
     | "sessionId"
+    | "kind"
     | "documentRevision"
     | "settings"
     | "pluginApprovals"
@@ -49,7 +50,7 @@ type RegisterOverrides = Pick<
     | "workspaceTrust"
 >;
 
-/** The `session/register` params the host sends when it opens a `.bpmn` editor of a trusted project. */
+/** The `session/register` params the host sends when it opens an editor, a `.bpmn` one unless `kind` says otherwise, of a trusted project. */
 export function registerParams(
     editorId: string,
     workspaceRoot: string,

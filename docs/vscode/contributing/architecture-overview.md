@@ -17,14 +17,14 @@ flowchart TB
     standalone["Standalone<br/>Theia / Electron"] -->|loads VSIX| extension
     intellij["IntelliJ<br/>Kotlin"] <-->|stdio JSON-RPC| bridge["Bun bridge<br/>modeler-core"]
     extension <-->|postMessage| webviews["BPMN / DMN<br/>webview adapters"]
-    intellij <-->|JCEF messages: BPMN| webviews
+    intellij <-->|JCEF messages: BPMN, DMN| webviews
     webviews -->|imports| packages["Browser modeler packages<br/>BPMN / DMN"]
     browser["External browser<br/>applications"] -->|imports| packages
     packages -->|composes| libraries["Reusable browser libraries<br/>types, features, styles"]
 ```
 
 The `modeler-core` labels represent the same library running inside two different
-hosts. IntelliJ currently provides a BPMN visual editor and deployment tool
+hosts. IntelliJ provides BPMN and DMN visual editors and a deployment tool
 window; VS Code registers BPMN, DMN, and Form editors. The standalone app loads
 the VS Code extension through Theia's plugin support, with its shell supplied
 by `apps/standalone` and `libs/standalone-extension`.

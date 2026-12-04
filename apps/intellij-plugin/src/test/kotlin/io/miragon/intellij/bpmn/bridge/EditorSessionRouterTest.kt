@@ -125,7 +125,7 @@ class EditorSessionRouterTest {
     )
 
     /**
-     * Re-creates the host's real listener wiring from `BpmnFileEditor`: the editor's
+     * Re-creates the host's real listener wiring from `ModelerFileEditor`: the editor's
      * `DocumentListener` reports every Document change to the router. This is the
      * listener that `handleWrite`'s `setText` re-enters synchronously. Returns how
      * often the router asked for the document text.

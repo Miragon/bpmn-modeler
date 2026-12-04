@@ -5,7 +5,7 @@
 
 **Put a DMN modeler with decision simulation into your own web app with one call.**
 
-`@miragon/dmn-modeler` is the DMN modeler behind the Miragon BPMN Modeler for VS Code, the desktop app and Orca, built on [dmn-js](https://github.com/bpmn-io/dmn-js). To model DMN yourself instead, install one of those [editors](https://github.com/Miragon/bpmn-modeler#install).
+`@miragon/dmn-modeler` is the DMN modeler behind the Miragon BPMN Modeler for VS Code, IntelliJ, the desktop app and Orca, built on [dmn-js](https://github.com/bpmn-io/dmn-js). To model DMN yourself instead, install one of those [editors](https://github.com/Miragon/bpmn-modeler#install).
 
 ## What you get
 

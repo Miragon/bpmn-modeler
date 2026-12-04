@@ -22,7 +22,6 @@ class NewBpmnModelAction : DumbAwareAction() {
             event,
             FILE_DIALOG,
             defaultName = "diagram.bpmn",
-            content = "", // empty → the core scaffolds it via the engine picker
         )
     }
 

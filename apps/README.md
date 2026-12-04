@@ -12,7 +12,7 @@ webview; they export nothing and talk to the host only over `postMessage`, typed
 | Workspace | What it renders | Loaded by |
 | --- | --- | --- |
 | [`bpmn-webview`](bpmn-webview/README.md) | The BPMN canvas with the properties panel, and the element template editor | VS Code, desktop app, IntelliJ |
-| [`dmn-webview`](dmn-webview/README.md) | The DMN editor (DRD, decision tables, literal expressions) | VS Code, desktop app |
+| [`dmn-webview`](dmn-webview/README.md) | The DMN editor (DRD, decision tables, literal expressions) | VS Code, desktop app, IntelliJ |
 | [`form-webview`](form-webview/README.md) | The Camunda Form editor and preview | VS Code, desktop app |
 | [`deployment-webview`](deployment-webview/README.md) | The deployment form | VS Code, desktop app, IntelliJ |
 | [`add-ons-webview`](add-ons-webview/README.md) | The Add-ons view: plugins, rule packages, element templates and marketplaces | VS Code, desktop app, IntelliJ |

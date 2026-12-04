@@ -1,5 +1,6 @@
 export * from "./host/port/hostApi";
 export * from "./host/adapter/out/hostApiImpl";
+export * from "./host/adapter/in/hostEditorActions";
 export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
 export * from "./document/port/documentSyncSurface";

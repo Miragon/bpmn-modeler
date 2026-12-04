@@ -184,7 +184,7 @@ narrowed channel would fit a helper that posts any message.
 
 ### Receiving Messages
 
-**Host receives Commands:** the host side uses an open/closed `WebviewMessageRouter` (one per editor) instead of a `switch`. The core `EditorSessionLifecycle` (run by `ModelerEditorController` in VS Code and by the IntelliJ bridge) forwards every message into the router; handlers are small factories, host-agnostic ones in `libs/modeler-core`. VS Code registers the DMN and Form routers one handler at a time in `composition/editorFeature.ts`:
+**Host receives Commands:** the host side uses an open/closed `WebviewMessageRouter` (one per editor) instead of a `switch`. The core `EditorSessionLifecycle` (run by `ModelerEditorController` in VS Code and by the IntelliJ bridge) forwards every message into the router; handlers are small factories, host-agnostic ones in `libs/modeler-core`. VS Code registers the Form router one handler at a time in `composition/editorFeature.ts`:
 
 ```typescript
 // handler factory (libs/modeler-core/src/editorSession/adapter/in/documentMessageHandlers.ts),
@@ -199,8 +199,8 @@ export function syncDocumentHandler(
 
 // wiring (composition/editorFeature.ts)
 const router = new WebviewMessageRouter()
-    .on("GetDmnFileCommand", displayDocumentHandler(dmnService, notifier, "Dmn modeler is ready"))
-    .on("SyncDocumentCommand", syncDocumentHandler(dmnService))
+    .on("GetFormFileCommand", displayDocumentHandler(formService, notifier, "Form editor is ready"))
+    .on("SyncDocumentCommand", syncDocumentHandler(formService))
     .on("DocumentFlushedCommand", documentFlushedHandler(flushSvc));
 
 // dispatch (EditorSessionLifecycle) — bracketed by received/processed log lines
@@ -209,7 +209,7 @@ editorStore.subscribeToMessageEvent(editorId, (message, id) => router.dispatch(m
 
 Adding a webview command is "register one more handler", with no shared `switch` to edit. Multiple handlers can register for the same type and run in registration order. A host that drops a command on purpose says so with `router.ignore(type, reason)`, once and with a non-blank reason, instead of leaving it unrouted; `router.routeOf(type)` reports `handled`, `ignored` (with the reason) or `unrouted`, and a type is never both handled and ignored.
 
-The BPMN editor's router comes from a table instead: the core `BpmnEditorFeature` (`libs/modeler-core/src/modeler/bpmn/composition/`) passes `WebviewMessageRouter.fromTable` a `CommandTable<BpmnEditorCommand>`, whose entry per command is its handlers in run order or `{ ignored: reason }`, so a new BPMN editor command does not compile until it has one. A `CommandTable`, an `EditorContribution`'s `CommandHandlers` and a browser preview's `PreviewCommandTable` all take the surface's command union, and each row gets the command of its key. Another feature's commands arrive as its `EditorContribution`; a host capability that is absent from `BpmnEditorHostExtensions` turns its commands into ignored entries, and the three document commands are handled or ignored together. Both hosts build this feature in their `composition/bpmnEditorFeature.ts`, and each pins the routes it gets in its surface coverage spec (`apps/vscode-plugin/src/composition/webviewSurfaceCoverage.spec.ts`, `apps/modeler-bridge/src/bridge.surfaceCoverage.spec.ts`).
+The BPMN and DMN editors' routers come from a table instead: the core `BpmnEditorFeature` (`libs/modeler-core/src/modeler/bpmn/composition/`) and `DmnEditorFeature` (`libs/modeler-core/src/modeler/dmn/composition/`) pass `WebviewMessageRouter.fromTable` a `CommandTable<BpmnEditorCommand>` or a `CommandTable<DmnEditorCommand>`, whose entry per command is its handlers in run order or `{ ignored: reason }`, so a new editor command does not compile until it has one. A `CommandTable`, an `EditorContribution`'s `CommandHandlers` and a browser preview's `PreviewCommandTable` all take the surface's command union, and each row gets the command of its key. Another feature's commands arrive as its `EditorContribution`; a host capability that is absent from `BpmnEditorHostExtensions` or `DmnEditorHostExtensions` turns its commands into ignored entries (a DMN editor without `propertiesPanelState` ignores `SetPropertiesPanelStateCommand`), and the BPMN feature's three document commands are handled or ignored together. Both hosts build the BPMN feature in their `composition/bpmnEditorFeature.ts` and the DMN feature in `composition/editorFeature.ts` (VS Code) and `composition/dmnEditorFeature.ts` (bridge), and each pins the routes it gets in its surface coverage spec (`apps/vscode-plugin/src/composition/webviewSurfaceCoverage.spec.ts`, `apps/modeler-bridge/src/bridge.surfaceCoverage.spec.ts`).
 
 Diff panes are not editor sessions. Both hosts route their commands through the core `createDiffPaneRouter` (`libs/modeler-core/src/diff/service/`), a `CommandTable` over `BpmnDiffPaneCommand` and `DiffPaneHandshakeCommand` (the editor requests the page posts before it knows it is a diff pane) whose handlers get the pane instead of an editor id; an entry missing from `DiffPaneHostExtensions` (swap, pane log) turns its command into an ignored entry. Each host pins those routes in the same surface coverage spec.
 

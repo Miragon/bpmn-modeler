@@ -15,8 +15,9 @@ Why publishing on the official Marketplace matters:
    [docs](https://plugins.jetbrains.com/docs/marketplace/intellij-plugin-recommendations.html),
    this only fires for plugins approved on the official Marketplace — a custom
    repository cannot trigger it. The `<fileType extensions="bpmn">` entry in
-   `plugin.xml` is the bytecode-visible prerequisite; submission + JetBrains'
-   review then activates the banner.
+   `plugin.xml` is the bytecode-visible prerequisite (`extensions="dmn"` does
+   the same for `*.dmn`); submission + JetBrains' review then activates the
+   banner.
 
 ## Submission checklist
 
@@ -25,6 +26,7 @@ Why publishing on the official Marketplace matters:
    ```bash
    corepack yarn build:libs
    corepack yarn build:bpmn-webview
+   corepack yarn build:dmn-webview
    corepack yarn build:deployment-webview
    corepack yarn build:add-ons-webview
    corepack yarn workspace @miragon/bpmn-modeler-bridge compile:all
