@@ -35,6 +35,8 @@ const ROLES = [
     "shadow-1",
     "shadow-2",
     "shadow-3",
+    "chrome-opacity",
+    "chrome-backdrop",
 ].map((role) => `--modeler-${role}`);
 
 const HIGH_CONTRAST_ROLES = ["--modeler-line", "--modeler-outline", "--modeler-text-subtle"];

@@ -128,6 +128,25 @@ roles. The cost: a consumer who set `--bio-*` on
 `.bio-theme-parent` must set the roles or raise specificity. The Miragon theme sets the other
 tokens (`miragonLibraryTheme.css`) and the panel's brand shape (`miragonPanel.css`).
 
+The chrome on the canvas is a set of islands on one grid (12px from the edges, a 40px row,
+32px targets), whose look lives once in `libs/modeler-browser/src/theme/island.css`: the
+palette is the first, the DRD's and the corner islands join its selector lists instead of
+copying it. Their glass is two roles, `--modeler-chrome-opacity` and `--modeler-chrome-backdrop`,
+neutral opaque and unblurred like bpmn-io's chrome; a theme makes them see-through only where the
+canvas shows, because a backdrop filter also makes the island a containing block for fixed
+children. diagram-js's palette tooltip is restyled, not replaced. `libraryChrome.css` maps
+diagram-js's own chrome variables (palette, pad, popups, search, tooltip) on the BPMN canvas
+root of a themed instance (an unthemed embedder keeps diagram-js's look), with the canvas's rules (a role where the neutral light value matches, a
+`--_modeler-dark-chrome-*` switch otherwise), and not the canvas's `--bio-*` tokens: that root
+is also token simulation's `.bts-container`, whose `--token-simulation-*` it reads once and
+caches (its radii too, so the chrome sets its radii in its own rules), and it holds bpmnlint's
+chrome, which reads `--bio-*` directly; both are themed with their own restyle. One mapping departs from bpmn-io's light value on purpose: its faintest
+grey reads the subtle text role, because it misses 4.5:1 as text. The append menu and the
+template chooser map their tokens onto the roles on their overlay root, so they lost their dark
+sheets. The Miragon theme adds `miragonChrome.css` (an edged light tooltip, the shortcut on the
+canvas colour, edged popups). The cost: the published package's palette and popups change shape
+for every embedder, palette 12px from the edge with 32px entries.
+
 The font roles (`--modeler-font`, `--modeler-font-mono`) are the exception: they have no
 neutral value, because one would replace each library's own font (diagram-js popups, the
 properties panel, dmn-js tables). `libraryFonts.css` maps each library's font variable to

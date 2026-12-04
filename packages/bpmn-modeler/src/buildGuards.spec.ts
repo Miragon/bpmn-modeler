@@ -1391,7 +1391,7 @@ describe("kernel sheet", () => {
     });
 
     // The library mappings also name the panel's and DMN's classes; a selector that matches nothing costs nothing.
-    it("carries the diagram, the font, the fit button, the roles, the library mappings and the dark palette, and no feature's rules", () => {
+    it("carries the diagram, the font, the fit button, the roles, the library mappings, the islands and the dark palette, and no feature's rules", () => {
         expect(kernelLeaves).toEqual([
             expect.stringMatching(/\/diagram-js\/assets\/diagram-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-js\.css$/),
@@ -1401,6 +1401,8 @@ describe("kernel sheet", () => {
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryFonts\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryCanvas\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryTheme\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/island\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryChrome\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.dark\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryTheme\.dark\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/colors\.css$/),
@@ -1431,6 +1433,8 @@ describe("legacy theme sheets", () => {
         expect(leaves).not.toContainEqual(darkRoles);
         expect(leaves).toContainEqual(expect.stringMatching(/\/theme\/libraryCanvas\.css$/));
         expect(leaves).toContainEqual(expect.stringMatching(/\/theme\/libraryTheme\.css$/));
+        expect(leaves).toContainEqual(expect.stringMatching(/\/theme\/island\.css$/));
+        expect(leaves).toContainEqual(expect.stringMatching(/\/theme\/libraryChrome\.css$/));
         expect(leaves).not.toContainEqual(
             expect.stringMatching(/\/theme\/libraryTheme\.dark\.css$/),
         );
@@ -1662,5 +1666,25 @@ function resolveCssImport(specifier: string, importer: string): string {
 describe("the mode sheet", () => {
     it("reads no colour of the IDE's", () => {
         expect(readFileSync(join(__dirname, "styles/mode.css"), "utf8")).not.toMatch(/--vscode-/);
+    });
+});
+
+// diagram-js's chrome and our own overlays read the roles in every mode, so no dark palette is left.
+describe("the canvas chrome", () => {
+    const source = (path: string) =>
+        readFileSync(join(__dirname, path), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+
+    it("leaves the palette, pad, popups and search to libraryChrome.css", () => {
+        expect(source("styles/dark-theme/diagram-js.css")).not.toMatch(
+            /--(palette|popup|context-pad|search)-[\w-]+\s*:/,
+        );
+    });
+
+    it.each([
+        "../../../libs/append-menu/src/append-menu.css",
+        "../../../libs/element-template-chooser/src/chooser.css",
+        "styles/dark-theme/diagram-js.css",
+    ])("paints %s without the dark palette or the IDE's colours", (path) => {
+        expect(source(path)).not.toMatch(/--dt-|--vscode-/);
     });
 });

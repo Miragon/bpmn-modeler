@@ -2,60 +2,61 @@
 /* All classes are prefixed with `etc-` to avoid collisions.               */
 
 /* ── Theme tokens ─────────────────────────────────────────────────────── */
-/* Light-mode defaults. The dark theme overrides them from the modeler    */
-/* package; see "Dark theme" at the end of this file.                     */
+/* The modelers' roles, on the overlay root, which copies the instance's  */
+/* theme attributes; the fallbacks are the chooser's own light look.      */
 
-:root {
-    --etc-bg:               #ffffff;
-    --etc-bg-elevated:      #fafafa;
-    --etc-bg-hover:         #f5f7fa;
-    --etc-bg-selected:      #eef6fb;
-    --etc-bg-input:         #fafafa;
-    --etc-bg-input-focus:   #ffffff;
-    --etc-bg-code:          #e8edf2;
-    --etc-bg-impl:          #f4f6f8;
-    --etc-bg-param:         #fafafa;
-    --etc-bg-icon:          #e8edf2;
-    --etc-bg-clear:         #e8e8e8;
-    --etc-bg-clear-hover:   #d0d0d0;
-    --etc-bg-backdrop:      rgba(0, 0, 0, 0.35);
+.etc-overlay-root {
+    --etc-bg:                 var(--modeler-surface-raised, #ffffff);
+    --etc-bg-elevated:        var(--modeler-surface, #fafafa);
+    --etc-bg-hover:           var(--modeler-hover, #f5f7fa);
+    --etc-bg-selected:        var(--modeler-hover, #eef6fb);
+    --etc-bg-input:           var(--modeler-surface, #fafafa);
+    --etc-bg-input-focus:     var(--modeler-surface-raised, #ffffff);
+    --etc-bg-code:            var(--modeler-hover, #e8edf2);
+    --etc-bg-impl:            var(--modeler-hover, #f4f6f8);
+    --etc-bg-param:           var(--modeler-surface, #fafafa);
+    --etc-bg-icon:            var(--modeler-hover, #e8edf2);
+    --etc-bg-clear:           var(--modeler-hover, #e8e8e8);
+    --etc-bg-clear-hover:     var(--modeler-line, #d0d0d0);
+    --etc-bg-backdrop:        rgba(0, 0, 0, 0.35);
+    --etc-text:               var(--modeler-text, #1a1a1a);
+    --etc-text-secondary:     var(--modeler-text-subtle, #666);
+    --etc-text-muted:         var(--modeler-text-subtle, #888);
+    --etc-text-faint:         var(--modeler-outline, #aaa);
+    --etc-text-code:          var(--modeler-text-subtle, #555);
+    --etc-text-icon:          var(--modeler-outline, #8899aa);
+    --etc-text-impl:          var(--modeler-text, #445);
+    --etc-border:             var(--modeler-line, #eee);
+    --etc-border-input:       var(--modeler-outline, #ddd);
+    --etc-border-impl:        var(--modeler-line, #e8ecf0);
+    --etc-border-param:       var(--modeler-line, #f0f0f0);
+    --etc-accent:             var(--modeler-interaction, #4499c9);
+    --etc-accent-hover:       var(--modeler-focus, #3388b8);
+    --etc-accent-active:      var(--modeler-interaction, #2b7aaf);
+    --etc-accent-text:        var(--modeler-text, #2b7aaf);
+    --etc-accent-bg:          var(--modeler-hover, #eef6fb);
+    --etc-accent-bg-hover:    color-mix(in srgb, var(--modeler-interaction, #4499c9) 15%, var(--modeler-surface-raised, #ffffff));
+    --etc-accent-ring:        color-mix(in srgb, var(--modeler-interaction, #4499c9) 25%, transparent);
+    --etc-accent-shadow:      color-mix(in srgb, var(--modeler-interaction, #4499c9) 30%, transparent);
+    --etc-badge-cat-bg:       var(--modeler-info-surface, #f0eaff);
+    --etc-badge-cat-text:     var(--modeler-text, #7c5cbf);
+    --etc-badge-props-bg:     var(--modeler-success-surface, #e8f4e8);
+    --etc-badge-props-text:   var(--modeler-text, #4a8a4a);
+    --etc-badge-req-bg:       var(--modeler-danger-surface, #ffeaea);
+    --etc-badge-req-text:     var(--modeler-text, #c44);
+    --etc-badge-ro-bg:        var(--modeler-hover, #f0f0f0);
+    --etc-badge-ro-text:      var(--modeler-text-subtle, #777);
+    --etc-badge-opt-bg:       var(--modeler-warning-surface, #fff4e5);
+    --etc-badge-opt-text:     var(--modeler-text, #a67c2e);
+    --etc-scrollbar:          var(--modeler-line, #d0d0d0);
+    --etc-shadow:             rgba(0, 0, 0, 0.18);
+    --etc-shadow-outline:     var(--modeler-line, rgba(0, 0, 0, 0.06));
+}
 
-    --etc-text:             #1a1a1a;
-    --etc-text-secondary:   #666;
-    --etc-text-muted:       #888;
-    --etc-text-faint:       #aaa;
-    --etc-text-code:        #555;
-    --etc-text-icon:        #8899aa;
-    --etc-text-impl:        #445;
-
-    --etc-border:           #eee;
-    --etc-border-input:     #ddd;
-    --etc-border-impl:      #e8ecf0;
-    --etc-border-param:     #f0f0f0;
-
-    --etc-accent:           #4499c9;
-    --etc-accent-hover:     #3388b8;
-    --etc-accent-active:    #2b7aaf;
-    --etc-accent-text:      #2b7aaf;
-    --etc-accent-bg:        #eef6fb;
-    --etc-accent-bg-hover:  #ddeef7;
-    --etc-accent-ring:      rgba(68, 153, 201, 0.15);
-    --etc-accent-shadow:    rgba(68, 153, 201, 0.3);
-
-    --etc-badge-cat-bg:     #f0eaff;
-    --etc-badge-cat-text:   #7c5cbf;
-    --etc-badge-props-bg:   #e8f4e8;
-    --etc-badge-props-text: #4a8a4a;
-    --etc-badge-req-bg:     #ffeaea;
-    --etc-badge-req-text:   #c44;
-    --etc-badge-ro-bg:      #f0f0f0;
-    --etc-badge-ro-text:    #777;
-    --etc-badge-opt-bg:     #fff4e5;
-    --etc-badge-opt-text:   #a67c2e;
-
-    --etc-scrollbar:        #d0d0d0;
-    --etc-shadow:           rgba(0, 0, 0, 0.18);
-    --etc-shadow-outline:   rgba(0, 0, 0, 0.06);
+/* No backdrop role: the dark one is darker. */
+[data-bpmn-theme="dark"] .etc-overlay-root,
+.etc-overlay-root[data-bpmn-theme="dark"] {
+    --etc-bg-backdrop:      rgba(0, 0, 0, 0.55);
 }
 
 /* ── Overlay root & backdrop ──────────────────────────────────────────── */
@@ -95,9 +96,9 @@
     width: min(820px, 100%);
     max-height: min(600px, 100%);
     background: var(--etc-bg);
-    border-radius: 12px;
+    border-radius: var(--modeler-radius-md, 12px);
     box-shadow:
-        0 20px 60px var(--etc-shadow),
+        var(--modeler-shadow-3, 0 20px 60px var(--etc-shadow)),
         0 0 0 1px var(--etc-shadow-outline);
     animation: etc-slide-up 0.2s ease-out;
     overflow: hidden;
@@ -167,7 +168,7 @@
     height: 36px;
     padding: 0 32px 0 32px;
     border: 1px solid var(--etc-border-input);
-    border-radius: 8px;
+    border-radius: var(--modeler-radius-sm, 8px);
     background: var(--etc-bg-input);
     font-size: 13px;
     color: var(--etc-text);
@@ -665,8 +666,8 @@
     padding: 0 20px;
     border: none;
     border-radius: 8px;
-    background: var(--etc-accent);
-    color: #fff;
+    background: var(--modeler-accent, var(--etc-accent));
+    color: var(--modeler-on-accent, #fff);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -674,7 +675,7 @@
 }
 
 .etc-apply-btn:hover:enabled {
-    background: var(--etc-accent-hover);
+    background: color-mix(in srgb, var(--modeler-accent, var(--etc-accent)) 85%, black);
     box-shadow: 0 2px 8px var(--etc-accent-shadow);
 }
 
@@ -793,9 +794,3 @@
         padding: 8px 16px;
     }
 }
-
-/* ── Dark theme ───────────────────────────────────────────────────────── */
-/* The dark --etc-* values live in packages/bpmn-modeler/src/styles/       */
-/* dark-theme/element-template-chooser.css, scoped under                   */
-/* [data-bpmn-theme="dark"], so an instance set to light (the              */
-/* "colorTheme: light" setting) stays light under a dark VS Code theme.    */
