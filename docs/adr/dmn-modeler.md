@@ -50,10 +50,13 @@ literal-expression and boxed-expression views share a second instance (dmn-js's 
 delay), so annotations, names, descriptions and simple-mode popups are flushed too. The
 modeler holds both instances rather than reading them from the active viewer, and the
 handle reaches them through the public `hasPendingInput()` and `flushPendingInput()`,
-which the IDE webview's flush and the Orca plugin's save use before they export. Not covered: dmn-js clears the view it leaves, so a value still waiting when
-the user switches views throws when applied, reaches the model but schedules no sync
-(the modeler listens only to the open view's command stack), and the save gets an
-`unavailable` reply and proceeds best-effort.
+which the IDE webview's flush and the Orca plugin's save use before they export. dmn-js
+clears the view it leaves before it opens the next one, and a value applied after that
+throws while re-rendering and schedules no sync. So each of the three views flushes the
+shared instance on its own clear event (`table.clear`, `viewer.clear`) ahead of its own
+listeners; this covers dmn-js's own "View DRD" button, which bypasses the handle. The
+cost is a listener tied to dmn-js event names; `viewEditorInput.spec.ts` fails if an
+upgrade renames one. The DRD panel is left out: its fields commit on blur.
 
 Enforcement: [architecture tests](../../packages/dmn-modeler/src/architecture.spec.ts)
 (boundaries and theme isolation), [declaration checks](../../packages/dmn-modeler/scripts/check-dts.mjs)

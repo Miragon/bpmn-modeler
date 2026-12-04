@@ -241,7 +241,10 @@ describe("DmnModeler", () => {
             { debounceInput: ["value", expect.any(Function)] },
             drdModule,
         ]);
-        const viewEditorInputModule = { debounceInput: ["value", expect.any(Function)] };
+        const viewEditorInputModule = {
+            __init__: [["eventBus", expect.any(Function)]],
+            debounceInput: ["value", expect.any(Function)],
+        };
         expect(config.decisionTable.additionalModules).toEqual([
             mocks.translateModule,
             mocks.tableSimulation,

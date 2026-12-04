@@ -128,21 +128,21 @@ export class DmnModeler {
                 additionalModules: [
                     TranslateModule,
                     DmnSimulationModule.decisionTable,
-                    debounceInputModule(this.viewEditorInput),
+                    viewEditorInputModule(this.viewEditorInput, "table.clear"),
                     ...(additionalModules.decisionTable ?? []),
                 ],
             },
             literalExpression: {
                 additionalModules: [
                     TranslateModule,
-                    debounceInputModule(this.viewEditorInput),
+                    viewEditorInputModule(this.viewEditorInput, "viewer.clear"),
                     ...(additionalModules.literalExpression ?? []),
                 ],
             },
             boxedExpression: {
                 additionalModules: [
                     TranslateModule,
-                    debounceInputModule(this.viewEditorInput),
+                    viewEditorInputModule(this.viewEditorInput, "viewer.clear"),
                     ...(additionalModules.boxedExpression ?? []),
                 ],
             },
@@ -405,4 +405,25 @@ export class DmnModeler {
 
 function debounceInputModule(debounceInput: FlushableDebounceInput) {
     return { debounceInput: ["value", debounceInput] };
+}
+
+// Ahead of the view's own listeners, which empty its registry and root.
+const FLUSH_BEFORE_CLEAR_PRIORITY = 10_000;
+
+interface ClearEventBus {
+    on(event: string, priority: number, callback: () => void): void;
+}
+
+/**
+ * dmn-js clears the view it leaves before it opens the next one. Input applied
+ * after that writes the model but throws while re-rendering, before any
+ * listener learns of the change, so the view applies it while it is still live.
+ */
+function viewEditorInputModule(debounceInput: FlushableDebounceInput, clearEvent: string) {
+    const flushBeforeClear = (eventBus: ClearEventBus) =>
+        eventBus.on(clearEvent, FLUSH_BEFORE_CLEAR_PRIORITY, () => debounceInput.flush());
+    return {
+        ...debounceInputModule(debounceInput),
+        __init__: [["eventBus", flushBeforeClear]],
+    };
 }
