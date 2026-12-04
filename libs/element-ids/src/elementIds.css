@@ -1,11 +1,11 @@
 /* ─── ID-from-name links in the properties panel ───────────────────────── */
-/* Classes are prefixed with `eid-`. These are the light tokens; the dark   */
-/* theme redefines them from the modeler package (dark-theme/element-ids). */
+/* Classes are prefixed with `eid-`. The tokens read the modelers' roles,   */
+/* so they follow each instance's mode; the fallbacks serve a page without. */
 
 .eid-id-actions {
-    --eid-fg-muted: #61646b;
-    --eid-focus: #0069cc;
-    --eid-link: #0069cc;
+    --eid-fg-muted: var(--modeler-text-subtle, #61646b);
+    --eid-focus: var(--modeler-focus, #0069cc);
+    --eid-link: var(--modeler-link, #0069cc);
 }
 
 .eid-id-actions {

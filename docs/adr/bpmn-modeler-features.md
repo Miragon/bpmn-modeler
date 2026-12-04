@@ -39,6 +39,12 @@ disabling would break keyboard access and selection.
   `THIRD_PARTY_NOTICES`.
 - Upstream support for optional editing services and disabled propagation could remove most of the
   fork. Private-shape enforcement is in [Dependencies](dependencies.md#private-upstream-apis).
+- On the editor pages the panel has a header, a slot for its title that a client may fill
+  and a close button, and a collapsed panel shows an edge button at the canvas's top right
+  instead of a toggle on the divider. Shift+P toggles the panel, anywhere outside text
+  fields. The design's ⌘⇧P was rejected: it is the command palette in VS Code and Theia,
+  whose webviews pass every key to the workbench, and IntelliJ resolves chords bound in its
+  keymap before the page sees them.
 
 ### Themes and locale
 
@@ -46,14 +52,13 @@ Each instance's `ThemeController` sets `data-bpmn-theme="light" | "dark"` on the
 and panel roots; theme always engages and `automatic` is the default. Overlays mounted
 outside those roots copy the attribute onto their own root. The host themes its page
 chrome through the private `hostTheme` adapter in `libs/editor-chrome`, and a host root
-theme must not override differently themed instances. The page chrome's dark rules (page background,
-panel divider, panel parent border) live in the hosts' page sheet, `panelChrome.css`,
-not in the package: a client that loads a surface or feature sheet must not get its page
-recoloured, and a `buildGuards` spec keeps the feature sheets free of page and panel
-chrome rules. The cost: the page sheet reads the `--dt-*` palette that the package's
-sheets define, so it relies on every BPMN page loading one; the legacy `dark-theme.css`
-no longer paints the page dark; and DMN keeps its own copy of the rules under
-`data-dmn-theme`. A destroyed instance ignores `setTheme` instead
+theme must not override differently themed instances. The page chrome (page background,
+panel divider, panel header and border, the edge button) lives in the hosts' page sheet,
+`panelChrome.css`, not in the package: a client that loads a surface or feature sheet must
+not get its page recoloured, and a `buildGuards` spec keeps the feature sheets free of page
+and panel chrome rules. It reads the roles on `<html>`, where every host puts the page's
+theme attribute, so one rule set serves both modelers in every mode. The cost: neither
+package's legacy `dark-theme.css` paints the page dark. A destroyed instance ignores `setTheme` instead
 of throwing, because a mode session forwards theme changes to the outgoing surface
 while a recreate is in flight and then applies its current theme to the new surface.
 
@@ -88,12 +93,10 @@ file, every dark sheet both, light first. The packages carry no brand value; a h
 wants one loads its own theme.
 
 The canvas reads the roles through `libraryCanvas.css`, which maps the component variables
-of diagram-js, bpmn-js, the DRD and transaction boundaries, not `--bio-*`: every bpmn-io
-library declares `--bio-*` on its own root, so remapping it would recolour the panel, popups
-and tables too. A variable is mapped only where the neutral light role equals bpmn-io's
-value, so without a theme the light canvas is unchanged; a spec checks that each fallback is
-the library's own declaration, and a browser spec that light resolves as before. Where no
-light role fits, the dark sheets set a private `--_modeler-dark-*` switch on the dark root that
+of diagram-js, bpmn-js, the DRD and transaction boundaries. A variable is mapped only where
+the neutral light role equals bpmn-io's value, so the light canvas without a theme is
+unchanged; specs check each fallback against the library's declaration and the resolved light.
+Where no light role fits, the dark sheets set a private `--_modeler-dark-*` switch on the dark root that
 every root resets, and the dark paint reads such a switch with the matched value as fallback, so
 a light instance inside a dark one keeps the library's look. The switches resolve the roles on
 the root, so a theme sets the roles there, not on an element inside it. Dark recolours bpmn-js's and
@@ -109,6 +112,21 @@ around it. The Miragon theme adds `miragonCanvas.css`, the design system's inter
 (handles and lasso without an accent fill, a dashed danger edge for a refused drop, the
 canvas painted in its ground in every mode); as package defaults they would change the
 neutral look.
+
+The properties panel reads the roles through the bpmn-io tokens: `libraryTheme.css` maps
+`--bio-*` on a list of component roots, starting with the panel, its FEEL popup and its
+tooltip, and each component's restyle adds its root, since a global mapping would recolour
+components before their own restyle. The canvas's rules apply (a role only where the
+neutral light value matches, `--_modeler-dark-*` switches otherwise), plus `--_modeler-contrast-*`
+switches that raise the faint input edges and text in high contrast.
+Floating chrome takes `--bio-surface` as the raised surface, the docked panel as the
+surface. `--bio-text-on-primary` stays unmapped: it pairs with the interaction fill, a light
+grey in the neutral dark. A few dark rules cover what the tokens miss (native fields,
+CodeMirror's light syntax theme). The FEEL popup mounts in the canvas container, or in a
+`feelPopupContainer` the controller themes as a root, so it always resolves its instance's
+roles. The cost: a consumer who set `--bio-*` on
+`.bio-theme-parent` must set the roles or raise specificity. The Miragon theme sets the other
+tokens (`miragonLibraryTheme.css`) and the panel's brand shape (`miragonPanel.css`).
 
 The font roles (`--modeler-font`, `--modeler-font-mono`) are the exception: they have no
 neutral value, because one would replace each library's own font (diagram-js popups, the

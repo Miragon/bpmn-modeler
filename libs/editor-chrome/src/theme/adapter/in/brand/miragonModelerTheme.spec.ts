@@ -130,3 +130,61 @@ describe("the Miragon canvas", () => {
         expect(CANVAS).not.toContain("@layer");
     });
 });
+
+const LIBRARY_TOKENS = read("miragonLibraryTheme.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const PANEL = read("miragonPanel.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const PANEL_SHEETS = [
+    "../../../../../../../node_modules/@bpmn-io/properties-panel/dist/assets/properties-panel.css",
+    "../../../../../../../node_modules/bpmn-js-element-templates/dist/assets/element-templates.css",
+].map(read);
+const TOKEN_MAPPING = read("../../../../../../modeler-browser/src/theme/libraryTheme.css").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+);
+
+const rootsOf = (css: string, selector: RegExp) =>
+    [...css.replace(/\s+/g, " ").matchAll(selector)].flatMap(([, list]) =>
+        list.split(",").map((root) => root.trim()),
+    );
+
+describe.each([
+    ["the brand's bpmn-io tokens", "miragonLibraryTheme.css", LIBRARY_TOKENS],
+    ["the Miragon properties panel", "miragonPanel.css", PANEL],
+])("%s", (_, file, css) => {
+    it("is part of the theme, so a host loads it with the roles", () => {
+        expect(THEME).toContain(`@import "./${file}";`);
+    });
+
+    it("sets only variables the panel's libraries declare", () => {
+        const names = [...new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name))];
+
+        expect(names.length).toBeGreaterThan(0);
+        expect(
+            names.filter((name) => !PANEL_SHEETS.some((sheet) => sheet.includes(`${name}:`))),
+        ).toEqual([]);
+    });
+
+    it("reads only the modeler roles, never a raw colour, a brand token or an IDE colour", () => {
+        expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|--cd-|--vscode-/i);
+        expect(css).not.toContain("@layer");
+    });
+});
+
+describe("the brand's bpmn-io tokens", () => {
+    it("cover the roots the packages map, and only the tokens the packages leave to the libraries", () => {
+        const brandRoots = rootsOf(LIBRARY_TOKENS, /\]\) :is\(([^)]*)\) \{/g);
+        const mappedRoots = rootsOf(
+            TOKEN_MAPPING,
+            /\}\s*([^{}]*) \{\s*--bio-surface: var\(--modeler-surface-raised/g,
+        );
+        const roleMapped = [
+            ...TOKEN_MAPPING.matchAll(/(--bio-[\w-]+):\s*var\(--modeler-(?!dark|contrast)/g),
+        ].map(([, name]) => name);
+        const brandSet = [...LIBRARY_TOKENS.matchAll(/(--bio-[\w-]+)\s*:/g)].map(
+            ([, name]) => name,
+        );
+
+        expect(brandRoots).toEqual(mappedRoots);
+        expect(brandSet.filter((name) => roleMapped.includes(name))).toEqual([]);
+    });
+});
