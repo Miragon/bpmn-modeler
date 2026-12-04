@@ -78,6 +78,7 @@ describe("BpmnDocument.empty", () => {
         expect(doc.xml).toContain('modeler:executionPlatformVersion="7.24.0"');
         expect(doc.xml).toContain('modeler:executionPlatform="Camunda Platform"');
         expect(doc.xml).toContain("xmlns:camunda=");
+        expect(doc.xml).toContain('camunda:historyTimeToLive="180"');
     });
 
     it("should return a C8 diagram containing the given version", () => {

@@ -6,6 +6,7 @@
 export * from "./engine/domain/engine";
 export * from "./engine/domain/engineVersions";
 export * from "./engine/domain/executionPlatformAttributes";
+export * from "./engine/domain/historyTimeToLive";
 export * from "./elements/domain/elementTemplates";
 export * from "./elements/domain/elementTemplateView";
 export * from "./elements/domain/elementTemplateProperties";
@@ -38,7 +39,7 @@ export * from "./references/domain/workspaceDefinitions";
 export * from "./documents/domain/xmlMarkup";
 export * from "./references/domain/formPreview";
 export * from "./documents/domain/blankDocument";
-export * from "./documents/domain/emptyDmn";
+export * from "./engine/domain/emptyDmn";
 export * from "./engine/domain/initialDiagram";
 export * from "./surface/domain/pluginLoadReport";
 export * from "./geometry/domain/polyline";
