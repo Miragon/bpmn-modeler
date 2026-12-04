@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.8.1...orca-v0.8.2) (2026-12-04)
+
+
+### 🐞 Bug Fixes
+
+* **modeler-types:** set a history ttl in the new dmn file scaffold ([#2949](https://github.com/Miragon/bpmn-modeler/issues/2949)) [sync 7e47320] ([75822c3](https://github.com/Miragon/bpmn-modeler/commit/75822c35a8a4a2e2b007d3efb5be181b7ee918cc))
+
 ## [0.8.1](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.8.0...orca-v0.8.1) (2026-12-02)
 
 
