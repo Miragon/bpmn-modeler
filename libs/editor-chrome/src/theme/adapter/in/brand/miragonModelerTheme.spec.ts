@@ -252,3 +252,26 @@ describe("the Miragon canvas chrome", () => {
         expect(scopes(CHROME)).toEqual(scopes(CHROME_MAPPING));
     });
 });
+
+const SIMULATION = read("miragonDmnSimulation.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const SIMULATION_LIBRARY = library("@emaarco/dmn-js-simulation/dist/assets/dmn-js-simulation.css");
+
+describe("the Miragon decision simulation", () => {
+    it("is part of the theme, so a host loads it with the roles", () => {
+        expect(THEME).toContain('@import "./miragonDmnSimulation.css";');
+    });
+
+    it("sets only the variables the simulation reads", () => {
+        const names = [...SIMULATION.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name);
+
+        expect(names.length).toBeGreaterThan(0);
+        expect(
+            names.filter((name) => !new RegExp(`var\\(\\s*${name}\\b`).test(SIMULATION_LIBRARY)),
+        ).toEqual([]);
+    });
+
+    it("reads only the modeler roles, never a raw colour, a brand token or an IDE colour", () => {
+        expect(SIMULATION).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|--cd-|--vscode-/i);
+        expect(SIMULATION).not.toContain("@layer");
+    });
+});

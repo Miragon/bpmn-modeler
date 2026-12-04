@@ -559,7 +559,6 @@ const dictionary: Record<string, string> = {
     "Must match PnYnM": "必须匹配 PnYnM",
     "Simulate": "模拟",
     "Reset": "重置",
-    "Run the simulation": "运行模拟",
     "Simulate DRD": "模拟 DRD",
     "no matching rule": "无匹配规则",
     "Rule {rules}": "规则 {rules}",
@@ -597,6 +596,7 @@ const dictionary: Record<string, string> = {
     "{value}%": "{value}%",
     "Fit to view": "适应视图",
     "View DRD: {name}": "查看 DRD：{name}",
+    "Simulate the decisions": "模拟决策",
 };
 
 export default dictionary;

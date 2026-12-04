@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -41,7 +42,7 @@ describe("theme roles in the legacy sheets", () => {
 
 // The canvas sets itself apart from the IDE: the host picks the mode and contrast, never a colour.
 describe("the DRD canvas's dark sheets", () => {
-    it.each(["dark-theme/colors.css", "dark-theme/diagram-js.css", "dark-theme/simulation.css"])(
+    it.each(["dark-theme/colors.css", "dark-theme/diagram-js.css", "simulation.css"])(
         "read no colour of the IDE's in %s",
         (sheet) => {
             expect(read(sheet)).not.toMatch(/--vscode-/);
@@ -157,5 +158,39 @@ describe("the DMN package's sheets", () => {
 
         expect(read("dark-theme/properties-panel.css")).toContain("propertiesPanel.dark.css");
         expect(panel).not.toMatch(/--dt-|--vscode-/);
+    });
+});
+
+// The simulation reads the roles in every mode; the dark palette no longer reaches it.
+describe("the simulation's sheet", () => {
+    const LIBRARY = readFileSync(
+        createRequire(__filename).resolve(
+            "@emaarco/dmn-js-simulation/assets/dmn-js-simulation.css",
+        ),
+        "utf8",
+    );
+    const documented = new Set(
+        [...LIBRARY.matchAll(/var\(\s*(--dmn-sim-[\w-]+)/g)].map(([, name]) => name),
+    );
+    const source = read("simulation.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rootBlock = source.match(/\[data-dmn-theme\]\s*\{([^}]*)\}/)?.[1] ?? "";
+    const set = [...rootBlock.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)];
+
+    it("sets only the library's documented variables, each from a role", () => {
+        expect(set.length).toBeGreaterThan(20);
+        expect(set.map(([, name]) => name).filter((name) => !documented.has(name))).toEqual([]);
+        expect(
+            set.filter(([, , value]) => !/^(var|color-mix)\([\s\S]*--modeler-/.test(value.trim())),
+        ).toEqual([]);
+    });
+
+    it("reads no colour of its own, the dark palette's or the IDE's", () => {
+        expect(source.replace(/url\("data:[^"]*"\)/g, "")).not.toMatch(
+            /#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|--dt-|--vscode-|--cd-/i,
+        );
+    });
+
+    it("is gone from the dark sheets", () => {
+        expect(read("dark-theme/overrides.css")).not.toMatch(/simulation/);
     });
 });

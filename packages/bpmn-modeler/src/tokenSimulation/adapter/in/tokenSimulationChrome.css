@@ -15,71 +15,12 @@
     --token-simulation-control-color-subtle: var(--modeler-hover, var(--bio-text-subtlest));
 }
 
-:where([data-bpmn-theme])
-    .simulate-island
-    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button {
+/* The vendor positions its toggle at the top left; the shared Simulate look is in island.css. */
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode.bts-toggle-mode.modeler-simulate {
     position: static;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: auto;
-    min-width: 104px;
-    height: var(--modeler-island-target);
-    padding: 0 8px;
-    border-radius: var(--modeler-radius-sm);
-    background: transparent;
-    color: var(--modeler-text);
-    font-size: 13px;
-    line-height: 20px;
-}
-
-:where([data-bpmn-theme])
-    .simulate-island
-    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button:not([aria-pressed="true"]):hover {
-    background: var(--modeler-hover);
-    color: var(--modeler-text);
-}
-
-:where([data-bpmn-theme])
-    .simulate-island
-    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button:not([aria-pressed="true"]):hover
-    svg {
-    color: var(--modeler-interaction);
-}
-
-/* `[role]` lifts the pressed state above the island's hover list, which a later sheet may load. */
-:where([data-bpmn-theme])
-    .simulate-island
-    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button[aria-pressed="true"][role="button"] {
-    background: var(--modeler-accent);
-    color: var(--modeler-on-accent);
-    box-shadow: none;
-}
-
-:where([data-bpmn-theme])
-    .simulate-island
-    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button[aria-pressed="true"][role="button"]
-    svg {
-    color: var(--modeler-on-accent);
-    fill: currentColor;
 }
 
 :where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode :is(.bts-label, .bts-toggle) {
-    display: none;
-}
-
-:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode :is(.simulate-start, .simulate-stop) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode[aria-pressed="true"] .simulate-start,
-:where([data-bpmn-theme])
-    .simulate-island
-    > .bts-toggle-mode:not([aria-pressed="true"])
-    .simulate-stop {
     display: none;
 }
 

@@ -635,7 +635,6 @@ const dictionary: Record<string, string> = {
     "Must match PnYnM": "Debe coincidir con PnYnM",
     "Simulate": "Simular",
     "Reset": "Restablecer",
-    "Run the simulation": "Ejecutar la simulación",
     "Simulate DRD": "Simular DRD",
     "no matching rule": "ninguna regla coincide",
     "Rule {rules}": "Regla {rules}",
@@ -673,6 +672,7 @@ const dictionary: Record<string, string> = {
     "{value}%": "{value} %",
     "Fit to view": "Ajustar a la vista",
     "View DRD: {name}": "Ver DRD: {name}",
+    "Simulate the decisions": "Simular las decisiones",
 };
 
 export default dictionary;
