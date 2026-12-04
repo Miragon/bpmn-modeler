@@ -126,7 +126,12 @@
 }
 
 :is([data-bpmn-theme], [data-dmn-theme])
-    :is(.bio-properties-panel, .bio-properties-panel-popup)
+    :is(
+        .bio-properties-panel,
+        .bio-properties-panel-popup,
+        .dmn-decision-table-container,
+        .dmn-literal-expression-container
+    )
     :is(.cm-tooltip, .cm-tooltip-autocomplete) {
     background-color: var(--modeler-surface-raised) !important;
     border: 1px solid var(--modeler-line) !important;
