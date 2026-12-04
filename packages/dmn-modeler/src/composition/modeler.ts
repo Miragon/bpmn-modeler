@@ -16,8 +16,11 @@ import {
     type Translate,
 } from "@miragon/bpmn-modeler-types";
 import {
+    cancelPendingTooltip,
+    CanvasCorner,
     type HoverTooltip,
     observeCanvasSize,
+    registerCornerTooltips,
     type ResizableCanvas,
     ThemeController,
     type ViewCanvas,
@@ -52,6 +55,14 @@ import { NoDefinitionsBoxModule, NoViewDrdModule } from "../viewDrd/adapter/in/v
 import { ViewDrdButton } from "../viewDrd/adapter/in/viewDrdButton";
 import { drdLinkOf, type DrdLink } from "../viewDrd/domain/drdLink";
 import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
+import { DmnSimulateIsland } from "../simulation/adapter/in/simulateIsland";
+import { SimulationShortcutModule } from "../simulation/adapter/in/simulationShortcut";
+import { followIslandSize } from "../simulation/adapter/in/islandRoom";
+
+// The label every canvas corner of the modelers carries.
+const CORNER_LABEL = "Canvas tools";
+// The library simulates DRDs and decision tables only.
+const SIMULATED_VIEWS = new Set(["drd", "decisionTable"]);
 
 interface ElementRegistry {
     get(id: string): unknown;
@@ -92,6 +103,8 @@ export class DmnModeler {
     private readonly modeler: VendorDmnModeler;
     private readonly store = new DisposableStore();
     private readonly canvasOverlays = new MutableDisposable();
+    private cornerPositioned = false;
+    private importing = false;
     private readonly commandStackBinding = new MutableDisposable();
     // Held here rather than read from the active viewer, so the handle sees the
     // input of every view, not only the open one.
@@ -104,6 +117,14 @@ export class DmnModeler {
     private readonly viewDrd = new ViewDrdButton<DrdLink<DmnView>>(
         (link) => void this.leadBackToDrd(link),
     );
+    // One corner on the client's element serves every view: the decision table has no canvas of
+    // its own and scrolls, and the library renders only the shown view into the shared bar.
+    private readonly corner = CanvasCorner.create({
+        corner: "bottom-left",
+        label: i18n.translate(CORNER_LABEL),
+    });
+    private readonly simulateIsland = new DmnSimulateIsland((text) => i18n.translate(text));
+    private readonly viewersWithTooltips = new WeakSet<object>();
 
     constructor(
         private readonly container: HTMLElement,
@@ -127,6 +148,7 @@ export class DmnModeler {
                     CamundaPropertiesProviderModule,
                     PanelGroupLabelsModule,
                     DmnSimulationModule.decisionRequirementsDiagram,
+                    SimulationShortcutModule,
                     // After the panel, so its `debounceInput` is the flushable one.
                     debounceInputModule(this.propertiesPanelInput),
                     NoDefinitionsBoxModule,
@@ -163,6 +185,13 @@ export class DmnModeler {
                 expressionLanguages: options.expressionLanguages ?? DEFAULT_EXPRESSION_LANGUAGES,
                 dataTypes: options.dataTypes ?? DEFAULT_DATA_TYPES,
                 keyboard: options.keyboard,
+                dmnSimulation: {
+                    active: false,
+                    container: (view: string) =>
+                        SIMULATED_VIEWS.has(view) ? this.simulateIsland.bar : null,
+                    layout: "inline",
+                    evaluateOn: "input",
+                },
             },
             moddleExtensions: {
                 camunda: camundaModdleDescriptor,
@@ -172,6 +201,21 @@ export class DmnModeler {
 
         this.store.add(() => this.modeler.destroy());
         this.store.add(() => this.viewDrd.hide());
+        this.corner.add(this.simulateIsland.element, 0);
+        this.corner.attach(container);
+        this.store.add(
+            followIslandSize(this.corner.element, {
+                property: "--modeler-bottom-left-height",
+                dimension: "height",
+                on: container,
+            }),
+        );
+        this.positionCornerOnceInPage();
+        this.store.add(
+            () => this.corner.dispose(),
+            () => this.simulateIsland.dispose(),
+            () => cancelPendingTooltip(this.corner.element),
+        );
         this.modeler.on("views.changed", this.handleViewsChanged);
         this.store.add(() => this.modeler.off("views.changed", this.handleViewsChanged));
         this.store.add(
@@ -198,7 +242,12 @@ export class DmnModeler {
     async loadDiagram(xml: string): Promise<DmnOperationResult> {
         this.assertLive();
         try {
-            const result = await this.modeler.importXML(xml);
+            this.importing = true;
+            const result = await this.simulateIsland
+                .keepFocusAcross(() => this.modeler.importXML(xml))
+                .finally(() => {
+                    this.importing = false;
+                });
             this.bindActiveViewer();
             this.reportWarnings(result.warnings);
             return result;
@@ -261,6 +310,8 @@ export class DmnModeler {
         if (i18n.getLocale() === localeBefore) {
             return;
         }
+        this.corner.element.setAttribute("aria-label", i18n.translate(CORNER_LABEL));
+        this.simulateIsland.relabel((text) => i18n.translate(text));
         const activeView = this.modeler.getActiveView();
         if (!activeView) {
             return;
@@ -389,6 +440,37 @@ export class DmnModeler {
                 eventBus && (() => eventBus.off("commandStack.changed", this.handleContentChanged)),
             );
             this.syncCanvasOverlays();
+            this.bindSimulation();
+        }
+    }
+
+    private positionCornerOnceInPage(): void {
+        if (!this.cornerPositioned && this.container.isConnected) {
+            this.cornerPositioned = true;
+            this.store.add(positionForTheCorner(this.container));
+        }
+    }
+
+    private bindSimulation(): void {
+        this.positionCornerOnceInPage();
+        // dmn-js clears its views before it reads a file again; keep the row the user types in.
+        if (this.importing && !this.getActiveViewer()) {
+            return;
+        }
+        const viewType = this.modeler.getActiveView()?.type;
+        const viewer = this.getActiveViewer();
+        this.corner.element.dataset.view = viewType ?? "";
+        const isDrd = viewType === "drd";
+        const canvas = isDrd ? viewer?.get<FocusableCanvas>("canvas", false) : undefined;
+        this.simulateIsland.bind({
+            viewer,
+            shortcut: isDrd && this.options.keyboard?.bind !== false,
+            focusCanvas: canvas && (() => canvas.focus()),
+        });
+        const hoverTooltip = isDrd ? viewer?.get<HoverTooltip>("hoverTooltip", false) : undefined;
+        if (viewer && hoverTooltip && !this.viewersWithTooltips.has(viewer)) {
+            this.viewersWithTooltips.add(viewer);
+            registerCornerTooltips(hoverTooltip, this.corner.element);
         }
     }
 
@@ -403,7 +485,15 @@ export class DmnModeler {
         if (!viewCorner) {
             return;
         }
-        this.canvasOverlays.set(() => viewCorner.dispose());
+        const stopFollowing = followIslandSize(viewCorner.island.element, {
+            property: "--modeler-view-island-width",
+            dimension: "width",
+            on: this.corner.element,
+        });
+        this.canvasOverlays.set(() => {
+            stopFollowing();
+            viewCorner.dispose();
+        });
     }
 
     /** The DRD's view island; the DRD showed its diagram before the corner was built, so it reads the view. */
@@ -469,4 +559,15 @@ export class DmnModeler {
 
 function debounceInputModule(debounceInput: FlushableDebounceInput) {
     return { debounceInput: ["value", debounceInput] };
+}
+
+// The corner is absolutely placed in the client's element; a static one gets a position while the
+// modeler lives. Read once the element is in the page, where its computed position is the host's.
+// Inline, because a theme-scoped rule would land on :root in the legacy sheets.
+function positionForTheCorner(container: HTMLElement): () => void {
+    if (getComputedStyle(container).position !== "static") {
+        return () => undefined;
+    }
+    container.style.position = "relative";
+    return () => container.style.removeProperty("position");
 }

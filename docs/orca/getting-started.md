@@ -34,7 +34,7 @@ from an example.
 
 Light and dark follow Orca's theme, and the language follows Orca's.
 
-![A DMN decision table in Orca, with the decision simulation above it](/shots/orca-dmn-decision-table.png)
+![A DMN decision table in Orca, with the decision simulation at its bottom left](/shots/orca-dmn-decision-table.png)
 
 - **Live while your agent writes.** An agent's change to the file shows up at once. If it writes while you have
   unsaved edits, Orca asks whether to reload or keep yours.

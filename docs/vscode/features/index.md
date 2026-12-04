@@ -29,6 +29,8 @@ The desktop app runs the same extension, and the IntelliJ plugin shares the BPMN
 
 - [Token simulation](/vscode/features/token-simulation): send tokens through the process to see which paths it
   takes, without an engine.
+- [Decision simulation](/vscode/features/decision-simulation): type a decision's inputs and see which
+  rule fires, in the DRD and in a decision table.
 - [Linting](/vscode/features/linting): check the diagram live with bpmnlint and your own rules.
 
 ## Code

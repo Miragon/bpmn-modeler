@@ -173,9 +173,18 @@ describe("the neutral DRD canvas", () => {
             variable(canvas, "--dt-surface-a10"),
             variable(canvas, "--dt-surface-a70"),
             variable(canvas, "--dt-color-blue-a50"),
+        ]).not.toContain(IDE_COLOUR);
+    });
+
+    it("hands the simulation its colours from the roles", () => {
+        const { canvas } = instance({ "data-dmn-theme": "dark" });
+        expect([
             variable(canvas, "--dmn-sim-success"),
             variable(canvas, "--dmn-sim-warning-soft"),
-        ]).not.toContain(IDE_COLOUR);
+        ]).toEqual([
+            variable(canvas, "--modeler-success"),
+            variable(canvas, "--modeler-warning-surface"),
+        ]);
     });
 
     it("gives a light instance inside a dark one the light canvas", () => {

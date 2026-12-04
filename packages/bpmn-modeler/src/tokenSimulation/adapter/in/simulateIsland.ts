@@ -63,7 +63,7 @@ class SimulateIsland {
         corner.add(island, CORNER_ORDER);
         this.button = toggle;
 
-        toggle.classList.add("modeler-island-button");
+        toggle.classList.add("modeler-island-button", "modeler-simulate");
         toggle.setAttribute("role", "button");
         toggle.tabIndex = 0;
         toggle.setAttribute("aria-pressed", "false");
