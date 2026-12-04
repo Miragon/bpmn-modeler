@@ -11,6 +11,8 @@ const TEMPLATE_FIELD = "Recipient";
 const ADD_ONS_VIEW = 'main[aria-label="Add-ons"]';
 /** The Miragon theme's canvas ground per mode, never the workbench's editor background. */
 const CANVAS_GROUND = { light: "rgb(249, 247, 247)", dark: "rgb(29, 29, 29)" };
+/** The Miragon theme's docked-panel surface per mode, never the workbench's side bar. */
+const PANEL_SURFACE = { light: "rgb(255, 255, 255)", dark: "rgb(40, 40, 40)" };
 
 type ColorTheme = (typeof COLOR_THEMES)[number];
 
@@ -45,6 +47,11 @@ describe("VS Code's color themes in the packaged extension's webviews", () => {
                 .first()
                 .evaluate((canvas) => getComputedStyle(canvas).backgroundColor),
         ).toBe(CANVAS_GROUND[theme.modelerTheme]);
+        expect(
+            await webview
+                .locator("#js-properties-panel")
+                .evaluate((panel) => getComputedStyle(panel).backgroundColor),
+        ).toBe(PANEL_SURFACE[theme.modelerTheme]);
         await settle(webview);
         await suite.screenshot(`bpmn-${theme.id}`);
     });

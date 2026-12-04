@@ -1,0 +1,62 @@
+/*
+ * The dark values of the bpmn-io theme tokens no light role matches, as switches `libraryTheme.css`
+ * reads. On the instance roots, like the dark roles, so a nested light instance resets them.
+ */
+[data-bpmn-theme="dark"],
+[data-dmn-theme="dark"] {
+    /* Inputs, code and popup bodies sit one step above the docked surface. */
+    --_modeler-dark-bio-surface-subtle: var(--modeler-surface-raised);
+    --_modeler-dark-bio-surface-strong: var(--modeler-hover);
+    --_modeler-dark-bio-surface-inverted: var(--modeler-hover);
+    --_modeler-dark-bio-text-subtlest: var(--modeler-outline);
+    /* Text on the interaction fill, which is a light grey in the neutral dark. */
+    --_modeler-dark-bio-text-on-primary: var(--modeler-canvas);
+    --_modeler-dark-bio-text-on-inverted: var(--modeler-text);
+    --_modeler-dark-bio-border-subtle: var(--modeler-line);
+    --_modeler-dark-bio-border-disabled: var(--modeler-line);
+    --_modeler-dark-bio-border-input: var(--modeler-outline);
+    --_modeler-dark-bio-checkbox-checked: var(--modeler-accent);
+    --_modeler-dark-bio-primary-hover: color-mix(
+        in srgb,
+        var(--modeler-interaction) 85%,
+        var(--modeler-text)
+    );
+    --_modeler-dark-bio-primary-surface: var(--modeler-hover);
+    --_modeler-dark-bio-primary-surface-strong: var(--modeler-hover);
+    --_modeler-dark-bio-danger-hover: color-mix(
+        in srgb,
+        var(--modeler-danger) 85%,
+        var(--modeler-text)
+    );
+    --_modeler-dark-bio-danger-surface: color-mix(
+        in srgb,
+        var(--modeler-danger) 22%,
+        var(--modeler-surface)
+    );
+    --_modeler-dark-bio-warning: var(--modeler-warning);
+    --_modeler-dark-bio-warning-hover: color-mix(
+        in srgb,
+        var(--modeler-warning) 85%,
+        var(--modeler-text)
+    );
+    --_modeler-dark-bio-warning-text: var(--modeler-warning);
+    --_modeler-dark-bio-warning-surface: color-mix(
+        in srgb,
+        var(--modeler-warning) 22%,
+        var(--modeler-surface)
+    );
+    --_modeler-dark-bio-info-on-inverted: var(--modeler-info);
+    --_modeler-dark-bio-focus-ring: color-mix(in srgb, var(--modeler-focus) 35%, transparent);
+    --_modeler-dark-bio-focus-ring-danger: color-mix(
+        in srgb,
+        var(--modeler-danger) 35%,
+        transparent
+    );
+    --_modeler-dark-bio-focus-ring-warning: color-mix(
+        in srgb,
+        var(--modeler-warning) 35%,
+        transparent
+    );
+    --_modeler-dark-bio-shadow: color-mix(in srgb, black 60%, transparent);
+    --_modeler-dark-bio-shadow-subtle: color-mix(in srgb, black 30%, transparent);
+}

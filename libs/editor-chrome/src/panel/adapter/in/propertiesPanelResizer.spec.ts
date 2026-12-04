@@ -84,6 +84,16 @@ afterEach(() => {
 });
 
 describe("initResizer", () => {
+    it("gives the divider no toggle button without toggle labels, yet still toggles", () => {
+        const { resizer, panel } = renderPanelMarkup();
+        const handle = createResizer({});
+
+        handle.setVisible(false);
+
+        expect(resizer.querySelector("button")).toBeNull();
+        expect(panel.classList.contains("collapsed")).toBe(true);
+    });
+
     it("adopts a host pre-rendered collapsed panel without a spurious notification", () => {
         const { panel, handle, visibilityChanges, toggleButton } = setUp({ collapsed: true });
 

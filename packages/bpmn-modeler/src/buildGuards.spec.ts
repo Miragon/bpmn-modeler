@@ -1400,7 +1400,9 @@ describe("kernel sheet", () => {
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.light\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryFonts\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryCanvas\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryTheme\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.dark\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryTheme\.dark\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/colors\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/diagram-js\.css$/),
         ]);
@@ -1428,6 +1430,10 @@ describe("legacy theme sheets", () => {
         expect(leaves).toContainEqual(lightRoles);
         expect(leaves).not.toContainEqual(darkRoles);
         expect(leaves).toContainEqual(expect.stringMatching(/\/theme\/libraryCanvas\.css$/));
+        expect(leaves).toContainEqual(expect.stringMatching(/\/theme\/libraryTheme\.css$/));
+        expect(leaves).not.toContainEqual(
+            expect.stringMatching(/\/theme\/libraryTheme\.dark\.css$/),
+        );
     });
 
     it("give the dark sheet the dark roles after the light ones", () => {
@@ -1471,6 +1477,41 @@ describe("feature sheets", () => {
 
         expect(offenders).toEqual([]);
     });
+
+    // The dark panel rules read the token mapping and its dark switches, which only the roles resolve.
+    it("carries the roles and the token mapping wherever it carries the dark properties panel", () => {
+        const needed = [
+            "modelerRoles.light.css",
+            "modelerRoles.dark.css",
+            "libraryTheme.css",
+            "libraryTheme.dark.css",
+        ];
+        const offenders = featureSheets.filter((fileName) => {
+            const leaves = sheetsWithRules(join(featureSheetsDir, fileName)).map((leaf) =>
+                basename(leaf),
+            );
+            const darkPanel = leaves.some((leaf) =>
+                ["propertiesPanel.dark.css", "libraryTheme.dark.css"].includes(leaf),
+            );
+            return darkPanel && !needed.every((sheet) => leaves.includes(sheet));
+        });
+
+        expect(offenders).toEqual([]);
+    });
+
+    // The panel sets itself apart from the IDE too, and the `--dt-*` palette is the canvas chrome's.
+    it.each(["properties-panel.css", "neutral-panel.css", "element-ids.css"])(
+        "reads no colour of the IDE's or the dark palette's in %s",
+        (fileName) => {
+            const offenders = sheetsWithRules(join(featureSheetsDir, fileName))
+                .filter((leaf) => !leaf.includes("node_modules"))
+                .filter((leaf) => !/dark-theme\/colors\.css$/.test(leaf))
+                .filter((leaf) => /--vscode-|var\(--dt-/.test(readFileSync(leaf, "utf8")))
+                .map(packageRelative);
+
+            expect(offenders).toEqual([]);
+        },
+    );
 
     // The page and the panel divider belong to the host; a client that loads one feature
     // sheet must not get its page recoloured. A `:root` rule that only declares custom
@@ -1530,6 +1571,12 @@ const HOST_CHROME_CLASSES = new Set([
     "panel-resizer",
     "panel-resizer-toggle",
     "properties-panel-parent",
+    "panel-header",
+    "panel-header-slot",
+    "panel-header-title",
+    "panel-header-close",
+    "panel-edge-toggle",
+    "panel-mount",
 ]);
 
 /** The selectors in `css` that style the page itself or the host's panel chrome. */

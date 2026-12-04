@@ -1,0 +1,136 @@
+/*
+ * The brand's properties panel, after the prototype: a docked panel on the surface with sunken
+ * fields, accent fills for checked controls and quiet entry buttons. These choices would change the
+ * packages' neutral bpmn-io look, so they live in the theme and read only roles. The instance
+ * attribute in front of the doubled library class wins over the packages' sheets whatever the load
+ * order.
+ */
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel.bio-theme-parent {
+    --text-size-base: 13px;
+    --text-size-small: 12px;
+    --text-size-smallest: 11px;
+
+    --header-background-color: var(--modeler-surface);
+    --header-icon-fill-color: var(--modeler-text);
+    --group-background-color: var(--modeler-surface);
+    --sticky-group-background-color: var(--modeler-surface);
+    --sticky-list-entry-background-color: var(--modeler-surface);
+    --placeholder-background-color: var(--modeler-surface);
+    --description-code-background-color: var(--modeler-canvas);
+    --description-code-border-color: var(--modeler-line);
+
+    --input-background-color: var(--modeler-canvas);
+    --input-focus-background-color: var(--modeler-canvas);
+    --input-border-color: var(--modeler-outline);
+    --input-focus-border-color: var(--modeler-interaction);
+    --input-disabled-background-color: var(--modeler-surface);
+    --input-disabled-border-color: var(--modeler-line);
+    --input-disabled-color: var(--modeler-text-subtle);
+
+    --checkbox-background-color: var(--modeler-canvas);
+    --checkbox-border-color: var(--modeler-outline);
+    --checkbox-checked-background-color: var(--modeler-accent);
+    --checkbox-checked-border-color: var(--modeler-accent);
+    --checkbox-border-radius: var(--modeler-radius-sm);
+    --toggle-switch-on-background-color: var(--modeler-accent);
+    --toggle-switch-off-background-color: var(--modeler-outline);
+
+    --accent-color: var(--modeler-interaction);
+    --accent-hover-color: var(--modeler-focus);
+    --accent-badge-background-color: var(--modeler-accent);
+    --accent-badge-hover-background-color: var(--modeler-accent);
+    --accent-badge-color: var(--modeler-on-accent);
+    --accent-badge-fill-color: var(--modeler-on-accent);
+    --list-entry-add-entry-label-color: var(--modeler-on-accent);
+    --list-entry-add-entry-fill-color: var(--modeler-on-accent);
+    --list-entry-add-entry-background-color: var(--modeler-accent);
+    --list-entry-add-entry-empty-background-color: var(--modeler-accent);
+    --list-entry-add-entry-empty-hover-background-color: var(--modeler-accent);
+    --list-badge-background-color: var(--modeler-hover);
+    --list-badge-color: var(--modeler-text);
+    --dot-color: var(--modeler-interaction);
+    --side-line-background-color: var(--modeler-line);
+    --side-line-extension-background-color: var(--modeler-line);
+    --focus-outline-color: var(--modeler-focus);
+
+    --feel-background-color: var(--modeler-canvas);
+    --feel-active-color: var(--modeler-text);
+    --feel-active-background-color: var(--modeler-hover);
+    --feel-inactive-color: var(--modeler-text-subtle);
+    --feel-hover-color: var(--modeler-text);
+    --feel-hover-background-color: var(--modeler-hover);
+    --feel-indicator-background-color: var(--modeler-hover);
+    --feel-required-color: var(--modeler-text-subtle);
+
+    --dropdown-item-background-color: var(--modeler-surface-raised);
+    --dropdown-item-hover-background-color: var(--modeler-hover);
+    --dropdown-separator-background-color: var(--modeler-line);
+    --add-entry-fill-color: var(--modeler-text-subtle);
+    --add-entry-hover-background-color: var(--modeler-hover);
+    --add-entry-hover-fill-color: var(--modeler-text);
+    --add-entry-label-color: var(--modeler-text);
+    --arrow-fill-color: var(--modeler-text-subtle);
+    --arrow-hover-background-color: var(--modeler-hover);
+    --remove-entry-fill-color: var(--modeler-text-subtle);
+    --remove-entry-hover-background-color: var(--modeler-hover);
+    --error-badge-background-color: var(--modeler-danger-surface);
+    --error-badge-color: var(--modeler-danger);
+}
+
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel-popup.bio-theme-parent {
+    --popup-background-color: var(--modeler-surface-raised);
+    --popup-header-background-color: var(--modeler-surface);
+    --popup-title-color: var(--modeler-text);
+    --popup-font-color: var(--modeler-text);
+}
+
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel .bio-properties-panel-header {
+    padding: 10px 12px;
+}
+
+:is([data-bpmn-theme], [data-dmn-theme]) .bio-properties-panel .bio-properties-panel-header-type {
+    color: var(--modeler-text-subtle);
+}
+
+:is([data-bpmn-theme], [data-dmn-theme])
+    .bio-properties-panel
+    :is(.bio-properties-panel-header-label, .bio-properties-panel-group-header-title) {
+    font-weight: 600;
+}
+
+:is([data-bpmn-theme], [data-dmn-theme])
+    .bio-properties-panel
+    :is(.bio-properties-panel-group-header:hover, .bio-properties-panel-group-header.open) {
+    background-color: transparent;
+}
+
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(.bio-properties-panel, .bio-properties-panel-popup)
+    .bio-properties-panel-input {
+    color: var(--modeler-text);
+}
+
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(.bio-properties-panel, .bio-properties-panel-popup)
+    .bio-properties-panel-feel-editor-container
+    .cm-editor {
+    background-color: var(--modeler-canvas);
+}
+
+/* CodeMirror's theme rules carry their own scope class; !important outranks them. */
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(.bio-properties-panel, .bio-properties-panel-popup)
+    .cm-gutters {
+    background-color: var(--modeler-canvas) !important;
+    border-color: var(--modeler-line) !important;
+}
+
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(.bio-properties-panel, .bio-properties-panel-popup)
+    :is(.cm-tooltip, .cm-tooltip-autocomplete) {
+    background-color: var(--modeler-surface-raised) !important;
+    border: 1px solid var(--modeler-line) !important;
+    border-radius: var(--modeler-radius-sm);
+    box-shadow: var(--modeler-shadow-2);
+    color: var(--modeler-text) !important;
+}

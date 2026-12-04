@@ -119,6 +119,7 @@ properties depend on engine, mode, templates, and locale.
 | `.mode-menu-item[data-mode]` | View / Design / Implement entries |
 | `#js-properties-panel` | Panel host; carries `data-surface-mode` / `aria-busy` |
 | `#js-properties-panel-mount` | Current surface's properties |
+| `.panel-header-close` / `#js-panel-edge-toggle` | Close the panel from its header / reopen it while collapsed |
 | `#js-panel-resizer` | Resize and collapse controls |
 
 In a diff pane the palette, panel, and resizer are hidden. Avoid global
