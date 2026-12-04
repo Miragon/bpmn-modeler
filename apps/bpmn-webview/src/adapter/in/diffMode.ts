@@ -117,7 +117,7 @@ export class DiffMode {
                 if (query.index === SHOW_ALL_CURSOR) {
                     this.backToWholeDiagram();
                 } else {
-                    this.pane.setPlaneMissing(false);
+                    this.pane.bringPlanesTogether();
                     this.navigator.applyCursor(query.index);
                     this.selectStepped({ steppedHere: false });
                     this.showPosition(query.index);
@@ -173,7 +173,7 @@ export class DiffMode {
 
     private backToWholeDiagram(): void {
         this.navigator.reset();
-        this.pane.setPlaneMissing(false);
+        this.pane.bringPlanesTogether();
         if (this.legendContext) {
             this.legend.update(this.legendContext);
         }
@@ -197,7 +197,7 @@ export class DiffMode {
     private step(direction: 1 | -1): void {
         const cursor = this.navigator.advance(direction);
         if (cursor !== undefined) {
-            this.pane.setPlaneMissing(false);
+            this.pane.bringPlanesTogether();
             this.showPosition(cursor);
             this.selectStepped({ steppedHere: true });
             this.host.postMessage(new CursorChangedCommand(cursor));

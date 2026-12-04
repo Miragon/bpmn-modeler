@@ -279,6 +279,44 @@ describe("DiffMode", () => {
             );
         });
 
+        it("enters the partner's plane its old version lacked once the new one has it", async () => {
+            await startDiffPane("<initial />");
+            dispatch(highlights("scm"));
+            viewer().showPlane.mockReturnValueOnce(false);
+            dispatch(new SyncDiffPlaneQuery("SubProcess_2"));
+            viewer().showPlane.mockClear();
+            sideLabel()?.showPlaneMissing.mockClear();
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            dispatch(new SyncViewportQuery({ x: 1, y: 2, width: 3, height: 4 }));
+
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_2"]]);
+            expect(sideLabel()?.showPlaneMissing).toHaveBeenLastCalledWith(false);
+            expect(viewer().setViewport).toHaveBeenCalled();
+        });
+
+        it("keeps noting the partner's plane its new version lacks too, instead of the plane it showed", async () => {
+            await startDiffPane("<initial />");
+            dispatch(highlights("scm"));
+            dispatch(new SyncDiffPlaneQuery("SubProcess_1"));
+            viewer().showPlane.mockReturnValueOnce(false);
+            dispatch(new SyncDiffPlaneQuery("SubProcess_2"));
+            viewer().showPlane.mockClear().mockReturnValueOnce(false);
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            dispatch(new SyncViewportQuery({ x: 1, y: 2, width: 3, height: 4 }));
+            viewer().viewportListener?.({ x: 5, y: 6, width: 7, height: 8 });
+
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_2"]]);
+            expect(sideLabel()?.showPlaneMissing).toHaveBeenLastCalledWith(true);
+            expect(viewer().setViewport).not.toHaveBeenCalled();
+            expect(posted()).toEqual([expect.objectContaining({ type: "DiffReadyCommand" })]);
+        });
+
         it("stays on the opening plane it showed", async () => {
             await startDiffPane("<initial />");
             host.postMessage.mockReset();
