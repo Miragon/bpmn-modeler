@@ -1,7 +1,7 @@
 # Diff
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-04
 
 ## Context
 
@@ -125,7 +125,22 @@ ordering heuristics are not. Failures throw and hosts own their error reporting.
   the host, which forwards `SyncDiffPlaneQuery`, as for viewport and cursor. A
   version without that plane keeps its own and says so on its side label; until a
   step, Show all or another plane brings the panes together, no viewport is synced,
-  since one plane's coordinates mean nothing on another.
+  since one plane's coordinates mean nothing on another. The plane both panes are to
+  show, and whether this version lacks it, is a pure reducer in the webview's domain
+  (`diffPanePlane`), so a re-import enters the shared plane again, not the one the
+  pane happened to show.
+- An SCM or compare-files diff follows its files' changes (`followsFileChanges`; a
+  merge view decides on the versions it opened with, a built result is compared as
+  built). The host sends a changed pane its file again, the pane re-imports it and
+  reports ready, and the ready diffs anew, as on opening. `DiffPaneRelay` notes the
+  text each pane was sent: a ready for a text the document no longer holds gets the
+  file again instead of a diff, and a change that leaves the text as sent sends
+  nothing. VS Code reports every keystroke, so `DiffController` waits 150 ms per
+  document before it follows. Only VS Code follows: the bridge's `RpcDiffPaneHandle`
+  keeps the text IntelliJ sent at `diff/open`, and no `diff/*` method carries a
+  changed one (#2954). The cost: the origin rule states what one host does not
+  honour, an IntelliJ diff keeps its first comparison until it is opened again, and
+  the `DiffPaneHandle` contract suite skips the live-text case for the bridge by name.
 
 - VS Code resolves both sides of a diff through the custom editor, so `DiffController`
   decides per resolving document whether it is a diff pane: a session registered before
