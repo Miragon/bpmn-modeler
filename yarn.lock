@@ -3220,6 +3220,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-editor-chrome@workspace:libs/editor-chrome"
   dependencies:
+    "@fontsource-variable/geist": "npm:5.3.0"
+    "@fontsource-variable/geist-mono": "npm:5.3.0"
     "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
@@ -3570,7 +3572,6 @@ __metadata:
     "@bpmn-io/form-js-viewer": "npm:2.2.0"
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@bpmn-io/svg-to-image": "npm:1.0.1"
-    "@fontsource-variable/geist": "npm:5.3.0"
     "@miragon/bpmn-modeler": "workspace:*"
     "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
@@ -3723,7 +3724,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/dmn-modeler-webview@workspace:apps/dmn-webview"
   dependencies:
-    "@fontsource-variable/geist": "npm:5.3.0"
     "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
     "@miragon/bpmn-modeler-i18n": "npm:0.2.2"

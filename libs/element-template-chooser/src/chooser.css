@@ -360,7 +360,7 @@
     border-radius: 3px;
     background: var(--etc-bg-code);
     color: var(--etc-text-code);
-    font-family: monospace;
+    font-family: var(--modeler-font-mono, monospace);
 }
 
 .etc-card-desc {
@@ -528,7 +528,7 @@
 .etc-impl-value {
     font-size: 12px;
     color: var(--etc-text-impl);
-    font-family: monospace;
+    font-family: var(--modeler-font-mono, monospace);
     word-break: break-all;
 }
 
@@ -564,7 +564,7 @@
 .etc-preview-id {
     font-size: 10px;
     color: var(--etc-text-faint);
-    font-family: monospace;
+    font-family: var(--modeler-font-mono, monospace);
 }
 
 /* ── Parameter sections ───────────────────────────────────────────────── */
@@ -646,7 +646,7 @@
     background: var(--etc-bg-code);
     font-size: 11px;
     color: var(--etc-text-code);
-    font-family: monospace;
+    font-family: var(--modeler-font-mono, monospace);
     word-break: break-all;
 }
 

@@ -41,6 +41,10 @@ describe("the BPMN editor in Orca", () => {
         await editor.settle();
         const state = await editor.stub();
         expect(state.cspViolations).toBe(0);
+        expect([
+            await editor.hasFont("Geist Variable"),
+            await editor.hasFont("Geist Mono Variable"),
+        ]).toEqual([true, true]);
         expect(state.errors).toEqual([]);
         expect(state.edits).toBe(0);
         expect(state.dirty).toBe(false);

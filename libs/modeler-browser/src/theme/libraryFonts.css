@@ -1,0 +1,50 @@
+/*
+ * The libraries' font variables, read from the modelers' font roles. The roles have no neutral value:
+ * without a theme setting them, each library keeps its own default, the fallback here. Unlayered and
+ * with the library class doubled, so it wins over the library sheets whatever the load order.
+ */
+.djs-parent.djs-parent {
+    --popup-font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+    --search-font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+    --hover-tooltip-font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+    --bjsl-font-family: var(--modeler-font, "Arial", sans-serif);
+}
+
+.bjs-container.bjs-container {
+    --bjs-font-family: var(--modeler-font, Arial, sans-serif);
+}
+
+.bio-properties-panel.bio-properties-panel {
+    --font-family: var(--modeler-font, sans-serif);
+    --font-family-monospace: var(--modeler-font-mono, monospace);
+}
+
+/* The FEEL popup sits outside the panel; the Miragon theme sets its font variables. */
+.bio-properties-panel-popup.bio-properties-panel-popup {
+    font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+}
+
+.dmn-decision-table-container.dmn-decision-table-container {
+    --decision-table-font-family: var(--modeler-font, "Arial", sans-serif);
+}
+
+.dmn-literal-expression-container.dmn-literal-expression-container {
+    --literal-expression-font-family: var(--modeler-font, "Arial", sans-serif);
+    --literal-expression-font-family-monospace: var(--modeler-font-mono, monospace);
+}
+
+.dmn-drd-container.dmn-drd-container {
+    --drd-font-family-monospace: var(--modeler-font-mono, monospace);
+}
+
+/* Code the libraries set in plain monospace; CodeMirror's base theme does so on every scroller. */
+.bio-properties-panel.bio-properties-panel .cm-editor .cm-scroller,
+.bio-properties-panel-popup.bio-properties-panel-popup .cm-editor .cm-scroller,
+.bio-properties-panel-configuration-chooser-varname.bio-properties-panel-configuration-chooser-varname,
+.dmn-decision-table-container.dmn-decision-table-container .cm-scroller,
+.dmn-decision-table-container.dmn-decision-table-container .cell-editor,
+.dmn-literal-expression-container.dmn-literal-expression-container .cm-scroller,
+.djs-parent.djs-parent .djs-search-result-secondary,
+.djs-parent.djs-parent .bjsl-issues .rule {
+    font-family: var(--modeler-font-mono, monospace);
+}

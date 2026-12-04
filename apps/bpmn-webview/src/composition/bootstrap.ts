@@ -61,8 +61,6 @@ import type { WebviewState } from "../port/webviewState";
 import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../../../../packages/bpmn-modeler/src/styles/mode.css";
-// The diff legend is set in Geist; the browser fetches it only where a legend shows.
-import "@fontsource-variable/geist/wght.css";
 
 interface TwoPaneMode {
     startWith(initialContent: string): Promise<void>;

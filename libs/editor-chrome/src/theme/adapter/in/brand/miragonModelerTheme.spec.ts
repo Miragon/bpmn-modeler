@@ -12,8 +12,8 @@ const DERIVED = read("modelerBrandTokens.generated.css");
 const THEME = read("miragonModelerTheme.css");
 const ROLES = read("../../../../../../modeler-browser/src/theme/modelerRoles.light.css");
 
-// Geist arrives with its own change; until then the packages' neutral fonts stay.
-const ROLES_LEFT_TO_THE_PACKAGES = ["--modeler-font", "--modeler-font-mono"];
+// The packages leave the font roles unset, so each library keeps its own font without a theme.
+const FONT_ROLES = ["--modeler-font", "--modeler-font-mono"];
 
 const declaredNames = (css: string) =>
     [...new Set([...css.matchAll(/(--modeler-[\w-]+)\s*:/g)].map(([, name]) => name))].sort();
@@ -76,16 +76,21 @@ describe("the brand tokens keyed on the modeler instances", () => {
 });
 
 describe("the Miragon modeler theme", () => {
-    it("sets every role the packages declare, fonts aside", () => {
-        expect(declaredNames(THEME)).toEqual(
-            declaredNames(ROLES).filter((role) => !ROLES_LEFT_TO_THE_PACKAGES.includes(role)),
-        );
+    it("sets every role the packages declare, and the font roles they leave unset", () => {
+        expect(declaredNames(THEME)).toEqual([...declaredNames(ROLES), ...FONT_ROLES].sort());
     });
 
-    it("takes every value from the brand tokens, never a raw colour or an IDE colour", () => {
-        const values = [...THEME.matchAll(/--modeler-[\w-]+\s*:\s*([^;]+);/g)].map(([, value]) =>
-            value.trim(),
-        );
+    it("sets the chrome in Geist and code in Geist Mono, shipped with the theme", () => {
+        expect(THEME).toMatch(/--modeler-font:\s*"Geist Variable", "Geist", [^;]+;/);
+        expect(THEME).toMatch(/--modeler-font-mono:\s*"Geist Mono Variable", "Geist Mono", [^;]+;/);
+        expect(THEME).toContain('@import "@fontsource-variable/geist/wght.css";');
+        expect(THEME).toContain('@import "@fontsource-variable/geist-mono/wght.css";');
+    });
+
+    it("takes every other value from the brand tokens, never a raw colour or an IDE colour", () => {
+        const values = [...THEME.matchAll(/(--modeler-[\w-]+)\s*:\s*([^;]+);/g)]
+            .filter(([, role]) => !FONT_ROLES.includes(role))
+            .map(([, , value]) => value.trim());
 
         expect(values.filter((value) => !/^(var\(--cd-[\w-]+\)|none)$/.test(value))).toEqual([]);
     });

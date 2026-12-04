@@ -79,6 +79,10 @@
     ],
     "ignoreWorkspaces": ["apps/standalone"],
     "workspaces": {
+        "libs/editor-chrome": {
+            // imported from the Miragon modeler theme's CSS, which knip does not parse
+            "ignoreDependencies": ["@fontsource-variable/geist", "@fontsource-variable/geist-mono"]
+        },
         "docs": {
             // Mermaid's own imports, pre-bundled by vitepress-plugin-mermaid's
             // optimizeDeps; they must be resolvable from the docs workspace.
