@@ -3,7 +3,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { matchesGlobs } from "../../../.github/scripts/glob.mjs";
 import {
+    declarationRollupOptions,
     emittedDeclarationPaths,
     publishedDeclarationFiles,
     strictDeclarationErrors,
@@ -48,6 +50,16 @@ describe("strictDeclarationErrors", { timeout: 60_000 }, () => {
             content:
                 "export declare class NoModelerError extends Error {\n" +
                 '    constructor() {\n        super("Modeler is not initialized!");\n    }\n}\n',
+        },
+        {
+            shape: "a function body",
+            code: "TS1183",
+            content: "export declare function leaked(): void {\n    return;\n}\n",
+        },
+        {
+            shape: "an async ambient function",
+            code: "TS1040",
+            content: "export declare async function load(): Promise<void>;\n",
         },
         {
             shape: "an array initializer",
@@ -117,29 +129,37 @@ describe("withoutAmbientModules", () => {
     });
 });
 
+function packageFixture(repoName: string): { repoRoot: string; packageRoot: string } {
+    const repoRoot = join(workspace, repoName);
+    const packageRoot = join(repoRoot, "packages", "bpmn-modeler");
+    mkdirSync(packageRoot, { recursive: true });
+    writeFileSync(
+        join(repoRoot, "tsconfig.base.json"),
+        JSON.stringify({
+            compilerOptions: {
+                paths: {
+                    "@miragon/bpmn-modeler-types": ["./libs/modeler-types/src/index.ts"],
+                    "@miragon/bpmn-modeler-types/domain": ["./libs/modeler-types/src/domain.ts"],
+                    "@miragon/bpmn-modeler-shared": ["./libs/shared/src/index.ts"],
+                },
+            },
+        }),
+    );
+    writeFileSync(
+        join(packageRoot, "tsconfig.lib.json"),
+        JSON.stringify({ extends: "../../tsconfig.base.json", include: ["src"] }),
+    );
+    return { repoRoot, packageRoot };
+}
+
+const MODELER_TYPES = {
+    name: "@miragon/bpmn-modeler-types",
+    sourceRoot: "../../libs/modeler-types/src",
+};
+
 describe("emittedDeclarationPaths", () => {
     it("points each tsconfig path of an inlined library, and its subpaths, at the emitted declarations", () => {
-        const repoRoot = join(workspace, "repo");
-        const packageRoot = join(repoRoot, "packages", "bpmn-modeler");
-        mkdirSync(packageRoot, { recursive: true });
-        writeFileSync(
-            join(repoRoot, "tsconfig.base.json"),
-            JSON.stringify({
-                compilerOptions: {
-                    paths: {
-                        "@miragon/bpmn-modeler-types": ["./libs/modeler-types/src/index.ts"],
-                        "@miragon/bpmn-modeler-types/domain": [
-                            "./libs/modeler-types/src/domain.ts",
-                        ],
-                        "@miragon/bpmn-modeler-shared": ["./libs/shared/src/index.ts"],
-                    },
-                },
-            }),
-        );
-        writeFileSync(
-            join(packageRoot, "tsconfig.lib.json"),
-            JSON.stringify({ extends: "../../tsconfig.base.json", include: ["src"] }),
-        );
+        const { repoRoot, packageRoot } = packageFixture("paths-repo");
         const emittedRoot = join(packageRoot, "dist", "libs", "modeler-types", "src");
 
         expect(
@@ -148,18 +168,53 @@ describe("emittedDeclarationPaths", () => {
                 packageRoot,
                 outDir: join(packageRoot, "dist"),
                 entryRoot: repoRoot,
-                inlinedLibraries: [
-                    {
-                        name: "@miragon/bpmn-modeler-types",
-                        sourceRoot: "../../libs/modeler-types/src",
-                    },
-                ],
+                inlinedLibraries: [MODELER_TYPES],
             }),
         ).toEqual({
             "@miragon/bpmn-modeler-types/*": [join(emittedRoot, "*")],
             "@miragon/bpmn-modeler-types": [join(emittedRoot, "index")],
             "@miragon/bpmn-modeler-types/domain": [join(emittedRoot, "domain")],
         });
+    });
+});
+
+describe("declarationRollupOptions", () => {
+    const { repoRoot, packageRoot } = packageFixture("rollup-repo");
+    const entryDeclaration = join(packageRoot, "dist", "index.d.ts");
+    const options = declarationRollupOptions({
+        packageRoot,
+        entryDeclarations: [entryDeclaration],
+        inlinedLibraries: [MODELER_TYPES],
+    });
+    const rollUp =
+        "export declare function createModeler(): void;\n\nexport { }\n\n" +
+        'declare module "bpmnlint" {\n    export class Linter {}\n}\n';
+
+    it("inlines each library from the declarations tsc emits for it", () => {
+        expect(options.bundleTypes.bundledPackages).toEqual([MODELER_TYPES.name]);
+        expect(options.bundleTypes.extractorConfig.compiler.overrideTsconfig).toEqual({
+            compilerOptions: {
+                paths: emittedDeclarationPaths({
+                    tsconfigPath: join(packageRoot, "tsconfig.lib.json"),
+                    packageRoot,
+                    outDir: join(packageRoot, "dist"),
+                    entryRoot: repoRoot,
+                    inlinedLibraries: [MODELER_TYPES],
+                }),
+            },
+        });
+    });
+
+    it("drops the ambient modules from an entry declaration", () => {
+        expect(options.beforeWriteFile(entryDeclaration, rollUp)).toEqual({
+            content: "export declare function createModeler(): void;\n\nexport { }\n",
+        });
+    });
+
+    it("leaves every other declaration file as tsc emitted it", () => {
+        expect(
+            options.beforeWriteFile(join(packageRoot, "dist", "chunk.d.ts"), rollUp),
+        ).toBeUndefined();
     });
 });
 
@@ -175,6 +230,16 @@ describe.each(["bpmn-modeler", "dmn-modeler"])("the %s declaration build", (pack
         ) as { sourceRoot: string }[];
 
         expect(include).toEqual(["src", ...inlinedLibraries.map(({ sourceRoot }) => sourceRoot)]);
+    });
+
+    it("runs in CI when the roll-up rules change", () => {
+        const { targets } = JSON.parse(
+            readFileSync(join(REPO_ROOT, ".github", "vitest-targets.json"), "utf8"),
+        ) as { targets: Record<string, { paths: string[] }> };
+
+        expect(
+            matchesGlobs(targets[packageName].paths, ".github/scripts/published-declarations.mjs"),
+        ).toBe(true);
     });
 });
 

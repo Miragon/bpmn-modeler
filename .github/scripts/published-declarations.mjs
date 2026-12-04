@@ -1,7 +1,6 @@
-// The declaration roll-up of the npm packages @miragon/bpmn-modeler and @miragon/dmn-modeler:
-// their vite configs build it with these helpers, and their `check:strict-dts` runs this file.
+// The npm packages' declaration roll-up: how it is built and what a strict consumer needs of it.
 import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import ts from "typescript";
 
 import { isEntryPoint } from "./entry-point.mjs";
@@ -66,8 +65,51 @@ export function withoutAmbientModules(declarations) {
     return `${kept.trimEnd()}\n`;
 }
 
+// The unplugin-dts options of a package that inlines its private workspace libraries.
+export function declarationRollupOptions({ packageRoot, entryDeclarations, inlinedLibraries }) {
+    const tsconfigPath = resolve(packageRoot, "tsconfig.lib.json");
+    const outDir = resolve(packageRoot, "dist");
+    // Pinned so that the emitted declarations of an inlined library land where `paths` points.
+    const entryRoot = resolve(packageRoot, "../..");
+    const entries = new Set(entryDeclarations.map((entry) => resolve(entry)));
+    return {
+        // tsconfig.lib.json roots the inlined libraries' sources: tsc emits declarations only for
+        // root files and the modules the bundle loads, and a type-only module is neither.
+        tsconfigPath,
+        entryRoot,
+        // API Extractor needs package specifiers to resolve and inline bundledPackages.
+        pathsToAliases: false,
+        beforeWriteFile: (filePath, content) =>
+            entries.has(resolve(filePath))
+                ? { content: withoutAmbientModules(content) }
+                : undefined,
+        bundleTypes: {
+            bundledPackages: inlinedLibraries.map(({ name }) => name),
+            extractorConfig: {
+                compiler: {
+                    overrideTsconfig: {
+                        compilerOptions: {
+                            paths: emittedDeclarationPaths({
+                                tsconfigPath,
+                                packageRoot,
+                                outDir,
+                                entryRoot,
+                                inlinedLibraries,
+                            }),
+                        },
+                    },
+                },
+            },
+            invokeOptions: {
+                // The compatibility package re-exports the API but carries no standard libraries.
+                typescriptCompilerFolder: dirname(dirname(ts.getDefaultLibFilePath({}))),
+            },
+        },
+    };
+}
+
 // What a consumer gets who keeps the compiler defaults, skipLibCheck included, and turns on strict.
-const CONSUMER_OPTIONS = {
+export const STRICT_CONSUMER_OPTIONS = {
     strict: true,
     skipLibCheck: false,
     noEmit: true,
@@ -86,7 +128,7 @@ export function publishedDeclarationFiles(packageRoot) {
 }
 
 function cachingCompilerHost() {
-    const host = ts.createCompilerHost(CONSUMER_OPTIONS);
+    const host = ts.createCompilerHost(STRICT_CONSUMER_OPTIONS);
     const readSourceFile = host.getSourceFile.bind(host);
     const sourceFiles = new Map();
     host.getSourceFile = (fileName, ...rest) => {
@@ -102,7 +144,7 @@ function cachingCompilerHost() {
 export function strictDeclarationErrors(declarationFiles) {
     const host = cachingCompilerHost();
     return declarationFiles.flatMap((declarationFile) => {
-        const program = ts.createProgram([declarationFile], CONSUMER_OPTIONS, host);
+        const program = ts.createProgram([declarationFile], STRICT_CONSUMER_OPTIONS, host);
         const diagnostics = ts.getPreEmitDiagnostics(program);
         if (diagnostics.length === 0) return [];
         return [

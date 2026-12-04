@@ -53,17 +53,6 @@ function checkEntry(distDir, fileName, privateLibs) {
         failures.push(`leaked private symbols: ${[...new Set(contentHits)].join(", ")}`);
     }
 
-    // Declaration rollup can incorrectly retain implementation bodies on re-exports.
-    if (
-        /\bdeclare\s+async\s+function\b/.test(dts) ||
-        /\bdeclare\s+function\b[^;{]*\)[^;]*\{/.test(dts)
-    ) {
-        failures.push(
-            "invalid ambient declaration: a `declare function` carries a body " +
-                "(surface it as a local wrapper so the dts plugin emits a clean signature)",
-        );
-    }
-
     for (const lib of privateLibs) {
         const escaped = lib.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
         if (new RegExp(`["']${escaped}(/[^"']*)?["']`).test(dts)) {

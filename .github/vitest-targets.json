@@ -216,6 +216,7 @@
             "paths": [
                 "packages/bpmn-modeler/**",
                 ".github/scripts/entry-point.{mjs,d.mts}",
+                ".github/scripts/published-declarations.{mjs,d.mts}",
                 "vite.shared.ts",
                 "tools/architecture-testing/**",
                 "libs/*/src/**",
@@ -247,6 +248,7 @@
             "paths": [
                 "packages/dmn-modeler/**",
                 ".github/scripts/entry-point.{mjs,d.mts}",
+                ".github/scripts/published-declarations.{mjs,d.mts}",
                 "packages/bpmn-modeler/src/styles/diffView.css",
                 "tools/architecture-testing/**",
                 "libs/*/src/**",

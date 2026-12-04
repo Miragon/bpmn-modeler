@@ -96,12 +96,6 @@ describe("declaration roll-up guard", () => {
         );
     });
 
-    it("rejects an ambient function declaration with a body", () => {
-        const distDir = distWithIndexDts("export declare function f() { return 1; }\n");
-
-        expect(() => checkDts({ distDir })).toThrow(/invalid ambient declaration/);
-    });
-
     it("rejects a missing build output", () => {
         const root = mkdtempSync(join(tmpdir(), "dmn-modeler-guard-"));
         temporaryDirectories.push(root);
