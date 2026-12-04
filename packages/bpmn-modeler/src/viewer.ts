@@ -11,7 +11,7 @@ export type {
     CoreViewerServices,
     CreateViewer,
 } from "./viewer/port/publicApi";
-export type { ThemeMode } from "./modeler/port/publicApi";
+export type { ContrastMode, ThemeMode } from "./modeler/port/publicApi";
 
 export type { ModelNavigationPort, ModelReference } from "@miragon/bpmn-model-navigation";
 export type { ReferenceKind } from "@miragon/bpmn-modeler-types";

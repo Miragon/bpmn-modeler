@@ -1,6 +1,6 @@
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
 
-import type { ThemeMode } from "../domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "./canvasManagers";
 
@@ -89,8 +89,14 @@ export interface BpmnSurfaceHandle {
     setTheme(theme: ThemeMode): void;
 
     /**
+     * Switch the contrast live. Toggles this instance's `data-bpmn-contrast`
+     * attribute. A no-op once the instance is destroyed.
+     */
+    setContrast(contrast: ContrastMode): void;
+
+    /**
      * Tear the instance down and free its bpmn-js DI graph and DOM. Idempotent.
-     * Afterwards every other member except the no-op `setTheme` throws
+     * Afterwards every other member except the no-op `setTheme` and `setContrast` throws
      * {@link NoModelerError} (async members reject with it), including the host
      * pushes, so a host whose calls can race teardown must catch it.
      */

@@ -60,9 +60,32 @@ while a recreate is in flight and then applies its current theme to the new surf
 The theme modes have one home, `SurfaceThemeMode` in `modeler-types`; the public
 `ThemeMode`, DMN's `DmnThemeMode` and the host adapter's `HostThemeMode` are aliases of
 it, so a new mode widens all three and the compiler names each place that must handle
-it. Because the alias puts a published type in an inlined private library, each
-package's `publicApi.spec.ts` pins its public name to the three values, so an edit
-there fails the typecheck.
+it. Contrast follows the same pattern: `SurfaceContrast` (`"normal" | "high"`) with the
+public aliases `ContrastMode` and `DmnContrastMode`. Because each alias puts a published
+type in an inlined private library, each package's `publicApi.spec.ts` pins its public
+name to the values, so an edit there fails the typecheck.
+
+The same controller writes `data-bpmn-contrast="high"` next to the theme attribute when
+an instance asks for high contrast (`contrast` option, `setContrast()`), on the same
+roots and with the same destroyed-instance rule. A host maps its IDE's high contrast
+theme to it; the package reads no host chrome. A mode session forwards it like the
+theme and applies it to every surface it builds, since a consumer's factory may not
+pass the new context field on.
+
+The packages define semantic roles (`--modeler-*`: canvas, surface, plot, line, text,
+interaction, status, radii, shadows, fonts) for their sheets and the libraries' variables
+to read, defined once in `libs/modeler-browser/src/theme/` for both packages on
+`[data-bpmn-theme]` and `[data-dmn-theme]`, so two instances on one page can differ. Their
+values are neutral, bpmn-io-like, and the dark ones are greys of their own, never
+`--vscode-*` colours: the canvas sets itself apart from the IDE on purpose, at the cost of
+no longer matching the IDE background. The roles sit in `@layer modeler-roles`, so a theme
+sets them with any unlayered rule on the instance roots (or inside them), whatever its
+specificity, without a second attribute or a page-level writer; a rule on `:root` does not
+reach them, because the roles are declared on the roots themselves. The light base sits in
+`:where()`, so dark wins whichever sheet loads last. Light and dark live in separate files
+because the legacy split strips the scope: the light legacy sheet imports only the light
+file, every dark sheet both, light first. The packages carry no brand value; a host that
+wants one loads its own theme.
 
 Author dark overrides once, scoped under the attribute; the main stylesheet combines
 them with the upstream light base and the unscoped legacy light/dark sheets are derived

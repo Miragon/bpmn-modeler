@@ -1,5 +1,5 @@
 import type { ModelNavigationPort } from "@miragon/bpmn-model-navigation";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import type { CoreModelerServices } from "../../kernel/port/coreServices";
 import type { BpmnSurfaceHandle } from "../../kernel/port/surfaceHandle";
 
@@ -82,6 +82,12 @@ export interface ViewerOptions {
      * instance gets a `data-bpmn-theme` attribute from the first frame.
      */
     theme?: ThemeMode;
+
+    /**
+     * Contrast — defaults to `"normal"`. `"high"` sets `data-bpmn-contrast="high"`
+     * next to the theme attribute; switch it live with `setContrast`.
+     */
+    contrast?: ContrastMode;
 
     /**
      * Escape hatch: extra moddle extensions for a host's own BPMN namespace.

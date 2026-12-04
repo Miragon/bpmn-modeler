@@ -14,6 +14,7 @@ export type {
 } from "./design/port/publicApi";
 export type {
     ThemeMode,
+    ContrastMode,
     ClipboardOptions,
     ContentSavedEvent,
     ElementIdConvention,

@@ -56,6 +56,23 @@ afterEach(() => {
 });
 
 describe("DMN diff pane (real dmn-js)", () => {
+    it("sets the pane's contrast and clears it on destroy", () => {
+        const container = document.createElement("div");
+        document.body.append(container);
+        mounts.push(container);
+        const viewer = createDiffViewer(container, { theme: "light", contrast: "high" });
+
+        const atCreation = container.getAttribute("data-dmn-contrast");
+        viewer.setContrast("normal");
+        const switchedOff = container.hasAttribute("data-dmn-contrast");
+        viewer.setContrast("high");
+        viewer.destroy();
+
+        expect(atCreation).toBe("high");
+        expect(switchedOff).toBe(false);
+        expect(container.hasAttribute("data-dmn-contrast")).toBe(false);
+    });
+
     it("marks the DRD's changes and puts no counts on a changed table's decision", async () => {
         const { viewer, container } = await pane();
 

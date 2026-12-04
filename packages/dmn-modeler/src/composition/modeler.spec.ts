@@ -609,6 +609,25 @@ describe("DmnModeler", () => {
         expect(panel.hasAttribute("data-dmn-theme")).toBe(false);
     });
 
+    it("scopes data-dmn-contrast to the container and panel parent and clears it on destroy", () => {
+        const container = document.createElement("main");
+        const panel = document.createElement("aside");
+        const handle = new DmnModeler(container, { propertiesPanel: { parent: panel } });
+
+        handle.setContrast("high");
+        const marked = [container, panel].map((root) => root.getAttribute("data-dmn-contrast"));
+        handle.setContrast("normal");
+        const cleared = [container, panel].map((root) => root.hasAttribute("data-dmn-contrast"));
+        handle.setContrast("high");
+        handle.destroy();
+        handle.setContrast("high");
+
+        expect(marked).toEqual(["high", "high"]);
+        expect(cleared).toEqual([false, false]);
+        expect(container.hasAttribute("data-dmn-contrast")).toBe(false);
+        expect(panel.hasAttribute("data-dmn-contrast")).toBe(false);
+    });
+
     describe("properties-panel input that still waits in its debounce", () => {
         const createModeler = () =>
             new DmnModeler(document.createElement("main"), {

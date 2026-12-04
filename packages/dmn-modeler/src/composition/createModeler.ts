@@ -1,6 +1,6 @@
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
-import { DEFAULT_THEME_MODE } from "@miragon/bpmn-modeler-types";
+import { DEFAULT_CONTRAST, DEFAULT_THEME_MODE } from "@miragon/bpmn-modeler-types";
 
 import { DmnModeler } from "./modeler";
 import type { DmnModelerHandle, DmnModelerOptions } from "../modeler/port/publicApi";
@@ -14,6 +14,7 @@ export async function createModeler(
     const modeler = new DmnModeler(container, options);
     try {
         modeler.setTheme(options.theme ?? DEFAULT_THEME_MODE);
+        modeler.setContrast(options.contrast ?? DEFAULT_CONTRAST);
         // Preserve the page-global locale unless explicitly overridden.
         if (options.locale) {
             i18n.setLanguage(options.locale as SupportedLocale);

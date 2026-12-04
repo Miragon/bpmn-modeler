@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeController } from "./surfaceTheme";
 
 const THEME_ATTRIBUTE = "data-test-theme";
+const CONTRAST_ATTRIBUTE = "data-test-contrast";
 
 /**
  * Per-instance theme controller. Each test constructs its own
@@ -187,5 +188,68 @@ describe("ThemeController", () => {
 
         expect(a.getAttribute(THEME_ATTRIBUTE)).toBe("dark");
         expect(b.getAttribute(THEME_ATTRIBUTE)).toBe("light");
+    });
+
+    describe("contrast", () => {
+        it("sets the contrast attribute on every scope root for high contrast", () => {
+            const a = makeRoot();
+            const b = makeRoot();
+            const controller = new ThemeController([a, b], THEME_ATTRIBUTE, CONTRAST_ATTRIBUTE);
+
+            controller.setContrast("high");
+
+            expect(a.getAttribute(CONTRAST_ATTRIBUTE)).toBe("high");
+            expect(b.getAttribute(CONTRAST_ATTRIBUTE)).toBe("high");
+        });
+
+        it("removes the contrast attribute for normal contrast", () => {
+            const root = makeRoot();
+            const controller = new ThemeController([root], THEME_ATTRIBUTE, CONTRAST_ATTRIBUTE);
+
+            controller.setContrast("high");
+            controller.setContrast("normal");
+
+            expect(root.hasAttribute(CONTRAST_ATTRIBUTE)).toBe(false);
+        });
+
+        it("leaves the theme attribute alone", () => {
+            stubMatchMedia(false);
+            const root = makeRoot();
+            const controller = new ThemeController([root], THEME_ATTRIBUTE, CONTRAST_ATTRIBUTE);
+
+            controller.setMode("dark");
+            controller.setContrast("high");
+
+            expect(root.getAttribute(THEME_ATTRIBUTE)).toBe("dark");
+        });
+
+        it("dispose clears the contrast attribute", () => {
+            const root = makeRoot();
+            const controller = new ThemeController([root], THEME_ATTRIBUTE, CONTRAST_ATTRIBUTE);
+
+            controller.setContrast("high");
+            controller.dispose();
+
+            expect(root.hasAttribute(CONTRAST_ATTRIBUTE)).toBe(false);
+        });
+
+        it("ignores setContrast after dispose", () => {
+            const root = makeRoot();
+            const controller = new ThemeController([root], THEME_ATTRIBUTE, CONTRAST_ATTRIBUTE);
+
+            controller.dispose();
+            controller.setContrast("high");
+
+            expect(root.hasAttribute(CONTRAST_ATTRIBUTE)).toBe(false);
+        });
+
+        it("writes nothing without a contrast attribute", () => {
+            const root = makeRoot();
+            const controller = new ThemeController([root], THEME_ATTRIBUTE);
+
+            controller.setContrast("high");
+
+            expect(root.getAttributeNames()).toEqual([]);
+        });
     });
 });

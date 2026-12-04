@@ -15,6 +15,7 @@ vi.mock("@miragon/bpmn-modeler-i18n-extras", () => ({ extras: mocks.extras }));
 vi.mock("./modeler", () => ({
     DmnModeler: class {
         setTheme = vi.fn(mocks.themeImpl);
+        setContrast = vi.fn();
         destroy = vi.fn();
         constructor(
             public readonly container: HTMLElement,
@@ -48,6 +49,21 @@ describe("createModeler", () => {
         expect(
             (handle as unknown as { setTheme: ReturnType<typeof vi.fn> }).setTheme,
         ).toHaveBeenCalledWith("automatic");
+    });
+
+    it("applies normal contrast by default and an explicit contrast option", async () => {
+        const parent = () => ({ propertiesPanel: { parent: document.createElement("aside") } });
+        const contrastOf = (handle: unknown) =>
+            (handle as { setContrast: ReturnType<typeof vi.fn> }).setContrast;
+
+        const byDefault = await createModeler(document.createElement("main"), parent());
+        const high = await createModeler(document.createElement("main"), {
+            ...parent(),
+            contrast: "high",
+        });
+
+        expect(contrastOf(byDefault)).toHaveBeenCalledWith("normal");
+        expect(contrastOf(high)).toHaveBeenCalledWith("high");
     });
 
     it("passes an explicit theme option through to setTheme", async () => {
