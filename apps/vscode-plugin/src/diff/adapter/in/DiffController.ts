@@ -33,6 +33,9 @@ import type { DiffPaneKeyboard } from "./MergeKeyboardController";
 import { DiffPaneStore } from "@miragon/bpmn-modeler-core";
 import { NotifierPort } from "@miragon/bpmn-modeler-core";
 
+// Each keystroke changes the text; the panes import and diff once typing pauses.
+const FILE_CHANGE_DEBOUNCE_MS = 150;
+
 /** A diff pane whose webview loads its page on `bootstrap`, once its listeners are attached. */
 export interface BootstrappableDiffPane extends DiffPaneHandle {
     bootstrap(): void;
@@ -70,9 +73,6 @@ export interface DiffPaneFormat {
  * `after` URIs that any diff origin (SCM, `compare-files`) can register into.
  * Pane resolution is a session lookup rather than a scheme-based heuristic.
  */
-// Each keystroke changes the text; the panes import and diff once typing pauses.
-const FILE_CHANGE_DEBOUNCE_MS = 150;
-
 export class DiffController {
     private readonly pendingFileChanges = new Map<string, ReturnType<typeof setTimeout>>();
 
