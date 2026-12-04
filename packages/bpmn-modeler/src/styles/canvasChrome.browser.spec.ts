@@ -262,28 +262,6 @@ describe("the palette island", () => {
         });
     });
 
-    // Until token simulation's toggle leaves the top-left corner.
-    it("starts the left column below token simulation's toggle while it sits in the corner", async () => {
-        const { root, modeler } = await mountModeler("light");
-        canvas(root).append(
-            Object.assign(document.createElement("div"), { className: "bts-toggle-mode" }),
-        );
-        const canvasService = modeler.get<{
-            findRoot(id: string): unknown;
-            setRootElement(element: unknown): void;
-        }>("canvas");
-        canvasService.setRootElement(canvasService.findRoot("Sub_1_plane"));
-
-        expect(offset(query(root, ".bts-toggle-mode"), canvas(root))).toEqual({
-            left: INSET,
-            top: INSET,
-        });
-        expect(offset(palette(root), canvas(root)).top).toBe(INSET + ISLAND_ROW + 8);
-        expect(offset(query(root, ".bjs-breadcrumbs"), canvas(root)).top).toBe(
-            INSET + ISLAND_ROW + 8,
-        );
-    });
-
     it("hides a closed palette instead of leaving an empty island", async () => {
         const { root, modeler } = await mountModeler("light");
         modeler.get<{ close(): void }>("palette").close();

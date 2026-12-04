@@ -35,6 +35,7 @@ import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
 import { templateIcons } from "../../templateIcons/adapter/in/templateIconsFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
+import { SimulateIslandModule } from "../../tokenSimulation/adapter/in/simulateIsland";
 import { TokenSimulationBehaviorNamesModule } from "../../tokenSimulation/adapter/in/tokenSimulationBehaviorNamesModule";
 
 const modelNavigationPort = { openReference: vi.fn() };
@@ -50,7 +51,11 @@ describe("the modeler's feature factories", () => {
         ["copyAsImage", copyAsImage, [CopyAsImageModule]],
         ["createAppendAnything", createAppendAnything, [CreateAppendAnythingModule]],
         ["grid", grid, [GridModule]],
-        ["tokenSimulation", tokenSimulation, [TokenSimulationBehaviorNamesModule]],
+        [
+            "tokenSimulation",
+            tokenSimulation,
+            [TokenSimulationBehaviorNamesModule, SimulateIslandModule],
+        ],
         ["flowNavigation", flowNavigation, [FlowNavigationModule]],
         ["layout", layout, [createBpmnLayoutModule()]],
         ["elementIds", elementIds, [ElementIdsModule]],

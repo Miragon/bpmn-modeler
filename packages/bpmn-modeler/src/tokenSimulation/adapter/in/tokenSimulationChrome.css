@@ -1,0 +1,128 @@
+/*
+ * Token simulation's controls on the island grid, read from the roles. Simulate is the vendor's own
+ * toggle, moved into the bottom-left corner; the notifications stand above that corner. Only the
+ * variables the plugin reads in CSS are mapped: it reads `primary`, `control-surface` and the
+ * element colours once at runtime, caches them and writes some into the diagram.
+ */
+:where([data-bpmn-theme]) .bts-container.bts-container {
+    --token-simulation-control-color: var(--modeler-text, var(--bio-text));
+    --token-simulation-control-background: var(--modeler-hover, var(--bio-surface-medium));
+    --token-simulation-disabled-color: var(--modeler-text-subtle, var(--bio-text-subtle));
+    --token-simulation-paused: var(--modeler-text-subtle, var(--bio-text-subtle));
+    --token-simulation-warning: var(--modeler-danger, var(--bio-danger-marker));
+    /* Despite its name, the background of the play buttons on the diagram. */
+    --token-simulation-control-color-subtle: var(--modeler-hover, var(--bio-text-subtlest));
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button {
+    position: static;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 104px;
+    height: var(--modeler-island-target);
+    padding: 0 8px;
+    border-radius: var(--modeler-radius-sm);
+    background: transparent;
+    color: var(--modeler-text);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button:not([aria-pressed="true"]):hover {
+    background: var(--modeler-hover);
+    color: var(--modeler-text);
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button:not([aria-pressed="true"]):hover
+    svg {
+    color: var(--modeler-interaction);
+}
+
+/* `[role]` lifts the pressed state above the island's hover list, which a later sheet may load. */
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button[aria-pressed="true"][role="button"] {
+    background: var(--modeler-accent);
+    color: var(--modeler-on-accent);
+    box-shadow: none;
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button[aria-pressed="true"][role="button"]
+    svg {
+    color: var(--modeler-on-accent);
+    fill: currentColor;
+}
+
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode :is(.bts-label, .bts-toggle) {
+    display: none;
+}
+
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode :is(.simulate-start, .simulate-stop) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode[aria-pressed="true"] .simulate-start,
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode:not([aria-pressed="true"])
+    .simulate-stop {
+    display: none;
+}
+
+:where([data-bpmn-theme]) .bjs-container .bts-palette.bts-palette {
+    top: var(--modeler-island-inset);
+    left: var(--modeler-island-inset);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+:where([data-bpmn-theme]) .bjs-container .bts-palette.bts-palette.hidden {
+    display: none;
+}
+
+:where([data-bpmn-theme]) .bjs-container .bts-palette.bts-palette .bts-entry.disabled {
+    color: var(--token-simulation-disabled-color);
+}
+
+:where([data-bpmn-theme]) .bjs-container .bts-scopes.bts-scopes {
+    top: 18px;
+    left: calc(2 * var(--modeler-island-inset) + var(--modeler-island-row));
+}
+
+:where([data-bpmn-theme]) .bjs-container .bts-notifications.bts-notifications {
+    left: var(--modeler-island-inset);
+    bottom: calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px);
+}
+
+/* The plugin leaves the idle speed buttons to the browser's button and paints its log on a white
+ * it caches, so both would stay light in dark. */
+:where([data-bpmn-theme]) .bjs-container .bts-set-animation-speed.bts-set-animation-speed {
+    color: var(--modeler-text);
+}
+
+:where([data-bpmn-theme])
+    .bjs-container
+    .bts-set-animation-speed
+    .bts-animation-speed-button:not(.active, :hover) {
+    background: transparent;
+    color: inherit;
+}
+
+:where([data-bpmn-theme]) .bjs-container .bts-log .bts-entry:not(.success, .warning) {
+    background: var(--modeler-surface-raised);
+    color: var(--modeler-text);
+}

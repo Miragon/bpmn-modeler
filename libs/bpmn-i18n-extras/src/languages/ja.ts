@@ -634,6 +634,12 @@ const dictionary: Record<string, string> = {
         "ANY ヒットポリシー違反：一致したルールが異なる出力を生成しました",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "{policy} ヒットポリシー：順序付けに使う出力値が定義されていません — 代わりにルールの順序を使用します",
+    "Canvas tools": "キャンバスツール",
+    "Token simulation": "トークンシミュレーション",
+    "Stop": "停止",
+    "Lint": "Lint",
+    "Lint while editing": "編集中にチェック",
+    "Lint off": "Lint オフ",
 };
 
 export default dictionary;

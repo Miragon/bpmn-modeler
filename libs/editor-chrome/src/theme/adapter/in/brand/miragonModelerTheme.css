@@ -30,6 +30,8 @@
     --modeler-on-accent: var(--cd-weiss);
     --modeler-success: var(--cd-ui-success);
     --modeler-warning: var(--cd-ui-warning);
+    /* No cd token reaches 3:1 as a mark on white; amber darkened towards the text does. */
+    --modeler-warning-strong: color-mix(in srgb, var(--cd-ui-warning) 60%, var(--cd-ui-text));
     --modeler-danger: var(--cd-ui-danger);
     --modeler-info: var(--cd-ui-info);
     --modeler-success-surface: var(--cd-ui-success-flaeche);
@@ -61,6 +63,12 @@
 [data-bpmn-contrast="high"],
 [data-dmn-contrast="high"] {
     --modeler-chrome-backdrop: none;
+}
+
+/* Amber reads as a mark on the dark surfaces as it is. */
+[data-bpmn-theme="dark"],
+[data-dmn-theme="dark"] {
+    --modeler-warning-strong: var(--cd-ui-warning);
 }
 
 /* The brand's high contrast draws no shadows: floating surfaces stand out by their outline. */

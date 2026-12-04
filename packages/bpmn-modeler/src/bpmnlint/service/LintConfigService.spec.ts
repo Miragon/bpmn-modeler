@@ -127,13 +127,22 @@ function fakeInjector(surfaceMode?: EditableSurfaceMode) {
     };
 }
 
-/** Appends a vendor summary pill (wrapped, as bpmn-js-bpmnlint mounts it) to a container. */
-function addPill(container: HTMLElement): void {
-    const pill = document.createElement("button");
-    pill.className = "bjsl-button";
-    const wrap = document.createElement("div");
-    wrap.appendChild(pill);
-    container.appendChild(wrap);
+/** A stand-in for the lint chip: the states it was told to show, and its switch. */
+function fakeChip() {
+    const states: Array<"on" | "off" | "hidden"> = [];
+    let switchListener: ((enabled: boolean) => void) | undefined;
+    return {
+        states,
+        flip: (enabled: boolean) => switchListener?.(enabled),
+        port: {
+            showOn: () => states.push("on"),
+            showOff: () => states.push("off"),
+            hide: () => states.push("hidden"),
+            onSwitch: (listener: (enabled: boolean) => void) => {
+                switchListener = listener;
+            },
+        },
+    };
 }
 
 function makeService(opts: {
@@ -146,7 +155,7 @@ function makeService(opts: {
 }) {
     const linting = fakeLinting();
     const canvas = fakeCanvas();
-    addPill(canvas.getContainer());
+    const chip = fakeChip();
     const bus = fakeEventBus();
     const lintRuns: LintRunEvent[] = [];
     const toggles: boolean[] = [];
@@ -159,7 +168,7 @@ function makeService(opts: {
             onLintingToggled: (enabled) => toggles.push(enabled),
         },
         miragonLintRules,
-        (template) => template,
+        chip.port,
         canvas,
         { getDefinitions: () => (imported ? (opts.diagram ?? definitions) : undefined) },
         bus,
@@ -182,15 +191,8 @@ function makeService(opts: {
         bus,
         lintRuns,
         toggles,
+        chip,
     };
-}
-
-function button(container: HTMLElement, selector: string): HTMLButtonElement {
-    const found = container.querySelector<HTMLButtonElement>(selector);
-    if (!found) {
-        throw new Error(`no ${selector} in the container`);
-    }
-    return found;
 }
 
 const ruleNames = (results: LintResults): string[] => Object.keys(results).sort();
@@ -201,14 +203,15 @@ beforeEach(() => {
 
 describe("LintConfigService: in-page tier", () => {
     it("activates on import and marks its container", () => {
-        const { linting, container, importDiagram } = makeService({ tier: "in-page" });
+        const { linting, container, importDiagram, chip } = makeService({ tier: "in-page" });
         expect(linting.isActive()).toBe(false);
+        expect(chip.states).toEqual([]);
 
         importDiagram();
 
         expect(linting.isActive()).toBe(true);
         expect(container.classList.contains("bpmnlint-active")).toBe(true);
-        expect(button(container, ".lint-off-button").hidden).toBe(false);
+        expect(chip.states.at(-1)).toBe("on");
     });
 
     it("activates at once when a diagram is already imported", () => {
@@ -320,7 +323,7 @@ describe("LintConfigService: host pushes", () => {
     });
 
     it("lints the handed-back workspace config in-page", async () => {
-        const { service, linting, container, lintRuns } = makeService({
+        const { service, linting, container, lintRuns, chip } = makeService({
             tier: "external",
             imported: true,
         });
@@ -329,7 +332,7 @@ describe("LintConfigService: host pushes", () => {
 
         expect(linting.isActive()).toBe(true);
         expect(container.classList.contains("bpmnlint-active")).toBe(true);
-        expect(button(container, ".lint-off-button").hidden).toBe(false);
+        expect(chip.states.at(-1)).toBe("on");
         const results = await linting.lint();
         expect(ruleNames(results)).toEqual(["end-event-required"]);
         expect(lintRuns.map((run) => run.results)).toEqual([results]);
@@ -366,24 +369,27 @@ describe("LintConfigService: host pushes", () => {
     });
 
     it("deactivates linting and clears the container class when results are null", () => {
-        const { service, linting, container } = makeService({ tier: "external" });
+        const { service, linting, container, chip } = makeService({ tier: "external" });
         service.applyLintResults({});
 
         service.applyLintResults(null);
 
         expect(linting.isActive()).toBe(false);
         expect(container.classList.contains("bpmnlint-active")).toBe(false);
-        expect(button(container, ".lint-off-button").hidden).toBe(true);
+        expect(chip.states.at(-1)).toBe("hidden");
     });
 
-    it("shows the disabled chip for a host disabled push", () => {
-        const { service, linting, container } = makeService({ tier: "in-page", imported: true });
+    it("turns the chip off for a host disabled push", () => {
+        const { service, linting, container, chip } = makeService({
+            tier: "in-page",
+            imported: true,
+        });
 
         service.applyLintingDisabled();
 
         expect(linting.isActive()).toBe(false);
         expect(container.classList.contains("bpmnlint-disabled")).toBe(true);
-        expect(container.querySelector<HTMLElement>(".lint-disabled-chip")?.hidden).toBe(false);
+        expect(chip.states.at(-1)).toBe("off");
     });
 
     it("never reports a toggle for a host push", () => {
@@ -399,68 +405,68 @@ describe("LintConfigService: host pushes", () => {
 
 describe("LintConfigService: canvas toggle", () => {
     it("turns in-page linting off at once and reports the toggle", async () => {
-        const { linting, container, toggles } = makeService({ tier: "in-page", imported: true });
+        const { linting, container, toggles, chip } = makeService({
+            tier: "in-page",
+            imported: true,
+        });
 
-        button(container, ".lint-off-button").click();
+        chip.flip(false);
 
         expect(toggles).toEqual([false]);
         expect(linting.isActive()).toBe(false);
         expect(container.classList.contains("bpmnlint-active")).toBe(false);
-        expect(button(container, ".lint-off-button").hidden).toBe(true);
-        expect(container.querySelector<HTMLElement>(".lint-disabled-chip")?.hidden).toBe(false);
+        expect(chip.states.at(-1)).toBe("off");
         await expect(linting.lint()).resolves.toEqual({});
     });
 
-    it("re-enables in-page linting from the disabled chip", async () => {
-        const { linting, container, toggles } = makeService({
+    it("re-enables in-page linting from the chip's switch", async () => {
+        const { linting, container, toggles, chip } = makeService({
             tier: "in-page",
             config: LABEL_RULES,
             imported: true,
         });
-        button(container, ".lint-off-button").click();
+        chip.flip(false);
 
-        button(container, ".lint-enable-button").click();
+        chip.flip(true);
 
         expect(toggles).toEqual([false, true]);
         expect(linting.isActive()).toBe(true);
         expect(container.classList.contains("bpmnlint-disabled")).toBe(false);
-        expect(container.querySelector<HTMLElement>(".lint-disabled-chip")?.hidden).toBe(true);
+        expect(chip.states.at(-1)).toBe("on");
         expect(ruleNames(await linting.lint())).toEqual(["label-required"]);
     });
 
     it("only reports the external off switch; the overlays wait for the host", () => {
-        const { service, linting, container, toggles } = makeService({ tier: "external" });
+        const { service, linting, toggles, chip } = makeService({ tier: "external" });
         service.applyLintResults(PUSHED);
 
-        button(container, ".lint-off-button").click();
+        chip.flip(false);
 
         expect(toggles).toEqual([false]);
         expect(linting.isActive()).toBe(true);
-        expect(container.querySelector(".lint-disabled-chip")).toBeNull();
+        expect(chip.states.at(-1)).toBe("on");
     });
 });
 
 describe("LintConfigService: per-container scoping", () => {
-    it("wraps only its own container's pill and marks only its own container", () => {
+    it("drives only its own chip and marks only its own container", () => {
         const canvasA = fakeCanvas();
         const canvasB = fakeCanvas();
-        addPill(canvasA.getContainer());
-        addPill(canvasB.getContainer());
+        const chipA = fakeChip();
 
         new LintConfigService(
             fakeLinting(),
             { tier: "external", engine: "c7", mode: "implement" },
             {},
             miragonLintRules,
-            (template) => template,
+            chipA.port,
             canvasA,
             { getDefinitions: () => undefined },
             fakeEventBus(),
             fakeInjector(),
         ).applyLintResults({});
 
-        expect(canvasA.getContainer().querySelector(".lint-toolbar")).not.toBeNull();
-        expect(canvasB.getContainer().querySelector(".lint-toolbar")).toBeNull();
+        expect(chipA.states).toEqual(["on"]);
         expect(canvasA.getContainer().classList.contains("bpmnlint-active")).toBe(true);
         expect(canvasB.getContainer().classList.contains("bpmnlint-active")).toBe(false);
     });

@@ -148,6 +148,16 @@ sheets. The Miragon theme adds `miragonChrome.css` (an edged light tooltip, the 
 canvas colour, edged popups). The cost: the published package's palette and popups change shape
 for every embedder, palette 12px from the edge with 32px entries.
 
+The bottom-left corner of the canvas is a kernel default, a `CanvasCorner` from
+`libs/modeler-browser` that DMN reuses, inside the canvas container, so no host builds chrome.
+Features re-host the libraries' own controls in it instead of copying them: token simulation's toggle
+becomes Simulate and bpmnlint's summary button the counts of the lint chip, so the vendors' keys,
+events and the marks toggle stay theirs, and a library update reaches them. The chip shows only the
+switch and the counts; opening the host's problems view is #2959. Token simulation's cached colours
+stay unmapped, so its tokens stay bpmn-io blue. A warning mark reads `--modeler-warning-strong`,
+because the brand's amber misses 3:1 as a mark on white. The icons are four Lucide nodes copied into
+the library, not a dependency, so the packages ship them with Lucide's notice and not the whole set.
+
 The font roles (`--modeler-font`, `--modeler-font-mono`) are the exception: they have no
 neutral value, because one would replace each library's own font (diagram-js popups, the
 properties panel, dmn-js tables). `libraryFonts.css` maps each library's font variable to

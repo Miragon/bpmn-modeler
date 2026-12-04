@@ -7,4 +7,5 @@
 @import "../../../../libs/modeler-browser/src/theme/libraryChrome.css";
 @import "./engineModelerWithoutElementTemplates.css";
 @import "bpmn-js-token-simulation/assets/css/bpmn-js-token-simulation.css";
+@import "../tokenSimulation/adapter/in/tokenSimulationChrome.css";
 @import "./dark-theme/overrides-without-element-templates.css";

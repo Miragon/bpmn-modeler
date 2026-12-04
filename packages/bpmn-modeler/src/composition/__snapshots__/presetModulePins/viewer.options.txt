@@ -4,7 +4,7 @@
 modules:
 + surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after zoomScroll)
 - surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
-+ init[fn CommandInitializer] (after […, toggleMode])
++ init[fn CommandInitializer] (after simulateIsland)
 + debounceInput=factory(debounceInputFactory) (after fn CommandInitializer)
 + feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer] (after debounceInput)
 + propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel] (after feelPopup)
@@ -23,7 +23,7 @@ providers:
 + propertiesPanelRoot: value(HTMLDivElement#3)
 ~ surfaceRoots: value([HTMLDivElement#2]) → value([HTMLDivElement#2, HTMLDivElement#3])
 __init__:
-+ fn CommandInitializer (after toggleMode)
++ fn CommandInitializer (after simulateIsland)
 + feelPopup (after fn CommandInitializer)
 + feelPopupRenderer @feelPopup (after feelPopup)
 + propertiesPanel (after feelPopupRenderer)
@@ -65,7 +65,7 @@ providers:
 modules:
 + surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after zoomScroll)
 - surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
-+ init[fn CommandInitializer] (after […, toggleMode])
++ init[fn CommandInitializer] (after simulateIsland)
 + debounceInput=factory(debounceInputFactory) (after fn CommandInitializer)
 + feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer] (after debounceInput)
 + propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel] (after feelPopup)
@@ -95,7 +95,7 @@ providers:
 + scheduler: type(Scheduler)
 ~ surfaceRoots: value([HTMLDivElement#2]) → value([HTMLDivElement#2, HTMLDivElement#3])
 __init__:
-+ fn CommandInitializer (after toggleMode)
++ fn CommandInitializer (after simulateIsland)
 + feelPopup (after fn CommandInitializer)
 + feelPopupRenderer @feelPopup (after feelPopup)
 + propertiesPanel (after feelPopupRenderer)

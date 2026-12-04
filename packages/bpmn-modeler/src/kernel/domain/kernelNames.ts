@@ -4,10 +4,10 @@ import {
 } from "@miragon/bpmn-modeler-types/domain";
 
 /*
- * The four DI names a feature may get from the kernel, and nothing beyond them,
+ * The five DI names a feature may get from the kernel, and nothing beyond them,
  * plus the event that goes with `surfaceMode`. `surfaceMode` and `surfaceRoots`
- * only the kernel provides; `debounceInput` and `diagramTemplate` are slots a
- * feature fills and the kernel reads.
+ * and `bottomLeftCorner` only the kernel provides; `debounceInput` and
+ * `diagramTemplate` are slots a feature fills and the kernel reads.
  *
  * The library's two names are aliased only for the published entry, which needs
  * a declaration of its own to carry the tag. Kernel code reads the library's:
@@ -29,5 +29,14 @@ export const DEBOUNCE_INPUT = "debounceInput";
 /** @experimental Optional: the XML `newDiagram` opens, asked before bpmn-js `createDiagram`. */
 export const DIAGRAM_TEMPLATE = "diagramTemplate";
 
+/** The canvas's bottom-left corner, a `CanvasCorner` features add their islands to. */
+export const BOTTOM_LEFT_CORNER = "bottomLeftCorner";
+
 /** The names a feature may never provide. */
-export const RESERVED_KERNEL_NAMES: readonly string[] = [MODE_SERVICE_NAME, SURFACE_ROOTS];
+export const RESERVED_KERNEL_NAMES: readonly string[] = [
+    MODE_SERVICE_NAME,
+    SURFACE_ROOTS,
+    BOTTOM_LEFT_CORNER,
+];
+
+export const BOTTOM_LEFT_CORNER_TEXTS = { label: "Canvas tools" } as const;

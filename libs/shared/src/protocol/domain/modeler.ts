@@ -299,9 +299,9 @@ export class BpmnlintResultsQuery extends Query<"BpmnlintResultsQuery"> {
  * {@link BpmnlintResultsQuery} with `null` already signals.
  *
  * The distinction matters for the webview affordance: an *inactive* linter
- * hides its chip entirely, but a *disabled* one shows a muted "Linting off"
- * chip so the user can turn it back on from inside the canvas — the pill they
- * would otherwise use is gone. Carries no payload; the state is the message.
+ * hides its chip entirely, but a *disabled* one shows the chip switched off,
+ * so the user can turn it back on from inside the canvas. Carries no payload;
+ * the state is the message.
  */
 export class BpmnLintDisabledQuery extends Query<"BpmnLintDisabledQuery"> {
     constructor() {
@@ -695,8 +695,7 @@ export class SetPropertiesPanelStateCommand extends Command<"SetPropertiesPanelS
 
 /**
  * Sent by the BPMN webview when the user toggles linting from inside the canvas
- * — the "Turn off linting" affordance on the lint pill, or the "Enable" action
- * on the disabled chip. VS Code persists the choice to the
+ * — the switch on the lint chip. VS Code persists the choice to the
  * `miragon.bpmnModeler.linting.enabled` User setting (the single source of
  * truth), which re-lints and pushes the new state back down, so the webview
  * never flips its own overlays optimistically. IntelliJ stores the choice per

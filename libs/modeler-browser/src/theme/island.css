@@ -14,7 +14,7 @@
     --modeler-island-target: 32px;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island, .bjs-container .djs-palette.djs-palette, .dmn-drd-container .djs-palette.djs-palette) {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island, .bjs-container .djs-palette.djs-palette, .dmn-drd-container .djs-palette.djs-palette, .bjs-container .bts-palette.bts-palette) {
     box-sizing: border-box;
     padding: 3px;
     background: color-mix(
@@ -35,7 +35,7 @@
     height: var(--modeler-island-row);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry) {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry, .bjs-container .bts-palette.bts-palette .bts-entry) {
     box-sizing: border-box;
     width: var(--modeler-island-target);
     height: var(--modeler-island-target);
@@ -44,7 +44,7 @@
     background: transparent;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry):hover {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry, .bjs-container .bts-palette.bts-palette .bts-entry):hover {
     background: var(--modeler-hover);
 }
 
@@ -56,14 +56,15 @@
 :where([data-bpmn-theme], [data-dmn-theme]) :is(
     .modeler-island-button[aria-pressed="true"],
     .bjs-container .djs-palette.djs-palette .highlighted-entry,
-    .dmn-drd-container .djs-palette.djs-palette .highlighted-entry
+    .dmn-drd-container .djs-palette.djs-palette .highlighted-entry,
+    .bjs-container .bts-palette.bts-palette .bts-entry:where(.active)
 ) {
     background: var(--modeler-hover);
     box-shadow: inset 0 0 0 2px var(--modeler-interaction);
 }
 
 /* Inside a dense island the ring sits inside the target, on the active one inside its ring. */
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry):focus-visible {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry, .bjs-container .bts-palette.bts-palette .bts-entry):focus-visible {
     outline: 2px solid var(--modeler-focus);
     outline-offset: -2px;
 }
@@ -71,13 +72,14 @@
 :where([data-bpmn-theme], [data-dmn-theme]) :is(
     .modeler-island-button[aria-pressed="true"],
     .bjs-container .djs-palette.djs-palette .highlighted-entry,
-    .dmn-drd-container .djs-palette.djs-palette .highlighted-entry
+    .dmn-drd-container .djs-palette.djs-palette .highlighted-entry,
+    .bjs-container .bts-palette.bts-palette .bts-entry:where(.active)
 ):focus-visible {
     outline-offset: -5px;
 }
 
 :is([data-bpmn-contrast="high"], [data-dmn-contrast="high"])
-    :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry):focus-visible {
+    :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry, .dmn-drd-container .djs-palette.djs-palette .entry, .bjs-container .bts-palette.bts-palette .bts-entry):focus-visible {
     outline-width: 3px;
     outline-offset: -3px;
 }
@@ -86,13 +88,119 @@
     :is(
         .modeler-island-button[aria-pressed="true"],
         .bjs-container .djs-palette.djs-palette .highlighted-entry,
-        .dmn-drd-container .djs-palette.djs-palette .highlighted-entry
+        .dmn-drd-container .djs-palette.djs-palette .highlighted-entry,
+        .bjs-container .bts-palette.bts-palette .bts-entry:where(.active)
     ):focus-visible {
     outline-offset: -6px;
 }
 
+/* A corner of the canvas holds islands side by side; on a narrow canvas the later ones wrap above. */
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner[data-corner="bottom-left"] {
+    position: absolute;
+    left: var(--modeler-island-inset);
+    bottom: var(--modeler-island-inset);
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    gap: 8px;
+    max-width: var(--modeler-corner-max-width, calc(50% - var(--modeler-island-inset)));
+    pointer-events: none;
+    font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner > * {
+    pointer-events: auto;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+/* A chip: a pill on the island's surface, 32px in the 40px row. */
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-chip {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 2px;
+    background: color-mix(
+        in srgb,
+        var(--modeler-surface-raised) var(--modeler-chrome-opacity),
+        transparent
+    );
+    backdrop-filter: var(--modeler-chrome-backdrop);
+    border: 1px solid var(--modeler-line);
+    border-radius: 999px;
+    box-shadow: var(--modeler-shadow-1);
+    color: var(--modeler-text);
+    font-size: 13px;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-chip[hidden] {
+    display: none;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-chip > button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 10px;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-chip > button:hover {
+    background: var(--modeler-hover);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-chip > button:focus-visible {
+    outline: 2px solid var(--modeler-focus);
+    outline-offset: -2px;
+}
+
+/* A switch: a track with a knob, on in the accent colour, off as an outlined track. */
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-switch {
+    position: relative;
+    box-sizing: border-box;
+    flex: none;
+    width: 26px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--modeler-surface-raised);
+    box-shadow: inset 0 0 0 1.5px var(--modeler-outline);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-switch::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--modeler-outline);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) [aria-checked="true"] > .modeler-switch {
+    background: var(--modeler-accent);
+    box-shadow: none;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) [aria-checked="true"] > .modeler-switch::after {
+    left: 14px;
+    background: var(--modeler-on-accent);
+}
+
 @media (forced-colors: active) {
-    :where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island, .bjs-container .djs-palette.djs-palette, .dmn-drd-container .djs-palette.djs-palette) {
+    :where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island, .bjs-container .djs-palette.djs-palette, .dmn-drd-container .djs-palette.djs-palette, .bjs-container .bts-palette.bts-palette) {
         border-color: CanvasText;
         backdrop-filter: none;
     }
@@ -100,8 +208,36 @@
     :where([data-bpmn-theme], [data-dmn-theme]) :is(
         .modeler-island-button[aria-pressed="true"],
         .bjs-container .djs-palette.djs-palette .highlighted-entry,
-        .dmn-drd-container .djs-palette.djs-palette .highlighted-entry
+        .dmn-drd-container .djs-palette.djs-palette .highlighted-entry,
+        .bjs-container .bts-palette.bts-palette .bts-entry:where(.active)
     ) {
         box-shadow: inset 0 0 0 2px Highlight;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-chip {
+        border-color: CanvasText;
+        backdrop-filter: none;
+    }
+
+    /* Forced colours drop the track's inset ring and the knob's fill, so both take system colours. */
+    :where([data-bpmn-theme], [data-dmn-theme]) .modeler-switch {
+        forced-color-adjust: none;
+        background: Canvas;
+        box-shadow: none;
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme]) .modeler-switch::after {
+        background: CanvasText;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme]) [aria-checked="true"] > .modeler-switch {
+        background: Highlight;
+        outline-color: Highlight;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme]) [aria-checked="true"] > .modeler-switch::after {
+        background: HighlightText;
     }
 }

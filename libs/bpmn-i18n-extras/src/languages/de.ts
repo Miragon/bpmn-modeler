@@ -659,6 +659,12 @@ const dictionary: Record<string, string> = {
         "Trefferregel ANY verletzt: Die zutreffenden Regeln liefern unterschiedliche Ausgaben",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "Trefferregel {policy}: Keine Ausgabewerte zum Sortieren definiert — es wird auf die Regelreihenfolge zurückgegriffen",
+    "Canvas tools": "Canvas-Werkzeuge",
+    "Token simulation": "Token-Simulation",
+    "Stop": "Stopp",
+    "Lint": "Lint",
+    "Lint while editing": "Beim Bearbeiten prüfen",
+    "Lint off": "Lint aus",
 };
 
 export default dictionary;
