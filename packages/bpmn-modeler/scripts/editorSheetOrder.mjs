@@ -11,7 +11,6 @@ export const EDITOR_SHEET_ORDER = [
     "../../../libs/properties-panel/src/properties-panel.css",
     "./styles/default.css",
     "./styles/diff.css",
-    "../../../libs/modeler-browser/src/canvasOverlays.css",
     "./styles/themes.css",
     "../../../libs/element-template-chooser/src/chooser.css",
     "../../../libs/inline-scripting/src/inlineScripting.css",

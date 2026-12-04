@@ -15,6 +15,7 @@ const ROOTS = [
     ".bio-properties-panel.bio-theme-parent",
     ".bio-properties-panel-popup.bio-theme-parent",
     ".bio-properties-panel-tooltip.bio-theme-parent",
+    ".djs-minimap.bio-theme-parent",
 ];
 
 // The tokens whose neutral light role is bpmn-io's own value; later restyles rely on these rows.

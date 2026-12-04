@@ -43,3 +43,8 @@
 :is([data-bpmn-theme], [data-dmn-theme]) .bjs-container.bjs-container {
     --breadcrumbs-background-color: var(--modeler-surface-raised);
 }
+
+/* The minimap's viewport frame in the brand's interaction colour, as the design system draws it. */
+:is([data-bpmn-theme], [data-dmn-theme]) .djs-minimap.djs-minimap {
+    --minimap-viewport-border-color: var(--modeler-interaction);
+}

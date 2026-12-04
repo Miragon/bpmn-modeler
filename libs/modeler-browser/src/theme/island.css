@@ -1,6 +1,7 @@
 /*
  * The islands: the small floating surfaces on the canvas (the BPMN and DRD palettes, and the corner
- * islands that put `.modeler-island` on themselves), on one grid, painted with the roles. Each
+ * islands that put `.modeler-island` on themselves, and the minimap's map), on one grid, painted with
+ * the roles. Each
  * later island adds its selector to the lists below, so the look stays in one rule. Only inside a
  * themed instance, so an unthemed embedder keeps diagram-js's palette. Unlayered, with the library
  * classes in front, so it wins over the libraries' own rules whatever the load order.
@@ -12,7 +13,18 @@
     /* 1 + 3 + 32 + 3 + 1 */
     --modeler-island-row: 40px;
     --modeler-island-target: 32px;
-    /* Where whatever floats beside a row of corner controls starts: token simulation's log. */
+    /* The bpmn.io watermark's size, which bpmn-js and dmn-js set inline. */
+    --modeler-watermark-width: 53px;
+    --modeler-watermark-height: 21px;
+    /* The watermark keeps the corner on the islands' row; the view island stands left of it. */
+    --modeler-watermark-bottom: calc(
+        var(--modeler-island-inset) +
+            (var(--modeler-island-row) - var(--modeler-watermark-height)) / 2
+    );
+    --modeler-view-corner-right: calc(
+        var(--modeler-island-inset) + var(--modeler-watermark-width) + 12px
+    );
+    /* Where whatever floats over a corner starts: the minimap's map, token simulation's log. */
     --modeler-above-islands: calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px);
 }
 
@@ -120,9 +132,8 @@
 }
 
 /* A corner of the canvas holds islands side by side; on a narrow canvas the later ones wrap above. */
-:where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner[data-corner="bottom-left"] {
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner[data-corner] {
     position: absolute;
-    left: var(--modeler-island-inset);
     bottom: var(--modeler-island-inset);
     z-index: 20;
     display: flex;
@@ -132,6 +143,128 @@
     max-width: var(--modeler-corner-max-width, calc(50% - var(--modeler-island-inset)));
     pointer-events: none;
     font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner[data-corner="bottom-left"] {
+    left: var(--modeler-island-inset);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner[data-corner="bottom-right"] {
+    right: var(--modeler-view-corner-right);
+    justify-content: flex-end;
+}
+
+/* An island's buttons: the icon in the text colour, the accent on hover. */
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island > .modeler-island-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    color: var(--modeler-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .modeler-island
+    > .modeler-island-button[aria-disabled="true"] {
+    background: transparent;
+    color: var(--modeler-text-subtle);
+    cursor: not-allowed;
+}
+
+/* A thin rule between an island's groups. */
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-separator {
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: var(--modeler-line);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-separator[hidden] {
+    display: none;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .view-island > .zoom-level {
+    width: auto;
+    min-width: 56px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .view-island > .zoom-level:hover {
+    color: var(--modeler-text);
+}
+
+/* The minimap toggle, open: the active tool's look. */
+:where([data-bpmn-theme], [data-dmn-theme])
+    .view-island
+    > .modeler-island-button[aria-expanded="true"] {
+    background: var(--modeler-hover);
+    box-shadow: inset 0 0 0 2px var(--modeler-interaction);
+}
+
+/* The canvas holds the keyboard; the halo in the island's surface keeps the dot apart from its edge. */
+:where([data-bpmn-theme], [data-dmn-theme]) .view-island > .fit-viewport-button {
+    position: relative;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .view-island
+    > .fit-viewport-button[data-canvas-focused]::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--modeler-focus);
+    box-shadow: 0 0 0 2px var(--modeler-surface-raised);
+    pointer-events: none;
+}
+
+/*
+ * The bpmn.io watermark must stay fully visible and unobstructed (the bpmn-js licence), so it keeps
+ * the corner, centred on the islands' row, and the view island stands left of it. The libraries
+ * place it inline.
+ */
+:where([data-bpmn-theme], [data-dmn-theme])
+    :is(.bjs-container, .dmn-drd-container)
+    > .bjs-powered-by {
+    right: var(--modeler-island-inset) !important;
+    bottom: var(--modeler-watermark-bottom) !important;
+}
+
+/* The minimap's map opens right above the view island, which holds its toggle. */
+:where([data-bpmn-theme], [data-dmn-theme]) .djs-container > .djs-minimap.djs-minimap {
+    top: auto;
+    right: var(--modeler-view-corner-right);
+    bottom: var(--modeler-above-islands);
+    background: color-mix(
+        in srgb,
+        var(--modeler-surface-raised) var(--modeler-chrome-opacity),
+        transparent
+    );
+    backdrop-filter: var(--modeler-chrome-backdrop);
+    border: 1px solid var(--modeler-line);
+    border-radius: var(--modeler-radius-md);
+    box-shadow: var(--modeler-shadow-2);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .djs-container > .djs-minimap.djs-minimap:not(.open) {
+    display: none;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .djs-container > .djs-minimap.djs-minimap .map {
+    /* 240 × 150 with the frame's border */
+    width: 238px;
+    height: 148px;
 }
 
 :where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner > * {
@@ -260,6 +393,29 @@
 
     :where([data-bpmn-theme], [data-dmn-theme]) .modeler-switch::after {
         background: CanvasText;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme]) .djs-container > .djs-minimap.djs-minimap {
+        border-color: CanvasText;
+        backdrop-filter: none;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme])
+        .view-island
+        > .modeler-island-button[aria-disabled="true"] {
+        color: GrayText;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme])
+        .view-island
+        > .modeler-island-button[aria-expanded="true"] {
+        box-shadow: inset 0 0 0 2px Highlight;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme])
+        .view-island
+        > .fit-viewport-button[data-canvas-focused]::after {
+        background: Highlight;
     }
 
     :where([data-bpmn-theme], [data-dmn-theme]) [aria-checked="true"] > .modeler-switch {

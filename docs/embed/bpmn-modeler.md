@@ -283,6 +283,30 @@ shapes across minor versions. Every other
 `getService` name is unstable and may change or disappear without a major bump — prefer a typed
 option/method, and open an issue if a name you need is missing.
 
+## Canvas controls
+
+Every surface draws two corners inside its canvas. The bottom left holds Simulate and the lint chip
+where those features are on. The bottom right holds the view island: the minimap toggle where the
+minimap is on, then zoom out, the zoom level (a click resets it to 100%), zoom in, and fit. A
+pointer click hands the keyboard back to the canvas; Enter and Space leave it on the button. The fit
+button shows a dot while the canvas holds the keyboard.
+
+| Keys (canvas focused)                                                  | Action                   |
+|------------------------------------------------------------------------|--------------------------|
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>+</kbd> or <kbd>=</kbd>, numpad <kbd>+</kbd> | Zoom in one step |
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>-</kbd> or <kbd>_</kbd>, numpad <kbd>-</kbd> | Zoom out one step |
+| <kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>0</kbd>, numpad <kbd>0</kbd>      | Zoom to 100%             |
+| <kbd>⇧</kbd> + <kbd>1</kbd>                                            | Fit the diagram to view  |
+
+<kbd>⌘</kbd> on macOS, <kbd>Ctrl</kbd> elsewhere. The steps are 22, 30, 41, 55, 74, 100, 135, 182,
+246 and 331%, between 20% and 400%; a step starts from the nearest one. The mouse wheel keeps
+diagram-js's own zoom. The keys go through diagram-js's keyboard, so a surface created with
+`keyboard: { bind: false }` has none. A fit, from the island, <kbd>⇧</kbd>+<kbd>1</kbd>, a load or
+`viewport.fitViewport()`, keeps the palette and the bottom row of islands clear. The bpmn.io
+watermark keeps the bottom-right corner, with the view island just left of it, so it stays
+visible. Your page keeps its own zoom keys
+while focus is outside the canvas.
+
 ## View state (capture / restore)
 
 `handle.captureViewState()` snapshots *where the user is looking* — the drill-down plane, the
@@ -531,7 +555,7 @@ element-template chooser. It also **re-resolves the in-page lint config** for th
 the Camunda deployability layer (so `camunda-compat`
 findings the neutral panel cannot act on disappear), and switching back restores it —
 see [Linting tiers](#linting-tiers). A host-handed workspace config is mode-invariant. The canvas
-chrome (minimap, token simulation, fit button with its canvas focus dot) is the same in every mode ([BPMN modeler: surfaces and modes](https://github.com/Miragon/bpmn-modeler/blob/main/docs/adr/bpmn-modeler.md#surfaces-and-modes)). Because
+chrome (minimap, token simulation, the [view island](#canvas-controls) with its canvas focus dot) is the same in every mode ([BPMN modeler: surfaces and modes](https://github.com/Miragon/bpmn-modeler/blob/main/docs/adr/bpmn-modeler.md#surfaces-and-modes)). Because
 nothing in the DI module graph is added or removed on a toggle, `zeebe:*` / `camunda:*` extensions
 are **never** at risk: replace and copy-paste keep engine data in both modes, and the drill-down
 plane, selection, and undo history survive the toggle.
@@ -647,7 +671,7 @@ context-pad entry (#1445 — the one interaction a readonly surface still offers
 browser-only
 [diff rendering primitives](#diff) (`DiffViewer`, `DiffLegend`, `DiffNavigator`,
 `DiffPaneCoordinator`), plus the mode-invariant canvas chrome every surface shares — the minimap,
-the readonly token-simulation variant and the fit button with its canvas focus dot
+the readonly token-simulation variant and the [view island](#canvas-controls) with its canvas focus dot
 ([surface and mode decisions](https://github.com/Miragon/bpmn-modeler/blob/main/docs/adr/bpmn-modeler.md#surfaces-and-modes)).
 Camunda editing and lint stay out of its module graph. The entry includes the shared i18n
 translator for `DiffLegend` labels and reaches the optional panel's dependencies, including
@@ -848,7 +872,7 @@ shares ([BPMN modeler: surfaces and modes](https://github.com/Miragon/bpmn-model
 
 Load **`@miragon/bpmn-modeler/design.css`**, not `styles.css`: the design sheet carries the bpmn-js
 base diagram/font CSS, the engine-neutral panel and append-menu chrome, the minimap, token
-simulation, the fit button with its canvas focus dot, and the lint chrome (hide-until-configured, so it costs
+simulation, the [view island](#canvas-controls) with its canvas focus dot, and the lint chrome (hide-until-configured, so it costs
 nothing unless you inject linting), plus the dark-theme overrides — none of the Camunda editor
 chrome. The two overlap, so do **not** load both on a design-only page.
 It references the bpmn font's legacy `.eot` and `.svg` files beside it, which Vite and webpack 5
@@ -1195,8 +1219,8 @@ await surface.loadDiagram(xml);
   does not flush on its own, so for a save call `surface.flushPendingInput()` before
   `exportDiagram()`. With the stock panel's plain debounce those calls report nothing pending and
   the last keystrokes are lost.
-- **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the fit button and the dark
-  diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
+- **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the canvas corners' islands
+  and the dark diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
   with one of them: they carry the same rules. `mode.css` may load beside it for the mode strip.
   It references the bpmn font's legacy `.eot` and
   `.svg` files, which Vite and webpack 5 (with `css-loader`) bundle by default; esbuild needs file

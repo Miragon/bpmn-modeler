@@ -107,7 +107,7 @@ survives replace and copy-paste, and undo history survives. Routing that documen
 engine-neutral designer would lose extension data, runtime DI module replacement is unsupported,
 and two synchronized documents would be a merge problem. Design hides engine-template popup and
 chooser chrome but not token simulation; minimap and token simulation are engine-neutral chrome on
-every surface, and focus and the fit button are
+every surface, and focus and the view island are
 [kernel defaults](bpmn-modeler-kernel.md#defaults-and-failure).
 
 **The kernel owns the mode.** The modeler registers `surfaceMode` (features read `get()`; name and

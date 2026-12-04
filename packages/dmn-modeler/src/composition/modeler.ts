@@ -16,12 +16,14 @@ import {
     type Translate,
 } from "@miragon/bpmn-modeler-types";
 import {
-    fitCanvasToContent,
-    type FittableCanvas,
-    installFitViewportButton,
+    type HoverTooltip,
     observeCanvasSize,
     type ResizableCanvas,
     ThemeController,
+    type ViewCanvas,
+    ViewCorner,
+    type ViewEventBus,
+    type ZoomKeyboard,
 } from "@miragon/bpmn-modeler-browser";
 import { i18n, TranslateModule, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 
@@ -67,15 +69,6 @@ interface ActiveViewer {
 interface FocusableCanvas extends ResizableCanvas {
     focus(): void;
     isFocused(): boolean;
-}
-
-interface DrdCanvas extends FittableCanvas {
-    focus(): void;
-    isFocused(): boolean;
-}
-
-interface FocusEventBus {
-    on(event: "canvas.focus.changed", callback: (event: { focused: boolean }) => void): void;
 }
 
 interface Viewbox {
@@ -360,33 +353,38 @@ export class DmnModeler {
         }
     }
 
-    // Only the DRD view has a diagram-js canvas to fit and focus.
+    // Only the DRD view has a diagram-js canvas to zoom, fit and focus.
     private syncCanvasOverlays(): void {
         this.canvasOverlays.set(undefined);
 
         if (this.modeler.getActiveView()?.type !== "drd") {
             return;
         }
-        const viewer = this.getActiveViewer();
-        const canvas = viewer?.get<DrdCanvas>("canvas", false);
-        const translate = viewer?.get<Translate>("translate", false);
-        const eventBus = viewer?.get<FocusEventBus>("eventBus", false);
-        if (!canvas || !translate || !eventBus) {
+        const viewCorner = DmnModeler.mountDrdViewCorner(this.getActiveViewer());
+        if (!viewCorner) {
             return;
         }
-        const overlays = new DisposableStore();
-        overlays.add(
-            installFitViewportButton({
-                parent: canvas.getContainer(),
-                label: translate("Fit diagram to view"),
-                fit: () => fitCanvasToContent(canvas),
-                focusCanvas: () => canvas.focus(),
-                isCanvasFocused: () => canvas.isFocused(),
-                onCanvasFocusChanged: (listener) =>
-                    eventBus.on("canvas.focus.changed", (event) => listener(event.focused)),
-            }),
-        );
-        this.canvasOverlays.set(() => overlays.dispose());
+        this.canvasOverlays.set(() => viewCorner.dispose());
+    }
+
+    /** The DRD's view island; the DRD showed its diagram before the corner was built, so it reads the view. */
+    private static mountDrdViewCorner(viewer: ActiveViewer | undefined): ViewCorner | undefined {
+        const canvas = viewer?.get<ViewCanvas>("canvas", false);
+        const translate = viewer?.get<Translate>("translate", false);
+        const eventBus = viewer?.get<ViewEventBus>("eventBus", false);
+        if (!viewer || !canvas || !translate || !eventBus) {
+            return undefined;
+        }
+        const viewCorner = ViewCorner.create({
+            canvas,
+            eventBus,
+            translate,
+            keyboard: viewer.get<ZoomKeyboard>("keyboard", false),
+            hoverTooltip: viewer.get<HoverTooltip>("hoverTooltip", false),
+        });
+        viewCorner.attach();
+        viewCorner.syncView();
+        return viewCorner;
     }
 
     private readonly handleContentChanged = (): void => {

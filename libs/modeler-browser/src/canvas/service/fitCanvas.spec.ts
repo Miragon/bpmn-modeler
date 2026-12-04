@@ -166,4 +166,17 @@ describe("fitCanvasToContent", () => {
         const rightPx = project(inner.x + inner.width, box.x, scale);
         expect(rightPx).toBeLessThanOrEqual(1000);
     });
+
+    it("keeps a fitted diagram clear of the bottom row of islands", () => {
+        const inner = { x: 0, y: 0, width: 400, height: 3000 };
+        const { canvas, viewbox } = setup(inner, { width: 1000, height: 800 });
+
+        fitCanvasToContent(canvas);
+
+        const box = lastSetBox(viewbox);
+        const scale = 1000 / box.width;
+        const bottomPx = project(inner.y + inner.height, box.y, scale);
+        // 12 inset + 40 row + 12 gap
+        expect(800 - bottomPx).toBeGreaterThanOrEqual(64 - 0.5);
+    });
 });

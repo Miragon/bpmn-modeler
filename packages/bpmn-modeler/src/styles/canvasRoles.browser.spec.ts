@@ -1,8 +1,8 @@
-// The BPMN canvas over the neutral roles: the in-bundle theme sheet plus the canvas overlays, in Chromium.
+// The BPMN canvas over the neutral roles: the in-bundle theme sheet and the minimap's, in Chromium.
 // The diff markers load first, as in the editor sheet, so a tie in specificity would hide them.
 import "./diffView.css";
 import "./themes.css";
-import "../../../../libs/modeler-browser/src/canvasOverlays.css";
+import "./features/minimap.css";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -96,6 +96,20 @@ const SHAPES = `
         </g></g>
     </svg>`;
 
+// diagram-js-minimap clones each element's visual without its `.djs-shape` wrapper.
+const MINIMAP_SHAPES = `
+    <svg width="240" height="150"><g>
+        <g class="djs-visual" data-kind="minimap-default">
+            <rect style="fill: white; stroke: rgb(34, 36, 42)"></rect>
+        </g>
+        <g class="djs-visual" data-kind="minimap-simulated">
+            <rect style="fill: rgb(255, 255, 255); stroke: rgb(33, 33, 33)"></rect>
+        </g>
+        <g class="djs-visual" data-kind="minimap-user">
+            <rect style="fill: ${USER_FILL}; stroke: ${USER_STROKE}"></rect>
+        </g>
+    </g></svg>`;
+
 const mounted: HTMLElement[] = [];
 
 afterEach(() => {
@@ -120,7 +134,12 @@ function instance(
         <div class="bjs-container bio-theme-parent">
             <div class="djs-container djs-parent bio-theme-parent bts-container">
                 ${SHAPES}
-                <button class="fit-viewport-button" data-canvas-focused></button>
+                <div class="djs-minimap bio-theme-parent open"><div class="map">${MINIMAP_SHAPES}</div></div>
+                <div class="modeler-canvas-corner" data-corner="bottom-right">
+                    <div class="modeler-island view-island">
+                        <button class="modeler-island-button fit-viewport-button" data-canvas-focused></button>
+                    </div>
+                </div>
             </div>
         </div>`;
     parent.append(root);
@@ -182,6 +201,39 @@ describe("the neutral BPMN canvas", () => {
         });
         expect(paint(canvas, "default", "text").fill).toBe(role(root, "text"));
         expect(paint(canvas, "label", "text").fill).toBe(role(root, "text"));
+    });
+
+    it("paints the minimap's diagram as the dark canvas, a user's colours kept", () => {
+        const { root, canvas } = instance({ "data-bpmn-theme": "dark" });
+        const minimap = canvas.querySelector<HTMLElement>(".djs-minimap")!;
+
+        expect(paint(minimap, "minimap-default")).toEqual({
+            fill: role(root, "plot"),
+            stroke: role(root, "text"),
+        });
+        expect(paint(minimap, "minimap-user")).toEqual({ fill: USER_FILL, stroke: USER_STROKE });
+    });
+
+    it("paints the minimap's diagram as the dark canvas while token simulation runs", () => {
+        const { root, container, canvas } = instance({ "data-bpmn-theme": "dark" });
+        container.classList.add("simulation");
+        const minimap = canvas.querySelector<HTMLElement>(".djs-minimap")!;
+
+        expect(paint(minimap, "minimap-simulated")).toEqual({
+            fill: role(root, "plot"),
+            stroke: role(root, "text"),
+        });
+    });
+
+    it("keeps the minimap's paint in a light instance inside a dark one", () => {
+        const dark = instance({ "data-bpmn-theme": "dark" });
+        const light = instance({ "data-bpmn-theme": "light" }, dark.canvas);
+        const minimap = light.canvas.querySelector<HTMLElement>(".djs-minimap")!;
+
+        expect(paint(minimap, "minimap-default")).toEqual({
+            fill: DEFAULT_FILL,
+            stroke: DEFAULT_STROKE,
+        });
     });
 
     it("keeps a user's colours and an unfilled shape in dark", () => {

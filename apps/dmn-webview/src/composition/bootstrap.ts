@@ -17,6 +17,7 @@ import {
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
     installHostEditorActions,
+    installZoomKeyGuard,
     mountPanelChrome,
     PropertiesPanelUiStateAdapter,
     resolveHostContrast,
@@ -67,6 +68,7 @@ export function bootstrap(host: DmnHost, opts: BootstrapOptions = {}): () => voi
     const stopErrorForwarding = installGlobalErrorForwarding((command) =>
         host.postMessage(command),
     );
+    const stopZoomKeyGuard = installZoomKeyGuard();
 
     // Best-effort flush of the outbound sync debounce when the webview is hidden
     // (tab switch / close). Reliable in the persistent JCEF host; in VS Code the
@@ -92,6 +94,7 @@ export function bootstrap(host: DmnHost, opts: BootstrapOptions = {}): () => voi
     return () => {
         lifetime.abort();
         stopErrorForwarding();
+        stopZoomKeyGuard();
         session.dispose();
     };
 }

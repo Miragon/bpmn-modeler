@@ -1,6 +1,7 @@
 import Modeler from "bpmn-js/lib/Modeler";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import NativeCopyPasteModule from "bpmn-js-native-copy-paste";
+import { userEvent } from "vitest/browser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Engine, NoModelerError } from "@miragon/bpmn-modeler-types";
 
@@ -107,6 +108,7 @@ interface SurfaceDescriptor {
 function assertClean(roots: HTMLElement[]): void {
     for (const root of roots) {
         expect(root.querySelector(".bjs-container")).toBeNull();
+        expect(root.querySelector(".modeler-canvas-corner")).toBeNull();
         expect(root.querySelector(".fit-viewport-button")).toBeNull();
         expect(root.querySelector("[data-bpmn-theme]")).toBeNull();
         expect(root.querySelector("[data-bpmn-contrast]")).toBeNull();
@@ -484,15 +486,54 @@ describe.each([
         name: "kernel surface",
         create: (m: Mount) => createSurface(m.container, { base: Modeler, features: [] }),
     },
-])("$name fit button", ({ create }) => {
-    // Its place sets the tab order: after the palette and the other canvas chrome.
-    it("is the canvas's last child", async () => {
+])("$name canvas corners", ({ create }) => {
+    // Their place sets the tab order: palette, bottom left, bottom right. The minimap's map, which the
+    // library builds first, has no control left to reach once its toggle moves into the island.
+    it("end the canvas, the view island with fit last", async () => {
         const mount = mountWithPanelRoots();
         const handle = await create(mount);
         try {
-            const canvas = mount.container.querySelector(".djs-container");
+            const canvas = mount.container.querySelector(".djs-container")!;
+            const chrome = [
+                ".djs-minimap",
+                ".djs-palette",
+                '.modeler-canvas-corner[data-corner="bottom-left"]',
+                '.modeler-canvas-corner[data-corner="bottom-right"]',
+            ].flatMap((selector) => [...canvas.querySelectorAll(`:scope > ${selector}`)]);
+            const inPageOrder = [...canvas.children].filter((child) => chrome.includes(child));
 
-            expect(canvas?.lastElementChild?.className).toBe("fit-viewport-button");
+            expect(inPageOrder).toEqual(chrome);
+            expect(canvas.lastElementChild?.getAttribute("data-corner")).toBe("bottom-right");
+            expect(canvas.lastElementChild?.querySelector(".fit-viewport-button")).not.toBeNull();
+        } finally {
+            handle.destroy();
+        }
+    });
+
+    it("take Tab from the canvas through the palette, the bottom left, then the view island to fit", async () => {
+        const mount = mountWithPanelRoots();
+        const handle = await create(mount);
+        try {
+            const canvas = mount.container.querySelector(".djs-container")!;
+            const rank = (element: Element) =>
+                [".djs-palette", '[data-corner="bottom-left"]', '[data-corner="bottom-right"]']
+                    .map((selector) => element.closest(selector))
+                    .findIndex(Boolean);
+            // The canvas keeps Tab for itself, so the walk starts right after it.
+            const start = document.createElement("button");
+            canvas.querySelector(":scope > svg")!.after(start);
+            start.focus();
+            const reached: Element[] = [];
+            for (let step = 0; step < 40; step++) {
+                await userEvent.tab();
+                if (!canvas.contains(document.activeElement)) break;
+                reached.push(document.activeElement!);
+            }
+
+            start.remove();
+            const ranks = reached.map(rank);
+            expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+            expect(reached.at(-1)?.classList).toContain("fit-viewport-button");
         } finally {
             handle.destroy();
         }

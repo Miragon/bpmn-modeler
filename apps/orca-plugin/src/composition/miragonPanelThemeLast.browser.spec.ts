@@ -1,6 +1,5 @@
 // The Miragon properties panel with the theme after the package's sheets: the other order a host may use.
 import "../../../../packages/bpmn-modeler/src/styles/themesWithoutElementTemplates.css";
-import "../../../../libs/modeler-browser/src/canvasOverlays.css";
 import "../../../../libs/element-ids/src/elementIds.css";
 import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";

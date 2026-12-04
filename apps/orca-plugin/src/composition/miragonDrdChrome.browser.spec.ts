@@ -5,7 +5,6 @@ import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "./orcaEditor.css";
 import "../../../../packages/dmn-modeler/src/styles/canvas.css";
-import "../../../../libs/modeler-browser/src/canvasOverlays.css";
 import "../../../../packages/dmn-modeler/src/styles/themes.css";
 import "../../../../packages/dmn-modeler/src/styles/diff.css";
 

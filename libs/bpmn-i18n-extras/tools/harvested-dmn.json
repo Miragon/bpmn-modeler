@@ -1,6 +1,6 @@
 {
     "note": "Templates the running dmn-js views passed to translate(), harvested via tools/harvest-drain-dmn.js (union of successive runs across the DRD, decision-table and literal-expression views — additive runtime truth). Feeds the needed-key set alongside harvested.json; coverage.spec.ts fails if any key here resolves via neither the shared library nor the overlay.",
-    "count": 168,
+    "count": 175,
     "keys": [
         "\"value\", \"value\", ...",
         "ANY hit policy violated: matching rules produced different outputs",
@@ -77,7 +77,7 @@
         "Expression language",
         "Expression language:",
         "First",
-        "Fit diagram to view",
+        "Fit to view",
         "General",
         "Greater",
         "Greater or equals",
@@ -152,9 +152,15 @@
         "Variable type",
         "Variable type:",
         "Version tag",
+        "View",
         "View DRD",
         "When",
         "Years",
+        "Zoom",
+        "Zoom in",
+        "Zoom out",
+        "Zoom to 100%",
+        "Zoom to 100% (now {percent})",
         "amount",
         "boolean",
         "date",
@@ -169,6 +175,7 @@
         "string",
         "time",
         "yearMonthDuration",
-        "{policy} hit policy: no output values defined to order by — falling back to rule order"
+        "{policy} hit policy: no output values defined to order by — falling back to rule order",
+        "{value}%"
     ]
 }

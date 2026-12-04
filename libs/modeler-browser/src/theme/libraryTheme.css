@@ -42,7 +42,8 @@
 
 .bio-properties-panel.bio-theme-parent,
 .bio-properties-panel-popup.bio-theme-parent,
-.bio-properties-panel-tooltip.bio-theme-parent {
+.bio-properties-panel-tooltip.bio-theme-parent,
+.djs-minimap.bio-theme-parent {
     --bio-surface: var(--modeler-surface-raised, hsl(0, 0%, 100%));
     --bio-surface-overlay: var(--modeler-surface-raised, hsl(0, 0%, 100%));
     --bio-surface-medium: var(--modeler-hover, hsl(225, 10%, 95%));

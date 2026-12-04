@@ -86,7 +86,7 @@ class WebviewServerTest {
 
         assertEquals(200, response.status)
         assertEquals("text/html; charset=utf-8", response.contentType)
-        assertTrue(response.body.contains("""data-bpmn-theme="light""""))
+        assertTrue(response.body.contains("""<html lang="en" data-bpmn-theme="light" data-zoom-key-hints="off">"""))
         assertTrue(response.body.contains("""<body class="vscode-light">"""))
         assertTrue(response.body.contains("""<style id="ide-theme-vars">:root {"""))
         assertTrue(response.body.contains("window.acquireVsCodeApi"))
@@ -103,7 +103,7 @@ class WebviewServerTest {
         assertEquals(200, response.status)
         assertEquals("text/html; charset=utf-8", response.contentType)
         assertTrue(response.body.contains("<title>DMN Modeler</title>"))
-        assertTrue(response.body.contains("""<html lang="en" data-dmn-theme="light">"""))
+        assertTrue(response.body.contains("""<html lang="en" data-dmn-theme="light" data-zoom-key-hints="off">"""))
         assertTrue(response.body.contains("""<link href="/dmn/index.css" rel="stylesheet"/>"""))
         assertTrue(response.body.contains("""<style id="ide-theme-vars">:root {"""))
         assertTrue(response.body.contains("""<body class="vscode-light">"""))

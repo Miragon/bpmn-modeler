@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "Le formulaire lié est introuvable ou invalide. Vérifiez la référence au formulaire.",
     "Preview linked form": "Prévisualiser le formulaire lié",
-    "Fit diagram to view": "Ajuster le diagramme à la vue",
     "Linked form preview": "Aperçu du formulaire lié",
     "Refresh": "Actualiser",
     "Close form preview": "Fermer l’aperçu du formulaire",
@@ -669,6 +668,13 @@ const dictionary: Record<string, string> = {
     "Lint": "Lint",
     "Lint while editing": "Vérifier pendant l'édition",
     "Lint off": "Lint désactivé",
+    "Zoom": "Zoom",
+    "Zoom out": "Zoom arrière",
+    "Zoom in": "Zoom avant",
+    "Zoom to 100%": "Zoom à 100 %",
+    "Zoom to 100% (now {percent})": "Zoom à 100 % (actuellement {percent})",
+    "{value}%": "{value} %",
+    "Fit to view": "Ajuster à la vue",
 };
 
 export default dictionary;

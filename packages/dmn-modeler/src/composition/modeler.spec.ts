@@ -159,6 +159,64 @@ function createViewer(services: Record<string, unknown>): MockViewer {
     return { services, get: <T>(name: string) => services[name] as T };
 }
 
+type KeyListener = (context: { keyEvent: KeyboardEvent }) => unknown;
+
+/** A DRD viewer with a canvas, an event bus that keeps every listener, and a keyboard. */
+function createDrdViewer() {
+    const container = document.createElement("div");
+    const listeners = new Map<string, Set<(event: unknown) => void>>();
+    const keyListeners = new Set<KeyListener>();
+    let zoom = 1;
+    const canvas = {
+        getContainer: () => container,
+        viewbox: vi.fn((box?: unknown) =>
+            box
+                ? undefined
+                : {
+                      inner: { x: 0, y: 0, width: 200, height: 100 },
+                      outer: { width: 1000, height: 800 },
+                  },
+        ),
+        zoom: vi.fn((level?: number) => {
+            if (typeof level === "number") zoom = level;
+            return zoom;
+        }),
+        focus: vi.fn(),
+        isFocused: () => false,
+        resized: vi.fn(),
+        getRootElement: () => ({ children: [{}] }),
+    };
+    const eventBus = {
+        on: vi.fn((event: string, listener: (event: unknown) => void) => {
+            if (!listeners.has(event)) listeners.set(event, new Set());
+            listeners.get(event)!.add(listener);
+        }),
+        off: vi.fn((event: string, listener: (event: unknown) => void) =>
+            listeners.get(event)?.delete(listener),
+        ),
+    };
+    const keyboard = {
+        getBinding: () => container,
+        addListener: (_priority: number, listener: KeyListener) => keyListeners.add(listener),
+        removeListener: (listener: KeyListener) => keyListeners.delete(listener),
+    };
+    const viewer = createViewer({
+        canvas,
+        eventBus,
+        keyboard,
+        translate: (template: string) => `translated: ${template}`,
+    });
+    return {
+        viewer,
+        container,
+        canvas,
+        keyListeners,
+        fire: (event: string, payload: unknown) =>
+            listeners.get(event)?.forEach((listener) => listener(payload)),
+        listenerCount: (event: string) => listeners.get(event)?.size ?? 0,
+    };
+}
+
 type DebounceInputService = <Args extends unknown[]>(
     apply: (...args: Args) => void,
 ) => (...args: Args) => void;
@@ -372,75 +430,86 @@ describe("DmnModeler", () => {
         expect(changed).toHaveBeenCalledTimes(2);
     });
 
-    it("mounts the fit button on the DRD canvas only and fits the diagram from it", () => {
+    it("mounts the view island on the DRD canvas only, and zooms and fits from it", () => {
         new DmnModeler(document.createElement("main"), {
             propertiesPanel: { parent: document.createElement("aside") },
         });
         const vendor = mocks.vendors[0];
-        const container = document.createElement("div");
-        const canvas = {
-            getContainer: () => container,
-            viewbox: vi.fn(() => ({
-                inner: { x: 0, y: 0, width: 0, height: 0 },
-                outer: { width: 1000, height: 800 },
-            })),
-            zoom: vi.fn(),
-            focus: vi.fn(),
-            isFocused: () => false,
-        };
+        const { viewer, container, canvas } = createDrdViewer();
+        const island = () => container.querySelector<HTMLElement>(".view-island");
         const fitButton = () => container.querySelector<HTMLButtonElement>(".fit-viewport-button");
 
         vendor.activeView = drdView;
-        vendor.activeViewer = createViewer({
-            canvas,
-            eventBus: createEventBus(),
-            translate: (template: string) => `translated: ${template}`,
-        });
+        vendor.activeViewer = viewer;
         vendor.emitViews();
-        expect(fitButton()?.title).toBe("translated: Fit diagram to view");
+        expect(island()?.getAttribute("aria-label")).toBe("translated: Zoom");
+        expect(fitButton()?.getAttribute("aria-label")).toBe("translated: Fit to view");
 
+        island()!
+            .querySelector<HTMLButtonElement>(".zoom-in")!
+            .dispatchEvent(new MouseEvent("click", { detail: 1 }));
+        expect(canvas.zoom).toHaveBeenCalledWith(1.35, "auto");
         fitButton()!.dispatchEvent(new MouseEvent("click", { detail: 1 }));
-        expect(canvas.zoom).toHaveBeenCalledWith("fit-viewport");
-        expect(canvas.focus).toHaveBeenCalledOnce();
+        expect(canvas.viewbox).toHaveBeenCalledWith(
+            expect.objectContaining({ width: expect.any(Number) }),
+        );
+        expect(canvas.focus).toHaveBeenCalledTimes(2);
 
         vendor.activeView = tableView;
         vendor.activeViewer = createViewer({ eventBus: createEventBus() });
         vendor.emitViews();
-        expect(fitButton()).toBeNull();
+        expect(island()).toBeNull();
     });
 
-    it("marks the DRD fit button while the canvas holds the keyboard and drops it with the view", () => {
+    it("marks the DRD fit button while the canvas holds the keyboard", () => {
         new DmnModeler(document.createElement("main"), {
             propertiesPanel: { parent: document.createElement("aside") },
         });
         const vendor = mocks.vendors[0];
-        const container = document.createElement("div");
-        const listeners = new Map<string, (event: { focused: boolean }) => void>();
-        const eventBus = {
-            on: (event: string, callback: (event: { focused: boolean }) => void) =>
-                listeners.set(event, callback),
-            off: vi.fn(),
-        };
+        const { viewer, container, fire } = createDrdViewer();
         const marked = () =>
             container.querySelector(".fit-viewport-button")?.hasAttribute("data-canvas-focused") ??
             false;
 
         vendor.activeView = drdView;
-        vendor.activeViewer = createViewer({
-            canvas: { getContainer: () => container, focus: vi.fn(), isFocused: () => false },
-            eventBus,
-            translate: (template: string) => template,
-        });
+        vendor.activeViewer = viewer;
         vendor.emitViews();
         expect(marked()).toBe(false);
 
-        listeners.get("canvas.focus.changed")!({ focused: true });
+        fire("canvas.focus.changed", { focused: true });
         expect(marked()).toBe(true);
+    });
 
-        vendor.activeView = tableView;
-        vendor.activeViewer = createViewer({ eventBus: createEventBus() });
-        vendor.emitViews();
-        expect(marked()).toBe(false);
+    it("zooms the DRD by key through its keyboard, and lets go of every listener with the view", () => {
+        new DmnModeler(document.createElement("main"), {
+            propertiesPanel: { parent: document.createElement("aside") },
+        });
+        const vendor = mocks.vendors[0];
+        const drd = createDrdViewer();
+        const showDrd = () => {
+            vendor.activeView = drdView;
+            vendor.activeViewer = drd.viewer;
+            vendor.emitViews();
+        };
+        const showTable = () => {
+            vendor.activeView = tableView;
+            vendor.activeViewer = createViewer({ eventBus: createEventBus() });
+            vendor.emitViews();
+        };
+
+        for (let round = 0; round < 3; round++) {
+            showDrd();
+            showTable();
+        }
+        showDrd();
+
+        expect(drd.listenerCount("canvas.focus.changed")).toBe(1);
+        expect(drd.keyListeners.size).toBe(1);
+        const [keyListener] = drd.keyListeners;
+        keyListener({
+            keyEvent: new KeyboardEvent("keydown", { key: "-", code: "Minus", ctrlKey: true }),
+        });
+        expect(drd.canvas.zoom).toHaveBeenCalledWith(0.74, "auto");
     });
 
     it("resizes the current canvas and only focuses a DRD canvas", () => {

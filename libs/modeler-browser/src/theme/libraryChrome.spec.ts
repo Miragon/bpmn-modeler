@@ -191,12 +191,22 @@ describe("the island", () => {
         expect(ISLAND).toMatch(/backdrop-filter: var\(--modeler-chrome-backdrop\)/);
     });
 
-    it("keeps the island's grid as constants on the instance roots", () => {
+    it("keeps the island's grid and the bottom-right stack as constants on the instance roots", () => {
         expect(declarations(blocks(ISLAND).get(SWITCH_RESET) ?? "")).toEqual(
             new Map([
                 ["--modeler-island-inset", "12px"],
                 ["--modeler-island-row", "40px"],
                 ["--modeler-island-target", "32px"],
+                ["--modeler-watermark-width", "53px"],
+                ["--modeler-watermark-height", "21px"],
+                [
+                    "--modeler-watermark-bottom",
+                    "calc(var(--modeler-island-inset) + (var(--modeler-island-row) - var(--modeler-watermark-height)) / 2)",
+                ],
+                [
+                    "--modeler-view-corner-right",
+                    "calc(var(--modeler-island-inset) + var(--modeler-watermark-width) + 12px)",
+                ],
                 [
                     "--modeler-above-islands",
                     "calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px)",

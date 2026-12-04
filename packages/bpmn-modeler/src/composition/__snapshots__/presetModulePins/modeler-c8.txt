@@ -95,9 +95,10 @@ outlineProvider=type(OutlineProvider) init[outlineProvider]
 surfaceMode=factory(surfaceMode)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
-fitViewportButton=type(FitViewportButton) init[fitViewportButton]
 bottomLeftCorner=factory(createBottomLeftCorner) init[bottomLeftCorner]
+bottomRightCorner=factory(createBottomRightCorner) init[bottomRightCorner]
 minimap=type(Minimap) init[minimap]
+minimapToggleTool=type(MinimapToggleTool) init[minimapToggleTool]
 init[fn fixIsExecutable]
 nativeCopyPaste=type(NativeCopyPaste) init[nativeCopyPaste]
 elementsRenderer=type(ElementsRenderer)
@@ -213,6 +214,7 @@ bendpointMovePreview: type(BendpointMovePreview)
 bendpointSnapping: type(BendpointSnapping)
 bendpoints: type(Bendpoints)
 bottomLeftCorner: factory(createBottomLeftCorner)
+bottomRightCorner: factory(createBottomRightCorner)
 boundaryEventBehavior: type(BoundaryEventBehavior) @simulatorBoundaryEventBehavior ×3 over type(BoundaryEventBehavior) @startEventBehavior, type(BoundaryEventBehavior) @adaptiveLabelPositioningBehavior
 bpmnAlignElements: type(BpmnAlignElements)
 bpmnAutoPlace: type(AutoPlace)
@@ -353,7 +355,6 @@ exclusiveGatewayBehavior: type(ExclusiveGatewayBehavior)
 exclusiveGatewaySettings: type(ExclusiveGatewaySettings)
 feelPopup: type(Popup)
 feelPopupRenderer: type(PopupRenderer)
-fitViewportButton: type(FitViewportButton)
 fixHoverBehavior: type(FixHoverBehavior)
 flowNavigation: type(FlowNavigation)
 followNameBehavior: type(FollowNameBehavior)
@@ -400,6 +401,7 @@ linkNavigation: type(LinkNavigation)
 log: type(Log)
 messageFlowBehavior: type(MessageFlowBehavior) @simulatorBoundaryEventBehavior ×4 over type(AnimatedMessageFlowBehavior) @sequenceFlowBehavior, type(MessageFlowBehavior) @startEventBehavior, type(MessageFlowBehavior) @adaptiveLabelPositioningBehavior
 minimap: type(Minimap)
+minimapToggleTool: type(MinimapToggleTool)
 moddle: value(Moddle)
 moddleCopy: type(ModdleCopy)
 modeling: type(Modeling)
@@ -658,9 +660,10 @@ bpmnSearch
 outlineProvider
 fn watchConstruction @surfaceRoots
 surfaceKeyboardFocus
-fitViewportButton
 bottomLeftCorner
+bottomRightCorner
 minimap
+minimapToggleTool
 fn fixIsExecutable
 nativeCopyPaste
 copyAsImageEditorActions

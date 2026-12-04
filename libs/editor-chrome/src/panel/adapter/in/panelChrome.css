@@ -276,16 +276,6 @@ a:link {
     outline-offset: -2px;
 }
 
-/* Until the view controls move to the bottom right, the fit button and the
- * minimap toggle make room for the edge button while the panel is collapsed. */
-.content:has(> .properties-panel-parent.collapsed:not([hidden])) .fit-viewport-button {
-    right: 72px;
-}
-
-.content:has(> .properties-panel-parent.collapsed:not([hidden])) .djs-container .djs-minimap {
-    right: 117px;
-}
-
 /* VS Code webviews inherit a scrollbar-color that hides the native scrollbar. */
 @supports selector(::-webkit-scrollbar) {
     html {

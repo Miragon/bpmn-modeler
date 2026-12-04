@@ -180,6 +180,11 @@
     line-height: 1.3;
 }
 
+/* The open minimap's map (150px high) takes the corner above the view island. */
+:where([data-bpmn-theme]) .djs-container:has(> .djs-minimap.open) > .simulation-log {
+    bottom: calc(var(--modeler-above-islands) + 150px + 8px);
+}
+
 :where([data-bpmn-theme]) .simulation-log[hidden] {
     display: none;
 }

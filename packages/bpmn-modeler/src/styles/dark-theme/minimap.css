@@ -1,10 +1,43 @@
-[data-bpmn-theme="dark"] .djs-minimap {
-    background-color: var(--dt-surface-a10) !important;
-    color: var(--dt-primary-a50) !important;
-    border-color: var(--dt-surface-tonal-a50) !important;
-    cursor: pointer;
+/*
+ * The minimap's diagram in dark. It clones each element's `.djs-visual` without its `.djs-shape`
+ * wrapper, so the canvas's value-scoped dark paint (`diagram-js.css`) misses it. The same values,
+ * read through the same switches: a user's colour matches nothing and stays, and a light instance
+ * inside a dark one keeps the paint as drawn.
+ */
+
+/* defaultFillColor (white) → plot */
+[data-bpmn-theme="dark"] .djs-minimap .map .djs-visual > [style*="fill: white"] {
+    fill: var(--_modeler-dark-plot, white) !important;
 }
 
-[data-bpmn-theme="dark"] .djs-minimap:hover {
-    background-color: var(--dt-surface-tonal-a20) !important;
+/* defaultStrokeColor used as a fill (filled throw markers) → text */
+[data-bpmn-theme="dark"] .djs-minimap .map .djs-visual > [style*="fill: rgb(34, 36, 42)"] {
+    fill: var(--_modeler-dark-text, rgb(34, 36, 42)) !important;
+}
+
+/* defaultStrokeColor → text */
+[data-bpmn-theme="dark"] .djs-minimap .map .djs-visual > [style*="stroke: rgb(34, 36, 42)"] {
+    stroke: var(--_modeler-dark-text, rgb(34, 36, 42)) !important;
+}
+
+/* Throw markers pair a filled body with a white outline → plot outline. */
+[data-bpmn-theme="dark"]
+    .djs-minimap
+    .map
+    .djs-visual
+    > [style*="fill: rgb(34, 36, 42)"][style*="stroke: white"] {
+    stroke: var(--_modeler-dark-plot, white) !important;
+}
+
+/* Token simulation repaints the diagram in its own neutrals, which the clone carries too. */
+[data-bpmn-theme="dark"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*="fill: rgb(255, 255, 255)"] {
+    fill: var(--_modeler-dark-plot, rgb(255, 255, 255)) !important;
+}
+
+[data-bpmn-theme="dark"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*="fill: rgb(33, 33, 33)"] {
+    fill: var(--_modeler-dark-text, rgb(33, 33, 33)) !important;
+}
+
+[data-bpmn-theme="dark"] .bjs-container.simulation .djs-minimap .map .djs-visual > [style*="stroke: rgb(33, 33, 33)"] {
+    stroke: var(--_modeler-dark-text, rgb(33, 33, 33)) !important;
 }
