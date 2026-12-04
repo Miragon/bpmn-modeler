@@ -1,10 +1,11 @@
-/**
- * @internal Lifecycle primitives the modeler surfaces compose their `destroy()`
+/*
+ * Lifecycle primitives the modeler surfaces compose their `destroy()`
  * from. Published from `@miragon/bpmn-modeler-types` because the package's
  * `modeSession` subpath may value-import only this workspace lib (see the
  * package's `architecture.spec.ts`), not package-internal helpers.
  */
 
+// Not `@internal`: published signatures return it, and a trimmed type leaves its name undeclared.
 export type Disposer = () => void;
 
 /**

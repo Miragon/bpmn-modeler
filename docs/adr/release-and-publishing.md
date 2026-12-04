@@ -217,6 +217,20 @@ publisher.
   layout; the viewer's outline and token-simulation toggle. The append menu is checked only
   through its accessor, and drill-down fit only by its bundle. The cost is a Chromium install in
   the build and publish jobs.
+- Ship declarations a consumer with the compiler defaults compiles. Each npm package's build runs
+  `check:strict-dts` ([published-declarations.mjs](../../.github/scripts/published-declarations.mjs)),
+  which compiles every `types` entry of its `exports` on its own with `strict` and
+  `skipLibCheck: false`; BPMN's packed-smoke consumer program does the same and counts the
+  package's own files only, because bpmn-js's declarations import `didi` without declaring it.
+  To pass, API Extractor reads the declarations tsc emits for an inlined library, not the `.ts`
+  source it would copy with constructor bodies and initializers: `tsconfig.lib.json` roots each
+  library's source so a type-only module is emitted too, and the vite config points the library's
+  paths at the emitted files. The roll-up drops the `declare module` shims for untyped
+  dependencies that unplugin-dts appends. **Why:** a strict consumer could not compile any entry
+  ([#2224](https://github.com/Miragon/bpmn-modeler/issues/2224)). **Cost:** `tsconfig.lib.json`
+  repeats `inlined-libraries.json` (a repo-checks spec pins it), a `//` comment on a library's
+  public member does not survive the emit and needs `/** */`, and the check adds about 20 seconds
+  to the BPMN build.
 
 ### Experimental exports
 

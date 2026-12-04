@@ -12,7 +12,7 @@ export interface BpmnModelerSetting {
     readonly alignToOrigin: boolean;
     readonly showTransactionBoundaries: boolean;
     readonly colorTheme: ColorThemeSetting;
-    // BPMN type strings to pin at the top of the append menu palette (max 6).
+    /** BPMN type strings to pin at the top of the append menu palette (max 6). */
     readonly favouriteBpmnElements?: string[];
     /** Rename a still-generated ID whenever its element's name or type changes; off when absent. */
     readonly elementIdsFollowName?: boolean;
