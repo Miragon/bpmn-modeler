@@ -74,11 +74,12 @@ embedded font) beside the feature sheets, and an esbuild client needs file loade
 
 ### Kernel DI names
 
-**Four kernel DI names** are all a feature gets from the package: `surfaceMode` with
+**Five kernel DI names** are all a feature gets from the package: `surfaceMode` with
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__` sees
-it), and the `debounceInput` and optional `diagramTemplate` slots. Only the kernel provides the
-first two. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
+it), `bottomLeftCorner` (the canvas corner features add their islands to), and the `debounceInput`
+and optional `diagramTemplate` slots. Only the kernel provides the first three; `bottomLeftCorner`
+is reserved and not exported, so only the package's own features use it for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
 without it. The `debounceInput` slot takes a `FlushableDebounceInput`: the kernel calls its
 `hasPending()` and `flush()`, so a plain debounce breaks `hasPendingInput` and the flush before a
@@ -278,7 +279,8 @@ complexity and coverage measures, which skip only fixture folders.
 
 ### Defaults and failure
 
-Composition hands every surface focus/Escape and the fit button, right after the kernel's modules.
+Composition hands every surface focus/Escape, the fit button and the bottom-left corner, right after
+the kernel's modules; the corner brings diagram-js's hover tooltip, which a viewer lacks otherwise.
 When a constructor throws after its modules initialised (in bpmn-js's `attach` event), the kernel
 fires `diagram.destroy`, so no listener or the clipboard polyfill's `execCommand` patch survives. It
 handles the errors that listeners of a half-built instance throw then, so every listener runs and

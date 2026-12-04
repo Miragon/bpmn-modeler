@@ -579,6 +579,12 @@ const dictionary: Record<string, string> = {
         "違反 ANY 命中策略：相符的規則產生了不同的輸出",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "{policy} 命中策略：未定義可用於排序的輸出值——改依規則順序",
+    "Canvas tools": "畫布工具",
+    "Token simulation": "令牌模擬",
+    "Stop": "停止",
+    "Lint": "Lint",
+    "Lint while editing": "編輯時檢查",
+    "Lint off": "Lint 已關閉",
 };
 
 export default dictionary;

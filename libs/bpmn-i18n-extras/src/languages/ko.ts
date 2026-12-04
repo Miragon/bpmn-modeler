@@ -622,6 +622,12 @@ const dictionary: Record<string, string> = {
         "ANY 히트 정책 위반: 일치하는 규칙들의 출력이 서로 다릅니다",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "{policy} 히트 정책: 정렬 기준이 될 출력 값이 정의되지 않았습니다 — 규칙 순서를 대신 사용합니다",
+    "Canvas tools": "캔버스 도구",
+    "Token simulation": "토큰 시뮬레이션",
+    "Stop": "중지",
+    "Lint": "Lint",
+    "Lint while editing": "편집 중 검사",
+    "Lint off": "Lint 꺼짐",
 };
 
 export default dictionary;

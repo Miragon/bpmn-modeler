@@ -1,215 +1,108 @@
 /**
- * Hide-until-configured: the bpmn-js-bpmnlint status button is hidden until a
- * `.bpmnlintrc` is applied, so a workspace with no lint config looks exactly as
- * it did before this feature. LintConfigService toggles `.bpmnlint-active` on
- * this modeler's canvas container `.djs-container` (add on config, remove on
- * null) — container-scoped, not on <body>, so two modelers on one page keep
- * independent lint chrome.
+ * The lint chip in the canvas's bottom-left corner (`LintChip`): a switch and bpmn-js-bpmnlint's own
+ * summary button, drawn as counts. The island sheet gives the chip its surface; these rules undo the
+ * vendor pill's position and colours inside it. Without a lint config the chip stays hidden, so a
+ * workspace without one looks as before.
  */
-.bjsl-button {
+.djs-container .lint-chip .bjsl-button.bjsl-button {
+    position: static;
+    transform: none;
+    min-width: 84px;
+    justify-content: center;
+    gap: 10px;
+    background: transparent;
+    color: var(--modeler-text);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.djs-container .lint-chip .bjsl-button.bjsl-button:hover {
+    background: var(--modeler-hover);
+}
+
+.djs-container .lint-chip .bjsl-button.bjsl-button[hidden] {
     display: none;
 }
 
-/**
- * Flat, chip-like restyle of the in-canvas lint summary button.
- *
- * Replaces bpmn-js-bpmnlint's saturated pill (bold white-on-red/amber/green)
- * with a compact tinted chip: soft state-coloured fill, matching text, hairline
- * border, no depth. `inline-flex` (not the vendor's `flex`, and crucially not
- * `block`, which stacked the icon above the count) keeps icon and count on one
- * row and shrink-wraps the chip to its content. The icon is a `currentColor`
- * SVG, so the per-state text colour repaints it for free. The canvas stays white
- * in every VS Code theme, so the palette is tuned for a light background and
- * needs no dark-mode variant.
- */
-.djs-container.bpmnlint-active .bjsl-button {
+.djs-container .lint-chip .lint-count {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    bottom: 16px;
-    padding: 4px 10px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background-color: #f0f0f0;
-    color: #555;
+    gap: 4px;
+}
+
+.djs-container .lint-chip .lint-count-error svg {
+    color: var(--modeler-danger);
+}
+
+.djs-container .lint-chip .lint-count-warning svg {
+    color: var(--modeler-warning-strong);
+}
+
+/* With the marks hidden the counts are the last ones, so they recede. */
+.djs-container .lint-chip .bjsl-button[aria-pressed="false"] :is(.lint-count, .lint-count svg) {
+    color: var(--modeler-text-subtle);
+}
+
+.djs-container .lint-chip .lint-chip-separator {
+    width: 1px;
+    height: 18px;
+    background: var(--modeler-line);
+}
+
+.djs-container .lint-chip .lint-chip-off {
+    padding: 0 10px;
+    color: var(--modeler-text-subtle);
+}
+
+.djs-container .lint-chip .lint-chip-off[hidden] {
+    display: none;
+}
+
+.djs-container .lint-chip .lint-switch {
     font-weight: 500;
-    font-size: 12px;
-    line-height: 1.4;
-    transition:
-        background-color 0.12s ease,
-        border-color 0.12s ease,
-        color 0.12s ease;
 }
 
-.djs-container.bpmnlint-active .bjsl-button .icon {
-    margin: 0;
-    width: 13px;
-    height: 13px;
+/* Off: the chip lies on the canvas, outlined, instead of floating on it. */
+.djs-container .lint-chip.lint-chip[data-state="off"] {
+    padding: 0 1.5px;
+    background: var(--modeler-canvas);
+    border: 1.5px dashed var(--modeler-outline);
+    box-shadow: none;
+    backdrop-filter: none;
 }
 
-.djs-container.bpmnlint-active .bjsl-button-success {
-    background-color: #eaf6ea;
-    border-color: #cbe7c4;
-    color: #2e7d22;
+.djs-container .lint-chip[data-state="off"] .lint-chip-separator {
+    display: none;
 }
 
-.djs-container.bpmnlint-active .bjsl-button-warning {
-    background-color: #fbf1d3;
-    border-color: #f0dfa3;
-    color: #7a5d10;
+/* Without the kernel's corner the chip stands in the canvas container's bottom-left corner itself. */
+.djs-container > .lint-chip {
+    position: absolute;
+    left: var(--modeler-island-inset, 12px);
+    bottom: var(--modeler-island-inset, 12px);
 }
 
-.djs-container.bpmnlint-active .bjsl-button-error {
-    background-color: #fbe6e6;
-    border-color: #f1c2c0;
-    color: #c0392b;
+/* Token simulation pins its controls there; the chip gives way while it runs. */
+.bjs-container.simulation .lint-chip {
+    display: none;
 }
 
-.djs-container.bpmnlint-active .bjsl-button-success:hover {
-    background-color: #e0f0df;
-}
-
-.djs-container.bpmnlint-active .bjsl-button-warning:hover {
-    background-color: #f7e9bf;
-}
-
-.djs-container.bpmnlint-active .bjsl-button-error:hover {
-    background-color: #f7d9d7;
-}
-
-.djs-container.bpmnlint-active .bjsl-button:focus-visible {
-    outline: 2px solid rgba(0, 120, 212, 0.7);
-    outline-offset: 1px;
-}
-
-/**
- * Match the issues dropdown to the chip: flat panel, soft hairline border, and a
- * gentle lift so it stays legible floating over the diagram.
- */
+/* The issue list: a popover on the raised surface. */
 .djs-container.bpmnlint-active .bjsl-issues {
     padding: 10px 12px;
-    border: 1px solid #e4e4e4;
-    border-radius: 6px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--modeler-line, hsl(225, 10%, 75%));
+    border-radius: var(--modeler-radius-md, 3px);
+    background: var(--modeler-surface-raised, hsl(0, 0%, 100%));
+    box-shadow: var(--modeler-shadow-3, 0 1px 4px hsla(0, 0%, 0%, 30%));
+    color: var(--modeler-text, hsl(225, 10%, 15%));
 }
 
 .djs-container.bpmnlint-active .bjsl-id-hint {
     padding: 1px 6px;
-    background-color: #ededed;
-    color: #555;
+    background-color: var(--modeler-hover, hsl(225, 10%, 95%));
+    color: var(--modeler-text-subtle, hsl(225, 10%, 35%));
     font-weight: 500;
-    border-radius: 4px;
-}
-
-/**
- * Disable affordance. The summary pill only toggles overlay visibility, so the
- * "turn linting off" entry point is a small button wrapped into a flex row
- * beside it; once disabled, a muted chip takes its place so the user can turn it
- * back on without leaving the canvas. The canvas is white in every theme, so the
- * palette matches the light chip above and needs no dark-mode variant.
- *
- * The toolbar hosts the vendor pill, whose own absolute centering is neutralised
- * so it flows inside the row; the row itself carries the bottom-centre anchor.
- */
-.lint-toolbar {
-    display: none;
-}
-
-.djs-container.bpmnlint-active .lint-toolbar {
-    position: absolute;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    z-index: 100;
-}
-
-.djs-container.bpmnlint-active .lint-toolbar .bjsl-button {
-    position: static;
-    bottom: auto;
-    left: auto;
-    transform: none;
-}
-
-.djs-container.bpmnlint-active .lint-off-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 1px solid #e0e0e0;
-    border-radius: 6px;
-    background-color: #f7f7f7;
-    color: #666;
-    cursor: pointer;
-    transition:
-        background-color 0.12s ease,
-        border-color 0.12s ease,
-        color 0.12s ease;
-}
-
-.djs-container.bpmnlint-active .lint-off-button:hover {
-    background-color: #f7d9d7;
-    border-color: #f1c2c0;
-    color: #c0392b;
-}
-
-.djs-container.bpmnlint-active .lint-off-button:focus-visible {
-    outline: 2px solid rgba(0, 120, 212, 0.7);
-    outline-offset: 1px;
-}
-
-.lint-off-button[hidden] {
-    display: none;
-}
-
-.lint-disabled-chip {
-    display: none;
-}
-
-.djs-container.bpmnlint-disabled .lint-disabled-chip {
-    position: absolute;
-    bottom: 16px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 4px 8px 4px 12px;
-    border: 1px solid #e4e4e4;
-    border-radius: 6px;
-    background-color: #f4f4f4;
-    color: #777;
-    font-size: 12px;
-    line-height: 1.4;
-    z-index: 100;
-}
-
-.lint-disabled-chip[hidden] {
-    display: none;
-}
-
-.djs-container.bpmnlint-disabled .lint-enable-button {
-    border: none;
-    background: transparent;
-    padding: 2px 4px;
-    color: #0b6cbf;
-    font-weight: 600;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.djs-container.bpmnlint-disabled .lint-enable-button:hover {
-    text-decoration: underline;
-}
-
-/* Token simulation pins its speed control to the same bottom-centre spot. */
-.bjs-container.simulation .lint-toolbar,
-.bjs-container.simulation .lint-disabled-chip {
-    display: none;
+    border-radius: var(--modeler-radius-sm, 2px);
 }
 
 /**
@@ -230,7 +123,7 @@
 }
 
 .djs-container.bpmnlint-active .bjsl-icon:focus-visible {
-    outline: 2px solid rgba(0, 120, 212, 0.7);
+    outline: 2px solid var(--modeler-focus, hsl(205, 100%, 40%));
     outline-offset: 1px;
 }
 

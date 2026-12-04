@@ -21,6 +21,7 @@
         "@typescript/native": "npm:typescript@7.0.2",
         "@vitest/coverage-v8": "5.1.2",
         "jsdom": "31.0.1",
+        "lucide": "1.81.0",
         "typescript": "npm:@typescript/typescript6@6.0.2",
         "vite": "8.4.0",
         "vitest": "5.1.2"

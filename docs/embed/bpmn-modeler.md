@@ -63,7 +63,7 @@ The properties panel reads the same properties through bpmn-io's `--bio-*` token
 `--modeler-*` properties to restyle it too; a `--bio-*` value set on `.bio-theme-parent` no longer
 wins.
 
-The palette is an island 12px from the canvas's top-left corner (60px from the top while token simulation's toggle sits there); `--modeler-chrome-opacity` (default
+The palette is an island 12px from the canvas's top-left corner; `--modeler-chrome-opacity` (default
 `100%`) and `--modeler-chrome-backdrop` (default `none`) turn it into glass, for example `84%` and
 `blur(8px)` in light. The palette, context pad, popup menus and search read the same properties.
 
@@ -247,7 +247,9 @@ const modeler = await createModeler( container, {
 ```
 
 Lint results surface through `onLintResults`, and the in-canvas enable/disable toggle through
-`onLintingToggled`.
+`onLintingToggled`. The canvas shows linting as a chip in its bottom-left corner, beside Simulate: a
+switch that calls `onLintingToggled`, and the counts of errors and warnings, which show or hide the
+marks on the diagram. A warning mark reads `--modeler-warning-strong`.
 
 ## Core services & escape hatch
 
@@ -988,7 +990,8 @@ light look.
 
 The mode chip and the menu it opens, replaced by `mountModeTabs` and removed in a later minor. The
 chip (`.mode-chip`) mounts into `stripEl`, a direct child of the diagram container: `mode.css` puts
-it in the canvas's top-left corner, right of the token-simulation toggle. The menu (`.mode-menu`) is
+it in the canvas's top-left corner, right of the palette, where a drilled-down subprocess's
+breadcrumbs also start, so the two overlap there. The menu (`.mode-menu`) is
 positioned `fixed` and clamped to the viewport. `resizerEl`, `revealPanel` and `MODE_BADGE` are
 ignored.
 

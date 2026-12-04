@@ -1649,4 +1649,31 @@ describe("the canvas chrome", () => {
     ])("paints %s without the dark palette or the IDE's colours", (path) => {
         expect(source(path)).not.toMatch(/--dt-|--vscode-/);
     });
+
+    it.each(["bpmnlint/adapter/in/bpmnlint.css", "styles/dark-theme/token-sim.css"])(
+        "paints %s with the roles, no fixed colour",
+        (path) => {
+            expect(source(path)).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|--dt-|--vscode-/i);
+        },
+    );
+
+    it("lets token simulation's controls follow the variables in dark, not forced colours", () => {
+        expect(source("styles/dark-theme/token-sim.css")).not.toMatch(
+            /\.bts-(toggle-mode|entry|context-pad|set-animation-speed|log)[^{]*\{[^}]*!important/,
+        );
+    });
+
+    it.each([
+        "styles/light-theme/index.css",
+        "styles/dark-theme/index.css",
+        "styles/themesWithoutElementTemplates.css",
+        "styles/viewer.css",
+        "styles/design.css",
+        "styles/features/token-simulation.css",
+        "styles/features/readonly-token-simulation.css",
+    ])("gives %s token simulation's chrome wherever it loads token simulation", (sheet) => {
+        expect(sheetsWithRules(join(__dirname, sheet))).toContainEqual(
+            expect.stringMatching(/\/tokenSimulation\/adapter\/in\/tokenSimulationChrome\.css$/),
+        );
+    });
 });

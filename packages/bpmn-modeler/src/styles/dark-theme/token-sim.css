@@ -2,48 +2,7 @@
     box-shadow: inset 0 0 0 4px var(--modeler-interaction) !important;
 }
 
-[data-bpmn-theme="dark"] .bts-toggle-mode {
-    background-color: var(--dt-surface-a10) !important;
-    color: var(--dt-primary-a50) !important;
-}
-
-[data-bpmn-theme="dark"] .bts-toggle-mode:hover {
-    background-color: var(--dt-surface-tonal-a20) !important;
-}
-
-[data-bpmn-theme="dark"] .bts-entry {
-    color: var(--dt-primary-a30) !important;
-    background-color: var(--dt-surface-a10) !important;
-}
-
-[data-bpmn-theme="dark"] .bts-context-pad {
-    background-color: var(--dt-surface-a50) !important;
-}
-
-[data-bpmn-theme="dark"] .bts-context-pad:hover {
-    background-color: var(--dt-primary-a30) !important;
-}
-
-[data-bpmn-theme="dark"] .bts-set-animation-speed {
-    background-color: var(--dt-surface-tonal-a20) !important;
-
-    .bts-icon {
-        color: var(--dt-primary-a50) !important;
-    }
-
-    .bts-animation-speed-buttons > button {
-        background-color: var(--dt-surface-tonal-a20) !important;
-    }
-
-    .bts-animation-speed-buttons > button.active {
-        background-color: var(--dt-primary-a0) !important;
-    }
-
-    .bts-animation-speed-buttons > button:hover {
-        background-color: var(--dt-primary-a10) !important;
-    }
-}
-
-[data-bpmn-theme="dark"] .bts-log {
-    background-color: var(--dt-surface-a0) !important;
+/* The highlighted scope's light surface would light up the dark canvas. */
+[data-bpmn-theme="dark"] .bts-container.bts-container {
+    --token-simulation-highlight-background: var(--modeler-hover);
 }

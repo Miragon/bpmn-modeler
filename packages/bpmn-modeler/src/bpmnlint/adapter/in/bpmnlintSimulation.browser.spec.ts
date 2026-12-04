@@ -22,21 +22,22 @@ afterEach(() => {
     bjsContainer = undefined;
 });
 
-describe("lint chrome during token simulation", () => {
-    it.each([
-        ["bpmnlint-active", "lint-toolbar"],
-        ["bpmnlint-disabled", "lint-disabled-chip"],
-    ])(
-        "hides .%s .%s so the simulation speed control stays reachable",
-        (lintStateClass, chromeClass) => {
-            const lintChrome = mountLintChrome(lintStateClass, chromeClass);
-            expect(getComputedStyle(lintChrome).display).toBe("flex");
+describe("the lint chip during token simulation", () => {
+    it.each(["on", "off"])(
+        "gives way while the simulation runs, the chip %s, so its controls stay reachable",
+        (state) => {
+            const chip = mountLintChrome(
+                `bpmnlint-${state === "on" ? "active" : "disabled"}`,
+                "lint-chip",
+            );
+            chip.dataset.state = state;
+            expect(getComputedStyle(chip).display).not.toBe("none");
 
             bjsContainer?.classList.add("simulation");
-            expect(getComputedStyle(lintChrome).display).toBe("none");
+            expect(getComputedStyle(chip).display).toBe("none");
 
             bjsContainer?.classList.remove("simulation");
-            expect(getComputedStyle(lintChrome).display).toBe("flex");
+            expect(getComputedStyle(chip).display).not.toBe("none");
         },
     );
 });

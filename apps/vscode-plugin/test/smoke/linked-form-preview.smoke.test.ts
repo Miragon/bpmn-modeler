@@ -64,7 +64,7 @@ describe("the preview of a user task's linked form in a real VS Code", () => {
         );
         webview = await suite.open(diagram, diagramRendered);
         await switchMode(webview, "implement");
-        await webview.getByTitle("Toggle linting overlays", { exact: true }).click();
+        await webview.locator(".bjsl-button").click();
         await selectElement(webview, "Task_Linked");
         await webview
             .getByText("Saved form loaded.", { exact: true })

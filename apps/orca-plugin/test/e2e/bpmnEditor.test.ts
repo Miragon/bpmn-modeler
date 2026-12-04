@@ -51,6 +51,23 @@ describe("the BPMN editor in Orca", () => {
         expect(await editor.page.locator(".djs-palette").count()).toBe(1);
     });
 
+    it("shows Simulate and the lint chip in the canvas's bottom-left corner", async () => {
+        const editor = await open();
+        const chip = editor.page.locator(".modeler-canvas-corner .lint-chip");
+        await chip.waitFor({ state: "visible" });
+        const simulating = () => editor.page.locator(".bjs-container.simulation").count();
+
+        await editor.page.locator(".simulate-island .bts-toggle-mode").click();
+        expect(await simulating()).toBe(1);
+        await editor.page.locator(".simulate-island .bts-toggle-mode").click();
+        expect(await simulating()).toBe(0);
+
+        await editor.page.locator(".lint-switch").click();
+        expect(await chip.getAttribute("data-state")).toBe("off");
+        await editor.page.locator(".lint-switch").click();
+        expect(await chip.getAttribute("data-state")).toBe("on");
+    });
+
     it("finds the smoke test's elements where it clicks", async () => {
         const editor = await open();
         expect(await editor.elementAt(BPMN_DELETION.at)).toBe(BPMN_DELETION.id);
