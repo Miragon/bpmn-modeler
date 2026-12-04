@@ -90,9 +90,9 @@ val elementIdReviewViewCases =
     layout.projectDirectory.file("../../libs/modeler-core/src/modeler/bpmn/domain/elementIdReviewView.cases.json")
 val editorSessionProtocol =
     layout.projectDirectory.file("../modeler-bridge/src/protocol/domain/editorSessionProtocol.ts")
-val bpmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/lib/bpmnEditorCommands.ts")
-val dmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/lib/dmnEditorCommands.ts")
-val modelerMessages = layout.projectDirectory.file("../../libs/shared/src/lib/modeler.ts")
+val bpmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/surfaces/domain/bpmnEditorCommands.ts")
+val dmnEditorCommands = layout.projectDirectory.file("../../libs/shared/src/surfaces/domain/dmnEditorCommands.ts")
+val modelerMessages = layout.projectDirectory.file("../../libs/shared/src/protocol/domain/modeler.ts")
 val colorThemes = layout.projectDirectory.file("../../libs/modeler-types/src/surface/domain/settings.ts")
 val modelerSettings = layout.projectDirectory.file("../../libs/modeler-core/src/kernel/domain/modelerSettings.ts")
 val scriptCompletionCases =

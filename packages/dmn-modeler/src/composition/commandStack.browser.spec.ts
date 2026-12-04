@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createModeler } from "./createModeler";
-import type { DmnModelerHandle, DmnViewType } from "./publicApi";
+import type { DmnModelerHandle, DmnViewType } from "../modeler/port/publicApi";
 
 const DECISIONS_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="Definitions_1" name="D" namespace="http://camunda.org/schema/1.0/dmn">
