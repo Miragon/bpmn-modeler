@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // `window.tabGroups.all` is the only vscode value `shouldResolveAsDiff` reads;
 // a mutable `tabs` array lets each test stage the label heuristic. `vi.hoisted`
@@ -713,19 +713,61 @@ describe("DiffController file changes", () => {
         };
     }
 
+    const ORDER_V2 = "file:///repo/order-v2.bpmn";
+    const typed = (uri: string): TextChange => ({
+        document: { uri: parsedUri(uri) },
+        contentChanges: [{ text: "<x/>" }],
+    });
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it("has the diff panes of a document whose text changed follow it", () => {
         const { diffService, changed, context, subscription } = registerFollowingTextChanges();
 
-        changed({ document: { uri: parsedUri(ORDER) }, contentChanges: [{ text: "<x/>" }] });
+        changed(typed(ORDER));
+        vi.runAllTimers();
 
         expect(diffService.followFileChange).toHaveBeenCalledWith(ORDER);
         expect(context.subscriptions).toContain(subscription);
+    });
+
+    it("follows a burst of changes, as typing makes, once it pauses, for each document on its own", () => {
+        const { diffService, changed } = registerFollowingTextChanges();
+
+        changed(typed(ORDER));
+        changed(typed(ORDER_V2));
+        changed(typed(ORDER));
+
+        expect(diffService.followFileChange).not.toHaveBeenCalled();
+
+        vi.runAllTimers();
+
+        expect(vi.mocked(diffService.followFileChange).mock.calls).toEqual([[ORDER_V2], [ORDER]]);
+    });
+
+    it("follows no change still waiting once the extension deactivates", () => {
+        const { diffService, changed, context } = registerFollowingTextChanges();
+        changed(typed(ORDER));
+
+        for (const disposable of context.subscriptions) {
+            (disposable as { dispose(): void }).dispose();
+        }
+        vi.runAllTimers();
+
+        expect(diffService.followFileChange).not.toHaveBeenCalled();
     });
 
     it("ignores a change that leaves the text as it was, as a save does", () => {
         const { diffService, changed } = registerFollowingTextChanges();
 
         changed({ document: { uri: parsedUri(ORDER) }, contentChanges: [] });
+        vi.runAllTimers();
 
         expect(diffService.followFileChange).not.toHaveBeenCalled();
     });

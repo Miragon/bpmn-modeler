@@ -70,7 +70,12 @@ export interface DiffPaneFormat {
  * `after` URIs that any diff origin (SCM, `compare-files`) can register into.
  * Pane resolution is a session lookup rather than a scheme-based heuristic.
  */
+// Each keystroke changes the text; the panes import and diff once typing pauses.
+const FILE_CHANGE_DEBOUNCE_MS = 150;
+
 export class DiffController {
+    private readonly pendingFileChanges = new Map<string, ReturnType<typeof setTimeout>>();
+
     private readonly paneRouter: WebviewMessageRouter<DiffPaneHandle>;
 
     // A merge pane VS Code resolves again in the same panel keeps the pane it has.
@@ -122,6 +127,7 @@ export class DiffController {
         context.subscriptions.push(
             this.preferences.onDidChangeSetting((change) => this.onSettingChanged(change)),
             workspace.onDidChangeTextDocument((event) => this.onTextChanged(event)),
+            { dispose: () => this.dropPendingFileChanges() },
         );
     }
 
@@ -371,8 +377,23 @@ export class DiffController {
         if (event.contentChanges.length === 0) {
             return;
         }
-        this.format.followFileChange(event.document.uri.toString()).catch((error) => {
-            this.notifier.logError(error instanceof Error ? error : new Error(String(error)));
-        });
+        const uri = event.document.uri.toString();
+        clearTimeout(this.pendingFileChanges.get(uri));
+        this.pendingFileChanges.set(
+            uri,
+            setTimeout(() => {
+                this.pendingFileChanges.delete(uri);
+                this.format.followFileChange(uri).catch((error) => {
+                    this.notifier.logError(
+                        error instanceof Error ? error : new Error(String(error)),
+                    );
+                });
+            }, FILE_CHANGE_DEBOUNCE_MS),
+        );
+    }
+
+    private dropPendingFileChanges(): void {
+        for (const timer of this.pendingFileChanges.values()) clearTimeout(timer);
+        this.pendingFileChanges.clear();
     }
 }
