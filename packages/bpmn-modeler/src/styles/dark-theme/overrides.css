@@ -1,9 +1,8 @@
 /**
- * The dark-theme override rules, element-template chooser included — every
+ * The dark-theme override rules — every
  * selector scoped under `[data-bpmn-theme="dark"]`. `themes.css` imports it (after the unscoped light base) for the merged in-bundle sheet, and
  * `index.css` imports it after the 3 upstream defaults to build the legacy
  * `darkTheme.css` split (the scope is stripped from that output by
  * `scripts/postcss-strip-theme-scope.mjs`).
  */
 @import "./overrides-without-element-templates.css";
-@import "./element-template-chooser.css";

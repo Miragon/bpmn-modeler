@@ -97,7 +97,17 @@ describe("the Miragon modeler theme", () => {
             .filter(([, role]) => !FONT_ROLES.includes(role))
             .map(([, , value]) => value.trim());
 
-        expect(values.filter((value) => !/^(var\(--cd-[\w-]+\)|none)$/.test(value))).toEqual([]);
+        expect(
+            values.filter((value) => !/^(var\(--cd-[\w-]+\)|none|blur\(8px\))$/.test(value)),
+        ).toEqual([]);
+    });
+
+    // The design system's glass (§5.3): blurred only where the islands let the canvas through.
+    it("blurs the islands in light only, opaque and sharp in dark and high contrast", () => {
+        expect(THEME).toMatch(/--modeler-chrome-backdrop: blur\(8px\);/);
+        expect(THEME).toMatch(
+            /\[data-bpmn-theme="dark"\],\s*\[data-dmn-theme="dark"\],\s*\[data-bpmn-contrast="high"\],\s*\[data-dmn-contrast="high"\]\s*\{\s*--modeler-chrome-backdrop: none;\s*\}/,
+        );
     });
 
     it("drops the shadows for high contrast, as the brand asks", () => {
@@ -186,5 +196,35 @@ describe("the brand's bpmn-io tokens", () => {
 
         expect(brandRoots).toEqual(mappedRoots);
         expect(brandSet.filter((name) => roleMapped.includes(name))).toEqual([]);
+    });
+});
+
+const CHROME = read("miragonChrome.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const CHROME_MAPPING = read(
+    "../../../../../../modeler-browser/src/theme/libraryChrome.css",
+).replace(/\/\*[\s\S]*?\*\//g, "");
+
+describe("the Miragon canvas chrome", () => {
+    it("is part of the theme, so a host loads it with the roles", () => {
+        expect(THEME).toContain('@import "./miragonChrome.css";');
+    });
+
+    it("sets only variables diagram-js declares", () => {
+        const names = [...new Set([...CHROME.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name))];
+
+        expect(names.length).toBeGreaterThan(0);
+        expect(names.filter((name) => !LIBRARY_SHEETS[0].includes(`${name}:`))).toEqual([]);
+    });
+
+    it("reads only the modeler roles, never a raw colour, a brand token or an IDE colour", () => {
+        expect(CHROME).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|--cd-|--vscode-/i);
+        expect(CHROME).not.toContain("@layer");
+    });
+
+    it("restyles the canvases the packages' chrome mapping covers, and no other", () => {
+        const scopes = (css: string) =>
+            new Set(rootsOf(css, /:is\((\.(?:bjs-container|dmn-drd-container)[^)]*)\)/g));
+
+        expect(scopes(CHROME)).toEqual(scopes(CHROME_MAPPING));
     });
 });

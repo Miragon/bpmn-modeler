@@ -1,0 +1,103 @@
+/*
+ * The islands: the small floating surfaces on the canvas (the palette, and the corner islands that
+ * put `.modeler-island` on themselves), on one grid, painted with the roles. Each later island adds
+ * its selector to the lists below, so the look stays in one rule. Only inside a themed instance,
+ * so an unthemed embedder keeps diagram-js's palette. Unlayered, with the library classes in front,
+ * so it wins over the libraries' own rules whatever the load order.
+ */
+
+/* Layout constants of the canvas chrome, not roles: no theme sets them. */
+:where([data-bpmn-theme], [data-dmn-theme]) {
+    --modeler-island-inset: 12px;
+    /* 1 + 3 + 32 + 3 + 1 */
+    --modeler-island-row: 40px;
+    --modeler-island-target: 32px;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island, .bjs-container .djs-palette.djs-palette) {
+    box-sizing: border-box;
+    padding: 3px;
+    background: color-mix(
+        in srgb,
+        var(--modeler-surface-raised) var(--modeler-chrome-opacity),
+        transparent
+    );
+    backdrop-filter: var(--modeler-chrome-backdrop);
+    border: 1px solid var(--modeler-line);
+    border-radius: var(--modeler-radius-md);
+    box-shadow: var(--modeler-shadow-1);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: var(--modeler-island-row);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry) {
+    box-sizing: border-box;
+    width: var(--modeler-island-target);
+    height: var(--modeler-island-target);
+    margin: 0;
+    border-radius: var(--modeler-radius-sm);
+    background: transparent;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry):hover {
+    background: var(--modeler-hover);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-button:hover {
+    color: var(--modeler-interaction);
+}
+
+/* The active tool: the hover surface and a ring, never a filled accent. */
+:where([data-bpmn-theme], [data-dmn-theme]) :is(
+    .modeler-island-button[aria-pressed="true"],
+    .bjs-container .djs-palette.djs-palette .highlighted-entry
+) {
+    background: var(--modeler-hover);
+    box-shadow: inset 0 0 0 2px var(--modeler-interaction);
+}
+
+/* Inside a dense island the ring sits inside the target, on the active one inside its ring. */
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry):focus-visible {
+    outline: 2px solid var(--modeler-focus);
+    outline-offset: -2px;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) :is(
+    .modeler-island-button[aria-pressed="true"],
+    .bjs-container .djs-palette.djs-palette .highlighted-entry
+):focus-visible {
+    outline-offset: -5px;
+}
+
+:is([data-bpmn-contrast="high"], [data-dmn-contrast="high"])
+    :is(.modeler-island-button, .bjs-container .djs-palette.djs-palette .entry):focus-visible {
+    outline-width: 3px;
+    outline-offset: -3px;
+}
+
+:is([data-bpmn-contrast="high"], [data-dmn-contrast="high"])
+    :is(
+        .modeler-island-button[aria-pressed="true"],
+        .bjs-container .djs-palette.djs-palette .highlighted-entry
+    ):focus-visible {
+    outline-offset: -6px;
+}
+
+@media (forced-colors: active) {
+    :where([data-bpmn-theme], [data-dmn-theme]) :is(.modeler-island, .bjs-container .djs-palette.djs-palette) {
+        border-color: CanvasText;
+        backdrop-filter: none;
+    }
+
+    :where([data-bpmn-theme], [data-dmn-theme]) :is(
+        .modeler-island-button[aria-pressed="true"],
+        .bjs-container .djs-palette.djs-palette .highlighted-entry
+    ) {
+        box-shadow: inset 0 0 0 2px Highlight;
+    }
+}
