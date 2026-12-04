@@ -189,17 +189,12 @@ describe("the neutral DRD canvas", () => {
         );
     });
 
-    it.each([
-        ["light", "rgb(29, 29, 29)"],
-        ["dark", "text"],
-    ])("keeps the diff pane's outline drill-down in %s", (theme, colour) => {
+    it.each(["light", "dark"])("keeps the diff pane's outline drill-down in %s", (theme) => {
         const { root, canvas } = instance({ "data-dmn-theme": theme });
         root.classList.add("dmn-diff");
 
         expect(variable(canvas, "--drill-down-overlay-background-color")).toBe("rgba(0, 0, 0, 0)");
-        expect(variable(canvas, "--drill-down-overlay-color")).toBe(
-            colour === "text" ? role(root, "text") : colour,
-        );
+        expect(variable(canvas, "--drill-down-overlay-color")).toBe(role(root, "text"));
     });
 
     it("exports the same DRD whether it draws light or dark", async () => {

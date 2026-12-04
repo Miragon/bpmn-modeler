@@ -468,12 +468,20 @@ steps on its own uses `DiffNavigator`: `setChanges( result.navigationOrder )` ta
 `setChanges( view, navigationOrder )` form is deprecated; it still skips the view's connections whose
 only change is layout.
 
-The legend wears the Miragon look of the modeler's own diff panes: Geist, a blue **Next** button,
-a 12px chip and 8px buttons. Before, it was a neutral grey chip with a grey **Next** button and
-smaller radii. The package ships no font: load Geist yourself (for example from
-`@fontsource-variable/geist`), otherwise the chip uses the system UI font. Its dark values follow
-the instance's dark theme, and inside a VS Code webview it takes the editor widget colours and drops
-its fills in high contrast.
+The legend and the canvas markers read the modelers' theme roles (see [Theming](#theming)): the
+status roles colour the changes (added success, removed danger, changed info, moved warning) and
+the accent colours **Next**. Without a theme they look neutral: the system UI font, the bpmn-io blue
+and small radii. A `DiffViewer` sets no theme attribute, so the panes show the light look. For dark
+or high contrast, set both attributes on the same ancestor of the panes and legends:
+`data-bpmn-theme="dark"` for dark, and `data-bpmn-contrast="high"` together with
+`data-bpmn-theme="light"` or `"dark"` for high contrast, since the high contrast values apply only
+where both attributes sit. To give them your own look, set the `--modeler-*` roles there, as for
+the modeler.
+
+**Changed:** the legend no longer reads VS Code's widget colours (`--vscode-*`) or the
+`body.vscode-high-contrast` and `body.vscode-light` classes. Inside a VS Code webview, set the
+theme and contrast attributes from the IDE's theme instead. It also no longer names Geist: it uses
+the `--modeler-font` role, or the system UI font without it.
 
 The legend's `diff-legend__*` classes are styling hooks. To recolour the chip, set its
 `--diff-legend-*` custom properties on `.diff-legend` (for example `--diff-legend-surface`,

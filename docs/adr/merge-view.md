@@ -1,7 +1,7 @@
 # Merge view
 
 - Status: accepted
-- Last reviewed: 2026-11-24
+- Last reviewed: 2026-12-04
 
 ## Context
 
@@ -121,7 +121,9 @@ and incoming re-laid out the diagram, or the element follows its container's sid
 and notes a layout both sides changed differently. Each marker has a cue that is no colour (a
 heavy contour, a hatch, a dashed contour with a "!" badge) and a stroke of its own in the dark
 theme, which tints no surface; a halo of the hatch's ground keeps the hatch behind the label.
-`mergeMarksStyle.spec.ts` pins all three.
+`mergeMarksStyle.spec.ts` pins all three. The markers and the merge chrome read the modelers'
+roles, the diff's status roles among them ([diff](diff.md#decision)), so the Miragon theme alone
+colours them and no sheet reads an IDE colour.
 
 **A version merged by hand takes none of the three markers.** Its text holds lines of both
 sides, yet the pane of the kept side drew it as taken from this side and the other pane as

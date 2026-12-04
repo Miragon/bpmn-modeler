@@ -1,7 +1,7 @@
 # Diff
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-04
 
 ## Context
 
@@ -63,16 +63,22 @@ ordering heuristics are not. Failures throw and hosts own their error reporting.
   then enables them whenever a count is above zero, which overstates a diff of
   connections that only moved. The legend takes a translator instead of importing one,
   so the library stays free of the i18n package.
-- Both legends wear one look, the Miragon one of Diagit's diff panel: a bar along the
-  pane's top edge with only the categories that changed, icon buttons for stepping with
-  the position and Show all, and markers in the CI status colours (tinted fills with a
-  dark contour in light mode, the status colour on the stroke in dark mode; an added
-  connection is dark and heavier). Nothing else sits on the canvas: the DMN diff puts
-  no counts on a decision whose table changed and draws dmn-js's drill-down as a dark
-  outline icon. A marked edge is thickened with a tight shadow in its own colour, since
-  a wider stroke would scale its arrowhead. Where two webviews hold the panes, both draw
-  the bar and split it as Diagit's one bar reads: the before pane's half carries the
-  changes (`showControls: false`), the after pane's stepping, Show all and swap
+- Both legends wear one look, Diagit's diff panel: a bar along the pane's top edge with
+  only the categories that changed, icon buttons for stepping with the position and Show
+  all, and markers in the status roles (tinted fills with a text contour in light mode,
+  the status colour on the stroke in dark mode; an added connection is dark and heavier).
+  Added reads success, removed danger, changed info, moved warning and the current change
+  the interaction role, so the look is neutral in the packages and the Miragon one (the
+  cd status colours, Geist) only through the opt-in theme. The dark marker rules stay
+  even where they read the light rule's role: only they outrank the dark default paint.
+  They match any dark ancestor, so a light diff pane nested in a dark instance draws the
+  dark markers; the canvas's private dark switches would lift that, at the cost of a
+  switch per marker colour in three sheets. Nothing else sits on the canvas: the DMN
+  diff puts no counts on a decision whose table changed and draws dmn-js's drill-down as
+  an outline icon in the text colour. A marked edge is thickened with a tight shadow in
+  its own colour, since a wider stroke would scale its arrowhead. Where two webviews hold
+  the panes, both draw the bar and split it as Diagit's one bar reads: the before pane's
+  half carries the changes (`showControls: false`), the after pane's stepping, Show all and swap
   (`showChanges: false`). Neither half wraps, so both keep one height and the bar runs
   through across the sash; a pane too narrow for the category words keeps the swatches
   and counts and names each on its slot's title. This holds for the DMN diff too. `DiffSideLabelView` names each pane's version, or its file
@@ -104,12 +110,21 @@ ordering heuristics are not. Failures throw and hosts own their error reporting.
   height in `--diff-legend-height` on a target, and a consumer starts its canvas that
   much lower (40px before the bar shows), as both webviews do. That one property is
   set at runtime; the look itself is held as defaults of the other `--diff-legend-*`
-  custom properties, which stay the theming hook for consumers. The VS Code tokens and
-  body classes it reads are optional fallbacks, so the stylesheet stays host-agnostic.
-  Neither the BPMN package nor the DMN pane sets a look property in its stylesheet, and
-  a spec in each keeps it so. The published package adds no font; the webviews bundle
-  Geist for their diff panes. The public `DiffMarkerClass` literals are pinned to the
-  shared markers by a spec.
+  custom properties, which stay the theming hook for consumers and read the roles. The
+  diff and merge sheets read no IDE colour or VS Code body class: high contrast comes
+  from the contrast attribute, and a spec over every diff and merge sheet keeps them
+  free of colours of their own. A `DiffViewer` and a `DiffLegend` may sit outside any
+  instance root, so each role a published sheet reads falls back to its neutral light
+  value. Dark and high contrast need `data-bpmn-theme` and `data-bpmn-contrast` together
+  on one ancestor, as the roles raise their high contrast values only where both sit;
+  light high contrast therefore needs `data-bpmn-theme="light"` too. The high contrast
+  rules of the legend and the merge chrome match any such ancestor, not only the nearest
+  instance root. Cost: a
+  consumer embedding the legend in a VS Code webview no longer gets the widget colours or
+  VS Code's high contrast by itself. Neither the BPMN package nor the DMN pane sets a
+  look property in its stylesheet, and a spec in each keeps it so. The font is
+  `--modeler-font`; the published package adds none. The public `DiffMarkerClass`
+  literals are pinned to the shared markers by a spec.
 - Show all takes both panes back to how they opened, out of a collapsed subprocess
   too; across webviews it travels as a `CursorChangedCommand` with `SHOW_ALL_CURSOR`
   (-1), which the partner reads as Show all.

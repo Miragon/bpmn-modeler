@@ -1,66 +1,55 @@
 /*
- * The bar both diffs put along the top of a pane (`DiffLegendView`), in the
- * Miragon look: Geist, the CI status colours, 12px card and 8px button radii. It
- * takes the VS Code widget colours where a webview has them. A host retheming it
- * sets the `--diff-legend-*` properties on `.diff-legend`; the `diff-legend__*`
- * classes are published styling hooks of the BPMN viewer. `.diff-legend-theme`
- * lends the same properties to a host's own chrome beside the legend.
+ * The bar both diffs put along the top of a pane (`DiffLegendView`). Its look reads the modelers'
+ * roles, so it is neutral in the packages and takes a theme that sets the roles; each role falls back
+ * to its neutral light value, since a `DiffLegend` may sit outside any instance root. A host retheming
+ * the bar sets the `--diff-legend-*` properties on `.diff-legend`; the `diff-legend__*` classes are
+ * published styling hooks of the BPMN viewer. `.diff-legend-theme` lends the same properties to a
+ * host's own chrome beside the legend.
  */
 
 .diff-legend,
 .diff-legend-theme {
-    --diff-legend-font-family:
-        "Geist Variable", "Geist", var(--vscode-font-family, ui-sans-serif, system-ui, sans-serif);
+    --diff-legend-font-family: var(--modeler-font, ui-sans-serif, system-ui, sans-serif);
     --diff-legend-font-weight: 500;
-    --diff-legend-surface: var(--vscode-editorWidget-background, #fff);
-    --diff-legend-border: var(--vscode-editorWidget-border, #d0d0d0);
-    --diff-legend-text: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #1d1d1d));
-    --diff-legend-shadow: 0 6px 20px rgba(29, 29, 29, 0.1), 0 1px 2px rgba(29, 29, 29, 0.06);
-    --diff-legend-radius: 12px;
+    --diff-legend-surface: var(--modeler-surface, hsl(0, 0%, 100%));
+    --diff-legend-border: var(--modeler-line, hsl(225, 10%, 75%));
+    --diff-legend-text: var(--modeler-text, hsl(225, 10%, 15%));
+    --diff-legend-shadow: var(--modeler-shadow-3, 0 1px 4px hsla(0, 0%, 0%, 30%));
+    --diff-legend-radius: var(--modeler-radius-md, 3px);
     --diff-legend-button-surface: transparent;
-    --diff-legend-button-hover: var(--vscode-toolbar-hoverBackground, rgba(29, 29, 29, 0.06));
+    --diff-legend-button-hover: var(--modeler-hover, hsl(225, 10%, 95%));
     --diff-legend-button-hover-outline: none;
-    --diff-legend-button-radius: 8px;
-    --diff-legend-primary-surface: #335de5;
-    --diff-legend-primary-border: #335de5;
-    --diff-legend-primary-text: #fff;
-    --diff-legend-primary-hover: #2b50d4;
-    --diff-legend-focus: var(--vscode-focusBorder, #335de5);
-    --diff-legend-muted: var(--vscode-descriptionForeground, #6b6666);
-    --diff-legend-swatch-border: #1d1d1d;
-    --diff-legend-added: #00e676;
-    --diff-legend-removed: #cd1839;
-    --diff-legend-changed: #335de5;
-    --diff-legend-moved: #ffb000;
+    --diff-legend-button-radius: var(--modeler-radius-sm, 2px);
+    --diff-legend-primary-surface: var(--modeler-accent, hsl(205, 100%, 40%));
+    --diff-legend-primary-border: var(--modeler-accent, hsl(205, 100%, 40%));
+    --diff-legend-primary-text: var(--modeler-on-accent, hsl(0, 0%, 100%));
+    --diff-legend-primary-hover: color-mix(
+        in srgb,
+        var(--modeler-accent, hsl(205, 100%, 40%)) 85%,
+        black
+    );
+    --diff-legend-focus: var(--modeler-focus, hsl(205, 100%, 40%));
+    --diff-legend-muted: var(--modeler-text-subtle, hsl(225, 10%, 35%));
+    /* Green and amber may reach no 3:1 on a light bar: an edge in the text colour sets them off. */
+    --diff-legend-swatch-border: var(--modeler-text, hsl(225, 10%, 15%));
+    --diff-legend-added: var(--modeler-success, hsl(145, 63%, 32%));
+    --diff-legend-removed: var(--modeler-danger, hsl(360, 100%, 45%));
+    --diff-legend-changed: var(--modeler-info, hsl(205, 100%, 40%));
+    --diff-legend-moved: var(--modeler-warning, hsl(36, 100%, 37%));
 }
 
+/* On a dark bar every status colour reaches 3:1 by itself: the edge recedes. */
 [data-bpmn-theme="dark"] :is(.diff-legend, .diff-legend-theme),
 [data-dmn-theme="dark"] :is(.diff-legend, .diff-legend-theme) {
-    --diff-legend-surface: var(--vscode-editorWidget-background, #252526);
-    --diff-legend-border: var(--vscode-editorWidget-border, #454545);
-    --diff-legend-text: var(--vscode-editorWidget-foreground, var(--vscode-foreground, #e8e8e8));
-    --diff-legend-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-    --diff-legend-button-hover: var(--vscode-toolbar-hoverBackground, #383838);
-    --diff-legend-muted: var(--vscode-descriptionForeground, #9d9d9d);
-    --diff-legend-swatch-border: #464646;
-    --diff-legend-removed: #fb6d73;
-    --diff-legend-changed: #6b8aff;
+    --diff-legend-swatch-border: var(--modeler-line, hsl(225, 10%, 75%));
 }
 
-body.vscode-light :is(.diff-legend, .diff-legend-theme) {
-    --diff-legend-surface: #fff;
-}
-
-/*
- * The theme attributes resolve VS Code's high-contrast themes to dark, so its body
- * class is the only high-contrast signal. Its themes paint no fills: hover is an
- * outline in the contrast colour, as on VS Code's own toolbar buttons.
- */
-body.vscode-high-contrast :is(.diff-legend, .diff-legend-theme) {
-    --diff-legend-border: var(--vscode-contrastBorder, #6fc3df);
+/* High contrast paints no fills: hover is an outline, as on VS Code's own toolbar buttons. */
+:is([data-bpmn-contrast="high"], [data-dmn-contrast="high"]) :is(.diff-legend, .diff-legend-theme) {
+    --diff-legend-border: var(--modeler-outline, hsl(225, 10%, 55%));
     --diff-legend-shadow: none;
     --diff-legend-button-hover: transparent;
-    --diff-legend-button-hover-outline: 1px dashed var(--vscode-contrastActiveBorder, #f38518);
+    --diff-legend-button-hover-outline: 1px dashed var(--modeler-outline, hsl(225, 10%, 55%));
     --diff-legend-primary-surface: transparent;
     --diff-legend-primary-border: var(--diff-legend-border);
     --diff-legend-primary-text: var(--diff-legend-text);
@@ -261,6 +250,6 @@ body.vscode-high-contrast :is(.diff-legend, .diff-legend-theme) {
     text-overflow: ellipsis;
     white-space: nowrap;
     background: var(--diff-legend-button-hover);
-    border-radius: 6px;
+    border-radius: var(--diff-legend-button-radius);
     pointer-events: none;
 }
