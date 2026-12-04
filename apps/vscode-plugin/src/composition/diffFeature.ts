@@ -130,6 +130,7 @@ export function bpmnDiffFormat(
         createRouter: (extensions) =>
             createDiffPaneRouter(service, { ...extensions, mergePaneCommands }),
         rebroadcastLanguage: () => service.rebroadcastLanguage(),
+        followFileChange: (uri) => service.followFileChange(uri),
     };
 }
 
@@ -138,5 +139,6 @@ export function dmnDiffFormat(service: DmnDiffService): DiffPaneFormat {
         extension: ".dmn",
         createRouter: (extensions) => createDmnDiffPaneRouter(service, extensions),
         rebroadcastLanguage: () => service.rebroadcastLanguage(),
+        followFileChange: (uri) => service.followFileChange(uri),
     };
 }

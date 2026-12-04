@@ -68,7 +68,9 @@ export class BpmnDiffService {
         private readonly build?: MergeBuildService,
         private readonly elementXmlMerge?: ElementXmlMergeService,
     ) {
-        this.relay = new DiffPaneRelay(notifier, vsSettings, store);
+        this.relay = new DiffPaneRelay(notifier, vsSettings, store, (handle, text) =>
+            this.fileQueryOf(handle, text),
+        );
         build?.onComparisonChanged((session) => void this.rebroadcast(session));
     }
 
@@ -79,16 +81,23 @@ export class BpmnDiffService {
      * best-effort — an untagged diagram reports `undefined`, since viewer mode
      * does not render engine-specific extensions anyway.
      */
-    async sendViewerFile(handle: DiffPaneHandle): Promise<void> {
-        try {
-            const content = handle.getText();
-            const engine = new BpmnDocument(content).detectEngine();
-            const session = this.store.sessionOf(handle);
-            const viewerMode = session && this.merge?.shows(session) ? "merge" : "viewer";
-            await handle.postMessage(new BpmnFileQuery(content, engine, viewerMode));
-        } catch (error) {
-            this.notifier.logError(error as Error);
-        }
+    sendViewerFile(handle: DiffPaneHandle): Promise<void> {
+        return this.relay.sendFile(handle);
+    }
+
+    private fileQueryOf(handle: DiffPaneHandle, content: string): BpmnFileQuery {
+        const engine = new BpmnDocument(content).detectEngine();
+        const session = this.store.sessionOf(handle);
+        const viewerMode = session && this.merge?.shows(session) ? "merge" : "viewer";
+        return new BpmnFileQuery(content, engine, viewerMode);
+    }
+
+    /**
+     * Sends the changed document at `uri` again to the panes that show it,
+     * which import it and report ready, so {@link markReady} diffs anew.
+     */
+    followFileChange(uri: string): Promise<void> {
+        return this.relay.followFileChange(uri);
     }
 
     /**

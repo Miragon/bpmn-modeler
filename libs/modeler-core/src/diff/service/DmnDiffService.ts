@@ -32,15 +32,16 @@ export class DmnDiffService {
         settings: SettingsPort,
         store: DiffPaneStore,
     ) {
-        this.relay = new DiffPaneRelay(notifier, settings, store);
+        this.relay = new DiffPaneRelay(
+            notifier,
+            settings,
+            store,
+            (_handle, text) => new DmnFileQuery(text),
+        );
     }
 
-    async sendViewerFile(handle: DiffPaneHandle): Promise<void> {
-        try {
-            await handle.postMessage(new DmnFileQuery(handle.getText()));
-        } catch (error) {
-            this.notifier.logError(error as Error);
-        }
+    sendViewerFile(handle: DiffPaneHandle): Promise<void> {
+        return this.relay.sendFile(handle);
     }
 
     async markReady(handle: DiffPaneHandle): Promise<void> {
@@ -68,6 +69,11 @@ export class DmnDiffService {
             );
             await this.relay.post(pane, query, "ApplyDmnDiffHighlights");
         }
+    }
+
+    /** Sends the changed document at `uri` again to the panes that show it, to import and compare anew. */
+    followFileChange(uri: string): Promise<void> {
+        return this.relay.followFileChange(uri);
     }
 
     rebroadcastLanguage(): void {

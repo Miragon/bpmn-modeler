@@ -22,6 +22,12 @@ export interface DiffPaneContractFixture {
     readonly after: DiffPaneHandle;
     /** The messages the side's webview received so far, in the order they arrived. */
     receivedBy(side: DiffSide): readonly unknown[];
+    /**
+     * Changes the side's document while its pane is open, as an edit, a stage
+     * or a checkout does. Absent where the panes keep the text they opened
+     * with, a host that then must not have the core follow file changes.
+     */
+    changeText?(side: DiffSide, text: string): void;
 }
 
 const BEFORE_XML = `<?xml version="1.0" encoding="UTF-8"?>
@@ -46,7 +52,8 @@ const REVISION = "git:/repo/order.bpmn?ref=HEAD";
  * pane reports ready, readies a pane only on its `DiffReadyCommand`, runs the
  * differ on `getText` once both panes are ready, posts the locale only to ready
  * panes, and forwards viewport and cursor to the partner; a host detaches a pane
- * from its session as the pane is disposed.
+ * from its session as the pane is disposed. Following a file change, the core
+ * reads `getText` again and sends the pane its document as it is now.
  *
  * The element XML diff names both panes' revisions in its title, and each pane
  * of a Git diff is told its own for its label.
@@ -60,8 +67,6 @@ const REVISION = "git:/repo/order.bpmn?ref=HEAD";
  * - Whether a post has arrived once `postMessage` resolves. The bridge resolves
  *   when its notification is written, before IntelliJ hands it to the page; the
  *   core never waits for delivery, and the suite waits for each post.
- * - The text once the host's document changes while the pane is open. VS Code
- *   reads the live document, the bridge the text IntelliJ sent at `diff/open`.
  * - What `dispose` does on the host, and what a disposed pane reads and posts.
  *   VS Code closes the panel, and its disposed panel refuses a post; the bridge
  *   drops its copy of the text and reads not ready, because IntelliJ already
@@ -204,6 +209,25 @@ export function describeDiffPaneContract(
                 });
             },
         );
+
+        it("reads its document's text as it is now, once the document changed", ({ skip }) => {
+            const fixture = openScmDiff();
+            const { changeText } = fixture;
+            if (!changeText) {
+                return skip(
+                    "its panes keep the text they opened with, so its host does not follow file changes",
+                );
+            }
+            const changed = AFTER_XML.replace("Task_1", "Task_2");
+
+            fixture.after.setReady();
+            changeText("after", changed);
+
+            expect([fixture.before.getText(), fixture.after.getText()]).toEqual([
+                BEFORE_XML,
+                changed,
+            ]);
+        });
 
         it("leaves the other pane open when one is disposed", async () => {
             const fixture = openScmDiff();

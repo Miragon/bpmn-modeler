@@ -130,8 +130,8 @@ export class DiffMode {
         }
     }
 
+    // A file sent again is the pane's document changed; the host compares anew on the ready.
     private async importFile(content: string): Promise<void> {
-        if (this.state.imported) return;
         try {
             await this.viewer.importXML(content);
         } catch (error) {

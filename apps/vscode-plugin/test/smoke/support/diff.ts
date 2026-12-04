@@ -44,6 +44,24 @@ export async function expectMarked(
         .toContain(marker);
 }
 
+/**
+ * Waits for a diff that found no change, then checks the element lost its
+ * marker. Only one pane shows the legend's counts, so the note is read
+ * whether or not it is in sight.
+ */
+export async function expectNoChanges(
+    webview: FrameLocator,
+    elementId: string,
+    marker: string,
+): Promise<void> {
+    await expect
+        .poll(() => webview.locator(".diff-legend__none").getAttribute("hidden"))
+        .toBeNull();
+    expect(
+        await webview.locator(`.djs-element[data-element-id="${elementId}"]`).getAttribute("class"),
+    ).not.toContain(marker);
+}
+
 export function legendSlots(webview: FrameLocator): Promise<(string | null)[]> {
     return webview
         .locator(".diff-legend__slot")

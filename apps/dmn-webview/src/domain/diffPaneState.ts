@@ -88,7 +88,7 @@ export function nextDiffPaneState(state: DiffPaneState, event: DiffPaneEvent): D
                     cursor: -1,
                     heldView: undefined,
                 },
-                viewToOpen: state.heldView,
+                viewToOpen: state.heldView ?? viewToReopen(state, event.activeElementId),
             };
         case "highlighted":
             return { state: { ...state, highlights: event.highlights, cursor: -1 } };
@@ -120,6 +120,15 @@ export function nextDiffPaneState(state: DiffPaneState, event: DiffPaneEvent): D
         case "shownWhole":
             return { state: { ...state, cursor: -1 } };
     }
+}
+
+/** A changed file imported again opens the viewer's default view; the pane goes back to the one it showed. */
+function viewToReopen(
+    state: DiffPaneState,
+    openedByViewer: string | null,
+): ViewRequest | undefined {
+    if (!state.imported || state.openElement === openedByViewer) return undefined;
+    return { elementId: state.openElement };
 }
 
 /** The card a pane shows instead of a view its version lacks, once it knows its side. */

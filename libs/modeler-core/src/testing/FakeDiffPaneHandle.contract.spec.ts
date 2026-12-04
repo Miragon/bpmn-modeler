@@ -8,5 +8,6 @@ describeDiffPaneContract("FakeDiffPaneHandle", (sides) => {
         before,
         after,
         receivedBy: (side) => (side === "before" ? before : after).posted,
+        changeText: (side, text) => (side === "before" ? before : after).changeText(text),
     };
 });
