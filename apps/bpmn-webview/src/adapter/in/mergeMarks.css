@@ -1,26 +1,27 @@
 /*
- * Merge pane markers, beside the diff's (diffView.css) and in the same CI
- * status colours. Each marker has a cue that is no colour: a heavy solid
+ * Merge pane markers, beside the diff's (diffView.css) and in the same status
+ * roles. Each marker has a cue that is no colour: a heavy solid
  * contour for "taken from this side", a hatch for "taken from the other side"
  * (also when the other side removed it), a dashed contour and a "!" badge for
  * a conflict. A version merged by hand is no marker of a side: it is woven,
  * in the neutral ink of the user's picks. Dark mode tints no surface: the
- * colour goes on the stroke.
+ * colour goes on the stroke. The dark canvas rules stay even where they read the
+ * light rule's role: only they outrank the dark default paint.
  */
 
 /* ─── Taken from this side ─────────────────────────────────────────────── */
 
 .djs-shape.merge-taken-from-this-side .djs-visual > :nth-child(1) {
-    stroke: #1d1d1d !important;
+    stroke: var(--modeler-text) !important;
     stroke-width: 3px !important;
 }
 
 .djs-shape.merge-taken-from-this-side:not([data-bpmn-theme="dark"] *) .djs-visual > :nth-child(1) {
-    fill: #dafbeb !important;
+    fill: var(--modeler-success-surface) !important;
 }
 
 .djs-connection.merge-taken-from-this-side .djs-visual path {
-    stroke: #1d1d1d !important;
+    stroke: var(--modeler-text) !important;
 }
 
 .djs-connection.merge-taken-from-this-side .djs-visual > path {
@@ -29,28 +30,28 @@
 
 [data-bpmn-theme="dark"] .djs-shape.merge-taken-from-this-side .djs-visual > :nth-child(1),
 [data-bpmn-theme="dark"] .djs-connection.merge-taken-from-this-side .djs-visual path {
-    stroke: #00e676 !important;
+    stroke: var(--modeler-success) !important;
 }
 
 /* ─── Taken from the other side ────────────────────────────────────────── */
 
 .djs-shape.merge-taken-from-other-side .djs-visual > :nth-child(1) {
-    stroke: #335de5 !important;
+    stroke: var(--modeler-info) !important;
     stroke-width: 2px !important;
     fill: url(#merge-hatch) !important;
 }
 
 .merge-hatch__ground {
-    fill: #eef1fd;
+    fill: var(--modeler-info-surface);
 }
 
 .merge-hatch__line {
-    stroke: #335de5;
+    stroke: var(--modeler-info);
     stroke-width: 2;
 }
 
 .djs-connection.merge-taken-from-other-side .djs-visual path {
-    stroke: #335de5 !important;
+    stroke: var(--modeler-info) !important;
 }
 
 .djs-connection.merge-taken-from-other-side .djs-visual > path {
@@ -60,27 +61,27 @@
 
 [data-bpmn-theme="dark"] .djs-shape.merge-taken-from-other-side .djs-visual > :nth-child(1),
 [data-bpmn-theme="dark"] .djs-connection.merge-taken-from-other-side .djs-visual path {
-    stroke: #6b8aff !important;
+    stroke: var(--modeler-info) !important;
+}
+
+[data-bpmn-theme="dark"] .djs-shape.merge-taken-from-other-side .djs-visual > :nth-child(1) {
+    fill: url(#merge-hatch) !important;
 }
 
 [data-bpmn-theme="dark"] .merge-hatch__ground {
     fill: transparent;
 }
 
-[data-bpmn-theme="dark"] .merge-hatch__line {
-    stroke: #6b8aff;
-}
-
 /* A halo of the hatch's ground keeps the hatch behind the label. */
 .djs-shape.merge-taken-from-other-side .djs-visual text {
     paint-order: stroke;
-    stroke: #eef1fd;
+    stroke: var(--modeler-info-surface);
     stroke-width: 4px;
     stroke-linejoin: round;
 }
 
 [data-bpmn-theme="dark"] .djs-shape.merge-taken-from-other-side .djs-visual text {
-    stroke: var(--canvas-fill-color, #1d1d1d);
+    stroke: var(--modeler-plot);
 }
 
 /* ─── Merged by hand ───────────────────────────────────────────────────── */
@@ -91,22 +92,22 @@
  * both directions; a flow, which has no fill, is stitched.
  */
 .djs-shape.merge-merged-by-hand .djs-visual > :nth-child(1) {
-    stroke: #22242a !important;
+    stroke: var(--modeler-text) !important;
     stroke-width: 3px !important;
     fill: url(#merge-weave) !important;
 }
 
 .merge-weave__ground {
-    fill: #ffffff;
+    fill: var(--modeler-plot);
 }
 
 .merge-weave__line {
-    stroke: #8f8a8a;
+    stroke: var(--modeler-outline);
     stroke-width: 1;
 }
 
 .djs-connection.merge-merged-by-hand .djs-visual path {
-    stroke: #22242a !important;
+    stroke: var(--modeler-text) !important;
 }
 
 .djs-connection.merge-merged-by-hand .djs-visual > path {
@@ -116,7 +117,11 @@
 
 [data-bpmn-theme="dark"] .djs-shape.merge-merged-by-hand .djs-visual > :nth-child(1),
 [data-bpmn-theme="dark"] .djs-connection.merge-merged-by-hand .djs-visual path {
-    stroke: #e8e8e8 !important;
+    stroke: var(--modeler-text) !important;
+}
+
+[data-bpmn-theme="dark"] .djs-shape.merge-merged-by-hand .djs-visual > :nth-child(1) {
+    fill: url(#merge-weave) !important;
 }
 
 [data-bpmn-theme="dark"] .merge-weave__ground {
@@ -126,29 +131,29 @@
 /* A halo of the weave's ground keeps the weave behind the label. */
 .djs-shape.merge-merged-by-hand .djs-visual text {
     paint-order: stroke;
-    stroke: #ffffff;
+    stroke: var(--modeler-plot);
     stroke-width: 4px;
     stroke-linejoin: round;
 }
 
 [data-bpmn-theme="dark"] .djs-shape.merge-merged-by-hand .djs-visual text {
-    stroke: var(--canvas-fill-color, #1d1d1d);
+    stroke: var(--modeler-plot);
 }
 
 /* ─── Conflict ─────────────────────────────────────────────────────────── */
 
 .djs-shape.merge-conflict .djs-visual > :nth-child(1) {
-    stroke: #cd1839 !important;
+    stroke: var(--modeler-danger) !important;
     stroke-width: 3px !important;
     stroke-dasharray: 8 4 !important;
 }
 
 .djs-shape.merge-conflict:not([data-bpmn-theme="dark"] *) .djs-visual > :nth-child(1) {
-    fill: #fbeef0 !important;
+    fill: var(--modeler-danger-surface) !important;
 }
 
 .djs-connection.merge-conflict .djs-visual path {
-    stroke: #cd1839 !important;
+    stroke: var(--modeler-danger) !important;
 }
 
 .djs-connection.merge-conflict .djs-visual > path {
@@ -158,26 +163,21 @@
 
 [data-bpmn-theme="dark"] .djs-shape.merge-conflict .djs-visual > :nth-child(1),
 [data-bpmn-theme="dark"] .djs-connection.merge-conflict .djs-visual path {
-    stroke: #fb6d73 !important;
+    stroke: var(--modeler-danger) !important;
 }
 
 .merge-conflict-badge {
     box-sizing: border-box;
     width: 20px;
     height: 20px;
-    font: 700 13px/18px var(--diff-legend-font-family, sans-serif);
-    color: #fff;
+    font: 700 13px/18px var(--modeler-font, sans-serif);
+    /* Plot on a full status fill: white on light's danger, dark on dark's lighter one. */
+    color: var(--modeler-plot);
     text-align: center;
-    background: #cd1839;
-    border: 1px solid #fff;
+    background: var(--modeler-danger);
+    border: 1px solid var(--modeler-plot);
     border-radius: 50%;
     pointer-events: none;
-}
-
-[data-bpmn-theme="dark"] .merge-conflict-badge {
-    color: #1d1d1d;
-    background: #fb6d73;
-    border-color: #1d1d1d;
 }
 
 /* ─── The user's picks and their consequences ──────────────────────────── */
@@ -196,21 +196,21 @@
     align-items: center;
     height: 20px;
     padding: 0 5px;
-    font: 700 12px/18px var(--diff-legend-font-family, sans-serif);
+    font: 700 12px/18px var(--modeler-font, sans-serif);
     white-space: nowrap;
-    border: 2px solid #22242a;
+    border: 2px solid var(--modeler-text);
     border-radius: 10px;
     pointer-events: none;
 }
 
 .merge-pick-badge--kept-here {
-    color: #fff;
-    background: #22242a;
+    color: var(--modeler-plot);
+    background: var(--modeler-text);
 }
 
 .merge-pick-badge--replaced-here {
-    color: #22242a;
-    background: #fff;
+    color: var(--modeler-text);
+    background: var(--modeler-plot);
 }
 
 /* Its bottom on the overlay's anchor above the shape, at every scale diagram-js gives it. */
@@ -253,24 +253,6 @@
     font-weight: 400;
 }
 
-[data-bpmn-theme="dark"] .merge-pick-badge--by-hand {
-    border-style: dashed;
-}
-
-[data-bpmn-theme="dark"] .merge-pick-badge {
-    border-color: #e8e8e8;
-}
-
-[data-bpmn-theme="dark"] .merge-pick-badge--kept-here {
-    color: #1d1d1d;
-    background: #e8e8e8;
-}
-
-[data-bpmn-theme="dark"] .merge-pick-badge--replaced-here {
-    color: #e8e8e8;
-    background: #1d1d1d;
-}
-
 .djs-shape.merge-consequence .djs-visual > :nth-child(1),
 .djs-connection.merge-consequence .djs-visual > path {
     stroke-dasharray: 2 3 !important;
@@ -279,29 +261,32 @@
 /* ─── Legend swatches ──────────────────────────────────────────────────── */
 
 .diff-legend__swatch--merge-taken-from-this-side {
-    background: #dafbeb;
+    background: var(--modeler-success-surface);
     border-width: 2px;
 }
 
 .diff-legend__swatch--merge-taken-from-other-side {
-    background: repeating-linear-gradient(45deg, #335de5 0 2px, #eef1fd 2px 5px);
+    background: repeating-linear-gradient(
+        45deg,
+        var(--modeler-info) 0 2px,
+        var(--modeler-info-surface) 2px 5px
+    );
 }
 
 .diff-legend__swatch--merge-conflict {
-    background: #fbeef0;
-    border: 2px dashed #cd1839;
+    background: var(--modeler-danger-surface);
+    border: 2px dashed var(--modeler-danger);
 }
 
 [data-bpmn-theme="dark"] .diff-legend__swatch--merge-taken-from-this-side {
     background: transparent;
-    border-color: #00e676;
+    border-color: var(--modeler-success);
 }
 
 [data-bpmn-theme="dark"] .diff-legend__swatch--merge-taken-from-other-side {
-    background: repeating-linear-gradient(45deg, #6b8aff 0 2px, transparent 2px 5px);
+    background: repeating-linear-gradient(45deg, var(--modeler-info) 0 2px, transparent 2px 5px);
 }
 
 [data-bpmn-theme="dark"] .diff-legend__swatch--merge-conflict {
     background: transparent;
-    border-color: #fb6d73;
 }

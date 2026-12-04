@@ -1,37 +1,40 @@
 /*
  * A read-only DMN diff pane (`createDiffViewer`). The DRD markers are the BPMN
- * diff's (packages/bpmn-modeler/src/styles/diffView.css) and the status colours
+ * diff's (packages/bpmn-modeler/src/styles/diffView.css) and the status roles
  * the legend's, so both diffs read the same; `diffPalette.spec.ts` keeps them equal.
+ * Each role falls back to its neutral light value, as in the BPMN diff.
  */
 .dmn-diff {
-    --dmn-diff-added: #00e676;
-    --dmn-diff-removed: #cd1839;
-    --dmn-diff-changed: #335de5;
-    --dmn-diff-moved: #ffb000;
-    --dmn-diff-current: #335de5;
+    --dmn-diff-added: var(--modeler-success, hsl(145, 63%, 32%));
+    --dmn-diff-removed: var(--modeler-danger, hsl(360, 100%, 45%));
+    --dmn-diff-changed: var(--modeler-info, hsl(205, 100%, 40%));
+    --dmn-diff-moved: var(--modeler-warning, hsl(36, 100%, 37%));
+    --dmn-diff-current: var(--modeler-interaction, hsl(205, 100%, 40%));
 }
 
 /* ─── DRD markers ─────────────────────────────────────────────────────── */
 
 /* The BPMN diff's markers. The theme attribute sits on the pane itself or
-   above it. Moved comes first: an element that also changed shows the change. */
+   above it. Moved comes first: an element that also changed shows the change.
+   The dark rules stay even where they read the light rule's role: only they
+   outrank the dark default paint. */
 .dmn-diff .djs-shape.diff-layout-changed .djs-visual > :nth-child(1) {
-    stroke: #1d1d1d !important;
+    stroke: var(--modeler-text, hsl(225, 10%, 15%)) !important;
     stroke-width: 2px !important;
 }
 
 .dmn-diff .djs-shape.diff-added .djs-visual > :nth-child(1) {
-    stroke: #1d1d1d !important;
+    stroke: var(--modeler-text, hsl(225, 10%, 15%)) !important;
     stroke-width: 2px !important;
 }
 
 .dmn-diff .djs-shape.diff-removed .djs-visual > :nth-child(1) {
-    stroke: #cd1839 !important;
+    stroke: var(--modeler-danger, hsl(360, 100%, 45%)) !important;
     stroke-width: 2px !important;
 }
 
 .dmn-diff .djs-shape.diff-changed .djs-visual > :nth-child(1) {
-    stroke: #335de5 !important;
+    stroke: var(--modeler-info, hsl(205, 100%, 40%)) !important;
     stroke-width: 2px !important;
 }
 
@@ -39,35 +42,35 @@
     .djs-shape.diff-layout-changed
     .djs-visual
     > :nth-child(1) {
-    fill: #fff1d2 !important;
+    fill: var(--modeler-warning-surface, hsl(36, 100%, 95%)) !important;
 }
 
 .dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-added
     .djs-visual
     > :nth-child(1) {
-    fill: #dafbeb !important;
+    fill: var(--modeler-success-surface, hsl(145, 63%, 95%)) !important;
 }
 
 .dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-removed
     .djs-visual
     > :nth-child(1) {
-    fill: #fbeef0 !important;
+    fill: var(--modeler-danger-surface, hsl(360, 100%, 97%)) !important;
 }
 
 .dmn-diff:not([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-changed
     .djs-visual
     > :nth-child(1) {
-    fill: #eef1fd !important;
+    fill: var(--modeler-info-surface, hsl(205, 100%, 95%)) !important;
 }
 
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-shape.diff-layout-changed
     .djs-visual
     > :nth-child(1) {
-    stroke: #ffb000 !important;
+    stroke: var(--modeler-warning, hsl(36, 100%, 37%)) !important;
     stroke-width: 3px !important;
 }
 
@@ -75,7 +78,7 @@
     .djs-shape.diff-added
     .djs-visual
     > :nth-child(1) {
-    stroke: #00e676 !important;
+    stroke: var(--modeler-success, hsl(145, 63%, 32%)) !important;
     stroke-width: 3px !important;
 }
 
@@ -83,7 +86,7 @@
     .djs-shape.diff-removed
     .djs-visual
     > :nth-child(1) {
-    stroke: #fb6d73 !important;
+    stroke: var(--modeler-danger, hsl(360, 100%, 45%)) !important;
     stroke-width: 3px !important;
 }
 
@@ -91,7 +94,7 @@
     .djs-shape.diff-changed
     .djs-visual
     > :nth-child(1) {
-    stroke: #6b8aff !important;
+    stroke: var(--modeler-info, hsl(205, 100%, 40%)) !important;
     stroke-width: 3px !important;
 }
 
@@ -99,36 +102,36 @@
    its edge: a tight shadow in the edge's colour draws them as heavy as a BPMN
    connection. As in Diagit, an added one is dark in light mode, without a glow. */
 .dmn-diff .djs-connection.diff-layout-changed {
-    --dmn-diff-edge: #1d1d1d;
+    --dmn-diff-edge: var(--modeler-text, hsl(225, 10%, 15%));
 }
 
 .dmn-diff .djs-connection.diff-added {
-    --dmn-diff-edge: #1d1d1d;
+    --dmn-diff-edge: var(--modeler-text, hsl(225, 10%, 15%));
 }
 
 .dmn-diff .djs-connection.diff-removed {
-    --dmn-diff-edge: #cd1839;
+    --dmn-diff-edge: var(--modeler-danger, hsl(360, 100%, 45%));
 }
 
 .dmn-diff .djs-connection.diff-changed {
-    --dmn-diff-edge: #335de5;
+    --dmn-diff-edge: var(--modeler-info, hsl(205, 100%, 40%));
 }
 
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
     .djs-connection.diff-layout-changed {
-    --dmn-diff-edge: #ffb000;
+    --dmn-diff-edge: var(--modeler-warning, hsl(36, 100%, 37%));
 }
 
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *) .djs-connection.diff-added {
-    --dmn-diff-edge: #00e676;
+    --dmn-diff-edge: var(--modeler-success, hsl(145, 63%, 32%));
 }
 
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *) .djs-connection.diff-removed {
-    --dmn-diff-edge: #fb6d73;
+    --dmn-diff-edge: var(--modeler-danger, hsl(360, 100%, 45%));
 }
 
 .dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *) .djs-connection.diff-changed {
-    --dmn-diff-edge: #6b8aff;
+    --dmn-diff-edge: var(--modeler-info, hsl(205, 100%, 40%));
 }
 
 .dmn-diff
@@ -148,16 +151,11 @@
         drop-shadow(0 0 3px var(--dmn-diff-current));
 }
 
-/* A decision's drill-down as a dark outline icon, not dmn-js's accent square. The doubled class
-   wins over the shared canvas mapping, whatever the load order. */
+/* A decision's drill-down as an outline icon in the text colour, not dmn-js's accent square. The
+   doubled class wins over the shared canvas mapping, whatever the load order. */
 .dmn-diff .dmn-drd-container.dmn-drd-container {
     --drill-down-overlay-background-color: transparent;
-    --drill-down-overlay-color: #1d1d1d;
-}
-
-.dmn-diff:is([data-dmn-theme="dark"], [data-dmn-theme="dark"] *)
-    .dmn-drd-container.dmn-drd-container {
-    --drill-down-overlay-color: var(--dt-surface-a70);
+    --drill-down-overlay-color: var(--modeler-text, hsl(225, 10%, 15%));
 }
 
 /* ─── Decision tables ─────────────────────────────────────────────────── */
