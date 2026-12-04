@@ -23,8 +23,3 @@
 .djs-popup-parent[data-popup="bpmn-replace"] {
     --bpmn-replace-popup-width: 360px;
 }
-
-/* Miragon blue (--cd-ui-interaktion), as in diagit; the overlay scope out-specifies the plugin's own rule. */
-.djs-overlay .transaction-boundary {
-    --transaction-boundary-background-color: #335de5;
-}

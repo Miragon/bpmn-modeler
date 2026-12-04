@@ -11,11 +11,10 @@
     --dmn-sim-accent-soft: color-mix(in srgb, var(--dt-color-blue-a50) 20%, transparent);
     --dmn-sim-on-accent: var(--dt-light-a0);
 
-    /* The theme palette has no green or yellow, so use chart colours with dark-safe fallbacks. */
-    --dmn-sim-success: var(--vscode-charts-green, #89d185);
-    --dmn-sim-success-soft: color-mix(in srgb, var(--vscode-charts-green, #89d185) 22%, var(--vscode-editor-background, #121212));
-    --dmn-sim-warning: var(--vscode-charts-yellow, #cca700);
-    --dmn-sim-warning-soft: color-mix(in srgb, var(--vscode-charts-yellow, #cca700) 22%, var(--vscode-editor-background, #121212));
+    --dmn-sim-success: var(--modeler-success);
+    --dmn-sim-success-soft: color-mix(in srgb, var(--modeler-success) 22%, var(--modeler-canvas));
+    --dmn-sim-warning: var(--modeler-warning);
+    --dmn-sim-warning-soft: color-mix(in srgb, var(--modeler-warning) 22%, var(--modeler-canvas));
     --dmn-sim-danger: var(--dt-color-red-a10);
     --dmn-sim-danger-soft: var(--dt-color-red-a20);
 

@@ -1352,8 +1352,8 @@ describe("kernel sheet", () => {
         expect(kernelLeaves).toEqual(viewerLeaves.filter((leaf) => kernelLeaves.includes(leaf)));
     });
 
-    // The library font mapping also names the panel's and DMN's classes; a selector that matches nothing costs nothing.
-    it("carries the diagram, the font, the fit button, the roles, the library fonts and the dark palette, and no feature's rules", () => {
+    // The library mappings also name the panel's and DMN's classes; a selector that matches nothing costs nothing.
+    it("carries the diagram, the font, the fit button, the roles, the library mappings and the dark palette, and no feature's rules", () => {
         expect(kernelLeaves).toEqual([
             expect.stringMatching(/\/diagram-js\/assets\/diagram-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-js\.css$/),
@@ -1361,10 +1361,20 @@ describe("kernel sheet", () => {
             expect.stringMatching(/\/libs\/modeler-browser\/src\/fitViewportButton\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.light\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryFonts\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryCanvas\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.dark\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/colors\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/diagram-js\.css$/),
         ]);
+    });
+
+    // The canvas sets itself apart from the IDE: the host picks the mode and contrast, never a colour.
+    it("reads no colour of the IDE's", () => {
+        const offenders = kernelLeaves.filter((leaf) =>
+            /--vscode-/.test(readFileSync(leaf, "utf8")),
+        );
+
+        expect(offenders).toEqual([]);
     });
 });
 
@@ -1374,11 +1384,12 @@ describe("legacy theme sheets", () => {
     const lightRoles = expect.stringMatching(/\/theme\/modelerRoles\.light\.css$/);
     const darkRoles = expect.stringMatching(/\/theme\/modelerRoles\.dark\.css$/);
 
-    it("give the light sheet the light roles only", () => {
+    it("give the light sheet the light roles only, and the canvas mapping", () => {
         const leaves = sheetsWithRules(join(__dirname, "styles/light-theme/index.css"));
 
         expect(leaves).toContainEqual(lightRoles);
         expect(leaves).not.toContainEqual(darkRoles);
+        expect(leaves).toContainEqual(expect.stringMatching(/\/theme\/libraryCanvas\.css$/));
     });
 
     it("give the dark sheet the dark roles after the light ones", () => {

@@ -22,7 +22,8 @@
         --modeler-on-accent: hsl(0, 0%, 100%);
         --modeler-success: hsl(145, 50%, 60%);
         --modeler-warning: hsl(40, 100%, 60%);
-        --modeler-danger: #e65c57;
+        /* Light enough to stay legible in diagram-js's error tooltip, drawn at 0.75 opacity. */
+        --modeler-danger: #ff9a94;
         --modeler-info: hsl(205, 100%, 70%);
         --modeler-success-surface: #282828;
         --modeler-warning-surface: #282828;

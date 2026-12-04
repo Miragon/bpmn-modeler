@@ -1,0 +1,74 @@
+/*
+ * The libraries' canvas variables, read from the modelers' roles in every mode. A variable is mapped
+ * only where the neutral light role equals bpmn-io's own value, so without a theme the light canvas
+ * stays as the libraries draw it; each fallback is the library's own declaration. Unlayered and with
+ * the library class doubled, so it wins over the library sheets whatever the load order.
+ *
+ * The --_modeler-dark-* switches are private, no roles: a package's dark sheet sets them on a dark
+ * instance root to that root's dark roles, for the variables no light role matches and for the dark
+ * paint. Every root resets them here, so a light instance inside a dark one keeps the library's look.
+ */
+:where([data-bpmn-theme], [data-dmn-theme]) {
+    --_modeler-dark-canvas: initial;
+    --_modeler-dark-drop-not-allowed: initial;
+    --_modeler-dark-hover: initial;
+    --_modeler-dark-plot: initial;
+    --_modeler-dark-selection-secondary: initial;
+    --_modeler-dark-surface-raised: initial;
+    --_modeler-dark-text: initial;
+}
+
+.djs-parent.djs-parent {
+    --canvas-fill-color: var(--modeler-canvas, var(--bio-surface));
+    --accent-color: var(--modeler-interaction, var(--bio-canvas-accent));
+    --bendpoint-fill-color: var(--modeler-interaction, var(--bio-canvas-accent));
+    --element-selected-outline-secondary-stroke-color: var(
+        --_modeler-dark-selection-secondary,
+        var(--bio-canvas-accent-subtle)
+    );
+    --lasso-fill-color: color-mix(
+        in srgb,
+        var(--modeler-interaction, var(--bio-canvas-accent)) 15%,
+        transparent
+    );
+    --resizer-fill-color: var(--modeler-interaction, var(--bio-canvas-accent));
+    --shape-connect-allowed-fill-color: var(--_modeler-dark-hover, var(--bio-surface-subtle));
+    --shape-drop-allowed-fill-color: var(--_modeler-dark-hover, var(--bio-surface-subtle));
+    --shape-drop-not-allowed-fill-color: var(
+        --_modeler-dark-drop-not-allowed,
+        var(--modeler-danger-surface, var(--bio-danger-surface-subtle))
+    );
+    --snap-line-stroke-color: color-mix(
+        in srgb,
+        var(--modeler-interaction, var(--bio-canvas-accent)) 30%,
+        transparent
+    );
+    --space-tool-crosshair-stroke-color: var(--modeler-text, var(--bio-text));
+    --tooltip-error-background-color: var(
+        --modeler-danger-surface,
+        var(--bio-danger-surface-subtle)
+    );
+    --tooltip-error-border-color: var(--modeler-danger, var(--bio-danger));
+    --tooltip-error-color: var(--modeler-danger, var(--bio-danger));
+}
+
+.bjs-container.bjs-container {
+    --accent-color: var(--modeler-interaction, var(--bio-primary));
+    --breadcrumbs-item-color: var(--modeler-link, var(--accent-color));
+    --breadcrumbs-background-color: var(--_modeler-dark-surface-raised, var(--bio-surface-subtle));
+    --breadcrumbs-border-color: var(--modeler-line, var(--bio-border));
+    --breadcrumbs-focus-outline-color: var(--modeler-focus, var(--bio-focus));
+    --drilldown-fill-color: var(--modeler-on-accent, var(--bio-text-on-primary));
+    --drilldown-background-color: var(--modeler-accent, var(--accent-color));
+    --drilldown-focus-outline-color: var(--modeler-focus, var(--bio-focus));
+}
+
+.dmn-drd-container.dmn-drd-container {
+    --drill-down-overlay-background-color: var(--modeler-accent, var(--bio-canvas-accent));
+    --drill-down-overlay-color: var(--modeler-on-accent, var(--bio-text-on-primary));
+}
+
+/* The plugin's own rule is a single class. */
+.djs-overlay .transaction-boundary {
+    --transaction-boundary-background-color: var(--modeler-interaction, var(--bio-primary));
+}

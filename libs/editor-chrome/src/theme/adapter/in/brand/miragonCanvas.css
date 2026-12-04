@@ -1,0 +1,45 @@
+/*
+ * The brand's canvas shape, after the design system's cd-canvas.css: interaction is an edge, never a
+ * fill, so handles are plot with an interaction edge and the lasso has no fill; the canvas shows the
+ * brand's ground in every mode. These choices would change the packages' neutral bpmn-io look, so
+ * they live in the theme and read only roles. The instance attribute in front of the doubled library
+ * class wins over the packages' mapping and dark sheets whatever the load order.
+ */
+:is([data-bpmn-theme], [data-dmn-theme]) .djs-parent.djs-parent {
+    --lasso-fill-color: transparent;
+    --resizer-fill-color: var(--modeler-plot);
+    --resizer-stroke-color: var(--modeler-interaction);
+    --bendpoint-fill-color: var(--modeler-plot);
+    --bendpoint-stroke-color: var(--modeler-interaction);
+    --snap-line-stroke-color: var(--modeler-outline);
+    --shape-connect-allowed-fill-color: var(--modeler-hover);
+    --shape-drop-allowed-fill-color: var(--modeler-hover);
+}
+
+:is([data-bpmn-theme], [data-dmn-theme]) .djs-container.djs-parent {
+    background-color: var(--canvas-fill-color) !important;
+}
+
+/* A refused drop or connection shows a dashed danger edge too: in dark its fill is barely visible. */
+:is([data-bpmn-theme], [data-dmn-theme])
+    .djs-parent.djs-parent
+    :is(.djs-shape.drop-not-ok, .djs-shape.connect-not-ok)
+    .djs-visual
+    > :nth-child(1) {
+    stroke: var(--modeler-danger) !important;
+    stroke-dasharray: 6 4 !important;
+}
+
+:is([data-bpmn-theme], [data-dmn-theme]) .djs-parent.djs-parent svg.drop-not-ok {
+    outline: 2px dashed var(--modeler-danger);
+    outline-offset: -2px;
+}
+
+/* diagram-js rests the error tooltip at 0.75 opacity, which tints its danger text below 4.5:1. */
+:is([data-bpmn-theme], [data-dmn-theme]) .djs-parent.djs-parent .djs-tooltip-error {
+    opacity: 1;
+}
+
+:is([data-bpmn-theme], [data-dmn-theme]) .bjs-container.bjs-container {
+    --breadcrumbs-background-color: var(--modeler-surface-raised);
+}

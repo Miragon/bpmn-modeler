@@ -384,7 +384,8 @@
                 "libs/shared/**",
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**",
-                "libs/bpmn-diff/**"
+                "libs/bpmn-diff/**",
+                "yarn.lock"
             ],
             "focus": [
                 "@miragon/bpmn-modeler",
