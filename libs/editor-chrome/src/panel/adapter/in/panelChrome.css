@@ -190,12 +190,14 @@ a:link {
     white-space: nowrap;
 }
 
+/* A client's content (the mode tabs) shrinks inside it, so the close button never moves. */
 .panel-header-slot {
     flex: 1;
     align-self: stretch;
     display: flex;
     align-items: center;
     min-width: 0;
+    overflow: hidden;
 }
 
 .panel-header-title {

@@ -18,32 +18,45 @@ import {
     C8_POPUP_MENU_ANNOTATIONS,
 } from "./engines/domain/popupMenuAnnotationOverrides";
 import { mountModeStrip } from "./modeSession/adapter/in/modeStrip";
+import { mountModeTabs } from "./modeSession/adapter/in/modeTabs";
 import { BASE_POPUP_MENU_ANNOTATIONS } from "./popupMenuAnnotations/domain/baseAnnotations";
 
 // The overlay keeps these texts because this record names them; the browser drivers open none of these features.
 const FEATURE_HARVEST_FILE: HarvestFile = "harvested-modeler-features.json";
 const FEATURE_HARVEST_SUBJECT =
-    "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search and the linked form's context pad entry)";
+    "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search and the linked form's context pad entry)";
 
 const DETECTED_ENGINES: readonly DetectedEngine[] = [...ENGINES, undefined];
 
 function modeStripKeys(): string[] {
     const keys: string[] = [];
-    const strip = mountModeStrip({
-        stripEl: document.createElement("div"),
-        translate: (template) => {
-            keys.push(template);
-            return template;
-        },
-        onLabelChange: () => undefined,
-        onSelect: () => undefined,
-    });
-    for (const mode of SURFACE_MODES) {
-        for (const engine of DETECTED_ENGINES) {
-            strip.render({ mode, engine, busy: false });
+    const translate = (template: string) => {
+        keys.push(template);
+        return template;
+    };
+    // The strip names the current mode ("Mode: {mode}"), which the tabs do not.
+    const modeSwitches = [
+        mountModeStrip({
+            stripEl: document.createElement("div"),
+            translate,
+            onLabelChange: () => undefined,
+            onSelect: () => undefined,
+        }),
+        mountModeTabs({
+            tabsEl: document.createElement("div"),
+            translate,
+            onLabelChange: () => undefined,
+            onSelect: () => undefined,
+        }),
+    ];
+    for (const modeSwitch of modeSwitches) {
+        for (const mode of SURFACE_MODES) {
+            for (const engine of DETECTED_ENGINES) {
+                modeSwitch.render({ mode, engine, busy: false });
+            }
         }
+        modeSwitch.destroy();
     }
-    strip.destroy();
     return keys;
 }
 

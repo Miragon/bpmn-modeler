@@ -1,26 +1,10 @@
-import {
-    SURFACE_MODES,
-    isModeAvailable,
-    type DetectedEngine,
-    type SurfaceMode,
-    type Translate,
-} from "@miragon/bpmn-modeler-types";
+import { SURFACE_MODES, type SurfaceMode, type Translate } from "@miragon/bpmn-modeler-types";
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
 
-/** Human-readable label for the mode chip and the menu entries. */
-export const MODE_LABEL: Record<SurfaceMode, string> = {
-    view: "View",
-    design: "Design",
-    implement: "Implement",
-};
+import { modeEntry, stampModeHost, type ModeSwitchState } from "./modeSwitchLabels";
 
-/** One-line explanation shown below each menu entry. */
-export const MODE_DESCRIPTION: Record<SurfaceMode, string> = {
-    view: "Read-only",
-    design: "Engine-neutral modeling",
-    implement: "Camunda properties, templates and lint",
-};
+export { IMPLEMENT_UNAVAILABLE_HINT, MODE_DESCRIPTION, MODE_LABEL } from "./modeSwitchLabels";
 
 /** @deprecated The strip no longer renders a collapsed-rail badge. */
 export const MODE_BADGE: Record<SurfaceMode, string> = {
@@ -29,13 +13,10 @@ export const MODE_BADGE: Record<SurfaceMode, string> = {
     implement: "I",
 };
 
-/** Tooltip on the Implement entry when the model carries no execution platform. */
-export const IMPLEMENT_UNAVAILABLE_HINT =
-    "Implement needs a Camunda execution platform — this model has none. Assign one to enable it.";
-
 /** Translator seam, matching the shape of the modeler's i18n `translate`. */
 export type ModeStripTranslate = Translate;
 
+/** @deprecated Use `ModeTabsOptions` with `mountModeTabs`; removed in a later minor. */
 export interface ModeStripOptions {
     /**
      * The canvas-side anchor the strip mounts its mode chip and menu into; place
@@ -58,11 +39,7 @@ export interface ModeStripOptions {
     onEscape?: () => void;
 }
 
-export interface ModeStripState {
-    mode: SurfaceMode;
-    engine: DetectedEngine;
-    busy: boolean;
-}
+export type ModeStripState = ModeSwitchState;
 
 export interface ModeStrip {
     render(state: ModeStripState): void;
@@ -85,6 +62,9 @@ const VIEWPORT_MARGIN = 8;
  * When fewer than two modes are offered the strip mounts **no** chip or menu —
  * it still stamps `data-surface-mode` / `aria-busy` on `host` — so a
  * single-mode session shows no control.
+ *
+ * @deprecated Use `mountModeTabs`, which puts the modes in a host element such as the properties
+ * panel header; removed in a later minor.
  */
 export function mountModeStrip(opts: ModeStripOptions): ModeStrip {
     const modes = opts.modes ?? SURFACE_MODES;
@@ -101,10 +81,7 @@ export function mountModeStrip(opts: ModeStripOptions): ModeStrip {
     const registerLabelChange =
         opts.onLabelChange ?? ((apply) => (labelDisposer = i18n.onChange(apply)));
 
-    const stampHost = (state: ModeStripState): void => {
-        opts.host?.setAttribute("data-surface-mode", state.mode);
-        opts.host?.setAttribute("aria-busy", state.busy ? "true" : "false");
-    };
+    const stampHost = (state: ModeStripState): void => stampModeHost(opts.host, state);
 
     // Fewer than two modes ⇒ no control at all (the single-mode guarantee).
     if (modes.length < 2) {
@@ -239,7 +216,7 @@ export function mountModeStrip(opts: ModeStripOptions): ModeStrip {
     });
 
     const applyLabels = (state: ModeStripState): void => {
-        const currentLabel = t(MODE_LABEL[state.mode]);
+        const currentLabel = modeEntry(t, state.mode, state.engine).label;
         const triggerLabel = t("Mode: {mode}", { mode: currentLabel });
         menu.setAttribute("aria-label", t("Mode"));
 
@@ -248,17 +225,16 @@ export function mountModeStrip(opts: ModeStripOptions): ModeStrip {
         chip.title = triggerLabel;
 
         for (const [itemMode, item] of items) {
-            item.querySelector(".mode-menu-item-label")!.textContent = t(MODE_LABEL[itemMode]);
-            item.querySelector(".mode-menu-item-description")!.textContent = t(
-                MODE_DESCRIPTION[itemMode],
-            );
+            const entry = modeEntry(t, itemMode, state.engine);
+            item.querySelector(".mode-menu-item-label")!.textContent = entry.label;
+            item.querySelector(".mode-menu-item-description")!.textContent = entry.description;
             item.setAttribute("aria-checked", itemMode === state.mode ? "true" : "false");
-            if (isModeAvailable(itemMode, state.engine)) {
+            if (entry.unavailableReason) {
+                item.setAttribute("aria-disabled", "true");
+                item.title = entry.unavailableReason;
+            } else {
                 item.removeAttribute("aria-disabled");
                 item.removeAttribute("title");
-            } else {
-                item.setAttribute("aria-disabled", "true");
-                item.title = t(IMPLEMENT_UNAVAILABLE_HINT);
             }
         }
     };
