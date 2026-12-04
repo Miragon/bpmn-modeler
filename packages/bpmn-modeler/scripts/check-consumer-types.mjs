@@ -377,6 +377,28 @@ const CONSUMER_FIXTURES = {
     `,
 };
 
+const INSTALLED_PACKAGE_DIRECTORY = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//;
+
+// bpmn-js's declarations import didi, which it does not declare, so a nested install fails there;
+// the gate answers for this package's declarations only.
+function isNotInADependency({ file }) {
+    const installedPackage = file?.fileName.match(INSTALLED_PACKAGE_DIRECTORY)?.[1];
+    return installedPackage === undefined || installedPackage === PKG;
+}
+
+export const STRICT_CONSUMER_OPTIONS = {
+    strict: true,
+    // The compiler default, so the package's own declarations are checked too.
+    skipLibCheck: false,
+    noEmit: true,
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+    // The exports map is types/import-only, so classic node resolution would miss every subpath.
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    lib: ["lib.es2022.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
+    types: [],
+};
+
 export function checkConsumerTypes({ consumerDir, fixtures = CONSUMER_FIXTURES }) {
     const fixtureDir = join(resolve(consumerDir), "consumer-type-fixtures");
     rmSync(fixtureDir, { recursive: true, force: true });
@@ -390,24 +412,8 @@ export function checkConsumerTypes({ consumerDir, fixtures = CONSUMER_FIXTURES }
     }
 
     try {
-        const program = ts.createProgram(rootNames, {
-            strict: true,
-            noEmit: true,
-            target: ts.ScriptTarget.ES2022,
-            module: ts.ModuleKind.ESNext,
-            // The exports map is types/import-only, so classic node resolution
-            // would miss every subpath.
-            moduleResolution: ts.ModuleResolutionKind.Bundler,
-            lib: ["lib.es2022.d.ts", "lib.dom.d.ts", "lib.dom.iterable.d.ts"],
-            types: [],
-            // The rolled-up d.ts carries `declare module` augmentations of
-            // untyped upstream deps (bpmn-js-token-simulation, bpmnlint, …) and
-            // implicit-any roll-up artifacts — internal noise a real consumer
-            // silences the same way. Fixture call-sites are still checked in
-            // full; only declaration-file bodies are skipped.
-            skipLibCheck: true,
-        });
-        const diagnostics = ts.getPreEmitDiagnostics(program);
+        const program = ts.createProgram(rootNames, STRICT_CONSUMER_OPTIONS);
+        const diagnostics = ts.getPreEmitDiagnostics(program).filter(isNotInADependency);
         if (diagnostics.length > 0) {
             const formatted = ts.formatDiagnostics(diagnostics, {
                 getCanonicalFileName: (fileName) => fileName,

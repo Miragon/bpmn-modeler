@@ -1,10 +1,10 @@
 import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
-import { dirname, isAbsolute, resolve } from "node:path";
-import ts from "typescript";
+import { isAbsolute, resolve } from "node:path";
 import tsconfigPaths from "vite-tsconfig-paths";
 import dts from "unplugin-dts/vite";
 
+import { declarationRollupOptions } from "../../.github/scripts/published-declarations.mjs";
 import { modelerBundlePreset } from "../../vite.shared";
 import editorSheetOrder from "./scripts/editorSheetOrder.mjs";
 import { featureReachCheck } from "./scripts/check-feature-reach.mjs";
@@ -15,7 +15,6 @@ const inlinedLibraries = JSON.parse(
     readFileSync(new URL("./inlined-libraries.json", import.meta.url), "utf8"),
 ) as { name: string; sourceRoot: string }[];
 const INLINED_LIBS = inlinedLibraries.map(({ name }) => name);
-const INLINED_LIB_SRC = inlinedLibraries.map(({ sourceRoot }) => sourceRoot);
 
 // Bundle descriptors as JavaScript so Node consumers do not need JSON import attributes.
 const INLINED_DESCRIPTOR_JSON = new Set([
@@ -44,19 +43,15 @@ export default defineConfig({
         editorSheetOrder({ rootEntry: resolve(__dirname, "src/index.ts") }),
         tsconfigPaths(),
         featureReachCheck(),
-        dts({
-            tsconfigPath: "./tsconfig.lib.json",
-            include: ["src", ...INLINED_LIB_SRC],
-            // Preserve package specifiers so API Extractor can resolve and inline bundled declarations.
-            pathsToAliases: false,
-            bundleTypes: {
-                bundledPackages: INLINED_LIBS,
-                invokeOptions: {
-                    // The compatibility package re-exports the API but carries no standard libraries.
-                    typescriptCompilerFolder: dirname(dirname(ts.getDefaultLibFilePath({}))),
-                },
-            },
-        }),
+        dts(
+            declarationRollupOptions({
+                packageRoot: __dirname,
+                entryDeclarations: PUBLISHED_ENTRIES.map((subpath) =>
+                    resolve(__dirname, "dist", `${distName(subpath)}.d.ts`),
+                ),
+                inlinedLibraries,
+            }),
+        ),
     ],
     ...modelerBundlePreset,
     build: {

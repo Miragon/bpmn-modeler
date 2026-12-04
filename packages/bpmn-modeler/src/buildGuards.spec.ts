@@ -21,7 +21,8 @@ import { workspaceAliases } from "../../../vitest.shared";
 import themesConfig from "../vite.themes.config.mjs";
 import kernelCssConfig from "../vite.kernel-css.config.mjs";
 import viewerCssConfig from "../vite.viewer-css.config.mjs";
-import { checkConsumerTypes } from "../scripts/check-consumer-types.mjs";
+import { STRICT_CONSUMER_OPTIONS as PUBLISHED_DECLARATIONS_CONSUMER } from "../../../.github/scripts/published-declarations.mjs";
+import { checkConsumerTypes, STRICT_CONSUMER_OPTIONS } from "../scripts/check-consumer-types.mjs";
 import { checkDts } from "../scripts/check-dts.mjs";
 import { checkExternals, collectModuleSpecifiers } from "../scripts/check-externals.mjs";
 import { checkInlinedPeers } from "../scripts/check-inlined-peers.mjs";
@@ -181,12 +182,56 @@ describe("consumer type-check guard", { timeout: 30_000 }, () => {
         return consumerDir;
     }
 
+    // The packed smoke copies this script alone, so it keeps its own copy of the options.
+    it("compiles with the consumer options check:strict-dts uses", () => {
+        expect(STRICT_CONSUMER_OPTIONS).toEqual(PUBLISHED_DECLARATIONS_CONSUMER);
+    });
+
     it("accepts declarations matching the consumer program", () => {
         const consumerDir = fakeInstall(
             "export declare function createModeler(\n" +
                 "    container: HTMLElement,\n" +
                 '    options: { engine: "c7" | "c8" },\n' +
                 "): Promise<{ destroy(): void }>;\n",
+        );
+
+        expect(checkConsumerTypes({ consumerDir, fixtures: FIXTURE })).toEqual({
+            checkedFixtures: 1,
+        });
+    });
+
+    it("rejects declarations a consumer with skipLibCheck: false cannot compile", () => {
+        const consumerDir = fakeInstall(
+            "export declare function createModeler(\n" +
+                "    container: HTMLElement,\n" +
+                '    options: { engine: "c7" | "c8" },\n' +
+                "): Promise<{ destroy(): void }>;\n" +
+                "export declare class NoModelerError extends Error {\n" +
+                '    constructor() { super("Modeler is not initialized!"); }\n' +
+                "}\n",
+        );
+
+        expect(() => checkConsumerTypes({ consumerDir, fixtures: FIXTURE })).toThrow(/TS1183/);
+    });
+
+    it("leaves an error in a dependency's declarations to that dependency", () => {
+        const consumerDir = fakeInstall(
+            'import type { Handle } from "broken-dependency";\n' +
+                "export declare function createModeler(\n" +
+                "    container: HTMLElement,\n" +
+                '    options: { engine: "c7" | "c8" },\n' +
+                "): Promise<Handle>;\n",
+        );
+        const dependencyDir = join(consumerDir, "node_modules", "broken-dependency");
+        mkdirSync(dependencyDir, { recursive: true });
+        writeJson(join(dependencyDir, "package.json"), {
+            name: "broken-dependency",
+            types: "./index.d.ts",
+        });
+        writeFileSync(
+            join(dependencyDir, "index.d.ts"),
+            'type Missing = import("undeclared-module").Thing;\n' +
+                "export interface Handle { destroy(): void; }\n",
         );
 
         expect(checkConsumerTypes({ consumerDir, fixtures: FIXTURE })).toEqual({
@@ -531,14 +576,6 @@ describe("declaration roll-up guard", () => {
         );
 
         expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).not.toThrow();
-    });
-
-    it("rejects an ambient declaration that carries a body", () => {
-        const { distDir, configPath } = dtsFixture("declare function leaked(): void { return; }\n");
-
-        expect(() => checkDts({ distDir, configPath, entries: ["index.d.ts"] })).toThrow(
-            /invalid ambient declaration/,
-        );
     });
 
     it("ignores backtick-quoted prose mentions of a private lib", () => {

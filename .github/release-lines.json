@@ -40,7 +40,8 @@
                 "libs/modeler-browser/**",
                 "libs/modeler-types/**",
                 "libs/properties-panel/**",
-                "vite.shared.ts"
+                "vite.shared.ts",
+                ".github/scripts/published-declarations.mjs"
             ],
             "breaking": ["**"]
         },
@@ -160,7 +161,8 @@
                 "libs/bpmn-diff/**",
                 "libs/bpmn-i18n-extras/**",
                 "libs/modeler-browser/**",
-                "libs/modeler-types/**"
+                "libs/modeler-types/**",
+                ".github/scripts/published-declarations.mjs"
             ],
             "breaking": ["packages/dmn-modeler/**"]
         }

@@ -209,21 +209,6 @@ function checkEntry(distDir, fileName, { privateLibs, kernelTypes, semverNames }
         }
     }
 
-    // Invalid-ambient guard: a function re-exported from a bundled lib can be
-    // rolled up with its implementation *body* (api-extractor resolves the lib
-    // via its `types: ./src/index.ts` source), producing `declare function …() {`
-    // or `declare async function …` — both illegal in a `.d.ts`. Surface it
-    // here rather than only when a downstream `tsc` chokes on the published file.
-    if (
-        /\bdeclare\s+async\s+function\b/.test(dts) ||
-        /\bdeclare\s+function\b[^;{]*\)[^;]*\{/.test(dts)
-    ) {
-        failures.push(
-            "invalid ambient declaration: a `declare function` carries a body " +
-                "(surface it as a local wrapper so the dts plugin emits a clean signature)",
-        );
-    }
-
     for (const lib of privateLibs) {
         // Match only as a real module specifier — single/double quoted, never a
         // backtick (JSDoc wraps `@miragon/...` prose mentions in backticks, and
