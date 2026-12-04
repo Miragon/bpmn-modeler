@@ -149,10 +149,22 @@ describe("the Miragon canvas", () => {
 
 const LIBRARY_TOKENS = read("miragonLibraryTheme.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const PANEL = read("miragonPanel.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const DECISION_TABLE = read("miragonDecisionTable.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const library = (path: string) => read(`../../../../../../../node_modules/${path}`);
 const PANEL_SHEETS = [
-    "../../../../../../../node_modules/@bpmn-io/properties-panel/dist/assets/properties-panel.css",
-    "../../../../../../../node_modules/bpmn-js-element-templates/dist/assets/element-templates.css",
-].map(read);
+    "@bpmn-io/properties-panel/dist/assets/properties-panel.css",
+    "bpmn-js-element-templates/dist/assets/element-templates.css",
+].map(library);
+const TOKEN_SHEETS = [
+    "@bpmn-io/properties-panel/dist/assets/properties-panel.css",
+    "dmn-js/dist/assets/dmn-js-shared.css",
+].map(library);
+const DECISION_TABLE_SHEETS = [
+    "dmn-js/dist/assets/dmn-js-shared.css",
+    "dmn-js/dist/assets/dmn-js-decision-table.css",
+    "dmn-js/dist/assets/dmn-js-decision-table-controls.css",
+    "dmn-js/dist/assets/dmn-js-literal-expression.css",
+].map(library);
 const TOKEN_MAPPING = read("../../../../../../modeler-browser/src/theme/libraryTheme.css").replace(
     /\/\*[\s\S]*?\*\//g,
     "",
@@ -164,19 +176,25 @@ const rootsOf = (css: string, selector: RegExp) =>
     );
 
 describe.each([
-    ["the brand's bpmn-io tokens", "miragonLibraryTheme.css", LIBRARY_TOKENS],
-    ["the Miragon properties panel", "miragonPanel.css", PANEL],
-])("%s", (_, file, css) => {
+    ["the brand's bpmn-io tokens", "miragonLibraryTheme.css", LIBRARY_TOKENS, TOKEN_SHEETS],
+    ["the Miragon properties panel", "miragonPanel.css", PANEL, PANEL_SHEETS],
+    [
+        "the Miragon decision table",
+        "miragonDecisionTable.css",
+        DECISION_TABLE,
+        DECISION_TABLE_SHEETS,
+    ],
+])("%s", (_, file, css, librarySheets) => {
     it("is part of the theme, so a host loads it with the roles", () => {
         expect(THEME).toContain(`@import "./${file}";`);
     });
 
-    it("sets only variables the panel's libraries declare", () => {
+    it("sets only variables its libraries declare", () => {
         const names = [...new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name))];
 
         expect(names.length).toBeGreaterThan(0);
         expect(
-            names.filter((name) => !PANEL_SHEETS.some((sheet) => sheet.includes(`${name}:`))),
+            names.filter((name) => !librarySheets.some((sheet) => sheet.includes(`${name}:`))),
         ).toEqual([]);
     });
 

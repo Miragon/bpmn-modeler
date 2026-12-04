@@ -18,6 +18,7 @@
     --_modeler-dark-bio-border-input: initial;
     --_modeler-dark-bio-border-subtle: initial;
     --_modeler-dark-bio-danger-hover: initial;
+    --_modeler-dark-bio-danger-text: initial;
     --_modeler-dark-bio-danger-surface: initial;
     --_modeler-dark-bio-focus-ring: initial;
     --_modeler-dark-bio-focus-ring-danger: initial;
@@ -43,7 +44,10 @@
 .bio-properties-panel.bio-theme-parent,
 .bio-properties-panel-popup.bio-theme-parent,
 .bio-properties-panel-tooltip.bio-theme-parent,
-.djs-minimap.bio-theme-parent {
+.djs-minimap.bio-theme-parent,
+.dmn-decision-table-container.bio-theme-parent,
+.dmn-literal-expression-container.bio-theme-parent,
+.dmn-boxed-expression-container.bio-theme-parent {
     --bio-surface: var(--modeler-surface-raised, hsl(0, 0%, 100%));
     --bio-surface-overlay: var(--modeler-surface-raised, hsl(0, 0%, 100%));
     --bio-surface-medium: var(--modeler-hover, hsl(225, 10%, 95%));
@@ -85,6 +89,7 @@
     );
     --bio-danger-hover: var(--_modeler-dark-bio-danger-hover, hsl(360, 100%, 40%));
     --bio-danger-surface: var(--_modeler-dark-bio-danger-surface, hsl(360, 100%, 92%));
+    --bio-danger-text: var(--_modeler-dark-bio-danger-text, hsl(360, 100%, 35%));
     --bio-warning: var(--_modeler-dark-bio-warning, hsl(35, 84%, 62%));
     --bio-warning-hover: var(--_modeler-dark-bio-warning-hover, hsl(35, 84%, 57%));
     --bio-warning-text: var(--_modeler-dark-bio-warning-text, hsl(39, 100%, 33%));
