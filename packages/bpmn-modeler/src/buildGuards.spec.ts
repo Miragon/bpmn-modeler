@@ -1352,13 +1352,15 @@ describe("kernel sheet", () => {
         expect(kernelLeaves).toEqual(viewerLeaves.filter((leaf) => kernelLeaves.includes(leaf)));
     });
 
-    it("carries the diagram, the font, the fit button, the roles and the dark palette, and no feature's rules", () => {
+    // The library font mapping also names the panel's and DMN's classes; a selector that matches nothing costs nothing.
+    it("carries the diagram, the font, the fit button, the roles, the library fonts and the dark palette, and no feature's rules", () => {
         expect(kernelLeaves).toEqual([
             expect.stringMatching(/\/diagram-js\/assets\/diagram-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-font\/css\/bpmn-embedded\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/fitViewportButton\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.light\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryFonts\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.dark\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/colors\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/diagram-js\.css$/),

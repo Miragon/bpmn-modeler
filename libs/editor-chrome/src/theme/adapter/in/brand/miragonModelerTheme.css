@@ -4,6 +4,8 @@
  * attributes so every instance follows its own mode. Unlayered, so it wins over the packages'
  * modeler-roles layer.
  */
+@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/geist-mono/wght.css";
 @import "./modelerBrandTokens.generated.css";
 
 [data-bpmn-theme],
@@ -36,6 +38,14 @@
     --modeler-shadow-1: var(--cd-shadow-1);
     --modeler-shadow-2: var(--cd-shadow-2);
     --modeler-shadow-3: var(--cd-shadow-3);
+    --modeler-font: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
+    --modeler-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+/* The FEEL popup sits outside the panel, so it reads the font roles here, not from the package. */
+.bio-properties-panel-popup.bio-properties-panel-popup {
+    --font-family: var(--modeler-font);
+    --font-family-monospace: var(--modeler-font-mono);
 }
 
 /* The brand's high contrast draws no shadows: floating surfaces stand out by their outline. */

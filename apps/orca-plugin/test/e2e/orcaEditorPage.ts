@@ -53,6 +53,14 @@ export class EditorPage {
         });
     }
 
+    /** Whether the page declares the given font and loads it; `fonts.check` is true for an undeclared one. */
+    hasFont(family: string): Promise<boolean> {
+        return this.page.evaluate(async (font) => {
+            const faces = await document.fonts.load(`13px "${font}"`);
+            return faces.length > 0 && faces.every((face) => face.status === "loaded");
+        }, family);
+    }
+
     focusIsIn(selector: string): Promise<boolean> {
         return this.page.evaluate(
             (container) => document.activeElement?.closest(container) != null,
