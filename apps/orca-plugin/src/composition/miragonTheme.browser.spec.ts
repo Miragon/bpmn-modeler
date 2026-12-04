@@ -1,6 +1,7 @@
 // The Miragon theme over the packages' neutral roles: the sheets Orca's editors load, checked in Chromium.
 import "../../../../libs/modeler-browser/src/theme/modelerRoles.light.css";
 import "../../../../libs/modeler-browser/src/theme/modelerRoles.dark.css";
+import "../../../../libs/modeler-browser/src/theme/libraryFonts.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -52,6 +53,18 @@ describe("the Miragon modeler theme", () => {
         const dark = instanceRoot({ "data-dmn-theme": "dark", "data-dmn-contrast": "high" });
 
         expect([role(light, "outline"), role(dark, "outline")]).toEqual(["#1D1D1D", "#FFFFFF"]);
+    });
+
+    it("sets the libraries' chrome in Geist and their code in Geist Mono", () => {
+        const root = instanceRoot({ "data-bpmn-theme": "light" });
+        root.innerHTML = '<div class="djs-parent"></div><div class="bio-properties-panel"></div>';
+        const [canvas, panel] = [...root.children].map((child) => getComputedStyle(child));
+
+        expect(canvas.getPropertyValue("--popup-font-family")).toMatch(/^\s*"Geist Variable"/);
+        expect(panel.getPropertyValue("--font-family")).toMatch(/^\s*"Geist Variable"/);
+        expect(panel.getPropertyValue("--font-family-monospace")).toMatch(
+            /^\s*"Geist Mono Variable"/,
+        );
     });
 
     it("keeps two instances on one page in their own modes", () => {

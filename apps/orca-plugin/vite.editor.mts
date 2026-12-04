@@ -54,13 +54,15 @@ function evalFree(): Plugin {
 /**
  * The bpmn and dmn icon fonts also declare EOT and SVG fonts for old browsers. Chromium loads
  * only their WOFF, and Orca's plugin directory refuses EOT files, so those rules are dropped.
+ * Geist's variable fonts declare `woff2-variations`, which stays.
  */
 function webFontsOnly() {
     return {
         postcssPlugin: "orca-web-fonts-only",
         AtRule: {
             "font-face"(rule: { toString(): string; remove(): void }) {
-                if (!/format\(['"]?woff2?['"]?\)/.test(rule.toString())) rule.remove();
+                if (!/format\(['"]?woff2?(-variations)?['"]?\)/.test(rule.toString()))
+                    rule.remove();
             },
         },
     };

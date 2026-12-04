@@ -1,4 +1,3 @@
-import "@fontsource-variable/geist/wght.css";
 import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../adapter/in/diff.css";

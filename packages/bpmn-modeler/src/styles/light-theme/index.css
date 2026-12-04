@@ -1,3 +1,4 @@
 @import "../../../../../libs/modeler-browser/src/theme/modelerRoles.light.css";
+@import "../../../../../libs/modeler-browser/src/theme/libraryFonts.css";
 @import "../engineModeler.css";
 @import "bpmn-js-token-simulation/assets/css/bpmn-js-token-simulation.css";
