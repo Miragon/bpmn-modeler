@@ -411,7 +411,7 @@
                 "libs/bpmn-diff/**",
                 "yarn.lock"
             ],
-            "typecheck": "build"
+            "typecheck": "typecheck"
         },
         "bpmn-diff": {
             "dir": "libs/bpmn-diff",

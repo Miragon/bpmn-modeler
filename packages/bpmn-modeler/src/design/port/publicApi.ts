@@ -16,7 +16,7 @@ import type {
     ElementIdOptions,
     LintingOptions,
 } from "../../modeler/port/publicApi";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import type { BpmnSurfaceHandle, PendingInputHandle } from "../../kernel/port/surfaceHandle";
 
 /**
@@ -92,6 +92,12 @@ export interface DesignerOptions {
      * instance gets a `data-bpmn-theme` attribute from the first frame.
      */
     theme?: ThemeMode;
+
+    /**
+     * Contrast — defaults to `"normal"`. `"high"` sets `data-bpmn-contrast="high"`
+     * next to the theme attribute; switch it live with `setContrast`.
+     */
+    contrast?: ContrastMode;
 
     /** UI locale (BCP-47-ish tag) — Design mode has translatable UI. Defaults to `"en"`. */
     locale?: string;

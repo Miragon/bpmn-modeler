@@ -114,6 +114,7 @@ function makeSurface(opts: {
             }
         }),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         destroy: vi.fn(() => {
             pendingSave = false;
             opts.log.push(`${opts.id}:destroy`);
@@ -618,6 +619,87 @@ describe("createModeSession — theming & teardown", () => {
 
         expect(session.getHandle()).toBe(built[1].surface);
         expect(appliedTheme(built[1].surface, built[1].context)).toBe("dark");
+    });
+});
+
+describe("createModeSession — contrast", () => {
+    const contrastCalls = (surface: SurfaceHandle): unknown[][] =>
+        (surface as unknown as { setContrast: ReturnType<typeof vi.fn> }).setContrast.mock.calls;
+
+    it("hands the contrast to each factory and applies it to the built surface", async () => {
+        const contexts: SurfaceContext[] = [];
+        const surface = makeSurface({ id: "view", hasSetMode: false, log: [] });
+        await createModeSession({
+            container: container(),
+            engine: undefined,
+            contrast: "high",
+            surfaces: {
+                view: async (context) => {
+                    contexts.push(context);
+                    return surface;
+                },
+            },
+        });
+
+        expect(contexts[0].contrast).toBe("high");
+        expect(contrastCalls(surface).at(-1)).toEqual(["high"]);
+    });
+
+    it("defaults to normal contrast", async () => {
+        const contexts: SurfaceContext[] = [];
+        await createModeSession({
+            container: container(),
+            engine: undefined,
+            surfaces: {
+                view: async (context) => {
+                    contexts.push(context);
+                    return makeSurface({ id: "view", hasSetMode: false, log: [] });
+                },
+            },
+        });
+
+        expect(contexts[0].contrast).toBe("normal");
+    });
+
+    it("forwards setContrast to the live handle and to a surface a switch builds", async () => {
+        const log: string[] = [];
+        const built: SurfaceHandle[] = [];
+        const session = await createModeSession({
+            container: container(),
+            engine: "c7",
+            initialMode: "implement",
+            surfaces: {
+                view: async () => {
+                    const surface = makeSurface({ id: "view", hasSetMode: false, log });
+                    built.push(surface);
+                    return surface;
+                },
+                implement: async (ctx: ModelerSurfaceContext) =>
+                    makeSurface({ id: "modeler", hasSetMode: true, initialMode: ctx.mode, log }),
+            },
+        });
+
+        session.setContrast("high");
+        const modeler = session.getHandle();
+        await session.requestMode("view");
+
+        expect(contrastCalls(modeler).at(-1)).toEqual(["high"]);
+        expect(contrastCalls(built[0]).at(-1)).toEqual(["high"]);
+    });
+
+    it("ignores setContrast after destroy", async () => {
+        const surface = makeSurface({ id: "view", hasSetMode: false, log: [] });
+        const session = await createModeSession({
+            container: container(),
+            engine: undefined,
+            surfaces: { view: async () => surface },
+        });
+        await session.destroy();
+        const before = contrastCalls(surface).length;
+
+        session.setContrast("high");
+
+        expect(contrastCalls(surface)).toHaveLength(before);
     });
 });
 

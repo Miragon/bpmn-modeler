@@ -413,6 +413,24 @@ describe("createTemplatePreview", () => {
         await expect.poll(generalLabel).toBe(english);
     });
 
+    it("sets the panel's contrast and keeps it when the engine changes", async () => {
+        const panel = document.createElement("div");
+        document.body.appendChild(panel);
+        const preview = await createTemplatePreview(panel, { theme: "light", contrast: "high" });
+        previews.push(preview);
+
+        await preview.show(C7_MAIL_TASK, "c7");
+        const atCreation = panel.getAttribute("data-bpmn-contrast");
+        preview.setContrast("normal");
+        const switchedOff = panel.hasAttribute("data-bpmn-contrast");
+        preview.setContrast("high");
+        await preview.show(C8_STATUS_EVENT, "c8");
+
+        expect(atCreation).toBe("high");
+        expect(switchedOff).toBe(false);
+        expect(panel.getAttribute("data-bpmn-contrast")).toBe("high");
+    });
+
     it("themes the panel and removes its canvas on destroy", async () => {
         const { panel, preview } = await openPreview();
         await preview.show(C7_MAIL_TASK, "c7");

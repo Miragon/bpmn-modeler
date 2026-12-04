@@ -1,4 +1,4 @@
-import type { DmnViewType, SurfaceThemeMode } from "@miragon/bpmn-modeler-types";
+import type { DmnViewType, SurfaceContrast, SurfaceThemeMode } from "@miragon/bpmn-modeler-types";
 
 import type { DmnWarning } from "../domain/operationErrors";
 
@@ -67,6 +67,14 @@ export interface DmnKeyboardOptions {
  */
 export type DmnThemeMode = SurfaceThemeMode;
 
+/**
+ * Contrast for a single instance. `"high"` sets a `data-dmn-contrast`
+ * attribute next to `data-dmn-theme`, so the theme roles switch to their high
+ * contrast values; `"normal"` removes it. A host maps its IDE's high contrast
+ * theme to it; the package does not read host chrome.
+ */
+export type DmnContrastMode = SurfaceContrast;
+
 /** Per-instance configuration for {@link createModeler}. */
 export interface DmnModelerOptions {
     /** The properties-panel host owned by this modeler instance. */
@@ -99,6 +107,9 @@ export interface DmnModelerOptions {
      * of whether this is set.
      */
     theme?: DmnThemeMode;
+
+    /** Contrast — defaults to `"normal"`; switch it live with `setContrast`. */
+    contrast?: DmnContrastMode;
 
     /**
      * UI locale — defaults to the page's current locale (`"en"`). Page-global:
@@ -156,6 +167,12 @@ export interface DmnModelerHandle extends DmnPendingInputHandle {
     setTheme(theme: DmnThemeMode): void;
 
     /**
+     * Switch the contrast live. Toggles this instance's `data-dmn-contrast`
+     * attribute. A no-op once the instance is destroyed.
+     */
+    setContrast(contrast: DmnContrastMode): void;
+
+    /**
      * Set the page-global UI locale and re-open the active view so its already
      * rendered labels re-translate. A no-op when the resolved locale is unchanged
      * (an unknown code resolves to `"en"`). Because it re-opens the active view it
@@ -166,7 +183,7 @@ export interface DmnModelerHandle extends DmnPendingInputHandle {
 
     /**
      * Tear down this instance and all of its listeners and observers. Idempotent.
-     * Afterwards every other member except the no-op `setTheme` throws
+     * Afterwards every other member except the no-op `setTheme` and `setContrast` throws
      * `NoModelerError` (async members reject with it).
      */
     destroy(): void;

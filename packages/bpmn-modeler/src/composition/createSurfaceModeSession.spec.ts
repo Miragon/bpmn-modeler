@@ -71,6 +71,7 @@ function fakeSurface(options: FakeOptions): Fake {
             log.push(`${id}:apply ${state.selectedElementIds.join(",")}`);
         }),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         destroy: vi.fn(() => log.push(`${id}:destroy`)),
     };
     const editMembers = {

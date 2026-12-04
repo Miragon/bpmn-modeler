@@ -8,6 +8,9 @@ import {
     DIFF_MARKERS,
     DIFF_SELECTED_MARKER,
     DisposableStore,
+    DEFAULT_CONTRAST,
+    DEFAULT_THEME_MODE,
+    type SurfaceContrast,
     type SurfaceThemeMode,
     type TableScroll,
     type Viewport,
@@ -32,6 +35,9 @@ import {
 } from "../domain/diffMarks";
 
 export type { DmnDiffMarks } from "../domain/diffMarks";
+
+const THEME_ATTRIBUTE = "data-dmn-theme";
+const CONTRAST_ATTRIBUTE = "data-dmn-contrast";
 
 /**
  * A read-only DMN view of one side of a diff: the DRD with pan and zoom, and
@@ -71,6 +77,7 @@ export interface DmnDiffViewerHandle {
     /** Calls back when the user scrolls the open decision table. */
     onTableScroll(listener: (scroll: TableScroll) => void): () => void;
     setTheme(theme: SurfaceThemeMode): void;
+    setContrast(contrast: SurfaceContrast): void;
     setLocale(locale: string): Promise<void>;
     destroy(): void;
 }
@@ -302,12 +309,24 @@ class DmnDiffViewer implements DmnDiffViewerHandle {
     }
 
     setTheme(theme: SurfaceThemeMode): void {
+        this.liveThemeController().setMode(theme);
+    }
+
+    setContrast(contrast: SurfaceContrast): void {
+        this.liveThemeController().setContrast(contrast);
+    }
+
+    private liveThemeController(): ThemeController {
         if (!this.themeController) {
-            const controller = new ThemeController([this.container], "data-dmn-theme");
+            const controller = new ThemeController(
+                [this.container],
+                THEME_ATTRIBUTE,
+                CONTRAST_ATTRIBUTE,
+            );
             this.themeController = controller;
             this.store.add(() => controller.dispose());
         }
-        this.themeController.setMode(theme);
+        return this.themeController;
     }
 
     async setLocale(locale: string): Promise<void> {
@@ -517,6 +536,7 @@ class DmnDiffViewer implements DmnDiffViewerHandle {
 /** @internal */
 export interface DmnDiffViewerOptions {
     readonly theme?: SurfaceThemeMode;
+    readonly contrast?: SurfaceContrast;
     /** Pixels at the top of the pane the first DRD fit leaves free, for chrome floating there. */
     readonly topInset?: number;
 }
@@ -531,7 +551,9 @@ export function createDiffViewer(
 ): DmnDiffViewerHandle {
     i18n.extend(i18nExtras);
     const viewer = new DmnDiffViewer(container, options.topInset);
-    if (options.theme) viewer.setTheme(options.theme);
+    // Like the modeler: theming always engages, so a contrast never lands without a theme.
+    viewer.setTheme(options.theme ?? DEFAULT_THEME_MODE);
+    viewer.setContrast(options.contrast ?? DEFAULT_CONTRAST);
     return viewer;
 }
 

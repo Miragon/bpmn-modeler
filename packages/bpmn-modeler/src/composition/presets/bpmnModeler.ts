@@ -50,7 +50,7 @@ import type {
     CreateModelerOptions,
     ElementIdOptions,
 } from "../../modeler/port/publicApi";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import { lintHandleOf } from "./lintHandle";
 
 // A surface built without the layout feature never formats, so nothing to unsubscribe.
@@ -433,6 +433,10 @@ export class BpmnModeler {
      */
     setTheme(theme: ThemeMode): void {
         this.surface.setTheme(theme);
+    }
+
+    setContrast(contrast: ContrastMode): void {
+        this.surface.setContrast(contrast);
     }
 
     /**

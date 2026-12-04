@@ -1,6 +1,7 @@
 import type BaseViewer from "bpmn-js/lib/BaseViewer";
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
 import {
+    DEFAULT_CONTRAST,
     DEFAULT_THEME_MODE,
     DisposableStore,
     type Disposer,
@@ -27,7 +28,7 @@ import {
     surfaceBaseKind,
 } from "../domain/surfaceBase";
 import { missingEngineModdle, missingEngineModdleWarning } from "../domain/engineModdle";
-import type { ThemeMode } from "../domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { FeatureEntry } from "../port/bpmnSurface";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
@@ -61,6 +62,7 @@ export interface KernelSurfaceOptions {
     readonly mode?: EditableSurfaceMode;
     readonly extraRoots?: readonly HTMLElement[];
     readonly theme?: ThemeMode;
+    readonly contrast?: ContrastMode;
     readonly reportMissingEngineModdle?: boolean;
     onWarning?(message: string): void;
     onError?(error: unknown): void;
@@ -200,6 +202,7 @@ export class KernelSurface {
             }
         }
         this.core.setTheme(store, this.options.theme ?? DEFAULT_THEME_MODE);
+        this.core.setContrast(store, this.options.contrast ?? DEFAULT_CONTRAST);
     }
 
     private modeOn(kind: SurfaceBaseKind): EditableSurfaceMode | undefined {
@@ -307,6 +310,10 @@ export class KernelSurface {
 
     setTheme(theme: ThemeMode): void {
         this.core.setTheme(this.store, theme);
+    }
+
+    setContrast(contrast: ContrastMode): void {
+        this.core.setContrast(this.store, contrast);
     }
 
     hasPendingInput(): boolean {

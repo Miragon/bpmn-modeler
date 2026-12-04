@@ -1,0 +1,40 @@
+/*
+ * The modelers' semantic roles, dark, with neutral defaults: greys of their own, never the IDE's
+ * colours. Kept apart from the light roles because the legacy darkTheme.css strips the theme scope;
+ * the light legacy sheet must not reach these.
+ */
+@layer modeler-roles {
+    [data-bpmn-theme="dark"],
+    [data-dmn-theme="dark"] {
+        --modeler-canvas: #121212;
+        --modeler-surface: #1e1e1e;
+        --modeler-surface-raised: #282828;
+        --modeler-hover: #3f3f3f;
+        --modeler-plot: #121212;
+        --modeler-line: #3f3f3f;
+        --modeler-outline: #8f8f8f;
+        --modeler-text: #f2f2f2;
+        --modeler-text-subtle: #bdbdbd;
+        --modeler-link: hsl(205, 100%, 70%);
+        --modeler-focus: hsl(205, 100%, 65%);
+        --modeler-interaction: #bdbdbd;
+        --modeler-accent: hsl(205, 100%, 40%);
+        --modeler-on-accent: hsl(0, 0%, 100%);
+        --modeler-success: hsl(145, 50%, 60%);
+        --modeler-warning: hsl(40, 100%, 60%);
+        --modeler-danger: #e65c57;
+        --modeler-info: hsl(205, 100%, 70%);
+        --modeler-success-surface: #282828;
+        --modeler-warning-surface: #282828;
+        --modeler-danger-surface: #282828;
+        --modeler-info-surface: #282828;
+        --modeler-radius-sm: 2px;
+        --modeler-radius-md: 3px;
+        --modeler-radius-lg: 4px;
+        --modeler-shadow-1: 0 1px 2px hsla(0, 0%, 0%, 40%);
+        --modeler-shadow-2: 0 2px 6px hsla(0, 0%, 0%, 50%);
+        --modeler-shadow-3: 0 1px 4px hsla(0, 0%, 0%, 60%);
+        --modeler-font: Arial, sans-serif;
+        --modeler-font-mono: ui-monospace, Menlo, Consolas, monospace;
+    }
+}

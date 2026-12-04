@@ -44,6 +44,7 @@ function fakeViewer() {
         captureViewState: vi.fn(() => ({ rootElementId: "Process_1" })),
         applyViewState: vi.fn(),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         destroy: vi.fn(),
         getService: vi.fn(() => canvas),
     };

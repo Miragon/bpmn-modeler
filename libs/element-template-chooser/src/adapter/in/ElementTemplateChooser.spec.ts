@@ -55,6 +55,7 @@ function createChooser(
 
     themedHost = document.createElement("div");
     themedHost.setAttribute("data-bpmn-theme", "dark");
+    themedHost.setAttribute("data-bpmn-contrast", "high");
     const canvasParent = document.createElement("div");
     const canvasContainer = document.createElement("div");
     canvasParent.appendChild(canvasContainer);
@@ -103,6 +104,14 @@ describe("ElementTemplateChooser", () => {
         const { subscribe } = createChooser({ elementTemplateChooser: false });
 
         expect(subscribe).not.toHaveBeenCalled();
+    });
+
+    it("opens next to the canvas in the instance's contrast", () => {
+        const { requestTemplateSelection, overlayRoot } = createChooser();
+
+        requestTemplateSelection();
+
+        expect(overlayRoot()?.getAttribute("data-bpmn-contrast")).toBe("high");
     });
 
     it("opens next to the canvas in the instance theme, offering only templates not yet applied", () => {
