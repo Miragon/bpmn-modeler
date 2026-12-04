@@ -45,6 +45,10 @@ const modeler = await createModeler( canvas, {
 } );
 ```
 
+The DRD canvas draws from the same semantic custom properties as the BPMN modeler's, set on
+`[data-dmn-theme]` (see the BPMN modeler's [Theming](./bpmn-modeler.md#theming)); its dark colours
+never follow an IDE's.
+
 **Legacy `#theme-link` fallback.** If you still link a theme stylesheet tagged
 `id="theme-link"`, the modeler keeps swapping its href between
 `@miragon/dmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent, page-global

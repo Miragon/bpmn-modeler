@@ -37,7 +37,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: var(--vscode-focusBorder, var(--bio-focus, #0090f1));
+    background-color: var(--modeler-focus, var(--bio-focus, #0090f1));
     box-shadow: 0 0 0 2px hsl(0, 0%, 100%);
     pointer-events: none;
 }

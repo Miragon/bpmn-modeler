@@ -3,7 +3,7 @@
  *
  * Redefines the --etc-* tokens (defined in libs/element-template-chooser/
  * src/chooser.css) using the --dt-* palette from colors.css, which in turn
- * derives from VS Code's injected --vscode-* variables.
+ * derives from the modeler roles.
  *
  * Every rule is scoped under `[data-bpmn-theme="dark"]`, which the instance's
  * ThemeController and a host's page-level scope on <html> set from the
