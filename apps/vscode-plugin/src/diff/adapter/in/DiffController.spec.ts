@@ -14,7 +14,7 @@ const { tabs, parsedUri } = vi.hoisted(() => ({
 }));
 vi.mock("vscode", () => ({
     window: { tabGroups: { all: [{ tabs }] } },
-    workspace: { onDidChangeConfiguration: vi.fn() },
+    workspace: { onDidChangeConfiguration: vi.fn(), onDidChangeTextDocument: vi.fn() },
     commands: { executeCommand: vi.fn() },
     Uri: { parse: parsedUri },
 }));
@@ -100,6 +100,7 @@ function createController(
         forwardViewport: vi.fn().mockResolvedValue(undefined),
         forwardCursor: vi.fn().mockResolvedValue(undefined),
         rebroadcastLanguage: vi.fn(),
+        followFileChange: vi.fn().mockResolvedValue(undefined),
     };
     const notifier = new RecordingNotifier();
     const mergeSides = new RecordingMergeSidesView();
@@ -115,6 +116,7 @@ function createController(
             extension,
             createRouter: (extensions) => createDiffPaneRouter(diffService as never, extensions),
             rebroadcastLanguage: diffService.rebroadcastLanguage,
+            followFileChange: diffService.followFileChange,
         },
         merge,
         keyboard,
@@ -687,5 +689,39 @@ describe("DiffController configuration", () => {
 
         handler({ affectsConfiguration: (key) => key === "miragon.bpmnModeler.language" });
         expect(diffService.rebroadcastLanguage).toHaveBeenCalled();
+    });
+});
+
+describe("DiffController file changes", () => {
+    type TextChange = { document: { uri: { toString(): string } }; contentChanges: unknown[] };
+
+    function registerFollowingTextChanges() {
+        const created = createController();
+        let changed: (event: TextChange) => void = () => {};
+        const subscription = { dispose: vi.fn() };
+        vi.mocked(workspace.onDidChangeTextDocument).mockImplementation((listener) => {
+            changed = listener as never;
+            return subscription as never;
+        });
+        const context = { subscriptions: [] as unknown[] };
+        created.controller.register(context as never);
+        return { ...created, changed: (event: TextChange) => changed(event), context, subscription };
+    }
+
+    it("has the diff panes of a document whose text changed follow it", () => {
+        const { diffService, changed, context, subscription } = registerFollowingTextChanges();
+
+        changed({ document: { uri: parsedUri(ORDER) }, contentChanges: [{ text: "<x/>" }] });
+
+        expect(diffService.followFileChange).toHaveBeenCalledWith(ORDER);
+        expect(context.subscriptions).toContain(subscription);
+    });
+
+    it("ignores a change that leaves the text as it was, as a save does", () => {
+        const { diffService, changed } = registerFollowingTextChanges();
+
+        changed({ document: { uri: parsedUri(ORDER) }, contentChanges: [] });
+
+        expect(diffService.followFileChange).not.toHaveBeenCalled();
     });
 });

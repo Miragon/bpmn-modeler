@@ -49,15 +49,26 @@ export interface DiffOriginCapabilities {
     readonly namesVersions: boolean;
     /** The user may swap the two sides. */
     readonly swapsSides: boolean;
+    readonly followsFileChanges: boolean;
 }
 
 export type DiffOriginCapability = keyof DiffOriginCapabilities;
 
 const DIFF_ORIGIN_CAPABILITIES: Record<DiffOrigin, DiffOriginCapabilities> = {
-    "scm": { namesFiles: false, namesVersions: true, swapsSides: false },
-    "compare-files": { namesFiles: true, namesVersions: false, swapsSides: true },
-    "merge": { namesFiles: false, namesVersions: false, swapsSides: false },
-    "merge-result": { namesFiles: false, namesVersions: false, swapsSides: false },
+    "scm": { namesFiles: false, namesVersions: true, swapsSides: false, followsFileChanges: false },
+    "compare-files": {
+        namesFiles: true,
+        namesVersions: false,
+        swapsSides: true,
+        followsFileChanges: false,
+    },
+    "merge": { namesFiles: false, namesVersions: false, swapsSides: false, followsFileChanges: false },
+    "merge-result": {
+        namesFiles: false,
+        namesVersions: false,
+        swapsSides: false,
+        followsFileChanges: false,
+    },
 };
 
 export function diffOriginSupports(origin: DiffOrigin, capability: DiffOriginCapability): boolean {

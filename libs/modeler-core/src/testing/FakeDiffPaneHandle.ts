@@ -10,7 +10,7 @@ export class FakeDiffPaneHandle implements DiffPaneHandle {
 
     constructor(
         readonly uri: string,
-        private readonly text = "",
+        private text = "",
         readonly revision: DiffRevision = { kind: "unknown" },
     ) {}
 
@@ -24,6 +24,11 @@ export class FakeDiffPaneHandle implements DiffPaneHandle {
 
     getText(): string {
         return this.text;
+    }
+
+    /** Changes the pane's document, as an edit, a checkout or a commit would. */
+    changeText(text: string): void {
+        this.text = text;
     }
 
     async postMessage(message: unknown): Promise<boolean> {

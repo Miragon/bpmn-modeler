@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 
 import {
     ApplyDiffHighlightsQuery,
+    BpmnFileQuery,
     type CursorChangedCommand,
     type MergeResultComparison,
     type SwitchMergeComparisonCommand,
@@ -248,6 +249,38 @@ describe("DiffMode", () => {
                 ]);
             },
         );
+    });
+
+    describe("a changed file the host sends again", () => {
+        it("imports it and reports the pane ready again, so the host diffs anew", async () => {
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() =>
+                expect(posted()).toEqual([expect.objectContaining({ type: "DiffReadyCommand" })]),
+            );
+            expect(viewer().importXML).toHaveBeenLastCalledWith("<changed />");
+        });
+
+        it("logs a changed file it cannot import instead of reporting ready", async () => {
+            vi.spyOn(console, "error").mockImplementation(() => undefined);
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+            viewer().importXML.mockRejectedValueOnce(new Error("bad"));
+
+            dispatch(new BpmnFileQuery("<broken />", undefined, "viewer"));
+
+            await vi.waitFor(() =>
+                expect(posted()).toEqual([
+                    expect.objectContaining({
+                        type: "LogErrorCommand",
+                        message: "DiffViewer import failed: bad",
+                    }),
+                ]),
+            );
+        });
     });
 
     describe("highlights from the host", () => {

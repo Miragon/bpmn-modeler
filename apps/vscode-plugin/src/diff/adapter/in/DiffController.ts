@@ -43,6 +43,8 @@ export interface DiffPaneFormat {
     ) => WebviewMessageRouter<DiffPaneHandle>;
     /** Re-posts the locale to every ready pane. */
     readonly rebroadcastLanguage: () => void;
+    /** Has the panes showing the document at `uri` follow its changed text. */
+    readonly followFileChange: (uri: string) => Promise<void>;
 }
 
 /**

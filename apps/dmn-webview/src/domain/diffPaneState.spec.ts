@@ -112,6 +112,19 @@ describe("nextDiffPaneState", () => {
         expect(nextDiffPaneState(afterImport.state, imported()).viewToOpen).toBeUndefined();
     });
 
+    it.each<[string, string | null, string | null, { elementId: string | null } | undefined]>([
+        ["a decision", "Decision_Shipping", null, { elementId: "Decision_Shipping" }],
+        ["the DRD", null, "Decision_Shipping", { elementId: null }],
+        ["the view the viewer opens anyway", "Decision_Shipping", "Decision_Shipping", undefined],
+    ])(
+        "goes back to the view it showed, %s, when its changed file is imported again",
+        (_view, shown, openedByViewer, expected) => {
+            const { viewToOpen } = run(imported(), viewEntered(shown), imported(openedByViewer));
+
+            expect(viewToOpen).toEqual(expected);
+        },
+    );
+
     it("opens only the partner pane's latest view after the import", () => {
         const { viewToOpen } = run(
             viewRequested("Decision_Shipping"),

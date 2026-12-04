@@ -103,6 +103,37 @@ describe("DmnDiffService", () => {
         });
     });
 
+    it("sends a changed file to its pane again and compares anew once the pane reports ready", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store);
+        await service.markReady(before);
+        await service.markReady(after);
+        before.posted.length = 0;
+        after.posted.length = 0;
+
+        after.changeText(BEFORE_DMN);
+        await service.followFileChange(RIGHT);
+
+        expect(before.posted).toStrictEqual([]);
+        expect(after.posted).toStrictEqual([
+            expect.objectContaining({ type: "DmnFileQuery", content: BEFORE_DMN }),
+        ]);
+
+        await service.markReady(after);
+
+        expect(highlightsOf(before)?.view.counts).toMatchObject({ added: 0, removed: 0 });
+        expect(highlightsOf(after)?.view.counts).toMatchObject({ added: 0, removed: 0 });
+    });
+
+    it("leaves a pane that has not reported ready, which reads its file when it does", async () => {
+        const { service, store } = createService();
+        const { after } = attachedPair(store);
+
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toStrictEqual([]);
+    });
+
     it("tells each pane the Git version it shows, and none where the host tells none", async () => {
         const { service, store } = createService();
         const before = new FakeDiffPaneHandle("git:/repo/shipping.dmn?ref=HEAD", BEFORE_DMN, {

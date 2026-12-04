@@ -70,6 +70,8 @@ export class DmnDiffService {
         }
     }
 
+    async followFileChange(_uri: string): Promise<void> {}
+
     rebroadcastLanguage(): void {
         this.relay.rebroadcastLanguage();
     }

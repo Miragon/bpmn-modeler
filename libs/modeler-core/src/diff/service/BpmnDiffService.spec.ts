@@ -183,6 +183,57 @@ describe("BpmnDiffService", () => {
         expect(afterHighlights?.added).toContain("Task_1");
     });
 
+    // ─── File changes ──────────────────────────────────────────────────────────
+
+    it("sends a changed file to its pane again and diffs anew once the pane reports ready", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.markReady(before);
+        await service.markReady(after);
+        before.posted.length = 0;
+        after.posted.length = 0;
+
+        after.changeText(beforeBpmn);
+        await service.followFileChange(RIGHT);
+
+        expect(before.posted).toEqual([]);
+        expect(after.posted).toEqual([
+            expect.objectContaining({ type: "BpmnFileQuery", content: beforeBpmn }),
+        ]);
+
+        await service.markReady(after);
+
+        const countsOf = (handle: FakeDiffPaneHandle) =>
+            handle.posted
+                .map((m) => m as { type: string; counts?: unknown })
+                .find((m) => m.type === "ApplyDiffHighlightsQuery")?.counts;
+        const noChange = { added: 0, removed: 0, changed: 0, layoutChanged: 0 };
+        expect(countsOf(before)).toEqual(noChange);
+        expect(countsOf(after)).toEqual(noChange);
+    });
+
+    it("leaves a pane that has not reported ready, which reads its file when it does", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.markReady(before);
+
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toEqual([]);
+        expect(messageTypes(before)).toEqual(["LanguageQuery"]);
+    });
+
+    it("leaves a merge view's panes with the versions they opened with", async () => {
+        const { service, current, incoming } = await mergeView();
+        await service.markReady(current);
+        await service.markReady(incoming);
+        current.posted.length = 0;
+
+        await service.followFileChange(current.uri);
+
+        expect(current.posted).toEqual([]);
+    });
+
     it("lists as each pane's added and removed exactly the changes only its version has", async () => {
         const versionWith = (
             task: string,

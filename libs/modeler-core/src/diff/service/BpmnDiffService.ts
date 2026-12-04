@@ -91,6 +91,8 @@ export class BpmnDiffService {
         }
     }
 
+    async followFileChange(_uri: string): Promise<void> {}
+
     /**
      * Marks the pane ready, sends it the current locale, and once both panes
      * of the session report ready runs the differ, or sends a merge view's
