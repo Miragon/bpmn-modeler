@@ -12,6 +12,7 @@ import {
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
     installHostEditorActions,
+    installZoomKeyGuard,
     mountEditorCanvas,
     resolveHostThemeKind,
     takeFocus,
@@ -129,6 +130,9 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         setLanguage: (locale) => i18n.setLanguage(locale as SupportedLocale),
     };
     const pageInertLocks = createInertLockGroup(document.body);
+    // Every pane, the diff and merge ones included: the host would zoom its window.
+    const stopZoomKeyGuard = installZoomKeyGuard();
+    window.addEventListener("pagehide", stopZoomKeyGuard, { once: true });
     const hostModelerState = new HostModelerState();
     const modeController = createModeController(editorHost, { hostModelerState, pageInertLocks });
     const { getSurface, focusCanvas } = modeController;

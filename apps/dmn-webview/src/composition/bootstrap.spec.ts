@@ -354,6 +354,27 @@ describe("DMN bootstrap", () => {
         expect(mocks.createModeler).toHaveBeenCalledOnce();
     });
 
+    it("keeps the zoom chords from the host's window until stopped", async () => {
+        const { stop } = await startBootstrap();
+        const chord = () =>
+            new KeyboardEvent("keydown", {
+                key: "+",
+                code: "Equal",
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+
+        const swallowed = chord();
+        document.body.dispatchEvent(swallowed);
+        stop();
+        const passed = chord();
+        document.body.dispatchEvent(passed);
+
+        expect(swallowed.defaultPrevented).toBe(true);
+        expect(passed.defaultPrevented).toBe(false);
+    });
+
     it("forwards uncaught errors to the host log", async () => {
         const { ofType } = await startBootstrap();
 

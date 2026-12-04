@@ -3,7 +3,7 @@
  * `@miragon/bpmn-modeler/design.css` (see `vite.viewer-css.config.mts`). It
  * carries the bpmn-js base diagram/font CSS, the engine-neutral properties panel
  * and append-menu chrome, the definition-search results list, and the mode-invariant canvas chrome (minimap, token
- * simulation, fit button with its canvas focus dot), plus the injection-only lint
+ * simulation, the canvas corners' islands in the roles' sheets), plus the injection-only lint
  * chrome (hide-until-configured, so it costs nothing unless a host
  * injects linting) — plus the dark-theme overrides scoped under
  * `[data-bpmn-theme="dark"]`. It loads none of the Camunda editor chrome
@@ -23,7 +23,6 @@
 @import "../../../../libs/append-menu/src/append-menu.css";
 @import "../../../../libs/definition-search/src/definitionSearch.css";
 @import "../../../../libs/element-ids/src/elementIds.css";
-@import "../../../../libs/modeler-browser/src/canvasOverlays.css";
 @import "./dark-theme/diagram-js.css";
 @import "./dark-theme/properties-panel.css";
 @import "./dark-theme/minimap.css";

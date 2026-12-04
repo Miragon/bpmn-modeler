@@ -1045,6 +1045,27 @@ describe("bootstrap", () => {
         });
     });
 
+    it("keeps the zoom chords from the host's window until the page hides", () => {
+        boot(makeHost({ file: tagged() }));
+        const chord = () =>
+            new KeyboardEvent("keydown", {
+                key: "=",
+                code: "Equal",
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+
+        const swallowed = chord();
+        document.body.dispatchEvent(swallowed);
+        window.dispatchEvent(new Event("pagehide"));
+        const passed = chord();
+        document.body.dispatchEvent(passed);
+
+        expect(swallowed.defaultPrevented).toBe(true);
+        expect(passed.defaultPrevented).toBe(false);
+    });
+
     it("follows the IDE's high contrast on the modeler and the page", async () => {
         const modeler = makeModeler();
         mocks.createModeler.mockResolvedValue(modeler);

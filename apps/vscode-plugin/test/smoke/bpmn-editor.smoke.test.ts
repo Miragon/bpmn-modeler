@@ -56,6 +56,21 @@ function canvasFocusMarked(container: Locator): Promise<boolean> {
     return container.locator(".fit-viewport-button[data-canvas-focused]").isVisible();
 }
 
+/** The canvas's zoom as the view island shows it. */
+function zoomLevel(webview: FrameLocator): Promise<string | null> {
+    return webview.locator(".view-island .zoom-level").textContent();
+}
+
+/** The workbench's own zoom: VS Code zooms its window through the device pixel ratio. */
+function workbenchZoom(): Promise<number> {
+    return vscode().page.evaluate(() => window.devicePixelRatio);
+}
+
+/** Whether VS Code's "Focus Primary Side Bar" ran: its own Ctrl/⌘ 0. */
+function sideBarFocused(): Promise<boolean> {
+    return vscode().page.evaluate(() => document.activeElement?.closest(".part.sidebar") != null);
+}
+
 function templateIconOnCanvas(webview: FrameLocator, elementId: string): Promise<string | null> {
     return webview
         .locator(`.djs-shape[data-element-id="${elementId}"] .djs-visual image`)
@@ -117,11 +132,49 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await settle(webview);
         await suite.screenshot("bpmn-fit-before");
 
-        await webview.getByRole("button", { name: "Fit diagram to view" }).click();
+        await webview.getByRole("button", { name: "Fit to view" }).click();
 
         await expect.poll(() => diagramInView(webview)).toBe(true);
         await settle(webview);
         await suite.screenshot("bpmn-fit-after");
+    });
+
+    it("zooms the canvas, and never the workbench, by the zoom keys, and leaves the IDE its 0 outside the canvas", async () => {
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        const workbench = await workbenchZoom();
+        // The control: where the webview does not hold the key, the workbench zooms by it.
+        await vscode().executeCommand("workbench.action.focusSideBar");
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+Equal`);
+        await expect.poll(workbenchZoom).toBeGreaterThan(workbench);
+        await vscode().executeCommand("workbench.action.zoomReset");
+        await expect.poll(workbenchZoom).toBe(workbench);
+
+        await webview.getByRole("button", { name: /^Zoom to 100%/ }).click();
+        await expect.poll(() => zoomLevel(webview)).toBe("100%");
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+Equal`);
+        await expect.poll(() => zoomLevel(webview)).toBe("135%");
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+Digit0`);
+        await expect.poll(() => zoomLevel(webview)).toBe("100%");
+        await settle(webview);
+        expect(await workbenchZoom()).toBe(workbench);
+        expect(await sideBarFocused()).toBe(false);
+
+        // A real click: a script's focus() would not give the frame the keyboard.
+        await webview
+            .locator("#js-properties-panel .bio-properties-panel-group-header")
+            .first()
+            .click();
+        await webview
+            .locator("#js-properties-panel input.bio-properties-panel-input:visible")
+            .first()
+            .click();
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+Equal`);
+        await settle(webview);
+        expect(await workbenchZoom()).toBe(workbench);
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+Digit0`);
+
+        await expect.poll(sideBarFocused).toBe(true);
+        expect(await zoomLevel(webview)).toBe("100%");
     });
 
     it("marks the fit button once Escape hands the canvas the keyboard from the properties panel", async () => {

@@ -14,6 +14,7 @@ const CANVAS = read("miragonCanvas.css").replace(/\/\*[\s\S]*?\*\//g, "");
 const LIBRARY_SHEETS = [
     "node_modules/diagram-js/assets/diagram-js.css",
     "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+    "node_modules/diagram-js-minimap/assets/diagram-js-minimap.css",
 ].map((sheet) => read(`../../../../../../../${sheet}`));
 const ROLES = read("../../../../../../modeler-browser/src/theme/modelerRoles.light.css");
 

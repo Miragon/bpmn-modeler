@@ -1,6 +1,6 @@
 {
-    "note": "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search, the linked form's context pad entry, the canvas corner, Simulate and the lint chip), recorded by packages/bpmn-modeler/src/featureTextsHarvest.spec.ts. Refresh it with `corepack yarn vitest run --project bpmn-modeler packages/bpmn-modeler/src/featureTextsHarvest.spec.ts -u`. Feeds the needed-key set alongside the browser harvests.",
-    "count": 145,
+    "note": "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search, the linked form's context pad entry, the canvas corners, the view island, Simulate and the lint chip), recorded by packages/bpmn-modeler/src/featureTextsHarvest.spec.ts. Refresh it with `corepack yarn vitest run --project bpmn-modeler packages/bpmn-modeler/src/featureTextsHarvest.spec.ts -u`. Feeds the needed-key set alongside the browser harvests.",
+    "count": 152,
     "keys": [
         "A participant shown as a black box",
         "A participant with its process shown inside",
@@ -50,6 +50,7 @@
         "External task",
         "Favourites",
         "Fires on a timer while the activity continues",
+        "Fit to view",
         "Follows the path of whichever event occurs first",
         "Form",
         "Generate from name",
@@ -140,12 +141,18 @@
         "Waits until a message is received",
         "Where the process begins",
         "Work that needs to be done by a person",
+        "Zoom",
+        "Zoom in",
+        "Zoom out",
+        "Zoom to 100%",
+        "Zoom to 100% (now {percent})",
         "caught by {elements}",
         "optional",
         "read-only",
         "required",
         "thrown by {elements}",
         "{count} properties",
-        "{count} property"
+        "{count} property",
+        "{value}%"
     ]
 }

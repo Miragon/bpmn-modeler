@@ -34,6 +34,10 @@ import java.util.concurrent.Executors
  * approved workspace plugins, which it reads from [pluginCacheRoot] under
  * `/bpmn-plugins/<hash>/plugin.js|plugin.css`.
  */
+// The IDE may take ⌘+, ⌘− and ⌘0 for its own zoom before the page sees them, so the canvas's
+// view island names no zoom keys here.
+private const val NO_ZOOM_KEY_HINTS = " data-zoom-key-hints=\"off\""
+
 @Service(Service.Level.APP)
 class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) : Disposable {
     private val log = Logger.getInstance(WebviewServer::class.java)
@@ -154,7 +158,7 @@ class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) 
         val themeKind = if (signal.isDark()) "dark" else "light"
         return listOf(
             "<!DOCTYPE html>",
-            "<html lang=\"en\" data-bpmn-theme=\"$themeKind\">",
+            "<html lang=\"en\" data-bpmn-theme=\"$themeKind\"$NO_ZOOM_KEY_HINTS>",
             "<head>",
             "  <meta charset=\"UTF-8\"/>",
             "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"/>",
@@ -205,7 +209,7 @@ class WebviewServer(private val pluginCacheRoot: Path = BpmnPluginCache.root()) 
         return sidePanelHtml(
             "DMN Modeler",
             "/dmn",
-            htmlAttributes = " data-dmn-theme=\"$themeKind\"",
+            htmlAttributes = " data-dmn-theme=\"$themeKind\"$NO_ZOOM_KEY_HINTS",
             themeVarsCss = signal.themeVarsCss(),
             bodyClass = signal.bodyClass(),
         )

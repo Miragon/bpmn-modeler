@@ -337,7 +337,7 @@ describe("createSurface without the model's engine feature", () => {
 });
 
 describe("createSurface on the viewer base", () => {
-    it("loads and exports a diagram, offers no editing and mounts the fit button last", async () => {
+    it("loads and exports a diagram, offers no editing and mounts the view island last", async () => {
         const { container } = mountWithPanel();
         const surface = await createSurface(container, { base: NavigatedViewer, features: [] });
         try {
@@ -346,9 +346,9 @@ describe("createSurface on the viewer base", () => {
             expect(idsIn(await surface.exportDiagram())).toEqual(idsIn(FAR_FROM_ORIGIN_XML));
             expect(() => surface.getService("modeling")).toThrow(/No provider for "modeling"/);
             expect("newDiagram" in surface).toBe(false);
-            expect(container.querySelector(".djs-container")?.lastElementChild?.className).toBe(
-                "fit-viewport-button",
-            );
+            const lastChild = container.querySelector(".djs-container")?.lastElementChild;
+            expect(lastChild?.getAttribute("data-corner")).toBe("bottom-right");
+            expect(lastChild?.querySelector(".fit-viewport-button")).not.toBeNull();
         } finally {
             surface.destroy();
         }

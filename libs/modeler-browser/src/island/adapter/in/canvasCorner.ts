@@ -1,6 +1,6 @@
 import type { Disposer } from "@miragon/bpmn-modeler-types";
 
-export type CanvasCornerAnchor = "bottom-left";
+export type CanvasCornerAnchor = "bottom-left" | "bottom-right";
 
 export interface CanvasCornerOptions {
     corner: CanvasCornerAnchor;

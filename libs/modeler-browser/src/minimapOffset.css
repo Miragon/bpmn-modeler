@@ -1,5 +1,0 @@
-/* The fit button takes the top-right corner, so the BPMN minimap toggle moves left of it.
-   diagram-js-minimap's `.djs-minimap { right: 20px }` loads later; the descendant selector outranks it. */
-.djs-container .djs-minimap {
-    right: 65px;
-}

@@ -9,7 +9,6 @@
 // the order from EDITOR_SHEET_ORDER (scripts/editorSheetOrder.mjs), and a spec keeps the two in step.
 import "./styles/default.css";
 import "./styles/diff.css";
-import "../../../libs/modeler-browser/src/canvasOverlays.css";
 import "./styles/themes.css";
 
 export { createModeler } from "./composition/createModeler";

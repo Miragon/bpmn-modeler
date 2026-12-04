@@ -1,4 +1,4 @@
-/* canvasOverlays.css shows the canvas keyboard focus as a dot on the fit button instead. */
+/* The view island shows the canvas keyboard focus as a dot on its fit button instead. */
 .djs-container svg:focus {
     outline: none;
 }
