@@ -30,7 +30,8 @@ function declarationFile(content: string): string {
     return path;
 }
 
-describe("strictDeclarationErrors", () => {
+// Each case builds a program with the DOM lib.
+describe("strictDeclarationErrors", { timeout: 60_000 }, () => {
     it("accepts declarations a strict consumer compiles", () => {
         const entry = declarationFile(
             "export declare class NoModelerError extends Error {\n    constructor();\n}\n" +
