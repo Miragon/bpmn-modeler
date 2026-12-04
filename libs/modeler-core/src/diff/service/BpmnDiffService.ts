@@ -93,8 +93,8 @@ export class BpmnDiffService {
     }
 
     /**
-     * Sends the changed document at `uri` again to each ready pane that shows
-     * it, which imports it and reports ready, so {@link markReady} diffs anew.
+     * Sends the changed document at `uri` again to the panes that show it,
+     * which import it and report ready, so {@link markReady} diffs anew.
      */
     followFileChange(uri: string): Promise<void> {
         return this.relay.followFileChange(uri);

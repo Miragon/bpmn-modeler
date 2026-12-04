@@ -71,7 +71,7 @@ export class DmnDiffService {
         }
     }
 
-    /** Sends the changed document at `uri` again to each ready pane that shows it, to import and compare anew. */
+    /** Sends the changed document at `uri` again to the panes that show it, to import and compare anew. */
     followFileChange(uri: string): Promise<void> {
         return this.relay.followFileChange(uri);
     }

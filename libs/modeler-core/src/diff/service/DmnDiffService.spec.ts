@@ -160,6 +160,23 @@ describe("DmnDiffService", () => {
         expect(highlightsOf(before)?.view.counts).toMatchObject({ added: 0, removed: 0 });
     });
 
+    it("sends a later change to a pane whose resent file did not import", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        after.changeText("<definitions");
+        await service.markReady(after);
+        after.posted.length = 0;
+
+        after.changeText(BEFORE_DMN);
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toStrictEqual([
+            expect.objectContaining({ type: "DmnFileQuery", content: BEFORE_DMN }),
+        ]);
+    });
+
     it("sends nothing to a pane that has its document's text already", async () => {
         const { service, store } = createService();
         const { before, after } = attachedPair(store);

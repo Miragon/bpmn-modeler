@@ -251,6 +251,23 @@ describe("BpmnDiffService", () => {
         expect(messageTypes(before)).toEqual(["ApplyDiffHighlightsQuery"]);
     });
 
+    it("sends a later change to a pane whose resent file did not import", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        after.changeText("<bpmn:definitions");
+        await service.markReady(after);
+        after.posted.length = 0;
+
+        after.changeText(beforeBpmn);
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toEqual([
+            expect.objectContaining({ type: "BpmnFileQuery", content: beforeBpmn }),
+        ]);
+    });
+
     it("sends nothing to a pane that has its document's text already", async () => {
         const { service, store } = createService();
         const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);

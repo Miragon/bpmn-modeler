@@ -27,6 +27,8 @@ export type FileQueryOf = (handle: DiffPaneHandle, text: string) => Query;
  */
 export class DiffPaneRelay {
     private readonly sentTexts = new WeakMap<DiffPaneHandle, string>();
+    // A resent file that does not import brings no ready, so such a pane must follow changes without one.
+    private readonly resentPanes = new WeakSet<DiffPaneHandle>();
 
     constructor(
         private readonly notifier: NotifierPort,
@@ -54,16 +56,21 @@ export class DiffPaneRelay {
      */
     async markReady(handle: DiffPaneHandle): Promise<ArmedDiff | undefined> {
         if (this.sentOutdatedFile(handle)) {
+            this.resentPanes.add(handle);
             await this.sendFile(handle);
             return undefined;
         }
+        this.resentPanes.delete(handle);
         handle.setReady();
         await this.sendLanguage(handle);
 
         return this.armedOf(handle);
     }
 
-    /** Sends the changed document at `uri` again to each ready pane that shows it, to import and compare anew. */
+    /**
+     * Sends the changed document at `uri` again to each pane that shows it and
+     * is ready or was sent its file again, to import and compare anew.
+     */
     async followFileChange(uri: string): Promise<void> {
         for (const handle of this.panesFollowingChangesOf(uri)) {
             await this.sendFile(handle);
@@ -90,15 +97,19 @@ export class DiffPaneRelay {
     }
 
     /**
-     * The ready panes showing `uri` that were sent a text its document no
-     * longer holds. A pane not ready yet is sent its file again when it
-     * reports ready for an outdated one.
+     * The panes showing `uri` that were sent a text its document no longer
+     * holds and are ready or were sent their file again. A pane still on its
+     * first import is sent its file again when it reports ready for an
+     * outdated one.
      */
     private panesFollowingChangesOf(uri: string): DiffPaneHandle[] {
         return [...this.store.allSessions()]
             .flatMap((session) => session.attachedPanes())
             .filter(
-                (handle) => handle.uri === uri && handle.isReady() && this.sentOutdatedFile(handle),
+                (handle) =>
+                    handle.uri === uri &&
+                    (handle.isReady() || this.resentPanes.has(handle)) &&
+                    this.sentOutdatedFile(handle),
             );
     }
 
