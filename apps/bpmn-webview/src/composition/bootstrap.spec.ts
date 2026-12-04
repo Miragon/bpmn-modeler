@@ -307,8 +307,7 @@ function hidePage(): void {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
 }
 
-const modeButtons = () =>
-    Array.from(document.querySelectorAll<HTMLButtonElement>(".mode-menu-item"));
+const modeButtons = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".mode-tab"));
 
 const firstCall = (fn: { mock: { invocationCallOrder: number[] } }) =>
     fn.mock.invocationCallOrder[0];
@@ -703,7 +702,7 @@ describe("bootstrap", () => {
             );
             const [view, design, implement] = modeButtons();
             expect(view.getAttribute("aria-disabled")).toBeNull();
-            expect(design.getAttribute("aria-checked")).toBe("true");
+            expect(design.getAttribute("aria-selected")).toBe("true");
             expect(implement.getAttribute("aria-disabled")).toBe("true");
         });
 
@@ -718,7 +717,7 @@ describe("bootstrap", () => {
             await settle();
 
             expect(mocks.createModeler).not.toHaveBeenCalled();
-            expect(modeButtons()[0].getAttribute("aria-checked")).toBe("true");
+            expect(modeButtons()[0].getAttribute("aria-selected")).toBe("true");
             expect(sentTypes(host)).not.toContain("GetElementTemplatesCommand");
             expect(sentTypes(host)).not.toContain("LogErrorCommand");
         });
@@ -794,15 +793,17 @@ describe("bootstrap", () => {
                 expect(mocks.createViewer).not.toHaveBeenCalled();
             });
 
-            it("shows no mode chip but still marks the settled mode on the panel host", async () => {
+            it("shows no mode tabs but still marks the settled mode on the panel host", async () => {
                 mocks.createModeler.mockResolvedValue(makeModeler());
 
                 boot(makeHost({ file: withoutSwitch("c7") }));
                 await settle();
 
                 expect(mocks.createModeler).toHaveBeenCalledOnce();
-                expect(document.querySelector(".mode-chip")).toBeNull();
                 expect(modeButtons()).toEqual([]);
+                expect(document.querySelector(".panel-header-slot")?.textContent).toBe(
+                    "Properties",
+                );
                 const panelHost = document.getElementById("js-properties-panel")!;
                 expect(panelHost.getAttribute("data-surface-mode")).toBe("implement");
                 expect(panelHost.getAttribute("aria-busy")).toBe("false");
@@ -914,7 +915,7 @@ describe("bootstrap", () => {
                 await settle();
                 viewer.finish(makeViewer());
                 await settle();
-                expect(modeButtons()[0].getAttribute("aria-checked")).toBe("true");
+                expect(modeButtons()[0].getAttribute("aria-selected")).toBe("true");
                 expect(document.body.inert).toBe(true);
 
                 dispatch(new ReleaseDocumentFlushQuery(8));

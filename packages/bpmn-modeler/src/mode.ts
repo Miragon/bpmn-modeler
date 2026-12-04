@@ -1,6 +1,6 @@
 /**
  * View / Design / Implement sessions with consumer-supplied surface factories.
- * The optional mode strip needs `@miragon/bpmn-modeler/mode.css`.
+ * The optional mode tabs (and the deprecated mode strip) need `@miragon/bpmn-modeler/mode.css`.
  */
 
 export { createModeSession } from "./modeSession/service/modeSession";
@@ -19,6 +19,8 @@ export type {
     ModeStripState,
     ModeStripTranslate,
 } from "./modeSession/adapter/in/modeStrip";
+export { mountModeTabs } from "./modeSession/adapter/in/modeTabs";
+export type { ModeTabs, ModeTabsOptions } from "./modeSession/adapter/in/modeTabs";
 export type {
     ModeSession,
     ModeSessionOptions,

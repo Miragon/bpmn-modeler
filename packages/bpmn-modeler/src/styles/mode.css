@@ -1,14 +1,9 @@
 /*
- * Mode chip and menu (View / Design / Implement) for `@miragon/bpmn-modeler/mode`.
- * The chip sits on the canvas, right of the token-simulation toggle, and matches
- * its size. The panel host (`.panel-host`) is a flex column holding the scrolling
- * properties-panel mount. Colours are driven by the
- * host's `--vscode-*` custom properties (VS Code exposes them; IntelliJ injects
- * the same variables) with static fallbacks for the plain-browser preview; a
- * consumer with its own design tokens overrides the properties it cares about.
- * The dark rules use a descendant `[data-bpmn-theme="dark"]` scope so they engage
- * whether the attribute sits on `:root` (the webview's page scope) or on a
- * container ancestor (a per-instance scope).
+ * The mode switch (View / Design / Implement) for `@miragon/bpmn-modeler/mode`: the tabs a host
+ * puts in its properties-panel header, and the deprecated chip and menu on the canvas. The panel
+ * host (`.panel-host`) is a flex column holding the scrolling properties-panel mount. Colours read
+ * the modelers' roles, so they follow each instance's mode and contrast and never an IDE's colours;
+ * the fallbacks serve a switch mounted outside any instance root.
  */
 
 /* `overflow:hidden` lets the collapsed `width:0` win over the flex
@@ -48,23 +43,84 @@
     min-height: 100%;
 }
 
+.mode-tabs {
+    display: flex;
+    align-self: stretch;
+    min-width: 0;
+    gap: 2px;
+    overflow: hidden;
+}
+
+/* A grid of the label and a hidden bold copy, so selecting a tab never changes its width. */
+.mode-tab {
+    flex: 0 1 auto;
+    display: inline-grid;
+    grid-template-columns: minmax(0, max-content);
+    align-content: center;
+    min-width: 0;
+    padding: 0 10px;
+    border: none;
+    background: transparent;
+    color: var(--modeler-text-subtle, hsl(225, 10%, 35%));
+    font: 500 13px/20px
+        var(--modeler-font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+    cursor: pointer;
+}
+
+.mode-tab-label,
+.mode-tab-width {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mode-tab-width {
+    font-weight: 600;
+    visibility: hidden;
+    height: 0;
+}
+
+.mode-tab:hover:not([aria-disabled="true"]) {
+    background: var(--modeler-hover, hsl(225, 10%, 95%));
+    color: var(--modeler-text, hsl(225, 10%, 15%));
+}
+
+.mode-tab[aria-selected="true"] {
+    color: var(--modeler-text, hsl(225, 10%, 15%));
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--modeler-interaction, hsl(205, 100%, 40%));
+}
+
+.mode-tab[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.mode-tab:focus-visible {
+    outline: 2px solid var(--modeler-focus, hsl(205, 100%, 40%));
+    outline-offset: -2px;
+}
+
+/* Deprecated: the chip and menu of `mountModeStrip`. */
 .mode-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 6px 8px;
     border: none;
-    border-radius: 2px;
-    background: var(--token-simulation-silver-darken-94, #efefef);
-    color: var(--token-simulation-grey-darken-30, #212121);
+    border-radius: var(--modeler-radius-sm, 2px);
+    background: var(--modeler-hover, hsl(225, 10%, 95%));
+    color: var(--modeler-text, hsl(225, 10%, 15%));
     font: 400 16px/18px
-        var(--modeler-font, var(--vscode-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif));
+        var(--modeler-font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
     cursor: pointer;
 }
 
 .mode-chip:hover,
 .mode-chip[aria-expanded="true"] {
-    background: var(--vscode-toolbar-hoverBackground, #e0e0e0);
+    background: var(--modeler-line, hsl(225, 10%, 75%));
 }
 
 .mode-chip-caret {
@@ -74,7 +130,7 @@
 
 .mode-chip:focus-visible,
 .mode-menu-item:focus-visible {
-    outline: 2px solid var(--vscode-focusBorder, #335de5);
+    outline: 2px solid var(--modeler-focus, hsl(205, 100%, 40%));
     outline-offset: 1px;
 }
 
@@ -84,10 +140,10 @@
     z-index: 1000;
     min-width: 210px;
     padding: 4px;
-    border: 1px solid var(--vscode-menu-border, var(--vscode-widget-border, #d7d9de));
-    border-radius: 6px;
-    background: var(--vscode-menu-background, #ffffff);
-    box-shadow: 0 4px 14px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.16));
+    border: 1px solid var(--modeler-line, hsl(225, 10%, 75%));
+    border-radius: var(--modeler-radius-md, 3px);
+    background: var(--modeler-surface-raised, hsl(0, 0%, 100%));
+    box-shadow: var(--modeler-shadow-2, 0 2px 6px hsla(0, 0%, 0%, 15%));
 }
 
 .mode-menu[hidden] {
@@ -101,18 +157,17 @@
     width: 100%;
     padding: 5px 8px;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--modeler-radius-sm, 2px);
     background: transparent;
-    color: var(--vscode-menu-foreground, #1f2328);
-    font: 500 12px/1.4
-        var(--modeler-font, var(--vscode-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif));
+    color: var(--modeler-text, hsl(225, 10%, 15%));
+    font: 500 12px/1.4 var(--modeler-font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
     text-align: left;
     cursor: pointer;
 }
 
 .mode-menu-item::before {
     content: "";
-    color: var(--vscode-focusBorder, #335de5);
+    color: var(--modeler-interaction, hsl(205, 100%, 40%));
     font-weight: 700;
 }
 
@@ -126,7 +181,7 @@
 }
 
 .mode-menu-item-description {
-    color: var(--vscode-descriptionForeground, #6b7280);
+    color: var(--modeler-text-subtle, hsl(225, 10%, 35%));
     font-size: 11px;
     font-weight: 400;
 }
@@ -134,45 +189,10 @@
 .mode-menu-item:hover,
 .mode-menu-item:focus-visible,
 .mode-menu-item[aria-checked="true"] {
-    background: var(--vscode-list-hoverBackground, rgba(51, 93, 229, 0.08));
+    background: var(--modeler-hover, hsl(225, 10%, 95%));
 }
 
 .mode-menu-item[aria-disabled="true"] {
     opacity: 0.5;
     cursor: not-allowed;
-}
-
-/* ── Dark theme fallback (plain-browser preview; hosts supply --vscode-*) ──── */
-[data-bpmn-theme="dark"] .mode-chip {
-    background: var(--dt-surface-a10, #2a2a2a);
-    color: var(--dt-primary-a50, #9aa0aa);
-}
-
-[data-bpmn-theme="dark"] .mode-chip:hover,
-[data-bpmn-theme="dark"] .mode-chip[aria-expanded="true"] {
-    background: var(--dt-surface-tonal-a20, #3a3a3a);
-}
-
-[data-bpmn-theme="dark"] .mode-menu {
-    background: var(--vscode-menu-background, #252526);
-    border-color: var(--vscode-menu-border, var(--vscode-widget-border, #3a3a3a));
-    box-shadow: 0 4px 14px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.5));
-}
-
-[data-bpmn-theme="dark"] .mode-menu-item {
-    color: var(--vscode-menu-foreground, #e6e6e6);
-}
-
-[data-bpmn-theme="dark"] .mode-menu-item::before {
-    color: var(--vscode-focusBorder, #6f8cf0);
-}
-
-[data-bpmn-theme="dark"] .mode-menu-item-description {
-    color: var(--vscode-descriptionForeground, #9aa0aa);
-}
-
-[data-bpmn-theme="dark"] .mode-menu-item:hover,
-[data-bpmn-theme="dark"] .mode-menu-item:focus-visible,
-[data-bpmn-theme="dark"] .mode-menu-item[aria-checked="true"] {
-    background: var(--vscode-list-hoverBackground, rgba(111, 140, 240, 0.18));
 }

@@ -51,12 +51,13 @@ describe("mountEditorChrome", () => {
         ]);
     });
 
-    it("puts the mode strip on the canvas and marks the panel as its host", () => {
+    it("leaves the canvas to the diagram and marks the panel as the mode tabs' host", () => {
         const chrome = mount();
 
-        expect(chrome.canvas.firstElementChild).toBe(chrome.stripEl);
-        expect(chrome.stripEl.id).toBe("js-mode-strip");
-        expect(chrome.stripEl.className).toBe("mode-strip");
+        expect(chrome.canvas.childElementCount).toBe(0);
+        expect(chrome.panelHost.querySelector(".panel-header")?.contains(chrome.headerSlot)).toBe(
+            true,
+        );
         expect(chrome.panelHost.classList).toContain("panel-host");
         expect(chrome.panelMount.id).toBe("js-properties-panel-mount");
     });

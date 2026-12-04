@@ -115,8 +115,7 @@ properties depend on engine, mode, templates, and locale.
 | Main editor selector | Area |
 |---|---|
 | `#js-canvas` | SVG diagram and palette |
-| `#js-mode-strip .mode-chip` | Current mode, right of the Token Simulation toggle; opens the mode menu |
-| `.mode-menu-item[data-mode]` | View / Design / Implement entries |
+| `.panel-header .mode-tab[data-mode]` | View / Design / Implement tabs; `aria-selected` marks the current mode |
 | `#js-properties-panel` | Panel host; carries `data-surface-mode` / `aria-busy` |
 | `#js-properties-panel-mount` | Current surface's properties |
 | `.panel-header-close` / `#js-panel-edge-toggle` | Close the panel from its header / reopen it while collapsed |
