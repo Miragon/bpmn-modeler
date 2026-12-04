@@ -6,8 +6,7 @@
  * both are themed later. A variable reads a role where the neutral light role equals diagram-js's
  * own value, with that value as the fallback; the others keep it in light and read a private dark
  * switch, which a package's dark sheet sets on a dark instance root and every root resets here.
- * Scoped to themed BPMN canvases, so an unthemed embedder keeps diagram-js's look; the DRD joins the
- * `:is()` lists when its chrome is restyled.
+ * Scoped to themed BPMN and DRD canvases, so an unthemed embedder keeps diagram-js's look.
  */
 :where([data-bpmn-theme], [data-dmn-theme]) {
     --_modeler-dark-chrome-canvas: initial;
@@ -16,7 +15,7 @@
     --_modeler-dark-chrome-text: initial;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-parent.djs-parent {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-parent.djs-parent {
     --palette-entry-color: var(--modeler-text, var(--bio-text));
     --palette-entry-hover-color: var(--modeler-interaction, var(--bio-primary));
     --palette-entry-selected-color: var(--modeler-interaction, var(--bio-primary));
@@ -68,7 +67,7 @@
     );
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette {
     top: var(--modeler-island-inset);
     left: var(--modeler-island-inset);
     width: auto;
@@ -77,39 +76,39 @@
 }
 
 /* Closed, diagram-js would leave its toggle; the island shows no toggle, so it hides. */
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette:not(.open) {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette:not(.open) {
     display: none;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .djs-palette-entries {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .djs-palette-entries {
     display: flex;
     flex-direction: column;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .djs-palette-entries::after {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .djs-palette-entries::after {
     content: none;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .group {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .group {
     position: relative;
     display: grid;
     grid-template-columns: var(--modeler-island-target);
     gap: 2px;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette.two-column {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette.two-column {
     width: auto;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette.two-column .group {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette.two-column .group {
     grid-template-columns: var(--modeler-island-target) var(--modeler-island-target);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .group + .group {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .group + .group {
     margin-top: 9px;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .group + .group::before {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .group + .group::before {
     content: "";
     position: absolute;
     top: -5px;
@@ -119,11 +118,11 @@
     background: var(--palette-separator-color);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .separator {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .separator {
     display: none;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .entry {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .entry {
     display: grid;
     place-items: center;
     float: none;
@@ -131,7 +130,7 @@
     line-height: 1;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .entry::before {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette.djs-palette .entry::before {
     line-height: 1;
 }
 
@@ -141,6 +140,24 @@
 }
 
 :where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette-shown.djs-palette-two-column .bjs-breadcrumbs.bjs-breadcrumbs {
+    left: calc(
+        2 * var(--modeler-island-inset) + var(--modeler-island-row) + var(--modeler-island-target) +
+            2px
+    );
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .dmn-drd-container
+    .djs-container.with-palette
+    .dmn-definitions.dmn-definitions {
+    top: var(--modeler-island-inset);
+    left: calc(2 * var(--modeler-island-inset) + var(--modeler-island-row));
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .dmn-drd-container
+    .djs-container.with-palette-two-column
+    .dmn-definitions.dmn-definitions {
     left: calc(
         2 * var(--modeler-island-inset) + var(--modeler-island-row) + var(--modeler-island-target) +
             2px
@@ -159,58 +176,59 @@
 }
 
 /* The pad's icons follow the mode, not the page around the canvas. */
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-context-pad.djs-context-pad {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-context-pad.djs-context-pad {
     color: var(--modeler-text);
 }
 
 /* Popup menus: the entries take the instance's text, not the page's; fields their own colours. */
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-popup.djs-popup {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-popup.djs-popup {
     color: var(--modeler-text);
     border-radius: var(--modeler-radius-md);
     box-shadow: var(--modeler-shadow-3);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-popup .djs-popup-title {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-popup .djs-popup-title {
     color: var(--modeler-text);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-popup-header-group > li > button {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-popup-header-group > li > button {
     color: var(--modeler-text);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-popup-search input {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-popup-search input {
     color: var(--modeler-text);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-popup-search input:not(:focus) {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-popup-search input:not(:focus) {
     background-color: var(--popup-background-color);
 }
 
 /* The icon's path carries a fixed dark fill attribute. */
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-popup-search-icon path {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-popup-search-icon path {
     fill: var(--popup-description-color);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-search-container.djs-search-container {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-search-container.djs-search-container {
+    box-sizing: border-box;
     color: var(--modeler-text);
     border-radius: var(--modeler-radius-md);
     box-shadow: var(--modeler-shadow-3);
     overflow: hidden;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-search-input input {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-search-input input {
     color: var(--modeler-text);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-search-input input:not(:focus) {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-search-input input:not(:focus) {
     background-color: var(--search-container-background-color);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-search-icon path {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-search-icon path {
     fill: var(--search-result-secondary-color);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-hover-tooltip.djs-hover-tooltip {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-hover-tooltip.djs-hover-tooltip {
     box-sizing: border-box;
     padding: 4px 8px;
     border: 1px solid transparent;
@@ -220,11 +238,11 @@
 }
 
 /* diagram-js measures 8px from the entry; the island's padding and border add the rest. */
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-hover-tooltip--right.djs-hover-tooltip--right {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-hover-tooltip--right.djs-hover-tooltip--right {
     margin-left: 4px;
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette-tooltip-shortcut.djs-palette-tooltip-shortcut {
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-palette-tooltip-shortcut.djs-palette-tooltip-shortcut {
     padding: 0 6px;
     border: 1px solid transparent;
     border-radius: var(--modeler-radius-sm);
@@ -233,7 +251,7 @@
 
 /* High contrast edges the floating chrome; the neutral popup and tooltip have none of their own. */
 :is([data-bpmn-contrast="high"], [data-dmn-contrast="high"])
-    :is(.bjs-container)
+    :is(.bjs-container, .dmn-drd-container)
     :is(.djs-popup, .djs-hover-tooltip, .djs-search-container) {
     border: 1px solid var(--modeler-line);
 }
