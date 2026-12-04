@@ -2459,8 +2459,13 @@ describe("MergeDecisions", () => {
             });
 
         it("draws a boundary event from its host's side when that side moved the host", () => {
-            const host = mergeElement("A", "unchanged", { layout: "bothChanged" });
-            const unmoved = ["B", "C"].map((id) => mergeElement(id, "unchanged"));
+            const host = mergeElement("A", "unchanged", {
+                layout: "bothChanged",
+                moved: "bothChanged",
+            });
+            const unmoved = ["B", "C"].map((id) =>
+                mergeElement(id, "unchanged", { moved: "unchanged" }),
+            );
 
             const { layout } = MergeDecisions.from(
                 mergeResult(host, boundaryOnA("takenFromIncoming"), ...unmoved),
@@ -2504,8 +2509,13 @@ describe("MergeDecisions", () => {
                     mergeElement("Lane_1", "unchanged", {
                         type: "bpmn:Lane",
                         layout: "takenFromIncoming",
+                        moved: "takenFromIncoming",
                     }),
-                    mergeElement("T", "unchanged", { lanes: ["Lane_1"], layout: "bothChanged" }),
+                    mergeElement("T", "unchanged", {
+                        lanes: ["Lane_1"],
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
                 ],
             },
             {
@@ -2514,8 +2524,13 @@ describe("MergeDecisions", () => {
                     mergeElement("Sub", "unchanged", {
                         type: "bpmn:SubProcess",
                         layout: "takenFromIncoming",
+                        moved: "takenFromIncoming",
                     }),
-                    mergeElement("T", "unchanged", { parent: "Sub", layout: "bothChanged" }),
+                    mergeElement("T", "unchanged", {
+                        parent: "Sub",
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
                 ],
             },
             {
@@ -2524,16 +2539,43 @@ describe("MergeDecisions", () => {
                     mergeElement("Participant", "unchanged", {
                         type: "bpmn:Participant",
                         layout: "takenFromIncoming",
+                        moved: "takenFromIncoming",
                         references: [refersTo("bpmn:Participant#processRef", "Process")],
                     }),
                     mergeElement("Process", "unchanged", { type: "bpmn:Process", drawn: false }),
-                    mergeElement("T", "unchanged", { parent: "Process", layout: "bothChanged" }),
+                    mergeElement("T", "unchanged", {
+                        parent: "Process",
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
+                ],
+            },
+            {
+                container: "lane the base does not draw",
+                elements: [
+                    mergeElement("Lane_1", "unchanged", {
+                        type: "bpmn:Lane",
+                        layout: "takenFromIncoming",
+                        base: { drawn: false },
+                    }),
+                    mergeElement("T", "unchanged", {
+                        lanes: ["Lane_1"],
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
                 ],
             },
         ])(
-            "draws an element from its $container's side when that side moved the container",
+            "draws an element from its $container's side when that side moved the container and no side leads",
             ({ elements }) => {
-                const { layout } = MergeDecisions.from(mergeResult(...elements)).resolution();
+                const movedByCurrent = mergeElement("C", "unchanged", {
+                    layout: "takenFromCurrent",
+                    moved: "takenFromCurrent",
+                });
+
+                const { layout } = MergeDecisions.from(
+                    mergeResult(...elements, movedByCurrent),
+                ).resolution();
 
                 expect(layout.T).toBe("incoming");
             },
