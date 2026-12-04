@@ -36,6 +36,7 @@ import {
     type DmnWarning,
     enhanceOperationError,
     formatWarning,
+    inputFlushWarning,
 } from "../modeler/domain/operationErrors";
 import type {
     DmnModelerOptions,
@@ -319,12 +320,7 @@ export class DmnModeler {
         return {
             ...debounceInputModule(this.viewEditorInput),
             ...flushInputBeforeClearModule(this.viewEditorInput, clearEvent, (error) =>
-                this.reportWarnings([
-                    {
-                        message: "Unable to apply input waiting in the DMN view",
-                        error: error instanceof Error ? error : { message: String(error) },
-                    },
-                ]),
+                this.reportWarnings([inputFlushWarning(error)]),
             ),
         };
     }
