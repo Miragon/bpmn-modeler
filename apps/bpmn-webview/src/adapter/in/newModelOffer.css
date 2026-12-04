@@ -11,7 +11,9 @@
     font-family: var(--vscode-font-family, sans-serif);
     font-size: var(--vscode-font-size, 13px);
 }
-.new-model-offer p { margin: 0; }
+.new-model-offer p {
+    margin: 0;
+}
 .new-model-offer button {
     background: var(--vscode-button-background, #0067b8);
     color: var(--vscode-button-foreground, #fff);
@@ -19,7 +21,9 @@
     padding: 5px 12px;
     cursor: pointer;
 }
-.new-model-offer button:hover { background: var(--vscode-button-hoverBackground, #005a9e); }
+.new-model-offer button:hover {
+    background: var(--vscode-button-hoverBackground, #005a9e);
+}
 .new-model-offer button:focus-visible {
     outline: 2px solid var(--vscode-focusBorder, #007acc);
     outline-offset: 2px;

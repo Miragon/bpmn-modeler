@@ -181,8 +181,10 @@ IDE colours. The host only signals the mode and is its only writer. One rule, `b
 passes through. Each host writes the attributes into the shell it serves, so the first frame paints
 in the mode. IntelliJ's Kotlin copy runs `brandMode.cases.json`.
 
-- The stylesheet reads no `--vscode-*` variable; its spec checks that and the vendored tokens'
-  checksum. The type sizes are the brand's, so the IDE's font size does not reach the page.
+- The vendored tokens live in `libs/editor-chrome/src/theme/adapter/in/brand/`, shared with the
+  modelers' opt-in theme ([BPMN modeler](bpmn-modeler-features.md#themes-and-locale)). The stylesheet reads no `--vscode-*` variable; its spec checks that and
+  the vendored tokens' checksum. The type sizes are the brand's, so the IDE's font size does not
+  reach the page.
 - Fonts (Geist, OFL-1.1) and icons (Lucide, ISC) ship in the bundle, so both plugins carry their
   licenses. The add-ons build emits them beside the bundle, and the IntelliJ release check
   (`verifyReleaseBundles`) fails without them.

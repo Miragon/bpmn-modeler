@@ -1,0 +1,47 @@
+/*
+ * The Miragon look for the BPMN and DMN modelers, opt-in: only our hosts load it. It sets the
+ * packages' neutral roles from the brand tokens, keyed on each instance's theme and contrast
+ * attributes so every instance follows its own mode. Unlayered, so it wins over the packages'
+ * modeler-roles layer.
+ */
+@import "./modelerBrandTokens.generated.css";
+
+[data-bpmn-theme],
+[data-dmn-theme] {
+    --modeler-canvas: var(--cd-ui-grund);
+    --modeler-surface: var(--cd-ui-flaeche);
+    --modeler-surface-raised: var(--cd-ui-flaeche-hoch);
+    --modeler-hover: var(--cd-ui-hover);
+    --modeler-plot: var(--cd-ui-plot);
+    --modeler-line: var(--cd-ui-linie);
+    --modeler-outline: var(--cd-ui-kontur);
+    --modeler-text: var(--cd-ui-text);
+    --modeler-text-subtle: var(--cd-ui-text-leise);
+    --modeler-link: var(--cd-ui-link);
+    --modeler-focus: var(--cd-ui-fokus);
+    --modeler-interaction: var(--cd-ui-interaktion);
+    --modeler-accent: var(--cd-blau);
+    --modeler-on-accent: var(--cd-weiss);
+    --modeler-success: var(--cd-ui-success);
+    --modeler-warning: var(--cd-ui-warning);
+    --modeler-danger: var(--cd-ui-danger);
+    --modeler-info: var(--cd-ui-info);
+    --modeler-success-surface: var(--cd-ui-success-flaeche);
+    --modeler-warning-surface: var(--cd-ui-warning-flaeche);
+    --modeler-danger-surface: var(--cd-ui-danger-flaeche);
+    --modeler-info-surface: var(--cd-ui-info-flaeche);
+    --modeler-radius-sm: var(--cd-radius-sm);
+    --modeler-radius-md: var(--cd-radius-md);
+    --modeler-radius-lg: var(--cd-radius-lg);
+    --modeler-shadow-1: var(--cd-shadow-1);
+    --modeler-shadow-2: var(--cd-shadow-2);
+    --modeler-shadow-3: var(--cd-shadow-3);
+}
+
+/* The brand's high contrast draws no shadows: floating surfaces stand out by their outline. */
+[data-bpmn-contrast="high"],
+[data-dmn-contrast="high"] {
+    --modeler-shadow-1: none;
+    --modeler-shadow-2: none;
+    --modeler-shadow-3: none;
+}

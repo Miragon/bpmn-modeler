@@ -6,6 +6,7 @@
   "private": true,
   "scripts": {
     "build": "tsc --noEmit -p tsconfig.lib.json",
+    "derive:brand-tokens": "node scripts/derive-modeler-brand-tokens.mjs",
     "test": "vitest run --coverage",
     "typecheck": "tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json"
   },
@@ -20,6 +21,7 @@
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitest/coverage-v8": "5.1.2",
     "jsdom": "31.0.1",
+    "postcss": "8.5.34",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"

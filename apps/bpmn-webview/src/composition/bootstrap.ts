@@ -2,9 +2,11 @@ import type { ClipboardOptions, LintingOptions, ModelerCapabilities } from "@mir
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras as i18nExtras } from "@miragon/bpmn-modeler-i18n-extras";
 import {
+    applyPageContrastScope,
     applyPageThemeScope,
     createHostThemeAdapter,
     createInertLockGroup,
+    followHostContrast,
     createResolver,
     createStartupCanvasFocus,
     HOST_REPLY_TIMEOUT_MS,
@@ -57,6 +59,7 @@ import { modeEntry } from "../domain/modeEntry";
 import { prefetchSurfaceModules } from "../adapter/out/surfaceModules";
 import type { WebviewState } from "../port/webviewState";
 import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
+import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../../../../packages/bpmn-modeler/src/styles/mode.css";
 // The diff legend is set in Geist; the browser fetches it only where a legend shows.
 import "@fontsource-variable/geist/wght.css";
@@ -142,6 +145,11 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     });
     const protocolCapabilities = createProtocolCapabilities(editorHost, getSurface);
     window.addEventListener("pagehide", () => protocolCapabilities.dispose(), { once: true });
+    const stopFollowingContrast = followHostContrast((contrast) => {
+        applyPageContrastScope("data-bpmn-contrast", contrast);
+        modeController.setContrast(contrast);
+    });
+    window.addEventListener("pagehide", stopFollowingContrast, { once: true });
     const clipboard = resolveClipboard(opts.clipboard, {
         isDevelopment: process.env.NODE_ENV === "development",
         host: editorHost,

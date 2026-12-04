@@ -1,11 +1,14 @@
 // The page chrome first, then the package's own light base and scoped dark theme
 // (folded into the bundle via `@miragon/dmn-modeler`'s styles import).
 import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
+import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 
 import {
+    applyPageContrastScope,
     applyPageThemeScope,
     createHostThemeAdapter,
     createInertLock,
+    followHostContrast,
     createResolver,
     createStartupCanvasFocus,
     createWebviewStateStore,
@@ -16,6 +19,7 @@ import {
     installHostEditorActions,
     mountPanelChrome,
     PropertiesPanelUiStateAdapter,
+    resolveHostContrast,
     resolveHostThemeKind,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
@@ -138,6 +142,13 @@ async function run(
         session.modeler?.setTheme(kind);
     });
     stopSignal.addEventListener("abort", () => themeAdapter.dispose());
+    stopSignal.addEventListener(
+        "abort",
+        followHostContrast((contrast) => {
+            applyPageContrastScope("data-dmn-contrast", contrast);
+            session.modeler?.setContrast(contrast);
+        }),
+    );
 
     const startupFocus = createStartupCanvasFocus(() => session.focusCanvas());
     stopSignal.addEventListener("abort", () => startupFocus.dispose());
@@ -167,6 +178,7 @@ async function run(
     const modeler = await createModeler(chrome.canvas, {
         propertiesPanel: { parent: chrome.panelMount },
         theme: resolveHostThemeKind(),
+        contrast: resolveHostContrast(),
         additionalModules: opts.additionalModules,
         onContentChanged: () => session.scheduleSync(),
         // dmn-js-properties-panel renders only for the DRD.
@@ -178,6 +190,8 @@ async function run(
         return;
     }
     session.attachModeler(modeler);
+    // A contrast change while the modeler was building reached no modeler.
+    modeler.setContrast(resolveHostContrast());
 
     // The IntelliJ host swallows Ctrl+Z / Ctrl+Y before the page sees them and
     // asks through this hook, so it undoes what the keystroke would have.

@@ -507,6 +507,23 @@ describe("createModeController", () => {
             expect(factories.view).toHaveBeenCalledWith(expect.objectContaining({ theme: "dark" }));
         });
 
+        it("builds every surface in the contrast the host reported, before and after the start", async () => {
+            const { modeler, factories, modes, boot, clickMode } = controllerWith();
+            modes.setContrast("high");
+            await boot();
+            const initial = (modeler.setContrast as ReturnType<typeof vi.fn>).mock.calls.at(-1);
+
+            modes.setContrast("normal");
+            clickMode("view");
+            await settle();
+
+            expect(initial).toEqual(["high"]);
+            expect(modeler.setContrast).toHaveBeenLastCalledWith("normal");
+            expect(factories.view).toHaveBeenCalledWith(
+                expect.objectContaining({ contrast: "normal" }),
+            );
+        });
+
         it("follows a mode toggle the modeler reports itself", async () => {
             const { stripHost, modes, boot } = controllerWith();
             modes.followModelerToggle("design");
