@@ -1,6 +1,6 @@
 import type { DetectedEngine, Engine, SurfaceMode } from "@miragon/bpmn-modeler-types";
 import type { ModelerMode } from "../../modeler/port/publicApi";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
 import type { BpmnViewerHandle } from "../../viewer/port/publicApi";
 import type { BpmnDesignerHandle } from "../../design/port/publicApi";
@@ -21,11 +21,16 @@ import type { BpmnDesignerHandle } from "../../design/port/publicApi";
 /** Any of the three surfaces the session can hold; the modeler is the superset. */
 export type SurfaceHandle = BpmnViewerHandle | BpmnDesignerHandle | BpmnModelerHandle;
 
-/** What every surface factory receives: where to mount, the detected engine, the theme. */
+/** What every surface factory receives: where to mount, the detected engine, the theme and contrast. */
 export interface SurfaceContext {
     container: HTMLElement;
     engine: DetectedEngine;
     theme: ThemeMode;
+    /**
+     * The session also applies it to the built surface, so a factory may leave it
+     * out. Optional, so a context built outside a session stays valid.
+     */
+    contrast?: ContrastMode;
 }
 
 /**
@@ -74,6 +79,8 @@ export interface ModeSessionOptions {
     initialMode?: string | null;
     /** Colour theme forwarded to every surface and `setTheme`; defaults to `"automatic"`. */
     theme?: ThemeMode;
+    /** Contrast forwarded to every surface and `setContrast`; defaults to `"normal"`. */
+    contrast?: ContrastMode;
     /**
      * Fires after each factory returns (initial, recreate, fallback) and before
      * `loadDiagram` — the place to rebind per-instance subscriptions. Edit
@@ -132,6 +139,8 @@ export interface ModeSession {
     onContentChanged(listener: () => void): () => void;
     /** Switches the colour theme on the live surface (and future ones). */
     setTheme(theme: ThemeMode): void;
+    /** Switches the contrast on the live surface (and future ones). */
+    setContrast(contrast: ContrastMode): void;
     /**
      * Tears the live surface down. Idempotent; awaits an in-flight switch and
      * destroys whichever surface that transaction owns, so no callbacks fire

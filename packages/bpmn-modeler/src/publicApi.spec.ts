@@ -21,6 +21,7 @@ import type {
     ModelerOptions,
     StableModelerSurface,
     ThemeMode,
+    ContrastMode,
 } from "./modeler/port/publicApi";
 import type { ViewState } from "./kernel/domain/viewState";
 import type { PendingInputHandle, PendingSaveHandle } from "./kernel/port/surfaceHandle";
@@ -221,6 +222,8 @@ void _entryConforms;
 
 // ThemeMode aliases the private SurfaceThemeMode, so an edit there would change the published type.
 expectTypeOf<ThemeMode>().toEqualTypeOf<"light" | "dark" | "automatic">();
+// ContrastMode aliases the private SurfaceContrast the same way.
+expectTypeOf<ContrastMode>().toEqualTypeOf<"normal" | "high">();
 // ModelerMode aliases the private EditableSurfaceMode, so a mode added there would widen the published type.
 expectTypeOf<ModelerMode>().toEqualTypeOf<"design" | "implement">();
 

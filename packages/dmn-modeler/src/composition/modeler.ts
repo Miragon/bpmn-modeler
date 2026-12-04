@@ -29,6 +29,7 @@ import {
     DEFAULT_DATA_TYPES,
     DEFAULT_EXPRESSION_LANGUAGES,
     PROPERTIES_PANEL_INPUT_DEBOUNCE_MS,
+    CONTRAST_ATTRIBUTE,
     THEME_ATTRIBUTE,
     VIEW_EDITOR_INPUT_DEBOUNCE_MS,
 } from "../modeler/domain/modelerDefaults";
@@ -41,6 +42,7 @@ import {
 import type {
     DmnModelerOptions,
     DmnOperationResult,
+    DmnContrastMode,
     DmnThemeMode,
     DmnView,
     DmnViewChangedEvent,
@@ -269,18 +271,27 @@ export class DmnModeler {
     }
 
     setTheme(theme: DmnThemeMode): void {
+        this.liveThemeController()?.setMode(theme);
+    }
+
+    setContrast(contrast: DmnContrastMode): void {
+        this.liveThemeController()?.setContrast(contrast);
+    }
+
+    private liveThemeController(): ThemeController | undefined {
         if (this.store.isDisposed) {
-            return;
+            return undefined;
         }
         if (!this.themeController) {
             const controller = new ThemeController(
                 [this.container, this.options.propertiesPanel.parent],
                 THEME_ATTRIBUTE,
+                CONTRAST_ATTRIBUTE,
             );
             this.themeController = controller;
             this.store.add(() => controller.dispose());
         }
-        this.themeController.setMode(theme);
+        return this.themeController;
     }
 
     getService<T = unknown>(name: string): T {

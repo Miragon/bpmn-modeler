@@ -13,7 +13,7 @@ import { kernelDefaultModules } from "./composition/kernelDefaults";
 import type { BpmnModeler } from "./composition/presets/bpmnModeler";
 import { modelerFeatures } from "./composition/presets/modelerFeatures";
 import { KernelSurface } from "./kernel/service/kernelSurface";
-import type { ThemeMode } from "./kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "./kernel/domain/themeMode";
 import { createDesigner } from "./composition/createDesigner";
 import type { BpmnDesigner } from "./composition/presets/bpmnDesigner";
 import { createViewer } from "./composition/createViewer";
@@ -100,6 +100,8 @@ interface SurfaceDescriptor {
     deadAccessors(handle: Handle): Array<() => unknown>;
     /** Switches the colour theme; absent when the surface has no theme setter. */
     setTheme?(handle: Handle, theme: ThemeMode): void;
+    /** Switches the contrast; absent when the surface has no contrast setter. */
+    setContrast?(handle: Handle, contrast: ContrastMode): void;
 }
 
 function assertClean(roots: HTMLElement[]): void {
@@ -107,9 +109,11 @@ function assertClean(roots: HTMLElement[]): void {
         expect(root.querySelector(".bjs-container")).toBeNull();
         expect(root.querySelector(".fit-viewport-button")).toBeNull();
         expect(root.querySelector("[data-bpmn-theme]")).toBeNull();
+        expect(root.querySelector("[data-bpmn-contrast]")).toBeNull();
         expect(root.querySelector("[data-bpmn-mode]")).toBeNull();
         // The container/panel roots carry the theme/mode attributes themselves.
         expect(root.hasAttribute("data-bpmn-theme")).toBe(false);
+        expect(root.hasAttribute("data-bpmn-contrast")).toBe(false);
         expect(root.hasAttribute("data-bpmn-mode")).toBe(false);
     }
 }
@@ -143,6 +147,7 @@ const surfaces: SurfaceDescriptor[] = [
             () => (h as BpmnModeler).rootElement,
         ],
         setTheme: (h, theme) => (h as BpmnModeler).setTheme(theme),
+        setContrast: (h, contrast) => (h as BpmnModeler).setContrast(contrast),
     },
     {
         name: "designer",
@@ -167,6 +172,7 @@ const surfaces: SurfaceDescriptor[] = [
             () => (h as BpmnDesigner).rootElement,
         ],
         setTheme: (h, theme) => (h as BpmnDesigner).setTheme(theme),
+        setContrast: (h, contrast) => (h as BpmnDesigner).setContrast(contrast),
     },
     {
         name: "viewer",
@@ -187,6 +193,7 @@ const surfaces: SurfaceDescriptor[] = [
             () => (h as BpmnViewer).rootElement,
         ],
         setTheme: (h, theme) => (h as BpmnViewer).setTheme(theme),
+        setContrast: (h, contrast) => (h as BpmnViewer).setContrast(contrast),
     },
     {
         name: "kernel surface on the modeler base",
@@ -212,6 +219,7 @@ const surfaces: SurfaceDescriptor[] = [
             () => (h as BpmnSurface).rootElement,
         ],
         setTheme: (h, theme) => (h as BpmnSurface).setTheme(theme),
+        setContrast: (h, contrast) => (h as BpmnSurface).setContrast(contrast),
     },
     {
         name: "kernel surface on the viewer base",
@@ -239,6 +247,7 @@ const surfaces: SurfaceDescriptor[] = [
             () => (h as BpmnSurface).rootElement,
         ],
         setTheme: (h, theme) => (h as BpmnSurface).setTheme(theme),
+        setContrast: (h, contrast) => (h as BpmnSurface).setContrast(contrast),
     },
     {
         name: "diffViewer",
@@ -358,6 +367,34 @@ describe.each(surfaces)("$name lifecycle contract", (surface) => {
         } finally {
             schemeListeners.restore();
         }
+    });
+
+    it("sets high contrast on every root and clears it on destroy", async () => {
+        if (!surface.setContrast) {
+            return;
+        }
+        const mount = surface.mount();
+        const handle = await surface.create(mount);
+
+        surface.setContrast(handle, "high");
+        const marked = mount.roots.map((root) => root.getAttribute("data-bpmn-contrast"));
+        handle.destroy();
+
+        expect(marked).toEqual(mount.roots.map(() => "high"));
+        assertClean(mount.roots);
+    });
+
+    it("ignores setContrast once destroyed", async () => {
+        if (!surface.setContrast) {
+            return;
+        }
+        const mount = surface.mount();
+        const handle = await surface.create(mount);
+        handle.destroy();
+
+        surface.setContrast(handle, "high");
+
+        assertClean(mount.roots);
     });
 
     it("rejects a failed create, leaves zero residue, and stays reusable", async () => {
@@ -566,6 +603,22 @@ describe("the modeler's kernel surface initialised again", () => {
 
         for (const root of mount.roots) {
             expect(root.getAttribute("data-bpmn-theme")).toBe("dark");
+        }
+        kernel.destroy();
+        assertClean(mount.roots);
+    });
+
+    it("keeps setContrast working after init() disposes the previous store", async () => {
+        const mount = mountWithPanelRoots();
+        const kernel = modelerKernel(mount, "c8");
+        await kernel.init();
+        kernel.setContrast("high");
+
+        await kernel.init();
+        kernel.setContrast("high");
+
+        for (const root of mount.roots) {
+            expect(root.getAttribute("data-bpmn-contrast")).toBe("high");
         }
         kernel.destroy();
         assertClean(mount.roots);

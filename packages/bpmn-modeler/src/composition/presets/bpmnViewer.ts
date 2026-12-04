@@ -1,6 +1,6 @@
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
 
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import type { ViewState } from "../../kernel/domain/viewState";
 import type { ViewingSurface } from "../../kernel/port/bpmnSurface";
 import type {
@@ -87,6 +87,10 @@ export class BpmnViewer {
      */
     setTheme(theme: ThemeMode): void {
         this.surface.setTheme(theme);
+    }
+
+    setContrast(contrast: ContrastMode): void {
+        this.surface.setContrast(contrast);
     }
 
     /**

@@ -1,4 +1,4 @@
-import type { SurfaceThemeMode } from "@miragon/bpmn-modeler-types/domain";
+import type { SurfaceContrast, SurfaceThemeMode } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * [B] Theme selection for a single instance. The modeler toggles a
@@ -12,3 +12,11 @@ import type { SurfaceThemeMode } from "@miragon/bpmn-modeler-types/domain";
  * the package does not read host chrome.
  */
 export type ThemeMode = SurfaceThemeMode;
+
+/**
+ * [B] Contrast for a single instance. `"high"` sets a `data-bpmn-contrast`
+ * attribute next to `data-bpmn-theme`, so the theme roles switch to their high
+ * contrast values; `"normal"` removes it. A host maps its IDE's high contrast
+ * theme to it; the package does not read host chrome.
+ */
+export type ContrastMode = SurfaceContrast;

@@ -1,9 +1,15 @@
-import type { ResolvedThemeKind, SurfaceThemeMode } from "@miragon/bpmn-modeler-types";
+import type {
+    ResolvedThemeKind,
+    SurfaceContrast,
+    SurfaceThemeMode,
+} from "@miragon/bpmn-modeler-types";
 
 /**
  * @internal Toggles one instance's theme attribute (`data-bpmn-theme`,
- * `data-dmn-theme`) on its scope roots, so two instances on one page can hold
- * different themes. Shared by the BPMN and DMN packages.
+ * `data-dmn-theme`) and, when given one, its contrast attribute
+ * (`data-bpmn-contrast`, `data-dmn-contrast`) on its scope roots, so two
+ * instances on one page can hold different themes. Shared by the BPMN and DMN
+ * packages.
  */
 export class ThemeController {
     // Leave unset so the first automatic-mode call applies the theme instead of returning early.
@@ -15,7 +21,21 @@ export class ThemeController {
     constructor(
         private readonly scopeRoots: readonly HTMLElement[],
         private readonly attribute: string,
+        private readonly contrastAttribute?: string,
     ) {}
+
+    setContrast(contrast: SurfaceContrast): void {
+        if (this.disposed || this.contrastAttribute === undefined) {
+            return;
+        }
+        for (const root of this.scopeRoots) {
+            if (contrast === "high") {
+                root.setAttribute(this.contrastAttribute, contrast);
+            } else {
+                root.removeAttribute(this.contrastAttribute);
+            }
+        }
+    }
 
     setMode(mode: SurfaceThemeMode): void {
         if (this.disposed || mode === this.mode) {
@@ -36,6 +56,9 @@ export class ThemeController {
         this.stopFollowingPreferredScheme();
         for (const root of this.scopeRoots) {
             root.removeAttribute(this.attribute);
+            if (this.contrastAttribute !== undefined) {
+                root.removeAttribute(this.contrastAttribute);
+            }
         }
     }
 

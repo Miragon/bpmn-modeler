@@ -3,7 +3,7 @@ import { type DisposableStore, NoModelerError } from "@miragon/bpmn-modeler-type
 import { ThemeController } from "@miragon/bpmn-modeler-browser";
 
 import { DEBOUNCE_INPUT, SURFACE_ROOTS } from "../domain/kernelNames";
-import type { ThemeMode } from "../domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
 import type { FlushableDebounceInput } from "../port/kernelServices";
@@ -19,6 +19,7 @@ interface DestroyEventBus {
 const SWALLOW_ALL_ERRORS = 10_000;
 
 const THEME_ATTRIBUTE = "data-bpmn-theme";
+const CONTRAST_ATTRIBUTE = "data-bpmn-contrast";
 
 export interface SurfaceServices {
     /** @throws {NoModelerError} If no bpmn-js instance is live. */
@@ -150,18 +151,31 @@ export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
 
     /** A no-op once `store` is disposed, so a destroyed surface keeps no theme residue. */
     setTheme(store: DisposableStore, theme: ThemeMode): void {
+        this.themeControllerOf(store)?.setMode(theme);
+    }
+
+    /** A no-op once `store` is disposed, like {@link setTheme}. */
+    setContrast(store: DisposableStore, contrast: ContrastMode): void {
+        this.themeControllerOf(store)?.setContrast(contrast);
+    }
+
+    private themeControllerOf(store: DisposableStore): ThemeController | undefined {
         if (store.isDisposed) {
-            return;
+            return undefined;
         }
         if (!this.themeController) {
-            this.themeController = new ThemeController(this.roots, THEME_ATTRIBUTE);
+            this.themeController = new ThemeController(
+                this.roots,
+                THEME_ATTRIBUTE,
+                CONTRAST_ATTRIBUTE,
+            );
             store.add(() => {
                 this.themeController?.dispose();
                 // A replacement store on the same surface must be able to rebuild it.
                 this.themeController = undefined;
             });
         }
-        this.themeController.setMode(theme);
+        return this.themeController;
     }
 
     // The stock properties panel fills the slot with a plain debounce function.

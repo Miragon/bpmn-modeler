@@ -21,6 +21,7 @@ export type {
 } from "./templatePreview/port/publicApi";
 export type {
     ThemeMode,
+    ContrastMode,
     ModelerMode,
     LintingOptions,
     LintConfigByMode,

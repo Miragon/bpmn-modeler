@@ -1,0 +1,48 @@
+/*
+ * The modelers' semantic roles, light, with neutral bpmn-io defaults, for the packages' sheets and the
+ * libraries' variables to read. They sit on each instance's root, so two instances on one page can
+ * differ, and a theme sets them there: any unlayered rule on the root wins over this layer. :where()
+ * keeps the light base at zero specificity, so dark wins whichever sheet loads last.
+ */
+@layer modeler-roles {
+    :where([data-bpmn-theme], [data-dmn-theme]) {
+        --modeler-canvas: hsl(0, 0%, 100%);
+        --modeler-surface: hsl(0, 0%, 100%);
+        --modeler-surface-raised: hsl(0, 0%, 100%);
+        --modeler-hover: hsl(225, 10%, 95%);
+        --modeler-plot: hsl(0, 0%, 100%);
+        --modeler-line: hsl(225, 10%, 75%);
+        --modeler-outline: hsl(225, 10%, 55%);
+        --modeler-text: hsl(225, 10%, 15%);
+        --modeler-text-subtle: hsl(225, 10%, 35%);
+        --modeler-link: hsl(205, 100%, 40%);
+        --modeler-focus: hsl(205, 100%, 40%);
+        --modeler-interaction: hsl(205, 100%, 40%);
+        --modeler-accent: hsl(205, 100%, 40%);
+        --modeler-on-accent: hsl(0, 0%, 100%);
+        --modeler-success: hsl(145, 63%, 32%);
+        --modeler-warning: hsl(36, 100%, 37%);
+        --modeler-danger: hsl(360, 100%, 45%);
+        --modeler-info: hsl(205, 100%, 40%);
+        --modeler-success-surface: hsl(145, 63%, 95%);
+        --modeler-warning-surface: hsl(36, 100%, 95%);
+        --modeler-danger-surface: hsl(360, 100%, 97%);
+        --modeler-info-surface: hsl(205, 100%, 95%);
+        --modeler-radius-sm: 2px;
+        --modeler-radius-md: 3px;
+        --modeler-radius-lg: 4px;
+        --modeler-shadow-1: 0 1px 2px hsla(0, 0%, 0%, 10%);
+        --modeler-shadow-2: 0 2px 6px hsla(0, 0%, 0%, 15%);
+        --modeler-shadow-3: 0 1px 4px hsla(0, 0%, 0%, 30%);
+        --modeler-font: Arial, sans-serif;
+        --modeler-font-mono: ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    /* Also dark's: the roles it raises resolve to each instance's own text colour. */
+    [data-bpmn-theme][data-bpmn-contrast="high"],
+    [data-dmn-theme][data-dmn-contrast="high"] {
+        --modeler-line: var(--modeler-text);
+        --modeler-outline: var(--modeler-text);
+        --modeler-text-subtle: var(--modeler-text);
+    }
+}

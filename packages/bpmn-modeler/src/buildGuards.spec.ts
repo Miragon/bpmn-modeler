@@ -1390,15 +1390,38 @@ describe("kernel sheet", () => {
         expect(kernelLeaves).toEqual(viewerLeaves.filter((leaf) => kernelLeaves.includes(leaf)));
     });
 
-    it("carries the diagram, the font, the fit button and the dark palette, and no feature's rules", () => {
+    it("carries the diagram, the font, the fit button, the roles and the dark palette, and no feature's rules", () => {
         expect(kernelLeaves).toEqual([
             expect.stringMatching(/\/diagram-js\/assets\/diagram-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-font\/css\/bpmn-embedded\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/fitViewportButton\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.light\.css$/),
+            expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.dark\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/colors\.css$/),
             expect.stringMatching(/\/styles\/dark-theme\/diagram-js\.css$/),
         ]);
+    });
+});
+
+// The legacy builds strip the theme scope, so a role block for dark reaching the light sheet would
+// land on :root and win there.
+describe("legacy theme sheets", () => {
+    const lightRoles = expect.stringMatching(/\/theme\/modelerRoles\.light\.css$/);
+    const darkRoles = expect.stringMatching(/\/theme\/modelerRoles\.dark\.css$/);
+
+    it("give the light sheet the light roles only", () => {
+        const leaves = sheetsWithRules(join(__dirname, "styles/light-theme/index.css"));
+
+        expect(leaves).toContainEqual(lightRoles);
+        expect(leaves).not.toContainEqual(darkRoles);
+    });
+
+    it("give the dark sheet the dark roles after the light ones", () => {
+        const leaves = sheetsWithRules(join(__dirname, "styles/dark-theme/index.css"));
+        const roleSheets = leaves.filter((leaf) => /\/theme\/modelerRoles\./.test(leaf));
+
+        expect(roleSheets).toEqual([lightRoles, darkRoles]);
     });
 });
 

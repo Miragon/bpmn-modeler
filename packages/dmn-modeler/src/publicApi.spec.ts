@@ -8,6 +8,7 @@ import type {
     DmnModelerOptions,
     DmnOperationResult,
     DmnThemeMode,
+    DmnContrastMode,
     DmnView,
     DmnViewChangedEvent,
 } from "./modeler/port/publicApi";
@@ -20,6 +21,8 @@ void _factoryConformance;
 
 // DmnThemeMode aliases the private SurfaceThemeMode, so an edit there would change the published type.
 expectTypeOf<DmnThemeMode>().toEqualTypeOf<"light" | "dark" | "automatic">();
+// DmnContrastMode aliases the private SurfaceContrast the same way.
+expectTypeOf<DmnContrastMode>().toEqualTypeOf<"normal" | "high">();
 
 async function _handleUsage(handle: DmnModelerHandle): Promise<void> {
     await handle.setLocale("de");

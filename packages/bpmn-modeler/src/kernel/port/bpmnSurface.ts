@@ -3,7 +3,7 @@ import type Modeler from "bpmn-js/lib/Modeler";
 import type NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import type { BpmnFeature } from "../domain/bpmnFeature";
 import type { EditableSurfaceMode } from "../domain/surfaceMode";
-import type { ThemeMode } from "../domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { CoreModelerServices } from "./coreServices";
 import type { BpmnSurfaceHandle, PendingInputHandle } from "./surfaceHandle";
 
@@ -42,6 +42,8 @@ interface SurfaceOptions {
     readonly extraRoots?: readonly HTMLElement[];
     /** Defaults to `"automatic"`. */
     readonly theme?: ThemeMode;
+    /** Defaults to `"normal"`. */
+    readonly contrast?: ContrastMode;
     /** Opt in only for single-instance hosts; body events cannot identify a surface. */
     readonly handleGlobalEscape?: boolean;
     /**

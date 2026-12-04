@@ -103,6 +103,10 @@ class FakeViewer implements DmnDiffViewerHandle {
     setTheme(): void {
         this.calls.push(["setTheme"]);
     }
+
+    setContrast(): void {
+        this.calls.push(["setContrast"]);
+    }
     async setLocale(locale: string): Promise<void> {
         this.calls.push(["setLocale", locale]);
     }

@@ -18,7 +18,7 @@ import type { ElementIdConvention, LintingOptions } from "../../bpmnlint/port/li
 import type { ModelerCapabilities } from "./capabilities";
 import type { ModelerMode } from "../../kernel/domain/surfaceMode";
 import type { BpmnSurfaceHandle, PendingInputHandle } from "../../kernel/port/surfaceHandle";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 
 export type { ModelerMode } from "../../kernel/domain/surfaceMode";
 export type {
@@ -70,7 +70,7 @@ export interface ElementIdOptions {
  * something happened.
  */
 
-export type { ThemeMode } from "../../kernel/domain/themeMode";
+export type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 
 export type { ClipboardOptions } from "@miragon/bpmn-modeler-clipboard";
 
@@ -161,6 +161,12 @@ export interface ModelerOptions {
      * of whether this is set.
      */
     theme?: ThemeMode;
+
+    /**
+     * [B] Contrast — defaults to `"normal"`. `"high"` sets `data-bpmn-contrast="high"`
+     * next to the theme attribute; switch it live with `setContrast`.
+     */
+    contrast?: ContrastMode;
 
     /** [B] UI locale (BCP-47-ish tag) — defaults to `"en"`. */
     locale?: string;

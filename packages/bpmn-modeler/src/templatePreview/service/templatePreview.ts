@@ -1,5 +1,5 @@
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
-import { DEFAULT_THEME_MODE, type Engine } from "@miragon/bpmn-modeler-types";
+import { DEFAULT_CONTRAST, DEFAULT_THEME_MODE, type Engine } from "@miragon/bpmn-modeler-types";
 
 import { previewTargetOf } from "../domain/previewTarget";
 import type { CreatePreviewModeler, PreviewModeler } from "../port/previewModeler";
@@ -34,6 +34,7 @@ export function templatePreviewWith(
     options: TemplatePreviewOptions,
 ): TemplatePreviewHandle {
     let theme = options.theme ?? DEFAULT_THEME_MODE;
+    let contrast = options.contrast ?? DEFAULT_CONTRAST;
     let current: { engine: Engine; modeler: PreviewModeler } | undefined;
     let lastGood: Shown | undefined;
     let reportedErrors: unknown[] = [];
@@ -63,6 +64,7 @@ export function templatePreviewWith(
             canvas,
             engine,
             theme,
+            contrast,
             panelParent,
             onElementTemplatesErrors: (errors) => {
                 reportedErrors.push(...errors);
@@ -70,6 +72,9 @@ export function templatePreviewWith(
         });
         openTemplateGroups(modeler.getService("propertiesPanel"));
         current = { engine, modeler };
+        // A switch while the modeler was building reached no modeler.
+        modeler.setTheme(theme);
+        modeler.setContrast(contrast);
         return modeler;
     }
 
@@ -134,6 +139,10 @@ export function templatePreviewWith(
         setTheme(next) {
             theme = next;
             current?.modeler.setTheme(next);
+        },
+        setContrast(next) {
+            contrast = next;
+            current?.modeler.setContrast(next);
         },
         setLocale(locale) {
             if (i18n.getLocale() === locale) {

@@ -23,6 +23,7 @@ export function surfaceHandleOf(kernel: KernelSurface): BpmnSurface {
         captureViewState: () => kernel.captureViewState(),
         applyViewState: (state) => kernel.applyViewState(state),
         setTheme: (theme) => kernel.setTheme(theme),
+        setContrast: (contrast) => kernel.setContrast(contrast),
         destroy: () => kernel.destroy(),
         hasPendingInput: () => kernel.hasPendingInput(),
         flushPendingInput: () => kernel.flushPendingInput(),
