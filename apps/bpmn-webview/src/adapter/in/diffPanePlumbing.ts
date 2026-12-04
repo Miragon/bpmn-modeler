@@ -188,6 +188,9 @@ export class DiffPanePlumbing {
 
     private followPartner(query: ProtocolMessage): boolean {
         switch (query.type) {
+            case "BpmnFileQuery":
+                void this.importChanged(query.content);
+                return true;
             case "SyncDiffPlaneQuery":
                 this.enterPlane(query.planeId);
                 return true;
@@ -205,21 +208,33 @@ export class DiffPanePlumbing {
     }
 
     private async loadInitial(content: string): Promise<void> {
+        const imported = await this.imported(content);
+        this.initialImportSettled = true;
+        if (imported) this.paintAfterImport?.();
+        this.paintAfterImport = undefined;
+        if (imported) this.host.postMessage(new DiffReadyCommand());
+    }
+
+    // The host diffs anew on the ready. The import opens the opening plane, so the pane re-enters the one it showed.
+    private async importChanged(content: string): Promise<void> {
+        const plane = this.shownPlane;
+        if (!(await this.imported(content))) return;
+        this.shownPlane = OPENING_PLANE;
+        if (plane !== OPENING_PLANE) this.enterPlane(plane);
+        this.host.postMessage(new DiffReadyCommand());
+    }
+
+    private async imported(content: string): Promise<boolean> {
         try {
             await this.viewer.importXML(content);
+            return true;
         } catch (error) {
-            this.initialImportSettled = true;
-            this.paintAfterImport = undefined;
             console.error("DiffViewer import failed", error);
             const e = error instanceof Error ? error : new Error(String(error));
             this.host.postMessage(
                 new LogErrorCommand(`DiffViewer import failed: ${e.message}`, e.stack),
             );
-            return;
+            return false;
         }
-        this.initialImportSettled = true;
-        this.paintAfterImport?.();
-        this.paintAfterImport = undefined;
-        this.host.postMessage(new DiffReadyCommand());
     }
 }

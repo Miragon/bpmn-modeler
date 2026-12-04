@@ -264,6 +264,31 @@ describe("DiffMode", () => {
             expect(viewer().importXML).toHaveBeenLastCalledWith("<changed />");
         });
 
+        it("goes back to the sub-process plane it showed, which the import left", async () => {
+            await startDiffPane("<initial />");
+            dispatch(new SyncDiffPlaneQuery("SubProcess_1"));
+            viewer().showPlane.mockClear();
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_1"]]);
+            expect(viewer().showPlane.mock.invocationCallOrder[0]).toBeLessThan(
+                host.postMessage.mock.invocationCallOrder[0],
+            );
+        });
+
+        it("stays on the opening plane it showed", async () => {
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            expect(viewer().showPlane).not.toHaveBeenCalled();
+        });
+
         it("logs a changed file it cannot import instead of reporting ready", async () => {
             vi.spyOn(console, "error").mockImplementation(() => undefined);
             await startDiffPane("<initial />");

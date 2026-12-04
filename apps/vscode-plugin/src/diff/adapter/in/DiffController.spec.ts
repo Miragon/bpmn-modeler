@@ -705,7 +705,12 @@ describe("DiffController file changes", () => {
         });
         const context = { subscriptions: [] as unknown[] };
         created.controller.register(context as never);
-        return { ...created, changed: (event: TextChange) => changed(event), context, subscription };
+        return {
+            ...created,
+            changed: (event: TextChange) => changed(event),
+            context,
+            subscription,
+        };
     }
 
     it("has the diff panes of a document whose text changed follow it", () => {

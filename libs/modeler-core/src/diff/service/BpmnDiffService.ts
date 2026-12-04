@@ -91,7 +91,15 @@ export class BpmnDiffService {
         }
     }
 
-    async followFileChange(_uri: string): Promise<void> {}
+    /**
+     * Sends the changed document at `uri` again to each ready pane that shows
+     * it, which imports it and reports ready, so {@link markReady} diffs anew.
+     */
+    async followFileChange(uri: string): Promise<void> {
+        for (const handle of this.relay.panesFollowingChangesOf(uri)) {
+            await this.sendViewerFile(handle);
+        }
+    }
 
     /**
      * Marks the pane ready, sends it the current locale, and once both panes

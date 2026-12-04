@@ -1,4 +1,5 @@
 import { LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
+import { diffOriginSupports } from "@miragon/bpmn-modeler-types";
 
 import { NotifierPort, SettingsPort } from "../../kernel/port/hostPorts";
 import { DiffPaneHandle } from "../port/DiffPaneHandle";
@@ -40,6 +41,17 @@ export class DiffPaneRelay {
         const session = this.store.sessionOf(handle);
         const panes = session?.armedPanes();
         return session && panes ? { session, ...panes } : undefined;
+    }
+
+    /**
+     * The ready panes that show `uri` in a diff that follows its files'
+     * changes. A pane not ready yet reads its file when it asks for it.
+     */
+    panesFollowingChangesOf(uri: string): DiffPaneHandle[] {
+        return [...this.store.allSessions()]
+            .filter((session) => diffOriginSupports(session.origin, "followsFileChanges"))
+            .flatMap((session) => session.attachedPanes())
+            .filter((handle) => handle.uri === uri && handle.isReady());
     }
 
     /** Re-posts the current locale to every ready pane of every session. */

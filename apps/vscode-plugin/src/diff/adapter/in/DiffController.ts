@@ -1,4 +1,13 @@
-import { commands, ExtensionContext, TextDocument, Uri, WebviewPanel, window } from "vscode";
+import {
+    commands,
+    ExtensionContext,
+    TextDocument,
+    TextDocumentChangeEvent,
+    Uri,
+    WebviewPanel,
+    window,
+    workspace,
+} from "vscode";
 
 import { Command } from "@miragon/bpmn-modeler-shared";
 import { diffOriginSupports } from "@miragon/bpmn-modeler-types";
@@ -104,12 +113,15 @@ export class DiffController {
 
     /**
      * Subscribes to language-setting changes so every open diff pane
-     * re-renders its locale-dependent chrome. The disposable lands on
+     * re-renders its locale-dependent chrome, and to text changes so a pane
+     * follows its document: an edit on disk, or a `git:` version that a
+     * stage or a commit moved. The disposables land on
      * `context.subscriptions` for automatic release on extension deactivate.
      */
     register(context: ExtensionContext): void {
         context.subscriptions.push(
             this.preferences.onDidChangeSetting((change) => this.onSettingChanged(change)),
+            workspace.onDidChangeTextDocument((event) => this.onTextChanged(event)),
         );
     }
 
@@ -352,5 +364,15 @@ export class DiffController {
             return;
         }
         this.format.rebroadcastLanguage();
+    }
+
+    // A save or a dirty-state change fires too, with no content change.
+    private onTextChanged(event: TextDocumentChangeEvent): void {
+        if (event.contentChanges.length === 0) {
+            return;
+        }
+        this.format.followFileChange(event.document.uri.toString()).catch((error) => {
+            this.notifier.logError(error instanceof Error ? error : new Error(String(error)));
+        });
     }
 }

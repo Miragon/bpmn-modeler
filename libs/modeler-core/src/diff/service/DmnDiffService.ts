@@ -70,7 +70,12 @@ export class DmnDiffService {
         }
     }
 
-    async followFileChange(_uri: string): Promise<void> {}
+    /** Sends the changed document at `uri` again to each ready pane that shows it, to import and compare anew. */
+    async followFileChange(uri: string): Promise<void> {
+        for (const handle of this.relay.panesFollowingChangesOf(uri)) {
+            await this.sendViewerFile(handle);
+        }
+    }
 
     rebroadcastLanguage(): void {
         this.relay.rebroadcastLanguage();
