@@ -71,7 +71,7 @@ describe("the DMN editor in Orca", () => {
         expect(await editor.page.locator("#js-panel-resizer").isVisible()).toBe(false);
         expect(await editor.page.locator(".panel-edge-toggle").isVisible()).toBe(false);
 
-        await editor.page.getByRole("button", { name: "View DRD" }).click();
+        await editor.page.getByRole("button", { name: /^View DRD: / }).click();
         await editor.page.locator(".bio-properties-panel").waitFor({ state: "visible" });
     });
 

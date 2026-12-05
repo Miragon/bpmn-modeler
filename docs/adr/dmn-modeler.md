@@ -55,6 +55,23 @@ the user switches views throws when applied, reaches the model but schedules no 
 (the modeler listens only to the open view's command stack), and the save gets an
 `unavailable` reply and proceeds best-effort.
 
+**One named way back instead of dmn-js's.** A decision table, literal expression or boxed
+expression view shows one button at its top left, flush with the table's left edge: "View DRD:
+<definitions' name>". Going back flushes pending input, selects the decision in the DRD and
+focuses its canvas. Not breadcrumbs: DMN has no nesting beyond DRD and decision, and the decision's
+name already heads the table right below. The facade draws the button as plain DOM beside the open
+view's container, inside the client's own container; inside it, dmn-js's re-render on reopening
+the view (`setLocale`) would drop it. dmn-js's "View DRD" button and the DRD's definitions box go
+through DI overrides, not CSS: the `viewDrd` service becomes `null`, the definitions view a stub
+that keeps the `update()` `DrdUpdater` calls after every property change. The definitions' name
+and id are edited in the panel, which shows the DRD's root when nothing is selected. Rejected:
+restyling dmn-js's own button (it cannot name the DRD and sits in each view's own slot) and a
+button drawn by each host (three copies, and the npm package would keep "View DRD"). Cost: a
+dmn-js upgrade that renames these services brings its chrome back, which
+`viewDrdButton.browser.spec.ts` catches; a consumer who wants dmn-js's button back redeclares
+`viewDrd: ["type", ViewDrd]` in its `additionalModules`, since re-adding the vendor module is a
+no-op once loaded. The DMN diff keeps its own "View DRD".
+
 Enforcement: [architecture tests](../../packages/dmn-modeler/src/architecture.spec.ts)
 (boundaries and theme isolation), [declaration checks](../../packages/dmn-modeler/scripts/check-dts.mjs)
 (no private protocol symbols, dmn-js imports or declarations of the internal diff

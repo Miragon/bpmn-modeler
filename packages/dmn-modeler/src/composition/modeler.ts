@@ -48,7 +48,18 @@ import type {
     DmnView,
     DmnViewChangedEvent,
 } from "../modeler/port/publicApi";
+import { NoDefinitionsBoxModule, NoViewDrdModule } from "../viewDrd/adapter/in/vendorChrome";
+import { ViewDrdButton } from "../viewDrd/adapter/in/viewDrdButton";
+import { drdLinkOf, type DrdLink } from "../viewDrd/domain/drdLink";
 import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
+
+interface ElementRegistry {
+    get(id: string): unknown;
+}
+
+interface Selection {
+    select(element: unknown): void;
+}
 
 interface EventBus {
     on(event: string, callback: () => void): void;
@@ -90,6 +101,9 @@ export class DmnModeler {
     private readonly viewEditorInput = createFlushableDebounceInput(VIEW_EDITOR_INPUT_DEBOUNCE_MS);
     private activeEventBus?: EventBus;
     private themeController?: ThemeController;
+    private readonly viewDrd = new ViewDrdButton<DrdLink<DmnView>>(
+        (link) => void this.leadBackToDrd(link),
+    );
 
     constructor(
         private readonly container: HTMLElement,
@@ -115,6 +129,7 @@ export class DmnModeler {
                     DmnSimulationModule.decisionRequirementsDiagram,
                     // After the panel, so its `debounceInput` is the flushable one.
                     debounceInputModule(this.propertiesPanelInput),
+                    NoDefinitionsBoxModule,
                     ...(additionalModules.drd ?? []),
                 ],
             },
@@ -124,6 +139,7 @@ export class DmnModeler {
                     TranslateModule,
                     DmnSimulationModule.decisionTable,
                     debounceInputModule(this.viewEditorInput),
+                    NoViewDrdModule,
                     ...(additionalModules.decisionTable ?? []),
                 ],
             },
@@ -131,6 +147,7 @@ export class DmnModeler {
                 additionalModules: [
                     TranslateModule,
                     debounceInputModule(this.viewEditorInput),
+                    NoViewDrdModule,
                     ...(additionalModules.literalExpression ?? []),
                 ],
             },
@@ -138,6 +155,7 @@ export class DmnModeler {
                 additionalModules: [
                     TranslateModule,
                     debounceInputModule(this.viewEditorInput),
+                    NoViewDrdModule,
                     ...(additionalModules.boxedExpression ?? []),
                 ],
             },
@@ -153,6 +171,7 @@ export class DmnModeler {
         });
 
         this.store.add(() => this.modeler.destroy());
+        this.store.add(() => this.viewDrd.hide());
         this.modeler.on("views.changed", this.handleViewsChanged);
         this.store.add(() => this.modeler.off("views.changed", this.handleViewsChanged));
         this.store.add(
@@ -319,8 +338,44 @@ export class DmnModeler {
         }
 
         this.bindActiveViewer();
+        this.syncViewDrd(event);
         this.options.onViewChanged?.(event);
     };
+
+    private syncViewDrd({ views, activeView }: DmnViewChangedEvent): void {
+        const link = drdLinkOf(views, activeView);
+        const viewer = this.getActiveViewer();
+        if (!link || !viewer) {
+            this.viewDrd.hide();
+            return;
+        }
+        this.viewDrd.show(link, this.container, viewer.get<Translate>("translate"));
+    }
+
+    private async leadBackToDrd({ drd, elementId }: DrdLink<DmnView>): Promise<void> {
+        try {
+            this.flushPendingInput();
+            await this.openView(drd);
+            if (this.store.isDisposed) {
+                return;
+            }
+            this.selectInDrd(elementId);
+            this.focusCanvas();
+        } catch (error) {
+            if (!this.store.isDisposed) {
+                this.options.onWarning?.(error instanceof Error ? error.message : String(error));
+            }
+        }
+    }
+
+    // A decision without a shape in the DRD stays unselected.
+    private selectInDrd(id: string): void {
+        const viewer = this.getActiveViewer();
+        const shape = viewer?.get<ElementRegistry>("elementRegistry").get(id);
+        if (shape) {
+            viewer?.get<Selection>("selection").select(shape);
+        }
+    }
 
     private bindActiveViewer(): void {
         if (this.store.isDisposed) {
