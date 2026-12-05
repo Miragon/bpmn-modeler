@@ -29,9 +29,19 @@ const PANEL = `
     </div>`;
 
 const CANVAS = `
-    <div class="djs-container djs-parent bio-theme-parent">
-        <button class="fit-viewport-button" data-canvas-focused></button>
-        <div class="djs-minimap"><div class="toggle">Open minimap</div></div>
+    <div class="djs-container djs-parent bio-theme-parent" style="width: 100%; height: 100%">
+        <div class="djs-minimap open"><div class="map"></div></div>
+        <div class="modeler-canvas-corner" data-corner="bottom-right">
+            <div class="modeler-island view-island">
+                <button class="modeler-island-button" aria-expanded="true"></button>
+                <span class="modeler-island-separator"></span>
+                <button class="modeler-island-button zoom-out"></button>
+                <button class="modeler-island-button zoom-level">100%</button>
+                <button class="modeler-island-button zoom-in"></button>
+                <span class="modeler-island-separator"></span>
+                <button class="modeler-island-button fit-viewport-button" data-canvas-focused></button>
+            </div>
+        </div>
     </div>`;
 
 const mounted: PanelChrome[] = [];
@@ -171,19 +181,25 @@ export function describeMiragonPanel(
             },
         );
 
-        it("keeps the fit button, its focus dot and the minimap toggle clear of the edge button", () => {
-            const chrome = page("light");
-            chrome.panel.setVisible(false);
-            const edge = part(chrome, ".panel-edge-toggle");
-            const fit = part(chrome, ".fit-viewport-button");
-            const minimap = part(chrome, ".djs-minimap");
-            const dot = fit.getBoundingClientRect();
+        it.each([true, false])(
+            "keeps the edge button, the view island and the open minimap apart, the panel shown: %s",
+            (shown) => {
+                const chrome = page("light");
+                chrome.panel.setVisible(shown);
+                const edge = part(chrome, ".panel-edge-toggle");
+                const island = part(chrome, ".view-island");
+                const fit = part(chrome, ".fit-viewport-button");
+                const map = part(chrome, ".djs-minimap");
+                const dot = fit.getBoundingClientRect();
 
-            expect(overlaps(edge, fit)).toBe(false);
-            expect(overlaps(edge, minimap)).toBe(false);
-            expect(overlaps(fit, minimap)).toBe(false);
-            expect(document.elementFromPoint(dot.right - 2, dot.top + 2)).toBe(fit);
-        });
+                if (!shown) {
+                    expect(overlaps(edge, island)).toBe(false);
+                    expect(overlaps(edge, map)).toBe(false);
+                }
+                expect(overlaps(island, map)).toBe(false);
+                expect(document.elementFromPoint(dot.right - 2, dot.top + 2)).toBe(fit);
+            },
+        );
 
         it("takes the collapsed panel's header and fields out of the tab order", () => {
             const chrome = page("light");

@@ -1,4 +1,0 @@
-/* The overlay the BPMN modeler and the DMN DRD lay over their canvas. The kernel sheet takes only the fit button. */
-
-@import "./fitViewportButton.css";
-@import "./minimapOffset.css";

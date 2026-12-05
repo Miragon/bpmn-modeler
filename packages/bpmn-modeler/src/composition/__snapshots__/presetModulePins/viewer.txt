@@ -24,12 +24,13 @@ moveCanvas=type(MoveCanvas) init[moveCanvas]
 zoomScroll=type(ZoomScroll) init[zoomScroll]
 surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
-fitViewportButton=type(FitViewportButton) init[fitViewportButton]
 hoverTooltip=type(HoverTooltip) init[hoverTooltip]
 bottomLeftCorner=factory(createBottomLeftCorner) init[bottomLeftCorner]
+bottomRightCorner=factory(createBottomRightCorner) init[bottomRightCorner]
 outline=type(Outline) multiSelectionOutline=type(MultiSelectionOutline) init[outline, multiSelectionOutline]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 minimap=type(Minimap) init[minimap]
+minimapToggleTool=type(MinimapToggleTool) init[minimapToggleTool]
 startEventBehavior=type(StartEventBehavior) endEventBehavior=type(EndEventBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) intermediateCatchEventBehavior=type(IntermediateCatchEventBehavior) intermediateThrowEventBehavior=type(IntermediateThrowEventBehavior) exclusiveGatewayBehavior=type(ExclusiveGatewayBehavior) parallelGatewayBehavior=type(ParallelGatewayBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) inclusiveGatewayBehavior=type(InclusiveGatewayBehavior) activityBehavior=type(ActivityBehavior) subProcessBehavior=type(SubProcessBehavior) sequenceFlowBehavior=type(SequenceFlowBehavior) messageFlowBehavior=type(MessageFlowBehavior) eventBehaviors=type(EventBehaviors) scopeBehavior=type(ScopeBehavior) processBehavior=type(ProcessBehavior) transactionBehavior=type(TransactionBehavior) init[startEventBehavior, endEventBehavior, boundaryEventBehavior, intermediateCatchEventBehavior, intermediateThrowEventBehavior, exclusiveGatewayBehavior, parallelGatewayBehavior, eventBasedGatewayBehavior, inclusiveGatewayBehavior, subProcessBehavior, sequenceFlowBehavior, messageFlowBehavior, processBehavior]
 simulator=type(Simulator) init[fn <anonymous>(eventBus, simulator)]
 sequenceFlowBehavior=type(AnimatedSequenceFlowBehavior) messageFlowBehavior=type(AnimatedMessageFlowBehavior)
@@ -62,6 +63,7 @@ simulateIsland=type(SimulateIsland) init[simulateIsland]
 activityBehavior: type(ActivityBehavior)
 animation: type(Animation)
 bottomLeftCorner: factory(createBottomLeftCorner)
+bottomRightCorner: factory(createBottomRightCorner)
 boundaryEventBehavior: type(BoundaryEventBehavior)
 bpmnImporter: type(BpmnImporter)
 bpmnRenderer: type(BpmnRenderer)
@@ -86,7 +88,6 @@ eventBehaviors: type(EventBehaviors)
 eventBus: type(EventBus)
 exclusiveGatewayBehavior: type(ExclusiveGatewayBehavior)
 exclusiveGatewaySettings: type(ExclusiveGatewaySettings)
-fitViewportButton: type(FitViewportButton)
 graphicsFactory: type(GraphicsFactory)
 hoverTooltip: type(HoverTooltip)
 inclusiveGatewayBehavior: type(InclusiveGatewayBehavior)
@@ -101,6 +102,7 @@ keyboardMove: type(KeyboardMove)
 log: type(Log)
 messageFlowBehavior: type(AnimatedMessageFlowBehavior) @sequenceFlowBehavior ×2 over type(MessageFlowBehavior) @startEventBehavior
 minimap: type(Minimap)
+minimapToggleTool: type(MinimapToggleTool)
 moddle: value(Moddle)
 moveCanvas: type(MoveCanvas)
 multiSelectionOutline: type(MultiSelectionOutline)
@@ -163,13 +165,14 @@ moveCanvas
 zoomScroll
 fn watchConstruction @surfaceRoots
 surfaceKeyboardFocus
-fitViewportButton
 hoverTooltip
 bottomLeftCorner
+bottomRightCorner
 outline
 multiSelectionOutline @outline
 outlineProvider
 minimap
+minimapToggleTool
 startEventBehavior
 endEventBehavior @startEventBehavior
 boundaryEventBehavior @startEventBehavior

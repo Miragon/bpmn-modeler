@@ -1353,12 +1353,11 @@ describe("kernel sheet", () => {
     });
 
     // The library mappings also name the panel's and DMN's classes; a selector that matches nothing costs nothing.
-    it("carries the diagram, the font, the fit button, the roles, the library mappings, the islands and the dark palette, and no feature's rules", () => {
+    it("carries the diagram, the font, the roles, the library mappings, the islands and the dark palette, and no feature's rules", () => {
         expect(kernelLeaves).toEqual([
             expect.stringMatching(/\/diagram-js\/assets\/diagram-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-js\.css$/),
             expect.stringMatching(/\/bpmn-js\/dist\/assets\/bpmn-font\/css\/bpmn-embedded\.css$/),
-            expect.stringMatching(/\/libs\/modeler-browser\/src\/fitViewportButton\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/modelerRoles\.light\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryFonts\.css$/),
             expect.stringMatching(/\/libs\/modeler-browser\/src\/theme\/libraryCanvas\.css$/),

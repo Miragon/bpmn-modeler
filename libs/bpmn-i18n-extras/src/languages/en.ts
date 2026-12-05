@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "The linked form is missing or invalid. Check the form reference.",
     "Preview linked form": "Preview linked form",
-    "Fit diagram to view": "Fit diagram to view",
     "Linked form preview": "Linked form preview",
     "Refresh": "Refresh",
     "Close form preview": "Close form preview",
@@ -631,6 +630,13 @@ const dictionary: Record<string, string> = {
     "Lint": "Lint",
     "Lint while editing": "Lint while editing",
     "Lint off": "Lint off",
+    "Zoom": "Zoom",
+    "Zoom out": "Zoom out",
+    "Zoom in": "Zoom in",
+    "Zoom to 100%": "Zoom to 100%",
+    "Zoom to 100% (now {percent})": "Zoom to 100% (now {percent})",
+    "{value}%": "{value}%",
+    "Fit to view": "Fit to view",
 };
 
 export default dictionary;

@@ -1,9 +1,10 @@
 # `@miragon/bpmn-modeler-browser`
 
 The DOM half of the shared browser code: the widgets and helpers both npm packages and the webviews use.
-The diff legend and side label with `diffLegend.css`, the fit-to-view button with `canvasOverlays.css`, the
-canvas fit and resize observer, the theme controller, the text-editing predicate, the keystroke focus
-helper, the form-js runtime polyfills and `createElement`/`createButton`. Both npm packages inline it.
+The diff legend and side label with `diffLegend.css`, the canvas corners and their islands (the view
+island with zoom and fit) with `theme/island.css`, the zoom steps and keys, the canvas fit and resize
+observer, the theme controller, the text-editing predicate, the keystroke focus helper, the form-js
+runtime polyfills and `createElement`/`createButton`. Both npm packages inline it.
 
 Internal workspace, not published on its own.
 

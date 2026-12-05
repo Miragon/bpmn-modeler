@@ -16,8 +16,9 @@ preserves earlier decisions and their evolution.
 | [Workspace layouts](workspace-layouts.md) | Workspace kinds and where each sort of workspace puts its role folders: feature libraries, the types library, the modeler package |
 | [IntelliJ bridge](intellij-bridge.md) | Bun binary, stdio JSON-RPC and protocol contract, process lifecycle and recovery, document causation, host-replicated state |
 | [BPMN modeler](bpmn-modeler.md) | Public API and capabilities, surfaces and modes, document identity, mode session and lifecycle |
-| [BPMN modeler kernel](bpmn-modeler-kernel.md) | `createSurface` and its bases, the four kernel DI names, the feature and plugin merge, the kernel's default modules |
+| [BPMN modeler kernel](bpmn-modeler-kernel.md) | `createSurface` and its bases, the kernel DI names, the feature and plugin merge, the kernel's default modules |
 | [BPMN modeler features](bpmn-modeler-features.md) | Properties panel, themes and locale, linked form previews, transaction boundaries, formatting and cleanup |
+| [Canvas corners](canvas-corners.md) | The BPMN canvas's and the DRD's bottom corners: re-hosted library controls, the view island's zoom and fit, the zoom keys and the hosts' guard, the bpmn.io watermark |
 | [BPMN linting](bpmn-linting.md) | The lint injection contract and tiers, host linting, workspace rule packages: the gate, updates without a reload, asking only when needed |
 | [Diff](diff.md) | BPMN and DMN model diff: data libraries and the diff library's folders, navigation order, shared vocabulary and legend, diff panes |
 | [Element XML diff](element-xml-diff.md) | One element's XML from both diff versions: what the text holds, the shared selection, steps and resize, the core's request rules and titles, the VS Code group below and IntelliJ's panel |

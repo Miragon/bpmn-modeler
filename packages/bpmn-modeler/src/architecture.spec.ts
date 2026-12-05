@@ -36,6 +36,7 @@ import { describe, expect, it } from "vitest";
 import { accessorFileOf, factoryFileOf } from "../scripts/publishedEntries.mjs";
 import {
     BOTTOM_LEFT_CORNER,
+    BOTTOM_RIGHT_CORNER,
     DEBOUNCE_INPUT,
     DIAGRAM_TEMPLATE,
     SURFACE_MODE_SERVICE,
@@ -1316,6 +1317,7 @@ const KERNEL_DI_NAMES: readonly string[] = [
     SURFACE_MODE_SERVICE,
     SURFACE_ROOTS,
     BOTTOM_LEFT_CORNER,
+    BOTTOM_RIGHT_CORNER,
     DEBOUNCE_INPUT,
     DIAGRAM_TEMPLATE,
 ];

@@ -1,6 +1,7 @@
 /*
  * Token simulation's controls on the island grid, read from the roles. Simulate is the vendor's own
- * toggle, moved into the bottom-left corner; the notifications stand above that corner. Only the
+ * toggle, moved into the bottom-left corner; the speed control and the notifications stand above
+ * that corner, the log at the right between the corners. Only the
  * variables the plugin reads in CSS are mapped: it reads `primary`, `control-surface` and the
  * element colours once at runtime, caches them and writes some into the diagram.
  */
@@ -103,9 +104,30 @@
     left: calc(2 * var(--modeler-island-inset) + var(--modeler-island-row));
 }
 
-:where([data-bpmn-theme]) .bjs-container .bts-notifications.bts-notifications {
+/* With an island in each bottom corner the centre is narrow, so the speed control stands above
+   Simulate and the notifications above it. */
+:where([data-bpmn-theme]) .bjs-container .bts-set-animation-speed.bts-set-animation-speed {
     left: var(--modeler-island-inset);
     bottom: calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px);
+    transform: none;
+}
+
+:where([data-bpmn-theme]) .bjs-container .bts-notifications.bts-notifications {
+    left: var(--modeler-island-inset);
+    /* Above the speed control's row, which stands on Simulate's. */
+    bottom: calc(2 * (var(--modeler-island-inset) + var(--modeler-island-row)) + 8px);
+}
+
+/* The log runs from below the panel's edge button (top right) down to the islands' row. */
+:where([data-bpmn-theme]) .bjs-container .bts-log.bts-log {
+    top: calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px);
+    right: var(--modeler-island-inset);
+    bottom: var(--modeler-above-islands);
+}
+
+/* The open minimap's map (150px high) takes the corner above the view island. */
+:where([data-bpmn-theme]) .bjs-container:has(> .djs-container > .djs-minimap.open) .bts-log.bts-log {
+    bottom: calc(var(--modeler-above-islands) + 150px + 8px);
 }
 
 /* The plugin leaves the idle speed buttons to the browser's button and paints its log on a white

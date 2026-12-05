@@ -68,6 +68,25 @@ describe("the BPMN editor in Orca", () => {
         expect(await chip.getAttribute("data-state")).toBe("on");
     });
 
+    it("zooms and fits from the view island in the canvas's bottom-right corner", async () => {
+        const editor = await open();
+        const level = editor.page.locator(
+            '.modeler-canvas-corner[data-corner="bottom-right"] .zoom-level',
+        );
+        await level.waitFor({ state: "visible" });
+
+        await level.click();
+        await expect.poll(() => level.textContent()).toBe("100%");
+        await editor.page.locator(".view-island .zoom-in").click();
+        await expect.poll(() => level.textContent()).toBe("135%");
+        await editor.page.locator(".view-island .fit-viewport-button").click();
+
+        await expect
+            .poll(async () => parseInt((await level.textContent()) ?? "", 10))
+            .toBeLessThanOrEqual(100);
+        expect((await editor.stub()).edits).toBe(0);
+    });
+
     it("finds the smoke test's elements where it clicks", async () => {
         const editor = await open();
         expect(await editor.elementAt(BPMN_DELETION.at)).toBe(BPMN_DELETION.id);

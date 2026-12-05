@@ -1,6 +1,8 @@
 import { isCanvasSized } from "@miragon/bpmn-modeler-types";
 
 const FIT_MARGIN = 40;
+// The bottom row of islands: 12 inset, a 40px row, 12 clear above it.
+const BOTTOM_ROW_MARGIN = 64;
 // Keeps the former 50px palette + 20px margin when there is no palette to measure.
 const UNMEASURED_PALETTE_EDGE = 30;
 
@@ -20,7 +22,8 @@ export interface FittableCanvas {
 }
 
 /**
- * Fits the diagram into the canvas, centred in the area right of the palette.
+ * Fits the diagram into the canvas, centred in the area right of the palette and above the
+ * bottom row of islands.
  *
  * diagram-js's own `zoom("fit-viewport")` ignores the palette and the controls
  * painted on top of the canvas, so wide diagrams end up behind the palette.
@@ -45,7 +48,7 @@ export function fitCanvasToContent(canvas: FittableCanvas): boolean {
     const inset = {
         top: Math.min(FIT_MARGIN, maxInsetY),
         right: Math.min(FIT_MARGIN, maxInsetX),
-        bottom: Math.min(FIT_MARGIN, maxInsetY),
+        bottom: Math.min(BOTTOM_ROW_MARGIN, maxInsetY),
         left: Math.min(paletteRightEdge(canvas.getContainer()) + FIT_MARGIN, maxInsetX),
     };
 
