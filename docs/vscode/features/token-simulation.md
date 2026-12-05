@@ -2,7 +2,7 @@
 
 Play a process on the canvas: start a token and watch which path it takes, without deploying to an engine.
 
-<figure class="shot"><img src="/shots/token-simulation.png" alt="A running token simulation: the token waits behind the gateway, the simulation log lists the steps, the speed control sits at the bottom"><figcaption>A running simulation with the log open and the speed control at the bottom.</figcaption></figure>
+<figure class="shot"><img src="/shots/token-simulation.png" alt="A finished token simulation: the simulation log lists every step, the speed control sits above Stop at the bottom left"><figcaption>A simulation with the log open; Stop and the speed control sit at the bottom left.</figcaption></figure>
 
 Token simulation uses [bpmn-js-token-simulation](https://github.com/bpmn-io/bpmn-js-token-simulation) and works in
 every [mode](/vscode/features/modes): View, Design and Implement. It is engine-neutral, so it ignores Camunda
@@ -28,7 +28,7 @@ implementation details such as job types or expressions.
 | Pause point | Button on an activity | The token stops at this activity until you continue it |
 
 In Design and Implement, the keyboard works too: `T` switches simulation on and off, `Space` pauses, `R` resets and
-`L` opens the log.
+`L` opens the log. The other canvas keys are in [Canvas and shortcuts](/vscode/features/canvas).
 
 ## Limits
 

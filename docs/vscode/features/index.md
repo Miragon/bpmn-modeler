@@ -5,6 +5,8 @@ The desktop app runs the same extension, and the IntelliJ plugin shares the BPMN
 
 ## Model
 
+- [Canvas and shortcuts](/vscode/features/canvas): what sits where on the canvas, and the keys for the panel,
+  simulation and zoom.
 - [Editor modes](/vscode/features/modes): switch an editor between View (read-only), Design (engine-neutral) and
   Implement (full Camunda modeler).
 - [Append menu](/vscode/features/append-menu): add the next element from one searchable popup with BPMN elements

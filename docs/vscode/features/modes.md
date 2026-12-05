@@ -42,3 +42,4 @@ IntelliJ shows no mode tabs and has no default mode setting. A model with an exe
 - [Append menu](/vscode/features/append-menu): add elements in Design and Implement.
 - [Linting](/vscode/features/linting): the engine checks in Implement.
 - [Configuration](/vscode/configuration): set the default mode.
+- [Canvas and shortcuts](/vscode/features/canvas): the rest of the canvas and its keys.
