@@ -28,6 +28,7 @@
         var(--modeler-danger) 85%,
         var(--modeler-text)
     );
+    --_modeler-dark-bio-danger-text: var(--modeler-danger);
     --_modeler-dark-bio-danger-surface: color-mix(
         in srgb,
         var(--modeler-danger) 22%,

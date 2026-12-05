@@ -92,7 +92,22 @@ listeners when the view changes. The cost: the published package's DRD palette a
 popups change shape, and the definitions box overrides dmn-js's 80px and 130px offsets until it
 moves into the panel.
 The properties panel follows BPMN's panel rules (`libraryTheme.css` and the shared dark
-panel sheet). The package ships no page chrome any more: `dark-theme/base-layout.css` (the
+panel sheet). The decision table, literal and boxed expression views join the same
+`--bio-*` roots in the shared `libraryTheme.css` (and the brand's `miragonLibraryTheme.css`),
+so their light look stays dmn-js's and their dark one derives from the roles; the shared
+sheet gains `--bio-danger-text` as a dark switch, which the BPMN modeler loads too and never
+reaches. The DMN package's `dark-theme/decision-table.css` fixes what that route gets wrong,
+through private switches a nested light table resets: the table's own text colour (dmn-js
+reads `--table-color` but never declares it; light keeps inheriting it), the language badge,
+its hover and the add-column icon, whose text sits on fills that are light greys in the
+neutral dark. The FEEL syntax colours give way to the text colour under any dark ancestor,
+so a light table nested in a dark instance loses them; a switch cannot fall back to
+CodeMirror's own colours. The Miragon theme's `miragonDecisionTable.css` carries the brand's
+table shape: rows and header on the plot without zebra stripes, a raised properties box, a
+quiet index column, the cell being edited framed in the interaction colour, a badge whose
+hover keeps its fill and gains an edge, menus at the `md` radius, the literal expression's
+text on the plot and the diff's read-only cells in the code font. Cost: an embed that
+restyled the dark table through the old `--dt-*` values now sees the role-derived ones. The package ships no page chrome any more: `dark-theme/base-layout.css` (the
 dark page background, the divider and the `.properties-panel-parent[data-dmn-theme="dark"]`
 border) moved to the hosts' `panelChrome.css`. That is a visible change for an embed that
 relied on it, not a breaking one: the rules styled our page's classes, and BPMN made the same

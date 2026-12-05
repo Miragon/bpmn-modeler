@@ -84,6 +84,71 @@ describe("the DRD's chrome on the canvas", () => {
     });
 });
 
+// The views' colours come from the bpmn-io tokens on their roots, which read the roles; the table's dark
+// sheet only fixes what that route gets wrong.
+describe("the decision table's dark sheets", () => {
+    const TABLE = read("dark-theme/decision-table.css")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\s+/g, " ")
+        .replace(/\( /g, "(")
+        .replace(/ \)/g, ")");
+    const DMN_JS_TABLE = readFileSync(
+        join(__dirname, "../../../../node_modules/dmn-js/dist/assets/dmn-js-decision-table.css"),
+        "utf8",
+    );
+    const tableSwitches = () => [...new Set(TABLE.match(/--_modeler-dark-table-[\w-]+/g))].sort();
+    const block = (selector: string) => {
+        const start = TABLE.indexOf(`${selector} {`);
+        return start < 0 ? "" : TABLE.slice(start, TABLE.indexOf("}", start));
+    };
+
+    it.each(["dark-theme/decision-table.css", "dark-theme/literal-expression.css"])(
+        "read no transitional or IDE colour in %s",
+        (sheet) => {
+            expect(read(sheet)).not.toMatch(/--dt-|--vscode-/);
+        },
+    );
+
+    it("drop the shared sheet, whose variables never reached a view", () => {
+        expect(read("dark-theme/overrides.css")).not.toContain("shared.css");
+    });
+
+    it("set each table switch on a dark root and reset it on every root, so a nested light table stays dmn-js's", () => {
+        const used = tableSwitches();
+
+        expect(used.length).toBeGreaterThan(0);
+        expect(
+            [
+                ...block(":where([data-dmn-theme])").matchAll(
+                    /(--_modeler-dark-table-[\w-]+):\s*initial;/g,
+                ),
+            ]
+                .map(([, name]) => name)
+                .sort(),
+        ).toEqual(used);
+        expect(
+            [...block('[data-dmn-theme="dark"]').matchAll(/(--_modeler-dark-table-[\w-]+):/g)]
+                .map(([, name]) => name)
+                .sort(),
+        ).toEqual(used);
+    });
+
+    it("falls back to dmn-js's own value for every table variable it maps", () => {
+        const mapped = [
+            ...block('[data-dmn-theme="dark"] .dmn-decision-table-container').matchAll(
+                /(--[\w-]+):\s*var\(--_modeler-dark-table-[\w-]+(?:,\s*([^;]+))?\);/g,
+            ),
+        ];
+
+        expect(mapped.length).toBeGreaterThan(0);
+        for (const [, name, fallback] of mapped) {
+            const own = new RegExp(`${name}:\\s*([^;]+);`).exec(DMN_JS_TABLE)?.[1];
+            // dmn-js reads --table-color but never declares it: light inherits the page's colour.
+            expect(fallback?.trim(), name).toBe(own?.trim());
+        }
+    });
+});
+
 // The page and the divider belong to the hosts' page sheet; a client's page keeps its own look.
 describe("the DMN package's sheets", () => {
     const leaves = (sheet: string): string[] => {

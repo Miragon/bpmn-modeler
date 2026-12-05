@@ -16,6 +16,9 @@ const ROOTS = [
     ".bio-properties-panel-popup.bio-theme-parent",
     ".bio-properties-panel-tooltip.bio-theme-parent",
     ".djs-minimap.bio-theme-parent",
+    ".dmn-decision-table-container.bio-theme-parent",
+    ".dmn-literal-expression-container.bio-theme-parent",
+    ".dmn-boxed-expression-container.bio-theme-parent",
 ];
 
 // The tokens whose neutral light role is bpmn-io's own value; later restyles rely on these rows.
@@ -140,6 +143,17 @@ describe("the bpmn-io theme token mapping", () => {
 
         expect(block(MAPPING, PANEL_ROOT).size).toBeGreaterThan(0);
         expect(mismatches).toEqual([]);
+    });
+
+    it("keeps dmn-js's danger text in light and reads the danger role in dark", () => {
+        expect(tokens().get("--bio-danger-text")).toBe(
+            "var(--_modeler-dark-bio-danger-text, hsl(360, 100%, 35%))",
+        );
+        expect(
+            block(DARK, '[data-bpmn-theme="dark"], [data-dmn-theme="dark"]').get(
+                "--_modeler-dark-bio-danger-text",
+            ),
+        ).toBe("var(--modeler-danger)");
     });
 
     it("reads no colour of the brand's, the IDE's or the dark palette's", () => {
