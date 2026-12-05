@@ -72,6 +72,22 @@ dmn-js upgrade that renames these services brings its chrome back, which
 `viewDrd: ["type", ViewDrd]` in its `additionalModules`, since re-adding the vendor module is a
 no-op once loaded. The DMN diff keeps its own "View DRD".
 
+**Simulation.** One canvas corner on the element the client hands over serves every view, not one
+per view: the decision table has no diagram-js canvas and scrolls, and `@emaarco/dmn-js-simulation`
+renders only the shown view into the bar we hand it, keeping its state per modeler. Our button
+switches the library's own service and follows its `dmnSimulation.toggle` and
+`dmnSimulation.availability` events, so whether a view can be simulated stays the library's answer.
+The corner needs a positioned element: the facade sets `position: relative` inline on a static one
+once it is in the page, and removes it on destroy; a rule would land on `:root` in the legacy
+sheets. It also sets the corner's height there as `--modeler-bottom-left-height`, so the table's
+last rule scrolls clear of a wrapped row, and reads the DRD's view island width into
+`--modeler-view-island-width`. In the table the corner sits at `z-index: 5`, below dmn-js's context
+menu and dropdowns, and leaves room for the bpmn.io logo. The package sets every `--dmn-sim-*` from
+the roles on the instance roots, because the corner sits outside dmn-js's `.bio-theme-parent`,
+where the library would fall back to its light literals. The cost: a consumer's `--dmn-sim-*` on
+`:root` no longer reaches the simulation, the client's element carries our inline styles, and the
+neutral look changes with 0.6's one-row layout. Badges stay where the library draws them.
+
 Enforcement: [architecture tests](../../packages/dmn-modeler/src/architecture.spec.ts)
 (boundaries and theme isolation), [declaration checks](../../packages/dmn-modeler/scripts/check-dts.mjs)
 (no private protocol symbols, dmn-js imports or declarations of the internal diff
@@ -108,6 +124,7 @@ the palette until it moves into the panel. The DRD mounts BPMN's view island wit
 listeners when the view changes. The cost: the published package's DRD palette and
 popups change shape, and the definitions box overrides dmn-js's 80px and 130px offsets until it
 moves into the panel.
+
 The properties panel follows BPMN's panel rules (`libraryTheme.css` and the shared dark
 panel sheet). The decision table, literal and boxed expression views join the same
 `--bio-*` roots in the shared `libraryTheme.css` (and the brand's `miragonLibraryTheme.css`),

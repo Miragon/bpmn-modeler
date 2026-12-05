@@ -103,6 +103,76 @@
     outline-offset: -6px;
 }
 
+/*
+ * Simulate, in BPMN and DMN: a play icon and Simulate, and Stop on the accent while it runs. After
+ * the lists above, which reach the same weight, so this file's order lets it win over them.
+ */
+:where([data-bpmn-theme], [data-dmn-theme])
+    .simulate-island
+    > .modeler-simulate.modeler-simulate.modeler-island-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 104px;
+    height: var(--modeler-island-target);
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--modeler-radius-sm);
+    background: transparent;
+    color: var(--modeler-text);
+    font: inherit;
+    font-size: 13px;
+    line-height: 20px;
+    cursor: pointer;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .simulate-island
+    > .modeler-simulate.modeler-simulate.modeler-island-button:not([aria-pressed="true"]):hover {
+    background: var(--modeler-hover);
+    color: var(--modeler-text);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .simulate-island
+    > .modeler-simulate.modeler-simulate.modeler-island-button:not([aria-pressed="true"]):hover
+    svg {
+    color: var(--modeler-interaction);
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .simulate-island
+    > .modeler-simulate.modeler-simulate.modeler-island-button[aria-pressed="true"] {
+    background: var(--modeler-accent);
+    color: var(--modeler-on-accent);
+    box-shadow: none;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme])
+    .simulate-island
+    > .modeler-simulate.modeler-simulate.modeler-island-button[aria-pressed="true"]
+    svg {
+    color: var(--modeler-on-accent);
+    fill: currentColor;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-simulate :is(.simulate-start, .simulate-stop) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-simulate[aria-pressed="true"] .simulate-start,
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-simulate:not([aria-pressed="true"]) .simulate-stop {
+    display: none;
+}
+
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island[hidden] {
+    display: none;
+}
+
 /* A corner of the canvas holds islands side by side; on a narrow canvas the later ones wrap above. */
 :where([data-bpmn-theme], [data-dmn-theme]) .modeler-canvas-corner[data-corner] {
     position: absolute;
@@ -148,13 +218,15 @@
 /* A thin rule between an island's groups. */
 :where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-separator {
     flex: none;
+    align-self: center;
     width: 1px;
     height: 20px;
     margin: 0 4px;
     background: var(--modeler-line);
 }
 
-:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-separator[hidden] {
+/* Gone while hidden, or while the part after it is empty. */
+:where([data-bpmn-theme], [data-dmn-theme]) .modeler-island-separator:is([hidden], :has(+ :empty)) {
     display: none;
 }
 

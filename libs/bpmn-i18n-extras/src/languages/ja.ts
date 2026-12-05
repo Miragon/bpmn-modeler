@@ -616,7 +616,6 @@ const dictionary: Record<string, string> = {
     "Must match PnYnM": "PnYnM と一致する必要があります",
     "Simulate": "シミュレート",
     "Reset": "リセット",
-    "Run the simulation": "シミュレーションを実行",
     "Simulate DRD": "DRDをシミュレート",
     "no matching rule": "一致するルールなし",
     "Rule {rules}": "ルール {rules}",
@@ -647,6 +646,7 @@ const dictionary: Record<string, string> = {
     "{value}%": "{value}%",
     "Fit to view": "画面に合わせる",
     "View DRD: {name}": "DRD を表示: {name}",
+    "Simulate the decisions": "決定をシミュレート",
 };
 
 export default dictionary;

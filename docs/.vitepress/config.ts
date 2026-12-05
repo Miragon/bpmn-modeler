@@ -60,6 +60,7 @@ export default miragonDocs({
             text: "Simulate and check",
             items: [
                 { text: "Token simulation", link: "/vscode/features/token-simulation" },
+                { text: "Decision simulation", link: "/vscode/features/decision-simulation" },
                 { text: "Linting", link: "/vscode/features/linting" },
             ],
         },

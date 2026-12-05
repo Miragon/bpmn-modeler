@@ -71,6 +71,7 @@ export default class BpmnModelerRecipe {
     }
 
     async #simulateDecision(frame) {
+        await frame.locator(".modeler-simulate").click();
         const controls = frame.locator(".dmn-sim-field .dmn-sim-input");
         for (const [index, value] of this.#options.decisionInputs.entries()) {
             const control = controls.nth(index);
@@ -83,7 +84,7 @@ export default class BpmnModelerRecipe {
                 );
             else await control.fill(value);
         }
-        await frame.locator(".dmn-sim-run").click();
+        await frame.locator(".dmn-simulation-bar .dmn-sim-result").waitFor();
     }
 
     async #hero(window) {

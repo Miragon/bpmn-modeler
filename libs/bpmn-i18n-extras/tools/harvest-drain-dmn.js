@@ -209,22 +209,28 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
     // ── Simulation (@emaarco/dmn-js-simulation) ──────────────────────────────
     // The result line translates only what a run shows, so the table runs once
     // per outcome: matches under several hit policies, the policy warnings, a
-    // miss. The DRD panel mounts only on import, for a DRD with input data and at
-    // least two decisions.
+    // miss. The simulation starts off and evaluates as its inputs change, so each
+    // view switches it on and a run is an input event on its first field. The DRD
+    // panel mounts only for a DRD with a decision and input data.
     const drainSimulation = async () => {
         const tableView = manager.getViews().find((view) => view.type === "decisionTable");
         if (!tableView) return;
         await guardAsync(() => manager.open(tableView));
         await sleep(200);
         const table = manager.getActiveViewer();
+        guard(() => table.get("dmnSimulation").toggle(true));
+        await sleep(150);
         const modeling = guard(() => table.get("modeling"));
         const editorActions = guard(() => table.get("editorActions"));
         const decisionTable = guard(() => table.get("sheet").getRoot().businessObject);
         if (!modeling || !decisionTable) return;
 
+        // A column of literals turns its field into a select, which listens for change.
         const run = async () => {
-            document.querySelector(".dmn-sim-run")?.click();
-            await sleep(120);
+            const field = document.querySelector(".dmn-sim .dmn-sim-input");
+            field?.dispatchEvent(new Event("input", { bubbles: true }));
+            field?.dispatchEvent(new Event("change", { bubbles: true }));
+            await sleep(300);
         };
         const editRules = (inputText, outputText) => {
             decisionTable.rule.forEach((rule, index) => {
@@ -308,10 +314,12 @@ window.__harvestDrainDmn = async function harvestDrainDmn() {
         const reimportedDrd = manager.getViews().find((view) => view.type === "drd");
         if (reimportedDrd) await guardAsync(() => manager.open(reimportedDrd));
         await sleep(300);
+        guard(() => manager.getActiveViewer().get("dmnSimulation").toggle(true));
+        await sleep(150);
         document
-            .querySelector(".dmn-sim-decision-requirements-diagram-panel .dmn-sim-run")
-            ?.click();
-        await sleep(120);
+            .querySelector(".dmn-sim-decision-requirements-diagram-panel .dmn-sim-input")
+            ?.dispatchEvent(new Event("input", { bubbles: true }));
+        await sleep(300);
     };
 
     for (const view of views) {

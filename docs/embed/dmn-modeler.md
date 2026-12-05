@@ -118,6 +118,26 @@ Adding the library's own view-drd module does not bring it back: the modeler's o
 agent writing the file): a decision's table stays open while the new text still holds the decision,
 matched by its id. Otherwise the first view opens, the DRD when the document has one.
 
+## Simulation
+
+The DRD and the decision tables can be simulated with
+[`@emaarco/dmn-js-simulation`](https://www.npmjs.com/package/@emaarco/dmn-js-simulation). The
+simulation is off until the user clicks **Simulate** at the bottom left of the view, or presses
+`T` on the DRD canvas while the keyboard is bound. It then grows out of the button as one row: a
+decision table's inputs, its result and the rule that produced it, or the DRD's input data. It
+evaluates as the user types, with no Run button; **Stop** or Escape in the row switches it off. In
+the DRD every fired decision carries its result as a badge. The state carries across the views.
+Simulate is hidden in a literal or boxed expression and in a DRD without a decision and input data.
+
+The corner sits in the element you pass to `createModeler`. If that element has no position of
+its own once it is in the page, the modeler sets `position: relative` on it while it lives. It also
+sets `--modeler-bottom-left-height` there, the corner's height, so a decision table's last rule
+scrolls clear of it.
+
+The modeler sets every `--dmn-sim-*` variable of the library on its instance roots, from the
+semantic properties (`--modeler-*`). A `--dmn-sim-*` value on `:root` therefore no longer reaches
+the simulation: set it on the container, or set the semantic properties.
+
 ## Saving typed input
 
 The properties panel and the table editors debounce typed input, so a value typed a moment ago is

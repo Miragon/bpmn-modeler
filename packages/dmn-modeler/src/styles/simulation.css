@@ -1,0 +1,256 @@
+/*
+ * @emaarco/dmn-js-simulation on the roles. Every public `--dmn-sim-*` is set on the instance roots,
+ * not only those a role matches: the corner sits outside dmn-js's `.bio-theme-parent`, where the
+ * library would fall back to its light literals in dark.
+ */
+[data-dmn-theme] {
+    --dmn-sim-font: var(--modeler-font);
+    --dmn-sim-font-mono: var(
+        --modeler-font-mono,
+        ui-monospace,
+        SFMono-Regular,
+        Menlo,
+        Consolas,
+        monospace
+    );
+    --dmn-sim-surface: var(--modeler-surface-raised);
+    --dmn-sim-panel-bg: var(--modeler-surface-raised);
+    --dmn-sim-ink: var(--modeler-text);
+    --dmn-sim-muted: var(--modeler-text-subtle);
+    --dmn-sim-line: var(--modeler-line);
+    --dmn-sim-disabled-ink: var(--modeler-text-subtle);
+    --dmn-sim-output-bg: var(--modeler-hover);
+    --dmn-sim-accent: var(--modeler-interaction);
+    --dmn-sim-accent-ink: var(--modeler-link);
+    --dmn-sim-accent-soft: var(--modeler-hover);
+    --dmn-sim-on-accent: var(--modeler-on-accent);
+    --dmn-sim-success: var(--modeler-success);
+    --dmn-sim-success-soft: var(--modeler-success-surface);
+    --dmn-sim-warning: var(--modeler-warning);
+    --dmn-sim-warning-soft: var(--modeler-warning-surface);
+    --dmn-sim-danger: var(--modeler-danger);
+    --dmn-sim-danger-soft: var(--modeler-danger-surface);
+    --dmn-sim-match-bg: var(--modeler-hover);
+    --dmn-sim-match-accent: var(--modeler-interaction);
+    --dmn-sim-candidate-bg: color-mix(in srgb, var(--modeler-text) 6%, transparent);
+    --dmn-sim-fired: var(--modeler-success);
+    --dmn-sim-radius-sm: var(--modeler-radius-sm);
+    --dmn-sim-radius-md: var(--modeler-radius-md);
+    --dmn-sim-radius-lg: var(--modeler-radius-lg);
+    --dmn-sim-shadow-1: var(--modeler-shadow-1);
+    --dmn-sim-shadow-2: var(--modeler-shadow-2);
+    --dmn-sim-shadow-3: var(--modeler-shadow-3);
+}
+
+/* The fired decision keeps its mark over the dark sheet's repaint of dmn-js's default paint. */
+:where([data-dmn-theme]) .djs-element.dmn-sim-fired.dmn-sim-fired > .djs-visual > :first-child {
+    stroke: var(--dmn-sim-fired) !important;
+    fill: var(--dmn-sim-success-soft) !important;
+}
+
+/* The badge's text reads on the fired colour in every mode, where on-accent is made for the accent. */
+:where([data-dmn-theme]) .djs-overlay .dmn-sim-badge {
+    color: var(--modeler-canvas);
+}
+
+/*
+ * The corner spans the view up to dmn-js's bpmn.io logo at the bottom right (53px wide, 15px from
+ * the edge, and 8px apart), or to the DRD's view island, which stands left of the logo.
+ */
+:where([data-dmn-theme]) .modeler-canvas-corner[data-corner="bottom-left"][data-view] {
+    --modeler-corner-max-width: calc(100% - var(--modeler-island-inset) - 76px);
+}
+
+:where([data-dmn-theme]) .modeler-canvas-corner[data-corner="bottom-left"][data-view="drd"] {
+    --modeler-corner-max-width: calc(
+        100% - var(--modeler-island-inset) - var(--modeler-view-corner-right) -
+            var(--modeler-view-island-width, 200px) - 8px
+    );
+}
+
+/* Below the table's context menu and dropdowns, which open over the island. */
+:where([data-dmn-theme])
+    .modeler-canvas-corner[data-corner="bottom-left"][data-view="decisionTable"] {
+    z-index: 5;
+}
+
+/* The last rule scrolls clear of the island, as high as it wraps; the diff viewer has none. */
+:has(> .modeler-canvas-corner[data-view="decisionTable"])
+    .dmn-decision-table-container
+    .tjs-container {
+    padding-bottom: calc(
+        2 * var(--modeler-island-inset, 12px) +
+            var(--modeler-bottom-left-height, var(--modeler-island-row, 40px))
+    );
+}
+
+/* The simulation grows out of Simulate as one row, which wraps inside the island when narrow. */
+:where([data-dmn-theme]) .simulate-island.dmn-simulate-island {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--modeler-island-row);
+    max-width: 100%;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 0 4px;
+    font-size: 13px;
+    color: var(--modeler-text);
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar:empty {
+    display: none;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline {
+    gap: 4px 12px;
+    padding: 0;
+    font-size: 13px;
+}
+
+:where([data-dmn-theme])
+    .dmn-simulation-bar
+    .dmn-sim--inline
+    :is(.dmn-sim-inputs, .dmn-sim-decision-requirements-diagram-fields) {
+    gap: 4px 12px;
+}
+
+/* Reset stays at the end of the row; the fields wrap before it. */
+:where([data-dmn-theme])
+    .dmn-simulation-bar
+    .dmn-sim-decision-requirements-diagram-panel.dmn-sim--inline {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px 12px;
+}
+
+:where([data-dmn-theme])
+    .dmn-simulation-bar
+    .dmn-sim--inline
+    .dmn-sim-decision-requirements-diagram-fields {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-field {
+    gap: 6px;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-field-label {
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--modeler-text-subtle);
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-input {
+    box-sizing: border-box;
+    width: 7em;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 6px;
+    font-size: 13px;
+    color: var(--modeler-text);
+    background: var(--modeler-canvas);
+    border: 1px solid var(--modeler-outline);
+    border-radius: var(--modeler-radius-sm);
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-input:focus-visible {
+    outline: 2px solid var(--modeler-focus);
+    outline-offset: 1px;
+    border-color: var(--modeler-outline);
+    box-shadow: none;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-result {
+    gap: 6px 12px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--modeler-text);
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-arrow {
+    color: var(--modeler-text-subtle);
+    font-weight: 400;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-output {
+    padding: 0;
+    background: none;
+    font-family: var(--modeler-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-weight: 600;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-rule {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+    line-height: 20px;
+    opacity: 1;
+    color: var(--modeler-text-subtle);
+    border: 1px solid var(--modeler-line);
+    border-radius: 999px;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-result--miss {
+    color: var(--modeler-text-subtle);
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-result--warn {
+    color: var(--modeler-warning-strong, var(--modeler-text));
+}
+
+/* Reset as an island button: Lucide 1.81.0 `rotate-ccw` (ISC, https://lucide.dev), its text the name. */
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-reset {
+    position: relative;
+    box-sizing: border-box;
+    flex: none;
+    width: var(--modeler-island-target);
+    height: var(--modeler-island-target);
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    color: var(--modeler-text);
+    background: transparent;
+    border: 0;
+    border-radius: var(--modeler-radius-sm);
+    box-shadow: none;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-reset::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-reset:hover {
+    color: var(--modeler-interaction);
+    background: var(--modeler-hover);
+}
+
+:where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-reset:focus-visible {
+    outline: 2px solid var(--modeler-focus);
+    outline-offset: -2px;
+    box-shadow: none;
+}
+
+@media (forced-colors: active) {
+    :where([data-dmn-theme]) .dmn-simulation-bar .dmn-sim--inline .dmn-sim-reset::before {
+        background: ButtonText;
+    }
+}
+
+/* The result bar renders a rule's outputs as adjacent spans without a separator. */
+.dmn-sim-output > span + span::before {
+    content: ", ";
+}
