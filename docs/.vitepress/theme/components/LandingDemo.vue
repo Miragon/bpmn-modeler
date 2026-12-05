@@ -92,14 +92,17 @@ const ICONS = {
         { viewBox: "0 0 16 16", "stroke-width": "1.2" },
         '<path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" /><path d="M6 6l4 4M10 6l-4 4" stroke-width="1.6" />',
     ],
-    toggleOff: [
+    play: [
         { "stroke-width": "2" },
-        '<rect width="20" height="12" x="2" y="6" rx="6" /><circle cx="8" cy="12" r="2" />',
+        '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />',
     ],
-    toggleOn: [
+    stop: [{ "stroke-width": "2" }, '<rect width="18" height="18" x="3" y="3" rx="2" />'],
+    map: [
         { "stroke-width": "2" },
-        '<rect width="20" height="12" x="2" y="6" rx="6" /><circle cx="16" cy="12" r="2" fill="currentColor" />',
+        '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" />',
     ],
+    minus: [{ "stroke-width": "2" }, '<path d="M5 12h14" />'],
+    plus: [{ "stroke-width": "2" }, '<path d="M5 12h14" /><path d="M12 5v14" />'],
     focus: [
         { "stroke-width": "2" },
         '<path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="3" />',
@@ -811,18 +814,25 @@ onBeforeUnmount(() => {
                                     </ul>
                                 </div>
 
-                                <div class="tl">
-                                    <span class="chip sim-toggle"
-                                        >Token Simulation
-                                        <Icon name="toggleOff" class="off" />
-                                        <Icon name="toggleOn" class="on" />
-                                    </span>
-                                    <span class="chip mode-chip"
-                                        >Implement<Icon name="chevronDown"
-                                    /></span>
+                                <div class="bl">
+                                    <span class="island simulate"
+                                        ><Icon name="play" class="off" /><Icon
+                                            name="stop"
+                                            class="on"
+                                        /><span class="off">Simulate</span
+                                        ><span class="on">Stop</span></span
+                                    >
+                                    <span class="island lint"
+                                        ><Icon name="check" />0 Errors, 0 Warnings</span
+                                    >
                                 </div>
-                                <div class="tr">
-                                    <span class="chip minimap-btn">Open minimap</span>
+                                <div class="br island">
+                                    <span><Icon name="map" /></span>
+                                    <i></i>
+                                    <span><Icon name="minus" /></span>
+                                    <span class="zoom">100%</span>
+                                    <span><Icon name="plus" /></span>
+                                    <i></i>
                                     <span class="focus-btn"><Icon name="focus" /></span>
                                 </div>
 
@@ -849,9 +859,6 @@ onBeforeUnmount(() => {
                                 </ul>
 
                                 <div class="bottom-centre">
-                                    <span class="chip lint"
-                                        ><Icon name="check" />0 Errors, 0 Warnings</span
-                                    >
                                     <span class="chip speed">
                                         <span><Icon name="gauge" /></span>
                                         <span><Icon name="chevronRight" /></span>
@@ -985,6 +992,10 @@ onBeforeUnmount(() => {
 
                             <span class="panel-handle"><Icon name="chevronLeft" /></span>
                             <aside class="panel">
+                                <div class="panel-tabs">
+                                    <span>View</span><span>Design</span
+                                    ><span class="on">Implement</span>
+                                </div>
                                 <div class="panel-head">
                                     <Icon name="userTask" />
                                     <div><b>Ship order</b><small>User task</small></div>
@@ -1731,68 +1742,89 @@ code {
     width: 18px;
     height: 18px;
 }
-.tl {
-    position: absolute;
-    top: 10px;
-    left: 12px;
-    display: flex;
-    gap: 6px;
-    z-index: 5;
-}
-.sim-toggle .on {
-    display: none;
-}
-.is-sim .sim-toggle {
-    border-color: var(--cd-ui-kontur);
-}
-.is-sim .sim-toggle .on {
-    display: block;
-}
-.is-sim .sim-toggle .off {
-    display: none;
-}
-.mode-chip svg {
-    width: 13px;
-    height: 13px;
-}
-.tr {
-    position: absolute;
-    top: 10px;
-    right: 26px;
-    display: flex;
+/* The canvas islands: Simulate and the lint chip bottom left, the view tools bottom right. */
+.island {
+    display: inline-flex;
     align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 9px;
+    background: var(--cd-ui-flaeche-hoch);
+    border: 1px solid var(--cd-ui-linie);
+    border-radius: 8px;
+    box-shadow: var(--cd-shadow-1);
+    color: var(--cd-ui-text);
+    font-size: 12px;
+    white-space: nowrap;
+    transition:
+        border-color 250ms var(--cd-ease),
+        opacity 200ms var(--cd-ease);
+}
+.island svg {
+    width: 14px;
+    height: 14px;
+}
+.bl {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    display: flex;
     gap: 8px;
     z-index: 5;
 }
-.minimap-btn {
-    background: var(--cd-ui-flaeche-hoch);
-    box-shadow: var(--cd-shadow-1);
+.simulate .on {
+    display: none;
 }
-.fit-panel .minimap-btn,
-.is-panel .minimap-btn,
-.v-files .minimap-btn,
-.v-scm .minimap-btn,
-.v-deploy .minimap-btn {
-    opacity: 0;
+.is-sim .simulate {
+    border-color: var(--cd-ui-kontur);
 }
-.focus-btn {
-    width: 26px;
-    height: 26px;
+.is-sim .simulate .on {
+    display: inline;
+}
+.is-sim .simulate .off {
+    display: none;
+}
+.br {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 5;
+    gap: 2px;
+    padding: 0 3px;
+    transition:
+        right 250ms var(--cd-ease),
+        opacity 200ms var(--cd-ease);
+}
+.br > span {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: var(--cd-ui-kontur);
+    min-width: 22px;
+    height: 22px;
 }
-.focus-btn svg {
-    width: 20px;
-    height: 20px;
+.br > i {
+    width: 1px;
+    height: 14px;
+    margin: 0 2px;
+    background: var(--cd-ui-linie);
+}
+/* The open panel covers the canvas's right edge, so the view tools move left of it, as in the modeler. */
+.is-panel .br {
+    right: 212px;
+}
+.br .zoom {
+    padding: 0 2px;
+    font-variant-numeric: tabular-nums;
+}
+.focus-btn {
+    color: var(--cd-ui-kontur);
 }
 
 .palette,
 .sim-palette {
     position: absolute;
     left: 12px;
-    top: 46px;
+    top: 12px;
     width: 32px;
     z-index: 5;
     background: var(--cd-ui-abschnitt);
@@ -1855,10 +1887,6 @@ code {
     grid-area: 1 / 1;
     justify-self: center;
 }
-.lint svg {
-    width: 14px;
-    height: 14px;
-}
 .speed {
     gap: 0;
     opacity: 0;
@@ -1879,9 +1907,6 @@ code {
     width: 14px;
     height: 14px;
 }
-.is-sim .lint {
-    opacity: 0;
-}
 .is-sim .speed {
     opacity: 1;
 }
@@ -1889,7 +1914,7 @@ code {
 .log {
     position: absolute;
     left: 12px;
-    bottom: 12px;
+    bottom: 52px;
     width: 172px;
     z-index: 5;
     list-style: none;
@@ -2234,6 +2259,23 @@ code {
 .is-code .panel-handle,
 .is-diff .panel-handle {
     opacity: 0;
+}
+.panel-tabs {
+    display: flex;
+    gap: 14px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--cd-ui-linie);
+    color: var(--cd-ui-text-leise);
+    font-size: 12px;
+}
+.panel-tabs span {
+    padding: 8px 0 6px;
+    border-bottom: 2px solid transparent;
+}
+.panel-tabs .on {
+    color: var(--cd-ui-text);
+    font-weight: 500;
+    border-bottom-color: var(--cd-ui-kontur);
 }
 .panel-head {
     display: flex;
@@ -2676,7 +2718,8 @@ code {
     .palette,
     .sim-palette,
     .log,
-    .minimap-btn,
+    .br,
+    .bl .lint,
     .panel,
     .panel-handle,
     .output,
@@ -2710,11 +2753,13 @@ code {
     .pane-before .bpmn-diff {
         width: min(calc(100% * 278 / 402), calc(300px * 278 / 402));
     }
-    .tr {
-        right: 10px;
-    }
     .tab-java {
         display: none !important;
+    }
+    /* The short canvas has no room under the pad and the menu, and the speed control sits beside Simulate. */
+    .is-pad .bl,
+    .is-pop .bl {
+        opacity: 0;
     }
     .code-view {
         font-size: 10.5px;

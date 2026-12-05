@@ -32,7 +32,8 @@ from an example.
 | Token simulation | Properties panel |
 | Linting | Decision simulation |
 
-Light and dark follow Orca's theme, and the language follows Orca's.
+Light and dark follow Orca's theme, and the language follows Orca's. The canvas is laid out as in VS Code; see
+[Canvas and shortcuts](/vscode/features/canvas).
 
 ![A DMN decision table in Orca, with the decision simulation at its bottom left](/shots/orca-dmn-decision-table.png)
 

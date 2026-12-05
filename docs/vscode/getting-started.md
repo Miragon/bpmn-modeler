@@ -24,14 +24,16 @@ To start from scratch, run **New BPMN Model**, **New DMN Model** or **New Form**
 
 ## First steps
 
-1. **Pick a mode.** The chip on the canvas switches between View, Design and Implement. See
-   [Editor modes](/vscode/features/modes).
+1. **Pick a mode.** The tabs in the properties panel's header switch between View, Design and Implement. See
+   [Editor modes](/vscode/features/modes), and [Canvas and shortcuts](/vscode/features/canvas) for the rest of the
+   canvas.
 2. **Model.** Use the [append menu](/vscode/features/append-menu) to add the next element, or move along the flow with
    the keyboard ([flow navigation](/vscode/features/flow-navigation)).
 3. **Add element templates.** Put template JSON files into `.camunda/element-templates/` next to your diagrams (or in
    any folder up to the workspace root). They show up in the
    [element template chooser](/vscode/features/element-template-chooser) and the append menu.
-4. **Try the flow.** Switch on [token simulation](/vscode/features/token-simulation) and start a token.
+4. **Try the flow.** Click **Simulate** at the bottom left of the canvas and start a
+   [token](/vscode/features/token-simulation).
 5. **Deploy.** Open the **Deploy** view from the rocket in the activity bar to deploy to Camunda 7 or Camunda 8. See
    [Deployment](/vscode/features/deployment).
 
