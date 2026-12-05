@@ -79,5 +79,6 @@ Everything else (modes, element templates, diff, deployment) works as in VS Code
 ## Next steps
 
 - [Features](/vscode/features/): what the modeler can do.
+- [Canvas and shortcuts](/vscode/features/canvas): the canvas and its keys, as in VS Code.
 - [Configuration](/vscode/configuration): the settings, also available in the app.
 - [Deployment](/vscode/features/deployment): deploy to Camunda 7 or Camunda 8.

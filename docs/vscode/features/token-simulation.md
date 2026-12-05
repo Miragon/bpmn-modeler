@@ -27,7 +27,7 @@ implementation details such as job types or expressions.
 | Log | Toolbar | Open the simulation log at the right: one row per step, numbered, in the colour of its token's instance |
 
 In Design and Implement, the keyboard works too: `T` switches simulation on and off, `Space` pauses, `R` resets,
-`L` opens the log and `Esc` closes it.
+`L` opens the log and `Esc` closes it. The other canvas keys are in [Canvas and shortcuts](/vscode/features/canvas).
 
 ## Limits
 

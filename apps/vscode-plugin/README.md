@@ -22,7 +22,7 @@ A `.bpmn`, `.dmn` or `.form` file opens in a graphical editor for Camunda 7, Cam
 
 **Mistakes caught early.** Linting marks what the engine would reject, on the canvas and in the **Problems** view, with your workspace's `.bpmnlintrc` when there is one.
 
-![return-handling.bpmn with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint hint and the status bar](/docs/public/shots/vscode/linting.png)
+![return-handling.bpmn with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint chip and the status bar](/docs/public/shots/vscode/linting.png)
 
 **Decisions and forms.** Edit DMN decision tables and try them with the simulation above the table. Camunda Forms open in a visual editor with a preview.
 
