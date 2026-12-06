@@ -86,8 +86,9 @@ to one of them triggers both npm release lines.
 A public type that references a declaration in a private library publishes that
 declaration too, even unnamed. A consumer cannot import it, but editing it changes the
 published types of `@miragon/bpmn-modeler` or `@miragon/dmn-modeler` with no change in
-their sources. `check-dts` scans the roll-up for protocol symbols, private-lib imports
-and ambient functions with a body but does not notice a *changed* declaration, and
+their sources. `check-dts` scans the roll-up for protocol symbols and private-lib
+imports, and `check:strict-dts` compiles each entry as a strict consumer (see
+release-and-publishing.md), but neither notices a *changed* declaration, and
 `publicApi.spec.ts` pins only the names it lists, so pin a new public-type dependency
 there. The roll-up (API Extractor) resolves a private library by node resolution, not by
 the `tsconfig.base.json` paths, and a value import carries types as far as a type-only one.

@@ -7,6 +7,23 @@
         "declarationMap": false,
         "outDir": "dist"
     },
-    "include": ["src"],
-    "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
+    "include": [
+        "src",
+        "../../libs/modeler-types/src",
+        "../../libs/modeler-browser/src",
+        "../../libs/bpmn-diff/src",
+        "../../libs/bpmn-clipboard/src",
+        "../../libs/bpmn-i18n-extras/src",
+        "../../libs/element-template-chooser/src",
+        "../../libs/append-menu/src",
+        "../../libs/properties-panel/src",
+        "../../libs/model-navigation/src",
+        "../../libs/definition-search/src",
+        "../../libs/code-link/src",
+        "../../libs/inline-scripting/src",
+        "../../libs/flow-navigation/src",
+        "../../libs/bpmn-layout/src",
+        "../../libs/element-ids/src"
+    ],
+    "exclude": ["**/*.spec.ts", "**/*.spec.tsx", "**/*.test.ts", "**/__fixtures__/**"]
 }
