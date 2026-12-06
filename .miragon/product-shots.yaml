@@ -120,6 +120,7 @@ products:
                 - 68
                 - 1074
             - key: Tab
+            - key: D
             - key: Tab
             - key: "3"
             - key: Tab

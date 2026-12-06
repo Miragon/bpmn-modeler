@@ -90,9 +90,9 @@
       </rule>
     </decisionTable>
   </decision>
-  <inputData id="Input_Country" name="Country" />
-  <inputData id="Input_Weight" name="Parcel weight" />
-  <inputData id="Input_Express" name="Express delivery" />
+  <inputData id="Input_Country" name="Country"><variable id="Var_Country" name="country" typeRef="string" /></inputData>
+  <inputData id="Input_Weight" name="Parcel weight"><variable id="Var_Weight" name="weight" typeRef="number" /></inputData>
+  <inputData id="Input_Express" name="Express delivery"><variable id="Var_Express" name="express" typeRef="boolean" /></inputData>
   <dmndi:DMNDI>
     <dmndi:DMNDiagram id="DRD_Shipping">
       <dmndi:DMNShape id="Shape_Decision" dmnElementRef="Decision_Shipping"><dc:Bounds height="80" width="180" x="250" y="100" /></dmndi:DMNShape>
