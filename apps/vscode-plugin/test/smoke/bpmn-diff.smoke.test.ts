@@ -9,6 +9,7 @@ import {
     compareFixtures,
     copyCompareFixture,
     expectMarked,
+    expectNoChanges,
     legendSlots,
 } from "./support/diff";
 import { runGit } from "./support/git";
@@ -27,6 +28,7 @@ const SHOW_XML_CHANGES_ENTRY = '.djs-context-pad [data-action="element-xml-chang
 const PANE_ALIGNMENT_TOLERANCE_PX = 2;
 /** A Git repository in the workspace whose committed process has a change in the working tree. */
 const SCM_REPOSITORY_FOLDER = "scm-repository";
+const SCM_FOLLOWING_REPOSITORY_FOLDER = "scm-following-repository";
 const SCM_DIFF_FILE = "order.bpmn";
 /** VS Code names a working-tree change in Source Control by its newer side only. */
 const SCM_XML_DIFF_VERSIONS = `${SCM_DIFF_FILE} (Working Tree)`;
@@ -195,6 +197,21 @@ async function compareFromExplorer(beforeFile: string, afterFile: string) {
     };
 }
 
+/**
+ * A Git repository in the workspace that committed the invoice process and
+ * changed its Check invoice task in the working tree.
+ */
+async function repositoryWithWorkingTreeChange(folder: string): Promise<string> {
+    const repository = suite.file(folder);
+    await mkdir(repository);
+    await copyCompareFixture("invoice.bpmn", join(repository, SCM_DIFF_FILE));
+    await runGit(repository, "init", "-q");
+    await runGit(repository, "add", SCM_DIFF_FILE);
+    await runGit(repository, "commit", "-q", "--no-verify", "-m", "Add the order process");
+    await copyCompareFixture("invoice-b.bpmn", join(repository, SCM_DIFF_FILE));
+    return repository;
+}
+
 describe("the BPMN visual diff in a real VS Code", () => {
     it("shows a BPMN file's changes in the visual diff under the shared legend", async () => {
         const { before, after } = await compareFromExplorer(BEFORE_FILE, AFTER_FILE);
@@ -290,13 +307,7 @@ describe("the BPMN visual diff in a real VS Code", () => {
 
     it("names both versions of a Source Control diff on its panes and in the title of an element's XML changes", async () => {
         const page = vscode().page;
-        const repository = suite.file(SCM_REPOSITORY_FOLDER);
-        await mkdir(repository);
-        await copyCompareFixture("invoice.bpmn", join(repository, SCM_DIFF_FILE));
-        await runGit(repository, "init", "-q");
-        await runGit(repository, "add", SCM_DIFF_FILE);
-        await runGit(repository, "commit", "-q", "--no-verify", "-m", "Add the order process");
-        await copyCompareFixture("invoice-b.bpmn", join(repository, SCM_DIFF_FILE));
+        const repository = await repositoryWithWorkingTreeChange(SCM_REPOSITORY_FOLDER);
 
         await vscode().setGitEnabled(true);
         await vscode().openSourceControlChange(SCM_DIFF_FILE);
@@ -344,5 +355,26 @@ describe("the BPMN visual diff in a real VS Code", () => {
             await expect.poll(() => labelOf("before")).toBe(oldVersion);
             await expect.poll(() => labelOf("after")).toBe(newVersion);
         }
+    });
+
+    it("follows its file's changes in an open Source Control diff: a restore, an edit on disk and a stage", async () => {
+        const repository = await repositoryWithWorkingTreeChange(SCM_FOLLOWING_REPOSITORY_FOLDER);
+        await vscode().setGitEnabled(true);
+        await vscode().openSourceControlChange(SCM_DIFF_FILE);
+        const after = await vscode().editorWebview('body[data-diff-side="after"]');
+        await expectMarked(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+
+        await runGit(repository, "checkout", "--", SCM_DIFF_FILE);
+
+        await expectNoChanges(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+
+        await copyCompareFixture("invoice-b.bpmn", join(repository, SCM_DIFF_FILE));
+
+        await expectMarked(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+
+        // The old version of a working tree change is the index, which the stage moves to the new one.
+        await runGit(repository, "add", SCM_DIFF_FILE);
+
+        await expectNoChanges(after, CHECK_INVOICE_TASK_ID, "diff-changed");
     });
 });

@@ -15,11 +15,14 @@ import type { DiffSide } from "@miragon/bpmn-modeler-types";
 import { DiffSideLabel, DiffViewer } from "@miragon/bpmn-modeler/viewer";
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 
+import {
+    type DiffPanePlaneEvent,
+    INITIAL_DIFF_PANE_PLANE,
+    nextDiffPanePlane,
+    OPENING_PLANE,
+} from "../../domain/diffPanePlane";
 import type { DiffPaneChannel } from "../../port/hostChannel";
 import { createElementXmlChangesModule } from "./elementXmlContextPad";
-
-// How the viewer names the plane a pane opens with, whatever its process is called.
-const OPENING_PLANE = "";
 
 /**
  * What every BPMN pane of a two-pane view does, whatever it marks: owns the
@@ -46,11 +49,7 @@ export class DiffPanePlumbing {
 
     private composeLabel: (() => string | undefined) | undefined;
 
-    // Whether this version lacks the plane the user entered on the partner pane.
-    private planeMissing = false;
-
-    // The plane shown, as far as this pane saw it change; the viewer reports only the user's.
-    private shownPlane = OPENING_PLANE;
+    private plane = INITIAL_DIFF_PANE_PLANE;
 
     private initialImportSettled = false;
 
@@ -76,14 +75,13 @@ export class DiffPanePlumbing {
         });
 
         this.viewer.onPlaneChanged((planeId) => {
-            this.shownPlane = planeId;
-            this.setPlaneMissing(false);
+            this.notePlane({ kind: "shown", planeId });
             this.host.postMessage(new DiffPlaneChangedCommand(planeId));
         });
 
         this.viewer.onViewportChanged((viewport) => {
             // On a plane the partner lacks, its coordinates would mean nothing there.
-            if (!this.planeMissing) {
+            if (!this.plane.missing) {
                 this.host.postMessage(new ViewportChangedCommand(viewport));
             }
         });
@@ -145,10 +143,9 @@ export class DiffPanePlumbing {
         this.showLabel();
     }
 
-    setPlaneMissing(missing: boolean): void {
-        this.planeMissing = missing;
-        this.sideLabel?.showPlaneMissing(missing);
-        this.planeMissingListener?.(missing);
+    /** A step or Show all brought the panes together on the plane this pane shows. */
+    bringPlanesTogether(): void {
+        this.notePlane({ kind: "together" });
     }
 
     /** For a pane that names its side in its own bar instead of the canvas label. */
@@ -158,8 +155,7 @@ export class DiffPanePlumbing {
 
     /** Notes the plane the pane entered itself, a sub-process's or the opening one for none. */
     notePlaneShown(subProcess: string | undefined): void {
-        this.shownPlane = subProcess ?? OPENING_PLANE;
-        this.setPlaneMissing(false);
+        this.notePlane({ kind: "shown", planeId: subProcess ?? OPENING_PLANE });
     }
 
     /**
@@ -169,17 +165,26 @@ export class DiffPanePlumbing {
      */
     followPlane(subProcess: string | undefined): void {
         const planeId = subProcess ?? OPENING_PLANE;
-        if (planeId === this.shownPlane) {
-            this.setPlaneMissing(false);
+        if (planeId === this.plane.shown) {
+            this.notePlane({ kind: "shown", planeId });
             return;
         }
         this.enterPlane(planeId);
     }
 
     private enterPlane(planeId: string): void {
-        const shown = this.viewer.showPlane(planeId);
-        if (shown) this.shownPlane = planeId;
-        this.setPlaneMissing(!shown);
+        this.notePlane({ kind: "entered", planeId, found: this.viewer.showPlane(planeId) });
+    }
+
+    private notePlane(event: DiffPanePlaneEvent): void {
+        const { plane, planeToEnter } = nextDiffPanePlane(this.plane, event);
+        this.plane = plane;
+        if (planeToEnter !== undefined) {
+            this.enterPlane(planeToEnter);
+            return;
+        }
+        this.sideLabel?.showPlaneMissing(plane.missing);
+        this.planeMissingListener?.(plane.missing);
     }
 
     private showLabel(): void {
@@ -188,11 +193,14 @@ export class DiffPanePlumbing {
 
     private followPartner(query: ProtocolMessage): boolean {
         switch (query.type) {
+            case "BpmnFileQuery":
+                void this.importChanged(query.content);
+                return true;
             case "SyncDiffPlaneQuery":
                 this.enterPlane(query.planeId);
                 return true;
             case "SyncViewportQuery":
-                if (!this.planeMissing) this.viewer.setViewport(query.viewport);
+                if (!this.plane.missing) this.viewer.setViewport(query.viewport);
                 return true;
             case "SyncDiffSelectionQuery":
                 this.viewer.mirrorSelection(
@@ -205,21 +213,31 @@ export class DiffPanePlumbing {
     }
 
     private async loadInitial(content: string): Promise<void> {
+        const imported = await this.imported(content);
+        this.initialImportSettled = true;
+        if (imported) this.paintAfterImport?.();
+        this.paintAfterImport = undefined;
+        if (imported) this.host.postMessage(new DiffReadyCommand());
+    }
+
+    // The host diffs anew on the ready.
+    private async importChanged(content: string): Promise<void> {
+        if (!(await this.imported(content))) return;
+        this.notePlane({ kind: "imported" });
+        this.host.postMessage(new DiffReadyCommand());
+    }
+
+    private async imported(content: string): Promise<boolean> {
         try {
             await this.viewer.importXML(content);
+            return true;
         } catch (error) {
-            this.initialImportSettled = true;
-            this.paintAfterImport = undefined;
             console.error("DiffViewer import failed", error);
             const e = error instanceof Error ? error : new Error(String(error));
             this.host.postMessage(
                 new LogErrorCommand(`DiffViewer import failed: ${e.message}`, e.stack),
             );
-            return;
+            return false;
         }
-        this.initialImportSettled = true;
-        this.paintAfterImport?.();
-        this.paintAfterImport = undefined;
-        this.host.postMessage(new DiffReadyCommand());
     }
 }

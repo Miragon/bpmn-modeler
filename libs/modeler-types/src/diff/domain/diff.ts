@@ -49,15 +49,36 @@ export interface DiffOriginCapabilities {
     readonly namesVersions: boolean;
     /** The user may swap the two sides. */
     readonly swapsSides: boolean;
+    /**
+     * The panes show their documents as they change, an edit, a checkout or a
+     * commit included. A merge view decides on the versions it opened with,
+     * and a built result is compared as it was built.
+     */
+    readonly followsFileChanges: boolean;
 }
 
 export type DiffOriginCapability = keyof DiffOriginCapabilities;
 
 const DIFF_ORIGIN_CAPABILITIES: Record<DiffOrigin, DiffOriginCapabilities> = {
-    "scm": { namesFiles: false, namesVersions: true, swapsSides: false },
-    "compare-files": { namesFiles: true, namesVersions: false, swapsSides: true },
-    "merge": { namesFiles: false, namesVersions: false, swapsSides: false },
-    "merge-result": { namesFiles: false, namesVersions: false, swapsSides: false },
+    "scm": { namesFiles: false, namesVersions: true, swapsSides: false, followsFileChanges: true },
+    "compare-files": {
+        namesFiles: true,
+        namesVersions: false,
+        swapsSides: true,
+        followsFileChanges: true,
+    },
+    "merge": {
+        namesFiles: false,
+        namesVersions: false,
+        swapsSides: false,
+        followsFileChanges: false,
+    },
+    "merge-result": {
+        namesFiles: false,
+        namesVersions: false,
+        swapsSides: false,
+        followsFileChanges: false,
+    },
 };
 
 export function diffOriginSupports(origin: DiffOrigin, capability: DiffOriginCapability): boolean {

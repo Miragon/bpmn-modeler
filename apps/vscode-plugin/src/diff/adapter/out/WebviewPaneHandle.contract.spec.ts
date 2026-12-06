@@ -51,12 +51,13 @@ const GIT_CANNOT_TELL = () => undefined;
 
 describeDiffPaneContract("WebviewPaneHandle", (sides) => {
     const panels = { before: new FakeWebviewPanel(), after: new FakeWebviewPanel() };
+    const texts = { before: sides.before.text, after: sides.after.text };
     const paneFor = (side: "before" | "after") =>
         new WebviewPaneHandle(
             panels[side] as unknown as WebviewPanel,
             {
                 uri: documentUri(sides[side].uri),
-                getText: () => sides[side].text,
+                getText: () => texts[side],
             } as unknown as TextDocument,
             "bpmnDiffPane",
             GIT_CANNOT_TELL,
@@ -65,6 +66,9 @@ describeDiffPaneContract("WebviewPaneHandle", (sides) => {
         before: paneFor("before"),
         after: paneFor("after"),
         receivedBy: (side) => panels[side].posted,
+        changeText: (side, text) => {
+            texts[side] = text;
+        },
     };
 });
 

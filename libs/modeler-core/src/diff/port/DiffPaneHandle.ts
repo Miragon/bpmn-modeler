@@ -23,6 +23,7 @@ export interface DiffPaneHandle {
      */
     isReady(): boolean;
     setReady(): void;
+    /** The document's text as it is now; a diff that follows its files' changes reads it again after each. */
     getText(): string;
     postMessage(msg: unknown): Promise<boolean>;
     dispose(): void;

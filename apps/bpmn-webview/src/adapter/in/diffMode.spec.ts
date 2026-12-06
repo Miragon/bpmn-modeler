@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 
 import {
     ApplyDiffHighlightsQuery,
+    BpmnFileQuery,
     type CursorChangedCommand,
     type MergeResultComparison,
     type SwitchMergeComparisonCommand,
@@ -248,6 +249,101 @@ describe("DiffMode", () => {
                 ]);
             },
         );
+    });
+
+    describe("a changed file the host sends again", () => {
+        it("imports it and reports the pane ready again, so the host diffs anew", async () => {
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() =>
+                expect(posted()).toEqual([expect.objectContaining({ type: "DiffReadyCommand" })]),
+            );
+            expect(viewer().importXML).toHaveBeenLastCalledWith("<changed />");
+        });
+
+        it("goes back to the sub-process plane it showed, which the import left", async () => {
+            await startDiffPane("<initial />");
+            dispatch(new SyncDiffPlaneQuery("SubProcess_1"));
+            viewer().showPlane.mockClear();
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_1"]]);
+            expect(viewer().showPlane.mock.invocationCallOrder[0]).toBeLessThan(
+                host.postMessage.mock.invocationCallOrder[0],
+            );
+        });
+
+        it("enters the partner's plane its old version lacked once the new one has it", async () => {
+            await startDiffPane("<initial />");
+            dispatch(highlights("scm"));
+            viewer().showPlane.mockReturnValueOnce(false);
+            dispatch(new SyncDiffPlaneQuery("SubProcess_2"));
+            viewer().showPlane.mockClear();
+            sideLabel()?.showPlaneMissing.mockClear();
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            dispatch(new SyncViewportQuery({ x: 1, y: 2, width: 3, height: 4 }));
+
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_2"]]);
+            expect(sideLabel()?.showPlaneMissing).toHaveBeenLastCalledWith(false);
+            expect(viewer().setViewport).toHaveBeenCalled();
+        });
+
+        it("keeps noting the partner's plane its new version lacks too, instead of the plane it showed", async () => {
+            await startDiffPane("<initial />");
+            dispatch(highlights("scm"));
+            dispatch(new SyncDiffPlaneQuery("SubProcess_1"));
+            viewer().showPlane.mockReturnValueOnce(false);
+            dispatch(new SyncDiffPlaneQuery("SubProcess_2"));
+            viewer().showPlane.mockClear().mockReturnValueOnce(false);
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            dispatch(new SyncViewportQuery({ x: 1, y: 2, width: 3, height: 4 }));
+            viewer().viewportListener?.({ x: 5, y: 6, width: 7, height: 8 });
+
+            expect(viewer().showPlane.mock.calls).toEqual([["SubProcess_2"]]);
+            expect(sideLabel()?.showPlaneMissing).toHaveBeenLastCalledWith(true);
+            expect(viewer().setViewport).not.toHaveBeenCalled();
+            expect(posted()).toEqual([expect.objectContaining({ type: "DiffReadyCommand" })]);
+        });
+
+        it("stays on the opening plane it showed", async () => {
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+
+            dispatch(new BpmnFileQuery("<changed />", undefined, "viewer"));
+
+            await vi.waitFor(() => expect(posted()).toHaveLength(1));
+            expect(viewer().showPlane).not.toHaveBeenCalled();
+        });
+
+        it("logs a changed file it cannot import instead of reporting ready", async () => {
+            vi.spyOn(console, "error").mockImplementation(() => undefined);
+            await startDiffPane("<initial />");
+            host.postMessage.mockReset();
+            viewer().importXML.mockRejectedValueOnce(new Error("bad"));
+
+            dispatch(new BpmnFileQuery("<broken />", undefined, "viewer"));
+
+            await vi.waitFor(() =>
+                expect(posted()).toEqual([
+                    expect.objectContaining({
+                        type: "LogErrorCommand",
+                        message: "DiffViewer import failed: bad",
+                    }),
+                ]),
+            );
+        });
     });
 
     describe("highlights from the host", () => {

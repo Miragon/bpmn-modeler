@@ -165,10 +165,22 @@ describe("DiffMode", () => {
         const mode = startPane();
 
         await mode.handle(new DmnFileQuery("<definitions />"));
-        await mode.handle(new DmnFileQuery("<definitions again />"));
 
         expect(postedTypes()).toEqual(["GetDmnFileCommand", "DiffReadyCommand"]);
         expect(viewer.called("importXML")).toEqual([["<definitions />"]]);
+    });
+
+    it("imports a changed file the host sends again, in the view it showed, and reports ready again", async () => {
+        const mode = await readyPane();
+        await mode.handle(new SyncDmnDiffViewQuery("Decision_Shipping"));
+        viewer.activeElement = null;
+        posted = [];
+
+        await mode.handle(new DmnFileQuery("<definitions changed />"));
+
+        expect(viewer.called("importXML").at(-1)).toEqual(["<definitions changed />"]);
+        expect(viewer.called("openView").at(-1)).toEqual(["Decision_Shipping"]);
+        expect(postedTypes()).toEqual(["DiffReadyCommand"]);
     });
 
     it("answers a message from the host window", async () => {

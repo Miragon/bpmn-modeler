@@ -1,4 +1,13 @@
-import { commands, ExtensionContext, TextDocument, Uri, WebviewPanel, window } from "vscode";
+import {
+    commands,
+    ExtensionContext,
+    TextDocument,
+    TextDocumentChangeEvent,
+    Uri,
+    WebviewPanel,
+    window,
+    workspace,
+} from "vscode";
 
 import { Command } from "@miragon/bpmn-modeler-shared";
 import { diffOriginSupports } from "@miragon/bpmn-modeler-types";
@@ -24,6 +33,9 @@ import type { DiffPaneKeyboard } from "./MergeKeyboardController";
 import { DiffPaneStore } from "@miragon/bpmn-modeler-core";
 import { NotifierPort } from "@miragon/bpmn-modeler-core";
 
+// Each keystroke changes the text; the panes import and diff once typing pauses.
+const FILE_CHANGE_DEBOUNCE_MS = 150;
+
 /** A diff pane whose webview loads its page on `bootstrap`, once its listeners are attached. */
 export interface BootstrappableDiffPane extends DiffPaneHandle {
     bootstrap(): void;
@@ -43,6 +55,8 @@ export interface DiffPaneFormat {
     ) => WebviewMessageRouter<DiffPaneHandle>;
     /** Re-posts the locale to every ready pane. */
     readonly rebroadcastLanguage: () => void;
+    /** Has the panes showing the document at `uri` follow its changed text. */
+    readonly followFileChange: (uri: string) => Promise<void>;
 }
 
 /**
@@ -60,6 +74,8 @@ export interface DiffPaneFormat {
  * Pane resolution is a session lookup rather than a scheme-based heuristic.
  */
 export class DiffController {
+    private readonly pendingFileChanges = new Map<string, ReturnType<typeof setTimeout>>();
+
     private readonly paneRouter: WebviewMessageRouter<DiffPaneHandle>;
 
     // A merge pane VS Code resolves again in the same panel keeps the pane it has.
@@ -102,12 +118,16 @@ export class DiffController {
 
     /**
      * Subscribes to language-setting changes so every open diff pane
-     * re-renders its locale-dependent chrome. The disposable lands on
+     * re-renders its locale-dependent chrome, and to text changes so a pane
+     * follows its document: an edit on disk, or a `git:` version that a
+     * stage or a commit moved. The disposables land on
      * `context.subscriptions` for automatic release on extension deactivate.
      */
     register(context: ExtensionContext): void {
         context.subscriptions.push(
             this.preferences.onDidChangeSetting((change) => this.onSettingChanged(change)),
+            workspace.onDidChangeTextDocument((event) => this.onTextChanged(event)),
+            { dispose: () => this.dropPendingFileChanges() },
         );
     }
 
@@ -350,5 +370,30 @@ export class DiffController {
             return;
         }
         this.format.rebroadcastLanguage();
+    }
+
+    // A save or a dirty-state change fires too, with no content change.
+    private onTextChanged(event: TextDocumentChangeEvent): void {
+        if (event.contentChanges.length === 0) {
+            return;
+        }
+        const uri = event.document.uri.toString();
+        clearTimeout(this.pendingFileChanges.get(uri));
+        this.pendingFileChanges.set(
+            uri,
+            setTimeout(() => {
+                this.pendingFileChanges.delete(uri);
+                this.format.followFileChange(uri).catch((error) => {
+                    this.notifier.logError(
+                        error instanceof Error ? error : new Error(String(error)),
+                    );
+                });
+            }, FILE_CHANGE_DEBOUNCE_MS),
+        );
+    }
+
+    private dropPendingFileChanges(): void {
+        for (const timer of this.pendingFileChanges.values()) clearTimeout(timer);
+        this.pendingFileChanges.clear();
     }
 }
