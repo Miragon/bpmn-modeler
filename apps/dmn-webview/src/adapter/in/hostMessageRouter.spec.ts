@@ -19,12 +19,12 @@ function createTargets() {
             receiveHostFile: vi.fn(async (_query: DmnFileQuery) => undefined),
             respondToFlush: vi.fn(async (_query: FlushQuery) => undefined),
             applyLanguage: vi.fn(async (_locale: string) => undefined),
-            focusCanvas: vi.fn(),
         },
         replies: {
             panelState: { done: vi.fn() },
             settings: { done: vi.fn() },
             theme: { setMode: vi.fn() },
+            focus: { hostAskedForFocus: vi.fn() },
         },
     };
 }
@@ -69,12 +69,12 @@ describe("routeDmnHostMessage", () => {
         expect(session.applyLanguage).toHaveBeenCalledWith("de");
     });
 
-    it("focuses the canvas when nothing else holds focus", async () => {
+    it("hands the host's focus answer to the startup focus", async () => {
         const { session, replies } = createTargets();
 
         await routeDmnHostMessage(new TakeFocusQuery(), session, replies);
 
-        expect(session.focusCanvas).toHaveBeenCalledOnce();
+        expect(replies.focus.hostAskedForFocus).toHaveBeenCalledOnce();
     });
 
     it.each([new FlushDocumentQuery(1, true), new ReleaseDocumentFlushQuery(1)])(

@@ -431,10 +431,14 @@ describe("bootstrap", () => {
         });
 
         it("stops the boot when the initial document cannot be opened", async () => {
-            mocks.createModeler.mockResolvedValue(
-                makeModeler({ loadDiagram: vi.fn().mockRejectedValue(new Error("not BPMN")) }),
-            );
-            const host = makeHost({ file: tagged() });
+            const modeler = makeModeler({
+                loadDiagram: vi.fn().mockRejectedValue(new Error("not BPMN")),
+            });
+            mocks.createModeler.mockResolvedValue(modeler);
+            const host = makeHost({
+                file: tagged(),
+                replies: { RequestFocusCommand: () => [new TakeFocusQuery()] },
+            });
 
             boot(host);
             await vi.runAllTimersAsync();
@@ -442,7 +446,7 @@ describe("bootstrap", () => {
             expect(sentOfType(host, "LogErrorCommand")).toEqual([
                 expect.objectContaining({ message: "Unable to open XML\nnot BPMN" }),
             ]);
-            expect(sentTypes(host)).not.toContain("RequestFocusCommand");
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
             expect(mocks.startPersisting).not.toHaveBeenCalled();
         });
     });
@@ -983,7 +987,7 @@ describe("bootstrap", () => {
     });
 
     describe("focus and keyboard", () => {
-        it("asks the host for focus once ready and focuses the canvas when told to", async () => {
+        it("asks the host for focus and focuses the ready canvas when told to", async () => {
             const modeler = makeModeler();
             mocks.createModeler.mockResolvedValue(modeler);
             const host = makeHost({ file: tagged() });
@@ -997,6 +1001,44 @@ describe("bootstrap", () => {
             await settle();
 
             expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
+        });
+
+        it("asks for focus while the diagram imports and focuses the canvas once it is ready", async () => {
+            const modeler = makeModeler();
+            const releaseImport = gateFirstImport(modeler);
+            mocks.createModeler.mockResolvedValue(modeler);
+            const host = makeHost({ file: tagged() });
+
+            boot(host);
+            await settle();
+            expect(sentTypes(host)).toContain("RequestFocusCommand");
+            dispatch(new TakeFocusQuery());
+            await settle();
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
+
+            releaseImport();
+            await settle();
+
+            expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
+        });
+
+        it("leaves the focus with a palette opened while the diagram imports", async () => {
+            const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+            onTestFinished(() => hasFocus.mockRestore());
+            const modeler = makeModeler();
+            const releaseImport = gateFirstImport(modeler);
+            mocks.createModeler.mockResolvedValue(modeler);
+            boot(makeHost({ file: tagged() }));
+            await settle();
+            dispatch(new TakeFocusQuery());
+            await settle();
+
+            hasFocus.mockReturnValue(false);
+            window.dispatchEvent(new FocusEvent("blur"));
+            releaseImport();
+            await settle();
+
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
         });
 
         it("auto-focuses the canvas of the current surface after a recreate", async () => {
@@ -1155,17 +1197,21 @@ describe("bootstrap", () => {
         });
 
         it("focuses a re-shown editor without waiting for the host default", async () => {
-            mocks.createModeler.mockResolvedValue(makeModeler());
+            const modeler = makeModeler();
+            mocks.createModeler.mockResolvedValue(modeler);
             const host = makeHost({
                 file: tagged(),
-                replies: { GetPropertiesPanelStateCommand: unanswered },
+                replies: {
+                    GetPropertiesPanelStateCommand: unanswered,
+                    RequestFocusCommand: () => [new TakeFocusQuery()],
+                },
                 state: { panelVisible: false },
             });
             boot(host);
             await settle();
 
             expect(isCollapsed()).toBe(true);
-            expect(sentOfType(host, "RequestFocusCommand")).toHaveLength(1);
+            expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
         });
 
         it("keeps and reports a toggle made while the host default is pending", async () => {
@@ -1410,6 +1456,7 @@ describe("bootstrap", () => {
             expect(document.body.classList.contains("viewer-mode")).toBe(true);
             expect(mocks.createModeler).not.toHaveBeenCalled();
             expect(sentTypes(host)).not.toContain("GetBpmnPluginsCommand");
+            expect(sentTypes(host)).not.toContain("RequestFocusCommand");
         });
 
         it("drops held replies and follows later language changes without a surface", async () => {

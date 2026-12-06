@@ -21,6 +21,11 @@ html {
     margin: 0;
 }
 
+/* The page holds the focus on the body while the editor loads; it is no control to outline. */
+body:focus {
+    outline: none;
+}
+
 a:link {
     text-decoration: none;
 }

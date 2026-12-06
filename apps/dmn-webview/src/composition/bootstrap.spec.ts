@@ -13,6 +13,7 @@ import {
     LanguageQuery,
     PropertiesPanelStateQuery,
     ReleaseDocumentFlushQuery,
+    TakeFocusQuery,
 } from "@miragon/bpmn-modeler-shared";
 import type { DmnModelerOptions } from "@miragon/dmn-modeler";
 
@@ -157,9 +158,10 @@ async function startBootstrap({
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
 async function startReady(options: Parameters<typeof startBootstrap>[0] = {}) {
+    const readyBefore = mocks.installCanvasAutoFocus.mock.calls.length;
     const session = await startBootstrap(options);
     await settle();
-    expect(session.ofType("RequestFocusCommand")).toHaveLength(1);
+    expect(mocks.installCanvasAutoFocus).toHaveBeenCalledTimes(readyBefore + 1);
     return session;
 }
 
@@ -382,6 +384,50 @@ describe("DMN bootstrap", () => {
         ]);
     });
 
+    describe("focus on open", () => {
+        function gateInitialImport(): () => void {
+            let releaseImport!: () => void;
+            mocks.handle.loadDiagram.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        releaseImport = () => resolve({ warnings: [] });
+                    }),
+            );
+            return () => releaseImport();
+        }
+
+        it("asks for focus while the diagram imports and focuses the canvas once it is ready", async () => {
+            const releaseImport = gateInitialImport();
+            const { ofType } = await startBootstrap();
+            await settle();
+            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            dispatch({ type: "TakeFocusQuery" });
+            await settle();
+            expect(mocks.handle.focusCanvas).not.toHaveBeenCalled();
+
+            releaseImport();
+            await settle();
+
+            expect(mocks.handle.focusCanvas).toHaveBeenCalledOnce();
+        });
+
+        it("leaves the focus with a palette opened while the diagram imports", async () => {
+            const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+            const releaseImport = gateInitialImport();
+            await startBootstrap();
+            await settle();
+            dispatch({ type: "TakeFocusQuery" });
+            await settle();
+
+            hasFocus.mockReturnValue(false);
+            window.dispatchEvent(new FocusEvent("blur"));
+            releaseImport();
+            await settle();
+
+            expect(mocks.handle.focusCanvas).not.toHaveBeenCalled();
+        });
+    });
+
     describe("undo and redo the host asks for", () => {
         // The IDE consumes Ctrl+Z / Ctrl+Y before they reach the page, so it asks through the page's hook.
         const commandStack = { undo: vi.fn(), redo: vi.fn() };
@@ -567,14 +613,13 @@ describe("DMN bootstrap", () => {
 
         it("skips the restore when stopped while waiting for the host settings", async () => {
             const { GetDmnModelerSettingCommand: _, ...withoutSettings } = defaultReplies;
-            const { ofType, stop } = await startBootstrap({ replies: withoutSettings });
+            const { stop } = await startBootstrap({ replies: withoutSettings });
             await settle();
             expect(mocks.handle.loadDiagram).toHaveBeenCalledWith("<initial />");
 
             stop();
             await vi.advanceTimersByTimeAsync(HOST_REPLY_TIMEOUT_MS);
 
-            expect(ofType("RequestFocusCommand")).toHaveLength(0);
             expect(mocks.installCanvasAutoFocus).not.toHaveBeenCalled();
         });
 
@@ -675,7 +720,7 @@ describe("DMN bootstrap", () => {
             releaseInitialImport();
             await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
 
-            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            expect(mocks.installCanvasAutoFocus).toHaveBeenCalledOnce();
             expect(ofType("LogErrorCommand")).toContainEqual(
                 expect.objectContaining({
                     message: "Something went wrong when receiving the message broken host xml",
@@ -835,7 +880,7 @@ describe("DMN bootstrap", () => {
             await vi.advanceTimersByTimeAsync(1);
             expect(isCollapsed()).toBe(false);
             expect(ofType("SetPropertiesPanelStateCommand")).toEqual([]);
-            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            expect(mocks.installCanvasAutoFocus).toHaveBeenCalledOnce();
         });
 
         it("persists a toggle per editor and as the new host default", async () => {
@@ -869,14 +914,14 @@ describe("DMN bootstrap", () => {
 
         it("focuses a re-shown editor without waiting for the host default", async () => {
             const { GetPropertiesPanelStateCommand: _, ...withoutPanelState } = defaultReplies;
-            const { ofType } = await startBootstrap({
+            await startBootstrap({
                 savedState: { panelVisible: false },
-                replies: withoutPanelState,
+                replies: { ...withoutPanelState, RequestFocusCommand: () => new TakeFocusQuery() },
             });
             await settle();
 
             expect(isCollapsed()).toBe(true);
-            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            expect(mocks.handle.focusCanvas).toHaveBeenCalledOnce();
         });
 
         it("keeps and reports a toggle made while the host default is pending", async () => {
