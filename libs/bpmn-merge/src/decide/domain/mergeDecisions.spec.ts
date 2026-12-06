@@ -2459,8 +2459,13 @@ describe("MergeDecisions", () => {
             });
 
         it("draws a boundary event from its host's side when that side moved the host", () => {
-            const host = mergeElement("A", "unchanged", { layout: "bothChanged" });
-            const unmoved = ["B", "C"].map((id) => mergeElement(id, "unchanged"));
+            const host = mergeElement("A", "unchanged", {
+                layout: "bothChanged",
+                moved: "bothChanged",
+            });
+            const unmoved = ["B", "C"].map((id) =>
+                mergeElement(id, "unchanged", { moved: "unchanged" }),
+            );
 
             const { layout } = MergeDecisions.from(
                 mergeResult(host, boundaryOnA("takenFromIncoming"), ...unmoved),
@@ -2504,8 +2509,13 @@ describe("MergeDecisions", () => {
                     mergeElement("Lane_1", "unchanged", {
                         type: "bpmn:Lane",
                         layout: "takenFromIncoming",
+                        moved: "takenFromIncoming",
                     }),
-                    mergeElement("T", "unchanged", { lanes: ["Lane_1"], layout: "bothChanged" }),
+                    mergeElement("T", "unchanged", {
+                        lanes: ["Lane_1"],
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
                 ],
             },
             {
@@ -2514,8 +2524,13 @@ describe("MergeDecisions", () => {
                     mergeElement("Sub", "unchanged", {
                         type: "bpmn:SubProcess",
                         layout: "takenFromIncoming",
+                        moved: "takenFromIncoming",
                     }),
-                    mergeElement("T", "unchanged", { parent: "Sub", layout: "bothChanged" }),
+                    mergeElement("T", "unchanged", {
+                        parent: "Sub",
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
                 ],
             },
             {
@@ -2524,20 +2539,57 @@ describe("MergeDecisions", () => {
                     mergeElement("Participant", "unchanged", {
                         type: "bpmn:Participant",
                         layout: "takenFromIncoming",
+                        moved: "takenFromIncoming",
                         references: [refersTo("bpmn:Participant#processRef", "Process")],
                     }),
                     mergeElement("Process", "unchanged", { type: "bpmn:Process", drawn: false }),
-                    mergeElement("T", "unchanged", { parent: "Process", layout: "bothChanged" }),
+                    mergeElement("T", "unchanged", {
+                        parent: "Process",
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
                 ],
             },
         ])(
-            "draws an element from its $container's side when that side moved the container",
+            "draws an element from its $container's side when that side moved the container and no side leads",
             ({ elements }) => {
-                const { layout } = MergeDecisions.from(mergeResult(...elements)).resolution();
+                const movedByCurrent = mergeElement("C", "unchanged", {
+                    layout: "takenFromCurrent",
+                    moved: "takenFromCurrent",
+                });
+
+                const { layout } = MergeDecisions.from(
+                    mergeResult(...elements, movedByCurrent),
+                ).resolution();
 
                 expect(layout.T).toBe("incoming");
             },
         );
+
+        it("draws an element from the side that alone draws its lane, against the leader", () => {
+            const resolution = MergeDecisions.from(
+                mergeResult(
+                    mergeElement("Lane_1", "unchanged", {
+                        type: "bpmn:Lane",
+                        layout: "takenFromIncoming",
+                        base: { drawn: false },
+                        current: { drawn: false },
+                    }),
+                    mergeElement("T", "unchanged", {
+                        lanes: ["Lane_1"],
+                        layout: "bothChanged",
+                        moved: "bothChanged",
+                    }),
+                    mergeElement("C", "unchanged", {
+                        layout: "takenFromCurrent",
+                        moved: "takenFromCurrent",
+                    }),
+                ),
+            ).resolution();
+
+            expect(resolution.layoutLeader).toBe("current");
+            expect(resolution.layout.T).toBe("incoming");
+        });
 
         it("keeps one side's move of an element when the other side only resized its lane", () => {
             const { layout } = MergeDecisions.from(
@@ -2555,6 +2607,63 @@ describe("MergeDecisions", () => {
 
             expect(layout).toEqual({ Lane_1: "incoming", T: "current" });
         });
+
+        it.each<{ container: string; elements: MergeElement[] }>([
+            {
+                container: "lane",
+                elements: [
+                    mergeElement("Lane_1", "unchanged", {
+                        type: "bpmn:Lane",
+                        layout: "takenFromIncoming",
+                        moved: "unchanged",
+                    }),
+                    mergeElement("T", "unchanged", {
+                        lanes: ["Lane_1"],
+                        layout: "bothChanged",
+                        moved: "takenFromCurrent",
+                    }),
+                ],
+            },
+            {
+                container: "pool drawing its process",
+                elements: [
+                    mergeElement("Participant", "unchanged", {
+                        type: "bpmn:Participant",
+                        layout: "takenFromIncoming",
+                        moved: "unchanged",
+                        references: [refersTo("bpmn:Participant#processRef", "Process")],
+                    }),
+                    mergeElement("Process", "unchanged", { type: "bpmn:Process", drawn: false }),
+                    mergeElement("T", "unchanged", {
+                        parent: "Process",
+                        layout: "bothChanged",
+                        moved: "takenFromCurrent",
+                    }),
+                ],
+            },
+            {
+                container: "host",
+                elements: [
+                    mergeElement("A", "unchanged", {
+                        layout: "takenFromIncoming",
+                        moved: "unchanged",
+                    }),
+                    mergeElement("T", "unchanged", {
+                        type: "bpmn:BoundaryEvent",
+                        references: [refersTo("bpmn:BoundaryEvent#attachedToRef", "A")],
+                        layout: "bothChanged",
+                        moved: "takenFromCurrent",
+                    }),
+                ],
+            },
+        ])(
+            "keeps one side's move of an element when the other side only recoloured its $container",
+            ({ elements }) => {
+                const { layout } = MergeDecisions.from(mergeResult(...elements)).resolution();
+
+                expect(layout.T).toBe("current");
+            },
+        );
 
         it("settles nested containers top-down, whatever the result order", () => {
             const { layout } = MergeDecisions.from(

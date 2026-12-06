@@ -112,20 +112,26 @@ describe("buildMerged when one side moved most of the drawing", () => {
         expect(boundsIn(merged, "Task_R")).toEqual(boundsIn(incoming, "Task_R"));
     });
 
-    it("keeps current's drag when incoming only recoloured the diagram", async () => {
-        const versions = dockedVersions(
-            "c8",
-            (model) => dragNodes(model, ["Task_C"], 0, 30),
-            () => undefined,
-        );
+    it.each([
+        { recolouredShapes: "its flow nodes", poolAndLanes: false },
+        { recolouredShapes: "its flow nodes, pool and lanes", poolAndLanes: true },
+    ])(
+        "keeps current's drag when incoming only recoloured $recolouredShapes",
+        async ({ poolAndLanes }) => {
+            const versions = dockedVersions(
+                "c8",
+                (model) => dragNodes(model, ["Task_C"], 0, 30),
+                () => undefined,
+            );
 
-        const { merged, current } = await mergedLayoutOf({
-            ...versions,
-            incoming: recoloured(versions.incoming),
-        });
+            const { merged, current } = await mergedLayoutOf({
+                ...versions,
+                incoming: recoloured(versions.incoming, { poolAndLanes }),
+            });
 
-        expect(boundsIn(merged, "Task_C")).toEqual(boundsIn(current, "Task_C"));
-    });
+            expect(boundsIn(merged, "Task_C")).toEqual(boundsIn(current, "Task_C"));
+        },
+    );
 
     it("keeps current's drawing of what both sides moved when neither side moved most of the drawing", async () => {
         const versions = dockedVersions(
