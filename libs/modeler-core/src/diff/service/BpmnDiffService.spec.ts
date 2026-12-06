@@ -268,6 +268,29 @@ describe("BpmnDiffService", () => {
         ]);
     });
 
+    it("leaves a pane that asked for its file again, which is sent the change when it reports ready", async () => {
+        const { service, store } = createService();
+        const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+        await service.sendViewerFile(after);
+        await service.markReady(before);
+        await service.markReady(after);
+        await service.sendViewerFile(after);
+        after.changeText(beforeBpmn);
+        before.posted.length = 0;
+        after.posted.length = 0;
+
+        await service.followFileChange(RIGHT);
+
+        expect(after.posted).toEqual([]);
+
+        await service.markReady(after);
+
+        expect(messageTypes(before)).toEqual([]);
+        expect(after.posted).toEqual([
+            expect.objectContaining({ type: "BpmnFileQuery", content: beforeBpmn }),
+        ]);
+    });
+
     it("sends nothing to a pane that has its document's text already", async () => {
         const { service, store } = createService();
         const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
