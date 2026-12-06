@@ -55,13 +55,13 @@ describe("diffPaneImport", () => {
             case: "a pane that was sent no file",
             current: undefined,
             follows: true,
-            step: { kind: "wait", next: undefined },
+            step: { kind: "wait" },
         },
         {
             case: "a pane on a first import, which cannot take the file yet",
             current: firstImportOf("A"),
             follows: true,
-            step: { kind: "wait", next: firstImportOf("A") },
+            step: { kind: "wait" },
         },
         {
             case: "a pane that takes files and shows an older text",
@@ -73,13 +73,13 @@ describe("diffPaneImport", () => {
             case: "a pane that was sent the document's text already",
             current: takingFilesOn("B"),
             follows: true,
-            step: { kind: "wait", next: takingFilesOn("B") },
+            step: { kind: "wait" },
         },
         {
             case: "a pane of a diff that keeps its versions",
             current: takingFilesOn("A"),
             follows: false,
-            step: { kind: "wait", next: takingFilesOn("A") },
+            step: { kind: "wait" },
         },
     ])("after a document change to $case", ({ current, follows, step }) => {
         expect(documentChanged(current, "B", follows)).toStrictEqual(step);

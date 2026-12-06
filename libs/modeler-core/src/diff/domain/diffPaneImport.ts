@@ -9,11 +9,11 @@ export interface DiffPaneImport {
     readonly takesFiles: boolean;
 }
 
-/** What the host does next with a pane, and the pane's import afterwards. */
+/** What the host does next with a pane, and the pane's import afterwards; a wait leaves it as it is. */
 export type DiffPaneImportStep =
     | { readonly kind: "sendFile"; readonly next: DiffPaneImport }
     | { readonly kind: "markReady"; readonly next: DiffPaneImport | undefined }
-    | { readonly kind: "wait"; readonly next: DiffPaneImport | undefined };
+    | { readonly kind: "wait" };
 
 /** The page asked for its file, on its first load or a reload: it takes no other until it reports ready. */
 export function fileRequested(documentText: string): DiffPaneImport {
@@ -46,5 +46,5 @@ export function documentChanged(
     if (current?.takesFiles && followsChanges && current.sentText !== documentText) {
         return { kind: "sendFile", next: { sentText: documentText, takesFiles: true } };
     }
-    return { kind: "wait", next: current };
+    return { kind: "wait" };
 }

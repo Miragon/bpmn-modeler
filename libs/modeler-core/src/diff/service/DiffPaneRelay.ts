@@ -62,6 +62,7 @@ export class DiffPaneRelay {
             return undefined;
         }
         if (step.next) this.imports.set(handle, step.next);
+        else this.imports.delete(handle);
         handle.setReady();
         await this.sendLanguage(handle);
 
