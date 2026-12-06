@@ -40,13 +40,19 @@ export function installCanvasAutoFocus(options: CanvasAutoFocusOptions): () => v
 
 // Programmatic focus inside the frame also moves the host's focus into it, which is what the
 // window "focus" path cannot do when the host's own focus attempt never reached the frame.
-function takeFocus(focusCanvas: () => void): void {
+function takeFocus(focusWhenNothingFocused: () => void): void {
     const activeElement = document.activeElement;
     if (isNothingFocused()) {
-        focusCanvas();
+        focusWhenNothingFocused();
     } else if (activeElement instanceof HTMLElement || activeElement instanceof SVGElement) {
         activeElement.focus();
     }
+}
+
+// The body stays the active element, so the checks above still see nothing focused.
+function focusBody(): void {
+    document.body.tabIndex = -1;
+    document.body.focus({ preventScroll: true });
 }
 
 export interface StartupCanvasFocus {
@@ -68,9 +74,7 @@ export function createStartupCanvasFocus(focusCanvas: () => void): StartupCanvas
     function runEffect(effect: StartupFocusEffect): void {
         switch (effect) {
             case "holdFocusOnPage":
-                // The body stays the active element, so the checks above still see nothing focused.
-                document.body.tabIndex = -1;
-                document.body.focus({ preventScroll: true });
+                takeFocus(focusBody);
                 break;
             case "releasePage":
                 document.body.removeAttribute("tabindex");
@@ -83,6 +87,7 @@ export function createStartupCanvasFocus(focusCanvas: () => void): StartupCanvas
 
     const pageFocused = (): void => apply({ kind: "pageFocused" });
     window.addEventListener("focus", pageFocused);
+    const stopWatchingPageFocus = (): void => window.removeEventListener("focus", pageFocused);
 
     return {
         hostAskedForFocus() {
@@ -91,7 +96,10 @@ export function createStartupCanvasFocus(focusCanvas: () => void): StartupCanvas
                 pageFocused();
             }
         },
-        canvasReady: () => apply({ kind: "canvasReady", pageHasFocus: document.hasFocus() }),
-        dispose: () => window.removeEventListener("focus", pageFocused),
+        canvasReady() {
+            apply({ kind: "canvasReady", pageHasFocus: document.hasFocus() });
+            stopWatchingPageFocus();
+        },
+        dispose: stopWatchingPageFocus,
     };
 }
