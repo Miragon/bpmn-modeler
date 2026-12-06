@@ -190,7 +190,8 @@ default modules, the presets `createModeler`, `createDesigner`, `createViewer` a
 `modeler/` the surface with `port/publicApi.ts` and in `domain/` the warning types, the operation
 errors and the facade's defaults, `composition/` the `createModeler` factory and the `@internal`
 `DmnModeler` facade, which wires dmn-js and the adapter modules, `propertiesPanel/adapter/in/` the
-group-label provider, and `diff/` the diff pane: its marks in `domain/`, its viewer in `service/`,
+group-label provider, `viewEditorInput/adapter/in/` the module that applies waiting view input
+before dmn-js clears a view, and `diff/` the diff pane: its marks in `domain/`, its viewer in `service/`,
 which names `SurfaceThemeMode` rather than reach into `modeler/`. `styles/` and `types/` stay.
 Its `modeler/port/publicApi.ts` holds the handles a host calls (`DmnModelerHandle`,
 `DmnPendingInputHandle`), the same departure from the role table as the BPMN package's `port/`.
@@ -203,7 +204,7 @@ Its `modeler/port/publicApi.ts` holds the handles a host calls (`DmnModelerHandl
   `convention-coverage` would read it as a driven port's implementation outside `adapter/out/`.
   `publicApi.spec.ts` and `createModeler`'s return type keep it conforming. No package spec checks
   imports between its folders, as the BPMN package's feature-import rule does there; review keeps
-  `diff/` and `propertiesPanel/` out of `modeler/`.
+  `diff/`, `propertiesPanel/` and `viewEditorInput/` out of `modeler/`.
 
 ## Enforcement
 
