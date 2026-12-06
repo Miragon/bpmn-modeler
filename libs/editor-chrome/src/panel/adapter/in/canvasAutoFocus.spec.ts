@@ -150,6 +150,25 @@ describe("createStartupCanvasFocus", () => {
         expect(document.body.hasAttribute("tabindex")).toBe(false);
     });
 
+    it("keeps a control the user focused while the page loads instead of holding the page", () => {
+        hasFocus.mockReturnValue(true);
+        const input = document.createElement("input");
+        document.body.append(input);
+        input.focus();
+        const focusSpy = vi.spyOn(input, "focus");
+
+        startupFocus.hostAskedForFocus();
+
+        expect(focusSpy).toHaveBeenCalledOnce();
+        expect(document.activeElement).toBe(input);
+        expect(document.body.hasAttribute("tabindex")).toBe(false);
+
+        startupFocus.canvasReady();
+
+        expect(document.activeElement).toBe(input);
+        expect(focusCanvas).not.toHaveBeenCalled();
+    });
+
     it("leaves the focus where the user took it after the page held it", () => {
         hasFocus.mockReturnValue(true);
         startupFocus.hostAskedForFocus();
@@ -168,6 +187,18 @@ describe("createStartupCanvasFocus", () => {
         startupFocus.canvasReady();
 
         expect(focusCanvas).not.toHaveBeenCalled();
+    });
+
+    it("stops watching the page's focus once the canvas is ready", () => {
+        const addListener = vi.spyOn(window, "addEventListener");
+        const removeListener = vi.spyOn(window, "removeEventListener");
+        const readyStartupFocus = createStartupCanvasFocus(focusCanvas);
+        const pageFocusListener = addListener.mock.calls.find(([type]) => type === "focus")?.[1];
+
+        readyStartupFocus.canvasReady();
+
+        expect(pageFocusListener).toBeDefined();
+        expect(removeListener).toHaveBeenCalledWith("focus", pageFocusListener);
     });
 
     it("stops watching the page's focus after dispose", () => {
