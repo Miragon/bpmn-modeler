@@ -999,6 +999,44 @@ describe("bootstrap", () => {
             expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
         });
 
+        it("asks for focus while the diagram imports and focuses the canvas once it is ready", async () => {
+            const modeler = makeModeler();
+            const releaseImport = gateFirstImport(modeler);
+            mocks.createModeler.mockResolvedValue(modeler);
+            const host = makeHost({ file: tagged() });
+
+            boot(host);
+            await settle();
+            expect(sentTypes(host)).toContain("RequestFocusCommand");
+            dispatch(new TakeFocusQuery());
+            await settle();
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
+
+            releaseImport();
+            await settle();
+
+            expect(modeler.getService("canvas").focus).toHaveBeenCalledOnce();
+        });
+
+        it("leaves the focus with a palette opened while the diagram imports", async () => {
+            const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+            onTestFinished(() => hasFocus.mockRestore());
+            const modeler = makeModeler();
+            const releaseImport = gateFirstImport(modeler);
+            mocks.createModeler.mockResolvedValue(modeler);
+            boot(makeHost({ file: tagged() }));
+            await settle();
+            dispatch(new TakeFocusQuery());
+            await settle();
+
+            hasFocus.mockReturnValue(false);
+            window.dispatchEvent(new FocusEvent("blur"));
+            releaseImport();
+            await settle();
+
+            expect(modeler.getService("canvas").focus).not.toHaveBeenCalled();
+        });
+
         it("auto-focuses the canvas of the current surface after a recreate", async () => {
             const modeler = makeModeler();
             const viewer = makeViewer();

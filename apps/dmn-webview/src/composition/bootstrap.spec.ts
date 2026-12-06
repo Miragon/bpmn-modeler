@@ -382,6 +382,50 @@ describe("DMN bootstrap", () => {
         ]);
     });
 
+    describe("focus on open", () => {
+        function gateInitialImport(): () => void {
+            let releaseImport!: () => void;
+            mocks.handle.loadDiagram.mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        releaseImport = () => resolve({ warnings: [] });
+                    }),
+            );
+            return () => releaseImport();
+        }
+
+        it("asks for focus while the diagram imports and focuses the canvas once it is ready", async () => {
+            const releaseImport = gateInitialImport();
+            const { ofType } = await startBootstrap();
+            await settle();
+            expect(ofType("RequestFocusCommand")).toHaveLength(1);
+            dispatch({ type: "TakeFocusQuery" });
+            await settle();
+            expect(mocks.handle.focusCanvas).not.toHaveBeenCalled();
+
+            releaseImport();
+            await settle();
+
+            expect(mocks.handle.focusCanvas).toHaveBeenCalledOnce();
+        });
+
+        it("leaves the focus with a palette opened while the diagram imports", async () => {
+            const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+            const releaseImport = gateInitialImport();
+            await startBootstrap();
+            await settle();
+            dispatch({ type: "TakeFocusQuery" });
+            await settle();
+
+            hasFocus.mockReturnValue(false);
+            window.dispatchEvent(new FocusEvent("blur"));
+            releaseImport();
+            await settle();
+
+            expect(mocks.handle.focusCanvas).not.toHaveBeenCalled();
+        });
+    });
+
     describe("undo and redo the host asks for", () => {
         // The IDE consumes Ctrl+Z / Ctrl+Y before they reach the page, so it asks through the page's hook.
         const commandStack = { undo: vi.fn(), redo: vi.fn() };
