@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
-import { installCanvasAutoFocus, takeFocus } from "./canvasAutoFocus";
+import {
+    createStartupCanvasFocus,
+    installCanvasAutoFocus,
+    type StartupCanvasFocus,
+} from "./canvasAutoFocus";
 
 describe("installCanvasAutoFocus", () => {
     const focusCanvas = vi.fn();
@@ -94,29 +98,85 @@ describe("installCanvasAutoFocus", () => {
     });
 });
 
-describe("takeFocus", () => {
-    afterEach(() => {
-        document.body.replaceChildren();
+describe("createStartupCanvasFocus", () => {
+    const focusCanvas = vi.fn();
+    let startupFocus: StartupCanvasFocus;
+    let hasFocus: MockInstance<() => boolean>;
+
+    beforeEach(() => {
+        focusCanvas.mockReset();
+        hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+        startupFocus = createStartupCanvasFocus(focusCanvas);
     });
 
-    it("focuses the canvas when nothing in the page is focused", () => {
-        const focusCanvas = vi.fn();
+    afterEach(() => {
+        startupFocus.dispose();
+        document.body.replaceChildren();
+        document.body.removeAttribute("tabindex");
+        vi.restoreAllMocks();
+    });
 
-        takeFocus(focusCanvas);
+    it("focuses a ready canvas when nothing in the page is focused", () => {
+        startupFocus.canvasReady();
+
+        startupFocus.hostAskedForFocus();
 
         expect(focusCanvas).toHaveBeenCalledOnce();
     });
 
-    it("re-focuses the element the user left focused instead of the canvas", () => {
-        const focusCanvas = vi.fn();
+    it("re-focuses the element the user left focused instead of a ready canvas", () => {
         const input = document.createElement("input");
         document.body.append(input);
         input.focus();
         const focusSpy = vi.spyOn(input, "focus");
+        startupFocus.canvasReady();
 
-        takeFocus(focusCanvas);
+        startupFocus.hostAskedForFocus();
 
         expect(focusSpy).toHaveBeenCalledOnce();
         expect(focusCanvas).not.toHaveBeenCalled();
+    });
+
+    it("holds the focus on the page until the canvas is ready, then moves it there", () => {
+        startupFocus.hostAskedForFocus();
+
+        expect(document.activeElement).toBe(document.body);
+        expect(document.body.tabIndex).toBe(-1);
+        expect(focusCanvas).not.toHaveBeenCalled();
+
+        startupFocus.canvasReady();
+
+        expect(focusCanvas).toHaveBeenCalledOnce();
+        expect(document.body.hasAttribute("tabindex")).toBe(false);
+    });
+
+    it("leaves the focus where the user took it after the page held it", () => {
+        hasFocus.mockReturnValue(true);
+        startupFocus.hostAskedForFocus();
+
+        hasFocus.mockReturnValue(false);
+        startupFocus.canvasReady();
+
+        expect(focusCanvas).not.toHaveBeenCalled();
+        expect(document.body.hasAttribute("tabindex")).toBe(false);
+    });
+
+    it("leaves the focus where the user took it after it reached the page later", () => {
+        startupFocus.hostAskedForFocus();
+        window.dispatchEvent(new FocusEvent("focus"));
+
+        startupFocus.canvasReady();
+
+        expect(focusCanvas).not.toHaveBeenCalled();
+    });
+
+    it("stops watching the page's focus after dispose", () => {
+        startupFocus.hostAskedForFocus();
+        startupFocus.dispose();
+        window.dispatchEvent(new FocusEvent("focus"));
+
+        startupFocus.canvasReady();
+
+        expect(focusCanvas).toHaveBeenCalledOnce();
     });
 });

@@ -6,13 +6,13 @@ import {
     createHostThemeAdapter,
     createInertLockGroup,
     createResolver,
+    createStartupCanvasFocus,
     HOST_REPLY_TIMEOUT_MS,
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
     installHostEditorActions,
     mountEditorCanvas,
     resolveHostThemeKind,
-    takeFocus,
     type WebviewStateHost,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
@@ -131,6 +131,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     const hostModelerState = new HostModelerState();
     const modeController = createModeController(editorHost, { hostModelerState, pageInertLocks });
     const { getSurface, focusCanvas } = modeController;
+    const startupFocus = createStartupCanvasFocus(focusCanvas);
 
     // Theme is host policy: drive the page-level scope (host chrome + the
     // viewer/diff branch, which has no modeler) and the modeler instance's
@@ -206,7 +207,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             // Before the spreads, so tsc rejects a group that also handles one of these.
             PropertiesPanelStateQuery: (query) => panelStateResolver.done(query),
             BpmnPluginsQuery: (query) => pluginsResolver.done(query),
-            TakeFocusQuery: () => takeFocus(focusCanvas),
+            TakeFocusQuery: () => startupFocus.hostAskedForFocus(),
             NewModelEngineDismissedQuery: (query) => {
                 if (query.locale) translator.setLanguage(query.locale);
                 newModelOffer()?.show();
@@ -298,7 +299,10 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         }
 
         // The first point that knows this is no diff pane, which takes no
-        // plugins. The editable surfaces wait for them while their modules load.
+        // plugins and no focus. The editable surfaces wait for the plugins while
+        // their modules load. Asked this early so a palette the user opens while
+        // the diagram loads sees the page give up its focus.
+        editorHost.postMessage(new RequestFocusCommand());
         editorHost.postMessage(new GetBpmnPluginsCommand());
         const plugins = pluginsResolver
             .wait(HOST_REPLY_TIMEOUT_MS)
@@ -407,7 +411,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         // toggles panel visibility.
         chrome.enableShortcuts();
         installCanvasAutoFocus({ focusCanvas });
-        editorHost.postMessage(new RequestFocusCommand());
+        startupFocus.canvasReady();
 
         // Selection + panel-side UI state must wait until element-template and
         // settings side-effects have run (they clear selection; group indexes are

@@ -1,4 +1,4 @@
-import { type HostThemeAdapter, takeFocus } from "@miragon/bpmn-modeler-editor-chrome";
+import type { HostThemeAdapter, StartupCanvasFocus } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     asProtocolMessage,
     type Command,
@@ -11,13 +11,14 @@ import type { DmnDocumentSession } from "../../service/documentSession";
 
 type DmnMessageSession = Pick<
     DmnDocumentSession,
-    "receiveHostFile" | "respondToFlush" | "applyLanguage" | "focusCanvas"
+    "receiveHostFile" | "respondToFlush" | "applyLanguage"
 >;
 
 export interface DmnHostReplies {
     panelState: { done(query: PropertiesPanelStateQuery): void };
     settings: { done(query: DmnModelerSettingQuery): void };
     theme: Pick<HostThemeAdapter, "setMode">;
+    focus: Pick<StartupCanvasFocus, "hostAskedForFocus">;
 }
 
 export async function routeDmnHostMessage(
@@ -45,7 +46,7 @@ export async function routeDmnHostMessage(
             await session.applyLanguage(inbound.locale);
             break;
         case "TakeFocusQuery":
-            takeFocus(() => session.focusCanvas());
+            replies.focus.hostAskedForFocus();
             break;
         case "FlushDocumentQuery":
         case "ReleaseDocumentFlushQuery":

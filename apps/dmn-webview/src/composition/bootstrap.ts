@@ -7,6 +7,7 @@ import {
     createHostThemeAdapter,
     createInertLock,
     createResolver,
+    createStartupCanvasFocus,
     createWebviewStateStore,
     HOST_REPLY_TIMEOUT_MS,
     type HostThemeMode,
@@ -138,13 +139,24 @@ async function run(
     });
     stopSignal.addEventListener("abort", () => themeAdapter.dispose());
 
-    const replies = { panelState: panelStateReply, settings: settingsReply, theme: themeAdapter };
+    const startupFocus = createStartupCanvasFocus(() => session.focusCanvas());
+    stopSignal.addEventListener("abort", () => startupFocus.dispose());
+
+    const replies = {
+        panelState: panelStateReply,
+        settings: settingsReply,
+        theme: themeAdapter,
+        focus: startupFocus,
+    };
     window.addEventListener(
         "message",
         (event: MessageEvent<Query | Command>) =>
             void routeDmnHostMessage(event.data, session, replies),
         { signal: stopSignal },
     );
+    // This page is always an editor, so it asks before the modeler loads; a palette the
+    // user opens meanwhile then sees the page give up its focus.
+    host.postMessage(new RequestFocusCommand());
 
     // Seed the locale before the modeler renders so the resizer labels and the
     // dmn-js UI come up translated on first paint.
@@ -215,7 +227,7 @@ async function run(
         focusCanvas: () => session.focusCanvas(),
     });
     stopSignal.addEventListener("abort", removeCanvasAutoFocus);
-    host.postMessage(new RequestFocusCommand());
+    startupFocus.canvasReady();
 
     panelUiState.restoreGroupsAndScroll();
     panelUiState.startPersisting();
