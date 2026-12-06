@@ -13,7 +13,7 @@ export type StartupFocusEvent =
     | { readonly kind: "canvasReady"; readonly pageHasFocus: boolean };
 
 export type StartupFocusEffect =
-    /** Focus the page itself, which moves the host's focus into it. */
+    /** Move the host's focus into the page, keeping a control the user already focused. */
     | "holdFocusOnPage"
     /** Undo what holding the focus changed on the page. */
     | "releasePage"
