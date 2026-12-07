@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "runId": "47744384724",
+  "commit": "d745618a21900c99c26f80a4c7c144cdb03f1aca",
+  "contexts": {
+    "apps/add-ons-webview/src/domain": {
+      "detected": 943,
+      "undetected": 45
+    },
+    "apps/bpmn-webview/src/domain": {
+      "detected": 1360,
+      "undetected": 76
+    },
+    "apps/bpmn-webview/src/templateEditor/domain": {
+      "detected": 31,
+      "undetected": 1
+    },
+    "apps/deployment-webview/src/domain": {
+      "detected": 75,
+      "undetected": 2
+    },
+    "apps/dmn-webview/src/domain": {
+      "detected": 151,
+      "undetected": 3
+    },
+    "apps/form-webview/src/domain": {
+      "detected": 59,
+      "undetected": 3
+    },
+    "apps/modeler-bridge/src/editorSession/domain": {
+      "detected": 72,
+      "undetected": 6
+    },
+    "apps/modeler-bridge/src/protocol/domain": {
+      "detected": 29,
+      "undetected": 2
+    },
+    "apps/modeler-bridge/src/transport/domain": {
+      "detected": 24,
+      "undetected": 4
+    },
+    "apps/vscode-plugin/src/diff/domain": {
+      "detected": 106,
+      "undetected": 7
+    },
+    "apps/vscode-plugin/src/shared/domain": {
+      "detected": 138,
+      "undetected": 10
+    },
+    "libs/append-menu/src/domain": {
+      "detected": 346,
+      "undetected": 46
+    },
+    "libs/bpmn-diff/src/compare/domain": {
+      "detected": 26,
+      "undetected": 1
+    },
+    "libs/bpmn-diff/src/moddle/domain": {
+      "detected": 61,
+      "undetected": 8
+    },
+    "libs/bpmn-diff/src/parse/domain": {
+      "detected": 127,
+      "undetected": 25
+    },
+    "libs/bpmn-diff/src/present/domain": {
+      "detected": 323,
+      "undetected": 73
+    },
+    "libs/bpmn-diff/src/snapshot/domain": {
+      "detected": 219,
+      "undetected": 30
+    },
+    "libs/bpmn-layout/src/domain": {
+      "detected": 400,
+      "undetected": 102
+    },
+    "libs/code-link/src/domain": {
+      "detected": 54,
+      "undetected": 5
+    },
+    "libs/definition-search/src/domain": {
+      "detected": 0,
+      "undetected": 0
+    },
+    "libs/dmn-diff/src/compare/domain": {
+      "detected": 437,
+      "undetected": 66
+    },
+    "libs/dmn-diff/src/moddle/domain": {
+      "detected": 20,
+      "undetected": 5
+    },
+    "libs/dmn-diff/src/present/domain": {
+      "detected": 18,
+      "undetected": 1
+    },
+    "libs/editor-chrome/src/panel/domain": {
+      "detected": 109,
+      "undetected": 1
+    },
+    "libs/element-ids/src/domain": {
+      "detected": 281,
+      "undetected": 27
+    },
+    "libs/element-template-builder/src/domain": {
+      "detected": 1560,
+      "undetected": 193
+    },
+    "libs/element-template-chooser/src/domain": {
+      "detected": 19,
+      "undetected": 0
+    },
+    "libs/flow-navigation/src/domain": {
+      "detected": 207,
+      "undetected": 74
+    },
+    "libs/inline-scripting/src/domain": {
+      "detected": 78,
+      "undetected": 4
+    },
+    "libs/model-navigation/src/domain": {
+      "detected": 138,
+      "undetected": 5
+    },
+    "libs/modeler-core/src/addOns/domain": {
+      "detected": 785,
+      "undetected": 18
+    },
+    "libs/modeler-core/src/bpmnPlugins/domain": {
+      "detected": 261,
+      "undetected": 1
+    },
+    "libs/modeler-core/src/codeLink/domain": {
+      "detected": 386,
+      "undetected": 7
+    },
+    "libs/modeler-core/src/deployment/domain": {
+      "detected": 1300,
+      "undetected": 42
+    },
+    "libs/modeler-core/src/diff/domain": {
+      "detected": 589,
+      "undetected": 10
+    },
+    "libs/modeler-core/src/editorSession/domain": {
+      "detected": 81,
+      "undetected": 0
+    },
+    "libs/modeler-core/src/kernel/domain": {
+      "detected": 1499,
+      "undetected": 35
+    },
+    "libs/modeler-core/src/migration/domain": {
+      "detected": 137,
+      "undetected": 0
+    },
+    "libs/modeler-core/src/modeler/bpmn/domain": {
+      "detected": 1104,
+      "undetected": 21
+    },
+    "libs/modeler-core/src/modeler/domain": {
+      "detected": 21,
+      "undetected": 0
+    },
+    "libs/modeler-core/src/modeler/elementTemplate/domain": {
+      "detected": 34,
+      "undetected": 0
+    },
+    "libs/modeler-core/src/modeler/form/domain": {
+      "detected": 94,
+      "undetected": 3
+    },
+    "libs/modeler-core/src/modelerSettings/domain": {
+      "detected": 7,
+      "undetected": 0
+    },
+    "libs/modeler-core/src/navigation/domain": {
+      "detected": 31,
+      "undetected": 1
+    },
+    "libs/modeler-core/src/scriptTask/domain": {
+      "detected": 435,
+      "undetected": 40
+    },
+    "libs/modeler-core/src/template-marketplace/domain": {
+      "detected": 1282,
+      "undetected": 161
+    },
+    "libs/modeler-types/src/diff/domain": {
+      "detected": 48,
+      "undetected": 1
+    },
+    "libs/modeler-types/src/documents/domain": {
+      "detected": 72,
+      "undetected": 0
+    },
+    "libs/modeler-types/src/elements/domain": {
+      "detected": 310,
+      "undetected": 8
+    },
+    "libs/modeler-types/src/engine/domain": {
+      "detected": 262,
+      "undetected": 90
+    },
+    "libs/modeler-types/src/geometry/domain": {
+      "detected": 142,
+      "undetected": 17
+    },
+    "libs/modeler-types/src/lint/domain": {
+      "detected": 21,
+      "undetected": 6
+    },
+    "libs/modeler-types/src/merge/domain": {
+      "detected": 112,
+      "undetected": 7
+    },
+    "libs/modeler-types/src/references/domain": {
+      "detected": 120,
+      "undetected": 45
+    },
+    "libs/modeler-types/src/scripting/domain": {
+      "detected": 209,
+      "undetected": 81
+    },
+    "libs/modeler-types/src/surface/domain": {
+      "detected": 110,
+      "undetected": 16
+    },
+    "libs/shared/src/flush/domain": {
+      "detected": 132,
+      "undetected": 3
+    },
+    "libs/shared/src/protocol/domain": {
+      "detected": 297,
+      "undetected": 46
+    },
+    "libs/shared/src/surfaces/domain": {
+      "detected": 35,
+      "undetected": 1
+    },
+    "libs/shared/src/theme/domain": {
+      "detected": 8,
+      "undetected": 1
+    },
+    "libs/standalone-extension/src/domain": {
+      "detected": 105,
+      "undetected": 3
+    },
+    "packages/bpmn-modeler/src/alignToOrigin/domain": {
+      "detected": 0,
+      "undetected": 0
+    },
+    "packages/bpmn-modeler/src/bpmnlint/domain": {
+      "detected": 191,
+      "undetected": 12
+    },
+    "packages/bpmn-modeler/src/diff/domain": {
+      "detected": 11,
+      "undetected": 0
+    },
+    "packages/bpmn-modeler/src/elementTemplates/domain": {
+      "detected": 39,
+      "undetected": 0
+    },
+    "packages/bpmn-modeler/src/engines/domain": {
+      "detected": 0,
+      "undetected": 0
+    },
+    "packages/bpmn-modeler/src/kernel/domain": {
+      "detected": 356,
+      "undetected": 42
+    },
+    "packages/bpmn-modeler/src/modeSession/domain": {
+      "detected": 19,
+      "undetected": 0
+    },
+    "packages/bpmn-modeler/src/plugins/domain": {
+      "detected": 114,
+      "undetected": 4
+    },
+    "packages/bpmn-modeler/src/popupMenuAnnotations/domain": {
+      "detected": 69,
+      "undetected": 106
+    },
+    "packages/bpmn-modeler/src/templatePreview/domain": {
+      "detected": 28,
+      "undetected": 3
+    },
+    "packages/bpmn-modeler/src/templateUnlinking/domain": {
+      "detected": 14,
+      "undetected": 0
+    },
+    "packages/bpmn-modeler/src/transactionBoundaries/domain": {
+      "detected": 0,
+      "undetected": 0
+    },
+    "packages/dmn-modeler/src/diff/domain": {
+      "detected": 88,
+      "undetected": 19
+    },
+    "packages/dmn-modeler/src/modeler/domain": {
+      "detected": 27,
+      "undetected": 11
+    },
+    "tools/architecture-testing/src/domain": {
+      "detected": 1264,
+      "undetected": 127
+    },
+    "tools/repo-checks/src/changeCoupling/domain": {
+      "detected": 496,
+      "undetected": 29
+    },
+    "tools/repo-checks/src/contractSuites/domain": {
+      "detected": 211,
+      "undetected": 10
+    },
+    "tools/repo-checks/src/conventionCoverage/domain": {
+      "detected": 118,
+      "undetected": 16
+    },
+    "tools/repo-checks/src/fitness/domain": {
+      "detected": 1396,
+      "undetected": 100
+    },
+    "tools/repo-checks/src/history/domain": {
+      "detected": 55,
+      "undetected": 4
+    },
+    "tools/repo-checks/src/hostText/domain": {
+      "detected": 150,
+      "undetected": 6
+    },
+    "tools/repo-checks/src/hotspots/domain": {
+      "detected": 47,
+      "undetected": 0
+    },
+    "tools/repo-checks/src/mutationScore/domain": {
+      "detected": 293,
+      "undetected": 20
+    },
+    "tools/repo-checks/src/repeatedValueSets/domain": {
+      "detected": 89,
+      "undetected": 2
+    },
+    "tools/repo-checks/src/sizeAndComplexity/domain": {
+      "detected": 15,
+      "undetected": 0
+    },
+    "tools/repo-checks/src/sourceFiles/domain": {
+      "detected": 31,
+      "undetected": 1
+    }
+  }
+}
