@@ -70,6 +70,35 @@ class IdeThemeSignalTest {
     }
 
     @Test
+    fun `a high contrast LaF adds VS Code's high contrast body classes, light marked as light`() {
+        val highContrast = IdeThemeSignal(isHighContrast = { true }, colorTheme = { "automatic" })
+        try {
+            JBColor.setDark(true)
+            val dark = highContrast.bodyClass()
+            JBColor.setDark(false)
+
+            assertEquals("vscode-dark vscode-high-contrast", dark)
+            assertEquals("vscode-light vscode-high-contrast vscode-high-contrast-light", highContrast.bodyClass())
+        } finally {
+            Disposer.dispose(highContrast)
+        }
+    }
+
+    @Test
+    fun `applyJs toggles the high contrast body classes`() {
+        val highContrast = IdeThemeSignal(isHighContrast = { true }, colorTheme = { "automatic" })
+        try {
+            val script = highContrast.applyJs("")
+
+            assertTrue(script.contains("c.toggle('vscode-high-contrast',true);"))
+            assertTrue(script.contains("c.toggle('vscode-high-contrast-light',true);"))
+            assertTrue(signal.applyJs("").contains("c.toggle('vscode-high-contrast',false);"))
+        } finally {
+            Disposer.dispose(highContrast)
+        }
+    }
+
+    @Test
     fun `the bpmn vars cover every variable the dark stylesheet reads`() {
         val css = signal.themeVarsCss()
 

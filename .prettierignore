@@ -31,7 +31,9 @@ apps/standalone/configs/builtins.json
 
 # Brand files copied from the miragon-brand plugin (.miragon/brand-assets.yaml)
 .miragon/brand-assets.*
-apps/add-ons-webview/src/adapter/in/styles/cd-tokens.generated.css
+libs/editor-chrome/src/theme/adapter/in/brand/cd-tokens.generated.css
+# Derived from the brand tokens by libs/editor-chrome/scripts/derive-modeler-brand-tokens.mjs
+libs/editor-chrome/src/theme/adapter/in/brand/modelerBrandTokens.generated.css
 
 # Docs site (handled by its own workspace if needed)
 docs

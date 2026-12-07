@@ -54,6 +54,7 @@
         "packages/bpmn-modeler/scripts/editorSheetOrder.d.mts",
         "packages/bpmn-modeler/scripts/publishedEntries.d.mts",
         "packages/bpmn-modeler/scripts/sheetsWithRules.d.mts",
+        "libs/editor-chrome/scripts/derive-modeler-brand-tokens.d.mts",
         "apps/orca-plugin/scripts/check-dropped-features.d.mts",
         "packages/dmn-modeler/scripts/postcss-strip-theme-scope.d.mts",
         "packages/dmn-modeler/scripts/check-dts.d.mts",

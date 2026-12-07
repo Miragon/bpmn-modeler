@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => {
         focusCanvas: vi.fn(),
         isCanvasFocused: vi.fn(() => true),
         setTheme: vi.fn(),
+        setContrast: vi.fn(),
         setLocale: vi.fn(async (_locale: string) => undefined),
         hasPendingInput: vi.fn(() => false),
         flushPendingInput: vi.fn(),
@@ -302,6 +303,26 @@ describe("DMN bootstrap", () => {
         // and the locale is seeded before the modeler renders.
         expect(mocks.handle.setTheme).toHaveBeenCalledWith("dark");
         expect(mocks.setLanguage).toHaveBeenCalledWith("de");
+    });
+
+    it("follows the IDE's high contrast on the modeler and the page", async () => {
+        const host = {
+            postMessage: vi.fn(),
+            getState: () => undefined,
+            setState: vi.fn(),
+            updateState: vi.fn(),
+        };
+
+        startSession(host as never);
+        await settle();
+        document.body.classList.add("vscode-high-contrast");
+        await settle();
+
+        expect(mocks.handle.setContrast).toHaveBeenLastCalledWith("high");
+        expect(document.documentElement.getAttribute("data-dmn-contrast")).toBe("high");
+        document.body.classList.remove("vscode-high-contrast");
+        await settle();
+        expect(document.documentElement.hasAttribute("data-dmn-contrast")).toBe(false);
     });
 
     it("forwards injected additionalModules to createModeler", async () => {

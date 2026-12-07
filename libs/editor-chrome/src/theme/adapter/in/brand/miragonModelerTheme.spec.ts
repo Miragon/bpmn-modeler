@@ -1,0 +1,102 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { deriveModelerBrandTokens } from "../../../../../scripts/derive-modeler-brand-tokens.mjs";
+
+const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
+
+const VENDORED = read("cd-tokens.generated.css");
+const DERIVED = read("modelerBrandTokens.generated.css");
+const THEME = read("miragonModelerTheme.css");
+const ROLES = read("../../../../../../modeler-browser/src/theme/modelerRoles.light.css");
+
+// Geist arrives with its own change; until then the packages' neutral fonts stay.
+const ROLES_LEFT_TO_THE_PACKAGES = ["--modeler-font", "--modeler-font-mono"];
+
+const declaredNames = (css: string) =>
+    [...new Set([...css.matchAll(/(--modeler-[\w-]+)\s*:/g)].map(([, name]) => name))].sort();
+
+// The derived file's first line names its source; the cases compare what follows.
+const derive = (css: string) =>
+    deriveModelerBrandTokens(css).split("\n").slice(1).join("\n").trim();
+
+describe("the brand tokens keyed on the modeler instances", () => {
+    it("are the vendored tokens derived again, never edited by hand", () => {
+        expect(DERIVED).toBe(deriveModelerBrandTokens(VENDORED));
+    });
+
+    it("key the light roles on every instance root and the dark roles on dark ones, in print too", () => {
+        expect(
+            derive(`:root { --cd-ui-text: #1D1D1D; }
+@media screen { [data-cd-theme="dark"] { --cd-ui-text: #FFFFFF; color-scheme: dark; } }`),
+        ).toBe(`[data-bpmn-theme], [data-dmn-theme] {
+  --cd-ui-text: #1D1D1D;
+}
+[data-bpmn-theme="dark"], [data-dmn-theme="dark"] {
+  --cd-ui-text: #FFFFFF;
+}`);
+    });
+
+    it("key high contrast on each family's own contrast attribute, never mixing families", () => {
+        expect(
+            derive(`[data-cd-kontrast="hoch"] { --cd-ui-linie: #8F8A8A; }
+[data-cd-theme="dark"][data-cd-kontrast="hoch"] { --cd-ui-kontur: #FFFFFF; }`),
+        ).toBe(`[data-bpmn-contrast="high"], [data-dmn-contrast="high"] {
+  --cd-ui-linie: #8F8A8A;
+}
+[data-bpmn-theme="dark"][data-bpmn-contrast="high"], [data-dmn-theme="dark"][data-dmn-contrast="high"] {
+  --cd-ui-kontur: #FFFFFF;
+}`);
+    });
+
+    it("drop what an instance attribute cannot express and every declaration that is no token", () => {
+        expect(
+            derive(`[data-cd-theme="light"], [data-cd-theme="system"] { --cd-ui-text: #1D1D1D; color-scheme: light; }
+@media screen and (prefers-color-scheme: dark) { [data-cd-theme="system"] { --cd-ui-text: #FFFFFF; } }
+@media screen { [data-cd-theme="dark"] ::selection { background-color: #383838; } }
+:root:not([data-cd-theme="dark"]) .cd-nur-dunkel { display: none !important; }`),
+        ).toBe(`[data-bpmn-theme="light"], [data-dmn-theme="light"] {
+  --cd-ui-text: #1D1D1D;
+}`);
+    });
+
+    it("keep forced colours on every instance root", () => {
+        expect(
+            derive(
+                `@media (forced-colors: active) { [data-cd-theme], [data-cd-theme][data-cd-kontrast="hoch"] { --cd-ui-text: CanvasText; } }`,
+            ),
+        ).toBe(`@media (forced-colors: active) {
+  [data-bpmn-theme], [data-dmn-theme], [data-bpmn-theme][data-bpmn-contrast="high"], [data-dmn-theme][data-dmn-contrast="high"] {
+    --cd-ui-text: CanvasText;
+  }
+}`);
+    });
+});
+
+describe("the Miragon modeler theme", () => {
+    it("sets every role the packages declare, fonts aside", () => {
+        expect(declaredNames(THEME)).toEqual(
+            declaredNames(ROLES).filter((role) => !ROLES_LEFT_TO_THE_PACKAGES.includes(role)),
+        );
+    });
+
+    it("takes every value from the brand tokens, never a raw colour or an IDE colour", () => {
+        const values = [...THEME.matchAll(/--modeler-[\w-]+\s*:\s*([^;]+);/g)].map(([, value]) =>
+            value.trim(),
+        );
+
+        expect(values.filter((value) => !/^(var\(--cd-[\w-]+\)|none)$/.test(value))).toEqual([]);
+    });
+
+    it("drops the shadows for high contrast, as the brand asks", () => {
+        expect(THEME).toMatch(
+            /\[data-bpmn-contrast="high"\],\s*\[data-dmn-contrast="high"\]\s*\{(\s*--modeler-shadow-\d: none;){3}\s*\}/,
+        );
+    });
+
+    it("stays outside any layer, so it wins over the packages' neutral roles", () => {
+        expect(THEME).not.toContain("@layer");
+    });
+});

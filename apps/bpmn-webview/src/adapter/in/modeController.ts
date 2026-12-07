@@ -1,4 +1,4 @@
-import type { ModelerMode } from "@miragon/bpmn-modeler";
+import type { ContrastMode, ModelerMode } from "@miragon/bpmn-modeler";
 import { i18n } from "@miragon/bpmn-modeler-i18n";
 import {
     SURFACE_MODES,
@@ -66,6 +66,8 @@ export interface ModeController {
     markInitialSurfaceReady(): void;
     followModelerToggle(mode: ModelerMode): void;
     setTheme(kind: HostThemeKind): void;
+    /** Safe before and during {@link start}: the session ends up in the latest contrast. */
+    setContrast(contrast: ContrastMode): void;
     focusCanvas(): void;
     disposeSurfaceBinding(): void;
 }
@@ -88,6 +90,7 @@ export function createModeController(
     let binder!: SurfaceBinder;
     let engine: DetectedEngine;
     let surfaceMode!: SurfaceMode;
+    let contrast: ContrastMode = "normal";
     let binding: SurfaceBinding | undefined;
     let modeSession: ModeSession | undefined;
     let strip: ModeStrip | undefined;
@@ -131,6 +134,7 @@ export function createModeController(
             surfaces: options.surfaces,
             initialMode: options.initialMode,
             theme: options.theme,
+            contrast,
             onSurfaceCreated: (handle) => {
                 surface = handle as SurfaceHandle;
                 // The initial surface binds after its import; a recreate/fallback
@@ -199,6 +203,8 @@ export function createModeController(
                 return false;
             }
             modeSession = liveSession;
+            // A contrast change while the session was building reached no session.
+            liveSession.setContrast(contrast);
             surfaceMode = liveSession.getMode();
             binder.requestSurfaceResources(surface);
             strip = mountStrip(options, liveSession);
@@ -229,6 +235,14 @@ export function createModeController(
                 modeSession.setTheme(kind);
             } else {
                 surface?.setTheme(kind);
+            }
+        },
+        setContrast: (next) => {
+            contrast = next;
+            if (modeSession) {
+                modeSession.setContrast(next);
+            } else {
+                surface?.setContrast(next);
             }
         },
         focusCanvas,

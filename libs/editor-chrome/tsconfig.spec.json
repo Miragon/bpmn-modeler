@@ -1,5 +1,5 @@
 {
-  "extends": "./tsconfig.lib.json",
-  "exclude": [],
-  "include": ["vitest.config.ts", "src/**/*.ts"]
+    "extends": "./tsconfig.lib.json",
+    "exclude": [],
+    "include": ["vitest.config.ts", "src/**/*.ts"]
 }

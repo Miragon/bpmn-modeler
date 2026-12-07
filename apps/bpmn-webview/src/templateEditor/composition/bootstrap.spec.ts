@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     shown: [] as { template: Record<string, unknown>; engine: string }[],
     failure: undefined as Error | undefined,
     setTheme: vi.fn(),
+    setContrast: vi.fn(),
     setLocale: vi.fn(),
     builderStates: [] as TemplateBuilderState[],
     translate: undefined as ((text: string) => string) | undefined,
@@ -31,6 +32,7 @@ vi.mock("@miragon/bpmn-modeler", () => ({
             return { rendered: true, errors: [] };
         },
         setTheme: mocks.setTheme,
+        setContrast: mocks.setContrast,
         setLocale: mocks.setLocale,
         destroy: vi.fn(),
     })),
@@ -107,6 +109,7 @@ beforeEach(() => {
     mocks.builderStates = [];
     mocks.failure = undefined;
     mocks.setTheme.mockClear();
+    mocks.setContrast.mockClear();
     mocks.setLocale.mockClear();
 });
 
@@ -274,6 +277,16 @@ describe("bootstrapTemplateEditor", () => {
         await vi.advanceTimersByTimeAsync(0);
 
         expect(mocks.setTheme).toHaveBeenLastCalledWith("dark");
+    });
+
+    it("follows the host's high contrast", async () => {
+        await start();
+        expect(mocks.setContrast).toHaveBeenLastCalledWith("normal");
+
+        document.body.classList.add("vscode-high-contrast");
+        await vi.advanceTimersByTimeAsync(0);
+
+        expect(mocks.setContrast).toHaveBeenLastCalledWith("high");
     });
 
     it("hands every text it translates, the builder's too, to the page's recorder", async () => {
