@@ -23,7 +23,7 @@ portless, including its scheme, rather than Vite's internal localhost port.
 | Form / deployment previews | `corepack yarn dev:form-webview`, `corepack yarn dev:deployment-webview` | Form editor/preview and the deployment sidebar against their mock hosts |
 | Add-ons view preview | `corepack yarn dev:add-ons-webview` | The add-ons list and detail, tabs, search and filter chips, the drill-down, reveal and results against a catalog with a row in every state |
 | BPMN package browser specs | `corepack yarn workspace @miragon/bpmn-modeler test:browser` | Public package surfaces in headless Chromium, without a host |
-| BPMN webview browser specs | `corepack yarn workspace @miragon/bpmn-modeler-webview test:browser` | The real webview bootstrap against an emulated VS Code extension host: document sync, a peer's writes, latency, real pointer drags |
+| BPMN webview browser specs | `corepack yarn workspace @miragon/bpmn-modeler-webview test:browser` | The real webview bootstrap against an emulated VS Code extension host: document sync, a peer's writes, saves with the flush (designIQ's save policy optional), latency, real pointer drags |
 
 Each `dev` script runs Vite with live updates through the workspace's own
 `portless.json`. Every preview runs a development build whose `getHostApi()`

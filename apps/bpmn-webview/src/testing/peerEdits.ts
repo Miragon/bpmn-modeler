@@ -1,0 +1,84 @@
+import { BpmnModdle } from "bpmn-moddle";
+
+/**
+ * A live-sync peer's edits as text. `renameElement` and `moveShape` change
+ * only the attributes they must, on the text as our own modeler formats it:
+ * a peer that serializes like us, the best case for a merge.
+ * `foreignSerialization` is how a peer with another serializer writes.
+ */
+
+interface TagMatch {
+    readonly start: number;
+    readonly end: number;
+    readonly source: string;
+}
+
+/** Sets the `name` of the element with `elementId`, adding the attribute when it has none. */
+export function renameElement(text: string, elementId: string, name: string): string {
+    const tag = matchOrThrow(
+        text,
+        new RegExp(`<[\\w.:-]+[^>]*?\\sid="${escapeRegExp(elementId)}"[^>]*>`),
+        `No element with id "${elementId}"`,
+    );
+    const nameAttribute = `name="${escapeAttribute(name)}"`;
+    const renamed = /\sname="[^"]*"/.test(tag.source)
+        ? tag.source.replace(/\sname="[^"]*"/, () => ` ${nameAttribute}`)
+        : tag.source.replace(` id="${elementId}"`, () => ` id="${elementId}" ${nameAttribute}`);
+    return splice(text, tag, renamed);
+}
+
+/**
+ * Moves the shape of `elementId` and its label by `dx`/`dy`. Its connections
+ * keep their waypoints, where a peer's modeler would lay them out again.
+ */
+export function moveShape(text: string, elementId: string, dx: number, dy: number): string {
+    const shape = matchOrThrow(
+        text,
+        new RegExp(
+            `<([\\w-]+:)?BPMNShape[^>]*?\\sbpmnElement="${escapeRegExp(elementId)}"[^>]*>[\\s\\S]*?</([\\w-]+:)?BPMNShape>`,
+        ),
+        `No shape for "${elementId}"`,
+    );
+    const moved = shape.source.replace(
+        /(<(?:[\w-]+:)?Bounds\s+x=")([^"]+)("\s+y=")([^"]+)"/g,
+        (_match, open: string, x: string, between: string, y: string) =>
+            `${open}${Number(x) + dx}${between}${Number(y) + dy}"`,
+    );
+    return splice(text, shape, moved);
+}
+
+interface PlainModdle {
+    fromXML(xml: string): Promise<{ rootElement: unknown }>;
+    toXML(element: unknown, options: { format: boolean }): Promise<{ xml: string }>;
+}
+
+/**
+ * The text as a peer writes it that serializes with bpmn-moddle and none of
+ * the Camunda or Zeebe packages, as designIQ's web app does: their attributes
+ * and extension elements survive as unknown ones, in another order. The web
+ * app runs a bpmn-js Modeler, whose save also reorders the DI first.
+ */
+export async function foreignSerialization(text: string): Promise<string> {
+    const moddle = BpmnModdle() as unknown as PlainModdle;
+    const { rootElement } = await moddle.fromXML(text);
+    const { xml } = await moddle.toXML(rootElement, { format: true });
+    return xml;
+}
+
+function matchOrThrow(text: string, pattern: RegExp, missing: string): TagMatch {
+    const match = pattern.exec(text);
+    if (!match) throw new Error(missing);
+    return { start: match.index, end: match.index + match[0].length, source: match[0] };
+}
+
+function splice(text: string, match: TagMatch, replacement: string): string {
+    return text.slice(0, match.start) + replacement + text.slice(match.end);
+}
+
+function escapeAttribute(value: string): string {
+    return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+}
+
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
