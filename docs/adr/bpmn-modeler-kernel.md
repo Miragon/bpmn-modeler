@@ -248,7 +248,7 @@ Orca's Implement surface is `createModelerFrom` over Orca's own list
 (`apps/orca-plugin/src/adapter/out/implementFeatures.ts`): the three segments, without copy as image,
 the template icons and the element templates. Orca offers none: it loads no templates and keeps
 their icon renderer out with them, and copy as image writes
-through `navigator.clipboard`, whose permission Orca's frame denies. Leaving both out takes about
+through `navigator.clipboard`, whose permission Orca's frame denies. Leaving them out takes about
 18% off the assembled plugin. In the templates' place Orca lists `templateUnlinking`, which unlinks
 a templated element when it is replaced, as the library does for a template it does not know, so
 Orca keeps main's replace result; its pins hold the one added module.
