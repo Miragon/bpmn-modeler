@@ -3,6 +3,8 @@
 import "./themes.css";
 
 import Modeler from "bpmn-js/lib/Modeler";
+import { CreateAppendAnythingModule } from "bpmn-js-create-append-anything";
+import type { ModuleDeclaration } from "didi";
 import { userEvent } from "vitest/browser";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -66,7 +68,11 @@ afterEach(async () => {
     document.documentElement.removeAttribute("style");
 });
 
-async function mountModeler(mode: Mode, height = 1000): Promise<MountedModeler> {
+async function mountModeler(
+    mode: Mode,
+    height = 1000,
+    additionalModules: ModuleDeclaration[] = [],
+): Promise<MountedModeler> {
     const root = document.createElement("div");
     if (mode !== "unthemed") {
         root.setAttribute("data-bpmn-theme", mode === "light" ? "light" : "dark");
@@ -76,7 +82,7 @@ async function mountModeler(mode: Mode, height = 1000): Promise<MountedModeler> 
     }
     root.style.cssText = `position: relative; width: 1000px; height: ${height}px; color: ${PAGE_COLOUR}`;
     document.body.append(root);
-    const modeler = new Modeler({ container: root }) as Modeler & Service;
+    const modeler = new Modeler({ container: root, additionalModules }) as Modeler & Service;
     mounted.push({ root, modeler });
     await modeler.importXML(XML);
     return { root, modeler };
@@ -126,6 +132,31 @@ describe("the palette island", () => {
         expect(getComputedStyle(palette(root))).toMatchObject({
             paddingTop: "3px",
             borderTopWidth: "1px",
+        });
+    });
+
+    it("fits Create element's own 46px icon into its target, so nothing overflows the island", async () => {
+        const { root } = await mountModeler("light", 1000, [CreateAppendAnythingModule]);
+        const target = entry(root, "create").getBoundingClientRect();
+        const icon = query(entry(root, "create"), "svg").getBoundingClientRect();
+
+        expect(icon).toMatchObject({
+            left: target.left,
+            top: target.top,
+            width: TARGET,
+            height: TARGET,
+        });
+        expect(palette(root).scrollWidth).toBe(palette(root).clientWidth);
+        expect(palette(root).scrollHeight).toBe(palette(root).clientHeight);
+    });
+
+    it("scrolls a palette taller than the canvas with a thin scrollbar and never sideways", async () => {
+        const { root } = await mountModeler("light");
+
+        expect(getComputedStyle(palette(root))).toMatchObject({
+            overflowX: "hidden",
+            overflowY: "auto",
+            scrollbarWidth: "thin",
         });
     });
 

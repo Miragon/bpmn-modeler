@@ -73,7 +73,10 @@
     left: var(--modeler-island-inset);
     width: auto;
     max-height: calc(100% - var(--modeler-island-inset) - 64px);
+    overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--palette-separator-color) transparent;
 }
 
 /* Closed, diagram-js would leave its toggle; the island shows no toggle, so it hides. */
@@ -133,6 +136,12 @@
 
 :where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .entry::before {
     line-height: 1;
+}
+
+/* Create element draws a fixed 46px SVG, which overflowed the 32px target and the island. */
+:where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette.djs-palette .entry[data-action="create"] > svg {
+    width: 100%;
+    height: 100%;
 }
 
 :where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container) .djs-palette-shown .bjs-breadcrumbs.bjs-breadcrumbs {
