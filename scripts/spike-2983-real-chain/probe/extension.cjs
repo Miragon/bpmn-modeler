@@ -182,6 +182,23 @@ const operations = {
                 text: document.getText(),
             }));
     },
+    /** The provider's stat (designIQ's LiveFileSystem.stat) next to the open document's UTF-16 length and UTF-8 bytes. */
+    async fsStat({ uri }) {
+        const target = vscode.Uri.parse(String(uri));
+        const stat = await vscode.workspace.fs.stat(target);
+        const document = vscode.workspace.textDocuments.find(
+            (candidate) => candidate.uri.toString() === target.toString(),
+        );
+        const text = document?.getText();
+        return {
+            mtime: stat.mtime,
+            size: stat.size,
+            documentLength: text?.length ?? null,
+            documentBytes: text === undefined ? null : Buffer.byteLength(text, "utf8"),
+            documentVersion: document?.version ?? null,
+            documentDirty: document?.isDirty ?? null,
+        };
+    },
     events({ clear }) {
         const copy = events.slice();
         if (clear) events.length = 0;
