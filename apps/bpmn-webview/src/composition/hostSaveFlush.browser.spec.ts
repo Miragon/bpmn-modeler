@@ -1,32 +1,23 @@
+import { SYNC_DEBOUNCE_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DESIGN_IQ_SAVE_DEBOUNCE_MS } from "../testing/designIqSavePolicy";
-import { dragElement, elementGraphics } from "../testing/editorGestures";
+import { dragElement, labelText } from "../testing/editorGestures";
 import { foreignSerialization, moveShape, renameElement } from "../testing/peerEdits";
+import { pause, SYNC_WAIT } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
-
-// The webview exports 300 ms after the last edit, 1 s at most.
-const SYNC_WAIT = { timeout: 1500, interval: 20 };
-// libs/editor-chrome webviewDocumentSync.ts:28
-const WEBVIEW_SYNC_DEBOUNCE_MS = 300;
-
-function labelText(elementId: string): string {
-    return elementGraphics(elementId).querySelector("text.djs-label")?.textContent ?? "";
-}
-
-function pause(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 describe("the extension host's save flush", () => {
     let webview: WebviewUnderTest | undefined;
 
     afterEach(() => {
+        const unhandledPageErrors = webview?.unhandledPageErrors() ?? [];
         webview?.dispose();
         webview = undefined;
+        expect(unhandledPageErrors).toEqual([]);
     });
 
     it("writes a local edit still inside the sync debounce as a flushed, accepted export", async () => {
@@ -46,7 +37,7 @@ describe("the extension host's save flush", () => {
             documentRevision: 0,
             hostRevision: 0,
         });
-        expect(flush?.requestedAt).toBeLessThan(releasedAt + WEBVIEW_SYNC_DEBOUNCE_MS);
+        expect(flush?.requestedAt).toBeLessThan(releasedAt + SYNC_DEBOUNCE_MS);
         expect(host.syncs).toEqual([]);
         const task = webview.surface
             .get<ElementRegistry>("elementRegistry")

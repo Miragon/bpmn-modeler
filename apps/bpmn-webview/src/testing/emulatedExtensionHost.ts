@@ -108,6 +108,17 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         return this.document.isDirty;
     }
 
+    /**
+     * Every error the webview logged, in order: what VS Code writes to the
+     * output channel. A page error the webview did not catch reads
+     * "Unhandled error: …" (globalErrorForwarding.ts).
+     */
+    get loggedErrors(): readonly string[] {
+        return this.receivedCommands.flatMap((command) =>
+            command.type === "LogErrorCommand" ? [command.message] : [],
+        );
+    }
+
     /** Every save's flush, in order. */
     get flushes(): readonly DocumentFlushRecord[] {
         return this.saves.records;

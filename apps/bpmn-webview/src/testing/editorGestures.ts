@@ -1,8 +1,16 @@
+import type Canvas from "diagram-js/lib/core/Canvas";
 import { userEvent } from "vitest/browser";
+
+import type { SurfaceServices } from "./surfaceServices";
 
 const DRAG_STEPS = 10;
 
-function requireElement<T extends Element>(selector: string): T {
+export interface PagePoint {
+    readonly x: number;
+    readonly y: number;
+}
+
+export function requireElement<T extends Element>(selector: string): T {
     const element = document.querySelector<T>(selector);
     if (!element) throw new Error(`Nothing on the page matches ${selector}`);
     return element;
@@ -13,8 +21,13 @@ function canvasContainer(): HTMLElement {
 }
 
 /** The SVG group bpmn-js draws an element into; a label has the id `<elementId>_label`. */
-export function elementGraphics(elementId: string): SVGGElement {
+function elementGraphics(elementId: string): SVGGElement {
     return requireElement(`#js-canvas .djs-element[data-element-id="${elementId}"]`);
+}
+
+/** The text drawn for the element's label, not the label editor's content. */
+export function labelText(elementId: string): string {
+    return elementGraphics(elementId).querySelector("text.djs-label")?.textContent ?? "";
 }
 
 /**
@@ -48,8 +61,61 @@ export async function dragElement(
     ]);
 }
 
+/**
+ * The real mouse, one step per call, at page coordinates, so a peer's write
+ * can land between two steps of a held gesture. The pointer may leave the
+ * canvas, which {@link dragElement} cannot.
+ */
+export const pointer = {
+    press: (at: PagePoint) => userEvent.pointer([{ coords: at, keys: "[MouseLeft>]" }]),
+    moveTo: (to: PagePoint) => userEvent.pointer([{ coords: to }]),
+    release: (at: PagePoint) => userEvent.pointer([{ coords: at, keys: "[/MouseLeft]" }]),
+    click: (at: PagePoint) => userEvent.pointer([{ coords: at, keys: "[MouseLeft]" }]),
+};
+
+export function pointBetween(from: PagePoint, to: PagePoint, progress: number): PagePoint {
+    return { x: from.x + (to.x - from.x) * progress, y: from.y + (to.y - from.y) * progress };
+}
+
+/** Moves the pressed or free pointer from `from` to `to` in `steps` equal steps. */
+export async function movePointerInSteps(
+    from: PagePoint,
+    to: PagePoint,
+    steps: number,
+): Promise<void> {
+    for (let step = 1; step <= steps; step++) {
+        await pointer.moveTo(pointBetween(from, to, step / steps));
+    }
+}
+
+export function centerOfBox(element: Element): PagePoint {
+    const box = element.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}
+
+/** Where a point in diagram coordinates is on the page, with the canvas's current scroll and zoom. */
+export function pagePoint(surface: SurfaceServices, diagramPoint: PagePoint): PagePoint {
+    const canvas = surface.get<Canvas>("canvas");
+    const viewbox = canvas.viewbox();
+    const container = canvas.getContainer().getBoundingClientRect();
+    return {
+        x: container.left + (diagramPoint.x - viewbox.x) * viewbox.scale,
+        y: container.top + (diagramPoint.y - viewbox.y) * viewbox.scale,
+    };
+}
+
 export async function selectElement(elementId: string): Promise<void> {
     await userEvent.click(elementGraphics(elementId));
+}
+
+/** Clicks an empty spot of the canvas, which focuses it for diagram-js's keyboard bindings. */
+export async function focusCanvasByClick(): Promise<void> {
+    await userEvent.click(canvasContainer(), { position: { x: 700, y: 520 } });
+}
+
+/** Presses a shortcut with Control, which diagram-js's `isCmd` accepts on every platform. */
+export async function pressWithControl(key: string): Promise<void> {
+    await userEvent.keyboard(`{Control>}${key}{/Control}`);
 }
 
 /**

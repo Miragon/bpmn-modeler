@@ -2,34 +2,28 @@ import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import {
     completeLabelEditing,
     dragElement,
-    elementGraphics,
     labelEditorIsOpen,
+    labelText,
     selectElement,
     typeIntoLabelEditor,
     typeIntoPropertiesField,
 } from "../testing/editorGestures";
+import { renameElement } from "../testing/peerEdits";
+import { PANEL_SYNC_WAIT, SYNC_WAIT } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
-
-// The webview exports 300 ms after the last edit, 1 s at most.
-const SYNC_WAIT = { timeout: 1500, interval: 20 };
-// The panel applies typed input 600 ms after the last key; the export follows.
-const PANEL_SYNC_WAIT = { timeout: 2500, interval: 20 };
-
-function labelText(elementId: string): string {
-    return elementGraphics(elementId).querySelector("text.djs-label")?.textContent ?? "";
-}
 
 describe("the webview's document sync with the extension host", () => {
     let webview: WebviewUnderTest | undefined;
 
     afterEach(() => {
+        const unhandledPageErrors = webview?.unhandledPageErrors() ?? [];
         webview?.dispose();
         webview = undefined;
+        expect(unhandledPageErrors).toEqual([]);
     });
 
     it("draws the host's file", async () => {
@@ -88,9 +82,7 @@ describe("the webview's document sync with the extension host", () => {
     it("draws a peer's rename and advances the host revision", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
 
-        webview.host.peerWrite(
-            C7_ORDER_PROCESS_XML.replace('name="Check order"', 'name="Verify order"'),
-        );
+        webview.host.peerWrite(renameElement(webview.host.text, "Task_CheckOrder", "Verify order"));
 
         expect(webview.host.revision).toBe(1);
         await vi.waitFor(

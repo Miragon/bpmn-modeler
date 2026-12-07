@@ -8,6 +8,8 @@ import { SurfaceServices } from "./surfaceServices";
 
 // Under the project's 30 s test timeout, so a webview that never settles fails with the reason.
 const READY_TIMEOUT_MS = 20_000;
+// globalErrorForwarding.ts in libs/editor-chrome
+const UNHANDLED_PAGE_ERROR_PREFIXES = ["Unhandled error:", "Unhandled promise rejection:"];
 
 /** The webview's `bootstrap`, which only `composition/` and specs may import. */
 export type StartWebview = (host: BpmnWebviewHost, options: { extraModules: unknown[] }) => void;
@@ -71,6 +73,17 @@ export class WebviewUnderTest {
                 }
             },
             { timeout: READY_TIMEOUT_MS, interval: 20 },
+        );
+    }
+
+    /**
+     * The errors the page threw and nothing caught, as the webview forwarded
+     * them to the output channel. While a webview is live its own error
+     * listener takes them, so Vitest fails no test on them: assert on these.
+     */
+    unhandledPageErrors(): string[] {
+        return this.host.loggedErrors.filter((message) =>
+            UNHANDLED_PAGE_ERROR_PREFIXES.some((prefix) => message.startsWith(prefix)),
         );
     }
 
