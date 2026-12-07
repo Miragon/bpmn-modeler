@@ -46,6 +46,8 @@ Light and dark follow Orca's theme, and the language follows Orca's. The canvas 
   moves to Implement.
 - **Read-only tabs.** An agent transcript or a remote file opens in View mode (BPMN) or locked (DMN).
 
+![Claude Code in Orca adds an out-of-stock path and a parallel invoice to order-fulfilment.bpmn, and the canvas follows each write](/shots/orca-agent-writes.gif)
+
 ## Limits
 
 The plugin runs in Orca's sandbox, without file or network access. Everything that needs the rest of your workspace is
