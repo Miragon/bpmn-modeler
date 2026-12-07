@@ -63,6 +63,10 @@ The properties panel reads the same properties through bpmn-io's `--bio-*` token
 `--modeler-*` properties to restyle it too; a `--bio-*` value set on `.bio-theme-parent` no longer
 wins.
 
+The palette is an island 12px from the canvas's top-left corner (60px from the top while token simulation's toggle sits there); `--modeler-chrome-opacity` (default
+`100%`) and `--modeler-chrome-backdrop` (default `none`) turn it into glass, for example `84%` and
+`blur(8px)` in light. The palette, context pad, popup menus and search read the same properties.
+
 **Legacy `#theme-link` fallback.** If you still link a theme stylesheet tagged
 `id="theme-link"`, the modeler keeps swapping its href between
 `@miragon/bpmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent,

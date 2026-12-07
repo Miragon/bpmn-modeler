@@ -45,6 +45,7 @@
 .dmn-decision-table-container.dmn-decision-table-container .cell-editor,
 .dmn-literal-expression-container.dmn-literal-expression-container .cm-scroller,
 .djs-parent.djs-parent .djs-search-result-secondary,
+.djs-parent.djs-parent .djs-palette-tooltip-shortcut,
 .djs-parent.djs-parent .bjsl-issues .rule {
     font-family: var(--modeler-font-mono, monospace);
 }

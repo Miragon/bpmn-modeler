@@ -10,6 +10,7 @@
 @import "./miragonCanvas.css";
 @import "./miragonLibraryTheme.css";
 @import "./miragonPanel.css";
+@import "./miragonChrome.css";
 
 [data-bpmn-theme],
 [data-dmn-theme] {
@@ -41,6 +42,8 @@
     --modeler-shadow-1: var(--cd-shadow-1);
     --modeler-shadow-2: var(--cd-shadow-2);
     --modeler-shadow-3: var(--cd-shadow-3);
+    --modeler-chrome-opacity: var(--cd-ui-chrome-deckkraft);
+    --modeler-chrome-backdrop: blur(8px);
     --modeler-font: "Geist Variable", "Geist", ui-sans-serif, system-ui, sans-serif;
     --modeler-font-mono:
         "Geist Mono Variable", "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -50,6 +53,14 @@
 .bio-properties-panel-popup.bio-properties-panel-popup {
     --font-family: var(--modeler-font);
     --font-family-monospace: var(--modeler-font-mono);
+}
+
+/* Glass only where the islands let the canvas through: light, without high contrast. */
+[data-bpmn-theme="dark"],
+[data-dmn-theme="dark"],
+[data-bpmn-contrast="high"],
+[data-dmn-contrast="high"] {
+    --modeler-chrome-backdrop: none;
 }
 
 /* The brand's high contrast draws no shadows: floating surfaces stand out by their outline. */

@@ -96,4 +96,26 @@ describe("the dark switches in the legacy dark sheet", () => {
             ),
         ).toEqual([":where(:root, [data-dmn-theme])"]);
     });
+
+    it("declares the chrome's switches on :root too, above the chrome's reset", () => {
+        expect(
+            rulesDeclaring("styles/dark-theme/diagram-js.css", "--_modeler-dark-chrome-hover"),
+        ).toEqual([":root"]);
+        expect(
+            rulesDeclaring(
+                "../../../libs/modeler-browser/src/theme/libraryChrome.css",
+                "--_modeler-dark-chrome-hover",
+            ),
+        ).toEqual([":where(:root, [data-dmn-theme])"]);
+    });
+
+    // The island's grid is no theme value: in a legacy sheet it applies page-wide.
+    it("puts the island's grid on :root", () => {
+        expect(
+            rulesDeclaring(
+                "../../../libs/modeler-browser/src/theme/island.css",
+                "--modeler-island-inset",
+            ),
+        ).toEqual([":where(:root, [data-dmn-theme])"]);
+    });
 });

@@ -2,6 +2,8 @@
 @import "../../../../../libs/modeler-browser/src/theme/libraryFonts.css";
 @import "../../../../../libs/modeler-browser/src/theme/libraryCanvas.css";
 @import "../../../../../libs/modeler-browser/src/theme/libraryTheme.css";
+@import "../../../../../libs/modeler-browser/src/theme/island.css";
+@import "../../../../../libs/modeler-browser/src/theme/libraryChrome.css";
 @import "../../../../../libs/modeler-browser/src/theme/modelerRoles.dark.css";
 @import "../../../../../libs/modeler-browser/src/theme/libraryTheme.dark.css";
 [data-bpmn-theme="dark"] {

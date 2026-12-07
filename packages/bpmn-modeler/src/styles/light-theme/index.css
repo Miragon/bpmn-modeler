@@ -2,5 +2,7 @@
 @import "../../../../../libs/modeler-browser/src/theme/libraryFonts.css";
 @import "../../../../../libs/modeler-browser/src/theme/libraryCanvas.css";
 @import "../../../../../libs/modeler-browser/src/theme/libraryTheme.css";
+@import "../../../../../libs/modeler-browser/src/theme/island.css";
+@import "../../../../../libs/modeler-browser/src/theme/libraryChrome.css";
 @import "../engineModeler.css";
 @import "bpmn-js-token-simulation/assets/css/bpmn-js-token-simulation.css";

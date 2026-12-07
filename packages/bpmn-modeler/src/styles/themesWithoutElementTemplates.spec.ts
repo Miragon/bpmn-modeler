@@ -9,7 +9,6 @@ const requireFromPackage = createRequire(__filename);
 
 const ELEMENT_TEMPLATE_SHEETS = [
     requireFromPackage.resolve("bpmn-js-element-templates/dist/assets/element-templates.css"),
-    join(__dirname, "dark-theme/element-template-chooser.css"),
 ];
 
 describe("themesWithoutElementTemplates.css", () => {
