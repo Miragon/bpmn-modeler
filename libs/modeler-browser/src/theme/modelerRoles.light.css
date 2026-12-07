@@ -34,8 +34,6 @@
         --modeler-shadow-1: 0 1px 2px hsla(0, 0%, 0%, 10%);
         --modeler-shadow-2: 0 2px 6px hsla(0, 0%, 0%, 15%);
         --modeler-shadow-3: 0 1px 4px hsla(0, 0%, 0%, 30%);
-        --modeler-font: Arial, sans-serif;
-        --modeler-font-mono: ui-monospace, Menlo, Consolas, monospace;
     }
 
     /* Also dark's: the roles it raises resolve to each instance's own text colour. */

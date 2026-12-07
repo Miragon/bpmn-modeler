@@ -345,7 +345,7 @@
 .am-impl-value {
     font-size: 11px;
     color: var(--am-text-impl);
-    font-family: monospace;
+    font-family: var(--modeler-font-mono, monospace);
     word-break: break-all;
 }
 
@@ -438,7 +438,7 @@
 .am-hover-card-id {
     font-size: 10px;
     color: var(--am-text-faint);
-    font-family: monospace;
+    font-family: var(--modeler-font-mono, monospace);
     word-break: break-all;
 }
 

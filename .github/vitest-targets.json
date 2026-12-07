@@ -381,6 +381,10 @@
                 "libs/modeler-browser/**",
                 "libs/bpmn-diff/**"
             ],
+            "focus": [
+                "@miragon/bpmn-modeler",
+                "@miragon/dmn-modeler"
+            ],
             "typecheck": "typecheck"
         },
         "modeler-types": {
@@ -403,6 +407,10 @@
                 "libs/modeler-types/**",
                 "libs/bpmn-diff/**",
                 "yarn.lock"
+            ],
+            "focus": [
+                "@miragon/bpmn-modeler",
+                "@miragon/dmn-modeler"
             ],
             "typecheck": "typecheck"
         },

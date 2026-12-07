@@ -35,8 +35,6 @@ const ROLES = [
     "shadow-1",
     "shadow-2",
     "shadow-3",
-    "font",
-    "font-mono",
 ].map((role) => `--modeler-${role}`);
 
 const HIGH_CONTRAST_ROLES = ["--modeler-line", "--modeler-outline", "--modeler-text-subtle"];
@@ -79,6 +77,14 @@ describe("modeler roles", () => {
         expect(dark.get('[data-bpmn-theme="dark"], [data-dmn-theme="dark"]')?.sort()).toEqual(
             [...ROLES].sort(),
         );
+    });
+
+    // A neutral font would replace each library's own default; a theme sets them or the libraries keep theirs.
+    it.each([
+        ["light", LIGHT],
+        ["dark", DARK],
+    ])("leaves the font roles unset in the %s sheet", (_, css) => {
+        expect(withoutComments(css)).not.toMatch(/--modeler-font/);
     });
 
     it("raises the subtle roles for high contrast in both modes", () => {

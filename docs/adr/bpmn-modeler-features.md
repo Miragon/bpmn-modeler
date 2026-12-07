@@ -73,7 +73,7 @@ theme and applies it to every surface it builds, since a consumer's factory may 
 pass the new context field on.
 
 The packages define semantic roles (`--modeler-*`: canvas, surface, plot, line, text,
-interaction, status, radii, shadows, fonts) for their sheets and the libraries' variables
+interaction, status, radii, shadows) for their sheets and the libraries' variables
 to read, defined once in `libs/modeler-browser/src/theme/` for both packages on
 `[data-bpmn-theme]` and `[data-dmn-theme]`, so two instances on one page can differ. Their
 values are neutral, bpmn-io-like, and the dark ones are greys of their own, never
@@ -87,17 +87,32 @@ because the legacy split strips the scope: the light legacy sheet imports only t
 file, every dark sheet both, light first. The packages carry no brand value; a host that
 wants one loads its own theme.
 
-Our hosts load the Miragon one, `miragonModelerTheme.css` in `libs/editor-chrome`: the BPMN
-and DMN webviews (and through them IntelliJ and Theia) and the Orca plugin. It sets the roles
-from the brand tokens the add-ons view also uses. Unlike that page, whose host writes one
-page-level `data-cd-theme`, every modeler instance themes itself, so the theme reads a copy
-of the tokens keyed on the instance attributes (`data-bpmn-theme`, `data-dmn-theme`, the
-contrast ones), derived from the vendored file by `scripts/derive-modeler-brand-tokens.mjs`
-and re-derived by a spec. The copy keeps only tokens and drops what an attribute cannot
-express (`system`, `::selection`); dark follows the attribute in print too, like the
-packages' own dark sheets. The cost: a token release needs the script run after the copy.
-Hosts put the theme attribute on `<html>` too, so the page carries the tokens of its own
-mode. The hosts map the IDE's high contrast theme to `contrast` (`followHostContrast` in
+The font roles (`--modeler-font`, `--modeler-font-mono`) are the exception: they have no
+neutral value, because one would replace each library's own font (diagram-js popups, the
+properties panel, dmn-js tables). `libraryFonts.css` maps each library's font variable to
+them with that library's default as the fallback, and a spec checks each variable's
+fallback against the library's sheet. It doubles the library's class to win whatever the load
+order, so a consumer who set one of these variables on the library class must set the
+role instead or raise specificity. Fonts inherit, so a role set on the page root (hosts
+put the theme attribute on `<html>`) also reaches overlays mounted on `<body>`. Canvas
+labels keep bpmn-js's and dmn-js's own font: they are measured in JS, and an exported
+SVG must not depend on a font its reader may lack. That departs from the design
+system's Geist canvas on purpose.
+
+Our hosts load the Miragon one, `miragonModelerTheme.css` in `libs/editor-chrome`: the
+BPMN and DMN webviews (and through them IntelliJ and Theia) and the Orca plugin. It sets
+the roles from the brand tokens the add-ons view also uses, and the font roles to Geist
+and Geist Mono, which it ships self-hosted (OFL-1.1). Orca copies their licence into its
+plugin; VS Code, Theia and IntelliJ carry it through the add-ons view's licences, which
+ship the same fonts. Unlike that page, whose host writes one page-level `data-cd-theme`,
+every modeler instance themes itself, so the theme reads a copy of the tokens keyed on the
+instance attributes (`data-bpmn-theme`, `data-dmn-theme`, the contrast ones), derived from
+the vendored file by `scripts/derive-modeler-brand-tokens.mjs` and re-derived by a spec.
+The copy keeps only tokens and drops what an attribute cannot express (`system`,
+`::selection`); dark follows the attribute in print too, like the packages' own dark
+sheets. The cost: a token release needs the script run after the copy. Hosts put the theme
+attribute on `<html>` too, so the page carries the tokens of its own mode. The hosts map
+the IDE's high contrast theme to `contrast` (`followHostContrast` in
 `libs/editor-chrome`); IntelliJ adds VS Code's high contrast body classes for it, Orca
 reports none.
 

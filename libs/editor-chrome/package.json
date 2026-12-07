@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/geist-mono": "5.3.0",
     "@miragon/bpmn-modeler-browser": "workspace:*",
     "@miragon/bpmn-modeler-shared": "workspace:*",
     "@miragon/bpmn-modeler-types": "workspace:*"
