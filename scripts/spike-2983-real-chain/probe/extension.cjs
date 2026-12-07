@@ -13,6 +13,8 @@ const now = () => performance.timeOrigin + performance.now();
 const hash = (text) => createHash("sha1").update(text).digest("hex").slice(0, 10);
 
 const WATCHED_SCHEMES = new Set(["designiq"]);
+// The third run's second co-editor case opens a local file in our editor and in a text editor.
+const WATCHED_FILE_FOLDER = "/tmp/rc/workspace/";
 const events = [];
 const texts = new Map();
 
@@ -31,7 +33,10 @@ function revived(argument) {
 }
 
 function watched(document) {
-    return WATCHED_SCHEMES.has(document.uri.scheme);
+    return (
+        WATCHED_SCHEMES.has(document.uri.scheme) ||
+        (document.uri.scheme === "file" && document.uri.path.startsWith(WATCHED_FILE_FOLDER))
+    );
 }
 
 function record(context) {
@@ -114,7 +119,7 @@ function messageRecord(direction, message) {
 }
 
 const DOCUMENT_MESSAGES =
-    /^(SyncDocumentCommand|FlushDocumentQuery|ReleaseDocumentFlushQuery|DocumentFlushedCommand|BpmnFileQuery|Log\w+Command|ShowInfoCommand)$/;
+    /^(SyncDocumentCommand|FlushDocumentQuery|ReleaseDocumentFlushQuery|DocumentFlushedCommand|BpmnFileQuery|Log\w+Command|ShowInfoCommand|NewModelEngineDismissedQuery|GetBpmnFileCommand)$/;
 let hooked = false;
 
 /**
@@ -198,6 +203,35 @@ const operations = {
             documentVersion: document?.version ?? null,
             documentDirty: document?.isDirty ?? null,
         };
+    },
+    /** Shows the document in a text editor beside the active group and focuses it. */
+    async openTextBeside({ uri }) {
+        const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(String(uri)));
+        const editor = await vscode.window.showTextDocument(document, {
+            viewColumn: vscode.ViewColumn.Beside,
+            preserveFocus: false,
+            preview: false,
+        });
+        return { column: editor.viewColumn, version: document.version };
+    },
+    /** Selects the `occurrence`-th match of `find` in the visible text editor of `uri`. */
+    selectText({ uri, find, occurrence = 0 }) {
+        const editor = vscode.window.visibleTextEditors.find(
+            (candidate) =>
+                candidate.document.uri.toString() === vscode.Uri.parse(String(uri)).toString(),
+        );
+        if (!editor) throw new Error(`no visible text editor for ${uri}`);
+        const text = editor.document.getText();
+        let offset = -1;
+        for (let index = 0; index <= occurrence; index++) {
+            offset = text.indexOf(String(find), offset + 1);
+            if (offset < 0) throw new Error(`no match ${index} of ${find}`);
+        }
+        const start = editor.document.positionAt(offset);
+        const end = editor.document.positionAt(offset + String(find).length);
+        editor.selection = new vscode.Selection(start, end);
+        editor.revealRange(new vscode.Range(start, end));
+        return { offset, line: start.line };
     },
     events({ clear }) {
         const copy = events.slice();

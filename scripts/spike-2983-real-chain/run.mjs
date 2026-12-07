@@ -110,6 +110,8 @@ const app = await electron.launch({
         `--extensionDevelopmentPath=${join(ROOT, "bpmn", "extension")}`,
         `--extensionDevelopmentPath=${join(ROOT, "diq", "extension")}`,
         `--extensionDevelopmentPath=${join(ROOT, "probe")}`,
+        // RC_LOG=trace: the renderer log names the implementation that ran a command (undo).
+        ...(process.env.RC_LOG ? ["--log", process.env.RC_LOG] : []),
         join(ROOT, "workspace"),
     ],
     env,
