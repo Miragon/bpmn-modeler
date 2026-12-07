@@ -3201,7 +3201,7 @@ __metadata:
   resolution: "@miragon/bpmn-modeler-docs@workspace:docs"
   dependencies:
     "@braintree/sanitize-url": "npm:7.1.2"
-    "@miragon/docs-starter": "npm:1.1.0"
+    "@miragon/docs-starter": "npm:2.0.0"
     cytoscape: "npm:3.35.0"
     cytoscape-cose-bilkent: "npm:4.1.0"
     dayjs: "npm:1.11.23"
@@ -3780,9 +3780,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@miragon/docs-starter@npm:1.1.0":
-  version: 1.1.0
-  resolution: "@miragon/docs-starter@npm:1.1.0"
+"@miragon/docs-starter@npm:2.0.0":
+  version: 2.0.0
+  resolution: "@miragon/docs-starter@npm:2.0.0"
   dependencies:
     "@fontsource-variable/geist": "npm:5.3.0"
     "@fontsource-variable/geist-mono": "npm:5.3.0"
@@ -3790,8 +3790,8 @@ __metadata:
     mermaid: ^12.0.0
     vitepress: ^1.6.4
     vitepress-plugin-mermaid: ^2.0.17
-    vue: ^3.5.0
-  checksum: 10c0/1f4e96c0dab5856ff6e84a5daf45e84f138b09e43402dc94d888da4ebbc4237e97fe41685869e7f95894a4c6f4e5b3e98a3cdee01cc6475950df8351c11c464b
+    vue: 3.5.46
+  checksum: 10c0/dd3f4ed6257fe4f1fa18227ac6bf27034b3110d734c29085f6fc28088675e783f58491587da688f09f717418fa3daa23ef5bcfa89e77d98f48fc2787fc44f732
   languageName: node
   linkType: hard
 

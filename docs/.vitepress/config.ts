@@ -2,6 +2,7 @@ import { miragonDocs } from "@miragon/docs-starter";
 
 export default miragonDocs({
     repo: "Miragon/bpmn-modeler",
+    siteUrl: "https://miragon.github.io",
     title: "Miragon BPMN Modeler",
     description:
         "Model, simulate, review and deploy BPMN, DMN and Camunda Forms in VS Code, IntelliJ or a desktop app.",
