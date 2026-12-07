@@ -82,8 +82,9 @@ THE SOFTWARE.
 Lucide
 https://lucide.dev
 
-The canvas chrome's play, square, circle-x and triangle-alert icons are copied
-from Lucide 1.81.0 (`libs/modeler-browser/src/island/adapter/in/lucideIcons.ts`).
+The canvas chrome's play, pause, square, rotate-ccw, scroll-text, x, circle-x and
+triangle-alert icons are copied from Lucide 1.81.0
+(`libs/modeler-browser/src/island/adapter/in/lucideIcons.ts`).
 
 ISC License
 

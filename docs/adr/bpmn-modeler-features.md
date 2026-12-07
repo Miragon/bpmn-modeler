@@ -155,8 +155,18 @@ becomes Simulate and bpmnlint's summary button the counts of the lint chip, so t
 events and the marks toggle stay theirs, and a library update reaches them. The chip shows only the
 switch and the counts; opening the host's problems view is #2959. Token simulation's cached colours
 stay unmapped, so its tokens stay bpmn-io blue. A warning mark reads `--modeler-warning-strong`,
-because the brand's amber misses 3:1 as a mark on white. The icons are four Lucide nodes copied into
+because the brand's amber misses 3:1 as a mark on white. The icons are Lucide nodes copied into
 the library, not a dependency, so the packages ship them with Lucide's notice and not the whole set.
+
+Token simulation's other chrome is the exception to re-hosting: its palette, speed bar, scopes,
+notifications, log and 4px frame are hidden, and the package draws its own controls, as
+slidev-addon-diagram-js does: a toolbar island beside Stop (▶/❚❚, reset, ½×/1×/2×, log), a log
+docked at the right with one row per step in its instance's colour, and a 2px frame. They read
+the run from the plugin's events and act through its services, so its tokens, pads and keys stay
+its own. The plugin's chrome stacked three layers above Simulate and put a palette in the
+top-left corner the canvas keeps free; its log named instances by scope ids. The cost: the
+package depends on the plugin's event names and service shapes, which a plugin update can
+change, the choice of which instances to show is gone, and so are pause points.
 
 The font roles (`--modeler-font`, `--modeler-font-mono`) are the exception: they have no
 neutral value, because one would replace each library's own font (diagram-js popups, the

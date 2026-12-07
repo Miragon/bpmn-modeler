@@ -197,6 +197,10 @@ describe("the island", () => {
                 ["--modeler-island-inset", "12px"],
                 ["--modeler-island-row", "40px"],
                 ["--modeler-island-target", "32px"],
+                [
+                    "--modeler-above-islands",
+                    "calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px)",
+                ],
             ]),
         );
     });
@@ -205,9 +209,9 @@ describe("the island", () => {
         expect(ISLAND).toMatch(
             /:focus-visible \{\s*outline: 2px solid var\(--modeler-focus\);\s*outline-offset: -2px;/,
         );
-        expect(ISLAND).toMatch(/\(\.active\)\s*\):focus-visible \{\s*outline-offset: -5px;/);
+        expect(ISLAND).toMatch(/highlighted-entry\s*\):focus-visible \{\s*outline-offset: -5px;/);
         expect(ISLAND).toMatch(/outline-width: 3px;\s*outline-offset: -3px;/);
-        expect(ISLAND).toMatch(/\(\.active\)\s*\):focus-visible \{\s*outline-offset: -6px;/);
+        expect(ISLAND).toMatch(/highlighted-entry\s*\):focus-visible \{\s*outline-offset: -6px;/);
     });
 });
 

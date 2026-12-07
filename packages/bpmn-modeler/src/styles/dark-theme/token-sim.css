@@ -1,7 +1,3 @@
-[data-bpmn-theme="dark"] .bjs-container.simulation .djs-container {
-    box-shadow: inset 0 0 0 4px var(--modeler-interaction) !important;
-}
-
 /* The highlighted scope's light surface would light up the dark canvas. */
 [data-bpmn-theme="dark"] .bts-container.bts-container {
     --token-simulation-highlight-background: var(--modeler-hover);

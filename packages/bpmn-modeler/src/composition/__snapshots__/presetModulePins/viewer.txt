@@ -57,6 +57,7 @@ depends[simulator, animation, coloredScopes, contextPads, simulationState, showS
 toggleMode=type(ToggleMode) init[toggleMode]
 depends[[â€¦, tokenSimulationPalette], toggleMode]
 simulateIsland=type(SimulateIsland) init[simulateIsland]
+simulationRun=type(SimulationRun) simulationControls=type(SimulationControls) init[simulationControls]
 elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 
 ## providers (by DI name)
@@ -126,6 +127,8 @@ sequenceFlowBehavior: type(AnimatedSequenceFlowBehavior) @sequenceFlowBehavior Ã
 setAnimationSpeed: type(SetAnimationSpeed)
 showScopes: type(ShowScopes)
 simulateIsland: type(SimulateIsland)
+simulationControls: type(SimulationControls)
+simulationRun: type(SimulationRun)
 simulationState: type(SimulationState)
 simulationStyles: type(SimulationStyles)
 simulator: type(Simulator)
@@ -201,6 +204,7 @@ neutralElementColors
 tokenSimulationPalette
 toggleMode
 simulateIsland
+simulationControls @simulationRun
 elementTemplateIconRenderer
 
 ## config (by key path, without `modules` and `moddleExtensions`)

@@ -1,4 +1,5 @@
 import { SimulateIslandModule } from "./simulateIsland";
+import { SimulationControlsModule } from "./simulationControls";
 import { TokenSimulationBehaviorNamesModule } from "./tokenSimulationBehaviorNamesModule";
 
 import type { BpmnFeature } from "../../../kernel/domain/bpmnFeature";
@@ -7,6 +8,10 @@ import type { BpmnFeature } from "../../../kernel/domain/bpmnFeature";
 export function tokenSimulation(): BpmnFeature {
     return {
         id: "tokenSimulation",
-        modules: [TokenSimulationBehaviorNamesModule, SimulateIslandModule],
+        modules: [
+            TokenSimulationBehaviorNamesModule,
+            SimulateIslandModule,
+            SimulationControlsModule,
+        ],
     };
 }

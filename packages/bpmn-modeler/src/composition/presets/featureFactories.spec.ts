@@ -36,6 +36,7 @@ import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigatio
 import { templateIcons } from "../../templateIcons/adapter/in/templateIconsFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { SimulateIslandModule } from "../../tokenSimulation/adapter/in/simulateIsland";
+import { SimulationControlsModule } from "../../tokenSimulation/adapter/in/simulationControls";
 import { TokenSimulationBehaviorNamesModule } from "../../tokenSimulation/adapter/in/tokenSimulationBehaviorNamesModule";
 
 const modelNavigationPort = { openReference: vi.fn() };
@@ -54,7 +55,7 @@ describe("the modeler's feature factories", () => {
         [
             "tokenSimulation",
             tokenSimulation,
-            [TokenSimulationBehaviorNamesModule, SimulateIslandModule],
+            [TokenSimulationBehaviorNamesModule, SimulateIslandModule, SimulationControlsModule],
         ],
         ["flowNavigation", flowNavigation, [FlowNavigationModule]],
         ["layout", layout, [createBpmnLayoutModule()]],

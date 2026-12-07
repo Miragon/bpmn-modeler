@@ -155,6 +155,7 @@ tokenSimulationKeyboardBindings=type(KeyboardBindings) init[tokenSimulationKeybo
 depends[[…, tokenSimulationPalette], canvasLock, disableModeling, toggleMode, tokenSimulationEditorActions, tokenSimulationKeyboardBindings]
 simulatorBoundaryEventBehavior=type(BoundaryEventBehavior) simulatorEventBasedGatewayBehavior=type(EventBasedGatewayBehavior) simulatorMessageFlowBehavior=type(AnimatedMessageFlowBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) messageFlowBehavior=type(MessageFlowBehavior) init[simulatorBoundaryEventBehavior, simulatorEventBasedGatewayBehavior, simulatorMessageFlowBehavior]
 simulateIsland=type(SimulateIsland) init[simulateIsland]
+simulationRun=type(SimulationRun) simulationControls=type(SimulationControls) init[simulationControls]
 linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions]
 lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintChip=type(DomLintChip) lintTier=value({"engine":"c7","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover]
 appendMenuOverride=type(AppendMenuOverride) init[appendMenuOverride]
@@ -424,6 +425,8 @@ setAnimationSpeed: type(SetAnimationSpeed)
 setCompensationActivityAfterPasteBehavior: type(SetCompensationActivityAfterPasteBehavior)
 showScopes: type(ShowScopes)
 simulateIsland: type(SimulateIsland)
+simulationControls: type(SimulationControls)
+simulationRun: type(SimulationRun)
 simulationState: type(SimulationState)
 simulationStyles: type(SimulationStyles)
 simulator: type(Simulator)
@@ -693,6 +696,7 @@ simulatorBoundaryEventBehavior
 simulatorEventBasedGatewayBehavior @simulatorBoundaryEventBehavior
 simulatorMessageFlowBehavior @simulatorBoundaryEventBehavior
 simulateIsland
+simulationControls @simulationRun
 linting
 lintingEditorActions @linting
 lintUpdate

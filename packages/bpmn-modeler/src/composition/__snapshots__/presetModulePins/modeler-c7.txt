@@ -173,6 +173,7 @@ tokenSimulationKeyboardBindings=type(KeyboardBindings) init[tokenSimulationKeybo
 depends[[…, tokenSimulationPalette], canvasLock, disableModeling, toggleMode, tokenSimulationEditorActions, tokenSimulationKeyboardBindings]
 simulatorBoundaryEventBehavior=type(BoundaryEventBehavior) simulatorEventBasedGatewayBehavior=type(EventBasedGatewayBehavior) simulatorMessageFlowBehavior=type(AnimatedMessageFlowBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) messageFlowBehavior=type(MessageFlowBehavior) init[simulatorBoundaryEventBehavior, simulatorEventBasedGatewayBehavior, simulatorMessageFlowBehavior]
 simulateIsland=type(SimulateIsland) init[simulateIsland]
+simulationRun=type(SimulationRun) simulationControls=type(SimulationControls) init[simulationControls]
 appendMenuOverride=type(AppendMenuOverride) init[appendMenuOverride]
 popupMenuAnnotations=factory(popupMenuAnnotationsFactory) popupMenuAnnotationProvider=type(PopupMenuAnnotationProvider) init[popupMenuAnnotationProvider]
 flowNavigation=type(FlowNavigation) deleteSelectionBehavior=type(DeleteSelectionBehavior) contextPadKeyboard=type(ContextPadKeyboard) planeNavigation=type(PlaneNavigation) linkNavigation=type(LinkNavigation) init[flowNavigation, deleteSelectionBehavior, contextPadKeyboard, planeNavigation, linkNavigation]
@@ -445,6 +446,8 @@ setAnimationSpeed: type(SetAnimationSpeed)
 setCompensationActivityAfterPasteBehavior: type(SetCompensationActivityAfterPasteBehavior)
 showScopes: type(ShowScopes)
 simulateIsland: type(SimulateIsland)
+simulationControls: type(SimulationControls)
+simulationRun: type(SimulationRun)
 simulationState: type(SimulationState)
 simulationStyles: type(SimulationStyles)
 simulator: type(Simulator)
@@ -729,6 +732,7 @@ simulatorBoundaryEventBehavior
 simulatorEventBasedGatewayBehavior @simulatorBoundaryEventBehavior
 simulatorMessageFlowBehavior @simulatorBoundaryEventBehavior
 simulateIsland
+simulationControls @simulationRun
 appendMenuOverride
 popupMenuAnnotationProvider @popupMenuAnnotations
 flowNavigation

@@ -5,7 +5,7 @@
 
 ## linting: { module } (in-page tier)
 modules:
-+ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulateIsland)
++ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulationRun)
 + lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintChip=type(DomLintChip) lintTier=value({"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
@@ -18,7 +18,7 @@ providers:
 + linting: type(Linting)
 + lintingEditorActions: type(EditorActions)
 __init__:
-+ linting (after simulateIsland)
++ linting (after simulationControls)
 + lintingEditorActions @linting (after linting)
 + lintUpdate (after lintingEditorActions)
 + bpmnLintConfig @lintUpdate (after lintUpdate)
@@ -26,7 +26,7 @@ __init__:
 
 ## linting: { module, results: "external" }
 modules:
-+ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulateIsland)
++ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulationRun)
 + lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintChip=type(DomLintChip) lintTier=value({"engine":"c8","mode":"implement","tier":"external"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
@@ -39,7 +39,7 @@ providers:
 + linting: type(Linting)
 + lintingEditorActions: type(EditorActions)
 __init__:
-+ linting (after simulateIsland)
++ linting (after simulationControls)
 + lintingEditorActions @linting (after linting)
 + lintUpdate (after lintingEditorActions)
 + bpmnLintConfig @lintUpdate (after lintUpdate)
@@ -47,7 +47,7 @@ __init__:
 
 ## linting: { module } (in-page tier) with mode: "design"
 modules:
-+ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulateIsland)
++ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulationRun)
 + lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintChip=type(DomLintChip) lintTier=value({"engine":"c8","mode":"design","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
@@ -60,7 +60,7 @@ providers:
 + linting: type(Linting)
 + lintingEditorActions: type(EditorActions)
 __init__:
-+ linting (after simulateIsland)
++ linting (after simulationControls)
 + lintingEditorActions @linting (after linting)
 + lintUpdate (after lintingEditorActions)
 + bpmnLintConfig @lintUpdate (after lintUpdate)
@@ -72,7 +72,7 @@ surface mode:
 
 ## linting: { module, config }, onLintResults, onLintingToggled and elementTemplates
 modules:
-+ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulateIsland)
++ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulationRun)
 + lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintChip=type(DomLintChip) lintTier=value({"config":{"rules":{"label-required":"off"}},"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({onLintResults: fn onLintResults, onLintingToggled: fn onLintingToggled}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 providers:
 + bpmnLintConfig: type(LintConfigService)
@@ -85,7 +85,7 @@ providers:
 + linting: type(Linting)
 + lintingEditorActions: type(EditorActions)
 __init__:
-+ linting (after simulateIsland)
++ linting (after simulationControls)
 + lintingEditorActions @linting (after linting)
 + lintUpdate (after lintingEditorActions)
 + bpmnLintConfig @lintUpdate (after lintUpdate)
@@ -181,7 +181,7 @@ providers:
 
 ## in-page linting, every capability, clipboard and additionalModules at once
 modules:
-+ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulateIsland)
++ linting=type(Linting) lintingEditorActions=type(EditorActions) init[linting, lintingEditorActions] (after simulationRun)
 + lintUpdate=type(LintUpdateService) bpmnLintConfig=type(LintConfigService) lintIssuePopover=type(LintIssuePopover) lintChip=type(DomLintChip) lintTier=value({"engine":"c8","mode":"implement","tier":"in-page"}) lintCallbacks=value({}) lintRules=value({defaultConfig: fn defaultConfig, linterFor: fn linterFor}) init[lintUpdate, bpmnLintConfig, lintIssuePopover] (after linting)
 + formPreviewController=type(FormPreviewController) formReferenceStatusClient=type(FormReferenceStatusClient) navigateContextPadProvider=type(NavigateContextPadProvider) modelNavigationPort=value(Object: modelNavigation port) init[formReferenceStatusClient, formPreviewController, navigateContextPadProvider] (after the defaults)
 + codeLinkMapClient=type(CodeLinkMapClient) codeLinkContextPadProvider=type(CodeLinkContextPadProvider) codeLinkPort=value(Object: codeLink port) init[codeLinkMapClient, codeLinkContextPadProvider] (after formPreviewController)
@@ -217,7 +217,7 @@ providers:
 + navigateContextPadProvider: type(NavigateContextPadProvider)
 + textClipboardBridge: value(Object: clipboard bridge)
 __init__:
-+ linting (after simulateIsland)
++ linting (after simulationControls)
 + lintingEditorActions @linting (after linting)
 + lintUpdate (after lintingEditorActions)
 + bpmnLintConfig @lintUpdate (after lintUpdate)
