@@ -30,6 +30,12 @@ import { bootstrap } from "./bootstrap";
  * VITE_PEER_SIM_DURATION_MS=60000 to narrow it. Each run logs one
  * `PEER_SIM_RESULT {json}` line. VITE_PEER_SIM_ONLY='^pairs$' runs only the
  * timing-free pairs of edits instead (`PEER_PAIRS_RESULT`).
+ *
+ * VITE_SYNC_VARIANT=A|B selects the spike's measurement patch in
+ * webviewDocumentSync.ts: A sends an edit at the end of its task instead of
+ * after the 300 ms debounce (#2984 as planned), B also sets the 100 ms import
+ * debounce to 0. VITE_PEER_SIM_ONLY='^burst$' measures the main-thread cost of
+ * 5 nudges within 500 ms instead (`PEER_BURST_RESULT`).
  */
 
 const SIM_ENABLED = import.meta.env.VITE_PEER_SIM === "1";
@@ -38,6 +44,21 @@ const SEEDS = String(import.meta.env.VITE_PEER_SIM_SEEDS ?? "1,2,3,4,5")
     .split(",")
     .map(Number);
 const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
+const SYNC_VARIANT = String(import.meta.env.VITE_SYNC_VARIANT ?? "");
+// Read by WebviewDocumentSync's measurement patch when each webview boots.
+(globalThis as { __peerSimSyncVariant?: string }).__peerSimSyncVariant = SYNC_VARIANT || undefined;
+
+interface TaskSyncProbe {
+    scheduled: number;
+    exports: number;
+    coalesced: number;
+    queuedBehindInFlight: number;
+}
+
+function taskSyncProbe(): TaskSyncProbe | undefined {
+    const probe = (globalThis as { __peerSimTaskSyncProbe?: TaskSyncProbe }).__peerSimTaskSyncProbe;
+    return probe ? { ...probe } : undefined;
+}
 
 // VS Code's webview postMessage hop to the extension host and back is a few
 // ms on an idle machine; 20 ms each way is a conservative stand-in.
@@ -625,20 +646,34 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     const droppedWith = dropped.find((write) =>
                         write.content.includes(edit.marker),
                     );
+                    // With the task sync no pending sync exists for an update to cancel.
                     const cause = !record
                         ? "not wiped by an import"
                         : receiptAt !== undefined && madeAt > receiptAt
                           ? "made after the peer text reached the webview, before its import"
                           : droppedWith
                             ? `${droppedWith.kind} dropped by the host`
-                            : "pending sync cancelled by the incoming update";
+                            : SYNC_VARIANT
+                              ? "never sent, made before the peer text reached the webview"
+                              : "pending sync cancelled by the incoming update";
                     const firstPeerAfterBase = written.find(
                         (write) => (write.revision ?? 0) === (record?.baseRevision ?? 0) + 1,
                     );
+                    const sentIn = [
+                        ...host.syncs
+                            .filter((sync) => sync.content.includes(edit.marker))
+                            .map((sync) => `sync:${sync.outcome}`),
+                        ...host.flushes
+                            .filter((flush) => flush.content?.includes(edit.marker))
+                            .map((flush) => `flush:${flush.outcome}`),
+                    ];
                     return {
                         n: edit.n,
                         elementId: edit.elementId,
                         cause,
+                        sentIn,
+                        receiptToMadeMs:
+                            receiptAt === undefined ? undefined : Math.round(madeAt - receiptAt),
                         madeAt: Math.round(madeAt),
                         peerWriteOffset:
                             firstPeerAfterBase?.at === undefined
@@ -737,6 +772,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 const peerTexts = host.history
                     .filter((version) => version.cause === "outsideChange")
                     .map((version) => version.text);
+                const syncProbe = taskSyncProbe();
 
                 webview.dispose();
                 webview = undefined;
@@ -813,6 +849,8 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
 
                 const summary = {
                     config: simConfig.name,
+                    variant: SYNC_VARIANT || "debounce",
+                    taskSyncProbe: SYNC_VARIANT ? syncProbe : undefined,
                     seed,
                     durationS: Number(durationS.toFixed(1)),
                     localPlanned: localEdits.length,
@@ -1147,5 +1185,182 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
             );
             expect(changes.length).toBeGreaterThan(0);
         }, 120_000);
+    },
+);
+
+const BURST_SIZES = String(import.meta.env.VITE_PEER_SIM_BURST_SIZES ?? "500,2000,5000")
+    .split(",")
+    .map(Number) as Array<keyof typeof largeModelPresets>;
+const BURST_ROUNDS = Number(import.meta.env.VITE_PEER_SIM_BURST_ROUNDS ?? 3);
+const BURST_SPACING_MS = Number(import.meta.env.VITE_PEER_SIM_BURST_SPACING_MS ?? 100);
+const BURST_NUDGES = 5;
+
+interface MovableElement extends NamedElement {
+    readonly y: number;
+}
+
+/**
+ * Shift+ArrowDown on the canvas, dispatched in the page: diagram-js moves the
+ * selection 10 px in the keydown's own task.
+ */
+function nudgeSelectionDown(): void {
+    const canvas = document.querySelector<SVGSVGElement>("#js-canvas .djs-container > svg");
+    if (!canvas) throw new Error("The canvas is not on the page");
+    canvas.focus();
+    canvas.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowDown", shiftKey: true, bubbles: true }),
+    );
+}
+
+function median(values: readonly number[]): number {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted.length ? sorted[Math.floor(sorted.length / 2)] : Number.NaN;
+}
+
+describe.skipIf(!SIM_ENABLED || !ONLY.test("burst"))(
+    "main-thread cost of a burst of nudges",
+    () => {
+        let webview: WebviewUnderTest | undefined;
+
+        afterEach(() => {
+            webview?.dispose();
+            webview = undefined;
+        });
+
+        it.each(BURST_SIZES)(
+            "%i nodes",
+            async (size) => {
+                const xml = generateLargeC7Model(largeModelPresets[size]).xml;
+                webview = await WebviewUnderTest.boot(bootstrap, {
+                    xml,
+                    latency: LATENCY,
+                    readyTimeoutMs: 120_000,
+                });
+                const { host, surface } = webview;
+                await pause(1500);
+                const registry = surface.get<ElementRegistry>("elementRegistry");
+                const eventBus = surface.get<EventBus>("eventBus");
+                const target = (registry.getAll() as unknown as MovableElement[]).find(
+                    (element) => element.type === "bpmn:UserTask",
+                );
+                if (!target) throw new Error("No user task in the model");
+                surface.get<{ select(element: unknown): void }>("selection").select(target);
+
+                const exportMs: number[] = [];
+                let exportStartedAt: number | undefined;
+                eventBus.on("saveXML.start", 1_000_000_000, () => {
+                    exportStartedAt = performance.now();
+                });
+                eventBus.on("saveXML.done", -1_000_000_000, () => {
+                    if (exportStartedAt !== undefined) {
+                        exportMs.push(performance.now() - exportStartedAt);
+                    }
+                    exportStartedAt = undefined;
+                });
+                const longTasks: Array<{ start: number; duration: number }> = [];
+                const observer = new PerformanceObserver((list) => {
+                    for (const entry of list.getEntries()) {
+                        longTasks.push({ start: entry.startTime, duration: entry.duration });
+                    }
+                });
+                observer.observe({ entryTypes: ["longtask"] });
+
+                const rounds: Array<Record<string, unknown>> = [];
+                for (let round = 0; round <= BURST_ROUNDS; round++) {
+                    const exportsBefore = exportMs.length;
+                    const syncsBefore = host.syncs.length;
+                    const probeBefore = taskSyncProbe();
+                    const yBefore = (registry.get(target.id) as unknown as MovableElement).y;
+                    const firedAt: number[] = [];
+                    const nudgeTaskMs: number[] = [];
+                    const startedAt = performance.now();
+                    await new Promise<void>((resolve) => {
+                        for (let index = 0; index < BURST_NUDGES; index++) {
+                            setTimeout(() => {
+                                const firedFrom = performance.now();
+                                firedAt.push(Math.round(firedFrom - startedAt));
+                                nudgeSelectionDown();
+                                // The next task runs once this one and its microtasks (the export) are done.
+                                const channel = new MessageChannel();
+                                channel.port1.onmessage = () => {
+                                    nudgeTaskMs.push(performance.now() - firedFrom);
+                                    if (nudgeTaskMs.length === BURST_NUDGES) resolve();
+                                };
+                                channel.port2.postMessage(null);
+                            }, index * BURST_SPACING_MS);
+                        }
+                    });
+                    // Today's sync fires 300 ms after the last change, 1 s after the first at most.
+                    await pause(1500);
+                    await vi.waitFor(() => expect(host.hasMessagesInFlight()).toBe(false), {
+                        timeout: 10_000,
+                        interval: 50,
+                    });
+                    await pause(300);
+                    const endedAt = performance.now();
+                    const probeAfter = taskSyncProbe();
+                    const roundExports = exportMs.slice(exportsBefore);
+                    const roundTasks = longTasks.filter(
+                        (task) => task.start >= startedAt - 1 && task.start <= endedAt,
+                    );
+                    rounds.push({
+                        round,
+                        warmUp: round === 0,
+                        firedAt,
+                        nudgeTaskMs: nudgeTaskMs.map(Math.round),
+                        movedPx: (registry.get(target.id) as unknown as MovableElement).y - yBefore,
+                        exports: roundExports.length,
+                        exportMs: roundExports.map((ms) => Number(ms.toFixed(1))),
+                        totalExportMs: Number(
+                            roundExports.reduce((total, ms) => total + ms, 0).toFixed(1),
+                        ),
+                        syncsSent: host.syncs.length - syncsBefore,
+                        syncOutcomes: host.syncs.slice(syncsBefore).map((sync) => sync.outcome),
+                        longTasks: roundTasks.map((task) => Math.round(task.duration)),
+                        longestTaskMs: roundTasks.length
+                            ? Math.round(Math.max(...roundTasks.map((task) => task.duration)))
+                            : 0,
+                        probe:
+                            probeBefore && probeAfter
+                                ? {
+                                      scheduled: probeAfter.scheduled - probeBefore.scheduled,
+                                      exports: probeAfter.exports - probeBefore.exports,
+                                      coalesced: probeAfter.coalesced - probeBefore.coalesced,
+                                      queuedBehindInFlight:
+                                          probeAfter.queuedBehindInFlight -
+                                          probeBefore.queuedBehindInFlight,
+                                  }
+                                : undefined,
+                    });
+                }
+                observer.disconnect();
+                const measured = rounds.filter((round) => !round.warmUp);
+                console.log(
+                    `PEER_BURST_RESULT ${JSON.stringify({
+                        variant: SYNC_VARIANT || "debounce",
+                        size,
+                        spacingMs: BURST_SPACING_MS,
+                        nudges: BURST_NUDGES,
+                        median: {
+                            exports: median(measured.map((round) => round.exports as number)),
+                            totalExportMs: median(
+                                measured.map((round) => round.totalExportMs as number),
+                            ),
+                            longestTaskMs: median(
+                                measured.map((round) => round.longestTaskMs as number),
+                            ),
+                            longestNudgeTaskMs: median(
+                                measured.map((round) =>
+                                    Math.max(...(round.nudgeTaskMs as number[])),
+                                ),
+                            ),
+                        },
+                        rounds,
+                    })}`,
+                );
+                expect(measured.every((round) => round.movedPx === BURST_NUDGES * 10)).toBe(true);
+            },
+            600_000,
+        );
     },
 );
