@@ -154,6 +154,19 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
             .waitFor({ state: "attached" });
     });
 
+    it("renders data: and https: element-template icons in View mode", async () => {
+        const webview = await openTemplatedDiagram();
+
+        await switchMode(webview, "view");
+
+        await expect
+            .poll(() => templateIconOnCanvas(webview, "Task_DataIcon"))
+            .toMatch(/^data:image\/svg\+xml/);
+        await expect.poll(() => templateIconOnCanvas(webview, "Task_HttpsIcon")).toBe(HTTPS_ICON);
+        await settle(webview);
+        await suite.screenshot("bpmn-view-template-icons");
+    });
+
     it("switches between View, Design and Implement", async () => {
         const webview = await suite.open(BPMN_FILE, diagramRendered);
 

@@ -1,7 +1,7 @@
 # Architecture and hosts
 
 - Status: accepted
-- Last reviewed: 2026-12-02
+- Last reviewed: 2026-12-07
 
 ## Context
 
@@ -154,7 +154,7 @@ protocol and the Node core, which a frame cannot run, so `apps/orca-plugin` comp
 `@miragon/bpmn-modeler` and `@miragon/dmn-modeler` directly for seeing what an agent
 writes and light modeling. Every capability port stays empty (no code links, navigation,
 definition search, form preview, scripting or deployment), and Implement is Orca's own
-feature list, without element templates and copy as image, so neither ships in its bundle
+feature list, without element templates, their icons and copy as image, so none ships in its bundle
 ([kernel](bpmn-modeler-kernel.md#in-repo-clients-compose-their-own-list)). Orca's
 document session is the document authority
 ([`syncDocument`](../../apps/orca-plugin/src/service/documentSync.ts)): imports run one

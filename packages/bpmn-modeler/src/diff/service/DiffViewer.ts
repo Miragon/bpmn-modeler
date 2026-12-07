@@ -1,3 +1,4 @@
+import ElementTemplateIconRendererModule from "@bpmn-io/element-template-icon-renderer";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
 import type { ModuleDeclaration } from "didi";
@@ -47,7 +48,7 @@ export type DiffMarkerClass = DiffMarker;
 export interface DiffViewerOptions {
     /**
      * Extra bpmn-js/didi modules for the pane, such as a context pad. Without
-     * them the pane stays the plain readonly viewer.
+     * them the pane stays the readonly viewer that draws element template icons.
      */
     additionalModules?: unknown[];
 }
@@ -101,6 +102,7 @@ export class DiffViewer {
                 container,
                 additionalModules: [
                     DiffPaneSelection.viewerModule,
+                    ElementTemplateIconRendererModule,
                     ...(options.additionalModules ?? []),
                 ] as ModuleDeclaration[],
             });

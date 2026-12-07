@@ -42,23 +42,30 @@ function optionsFor(engine: Engine, options: Partial<CreateModelerOptions>): Cre
 
 describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
     it.each(VARIANTS)(
-        "flatten with copy as image and element templates to modelerFeatures, for %s",
+        "flatten with copy as image, template icons and element templates to modelerFeatures, for %s",
         async (_label, variant) => {
             const options = optionsFor(engine, variant);
-            const [copyAsImage, elementTemplates] = await idsOf(modelerOnlyFeatures(engine));
+            const [copyAsImage, templateIcons, elementTemplates] = await idsOf(
+                modelerOnlyFeatures(engine),
+            );
 
-            expect([copyAsImage, elementTemplates]).toEqual(["copyAsImage", "elementTemplates"]);
+            expect([copyAsImage, templateIcons, elementTemplates]).toEqual([
+                "copyAsImage",
+                "templateIcons",
+                "elementTemplates",
+            ]);
             expect(await idsOf(modelerFeatures(container, options))).toEqual([
                 ...(await idsOf(canvasBasics())),
                 copyAsImage,
                 ...(await idsOf(engineBasics(options))),
+                templateIcons,
                 elementTemplates,
                 ...(await idsOf(editingTools(container, options, hostCapabilities(options)))),
             ]);
         },
     );
 
-    it("hold neither copy as image nor element templates", async () => {
+    it("hold neither copy as image, template icons nor element templates", async () => {
         const options = optionsFor(engine, { capabilities, clipboard });
         const ids = await idsOf([
             ...canvasBasics(),
@@ -67,6 +74,7 @@ describe.each(["c7", "c8"] as const)("editing segments (%s)", (engine) => {
         ]);
 
         expect(ids).not.toContain("copyAsImage");
+        expect(ids).not.toContain("templateIcons");
         expect(ids).not.toContain("elementTemplates");
     });
 

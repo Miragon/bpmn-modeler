@@ -17,6 +17,7 @@ async function idsOf(options: Partial<CreateModelerOptions> & { engine: Engine }
 const LEADING = ["minimap", "executableFix", "nativeCopyPaste", "copyAsImage"];
 const MIDDLE = [
     "createAppendAnything",
+    "templateIcons",
     "elementTemplates",
     "alignToOrigin",
     "grid",

@@ -2,6 +2,7 @@ modules:
 - elementsRenderer=type(ElementsRenderer)
 - copyAsImageEditorActions=type(CopyAsImageEditorActions) copyAsImageKeyboardBindings=type(CopyAsImageKeyboardBindings) init[copyAsImageEditorActions, copyAsImageKeyboardBindings]
 + templateUnlinkOnReplace=type(TemplateUnlinkOnReplace) init[templateUnlinkOnReplace] (after […, createAppendKeyboardBindings])
+- elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 - elementTemplateCommands=type(ElementTemplatesCommands) init[elementTemplateCommands]
 - elementTemplatesReplaceBehavior=type(ReplaceBehavior) init[elementTemplatesReplaceBehavior]
 - elementTemplates=type(ElementTemplates) elementTemplatesLoader=type(ElementTemplatesLoader) init[elementTemplatesLoader]
@@ -27,6 +28,7 @@ providers:
 - elementTemplateChooser: type(ElementTemplateChooser)
 - elementTemplateCommands: type(ElementTemplatesCommands)
 - elementTemplateEngineRefresh: type(ElementTemplateEngineRefresh)
+- elementTemplateIconRenderer: type(ElementTemplateIconRenderer)
 - elementTemplateOffer: type(ElementTemplateOffer)
 - elementTemplates: type(ElementTemplates)
 - elementTemplatesAppendProvider: type(ElementTemplatesAppendProvider)
@@ -45,6 +47,7 @@ __init__:
 - copyAsImageEditorActions
 - copyAsImageKeyboardBindings @copyAsImageEditorActions
 + templateUnlinkOnReplace (after createAppendKeyboardBindings)
+- elementTemplateIconRenderer
 - elementTemplateCommands
 - elementTemplatesReplaceBehavior
 - elementTemplatesLoader @elementTemplates

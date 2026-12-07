@@ -120,6 +120,7 @@ createMenuProvider=type(CreateMenuProvider) createPaletteProvider=type(CreatePal
 createAppendEditorActions=type(CreateAppendEditorActions) init[createAppendEditorActions]
 createAppendKeyboardBindings=type(CreateAppendKeyboardBindings) init[createAppendKeyboardBindings]
 depends[appendMenuProvider, createMenuProvider, createAppendEditorActions, createAppendKeyboardBindings]
+elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 elementTemplateCommands=type(ElementTemplatesCommands) init[elementTemplateCommands]
 elementTemplatesReplaceBehavior=type(ReplaceBehavior) init[elementTemplatesReplaceBehavior]
 elementTemplates=type(ElementTemplates) elementTemplatesLoader=type(ElementTemplatesLoader) init[elementTemplatesLoader]
@@ -308,6 +309,7 @@ elementSupport: type(ElementSupport)
 elementTemplateChooser: type(ElementTemplateChooser)
 elementTemplateCommands: type(ElementTemplatesCommands)
 elementTemplateEngineRefresh: type(ElementTemplateEngineRefresh)
+elementTemplateIconRenderer: type(ElementTemplateIconRenderer)
 elementTemplateOffer: type(ElementTemplateOffer)
 elementTemplates: type(ElementTemplates)
 elementTemplatesAppendProvider: type(ElementTemplatesAppendProvider)
@@ -666,6 +668,7 @@ createMenuProvider
 createPaletteProvider @createMenuProvider
 createAppendEditorActions
 createAppendKeyboardBindings
+elementTemplateIconRenderer
 elementTemplateCommands
 elementTemplatesReplaceBehavior
 elementTemplatesLoader @elementTemplates

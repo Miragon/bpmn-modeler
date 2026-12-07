@@ -23,6 +23,7 @@ vi.mock("./presets/bpmnDesigner", () => ({ bpmnDesignerOver: mocks.over }));
 import Modeler from "bpmn-js/lib/Modeler";
 import type { DesignerOptions } from "../design/port/publicApi";
 import type { BpmnFeature } from "../kernel/domain/bpmnFeature";
+import { templateIcons } from "../templateIcons/adapter/in/templateIconsFeature";
 import { createDesigner } from "./createDesigner";
 import type { SurfacePluginOptions } from "./presets/surfacePluginOptions";
 
@@ -81,7 +82,7 @@ describe("createDesigner", () => {
 
         await createDesigner(container, opts);
 
-        expect(mocks.designerFeatures).toHaveBeenCalledWith(container, opts, []);
+        expect(mocks.designerFeatures).toHaveBeenCalledWith(container, opts, [templateIcons()]);
         expect(mocks.createSurface).toHaveBeenCalledWith(container, {
             base: Modeler,
             features: FEATURES,

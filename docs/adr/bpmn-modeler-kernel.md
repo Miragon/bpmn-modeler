@@ -1,7 +1,7 @@
 # BPMN modeler kernel
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-07
 
 ## Context
 
@@ -158,8 +158,11 @@ of scope.
 
 `createModeler` is `createModelerFrom` over `modelerFeatures` in `composition/`, wrapped in
 `BpmnModeler`. `modelerFeatures` is the three editing segments (`canvasBasics`, `engineBasics`,
-`editingTools`) with copy as image after the first and the element templates after the second, so a
-client that lists the segments in order gets the modeler's order without those two. Every
+`editingTools`) with copy as image after the first and the template icons and element templates
+after the second, so a client that lists the segments in order gets the modeler's order without
+those three. The template icons are their own feature on every built-in surface (`createModeler`
+for each engine, `createDesigner`, `createViewer` and `DiffViewer`): Camunda 8 writes the icon into
+the XML, so drawing it needs no loaded templates (#2980); a Camunda 7 model stores none (#2981). Every
 `BpmnModeler` method delegates to the surface or an accessor; the settings fan-out stays in the
 facade, because the kernel keeps no settings bag. `additionalModules`/`moddleExtensions` become one
 `caller` feature at the end, and an in-repo caller's `plugins` go to the kernel's `plugins` list
@@ -242,8 +245,9 @@ every `createModeler` change reaches the preview.
 ### In-repo clients compose their own list
 
 Orca's Implement surface is `createModelerFrom` over Orca's own list
-(`apps/orca-plugin/src/adapter/out/implementFeatures.ts`): the three segments, without copy as image
-and the element templates. Orca offers neither: it loads no templates, and copy as image writes
+(`apps/orca-plugin/src/adapter/out/implementFeatures.ts`): the three segments, without copy as image,
+the template icons and the element templates. Orca offers none: it loads no templates and keeps
+their icon renderer out with them, and copy as image writes
 through `navigator.clipboard`, whose permission Orca's frame denies. Leaving both out takes about
 18% off the assembled plugin. In the templates' place Orca lists `templateUnlinking`, which unlinks
 a templated element when it is replaced, as the library does for a template it does not know, so
@@ -252,8 +256,8 @@ Orca keeps main's replace result; its pins hold the one added module.
 No Orca surface lists a host capability (code links, inline scripting, model navigation, definition
 search): the sandbox gives the plugin no workspace to reach. The presets take them as an argument
 beside the feature lists, and Orca builds Design and View with `createDesignerFrom` and
-`createViewerFrom` over the published lists without them; a spec keeps those lists equal to the
-presets' without capabilities, which took about 1% off the assembled plugin. Orca reaches these
+`createViewerFrom` over the published lists without them and without the template icons; a spec
+keeps those lists equal to the presets' without both, which took about 1% off the assembled plugin. Orca reaches these
 through `@miragon/bpmn-modeler/unpublished`, a `tsconfig.base.json` path with no `package.json`
 export and no lib-build entry: Orca builds the package from source, so nothing is published. A
 `package.json` export would publish a subpath, a root `@internal` export would change `index.d.ts`,

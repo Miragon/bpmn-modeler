@@ -54,6 +54,7 @@ tokenSimulationPalette=type(Palette) init[tokenSimulationPalette]
 depends[simulator, animation, coloredScopes, contextPads, simulationState, showScopes, log, elementSupport, pauseSimulation, resetSimulation, tokenCount, setAnimationSpeed, exclusiveGatewaySettings, neutralElementColors, inclusiveGatewaySettings, tokenSimulationPalette]
 toggleMode=type(ToggleMode) init[toggleMode]
 depends[[…, tokenSimulationPalette], toggleMode]
+elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 
 ## providers (by DI name)
 activityBehavior: type(ActivityBehavior)
@@ -76,6 +77,7 @@ elementFactory: type(ElementFactory)
 elementNotifications: type(ElementNotifications)
 elementRegistry: type(ElementRegistry)
 elementSupport: type(ElementSupport)
+elementTemplateIconRenderer: type(ElementTemplateIconRenderer)
 endEventBehavior: type(EndEventBehavior)
 eventBasedGatewayBehavior: type(EventBasedGatewayBehavior)
 eventBehaviors: type(EventBehaviors)
@@ -190,6 +192,7 @@ setAnimationSpeed
 neutralElementColors
 tokenSimulationPalette
 toggleMode
+elementTemplateIconRenderer
 
 ## config (by key path, without `modules` and `moddleExtensions`)
 canvas.container: HTMLDivElement#1

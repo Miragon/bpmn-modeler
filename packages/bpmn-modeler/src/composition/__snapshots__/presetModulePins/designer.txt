@@ -146,6 +146,7 @@ tokenSimulationEditorActions=type(EditorActions) init[tokenSimulationEditorActio
 tokenSimulationKeyboardBindings=type(KeyboardBindings) init[tokenSimulationKeyboardBindings]
 depends[[…, tokenSimulationPalette], canvasLock, disableModeling, toggleMode, tokenSimulationEditorActions, tokenSimulationKeyboardBindings]
 simulatorBoundaryEventBehavior=type(BoundaryEventBehavior) simulatorEventBasedGatewayBehavior=type(EventBasedGatewayBehavior) simulatorMessageFlowBehavior=type(AnimatedMessageFlowBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) messageFlowBehavior=type(MessageFlowBehavior) init[simulatorBoundaryEventBehavior, simulatorEventBasedGatewayBehavior, simulatorMessageFlowBehavior]
+elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 nativeCopyPaste=type(NativeCopyPaste) init[nativeCopyPaste]
 
 ## providers (by DI name)
@@ -253,6 +254,7 @@ elementIds: type(ElementIdsService)
 elementNotifications: type(ElementNotifications)
 elementRegistry: type(ElementRegistry)
 elementSupport: type(ElementSupport)
+elementTemplateIconRenderer: type(ElementTemplateIconRenderer)
 endEventBehavior: type(EndEventBehavior)
 eventBasedGatewayBehavior: type(EventBasedGatewayBehavior) @simulatorBoundaryEventBehavior ×3 over type(EventBasedGatewayBehavior) @startEventBehavior, type(EventBasedGatewayBehavior) @adaptiveLabelPositioningBehavior
 eventBehaviors: type(EventBehaviors)
@@ -616,6 +618,7 @@ tokenSimulationKeyboardBindings
 simulatorBoundaryEventBehavior
 simulatorEventBasedGatewayBehavior @simulatorBoundaryEventBehavior
 simulatorMessageFlowBehavior @simulatorBoundaryEventBehavior
+elementTemplateIconRenderer
 nativeCopyPaste
 
 ## config (by key path, without `modules` and `moddleExtensions`)

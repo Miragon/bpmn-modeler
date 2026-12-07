@@ -1239,6 +1239,7 @@ const featureEntries = PUBLISHED_ENTRIES.filter((subpath) =>
 const HELD_BACK_FEATURES: Record<string, string> = {
     "lint": "its options repeat the surface's mode; their shape is still open",
     "inline-scripting": "its accessor's declarations leak a private-library import (#2878)",
+    "template-icons": "only the built-in surfaces compose it so far",
     "template-unlinking": "only Orca composes it, through /unpublished",
 };
 

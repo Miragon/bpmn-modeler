@@ -1,3 +1,4 @@
+import { templateIcons } from "../templateIcons/adapter/in/templateIconsFeature";
 import type { ViewerOptions } from "../viewer/port/publicApi";
 import type { BpmnViewer } from "./presets/bpmnViewer";
 import { createViewerFrom } from "./presets/createViewerFrom";
@@ -14,6 +15,6 @@ export async function createViewer(
     return createViewerFrom(
         container,
         options,
-        viewerFeatures(container, options, viewerCapabilities(options)),
+        viewerFeatures(container, options, [templateIcons(), ...viewerCapabilities(options)]),
     );
 }

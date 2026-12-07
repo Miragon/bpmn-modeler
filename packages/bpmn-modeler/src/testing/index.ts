@@ -3,4 +3,9 @@
 export { afterPaint, mountWithPanel, removeMounts } from "./surfaceMount";
 export { overridesOf } from "./diModuleAssembly";
 export { optionDelta, renderPins } from "./presetPinText";
-export { modelerOnlyFeatures, pinsOfSurface, removalDelta } from "./presetPins";
+export {
+    modelerOnlyFeatures,
+    pinsOfSurface,
+    removalDelta,
+    viewerAndDesignerOnlyFeatures,
+} from "./presetPins";

@@ -5,6 +5,7 @@ import { SURFACE_MODE_SERVICE, type SurfaceModeService } from "@miragon/bpmn-mod
 import { copyAsImage } from "../copyAsImage/adapter/in/copyAsImageFeature";
 import { elementTemplates } from "../elementTemplates/adapter/in/elementTemplatesFeature";
 import type { FeatureEntry } from "../kernel/port/bpmnSurface";
+import { templateIcons } from "../templateIcons/adapter/in/templateIconsFeature";
 import {
     assembleModules,
     byCodeUnit,
@@ -46,7 +47,12 @@ export function pinsOfSurface(
 
 /** What `modelerFeatures` lists beyond the editing segments. */
 export function modelerOnlyFeatures(engine: Engine): FeatureEntry[] {
-    return [copyAsImage(), elementTemplates(engine)];
+    return [copyAsImage(), templateIcons(), elementTemplates(engine)];
+}
+
+/** What `createViewer` and `createDesigner` list beyond their presets' features and capabilities. */
+export function viewerAndDesignerOnlyFeatures(): FeatureEntry[] {
+    return [templateIcons()];
 }
 
 /**
