@@ -1,5 +1,12 @@
 export type DocumentSyncOutcome = "accepted" | "dropped";
 
+/** One text the host document held, and the revision it held it at. */
+export interface HostTextVersion {
+    readonly revision: number;
+    readonly text: string;
+    readonly cause: "opened" | "outsideChange" | "webviewWrite";
+}
+
 /**
  * The extension host's copy of an open BPMN document and its causation
  * revision, with the rules of `EditorSessionStore`, `EditorDocumentSync` and
@@ -10,9 +17,12 @@ export type DocumentSyncOutcome = "accepted" | "dropped";
 export class HostDocument {
     private currentText: string;
     private currentRevision = 0;
+    private dirty = false;
+    private readonly versions: HostTextVersion[];
 
     constructor(text: string) {
         this.currentText = text;
+        this.versions = [{ revision: 0, text, cause: "opened" }];
     }
 
     get text(): string {
@@ -21,6 +31,23 @@ export class HostDocument {
 
     get revision(): number {
         return this.currentRevision;
+    }
+
+    /** As VS Code's `TextDocument.isDirty`: changed since it was opened or last saved. */
+    get isDirty(): boolean {
+        return this.dirty;
+    }
+
+    /** Every text the document held, oldest first: a write that left the text as it was adds none. */
+    get history(): readonly HostTextVersion[] {
+        return this.versions;
+    }
+
+    /** The text `revision` started with: the opened file or the outside change that began it. */
+    textAt(revision: number): string {
+        const start = this.versions.find((version) => version.revision === revision);
+        if (!start) throw new RangeError(`The document never reached revision ${revision}`);
+        return start.text;
     }
 
     /** EditorSessionStore.ts:142: a sync without a revision is current only before the first outside change. */
@@ -37,7 +64,8 @@ export class HostDocument {
      */
     applyWebviewSync(content: string, documentRevision: number | undefined): DocumentSyncOutcome {
         if (!this.isRevisionCurrent(documentRevision)) return "dropped";
-        this.currentText = content;
+        // VsCodeEditorHandle.writeContent applies no edit for an unchanged text, so it stays clean.
+        this.change(content, "webviewWrite");
         return "accepted";
     }
 
@@ -47,8 +75,19 @@ export class HostDocument {
      */
     applyOutsideChange(text: string): boolean {
         if (text === this.currentText) return false;
-        this.currentText = text;
         this.currentRevision += 1;
+        this.change(text, "outsideChange");
         return true;
+    }
+
+    markSaved(): void {
+        this.dirty = false;
+    }
+
+    private change(text: string, cause: HostTextVersion["cause"]): void {
+        if (text === this.currentText) return;
+        this.currentText = text;
+        this.dirty = true;
+        this.versions.push({ revision: this.currentRevision, text, cause });
     }
 }

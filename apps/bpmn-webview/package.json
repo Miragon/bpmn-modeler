@@ -41,6 +41,7 @@
         "@typescript/native": "npm:typescript@7.0.2",
         "@vitest/browser-playwright": "5.1.2",
         "@vitest/coverage-v8": "5.1.2",
+        "bpmn-moddle": "10.3.1",
         "jsdom": "31.0.1",
         "playwright": "1.65.1",
         "portless": "0.18.1",
