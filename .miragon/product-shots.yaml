@@ -103,6 +103,7 @@ products:
             - click:
                 - 122
                 - 410
+            - key: l
             - key: Shift
         - name: linting
           example: return-handling.bpmn

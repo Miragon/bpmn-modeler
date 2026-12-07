@@ -822,6 +822,13 @@ onBeforeUnmount(() => {
                                         /><span class="off">Simulate</span
                                         ><span class="on">Stop</span></span
                                     >
+                                    <span class="island sim-bar">
+                                        <span><Icon name="pause" /></span>
+                                        <span><Icon name="restart" /></span>
+                                        <span class="speed">1×</span>
+                                        <i></i>
+                                        <span class="on"><Icon name="logList" /></span>
+                                    </span>
                                     <span class="island lint"
                                         ><Icon name="check" />0 Errors, 0 Warnings</span
                                     >
@@ -845,27 +852,20 @@ onBeforeUnmount(() => {
                                     <span><Icon name="gateway" /></span>
                                     <span><Icon name="task" /></span>
                                 </div>
-                                <div class="sim-palette">
-                                    <span><Icon name="pause" /></span>
-                                    <span><Icon name="restart" /></span>
-                                    <span><Icon name="logList" /></span>
-                                </div>
-
                                 <ul class="log">
-                                    <li v-for="entry in log" :key="entry.id">
-                                        <Icon :name="entry.icon" /><span>{{ entry.label }}</span
-                                        ><code>k3x9p1</code>
+                                    <li class="log-head"><Icon name="logList" />Simulation log</li>
+                                    <li
+                                        v-for="(entry, index) in log"
+                                        :key="entry.id"
+                                        :class="{ current: index === log.length - 1 }"
+                                    >
+                                        <b>{{ index + 1 }}</b><Icon :name="entry.icon" /><span>{{
+                                            entry.label
+                                        }}</span
+                                        ><i></i>
                                     </li>
                                 </ul>
 
-                                <div class="bottom-centre">
-                                    <span class="chip speed">
-                                        <span><Icon name="gauge" /></span>
-                                        <span><Icon name="chevronRight" /></span>
-                                        <span class="on"><Icon name="chevronsRight" /></span>
-                                        <span><Icon name="chevronsRight3" /></span>
-                                    </span>
-                                </div>
                             </div>
 
                             <div class="code-view">
@@ -1707,7 +1707,7 @@ code {
     inset: 0;
     pointer-events: none;
     z-index: 6;
-    box-shadow: inset 0 0 0 2px var(--cd-ui-kontur);
+    box-shadow: inset 0 0 0 2px var(--cd-ui-interaktion);
     opacity: 0;
     transition: opacity 250ms var(--cd-ease);
 }
@@ -1776,7 +1776,9 @@ code {
     display: none;
 }
 .is-sim .simulate {
-    border-color: var(--cd-ui-kontur);
+    border-color: var(--cd-blau);
+    background: var(--cd-blau);
+    color: var(--cd-weiss);
 }
 .is-sim .simulate .on {
     display: inline;
@@ -1821,100 +1823,54 @@ code {
 }
 
 .palette,
-.sim-palette {
-    position: absolute;
-    left: 12px;
-    top: 12px;
-    width: 32px;
-    z-index: 5;
-    background: var(--cd-ui-abschnitt);
-    border: 1px solid var(--cd-ui-linie);
-    border-radius: 4px;
-    padding: 3px 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    color: var(--cd-ui-text);
-    transition: opacity 200ms var(--cd-ease);
-}
-.palette span,
-.sim-palette span {
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.palette svg,
-.sim-palette svg {
-    width: 16px;
-    height: 16px;
-}
-.palette hr {
-    width: 18px;
-    height: 0;
-    border: 0;
-    border-top: 1px solid var(--cd-ui-linie);
-    margin: 3px 0;
-}
-.sim-palette {
-    background: transparent;
-    border: 0;
-    gap: 4px;
-    opacity: 0;
-}
-.sim-palette span {
-    background: var(--cd-ui-abschnitt);
-    border: 1px solid var(--cd-ui-linie);
-    border-radius: 4px;
-}
 .is-sim .palette {
     opacity: 0;
 }
-.is-sim .sim-palette {
-    opacity: 1;
-}
 
-.bottom-centre {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    transform: translateX(-50%);
-    z-index: 5;
-    display: grid;
+/* The simulation's toolbar beside Stop: flat icon buttons in one island. */
+.sim-bar {
+    display: none;
+    gap: 2px;
+    padding: 0 3px;
 }
-.bottom-centre > * {
-    grid-area: 1 / 1;
-    justify-self: center;
+.is-sim .sim-bar {
+    display: inline-flex;
 }
-.speed {
-    gap: 0;
-    opacity: 0;
-    padding: 0;
-    overflow: hidden;
+.is-sim .bl .lint {
+    display: none;
 }
-.speed span {
-    width: 26px;
-    height: 24px;
+.sim-bar > span {
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 5px;
 }
-.speed span.on {
+.sim-bar > span:first-child {
+    color: var(--cd-ui-interaktion);
+}
+.sim-bar > span.on {
+    color: var(--cd-ui-interaktion);
+    background: var(--cd-ui-hover);
+}
+.sim-bar .speed {
+    padding: 0 3px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.sim-bar > i {
+    width: 1px;
+    height: 14px;
+    margin: 0 2px;
     background: var(--cd-ui-linie);
 }
-.speed svg {
-    width: 14px;
-    height: 14px;
-}
-.is-sim .speed {
-    opacity: 1;
-}
 
+/* The simulation log, docked at the canvas's right: one numbered row per step. */
 .log {
     position: absolute;
-    left: 12px;
-    bottom: 52px;
+    right: 12px;
+    top: 12px;
     width: 172px;
     z-index: 5;
     list-style: none;
@@ -1922,7 +1878,13 @@ code {
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
+    padding-bottom: 4px;
+    overflow: hidden;
+    background: var(--cd-ui-flaeche-hoch);
+    border: 1px solid var(--cd-ui-linie);
+    border-radius: 8px;
+    box-shadow: var(--cd-shadow-1);
     opacity: 0;
     transition: opacity 200ms var(--cd-ease);
 }
@@ -1934,11 +1896,38 @@ code {
     align-items: center;
     gap: 6px;
     height: 22px;
-    padding: 0 4px 0 6px;
-    background: var(--cd-ui-abschnitt);
+    margin: 0 4px;
+    padding: 0 6px;
     color: var(--cd-ui-text);
     font-size: 12px;
     border-radius: 4px;
+}
+.log li.current {
+    background: var(--cd-ui-hover);
+    font-weight: 600;
+}
+.log li.log-head {
+    height: 26px;
+    margin: 0 0 3px;
+    padding: 0 8px;
+    border-radius: 0;
+    background: var(--cd-blau);
+    color: var(--cd-weiss);
+    font-weight: 600;
+}
+.log li b {
+    width: 10px;
+    text-align: right;
+    color: var(--cd-ui-text-leise);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+.log li i {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cd-ui-interaktion);
 }
 .log li svg {
     width: 12px;
@@ -1951,10 +1940,7 @@ code {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.log li code {
-    font-size: 11px;
-    color: var(--cd-ui-text-leise);
-}
+
 
 /* The diagram is sized and placed by the camera; shapes follow the page mode by role. */
 .diagram {
@@ -2716,7 +2702,6 @@ code {
     .ide-activity,
     .ide-side,
     .palette,
-    .sim-palette,
     .log,
     .br,
     .bl .lint,
@@ -2756,7 +2741,7 @@ code {
     .tab-java {
         display: none !important;
     }
-    /* The short canvas has no room under the pad and the menu, and the speed control sits beside Simulate. */
+    /* The short canvas has no room under the pad and the menu. */
     .is-pad .bl,
     .is-pop .bl {
         opacity: 0;

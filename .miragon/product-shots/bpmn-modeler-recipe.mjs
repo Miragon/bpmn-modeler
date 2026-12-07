@@ -43,8 +43,10 @@ export default class BpmnModelerRecipe {
         );
         await frame.locator(".bts-toggle-mode").first().click();
         await window.pause(600);
-        await frame.locator(".bts-context-pad").first().click();
+        await frame.locator(".simulation-controls .simulation-play").first().click();
         await window.pause(2500);
+        await frame.locator(".simulation-controls .simulation-log-toggle").first().click();
+        await window.pause(400);
         await window.restPointer();
         await window.shot("simulation", { title: this.#title(this.#options.process) });
         await frame.locator(".bts-toggle-mode").first().click();
