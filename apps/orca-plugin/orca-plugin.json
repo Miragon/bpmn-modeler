@@ -30,7 +30,7 @@
     },
     {
       "path": "images/feature-simulation.webp",
-      "alt": "The order fulfilment process in token simulation: a token on its way to the parallel gateway, Stop and the simulation toolbar at the bottom left, and the simulation log listing the first four steps",
+      "alt": "The order fulfilment process in token simulation: a token leaving Pack order, Stop and the simulation toolbar at the bottom left, and the simulation log listing the first four steps",
       "caption": "Play a process through with token simulation"
     },
     {

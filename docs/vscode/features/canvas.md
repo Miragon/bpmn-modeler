@@ -9,9 +9,9 @@ Find your way around the BPMN and DMN canvas: what sits where, and the keys that
 | Where | BPMN | DMN |
 |---|---|---|
 | Left | The palette: hand, lasso, space and connect tools, then the elements | The same palette in the decision requirements diagram (DRD) |
-| Right | The properties panel. Its header holds the [mode tabs](/vscode/features/modes) and the button that collapses it; a collapsed panel leaves a button at the canvas's top right | The properties panel. With nothing selected it shows the definitions' name and ID |
+| Right | The properties panel. Its header holds the [mode tabs](/vscode/features/modes) (in VS Code and the desktop app; IntelliJ and Orca have none) and the button that collapses it; a collapsed panel leaves a button at the canvas's top right | The properties panel. With nothing selected it shows the definitions' name and ID |
 | Bottom left | **Simulate** for [token simulation](/vscode/features/token-simulation) and the [linting](/vscode/features/linting) chip with the error and warning counts | **Simulate** for [decision simulation](/vscode/features/decision-simulation), in the DRD and a decision table |
-| Bottom right | Minimap, zoom out, the zoom level, zoom in and fit | Zoom out, the zoom level, zoom in and fit (the DRD has no minimap) |
+| Bottom right | Minimap, zoom out, the zoom level, zoom in and fit | In the DRD: zoom out, the zoom level, zoom in and fit, without a minimap. A decision table has none |
 | Top left of a decision view | | **View DRD:** with the model's name, which leads back to the DRD and selects the decision |
 
 Click the zoom level to go back to 100%. The dot on the fit button shows whether the canvas has the keyboard focus.

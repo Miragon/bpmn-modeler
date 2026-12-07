@@ -32,14 +32,6 @@ const ICONS = {
     chevronDown: [{ "stroke-width": "2.5" }, '<path d="m6 9 6 6 6-6" />'],
     chevronRight: [{ "stroke-width": "2.5" }, '<path d="m9 18 6-6-6-6" />'],
     chevronLeft: [{ "stroke-width": "2.5" }, '<path d="m15 18-6-6 6-6" />'],
-    chevronsRight: [
-        { "stroke-width": "2.5" },
-        '<path d="m6 17 5-5-5-5" /><path d="m13 17 5-5-5-5" />',
-    ],
-    chevronsRight3: [
-        { "stroke-width": "2.5" },
-        '<path d="m3 17 5-5-5-5" /><path d="m10 17 5-5-5-5" /><path d="m17 17 5-5-5-5" />',
-    ],
     braces: [
         { "stroke-width": "2" },
         '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" /><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />',
@@ -124,10 +116,6 @@ const ICONS = {
         '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />',
     ],
     logList: [{ "stroke-width": "2.5" }, '<path d="M15 12H3M17 18H3M21 6H3" />'],
-    gauge: [
-        { "stroke-width": "2.5" },
-        '<path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" />',
-    ],
     userTask: [
         { "stroke-width": "1.5" },
         '<rect x="1.5" y="4" width="21" height="16" rx="3" /><circle cx="8" cy="9" r="2" /><path d="M4.8 14.6c0-1.8 1.4-2.7 3.2-2.7s3.2.9 3.2 2.7" />',
@@ -1720,28 +1708,6 @@ code {
     transition: none;
 }
 
-.chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 26px;
-    padding: 0 8px;
-    background: var(--cd-ui-abschnitt);
-    border: 1px solid var(--cd-ui-linie);
-    border-radius: 4px;
-    color: var(--cd-ui-text);
-    font-size: 12px;
-    white-space: nowrap;
-    transition:
-        background-color 250ms var(--cd-ease),
-        color 250ms var(--cd-ease),
-        border-color 250ms var(--cd-ease),
-        opacity 200ms var(--cd-ease);
-}
-.chip svg {
-    width: 18px;
-    height: 18px;
-}
 /* The canvas islands: Simulate and the lint chip bottom left, the view tools bottom right. */
 .island {
     display: inline-flex;
@@ -1822,7 +1788,40 @@ code {
     color: var(--cd-ui-kontur);
 }
 
-.palette,
+.palette {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: 32px;
+    z-index: 5;
+    background: var(--cd-ui-abschnitt);
+    border: 1px solid var(--cd-ui-linie);
+    border-radius: 4px;
+    padding: 3px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--cd-ui-text);
+    transition: opacity 200ms var(--cd-ease);
+}
+.palette span {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.palette svg {
+    width: 16px;
+    height: 16px;
+}
+.palette hr {
+    width: 18px;
+    height: 0;
+    border: 0;
+    border-top: 1px solid var(--cd-ui-linie);
+    margin: 3px 0;
+}
 .is-sim .palette {
     opacity: 0;
 }
