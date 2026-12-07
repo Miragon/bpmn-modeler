@@ -19,6 +19,9 @@
         // Run by hand (`node create-playground.mjs`); the template's plugin and
         // rule package are copied into generated folders and loaded there at runtime.
         "resources/allowance-playground/**",
+        // Spike #2983's real-chain kit: run by hand inside the smoke container,
+        // experiments loaded by path at runtime (run.mjs).
+        "scripts/spike-2983-real-chain/**",
         // Gradle build output (gitignored, absent on CI); the staged webview
         // bundles here would otherwise read as unused source locally.
         "apps/intellij-plugin/build/**",

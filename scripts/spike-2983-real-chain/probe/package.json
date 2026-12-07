@@ -1,0 +1,15 @@
+{
+    "name": "realchain-probe",
+    "displayName": "Spike 2983 real-chain probe",
+    "description": "Test-only: runs VS Code API calls for the real-chain run and records text document events.",
+    "publisher": "miragon-spike",
+    "version": "0.0.0",
+    "private": true,
+    "engines": {
+        "vscode": "^1.78.0"
+    },
+    "main": "./extension.cjs",
+    "activationEvents": [
+        "*"
+    ]
+}
