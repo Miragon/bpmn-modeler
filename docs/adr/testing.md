@@ -1,7 +1,7 @@
 # Testing
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-07
 
 ## Context
 
@@ -36,14 +36,15 @@ initial fit leaves a restored view state intact). Each `test` runs both projects
 one invocation so their V8 coverage merges; measured separately, code only the
 browser specs exercise (modeler composition, engine features, linting) reads as
 uncovered. A separate Playwright test runner would duplicate the Vite module graph,
-aliases and conventions. The mode-session recreate transaction is still tested with
-jsdom doubles, with real-viewer tests covering the post-import viewport behavior it
-relies on.
+aliases and conventions.
 
 - The webview's browser specs boot its real `bootstrap` against an emulated
-  extension host in its `testing/`, which restates the core's revision and echo
-  rules and cites their lines: the core's entries reach Node's `path`, and a
-  webview does not import the core. The cost is drift no check catches.
+  extension host in its `testing/`, which restates the core's revision, echo and
+  save-flush rules and designIQ's save policy, citing their lines: the core's
+  entries reach Node's `path`, a webview does not import the core, and designIQ is
+  another repository. The cost is drift no check catches, so the host's side keeps
+  its own specs. While a webview is live its error listener takes uncaught page
+  errors, which then fail no test unless a spec reads the ones it forwarded.
 - Every workspace config resolves `@miragon/*` through the aliases
   [`vitest.shared.ts`](../../vitest.shared.ts) generates from `tsconfig.base.json`
   paths, so test resolution cannot drift from the build's. They are anchored
@@ -56,9 +57,6 @@ relies on.
   use `node:` modules, since only specs load it.
 - Test library behavior in the library that owns it; the package keeps only the
   Chromium round trips and installed-shape pins that need a real modeler.
-- The vendored properties panel requires production Preact JSX transforms in both
-  pipelines; recheck the unit and browser configs when upstream bundler behavior
-  changes.
 
 **Fakes, not mocks.** Specs reach the core's host ports through the in-memory
 adapters in `@miragon/bpmn-modeler-core/testing` (`createTestHost`,
@@ -81,13 +79,13 @@ side that a loopback answers by is therefore held to Kotlin by shared rows (#222
 a file in `apps/modeler-bridge/src/__fixtures__/` that the bridge's spec runs against
 the loopback and a Kotlin test against the router behind it. Where a hand-written
 Kotlin test holds the rule instead, nothing fails when the loopback and that test
-drift apart. No Kotlin test holds the clipboard loopback, a single-item pick, the
-confirm dialog, the diff pane URIs or the path of a file on a network share. A port
-whose methods return `void` but whose value the core reads back through another
-port does not only render: it needs a suite whose fixture pairs it with that reader
-(`describeLintingPreferenceContract`). The suites are the `describe*Contract` helpers in the core's `testing/`
-folder; the `contract-suites` fitness function lists adapters whose specs run
-none ([enforcement](architecture-enforcement.md#fitness-functions)).
+drift apart, and some loopback answers (the clipboard, the confirm dialog) no
+Kotlin test holds. A port whose methods return `void` but whose value the core
+reads back through another port does not only render: it needs a suite whose
+fixture pairs it with that reader (`describeLintingPreferenceContract`). The suites
+are the `describe*Contract` helpers in the core's `testing/` folder; the
+`contract-suites` fitness function lists adapters whose specs run none
+([enforcement](architecture-enforcement.md#fitness-functions)).
 
 **Real host layers.** Two layers run the VS Code extension in a real VS Code.
 
@@ -146,9 +144,9 @@ click coordinates, never the shell's chrome) in a workflow of its own on the
 newest Orca and the `engines.orca` floor, retrying each document up to twice
 because Orca's click lands before the BPMN modeler has rendered. Orca's
 `plugin check` warns on any `eval`/`Function(` call, which the smoke test treats
-as a failure; the build patches the known calls out of upstream modules, fails on a
-patch no module matches, and its assemble step fails on a new call or on a plugin over
-Orca's size limits. A Chromium project beside the jsdom specs pins Orca's Implement list.
+as a failure; the build patches the known calls out of upstream modules and fails on
+a new one or on a plugin over Orca's size limits. A Chromium project beside the jsdom
+specs pins Orca's Implement list.
 
 The IntelliJ plugin has one real-host layer, the
 [UI test](../../apps/intellij-plugin/src/integrationTest) (`./gradlew uiTest`). JetBrains'
@@ -161,9 +159,7 @@ loopback page, the bridge and the core all took part. It runs on the newest IDE
 the verifier checks, not the 242 floor, because Driver needs a recent platform.
 It never looks inside the JCEF page and reads the result from disk, as a page's
 DOM is the browser specs' job. A test sets up the order of windows itself rather
-than waiting for the IDE: Git's "Add File" dialog opens before or after the
-picker depending on how fast the page loads, so the picker test opens Settings
-over it. Locally it runs in a Linux container under Xvfb
+than waiting for the IDE. Locally it runs in a Linux container under Xvfb
 (`corepack yarn intellij:test:ui:docker`), for the same reason as the VS Code
 smoke test, with the IDE run by a user other than root because IntelliJ suspends
 JCEF for root. It is in no CI workflow yet. The cost is a second IDE of about
@@ -189,6 +185,13 @@ first; the [mutation score](#mutation-testing) of `domain/` is the measurable
 proxy and the PR description carries the failing output. No gate enforces
 test-first.
 
+**A bug reproduced before its fix is planned is kept as `it.fails`**, named for
+what the editor should do, beside a passing control that proves the spec reaches
+the path (the BPMN webview's outside-change specs). The fix flips it to `it`, as
+Vitest fails an `it.fails` that passes; a skipped spec would not notice the bug
+heal. The cost: `it.fails` also passes on a harness error, so each one is run
+once as `it` and its assertion read before it is kept.
+
 **A rule the Kotlin host must apply keeps its rows in a JSON file** beside its
 TypeScript home, and the TypeScript specs and the Kotlin test run the same file.
 Gradle hands the Kotlin test the path as a system property and declares it a test
@@ -196,17 +199,12 @@ input, so a changed row reruns the test; the `intellij-plugin` CI filter lists t
 file (`tools/repo-checks/src/kotlinTestInputs.spec.ts` fails when the filter
 misses one). A mirrored Kotlin table would drift like the rule it copies. Rows the
 typed Kotlin side cannot hold (a wrong-typed value) live in the core's testing kit
-and run against every TypeScript adapter. Existing files: settings normalization,
-code approval changes, template preference changes, element-template file cases,
-template preview messages, plugin asset URLs, the add-ons brand mode, flush replies.
+and run against every TypeScript adapter.
 
 A value set or text the Kotlin host copies is pinned the same way, to the
-TypeScript source file itself (`StatusSlotPlacementTest` reads `statusView.ts`,
-`ModelerSettingsStoreTest` the mode and theme arrays, `ModelerKindTest` the editor
-kinds of `session/register`, `NewModelFileDialogTest` the new-file dialog texts), so no
-generated file sits in between that could go stale.
-One Kotlin copy does not follow this: the languages list is pinned to the VS Code
-manifest (`ModelerLocalesTest`), which `manifest.contract.spec.ts` pins to the
+TypeScript source file itself (`StatusSlotPlacementTest` reads `statusView.ts`), so
+no generated file sits in between that could go stale. The languages list is the
+exception: it is pinned to the VS Code manifest, which a contract spec pins to the
 shipped catalogue, so it holds only through that chain.
 
 **Two state machines for one protocol get one agreement spec.** When the core and
@@ -262,11 +260,10 @@ orchestrate ports over fakes, mutate slowly and mostly yield equivalent mutants.
 - The [workflow](../../.github/workflows/mutation.yml) is report-only, not in `ci`,
   one job per workspace: a full run weekly and on demand on `main`, incremental runs
   on PRs and merges for the workspaces with a changed file, or all when a root file
-  every run reads changes (vitest-targets' `global`, the Stryker config, the workflow,
-  `yarn.lock`). A merge whose pending run a later merge replaced waits for the weekly
-  run or the next merge touching its workspace. A job out of its time budget warns, not
-  fails. Each finished `main` job uploads its incremental file for the next to restore
-  (an artifact: a cache entry was evicted within hours); a merge cancels no `main` run.
+  every run reads changes. A later merge replaces a pending run but cancels no running
+  `main` one. A job out of its time budget warns, not fails. Each finished `main` job
+  uploads its incremental file as an artifact for the next (a cache entry was evicted
+  within hours).
 - There are no floors (a number picked from a few runs, and Stryker has one global
   break threshold). The score per domain folder is a trend reported by the
   `mutation-score` fitness function: detected (Killed, Timeout) over detected plus
@@ -301,10 +298,8 @@ that reads a file reruns when that file changes. It is a gate, not a fitness row
 because coverage is a yes/no property; runtime tracing of `node:fs` would see more but
 needs a full test run and misses browser specs that read through Vite. It cannot see a
 path computed from a parameter or from data, `git ls-files` sweeps, config files a tool
-loads on its own, or a read helper imported from another module. Some of those are
-listed by hand; the sweeps in `guardedValueComparison.spec.ts` and
-`hostTextNames.spec.ts` stay uncovered, so a change to a file only they read does not
-run them.
+loads on its own, or a read helper imported from another module. Some are listed by
+hand; two sweeps stay uncovered, so a change to a file only they read does not run them.
 
 ## Consequences
 
