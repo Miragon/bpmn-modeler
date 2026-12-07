@@ -185,6 +185,10 @@ class SimulationControls {
             this.logOpen = false;
         }
         this.toolbar.hidden = !state.active;
+        // The plugin's own `paused` class outlives a reset and Stop, so the frame reads this one.
+        this.canvas
+            .getContainer()
+            .classList.toggle("simulation-paused", state.active && state.paused);
         this.log.hidden = !(state.active && this.logOpen);
         this.renderPlay(state);
         this.reset.disabled = !state.canReset;

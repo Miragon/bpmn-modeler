@@ -1,4 +1,9 @@
-import { SimulationTrail, type TracedElement, type TrailStep } from "../../domain/simulationTrail";
+import {
+    SimulationTrail,
+    type Trace,
+    type TracedElement,
+    type TrailStep,
+} from "../../domain/simulationTrail";
 
 export interface SimulationRunState {
     /** The simulation is switched on: its controls show, editing is locked. */
@@ -29,6 +34,7 @@ interface Scope {
 
 interface StartEvent extends TracedElement {
     readonly x?: number;
+    readonly incoming?: readonly { readonly type: string }[];
     readonly parent?: { readonly type?: string } | null;
     readonly businessObject?: {
         readonly name?: unknown;
@@ -50,6 +56,8 @@ interface ContextPads {
 const SPEEDS = [0.5, 1, 2] as const;
 // Where a process starts: a start event of a process or a pool, not one of a sub-process.
 const PROCESS_LEVEL = /^bpmn:(Process|Participant)$/;
+// An activity the plugin starts a process at when the process has no start event.
+const IMPLICIT_START = /^bpmn:(Task|\w+Task|SubProcess|CallActivity|Transaction)$/;
 
 /**
  * One canvas's token simulation as its controls see it, read from the plugin's events, so the
@@ -100,19 +108,18 @@ export class SimulationRun {
         );
         eventBus.on(
             "tokenSimulation.simulator.trace",
-            ({
-                action,
-                element,
-                scope,
-            }: {
-                action: string;
-                element?: TracedElement;
-                scope?: Scope;
-            }) =>
+            (trace: Partial<Trace> & { readonly scope?: Scope }) =>
                 this.update(() => {
                     this.updateRunning();
-                    if (element) {
-                        this.trail.record(action, element, SimulationRun.colorOf(scope));
+                    if (trace.element && trace.action) {
+                        this.trail.record(
+                            {
+                                action: trace.action,
+                                element: trace.element,
+                                parentScope: trace.parentScope,
+                            },
+                            SimulationRun.colorOf(trace.scope),
+                        );
                     }
                 }),
         );
@@ -162,7 +169,7 @@ export class SimulationRun {
         }
         const contextPads = this.service<ContextPads>("contextPads");
         const scopeFilter = this.service<{ isShown(scope: unknown): boolean }>("scopeFilter");
-        for (const startEvent of this.startEvents()) {
+        for (const startEvent of this.startCandidates()) {
             for (const handler of contextPads?.getHandlers(startEvent) ?? []) {
                 for (const pad of [handler.createContextPads(startEvent) ?? []].flat()) {
                     const contexts = pad
@@ -177,23 +184,37 @@ export class SimulationRun {
         }
     }
 
-    // The process's plain start events first, left to right; a message or timer start after them.
-    private startEvents(): StartEvent[] {
+    // Where a run can start, in the order ▶ tries them: the process's plain start events left to
+    // right, then a message or timer start; without a start event, the plugin starts at every
+    // activity without an incoming flow.
+    private startCandidates(): StartEvent[] {
         const registry = this.service<{
             filter(test: (element: StartEvent) => boolean): StartEvent[];
         }>("elementRegistry");
+        const atProcessLevel = (element: StartEvent) =>
+            PROCESS_LEVEL.test(element.parent?.type ?? "");
         const isPlain = (element: StartEvent) => !element.businessObject?.eventDefinitions?.length;
-        return (
+        const byPosition = (first: StartEvent, second: StartEvent) =>
+            (first.x ?? 0) - (second.x ?? 0);
+        const startEvents = (
             registry?.filter(
-                (element) =>
-                    element.type === "bpmn:StartEvent" &&
-                    PROCESS_LEVEL.test(element.parent?.type ?? ""),
+                (element) => element.type === "bpmn:StartEvent" && atProcessLevel(element),
             ) ?? []
         ).sort(
             (first, second) =>
-                Number(isPlain(second)) - Number(isPlain(first)) ||
-                (first.x ?? 0) - (second.x ?? 0),
+                Number(isPlain(second)) - Number(isPlain(first)) || byPosition(first, second),
         );
+        if (startEvents.length) {
+            return startEvents;
+        }
+        return (
+            registry?.filter(
+                (element) =>
+                    atProcessLevel(element) &&
+                    IMPLICIT_START.test(element.type) &&
+                    !element.incoming?.some((flow) => flow.type === "bpmn:SequenceFlow"),
+            ) ?? []
+        ).sort(byPosition);
     }
 
     // A scope without a parent is a process instance; a message flow's scope is none.

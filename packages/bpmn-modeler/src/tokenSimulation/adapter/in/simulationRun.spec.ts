@@ -161,6 +161,45 @@ describe("a simulation run", () => {
         expect(startAction).toHaveBeenCalledWith("Start_Order", [{ scope: "root" }]);
     });
 
+    it("starts a process without a start event at its activity without an incoming flow", () => {
+        const { run, services, startAction } = setup();
+        services.elementRegistry = {
+            filter: (test: (element: object) => boolean) =>
+                [
+                    {
+                        id: "Task_Next",
+                        type: "bpmn:Task",
+                        x: 200,
+                        parent: { type: "bpmn:Process" },
+                        incoming: [{ type: "bpmn:SequenceFlow" }],
+                    },
+                    {
+                        id: "Task_First",
+                        type: "bpmn:UserTask",
+                        x: 50,
+                        parent: { type: "bpmn:Process" },
+                        incoming: [],
+                    },
+                ].filter(test),
+        };
+        run.playPause();
+
+        expect(startAction).toHaveBeenCalledWith("Task_First", [{ scope: "root" }]);
+    });
+
+    it("records a catch event a signal starts a token in", () => {
+        const { eventBus, run, instance } = setup();
+        const root = instance();
+        eventBus.fire("tokenSimulation.simulator.trace", {
+            action: "signal",
+            element: { id: "Catch_M", type: "bpmn:IntermediateCatchEvent", businessObject: {} },
+            parentScope: root,
+            scope: { parent: root },
+        });
+
+        expect(run.state.steps.map((step) => step.name)).toEqual(["Catch_M"]);
+    });
+
     it("pauses and resumes a running run instead of starting another", () => {
         const { run, services, startAction, instance } = setup();
         instance();

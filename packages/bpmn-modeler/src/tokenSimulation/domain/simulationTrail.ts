@@ -16,10 +16,16 @@ export interface TracedElement {
     readonly businessObject?: { readonly name?: unknown };
 }
 
+/** The part of a simulator trace the trail reads. */
+export interface Trace {
+    readonly action: string;
+    readonly element: TracedElement;
+    /** Set when a signal starts a token in a scope of its own, not in one already waiting. */
+    readonly parentScope?: unknown;
+}
+
 // The trail lists what a token reaches, not how it gets there.
 const NOT_A_STEP = /^bpmn:(SequenceFlow|MessageFlow|Process|Participant)$/;
-// A start or boundary event is signalled, never entered.
-const SIGNALLED_STEP = /^bpmn:(StartEvent|BoundaryEvent)$/;
 // A long or looping run keeps its newest steps.
 const TRAIL_LIMIT = 500;
 
@@ -34,10 +40,11 @@ export class SimulationTrail {
     }
 
     /** Adds the trace as a step if it is one, and tells whether it was. */
-    record(action: string, element: TracedElement, color: string | null): boolean {
-        if (!SimulationTrail.isStep(action, element.type)) {
+    record(trace: Trace, color: string | null): boolean {
+        if (!SimulationTrail.isStep(trace)) {
             return false;
         }
+        const { element } = trace;
         this.count += 1;
         const step: TrailStep = {
             number: this.count,
@@ -54,11 +61,14 @@ export class SimulationTrail {
         this.count = 0;
     }
 
-    private static isStep(action: string, type: string): boolean {
-        if (NOT_A_STEP.test(type)) {
+    // A token enters most elements. A start or boundary event, and a catch event behind an
+    // event-based gateway, are signalled in a scope of their own instead; a signal to a token that
+    // already waits is no new step.
+    private static isStep({ action, element, parentScope }: Trace): boolean {
+        if (NOT_A_STEP.test(element.type)) {
             return false;
         }
-        return action === "enter" || (action === "signal" && SIGNALLED_STEP.test(type));
+        return action === "enter" || (action === "signal" && Boolean(parentScope));
     }
 
     private static nameOf(element: TracedElement): string {

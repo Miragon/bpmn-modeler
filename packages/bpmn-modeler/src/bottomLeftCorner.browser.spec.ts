@@ -415,7 +415,6 @@ describe("the simulation's controls", () => {
 
         await userEvent.click(play);
         expect(play.getAttribute("aria-label")).toBe("Resume");
-        expect(query(container, ".bjs-container").classList).toContain("paused");
         await userEvent.click(play);
         expect(play.getAttribute("aria-label")).toBe("Pause");
 
@@ -498,7 +497,7 @@ describe("the simulation's controls", () => {
         expect(query(container, ".djs-palette-tooltip-shortcut").textContent).toBe("L");
     });
 
-    it("line the canvas with a 2px frame, in the outline while paused", async () => {
+    it("line the canvas with a 2px frame, in the outline while paused and not after a reset", async () => {
         const { container } = await simulatingDesigner();
         const interaction = role(container, "--modeler-interaction");
 
@@ -508,6 +507,9 @@ describe("the simulation's controls", () => {
         expect(frame(container)).toBe(
             `${role(container, "--modeler-outline")} 0px 0px 0px 2px inset`,
         );
+
+        await userEvent.click(control(container, "reset"));
+        expect(frame(container)).toBe(`${interaction} 0px 0px 0px 2px inset`);
     });
 
     it.each(MODES)("read clearly on their surfaces in %s", async (mode) => {
