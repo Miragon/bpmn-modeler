@@ -59,6 +59,10 @@ instance root itself, `[data-bpmn-theme]` (or `[data-bpmn-theme="dark"]` for dar
 canvas reads them there, not from an element inside the root. An exported SVG never changes with the
 theme.
 
+The properties panel reads the same properties through bpmn-io's `--bio-*` tokens, so set the
+`--modeler-*` properties to restyle it too; a `--bio-*` value set on `.bio-theme-parent` no longer
+wins.
+
 **Legacy `#theme-link` fallback.** If you still link a theme stylesheet tagged
 `id="theme-link"`, the modeler keeps swapping its href between
 `@miragon/bpmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent,

@@ -49,6 +49,11 @@ describe("postcss-strip-theme-scope", () => {
             `:root .djs-popup-header-group > li > button { color: red }`,
         ],
         [
+            "inside :is() beside the DMN scope → :root among them",
+            `:is([data-bpmn-theme="dark"], [data-dmn-theme="dark"]) .bio-properties-panel { color: red }`,
+            `:is(:root, [data-dmn-theme="dark"]) .bio-properties-panel { color: red }`,
+        ],
+        [
             "unscoped selector untouched",
             `.djs-container { color: red }`,
             `.djs-container { color: red }`,

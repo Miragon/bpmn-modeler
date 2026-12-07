@@ -89,6 +89,12 @@ roles follow BPMN's rules: `data-dmn-contrast="high"` from the `contrast` option
 ([BPMN modeler](bpmn-modeler-features.md#themes-and-locale)). The DRD canvas follows
 BPMN's canvas rules there: the shared `libraryCanvas.css` mapping, dark paint recoloured by
 value in CSS, an export identical in every mode, and no `--vscode-*` colour.
+The properties panel follows BPMN's panel rules (`libraryTheme.css` and the shared dark
+panel sheet). The package ships no page chrome any more: `dark-theme/base-layout.css` (the
+dark page background, the divider and the `.properties-panel-parent[data-dmn-theme="dark"]`
+border) moved to the hosts' `panelChrome.css`. That is a visible change for an embed that
+relied on it, not a breaking one: the rules styled our page's classes, and BPMN made the same
+cut before.
 
 ### Locale
 

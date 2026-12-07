@@ -1,0 +1,38 @@
+/*
+ * The brand's values for the bpmn-io theme tokens no neutral light role matches (`libraryTheme.css`
+ * maps the rest), after the design system's cd-canvas.css. Each component's restyle adds its root to
+ * the list. The instance attribute in front of the doubled library class wins over the packages'
+ * mapping whatever the load order.
+ */
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(
+        .bio-properties-panel.bio-theme-parent,
+        .bio-properties-panel-popup.bio-theme-parent,
+        .bio-properties-panel-tooltip.bio-theme-parent
+    ) {
+    --bio-surface-subtle: var(--modeler-surface-raised);
+    --bio-surface-strong: var(--modeler-hover);
+    /* A dark tooltip would vanish on the dark surfaces. */
+    --bio-surface-inverted: var(--modeler-surface-raised);
+    --bio-text-subtlest: var(--modeler-text-subtle);
+    /* Text on the interaction fill: white on the light blue would fall below 4.5:1 in dark. */
+    --bio-text-on-primary: var(--modeler-plot);
+    --bio-text-on-inverted: var(--modeler-text);
+    --bio-border-subtle: var(--modeler-line);
+    --bio-border-disabled: var(--modeler-line);
+    --bio-border-input: var(--modeler-outline);
+    --bio-primary-hover: var(--modeler-focus);
+    --bio-primary-surface: var(--modeler-hover);
+    --bio-primary-surface-strong: var(--modeler-line);
+    --bio-danger-hover: var(--modeler-danger);
+    --bio-danger-surface: var(--modeler-danger-surface);
+    --bio-warning: var(--modeler-warning);
+    --bio-warning-hover: var(--modeler-warning);
+    --bio-warning-text: var(--modeler-text);
+    --bio-warning-surface: var(--modeler-warning-surface);
+    --bio-info-on-inverted: var(--modeler-info);
+    /* A solid ring: a blue-soft one would be a blue fill in dark. */
+    --bio-focus-ring: var(--modeler-focus);
+    --bio-focus-ring-danger: var(--modeler-danger);
+    --bio-focus-ring-warning: var(--modeler-warning);
+}

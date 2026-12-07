@@ -69,6 +69,7 @@ describe("the DMN editor in Orca", () => {
         await openApproveOrderTable(editor);
         expect(await editor.page.locator("#js-properties-panel").isVisible()).toBe(false);
         expect(await editor.page.locator("#js-panel-resizer").isVisible()).toBe(false);
+        expect(await editor.page.locator(".panel-edge-toggle").isVisible()).toBe(false);
 
         await editor.page.getByRole("button", { name: "View DRD" }).click();
         await editor.page.locator(".bio-properties-panel").waitFor({ state: "visible" });
@@ -107,21 +108,23 @@ describe("the DMN editor in Orca", () => {
         await expect.poll(() => editor.focusIsIn("#js-properties-panel-mount")).toBe(true);
     });
 
-    it("scrolls the properties panel inside its own scroll container", async () => {
+    it("scrolls the properties panel inside its own scroll container, under the header", async () => {
         const editor = await open();
         await editor.page.locator(".bio-properties-panel").waitFor({ state: "visible" });
 
         const layout = await editor.page.evaluate(() => {
             const host = document.getElementById("js-properties-panel")!;
+            const header = host.querySelector<HTMLElement>(".panel-header")!;
             const panel = host.querySelector<HTMLElement>(".bio-properties-panel")!;
             return {
+                headerHeight: header.offsetHeight,
                 hostHeight: host.clientHeight,
                 panelHeight: panel.offsetHeight,
                 hostScrolls: host.scrollHeight > host.clientHeight,
             };
         });
 
-        expect(layout.panelHeight).toBe(layout.hostHeight);
+        expect(layout.panelHeight).toBe(layout.hostHeight - layout.headerHeight);
         expect(layout.hostScrolls).toBe(false);
     });
 

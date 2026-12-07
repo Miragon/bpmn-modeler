@@ -13,6 +13,7 @@ import {
     type PanelVisibilityBinding,
 } from "../../service/panelVisibilityBinding";
 import { bindPanelWidth } from "../../service/propertiesPanelWidthBinding";
+import { PanelHeader } from "./panelHeader";
 import { installPanelShortcuts } from "./propertiesPanelFocus";
 import { initResizer } from "./propertiesPanelResizer";
 
@@ -23,7 +24,7 @@ export interface PanelChromeOptions {
     /** Receives a visibility the user chose, to report as the host's new default. */
     onVisibilityChosen?: (visible: boolean) => void;
     translate: Translate;
-    /** Re-applies the toggle label on a language change; returns the unsubscribe. */
+    /** Re-applies the header's labels on a language change; returns the unsubscribe. */
     onLanguageChange: (apply: () => void) => () => void;
     focusCanvas: () => void;
     isCanvasFocused: () => boolean;
@@ -44,11 +45,13 @@ export interface PanelChrome extends EditorCanvas {
     panelHost: HTMLElement;
     /** The properties panel's parent and the root the shortcuts focus into. */
     panelMount: HTMLElement;
+    /** The panel header's leading content; holds the panel's title until a client puts its own there. */
+    headerSlot: HTMLElement;
     panel: PropertiesPanelHandle;
     visibility: PanelVisibilityBinding;
-    /** Leaves the panel and its resizer out, for a view the properties panel does not serve. */
+    /** Leaves the panel, its resizer and its edge button out, for a view the panel does not serve. */
     hidePanel(hidden: boolean): void;
-    /** Removes the shortcuts and the resizer's listeners; the markup stays. */
+    /** Removes the shortcuts and the listeners of the resizer and the header; the markup stays. */
     dispose(): void;
 }
 
@@ -71,7 +74,7 @@ export function mountEditorCanvas(root: HTMLElement): EditorCanvas {
 
 /**
  * Replaces the root's content with the canvas, the resizer and the properties
- * panel, and binds the panel's width, visibility, toggle label and shortcuts.
+ * panel with its header, and binds the panel's width, visibility, labels and shortcuts.
  */
 export function mountPanelChrome(root: HTMLElement, options: PanelChromeOptions): PanelChrome {
     const { dropZone, canvas } = mountEditorCanvas(root);
@@ -83,18 +86,17 @@ export function mountPanelChrome(root: HTMLElement, options: PanelChromeOptions)
         panelHost.classList.add(COLLAPSED_CLASS);
         panelHost.style.width = "0";
     }
-    panelHost.append(panelMount);
-    dropZone.append(resizer, panelHost);
 
-    const panel = initResizer({
-        resizer,
-        panel: panelHost,
-        getToggleLabel: (state) =>
-            options.translate(
-                state === "collapsed" ? "Open properties panel" : "Close properties panel",
-            ) + " (Shift+P)",
-        onLabelChange: options.onLanguageChange,
+    const panel = initResizer({ resizer, panel: panelHost });
+    const header = new PanelHeader({
+        panelHost,
+        panel,
+        translate: options.translate,
+        onLanguageChange: options.onLanguageChange,
+        focusCanvas: options.focusCanvas,
     });
+    panelHost.append(header.header, panelMount);
+    dropZone.append(header.edgeButton, resizer, panelHost);
     bindPanelWidth(panel, options.store);
     const visibility = bindPanelVisibility(panel, options.store, (visible) =>
         options.onVisibilityChosen?.(visible),
@@ -116,14 +118,17 @@ export function mountPanelChrome(root: HTMLElement, options: PanelChromeOptions)
         resizer,
         panelHost,
         panelMount,
+        headerSlot: header.slot,
         panel,
         visibility,
         hidePanel(hidden) {
             panelHost.hidden = hidden;
             resizer.hidden = hidden;
+            header.hideWithPanel(hidden);
         },
         dispose() {
             removeShortcuts();
+            header.dispose();
             panel.dispose();
         },
     };

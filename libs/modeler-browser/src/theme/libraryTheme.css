@@ -1,0 +1,116 @@
+/*
+ * The bpmn-io theme tokens (`--bio-*`), read from the modelers' roles on the roots listed below; each
+ * component's restyle adds its root here and in the theme's `miragonLibraryTheme.css`. A token reads a
+ * role where the neutral light role equals bpmn-io's value and means the same; every fallback is the
+ * library's own value, so without a theme the light look stays bpmn-io's. The other tokens keep that
+ * value in light and read a private switch: `libraryTheme.dark.css` sets the --_modeler-dark-* ones
+ * on a dark instance root, the high-contrast block here the --_modeler-contrast-* ones. Every root
+ * resets the switches, so a light instance inside a dark one keeps the library's look. Unlayered, with
+ * the library class doubled, so it wins over the library sheets whatever the load order.
+ */
+
+:where([data-bpmn-theme], [data-dmn-theme]) {
+    --_modeler-contrast-bio-border-input: initial;
+    --_modeler-contrast-bio-border-subtle: initial;
+    --_modeler-contrast-bio-text-subtlest: initial;
+    --_modeler-dark-bio-border-disabled: initial;
+    --_modeler-dark-bio-checkbox-checked: initial;
+    --_modeler-dark-bio-border-input: initial;
+    --_modeler-dark-bio-border-subtle: initial;
+    --_modeler-dark-bio-danger-hover: initial;
+    --_modeler-dark-bio-danger-surface: initial;
+    --_modeler-dark-bio-focus-ring: initial;
+    --_modeler-dark-bio-focus-ring-danger: initial;
+    --_modeler-dark-bio-focus-ring-warning: initial;
+    --_modeler-dark-bio-info-on-inverted: initial;
+    --_modeler-dark-bio-primary-hover: initial;
+    --_modeler-dark-bio-primary-surface: initial;
+    --_modeler-dark-bio-primary-surface-strong: initial;
+    --_modeler-dark-bio-shadow: initial;
+    --_modeler-dark-bio-shadow-subtle: initial;
+    --_modeler-dark-bio-surface-inverted: initial;
+    --_modeler-dark-bio-surface-strong: initial;
+    --_modeler-dark-bio-surface-subtle: initial;
+    --_modeler-dark-bio-text-on-inverted: initial;
+    --_modeler-dark-bio-text-on-primary: initial;
+    --_modeler-dark-bio-text-subtlest: initial;
+    --_modeler-dark-bio-warning: initial;
+    --_modeler-dark-bio-warning-hover: initial;
+    --_modeler-dark-bio-warning-surface: initial;
+    --_modeler-dark-bio-warning-text: initial;
+}
+
+.bio-properties-panel.bio-theme-parent,
+.bio-properties-panel-popup.bio-theme-parent,
+.bio-properties-panel-tooltip.bio-theme-parent {
+    --bio-surface: var(--modeler-surface-raised, hsl(0, 0%, 100%));
+    --bio-surface-overlay: var(--modeler-surface-raised, hsl(0, 0%, 100%));
+    --bio-surface-medium: var(--modeler-hover, hsl(225, 10%, 95%));
+    --bio-text: var(--modeler-text, hsl(225, 10%, 15%));
+    --bio-text-subtle: var(--modeler-text-subtle, hsl(225, 10%, 35%));
+    --bio-border: var(--modeler-line, hsl(225, 10%, 75%));
+    --bio-primary: var(--modeler-interaction, hsl(205, 100%, 40%));
+    --bio-neutral: var(--modeler-text-subtle, hsl(225, 10%, 35%));
+    --bio-danger: var(--modeler-danger, hsl(360, 100%, 45%));
+    --bio-danger-surface-subtle: var(--modeler-danger-surface, hsl(360, 100%, 97%));
+    --bio-info: var(--modeler-info, hsl(205, 100%, 40%));
+    --bio-focus: var(--modeler-focus, hsl(205, 100%, 40%));
+    --bio-radius-sm: var(--modeler-radius-sm, 2px);
+    --bio-radius-md: var(--modeler-radius-md, 3px);
+    --bio-radius-lg: var(--modeler-radius-lg, 4px);
+    --bio-surface-subtle: var(--_modeler-dark-bio-surface-subtle, hsl(225, 10%, 97%));
+    --bio-surface-strong: var(--_modeler-dark-bio-surface-strong, hsl(225, 10%, 90%));
+    --bio-surface-inverted: var(--_modeler-dark-bio-surface-inverted, hsl(0, 0%, 22%));
+    --bio-text-subtlest: var(
+        --_modeler-contrast-bio-text-subtlest,
+        var(--_modeler-dark-bio-text-subtlest, hsl(225, 10%, 55%))
+    );
+    --bio-text-on-primary: var(--_modeler-dark-bio-text-on-primary, hsl(0, 0%, 100%));
+    --bio-text-on-inverted: var(--_modeler-dark-bio-text-on-inverted, hsl(0, 0%, 100%));
+    --bio-border-subtle: var(
+        --_modeler-contrast-bio-border-subtle,
+        var(--_modeler-dark-bio-border-subtle, hsl(225, 10%, 85%))
+    );
+    --bio-border-disabled: var(--_modeler-dark-bio-border-disabled, hsl(225, 10%, 90%));
+    --bio-border-input: var(
+        --_modeler-contrast-bio-border-input,
+        var(--_modeler-dark-bio-border-input, hsl(225, 10%, 75%))
+    );
+    --bio-primary-hover: var(--_modeler-dark-bio-primary-hover, hsl(205, 100%, 35%));
+    --bio-primary-surface: var(--_modeler-dark-bio-primary-surface, hsl(205, 100%, 95%));
+    --bio-primary-surface-strong: var(
+        --_modeler-dark-bio-primary-surface-strong,
+        hsl(205, 100%, 85%)
+    );
+    --bio-danger-hover: var(--_modeler-dark-bio-danger-hover, hsl(360, 100%, 40%));
+    --bio-danger-surface: var(--_modeler-dark-bio-danger-surface, hsl(360, 100%, 92%));
+    --bio-warning: var(--_modeler-dark-bio-warning, hsl(35, 84%, 62%));
+    --bio-warning-hover: var(--_modeler-dark-bio-warning-hover, hsl(35, 84%, 57%));
+    --bio-warning-text: var(--_modeler-dark-bio-warning-text, hsl(39, 100%, 33%));
+    --bio-warning-surface: var(--_modeler-dark-bio-warning-surface, hsl(38, 100%, 96%));
+    --bio-info-on-inverted: var(--_modeler-dark-bio-info-on-inverted, hsl(218, 100%, 74%));
+    --bio-focus-ring: var(--_modeler-dark-bio-focus-ring, hsla(205, 100%, 40%, 0.35));
+    --bio-focus-ring-danger: var(--_modeler-dark-bio-focus-ring-danger, hsla(360, 100%, 45%, 0.35));
+    --bio-focus-ring-warning: var(--_modeler-dark-bio-focus-ring-warning, hsla(35, 84%, 62%, 0.35));
+    --bio-shadow: var(--_modeler-dark-bio-shadow, hsla(0, 0%, 0%, 30%));
+    --bio-shadow-subtle: var(--_modeler-dark-bio-shadow-subtle, hsla(0, 0%, 0%, 10%));
+}
+
+/* The docked panel sits on the surface, floating chrome on the raised one; its links are links. */
+.bio-properties-panel.bio-theme-parent {
+    --bio-surface: var(--modeler-surface, hsl(0, 0%, 100%));
+    --link-color: var(--modeler-link, var(--bio-info));
+    /* The library's white tick needs a dark fill: neutral dark's interaction is a light grey. */
+    --checkbox-checked-background-color: var(
+        --_modeler-dark-bio-checkbox-checked,
+        var(--bio-primary)
+    );
+    --checkbox-checked-border-color: var(--_modeler-dark-bio-checkbox-checked, var(--bio-primary));
+}
+
+/* High contrast raises the edges and the faint text that light keeps at bpmn-io's values. */
+:is([data-bpmn-contrast="high"], [data-dmn-contrast="high"]) {
+    --_modeler-contrast-bio-border-input: var(--modeler-outline);
+    --_modeler-contrast-bio-border-subtle: var(--modeler-outline);
+    --_modeler-contrast-bio-text-subtlest: var(--modeler-text-subtle);
+}

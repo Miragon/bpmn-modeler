@@ -196,6 +196,20 @@ describe("the BPMN editor in Orca", () => {
         await expect.poll(() => panel.getAttribute("class")).not.toContain("collapsed");
     });
 
+    it("closes the properties panel from its header and reopens it from the edge button", async () => {
+        const editor = await open();
+        const panel = editor.page.locator("#js-properties-panel");
+        const edge = editor.page.locator(".panel-edge-toggle");
+
+        await editor.page.getByRole("button", { name: "Close properties panel" }).click();
+        await expect.poll(() => panel.getAttribute("class")).toContain("collapsed");
+        await expect.poll(() => edge.isVisible()).toBe(true);
+
+        await edge.click();
+        await expect.poll(() => panel.getAttribute("class")).not.toContain("collapsed");
+        expect(await edge.isVisible()).toBe(false);
+    });
+
     it("moves focus from the canvas into the properties panel with p", async () => {
         const editor = await open();
         await editor.page.mouse.click(...BLANK_POINT);

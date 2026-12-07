@@ -55,7 +55,7 @@ vi.mock("@miragon/dmn-modeler", () => ({ createModeler: mocks.createModeler }));
 vi.mock("@miragon/bpmn-modeler-i18n", () => ({
     i18n: {
         translate: (text: string) => text,
-        onChange: vi.fn(),
+        onChange: vi.fn(() => () => undefined),
         setLanguage: mocks.setLanguage,
         getLocale: mocks.getLocale,
     },
@@ -588,9 +588,9 @@ describe("DMN bootstrap", () => {
             stop();
 
             expect(mocks.handle.destroy).toHaveBeenCalledOnce();
-            expect(document.querySelector(".panel-resizer-toggle")).toBeNull();
             expect(document.body.inert).toBe(false);
             expect(removeCanvasAutoFocus).toHaveBeenCalledOnce();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             press("P", true);
             expect(document.getElementById("js-properties-panel")!.classList).not.toContain(
                 "collapsed",
@@ -907,7 +907,7 @@ describe("DMN bootstrap", () => {
         it("persists a toggle per editor and as the new host default", async () => {
             const { host, ofType } = await startReady();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
 
             expect(isCollapsed()).toBe(true);
             expect(host.updateState).toHaveBeenCalledWith({ panelVisible: false });
@@ -950,7 +950,7 @@ describe("DMN bootstrap", () => {
             const { host, ofType } = await startBootstrap({ replies: withoutPanelState });
             await settle();
 
-            document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
+            document.querySelector<HTMLButtonElement>(".panel-header-close")!.click();
             await vi.advanceTimersByTimeAsync(HOST_REPLY_TIMEOUT_MS);
 
             expect(isCollapsed()).toBe(true);

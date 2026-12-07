@@ -41,11 +41,14 @@ export interface PropertiesPanelResizerOptions {
     /** The panel whose width the divider sets. */
     panel: HTMLElement;
 
-    /** Toggle-button label per state. Applied to both `aria-label` and `title`. */
-    getToggleLabel: (state: "open" | "collapsed") => string;
+    /**
+     * Toggle-button label per state, applied to both `aria-label` and `title`. Without it the
+     * divider gets no toggle button, for a page that offers its own.
+     */
+    getToggleLabel?: (state: "open" | "collapsed") => string;
 
     /**
-     * Re-apply the label on change (e.g. language switch); wire to i18n. A
+     * Re-apply the toggle label on change (e.g. language switch); wire to i18n. A
      * returned unsubscribe is called on {@link PropertiesPanelHandle.dispose}.
      */
     onLabelChange?: (apply: () => void) => void | (() => void);
@@ -105,7 +108,7 @@ export function initResizer(opts: PropertiesPanelResizerOptions): PropertiesPane
      */
     function notifyVisibilityChange(): void {
         // Single path that keeps the button's icon/label aligned with the state.
-        applyToggleButtonState();
+        applyToggleButtonState?.();
         notifyAll(visibilityListeners, !isCollapsed, "Visibility");
     }
 
@@ -129,42 +132,49 @@ export function initResizer(opts: PropertiesPanelResizerOptions): PropertiesPane
         applyWidth(openWidth);
     }
 
+    const toggleButton = opts.getToggleLabel && appendToggleButton(opts.getToggleLabel);
+    const applyToggleButtonState = toggleButton?.applyState;
+    const unsubscribeLabelChange = toggleButton && opts.onLabelChange?.(toggleButton.applyState);
+
     /**
      * Create the toggle button and append it to the resizer. The button is
      * always visible: it offers an "open" affordance while the panel is
-     * collapsed and a "close" affordance while it is open (see
-     * {@link applyToggleButtonState}).
+     * collapsed and a "close" affordance while it is open.
      */
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "panel-resizer-toggle";
+    function appendToggleButton(getLabel: (state: "open" | "collapsed") => string): {
+        applyState: () => void;
+        remove: () => void;
+    } {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "panel-resizer-toggle";
 
-    /**
-     * Point the button's icon and label at whichever action is currently
-     * available: open the panel while collapsed, close it while open.
-     */
-    function applyToggleButtonState(): void {
-        button.innerHTML = isCollapsed ? CHEVRON_LEFT_SVG : CHEVRON_RIGHT_SVG;
-        const label = opts.getToggleLabel(isCollapsed ? "collapsed" : "open");
-        button.setAttribute("aria-label", label);
-        button.title = label;
+        // Points the icon and label at whichever action is available now.
+        const applyState = (): void => {
+            button.innerHTML = isCollapsed ? CHEVRON_LEFT_SVG : CHEVRON_RIGHT_SVG;
+            const label = getLabel(isCollapsed ? "collapsed" : "open");
+            button.setAttribute("aria-label", label);
+            button.title = label;
+        };
+
+        // Prevent the click from starting a resize drag on the surrounding resizer.
+        button.addEventListener("mousedown", (e: MouseEvent) => e.stopPropagation(), { signal });
+        button.addEventListener(
+            "click",
+            (e: MouseEvent) => {
+                e.stopPropagation();
+                if (isCollapsed) {
+                    reveal();
+                } else {
+                    collapse();
+                }
+            },
+            { signal },
+        );
+        resizer.appendChild(button);
+        applyState();
+        return { applyState, remove: () => button.remove() };
     }
-
-    function toggleFromButton(e: MouseEvent): void {
-        e.stopPropagation();
-        if (isCollapsed) {
-            reveal();
-        } else {
-            collapse();
-        }
-    }
-
-    // Prevent the click from starting a resize drag on the surrounding resizer.
-    button.addEventListener("mousedown", (e: MouseEvent) => e.stopPropagation(), { signal });
-    button.addEventListener("click", toggleFromButton, { signal });
-    resizer.appendChild(button);
-    applyToggleButtonState();
-    const unsubscribeLabelChange = opts.onLabelChange?.(applyToggleButtonState);
 
     /**
      * Collapse the panel to zero width and mark both the panel and the resizer
@@ -325,7 +335,7 @@ export function initResizer(opts: PropertiesPanelResizerOptions): PropertiesPane
             listenerScope.abort();
             unsubscribeLabelChange?.();
             visibilityListeners.length = 0;
-            button.remove();
+            toggleButton?.remove();
         },
     };
 }

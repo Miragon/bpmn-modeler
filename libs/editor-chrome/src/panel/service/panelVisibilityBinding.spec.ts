@@ -35,7 +35,6 @@ describe("bindPanelVisibility", () => {
         const handle = initResizer({
             resizer: document.getElementById("js-panel-resizer")!,
             panel: document.getElementById("js-properties-panel")!,
-            getToggleLabel: (state) => state,
         });
         liveHandles.push(handle);
         const store = memoryStore(saved);
@@ -46,8 +45,6 @@ describe("bindPanelVisibility", () => {
 
     const isCollapsed = () =>
         document.getElementById("js-properties-panel")!.classList.contains("collapsed");
-    const clickToggle = () =>
-        document.querySelector<HTMLButtonElement>(".panel-resizer-toggle")!.click();
 
     it("applies a saved visibility at once without remembering it", () => {
         const { store, report, binding } = bind({ panelVisible: false });
@@ -71,9 +68,9 @@ describe("bindPanelVisibility", () => {
     });
 
     it("remembers a toggle made before the host default and keeps it", () => {
-        const { store, report, binding } = bind();
+        const { handle, store, report, binding } = bind();
 
-        clickToggle();
+        handle.setVisible(false);
         binding.hostDefaultSettled(true);
 
         expect(isCollapsed()).toBe(true);
