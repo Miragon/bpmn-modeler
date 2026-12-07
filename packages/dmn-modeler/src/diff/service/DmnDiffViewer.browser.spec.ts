@@ -24,9 +24,22 @@ const MARKS: DmnDiffMarks = {
     expressions: [],
 };
 
-const ADDED = "rgb(0, 230, 118)";
-const CHANGED = "rgb(51, 93, 229)";
-const CURRENT = "rgb(51, 93, 229)";
+/** The colour a role resolves to in a light pane: the pane reads the neutral roles. */
+function lightRole(name: string): string {
+    const probe = document.createElement("div");
+    probe.setAttribute("data-dmn-theme", "light");
+    probe.style.color = `var(--modeler-${name})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+}
+
+const ADDED = lightRole("success");
+const REMOVED = lightRole("danger");
+const CHANGED = lightRole("info");
+const CURRENT = lightRole("interaction");
+const TEXT = lightRole("text");
 
 const viewers: DmnDiffViewerHandle[] = [];
 const mounts: HTMLElement[] = [];
@@ -88,12 +101,12 @@ describe("DMN diff pane (real dmn-js)", () => {
         ).toBeNull();
     });
 
-    it("draws a decision's drill-down as a dark outline icon, not a filled accent square", async () => {
+    it("draws a decision's drill-down as an outline icon in the text colour, not a filled accent square", async () => {
         const { container } = await pane();
 
         const button = styleOf(container, ".drill-down-overlay > *");
         expect(button.backgroundColor).toBe("rgba(0, 0, 0, 0)");
-        expect(button.color).toBe("rgb(29, 29, 29)");
+        expect(button.color).toBe(TEXT);
     });
 
     it("draws a marked requirement heavier with a shadow at its own width, so its arrowhead keeps its size", async () => {
@@ -110,8 +123,8 @@ describe("DMN diff pane (real dmn-js)", () => {
         viewer.setMarks(MARKS);
         const { strokeWidth: movedWidth, strokeDasharray } = styleOf(container, edge);
 
-        expect(stroke).toBe("rgb(29, 29, 29)");
-        expect(filter).toContain("drop-shadow(rgb(29, 29, 29)");
+        expect(stroke).toBe(TEXT);
+        expect(filter).toContain(`drop-shadow(${TEXT}`);
         expect(filter).not.toContain(ADDED);
         expect(addedWidth).toBe(ownWidth);
         expect(shapeWidth).toBe("2px");
@@ -288,7 +301,7 @@ describe("DMN diff pane (real dmn-js)", () => {
             expect(container.dataset.dmnDiffView).toBe(status);
             expect(viewer.getViewStatus()).toBe(status);
             expect(styleOf(container, ".tjs-table-container").boxShadow).toContain(
-                status === "added" ? ADDED : "rgb(205, 24, 57)",
+                status === "added" ? ADDED : REMOVED,
             );
             await viewer.openView(null);
             expect(container.dataset.dmnDiffView).toBeUndefined();

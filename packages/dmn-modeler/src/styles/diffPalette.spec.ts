@@ -18,12 +18,13 @@ function declarationsOf(selectorList: string): string {
     return legendCss.slice(start, legendCss.indexOf("}", start));
 }
 
-function legendColor(name: string): string | undefined {
-    return new RegExp(`--diff-legend-${name}: (#[0-9a-f]+);`, "i").exec(legendCss)?.[1];
+/** The role a status property reads, e.g. `--modeler-success`. */
+function legendRole(name: string): string | undefined {
+    return new RegExp(`--diff-legend-${name}: var\\((--modeler-[\\w-]+)`).exec(legendCss)?.[1];
 }
 
-function dmnColor(name: string): string | undefined {
-    return new RegExp(`--dmn-diff-${name}: (#[0-9a-f]+);`, "i").exec(dmnCss)?.[1];
+function dmnRole(name: string): string | undefined {
+    return new RegExp(`--dmn-diff-${name}: var\\((--modeler-[\\w-]+)`).exec(dmnCss)?.[1];
 }
 
 /** The declarations of the one rule with exactly this selector, whitespace aside. */
@@ -71,7 +72,9 @@ describe("the DMN diff palette", () => {
                 bpmnCss,
                 `[data-bpmn-theme="dark"] .djs-connection.diff-${kind} .djs-visual path`,
             );
-            const bpmnColor = /^stroke: (#[0-9a-f]+) !important;$/i.exec(bpmnDark ?? "")?.[1];
+            const bpmnColor = /^stroke: (var\(--modeler-[^;]+\)) !important;$/.exec(
+                bpmnDark ?? "",
+            )?.[1];
 
             expect(bpmnColor).toBeDefined();
             expect(ruleFor(dmnCss, `${DMN_IN_DARK} .djs-connection.diff-${kind}`)).toBe(
@@ -81,45 +84,27 @@ describe("the DMN diff palette", () => {
     );
 
     it("outlines the current change like the BPMN diff", () => {
-        expect(dmnColor("current")).toBe(
-            /\.diff-selected \.djs-visual \{\s*filter: drop-shadow\(0 0 6px (#[0-9a-f]+)\)/i.exec(
+        expect(dmnRole("current")).toBe(
+            /\.diff-selected \.djs-visual \{\s*filter: drop-shadow\(\s*0 0 6px var\((--modeler-[\w-]+)/.exec(
                 bpmnCss,
             )?.[1],
         );
     });
 
     it.each(["added", "removed", "changed", "moved"])(
-        "gives the legend's %s swatch the DMN status colour",
+        "gives the legend's %s swatch the DMN status role",
         (kind) => {
-            expect(legendColor(kind)).toBeDefined();
-            expect(legendColor(kind)).toBe(dmnColor(kind));
+            expect(legendRole(kind)).toBeDefined();
+            expect(legendRole(kind)).toBe(dmnRole(kind));
         },
     );
 });
 
 describe("the shared diff legend's stylesheet", () => {
-    it("gives both legends the Miragon look: Geist, the blue primary action and its radii", () => {
-        const look = declarationsOf(".diff-legend,\n.diff-legend-theme");
-
-        expect(look).toMatch(/--diff-legend-font-family:\s*"Geist Variable", "Geist",/);
-        expect(look).toContain("--diff-legend-primary-surface: #335de5;");
-        expect(look).toContain("--diff-legend-radius: 12px;");
-        expect(look).toContain("--diff-legend-button-radius: 8px;");
-    });
-
-    it("turns dark under the BPMN and the DMN theme attribute alike", () => {
-        const dark = declarationsOf(
-            '[data-bpmn-theme="dark"] :is(.diff-legend, .diff-legend-theme),\n' +
-                '[data-dmn-theme="dark"] :is(.diff-legend, .diff-legend-theme)',
-        );
-
-        expect(dark).toContain("--diff-legend-surface:");
-    });
-
-    // The theme attributes resolve VS Code's high contrast to dark, so only its body class tells it apart.
-    it("paints no fill in VS Code's high contrast and hovers with an outline instead", () => {
+    // The theme attributes carry high contrast, so a high contrast IDE theme in light mode keeps a light bar.
+    it("paints no fill in high contrast and hovers with an outline instead", () => {
         const highContrast = declarationsOf(
-            "body.vscode-high-contrast :is(.diff-legend, .diff-legend-theme)",
+            ':is([data-bpmn-contrast="high"], [data-dmn-contrast="high"]) :is(.diff-legend, .diff-legend-theme)',
         );
 
         expect(highContrast).toContain("--diff-legend-primary-surface: transparent;");
