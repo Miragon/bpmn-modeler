@@ -1,0 +1,153 @@
+import {
+    UpdateOpenScriptEditorsQuery,
+    UpdateScriptContentQuery,
+} from "@miragon/bpmn-modeler-shared";
+import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
+import { requireElement, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
+import { peerRenames } from "../testing/peerChange";
+import { PANEL_SYNC_WAIT, settle, untilSyncsSettle } from "../testing/syncTiming";
+import { WebviewUnderTest } from "../testing/webviewUnderTest";
+import { bootstrap } from "./bootstrap";
+
+// Task_ShipOrder as an inline JavaScript script task, which opens a script tab in VS Code.
+const SCRIPT_TASK_XML = C7_ORDER_PROCESS_XML.replace(
+    '<bpmn:serviceTask id="Task_ShipOrder" name="Ship order" camunda:class="com.example.ShipOrder">',
+    '<bpmn:scriptTask id="Task_ShipOrder" name="Ship order" scriptFormat="javascript">',
+).replace(
+    "</bpmn:serviceTask>",
+    '  <bpmn:script>print("ship")</bpmn:script>\n    </bpmn:scriptTask>',
+);
+if (!SCRIPT_TASK_XML.includes("<bpmn:scriptTask")) {
+    throw new Error("The fixture's Task_ShipOrder changed; make it a script task anew");
+}
+
+const SCRIPT_TAB = {
+    elementId: "Task_ShipOrder",
+    kind: "script-task",
+    listenerIndex: undefined,
+} as const;
+
+/** A message from the extension host, as VS Code delivers one to the webview. */
+function fromHost(query: object): void {
+    window.dispatchEvent(new MessageEvent("message", { data: structuredClone(query) }));
+}
+
+function scriptSourcesSentToTab(webview: WebviewUnderTest): Array<string | undefined> {
+    return webview.host.receivedCommands.flatMap((command) =>
+        command.type === "UpdateScriptSourceCommand" ? [command.content] : [],
+    );
+}
+
+async function typeIntoScriptPopup(text: string): Promise<void> {
+    const group = document.querySelector('[data-group-id="group-CamundaPlatform__Script"]');
+    const header = group?.querySelector<HTMLElement>(".bio-properties-panel-group-header");
+    if (header && !header.classList.contains("open")) await userEvent.click(header);
+    // The pop-up button shows while the field has the focus.
+    await userEvent.click(requireElement("#bio-properties-panel-scriptValue"));
+    await userEvent.click(
+        requireElement('[data-entry-id="scriptValue"] .bio-properties-panel-open-feel-popup'),
+    );
+    await userEvent.type(requireElement(".bio-properties-panel-text-popup textarea"), text);
+}
+
+const PENDING_SCRIPT_INPUT = [
+    {
+        where: "the script field",
+        type: (text: string) => typeIntoPropertiesField("scriptValue", text),
+    },
+    { where: "the script pop-up editor", type: typeIntoScriptPopup },
+];
+
+describe("Task_ShipOrder's inline script when a peer changes the document", () => {
+    let webview: WebviewUnderTest | undefined;
+
+    afterEach(() => {
+        webview?.dispose();
+        webview = undefined;
+    });
+
+    for (const input of PENDING_SCRIPT_INPUT) {
+        it(`hands input typed into ${input.where} to the host`, async () => {
+            const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
+            webview = opened;
+            await selectElement("Task_ShipOrder");
+
+            await input.type('print("typed")');
+
+            await vi.waitFor(
+                () => expect(opened.host.text).toContain('print("typed")'),
+                PANEL_SYNC_WAIT,
+            );
+            expect(opened.host.loggedErrors).toEqual([]);
+        });
+
+        it.fails(`re-imports the change while ${input.where} holds unapplied input`, async () => {
+            const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
+            webview = opened;
+            await selectElement("Task_ShipOrder");
+            await input.type('print("typed")');
+
+            const { error } = await peerRenames(opened, "Task_CheckOrder", "Verify order");
+
+            expect(error).toBeUndefined();
+            expect(document.querySelectorAll("#js-canvas .djs-shape").length).toBeGreaterThan(0);
+        });
+    }
+
+    describe("open in a script tab", () => {
+        async function openScriptTab(): Promise<WebviewUnderTest> {
+            const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
+            webview = opened;
+            fromHost(
+                new UpdateOpenScriptEditorsQuery([
+                    { ...SCRIPT_TAB, fileName: "Task_ShipOrder.js" },
+                ]),
+            );
+            await settle();
+            return opened;
+        }
+
+        function typeInScriptTab(content: string): void {
+            fromHost(
+                new UpdateScriptContentQuery(
+                    SCRIPT_TAB.elementId,
+                    SCRIPT_TAB.kind,
+                    SCRIPT_TAB.listenerIndex,
+                    content,
+                ),
+            );
+        }
+
+        it.fails("keeps a keystroke the tab sent just before the change", async () => {
+            const opened = await openScriptTab();
+            typeInScriptTab('print("tab")');
+            await settle();
+
+            await peerRenames(opened, "Task_CheckOrder", "Verify order");
+            await untilSyncsSettle(opened);
+
+            expect(opened.host.text).toContain('print("tab")');
+            expect(scriptSourcesSentToTab(opened)).toEqual([]);
+        });
+
+        it("writes a keystroke the tab sends after the change into the re-imported task", async () => {
+            const opened = await openScriptTab();
+            await peerRenames(opened, "Task_CheckOrder", "Verify order");
+
+            typeInScriptTab('print("tab")');
+            await untilSyncsSettle(opened);
+
+            const task = opened.surface
+                .get<ElementRegistry>("elementRegistry")
+                .get("Task_ShipOrder");
+            expect((task?.businessObject as { script?: string }).script).toBe('print("tab")');
+            expect(opened.host.text).toContain('print("tab")');
+            expect(opened.host.text).toContain('name="Verify order"');
+            expect(opened.host.loggedErrors).toEqual([]);
+        });
+    });
+});
