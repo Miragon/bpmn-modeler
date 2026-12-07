@@ -247,7 +247,7 @@ const CONSUMER_FIXTURES = {
             SurfaceModeSession,
             ViewingSurface,
         } from "${PKG}/kernel";
-        import { mountModeStrip, type SurfaceMode } from "${PKG}/mode";
+        import { mountModeStrip, mountModeTabs, type ModeTabs, type SurfaceMode } from "${PKG}/mode";
         import { camunda8 } from "${PKG}/features/camunda8";
         import { propertiesPanel } from "${PKG}/features/properties-panel";
 
@@ -296,6 +296,14 @@ const CONSUMER_FIXTURES = {
                 onSelect: (mode) => void session.requestMode(mode),
             });
             strip.render({ mode: session.getMode(), engine, busy: false });
+            const tabs: ModeTabs = mountModeTabs({
+                tabsEl: panel,
+                host: panel,
+                modes: session.availableModes(),
+                onSelect: (mode) => void session.requestMode(mode),
+                onEscape: () => container.focus(),
+            });
+            tabs.render({ mode: session.getMode(), engine, busy: false });
             session.flushPendingInput();
             return session.availableModes();
         }

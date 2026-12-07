@@ -1657,3 +1657,10 @@ function resolveCssImport(specifier: string, importer: string): string {
         ? specifier.replace(alias.find, alias.replacement)
         : requireFromPackage.resolve(specifier);
 }
+
+// The mode switch sets itself apart from the IDE like the canvas: the host picks the mode, never a colour.
+describe("the mode sheet", () => {
+    it("reads no colour of the IDE's", () => {
+        expect(readFileSync(join(__dirname, "styles/mode.css"), "utf8")).not.toMatch(/--vscode-/);
+    });
+});

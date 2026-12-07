@@ -309,7 +309,7 @@ const KERNEL_CLIENTS = {
             import "@miragon/bpmn-modeler/features/camunda8.css";
             import "@miragon/bpmn-modeler/features/properties-panel.css";
             import { createSurface, createSurfaceModeSession, detectEngine, modelerBase, viewerBase } from "@miragon/bpmn-modeler/kernel";
-            import { mountModeStrip } from "@miragon/bpmn-modeler/mode";
+            import { mountModeStrip, mountModeTabs } from "@miragon/bpmn-modeler/mode";
             import { camunda8 } from "@miragon/bpmn-modeler/features/camunda8";
             import { propertiesPanel } from "@miragon/bpmn-modeler/features/properties-panel";
             ${READ_KERNEL_SHEET}
@@ -351,11 +351,23 @@ const KERNEL_CLIENTS = {
                         switched = session.requestMode(mode).then(render);
                     },
                 });
-                const render = () => strip.render({ mode: session.getMode(), engine, busy: false });
+                const tabsEl = document.createElement("div");
+                document.body.appendChild(tabsEl);
+                const tabs = mountModeTabs({
+                    tabsEl,
+                    host: canvas,
+                    modes: session.availableModes(),
+                    onSelect: (mode) => {
+                        switched = session.requestMode(mode).then(render);
+                    },
+                });
+                const render = () => {
+                    strip.render({ mode: session.getMode(), engine, busy: false });
+                    tabs.render({ mode: session.getMode(), engine, busy: false });
+                };
                 render();
                 const select = async (mode) => {
-                    stripEl.querySelector(".mode-chip").click();
-                    stripEl.querySelector('.mode-menu-item[data-mode="' + mode + '"]').click();
+                    tabsEl.querySelector('.mode-tab[data-mode="' + mode + '"]').click();
                     await switched;
                 };
                 await select("implement");
@@ -372,6 +384,8 @@ const KERNEL_CLIENTS = {
                     canvases: canvas.querySelectorAll(".djs-container").length,
                     stripPosition: getComputedStyle(stripEl).position,
                     chipDisplay: getComputedStyle(chip).display,
+                    tabsDisplay: getComputedStyle(tabsEl.querySelector(".mode-tabs")).display,
+                    selectedTab: tabsEl.querySelector('[aria-selected="true"]').dataset.mode,
                     ...readKernelSheet(canvas),
                 };
             })();
@@ -386,6 +400,8 @@ const KERNEL_CLIENTS = {
             canvases: 1,
             stripPosition: "absolute",
             chipDisplay: "inline-flex",
+            tabsDisplay: "flex",
+            selectedTab: "design",
             ...KERNEL_SHEET_EXPECTED,
         },
         bundles: [VIEWER_INPUT, MODELER_INPUTS[0], `${PACKAGE_CHUNKS}zeebe-`],

@@ -136,8 +136,8 @@ function controllerWith({
     const page = document.createElement("div");
     const hostModelerState = { restoreOpenScripts: vi.fn() };
     const binder = fakeBinder();
-    const stripHost = document.createElement("div");
-    const stripEl = document.createElement("div");
+    const tabsHost = document.createElement("div");
+    const tabsEl = document.createElement("div");
     const modeler = fakeModeler("implement");
     const viewer = fakeViewer();
     const factories = {
@@ -159,9 +159,9 @@ function controllerWith({
             initialMode,
             theme: "light",
             showsModeSwitch,
-            strip: { host: stripHost, stripEl },
+            tabs: { host: tabsHost, tabsEl },
         });
-    // The boot order the webview follows: build, import, bind, restore, open the strip.
+    // The boot order the webview follows: build, import, bind, restore, open the mode tabs.
     const boot = async () => {
         await start();
         session.markReady();
@@ -170,15 +170,15 @@ function controllerWith({
         return viewState as unknown as ReturnType<typeof fakeViewState>;
     };
     const modeItem = (mode: SurfaceMode) =>
-        stripEl.querySelector<HTMLButtonElement>(`.mode-menu-item[data-mode="${mode}"]`)!;
+        tabsEl.querySelector<HTMLButtonElement>(`.mode-tab[data-mode="${mode}"]`)!;
     return {
         host,
         session,
         page,
         hostModelerState,
         binder,
-        stripHost,
-        stripEl,
+        tabsHost,
+        tabsEl,
         modeler,
         viewer,
         factories,
@@ -186,6 +186,7 @@ function controllerWith({
         start,
         boot,
         clickMode: (mode: SurfaceMode) => modeItem(mode).click(),
+        modeItem,
     };
 }
 
@@ -202,7 +203,7 @@ describe("createModeController", () => {
 
     describe("start", () => {
         it("builds the initial surface but leaves its binding to the initial import", async () => {
-            const { binder, stripHost, modeler, modes, start } = controllerWith();
+            const { binder, tabsHost, modeler, modes, start } = controllerWith();
 
             await expect(start()).resolves.toBe(true);
 
@@ -210,15 +211,15 @@ describe("createModeController", () => {
             expect(binder.bindSurface).not.toHaveBeenCalled();
             expect(modes.getViewState()).toBeUndefined();
             expect(binder.requestSurfaceResources).toHaveBeenCalledExactlyOnceWith(modeler);
-            expect(stripHost.getAttribute("data-surface-mode")).toBe("implement");
-            expect(stripHost.getAttribute("aria-busy")).toBe("true");
+            expect(tabsHost.getAttribute("data-surface-mode")).toBe("implement");
+            expect(tabsHost.getAttribute("aria-busy")).toBe("true");
         });
 
         it.each([
             ["no modeler", new NoModelerError(), "Modeler is not initialized!"],
             ["an unknown engine", new UnsupportedEngineError("c9"), "Unsupported engine: c9"],
         ])("reports %s as its own message", async (_label, error, message) => {
-            const { host, stripEl, start } = controllerWith({
+            const { host, tabsEl, start } = controllerWith({
                 surfaces: { implement: vi.fn(async () => Promise.reject(error)) },
             });
 
@@ -228,7 +229,7 @@ describe("createModeController", () => {
                 expect.objectContaining({ message, stack: undefined }),
             ]);
             expect(host.posted).toHaveLength(1);
-            expect(stripEl.childElementCount).toBe(0);
+            expect(tabsEl.childElementCount).toBe(0);
         });
 
         it("reports any other creation failure with its cause", async () => {
@@ -250,14 +251,14 @@ describe("createModeController", () => {
 
     describe("binding", () => {
         it("binds the initial surface on request and marks the resolved mode as landed", async () => {
-            const { binder, stripHost, modeler, modes, boot } = controllerWith();
+            const { binder, tabsHost, modeler, modes, boot } = controllerWith();
 
             const viewState = await boot();
 
             expect(binder.bindSurface).toHaveBeenCalledExactlyOnceWith(modeler);
             expect(modes.getViewState()).toBe(viewState);
             expect(viewState.persistMode).toHaveBeenCalledExactlyOnceWith("implement");
-            expect(stripHost.getAttribute("aria-busy")).toBe("false");
+            expect(tabsHost.getAttribute("aria-busy")).toBe("false");
         });
 
         it("disposes the live binding on request", async () => {
@@ -271,7 +272,7 @@ describe("createModeController", () => {
         });
 
         it("binds, persists and stamps the landed mode without a mode switch", async () => {
-            const { binder, stripHost, stripEl, modeler, boot } = controllerWith({
+            const { binder, tabsHost, tabsEl, modeler, boot } = controllerWith({
                 showsModeSwitch: false,
             });
 
@@ -279,9 +280,9 @@ describe("createModeController", () => {
 
             expect(binder.bindSurface).toHaveBeenCalledExactlyOnceWith(modeler);
             expect(viewState.persistMode).toHaveBeenCalledExactlyOnceWith("implement");
-            expect(stripEl.querySelector(".mode-chip")).toBeNull();
-            expect(stripHost.getAttribute("data-surface-mode")).toBe("implement");
-            expect(stripHost.getAttribute("aria-busy")).toBe("false");
+            expect(tabsEl.querySelector(".mode-tab")).toBeNull();
+            expect(tabsHost.getAttribute("data-surface-mode")).toBe("implement");
+            expect(tabsHost.getAttribute("aria-busy")).toBe("false");
         });
     });
 
@@ -363,12 +364,12 @@ describe("createModeController", () => {
             expect(factories.view).toHaveBeenCalledOnce();
         });
 
-        it("focuses the live canvas when Escape leaves the closed strip", async () => {
-            const { stripEl, modeler, boot } = controllerWith();
+        it("focuses the live canvas when Escape leaves the mode tabs", async () => {
+            const { tabsEl, modeler, boot } = controllerWith();
             await boot();
 
-            stripEl
-                .querySelector(".mode-chip")!
+            tabsEl
+                .querySelector(".mode-tab")!
                 .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 
             expect(modeler.canvas.focus).toHaveBeenCalledOnce();
@@ -377,7 +378,7 @@ describe("createModeController", () => {
 
     describe("switching", () => {
         it("toggles Design↔Implement live and persists the new mode", async () => {
-            const { binder, stripHost, modeler, factories, boot, clickMode } = controllerWith();
+            const { binder, tabsHost, modeler, factories, boot, clickMode } = controllerWith();
             const viewState = await boot();
 
             clickMode("design");
@@ -389,7 +390,24 @@ describe("createModeController", () => {
             expect(binder.bindSurface).toHaveBeenCalledOnce();
             expect(viewState.persistMode).toHaveBeenLastCalledWith("design");
             expect(viewState.restorePanelUiState).not.toHaveBeenCalled();
-            expect(stripHost.getAttribute("data-surface-mode")).toBe("design");
+            expect(tabsHost.getAttribute("data-surface-mode")).toBe("design");
+        });
+
+        it("gives the keyboard focus back to the chosen tab after a rebuilding switch", async () => {
+            const { tabsEl, page, boot, modeItem } = controllerWith();
+            // As the webview mounts them: the tabs inside the page the switch locks.
+            page.append(tabsEl);
+            document.body.append(page);
+            await boot();
+            modeItem("view").focus();
+
+            modeItem("view").click();
+            // The inert page drops the focus, as a browser does.
+            modeItem("view").blur();
+            await settle();
+
+            expect(document.activeElement).toBe(modeItem("view"));
+            page.remove();
         });
 
         it("binds a recreated surface before its import and resumes its panel UI and persistence", async () => {
@@ -468,7 +486,7 @@ describe("createModeController", () => {
             async (inertBeforeSwitch) => {
                 let finishViewer!: () => void;
                 const viewer = fakeViewer();
-                const { page, stripHost, boot, clickMode } = controllerWith({
+                const { page, tabsHost, boot, clickMode } = controllerWith({
                     surfaces: {
                         view: vi.fn(
                             () =>
@@ -484,13 +502,13 @@ describe("createModeController", () => {
                 clickMode("view");
                 await settle();
                 expect(page.inert).toBe(true);
-                expect(stripHost.getAttribute("aria-busy")).toBe("true");
+                expect(tabsHost.getAttribute("aria-busy")).toBe("true");
 
                 finishViewer();
                 await settle();
 
                 expect(page.inert).toBe(inertBeforeSwitch);
-                expect(stripHost.getAttribute("aria-busy")).toBe("false");
+                expect(tabsHost.getAttribute("aria-busy")).toBe("false");
             },
         );
 
@@ -525,14 +543,14 @@ describe("createModeController", () => {
         });
 
         it("follows a mode toggle the modeler reports itself", async () => {
-            const { stripHost, modes, boot } = controllerWith();
+            const { tabsHost, modes, boot } = controllerWith();
             modes.followModelerToggle("design");
             const viewState = await boot();
 
             modes.followModelerToggle("design");
 
             expect(viewState.persistMode).toHaveBeenLastCalledWith("design");
-            expect(stripHost.getAttribute("data-surface-mode")).toBe("design");
+            expect(tabsHost.getAttribute("data-surface-mode")).toBe("design");
         });
     });
 });

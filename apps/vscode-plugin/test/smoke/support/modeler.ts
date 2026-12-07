@@ -62,8 +62,11 @@ export async function settle(view: { locator(selector: string): Locator }): Prom
 
 export async function switchMode(webview: FrameLocator, mode: string): Promise<void> {
     const panelHost = webview.locator("#js-properties-panel");
-    await webview.locator(".mode-chip").click();
-    await webview.locator(`.mode-menu-item[data-mode="${mode}"]`).click();
+    // The tabs live in the panel header, out of reach while the panel is collapsed.
+    if ((await panelHost.getAttribute("class"))?.includes("collapsed")) {
+        await webview.locator("#js-panel-edge-toggle").click();
+    }
+    await webview.locator(`.mode-tab[data-mode="${mode}"]`).click();
     await expect.poll(() => panelHost.getAttribute("data-surface-mode")).toBe(mode);
     await expect.poll(() => panelHost.getAttribute("aria-busy")).toBe("false");
 }

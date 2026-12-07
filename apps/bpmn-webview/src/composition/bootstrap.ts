@@ -248,11 +248,11 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             routeHostMessage(event.data),
         );
 
-        // Merge the modeler's local overlay (mode-strip labels, script-lock
+        // Merge the modeler's local overlay (mode labels, script-lock
         // badges, C7/dmn-js internals the shared package lacks) onto the shared
         // dictionaries. createModeler/createDesigner also extend it, but the mode
-        // strip mounts before any surface and a View-first start never builds a
-        // modeler, so the webview extends here so the strip is translated either
+        // tabs mount before any surface and a View-first start never builds a
+        // modeler, so the webview extends here so the tabs are translated either
         // way. Idempotent — a later surface's extend is a no-op merge.
         i18n.extend(i18nExtras);
 
@@ -363,7 +363,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             initialMode: entry.requestedMode,
             theme: resolveHostThemeKind(),
             showsModeSwitch: entry.showsModeSwitch,
-            strip: { host: chrome.panelHost, stripEl: chrome.stripEl },
+            tabs: { host: chrome.panelHost, tabsEl: chrome.headerSlot },
         });
         if (!started) return;
 

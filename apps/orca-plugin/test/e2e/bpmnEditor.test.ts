@@ -24,7 +24,7 @@ async function deletePlaceOrder(editor: EditorPage): Promise<void> {
 }
 
 const modeSwitches = (editor: EditorPage): Promise<number> =>
-    editor.page.locator(".mode-strip, .mode-chip").count();
+    editor.page.locator(".mode-strip, .mode-chip, .mode-tabs, [role=tablist]").count();
 
 /** Whether "Place Order" shows the engine's own group in the properties panel, which only Implement offers. */
 async function showsEngineProperties(editor: EditorPage): Promise<boolean> {
