@@ -97,7 +97,8 @@
                 "libs/element-ids/**",
                 "yarn.lock"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "dmn-webview": {
             "dir": "apps/dmn-webview",

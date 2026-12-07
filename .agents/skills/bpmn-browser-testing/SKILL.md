@@ -23,6 +23,7 @@ portless, including its scheme, rather than Vite's internal localhost port.
 | Form / deployment previews | `corepack yarn dev:form-webview`, `corepack yarn dev:deployment-webview` | Form editor/preview and the deployment sidebar against their mock hosts |
 | Add-ons view preview | `corepack yarn dev:add-ons-webview` | The add-ons list and detail, tabs, search and filter chips, the drill-down, reveal and results against a catalog with a row in every state |
 | BPMN package browser specs | `corepack yarn workspace @miragon/bpmn-modeler test:browser` | Public package surfaces in headless Chromium, without a host |
+| BPMN webview browser specs | `corepack yarn workspace @miragon/bpmn-modeler-webview test:browser` | The real webview bootstrap against an emulated VS Code extension host: document sync, a peer's writes, latency, real pointer drags |
 
 Each `dev` script runs Vite with live updates through the workspace's own
 `portless.json`. Every preview runs a development build whose `getHostApi()`
@@ -170,9 +171,10 @@ definition / Job type** fields exist in the default C7 preview.
   and several capability commands; it does not save files or perform IDE
   navigation. It routes each command from the table in
   `browserPreview/previewCommands.ts`: a new webview command needs a row there,
-  an answer or `{ ignored: reason }`, or the webview fails to compile. Save
-  flushing, external edits, host clipboard, and editor lifecycle need host
-  integration checks; consult
+  an answer or `{ ignored: reason }`, or the webview fails to compile. Document
+  sync against outside edits (a peer's write, a crossing edit, latency) has the
+  webview browser specs and their `src/testing/` host. Save flushing, host
+  clipboard, and editor lifecycle need host integration checks; consult
   [custom editors](../vscode-custom-editors/SKILL.md),
   [webviews](../vscode-webviews/SKILL.md), or
   [IntelliJ](../intellij-plugin/SKILL.md).

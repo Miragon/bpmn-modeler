@@ -1,0 +1,174 @@
+import {
+    BpmnFileQuery,
+    type PreviewCommandTable,
+    type Query,
+    routePreviewCommand,
+    type SyncDocumentCommand,
+} from "@miragon/bpmn-modeler-shared";
+import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types";
+
+import { DiffPreview } from "../adapter/out/browserPreview/diffPreview";
+import {
+    PREVIEW_COMMANDS,
+    type PreviewSession,
+} from "../adapter/out/browserPreview/previewCommands";
+import type { BpmnWebviewCommand, BpmnWebviewHost } from "../port/hostChannel";
+import type { WebviewState } from "../port/webviewState";
+import { type DocumentSyncOutcome, HostDocument } from "./hostDocument";
+import { OrderedDelivery } from "./orderedDelivery";
+
+export interface DocumentSyncRecord {
+    readonly outcome: DocumentSyncOutcome;
+    readonly documentRevision: number | undefined;
+    readonly content: string;
+    /** `performance.now()` when the host handled the sync. */
+    readonly at: number;
+}
+
+export interface MessageLatency {
+    readonly hostToWebviewMs: number;
+    readonly webviewToHostMs: number;
+}
+
+export type HostFileOffer = NonNullable<ConstructorParameters<typeof BpmnFileQuery>[4]>;
+
+export interface EmulatedExtensionHostOptions {
+    readonly latency?: Partial<MessageLatency>;
+    /** What every `BpmnFileQuery` offers besides the document; VS Code's defaults otherwise. */
+    readonly fileOffer?: HostFileOffer;
+}
+
+// BpmnModelerService.ts:82 with VS Code's default settings; the review stays in the webview.
+const VS_CODE_FILE_OFFER: HostFileOffer = {
+    defaultMode: "implement",
+    locale: "en",
+    hostElementIdReview: false,
+    modeSwitch: true,
+};
+
+/**
+ * Plays VS Code's extension host for one BPMN editor: it owns the document and
+ * its revision and answers the webview's document commands as the core does,
+ * and every other command as the browser preview does. A peer writes into the
+ * document through {@link peerWrite}.
+ */
+export class EmulatedExtensionHost implements BpmnWebviewHost {
+    readonly syncs: DocumentSyncRecord[] = [];
+    readonly receivedCommands: BpmnWebviewCommand[] = [];
+
+    private webviewState: WebviewState | undefined;
+    private readonly document: HostDocument;
+    private readonly fileOffer: HostFileOffer;
+    private readonly toWebview: OrderedDelivery;
+    private readonly toHost: OrderedDelivery;
+    private readonly commands: PreviewCommandTable<BpmnWebviewCommand, PreviewSession> = {
+        ...PREVIEW_COMMANDS,
+        GetBpmnFileCommand: () => this.display(),
+        SyncDocumentCommand: (sync) => this.applySync(sync),
+    };
+    private readonly previewSession: PreviewSession = {
+        mode: "modeler",
+        search: "",
+        diffPreview: new DiffPreview(),
+        reply: (query) => {
+            if (query) this.sendToWebview(query);
+        },
+    };
+    private closed = false;
+
+    constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
+        this.document = new HostDocument(initialText);
+        this.fileOffer = options.fileOffer ?? VS_CODE_FILE_OFFER;
+        this.toWebview = new OrderedDelivery(options.latency?.hostToWebviewMs);
+        this.toHost = new OrderedDelivery(options.latency?.webviewToHostMs);
+    }
+
+    get text(): string {
+        return this.document.text;
+    }
+
+    get revision(): number {
+        return this.document.revision;
+    }
+
+    /** Applies to messages sent from now on; those on their way keep their delay. */
+    setLatency(latency: Partial<MessageLatency>): void {
+        this.toWebview.delayMs = latency.hostToWebviewMs ?? this.toWebview.delayMs;
+        this.toHost.delayMs = latency.webviewToHostMs ?? this.toHost.delayMs;
+    }
+
+    /** Whether a message is still on its way in either direction. */
+    hasMessagesInFlight(): boolean {
+        return this.toWebview.hasPending() || this.toHost.hasPending();
+    }
+
+    /**
+     * An outside change of the document, as a live-sync peer's edit reaches VS
+     * Code: the host advances the revision and pushes the new text
+     * (DocumentRenderParticipant.ts:31, EditorDocumentSync.ts:57).
+     */
+    peerWrite(text: string): void {
+        if (this.document.applyOutsideChange(text)) this.display();
+    }
+
+    getState(): WebviewState | undefined {
+        return this.webviewState;
+    }
+
+    setState(state: WebviewState): void {
+        this.webviewState = state;
+    }
+
+    updateState(state: Partial<WebviewState>): void {
+        this.webviewState = { ...this.webviewState, ...state };
+    }
+
+    postMessage(message: BpmnWebviewCommand): void {
+        if (this.closed) return;
+        const sent = structuredClone(message);
+        this.toHost.send(() => this.handle(sent));
+    }
+
+    /** Stops both directions, so a torn-down webview reaches no later host. */
+    close(): void {
+        this.closed = true;
+        this.toWebview.clear();
+        this.toHost.clear();
+    }
+
+    private handle(command: BpmnWebviewCommand): void {
+        this.receivedCommands.push(command);
+        routePreviewCommand(this.commands, command, this.previewSession);
+    }
+
+    private display(): void {
+        const { text, revision } = this.document;
+        this.sendToWebview(
+            new BpmnFileQuery(
+                text,
+                detectEngineWithNamespaceFallback(text),
+                "modeler",
+                revision,
+                this.fileOffer,
+            ),
+        );
+    }
+
+    private applySync(sync: SyncDocumentCommand): void {
+        const outcome = this.document.applyWebviewSync(sync.content, sync.documentRevision);
+        this.syncs.push({
+            outcome,
+            documentRevision: sync.documentRevision,
+            content: sync.content,
+            at: performance.now(),
+        });
+    }
+
+    private sendToWebview(query: Query): void {
+        if (this.closed) return;
+        const sent = structuredClone(query);
+        this.toWebview.send(() =>
+            window.dispatchEvent(new MessageEvent("message", { data: sent })),
+        );
+    }
+}
