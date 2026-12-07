@@ -76,17 +76,19 @@ export class WebviewUnderTest {
 
     /**
      * Tears the webview down as a closed VS Code tab would: the host stops
-     * delivering, the page hears `pagehide`, and its listeners and DOM go.
+     * delivering, the page hears `pagehide`, and its DOM and listeners go.
      * The modeler itself stays alive, detached: destroying it under the
      * session's pending timers would throw from them into a later test.
      */
     dispose(): void {
         this.host.close();
         window.dispatchEvent(new Event("pagehide"));
-        this.listenerScope.close();
+        // Removing a focused panel field commits its input on blur, which can
+        // throw on a broken canvas: the page's own error listener must still count.
         for (const child of [...document.body.children]) {
             if (!this.bodyChildrenBeforeBoot.has(child)) child.remove();
         }
+        this.listenerScope.close();
         if (WebviewUnderTest.live === this) WebviewUnderTest.live = undefined;
     }
 }
