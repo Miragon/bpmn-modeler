@@ -8,6 +8,9 @@ export default defineConfig({
             "packages/*/vitest.config.ts",
             "tools/*/vitest.config.ts",
             // Each an aggregator of the two projects after it, which nest no further.
+            "!apps/bpmn-webview/vitest.config.ts",
+            "apps/bpmn-webview/vitest.unit.config.ts",
+            "apps/bpmn-webview/vitest.browser.config.ts",
             "!apps/orca-plugin/vitest.config.ts",
             "apps/orca-plugin/vitest.unit.config.ts",
             "apps/orca-plugin/vitest.browser.config.ts",

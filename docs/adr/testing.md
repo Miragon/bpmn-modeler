@@ -28,18 +28,22 @@ tests, browser layout in Chromium, private upstream shapes against installed
 dependencies, and the packaged extension in a real VS Code.
 
 **Vitest.** Unit projects cover pure logic and jsdom-compatible behavior. The BPMN
-package adds a second project on the Playwright provider with headless Chromium
-for `*.browser.spec.ts`, because SVG geometry, viewbox transforms and
-ResizeObserver delivery need a real browser (mocks can test viewport-latch
-decisions but not that a delayed initial fit leaves a restored view state
-intact). The package's `test` runs both projects in one invocation so their V8
-coverage merges; measured separately, code only the browser specs exercise
-(modeler composition, engine features, linting) reads as uncovered. A separate
-Playwright test runner would duplicate the Vite module graph, aliases and
-conventions. The mode-session recreate transaction is still tested with jsdom
-doubles, with real-viewer tests covering the post-import viewport behavior it
+and DMN packages, the BPMN webview and the Orca plugin add a second project on the
+Playwright provider with headless Chromium for `*.browser.spec.ts`, because SVG
+geometry, viewbox transforms, ResizeObserver delivery and pointer dragging need a
+real browser (mocks can test viewport-latch decisions but not that a delayed
+initial fit leaves a restored view state intact). Each `test` runs both projects in
+one invocation so their V8 coverage merges; measured separately, code only the
+browser specs exercise (modeler composition, engine features, linting) reads as
+uncovered. A separate Playwright test runner would duplicate the Vite module graph,
+aliases and conventions. The mode-session recreate transaction is still tested with
+jsdom doubles, with real-viewer tests covering the post-import viewport behavior it
 relies on.
 
+- The webview's browser specs boot its real `bootstrap` against an emulated
+  extension host in its `testing/`, which restates the core's revision and echo
+  rules and cites their lines: the core's entries reach Node's `path`, and a
+  webview does not import the core. The cost is drift no check catches.
 - Every workspace config resolves `@miragon/*` through the aliases
   [`vitest.shared.ts`](../../vitest.shared.ts) generates from `tsconfig.base.json`
   paths, so test resolution cannot drift from the build's. They are anchored
