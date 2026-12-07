@@ -1,10 +1,12 @@
 import type { Engine } from "@miragon/bpmn-modeler-types";
 
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 
 export interface TemplatePreviewOptions {
     /** Defaults to `"automatic"`. */
     theme?: ThemeMode;
+    /** Defaults to `"normal"`. */
+    contrast?: ContrastMode;
     /** Page-global like the modeler's; omit to keep the host's current language. */
     locale?: string;
 }
@@ -23,6 +25,7 @@ export interface TemplatePreviewHandle {
     /** Renders the properties panel `template` produces on a fresh element of its type. */
     show(template: object, engine: Engine): Promise<TemplatePreviewOutcome>;
     setTheme(theme: ThemeMode): void;
+    setContrast(contrast: ContrastMode): void;
     /** Page-global; re-renders the shown template in the new language. */
     setLocale(locale: string): void;
     destroy(): void;

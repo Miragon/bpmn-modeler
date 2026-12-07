@@ -12,7 +12,7 @@ import type {
 import { appendMenuOf } from "../../appendMenu/service/appendMenuAccessor";
 import type { CoreDesignerServices, DesignerOptions } from "../../design/port/publicApi";
 import { elementIdsOf } from "../../elementIds/service/elementIdsAccessor";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import type { ViewState } from "../../kernel/domain/viewState";
 import type { EditingSurface } from "../../kernel/port/bpmnSurface";
 import type {
@@ -184,6 +184,10 @@ export class BpmnDesigner {
      */
     setTheme(theme: ThemeMode): void {
         this.surface.setTheme(theme);
+    }
+
+    setContrast(contrast: ContrastMode): void {
+        this.surface.setContrast(contrast);
     }
 
     /**

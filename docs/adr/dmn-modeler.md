@@ -81,8 +81,11 @@ controller still mirrors a legacy `#theme-link` when present. The canvas contain
 the `feelPopupContainer`, so the FEEL popup stays inside the theme scope.
 
 The theme controller is the one BPMN uses, shared through `modeler-browser` with the
-attribute name as a parameter, so a theme fix lands in both packages; `DmnThemeMode`
-aliases `SurfaceThemeMode` and `publicApi.spec.ts` pins it
+attribute names as parameters, so a theme fix lands in both packages; `DmnThemeMode`
+aliases `SurfaceThemeMode` and `publicApi.spec.ts` pins it. Contrast and the neutral
+roles follow BPMN's rules: `data-dmn-contrast="high"` from the `contrast` option and
+`setContrast()`, `DmnContrastMode` aliasing `SurfaceContrast`, and the shared
+`--modeler-*` roles on `[data-dmn-theme]`
 ([BPMN modeler](bpmn-modeler-features.md#themes-and-locale)).
 
 ### Locale

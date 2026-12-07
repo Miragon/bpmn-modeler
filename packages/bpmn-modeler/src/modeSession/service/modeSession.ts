@@ -1,4 +1,5 @@
 import {
+    DEFAULT_CONTRAST,
     DEFAULT_THEME_MODE,
     SURFACE_MODES,
     defaultMode,
@@ -8,7 +9,7 @@ import {
     type SurfaceMode,
 } from "@miragon/bpmn-modeler-types";
 import type { ModelerMode } from "../../modeler/port/publicApi";
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import type { ViewState } from "../../kernel/domain/viewState";
 import type { BpmnSurfaceHandle } from "../../kernel/port/surfaceHandle";
 import { editsDiagram, holdsPendingSave, togglesMode } from "./surfaceCapabilities";
@@ -44,6 +45,7 @@ export async function openModeSession<
     type Surface = View | Design | Implement;
     const { container, engine, surfaces } = options;
     let theme: ThemeMode = options.theme ?? DEFAULT_THEME_MODE;
+    let contrast: ContrastMode = options.contrast ?? DEFAULT_CONTRAST;
 
     const serving = servingSurfaces(
         SURFACE_MODES.filter((mode) => surfaces[mode] !== undefined),
@@ -104,9 +106,16 @@ export async function openModeSession<
     }
 
     // Only an available mode is built, and each available mode has a serving factory.
-    function buildSurface(mode: SurfaceMode): Promise<Surface> {
+    async function buildSurface(mode: SurfaceMode): Promise<Surface> {
+        const surface = await callFactory(mode);
+        // A consumer's factory may not pass the contrast on.
+        surface.setContrast(contrast);
+        return surface;
+    }
+
+    function callFactory(mode: SurfaceMode): Promise<Surface> {
         const servedBy = serving[mode]!;
-        const context = { container, engine, theme };
+        const context = { container, engine, theme, contrast };
         if (servedBy.kind === "modeler") {
             return surfaces.implement!({
                 ...context,
@@ -211,8 +220,9 @@ export async function openModeSession<
             }
             handle = candidate;
             currentMode = target;
-            // A setTheme during the build reached only the destroyed original.
+            // A setTheme or setContrast during the build reached only the destroyed original.
             handle.setTheme(theme);
+            handle.setContrast(contrast);
             bindSurface(handle, target);
             await handle.loadDiagram(xml);
             if (disposed) {
@@ -243,6 +253,7 @@ export async function openModeSession<
             handle = surface;
             currentMode = fallback;
             handle.setTheme(theme);
+            handle.setContrast(contrast);
             bindSurface(handle, fallback);
             await handle.loadDiagram(xml);
             if (disposed) {
@@ -283,6 +294,13 @@ export async function openModeSession<
             }
             theme = next;
             handle.setTheme(next);
+        },
+        setContrast: (next: ContrastMode) => {
+            if (disposed) {
+                return;
+            }
+            contrast = next;
+            handle.setContrast(next);
         },
         destroy: async () => {
             if (disposed) {

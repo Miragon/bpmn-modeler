@@ -4,5 +4,11 @@
         "noEmit": true,
         "skipLibCheck": true
     },
-    "include": ["src/**/*.ts"]
+    "include": [
+        "src/**/*.ts"
+    ],
+    "exclude": [
+        "src/**/*.spec.ts",
+        "src/**/__fixtures__/**"
+    ]
 }

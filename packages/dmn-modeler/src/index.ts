@@ -18,6 +18,7 @@ export type {
     DmnAdditionalModules,
     DmnKeyboardOptions,
     DmnThemeMode,
+    DmnContrastMode,
     DmnModelerOptions,
     DmnModelerHandle,
     CreateDmnModeler,

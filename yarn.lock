@@ -3068,6 +3068,7 @@ __metadata:
   resolution: "@miragon/bpmn-modeler-browser@workspace:libs/modeler-browser"
   dependencies:
     "@miragon/bpmn-modeler-types": "workspace:*"
+    "@types/node": "npm:26.6.11"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"

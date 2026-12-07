@@ -11,6 +11,7 @@ export const DEFAULT_EXPRESSION_LANGUAGES = {
 };
 
 export const THEME_ATTRIBUTE = "data-dmn-theme";
+export const CONTRAST_ATTRIBUTE = "data-dmn-contrast";
 
 export const DEFAULT_DATA_TYPES = ["string", "boolean", "integer", "long", "double", "date"];
 

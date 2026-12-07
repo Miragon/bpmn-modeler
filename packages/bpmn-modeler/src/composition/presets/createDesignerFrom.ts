@@ -25,6 +25,7 @@ export async function createDesignerFrom(
         plugins: options.plugins,
         extraRoots: [options.propertiesPanel.parent],
         theme: options.theme,
+        contrast: options.contrast,
         // The designer carries no engine on purpose.
         reportMissingEngineModdle: false,
         onWarning: options.onWarning,

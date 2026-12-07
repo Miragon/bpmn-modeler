@@ -1,12 +1,12 @@
 import type { Engine } from "@miragon/bpmn-modeler-types";
 
-import type { ThemeMode } from "../../kernel/domain/themeMode";
+import type { ContrastMode, ThemeMode } from "../../kernel/domain/themeMode";
 import type { EditingSurface } from "../../kernel/port/bpmnSurface";
 
 /** The editing surface a preview renders a template on, with the modeler's template setter. */
 export type PreviewModeler = Pick<
     EditingSurface,
-    "newDiagram" | "getService" | "setTheme" | "destroy"
+    "newDiagram" | "getService" | "setTheme" | "setContrast" | "destroy"
 > & {
     setElementTemplates(templates: object[]): void;
 };
@@ -16,6 +16,7 @@ export interface PreviewModelerRequest {
     canvas: HTMLElement;
     engine: Engine;
     theme: ThemeMode;
+    contrast: ContrastMode;
     panelParent: HTMLElement;
     onElementTemplatesErrors(errors: unknown[]): void;
 }

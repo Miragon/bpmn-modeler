@@ -19,6 +19,7 @@ export async function createViewerFrom(
         features,
         extraRoots: panel ? [panel.parent] : [],
         theme: options.theme,
+        contrast: options.contrast,
     });
     return bpmnViewerOver(surface);
 }
