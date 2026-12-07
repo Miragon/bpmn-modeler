@@ -280,10 +280,10 @@ its own VS Code window, profile and workspace:
 
 | Suite | Covers |
 | --- | --- |
-| `bpmn-editor` | Open, direct editing, save and undo through the `TextDocument`, fit, modes, the FEEL editor, Copy Diagram as SVG, template icons under the CSP |
+| `bpmn-editor` | Open, direct editing, save and undo through the `TextDocument`, fit, modes, the FEEL editor, Copy Diagram as SVG, template icons under the CSP and in View mode |
 | `themes` | The BPMN editor, the element template editor and the Add-ons view in Default Light+, Dark+ and High Contrast |
 | `element-ids` | Generate IDs from Names with its review panel, and its undo |
-| `bpmn-diff` | Compare Selected (BPMN), the element XML diff, a Source Control diff |
+| `bpmn-diff` | Compare Selected (BPMN), template icons in both panes, the element XML diff, a Source Control diff |
 | `dmn` | The DMN editor and Compare Selected (DMN) down to a decision table |
 | `form` | The form editor, its engine platform and version, the input values tab a reload restored |
 | `element-templates` | New Element Template, the builder, the template chooser, schema trust, the editor offered on a template's JSON |

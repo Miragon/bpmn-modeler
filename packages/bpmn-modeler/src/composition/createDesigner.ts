@@ -1,4 +1,5 @@
 import type { DesignerOptions } from "../design/port/publicApi";
+import { templateIcons } from "../templateIcons/adapter/in/templateIconsFeature";
 import type { BpmnDesigner } from "./presets/bpmnDesigner";
 import { createDesignerFrom } from "./presets/createDesignerFrom";
 import { designerCapabilities } from "./presets/designerCapabilities";
@@ -18,6 +19,6 @@ export async function createDesigner(
     return createDesignerFrom(
         container,
         options,
-        designerFeatures(container, options, designerCapabilities(options)),
+        designerFeatures(container, options, [templateIcons(), ...designerCapabilities(options)]),
     );
 }

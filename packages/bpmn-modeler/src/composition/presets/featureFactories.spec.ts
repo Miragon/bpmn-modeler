@@ -1,4 +1,5 @@
 import AlignToOriginModule from "@bpmn-io/align-to-origin";
+import ElementTemplateIconRendererModule from "@bpmn-io/element-template-icon-renderer";
 import ExecutableFixModule from "bpmn-js-executable-fix";
 import NativeCopyPasteModule from "bpmn-js-native-copy-paste";
 import { CopyAsImageModule } from "bpmn-js-copy-as-image";
@@ -32,6 +33,7 @@ import { inlineScripting } from "../../inlineScripting/adapter/in/inlineScriptin
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
 import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
+import { templateIcons } from "../../templateIcons/adapter/in/templateIconsFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
 import { TokenSimulationBehaviorNamesModule } from "../../tokenSimulation/adapter/in/tokenSimulationBehaviorNamesModule";
 
@@ -53,6 +55,7 @@ describe("the modeler's feature factories", () => {
         ["layout", layout, [createBpmnLayoutModule()]],
         ["elementIds", elementIds, [ElementIdsModule]],
         ["drilldownFit", drilldownFit, [DrilldownFitModule]],
+        ["templateIcons", templateIcons, [ElementTemplateIconRendererModule]],
     ])("%s registers its modules and needs nothing", (id, factory, modules) => {
         expect(factory()).toEqual({ id, modules });
     });

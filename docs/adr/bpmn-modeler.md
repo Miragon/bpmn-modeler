@@ -1,7 +1,7 @@
 # BPMN modeler
 
 - Status: accepted
-- Last reviewed: 2026-11-30
+- Last reviewed: 2026-12-07
 
 ## Context
 
@@ -193,7 +193,7 @@ Which client gets which features (decided 2026-12-01, #2366):
 | --- | --- | --- | --- |
 | Editing, lint, token simulation, layout, element IDs | yes | yes | yes |
 | Modes | View, Design, Implement, with a switch | no switch: Implement on a tagged model, Design on an untagged one, no View | no switch: as IntelliJ, View for a read-only tab |
-| Element templates, copy as image | yes | yes | no |
+| Element templates, their icons, copy as image | yes | yes | no |
 | Host capabilities: code links, inline scripting, model navigation, definition search | yes | yes | no |
 | Add-on plugins, diff | yes | yes | no |
 

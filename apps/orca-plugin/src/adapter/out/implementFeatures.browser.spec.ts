@@ -60,7 +60,7 @@ describe.each(["c7", "c8"] as const)("Orca's Implement list (%s)", (engine) => {
         );
     });
 
-    it("is createModeler's list without copy as image and the element templates, plus template unlinking", async () => {
+    it("is createModeler's list without copy as image, the template icons and the element templates, plus template unlinking", async () => {
         const modeler = await pinsOf(createModeler, engine);
         const orca = await pinsOf(createImplementModeler, engine);
         const delta = optionDelta(modeler, orca);

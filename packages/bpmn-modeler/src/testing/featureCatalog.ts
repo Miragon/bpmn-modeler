@@ -37,6 +37,7 @@ import { outline } from "../outline/adapter/in/outlineFeature";
 import { popupMenuAnnotations } from "../popupMenuAnnotations/adapter/in/popupMenuAnnotationsFeature";
 import { neutralPanel } from "../propertiesPanel/adapter/in/neutralPanelFeature";
 import { propertiesPanel } from "../propertiesPanel/adapter/in/propertiesPanelFeature";
+import { templateIcons } from "../templateIcons/adapter/in/templateIconsFeature";
 import { templateUnlinking } from "../templateUnlinking/adapter/in/templateUnlinkingFeature";
 import { readonlyTokenSimulation } from "../tokenSimulation/adapter/in/readonlyTokenSimulationFeature";
 import { tokenSimulation } from "../tokenSimulation/adapter/in/tokenSimulationFeature";
@@ -89,6 +90,7 @@ const gridRow = row(grid);
 const i18nRow = row(i18n);
 const drilldownFitRow = row(drilldownFit);
 const neutralPanelRow = row(neutralPanel);
+const templateIconsRow = row(templateIcons);
 
 /** Every feature on the modeler base. */
 export const FEATURE_ROWS: readonly FeatureRow[] = [
@@ -98,6 +100,7 @@ export const FEATURE_ROWS: readonly FeatureRow[] = [
     row(copyAsImage),
     row(camunda7),
     row(camunda8),
+    templateIconsRow,
     ...ENGINES.map((engine) =>
         row(elementTemplates, () => elementTemplates(engine), `elementTemplates(${engine})`),
     ),
@@ -133,6 +136,7 @@ export const READONLY_FEATURE_ROWS: readonly FeatureRow[] = [
     row(outline),
     row(readonlyTokenSimulation),
     row(readonlyModelNavigation, () => readonlyModelNavigation({ openReference: vi.fn() })),
+    templateIconsRow,
     minimapRow,
     gridRow,
     i18nRow,

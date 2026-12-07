@@ -546,6 +546,8 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             // Engine-neutral IDs from names; its runtime imports are preact, the panel's
             // own preact and @miragon/bpmn-modeler-types.
             "@miragon/bpmn-modeler-element-ids",
+            // Reads `zeebe:modelerTemplateIcon` from the XML; loads no zeebe moddle or templates.
+            "@bpmn-io/element-template-icon-renderer",
         ];
         const isAllowed = (spec: string): boolean =>
             spec.startsWith(".") ||
@@ -699,12 +701,12 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
-    it("the in-repo editing entry never reaches copy as image or the element templates' modules", () => {
-        // Orca composes its Implement list from this entry and leaves both features out of its
+    it("the in-repo editing entry never reaches copy as image, the template icons or the element templates' modules", () => {
+        // Orca composes its Implement list from this entry and leaves these features out of its
         // bundle; a dynamic import still emits its chunk, so the walk follows those too. The
         // facade's accessor (`elementTemplates/service/`) stays reachable: it holds no library.
         const ENTRY = "unpublished.ts";
-        const DROPPED = ["copyAsImage/", "elementTemplates/adapter/"];
+        const DROPPED = ["copyAsImage/", "elementTemplates/adapter/", "templateIcons/"];
         requireMatches(
             ENTRY,
             packageSources.filter(({ path }) => path === ENTRY),
@@ -712,7 +714,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         const reached = reachedFrom([ENTRY], valueImport);
         expect(
             [...reached].filter((path) => DROPPED.some((folder) => path.startsWith(folder))),
-            `${ENTRY} must not reach ${DROPPED.join(" or ")}: Orca's bundle leaves both out`,
+            `${ENTRY} must not reach ${DROPPED.join(" or ")}: Orca's bundle leaves them out`,
         ).toEqual([]);
     });
 

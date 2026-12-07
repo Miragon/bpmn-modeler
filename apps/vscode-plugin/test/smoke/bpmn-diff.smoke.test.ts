@@ -23,6 +23,11 @@ const XML_DIFF_BEFORE_FILE = "invoice.bpmn";
 const XML_DIFF_AFTER_FILE = "invoice-v2.bpmn";
 const CHECK_INVOICE_TASK_ID = "Activity_check_invoice";
 const APPROVE_INVOICE_TASK_ID = "Activity_approve_invoice";
+/** A Camunda 8 process with a templated task whose icon the XML stores, and a renamed task. */
+const TEMPLATED_BEFORE_FILE = "templated.bpmn";
+const TEMPLATED_AFTER_FILE = "templated-v2.bpmn";
+const TEMPLATED_TASK_ID = "Task_DataIcon";
+const RENAMED_TASK_ID = "Task_Check";
 const SHOW_XML_CHANGES_ENTRY = '.djs-context-pad [data-action="element-xml-changes"]';
 /** Rounding of fractional zoom offsets apart, the two panes of a synchronised viewport place an element alike. */
 const PANE_ALIGNMENT_TOLERANCE_PX = 2;
@@ -97,6 +102,13 @@ async function paneAlignment(
             Math.abs(inBefore.left - inAfter.left) <= PANE_ALIGNMENT_TOLERANCE_PX &&
             Math.abs(inBefore.top - inAfter.top) <= PANE_ALIGNMENT_TOLERANCE_PX,
     };
+}
+
+function templateIconOnCanvas(webview: FrameLocator, elementId: string): Promise<string | null> {
+    return webview
+        .locator(`.djs-shape[data-element-id="${elementId}"] .djs-visual image`)
+        .first()
+        .getAttribute("href");
 }
 
 function selectedElementIds(webview: FrameLocator): Promise<string[]> {
@@ -179,6 +191,8 @@ const suite = smokeSuite({
         "example-b.bpmn": AFTER_FILE,
         "invoice.bpmn": XML_DIFF_BEFORE_FILE,
         "invoice-b.bpmn": XML_DIFF_AFTER_FILE,
+        "templated.bpmn": TEMPLATED_BEFORE_FILE,
+        "templated-b.bpmn": TEMPLATED_AFTER_FILE,
     }),
 });
 const { vscode } = suite;
@@ -230,6 +244,22 @@ describe("the BPMN visual diff in a real VS Code", () => {
             .toBeGreaterThan(0);
         await settle(after);
         await suite.screenshot("bpmn-diff");
+    });
+
+    it("draws the element template icon a Camunda 8 model stores in both panes", async () => {
+        const { before, after } = await compareFromExplorer(
+            TEMPLATED_BEFORE_FILE,
+            TEMPLATED_AFTER_FILE,
+        );
+        await expectMarked(after, RENAMED_TASK_ID, "diff-changed");
+
+        for (const pane of [before, after]) {
+            await expect
+                .poll(() => templateIconOnCanvas(pane, TEMPLATED_TASK_ID))
+                .toMatch(/^data:image\/svg\+xml/);
+        }
+        await settle(after);
+        await suite.screenshot("bpmn-diff-template-icons");
     });
 
     it("opens the context pad of each change it steps to right of a shape or above a connection's middle, clear of every shape", async () => {
