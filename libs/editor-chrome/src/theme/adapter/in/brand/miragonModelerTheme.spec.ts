@@ -10,6 +10,11 @@ const read = (path: string) => readFileSync(join(__dirname, path), "utf8");
 const VENDORED = read("cd-tokens.generated.css");
 const DERIVED = read("modelerBrandTokens.generated.css");
 const THEME = read("miragonModelerTheme.css");
+const CANVAS = read("miragonCanvas.css").replace(/\/\*[\s\S]*?\*\//g, "");
+const LIBRARY_SHEETS = [
+    "node_modules/diagram-js/assets/diagram-js.css",
+    "node_modules/bpmn-js/dist/assets/bpmn-js.css",
+].map((sheet) => read(`../../../../../../../${sheet}`));
 const ROLES = read("../../../../../../modeler-browser/src/theme/modelerRoles.light.css");
 
 // The packages leave the font roles unset, so each library keeps its own font without a theme.
@@ -103,5 +108,25 @@ describe("the Miragon modeler theme", () => {
 
     it("stays outside any layer, so it wins over the packages' neutral roles", () => {
         expect(THEME).not.toContain("@layer");
+    });
+});
+
+describe("the Miragon canvas", () => {
+    it("is part of the theme, so a host loads it with the roles", () => {
+        expect(THEME).toContain('@import "./miragonCanvas.css";');
+    });
+
+    it("sets only variables the libraries declare", () => {
+        const names = [...new Set([...CANVAS.matchAll(/(--[\w-]+)\s*:/g)].map(([, name]) => name))];
+
+        expect(names.length).toBeGreaterThan(0);
+        expect(
+            names.filter((name) => !LIBRARY_SHEETS.some((sheet) => sheet.includes(`${name}:`))),
+        ).toEqual([]);
+    });
+
+    it("reads only the modeler roles, never a raw colour, a brand token or an IDE colour", () => {
+        expect(CANVAS).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|--cd-|--vscode-/i);
+        expect(CANVAS).not.toContain("@layer");
     });
 });

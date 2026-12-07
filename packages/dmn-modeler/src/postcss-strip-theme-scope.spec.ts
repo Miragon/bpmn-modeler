@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 
@@ -55,5 +58,31 @@ describe("postcss-strip-theme-scope", () => {
             `[data-dmn-theme="dark"] .a, :root[data-dmn-theme="dark"] .b, .c[data-dmn-theme="dark"] { color: red }`,
         );
         expect(out).not.toContain("data-dmn-theme");
+    });
+});
+
+// The legacy dark sheet puts the dark switches on :root, where they must out-rank the reset that
+// libraryCanvas.css gives every root (zero specificity in :where()), or the dark canvas turns light.
+describe("the dark switches in the legacy dark sheet", () => {
+    const rulesDeclaring = (sheet: string, name: string) => {
+        const selectors: string[] = [];
+        postcss
+            .parse(strip(readFileSync(join(__dirname, sheet), "utf8")))
+            .walkDecls(name, (decl) => {
+                selectors.push((decl.parent as postcss.Rule).selector);
+            });
+        return selectors;
+    };
+
+    it("declares them on :root, above the reset on every root", () => {
+        expect(rulesDeclaring("styles/dark-theme/diagram-js.css", "--_modeler-dark-plot")).toEqual([
+            ":root",
+        ]);
+        expect(
+            rulesDeclaring(
+                "../../../libs/modeler-browser/src/theme/libraryCanvas.css",
+                "--_modeler-dark-plot",
+            ),
+        ).toEqual([":where([data-bpmn-theme],:root)"]);
     });
 });

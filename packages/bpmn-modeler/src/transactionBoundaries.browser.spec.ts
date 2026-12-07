@@ -24,7 +24,8 @@ interface RenderedOverlay {
 }
 
 const TRANSACTION_BOUNDARY_OVERLAY = "transaction-boundaries";
-const MIRAGON_BLUE = { light: "rgb(51, 93, 229)", dark: "rgb(107, 138, 255)" };
+// The neutral interaction role; the Miragon theme sets it to its own blue.
+const INTERACTION = { light: "rgb(0, 119, 204)", dark: "rgb(189, 189, 189)" };
 
 const FIXTURE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
@@ -186,14 +187,14 @@ describe("transaction boundaries", () => {
     });
 
     it.each(["light", "dark"] as const)(
-        "paints the marks in Miragon blue in the %s theme",
+        "paints the marks in the interaction role in the %s theme",
         async (theme) => {
             const handle = await openModeler();
             await handle.loadDiagram(FIXTURE_XML);
 
             handle.setTheme(theme);
 
-            expect(markColors(handle)).toEqual(Array(FIXTURE_MARK_COUNT).fill(MIRAGON_BLUE[theme]));
+            expect(markColors(handle)).toEqual(Array(FIXTURE_MARK_COUNT).fill(INTERACTION[theme]));
         },
     );
 

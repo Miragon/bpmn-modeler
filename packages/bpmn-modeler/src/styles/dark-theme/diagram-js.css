@@ -1,31 +1,27 @@
 @import "colors.css";
 
+/*
+ * The dark canvas. `libraryCanvas.css` maps the canvas variables to the roles in every mode; this
+ * sheet sets the switches for the variables no light role matches, recolours bpmn-js's default paint
+ * and keeps the chrome on the canvas (palette, popups, pad, search) on the `--dt-*` palette.
+ */
+[data-bpmn-theme="dark"] {
+    --_modeler-dark-canvas: var(--modeler-canvas);
+    --_modeler-dark-plot: var(--modeler-plot);
+    --_modeler-dark-text: var(--modeler-text);
+    --_modeler-dark-hover: var(--modeler-hover);
+    --_modeler-dark-surface-raised: var(--modeler-surface-raised);
+    --_modeler-dark-drop-not-allowed: color-mix(in srgb, var(--modeler-danger) 22%, var(--modeler-canvas));
+    --_modeler-dark-selection-secondary: color-mix(
+        in srgb,
+        var(--modeler-interaction) 60%,
+        var(--modeler-canvas)
+    );
+}
+
 [data-bpmn-theme="dark"] .djs-parent {
-    --canvas-fill-color: var(--dt-surface-a10);
-
-    --bpmn-shape-fill-color: var(--dt-surface-a10);
-    --bpmn-shape-stroke-color: var(--dt-surface-a60);
-    --bpmn-label-color: var(--dt-surface-a70);
-
-    --bendpoint-fill-color: var(--dt-primary-a30);
-    --bendpoint-stroke-color: var(--canvas-fill-color);
-
-    --breadcrumbs-item-color: var(--dt-color-blue-a50);
-    --breadcrumbs-arrow-color: var(--dt-surface-a70);
-    --breadcrumbs-background-color: var(--dt-surface-a10);
-    --breadcrumbs-border-color: var(--dt-surface-tonal-a40);
-    --breadcrumbs-focus-outline-color: var(--dt-color-blue-a50);
-
     --context-pad-entry-background-color: var(--dt-surface-a0);
     --context-pad-entry-hover-background-color: var(--dt-surface-a30);
-
-    --element-dragger-color: var(--dt-primary-a0);
-    --element-hover-outline-fill-color: var(--dt-primary-a20);
-    --element-selected-outline-stroke-color: var(--dt-primary-a0);
-    --element-selected-outline-secondary-stroke-color: var(--dt-primary-a20);
-
-    --lasso-fill-color: var(--dt-primary-a0-opacity-30);
-    --lasso-stroke-color: var(--element-selected-outline-stroke-color);
 
     --palette-entry-color: var(--dt-primary-a40);
     --palette-entry-hover-color: var(--dt-primary-a50);
@@ -49,9 +45,6 @@
     --popup-search-focus-border-color: var(--dt-primary-a20);
     --popup-search-focus-background-color: var(--dt-surface-a20);
 
-    --resizer-fill-color: var(--dt-primary-a50);
-    --resizer-stroke-color: var(--canvas-fill-color);
-
     --search-container-background-color: var(--dt-surface-a0);
     --search-shadow-color: var(--dt-surface-a20);
     --search-input-border-color: var(--dt-surface-a20);
@@ -60,70 +53,65 @@
     --search-result-hover-background-color: var(--dt-surface-a10);
     --search-result-secondary-color: var(--dt-surface-a60);
     --search-preselected-background-color: var(--dt-primary-a0-opacity-30);
-
-    --shape-attach-allowed-stroke-color: var(--dt-primary-a40);
-    --shape-connect-allowed-fill-color: var(--dt-surface-a10);
-    --shape-drop-allowed-fill-color: var(--dt-surface-a10);
-    --shape-drop-not-allowed-fill-color: var(--dt-color-red-a10-invert-opacity-60);
-    --shape-resize-preview-stroke-color: var(--dt-primary-a30);
-
-    --snap-line-stroke-color: var(--dt-primary-a40-opacity-15);
-
-    --space-tool-crosshair-stroke-color: var(--dt-light-a0);
-
-    --tooltip-error-background-color: var(--dt-color-red-a10);
-    --tooltip-error-border-color: var(--dt-color-red-a20);
-    --tooltip-error-color: var(--dt-color-red-a20);
 }
 
-/* Current (non-link) crumb inherits the host body colour; pin it to the theme. */
+/* The current crumb inherits the host body colour; pin it to the theme. */
 [data-bpmn-theme="dark"] .bjs-breadcrumbs {
-    color: var(--dt-surface-a70);
+    color: var(--modeler-text);
 }
 
-/* The separator arrow is a data-URL SVG with an implicit black fill;
-   --breadcrumbs-arrow-color can't recolour it, so invert it. */
+/* The separator arrow is a data-URL SVG with an implicit black fill; no variable recolours it. */
 [data-bpmn-theme="dark"] .bjs-breadcrumbs li:not(:first-child)::before {
     filter: invert(1);
 }
 
-/**
- * The canvas
- */
+/* A light instance inside a dark one keeps its canvas transparent: its root resets the switch. */
 [data-bpmn-theme="dark"] .djs-container {
-    background-color: var(--canvas-fill-color) !important;
+    background-color: var(--_modeler-dark-canvas, transparent) !important;
 }
 
 /**
- * Recolour ONLY bpmn-js's default paint (`fill: white`, `stroke: rgb(34, 36, 42)`),
+ * Recolour ONLY the libraries' default paint (`fill: white`, `stroke: rgb(34, 36, 42)`),
  * scoping each rule to the known value. A blanket `*` override would beat — via
- * `!important` — the inline style bpmn-js writes for a user's "Set color" choice.
+ * `!important` — the inline style written for a user's "Set color" choice.
  * Value-scoping also handles two cases for free: `fill: none` (bpmn:Group, text
  * annotations) matches nothing and stays transparent, and filled throw markers
- * are covered by the rules below.
+ * are covered by the rules below. Each value reads a dark switch with the matched
+ * value as its fallback, so a light instance inside a dark one keeps the paint as drawn.
+ *
+ * diagram-js marks connect and drop targets by the fill of their first child and an
+ * attach target or a frame by its stroke; those keep diagram-js's paint, which these
+ * later rules would otherwise hide. `:where()` keeps the exclusions from adding
+ * specificity, so the diff and merge markers still win.
  */
 
-/* defaultFillColor (white) → dark surface */
-[data-bpmn-theme="dark"] .djs-shape > .djs-visual > [style*="fill: white"] {
-    fill: var(--bpmn-shape-fill-color) !important;
+/* defaultFillColor (white) → plot */
+[data-bpmn-theme="dark"] .djs-shape > .djs-visual > [style*="fill: white"]:where(:not(:nth-child(1))),
+[data-bpmn-theme="dark"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*="fill: white"] {
+    fill: var(--_modeler-dark-plot, white) !important;
 }
 
-/* defaultStrokeColor used as a fill (filled throw markers, arrowheads) → light */
-[data-bpmn-theme="dark"] .djs-shape > .djs-visual > [style*="fill: rgb(34, 36, 42)"],
+/* defaultStrokeColor used as a fill (filled throw markers, arrowheads) → text */
+[data-bpmn-theme="dark"] .djs-shape > .djs-visual > [style*="fill: rgb(34, 36, 42)"]:where(:not(:nth-child(1))),
+[data-bpmn-theme="dark"] .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent)) > .djs-visual > [style*="fill: rgb(34, 36, 42)"],
 [data-bpmn-theme="dark"] defs marker > [style*="fill: rgb(34, 36, 42)"] {
-    fill: var(--bpmn-shape-stroke-color) !important;
+    fill: var(--_modeler-dark-text, rgb(34, 36, 42)) !important;
 }
 
-/* defaultStrokeColor (rgb(34, 36, 42)) → light stroke */
-[data-bpmn-theme="dark"] .djs-shape > .djs-visual > [style*="stroke: rgb(34, 36, 42)"],
+/* defaultStrokeColor (rgb(34, 36, 42)) → text */
+[data-bpmn-theme="dark"] .djs-shape > .djs-visual > [style*="stroke: rgb(34, 36, 42)"]:where(:not(:nth-child(1))),
+[data-bpmn-theme="dark"] .djs-shape:not(:where(.attach-ok, .djs-frame.connect-not-ok, .djs-frame.drop-not-ok)) > .djs-visual > [style*="stroke: rgb(34, 36, 42)"],
 [data-bpmn-theme="dark"] .djs-connection > .djs-visual > [style*="stroke: rgb(34, 36, 42)"],
 [data-bpmn-theme="dark"] defs marker > [style*="stroke: rgb(34, 36, 42)"] {
-    stroke: var(--bpmn-shape-stroke-color) !important;
+    stroke: var(--_modeler-dark-text, rgb(34, 36, 42)) !important;
 }
 
-/* Throw markers pair a filled body with a white outline → dark-surface outline. */
-[data-bpmn-theme="dark"] .djs-shape > .djs-visual > [style*="fill: rgb(34, 36, 42)"][style*="stroke: white"] {
-    stroke: var(--bpmn-shape-fill-color) !important;
+/* Throw markers pair a filled body with a white outline → plot outline. */
+[data-bpmn-theme="dark"]
+    .djs-shape
+    > .djs-visual
+    > [style*="fill: rgb(34, 36, 42)"][style*="stroke: white"] {
+    stroke: var(--_modeler-dark-plot, white) !important;
 }
 
 /**
@@ -131,25 +119,36 @@
  *
  * Token Simulation repaints every element with its own neutral colours, which the
  * default-paint rules above don't catch — without this, dark mode shows white shapes
- * and invisible flows while simulation runs.
+ * and invisible flows while simulation runs. It writes those colours into the diagram,
+ * so they are recoloured here by value instead of through its variables.
  */
 
-/* neutral fill (white) → dark surface */
-[data-bpmn-theme="dark"] .bjs-container.simulation .djs-shape > .djs-visual > [style*="fill: rgb(255, 255, 255)"] {
-    fill: var(--bpmn-shape-fill-color) !important;
+/* neutral fill (white) → plot */
+[data-bpmn-theme="dark"] .bjs-container.simulation .djs-shape > .djs-visual > [style*="fill: rgb(255, 255, 255)"]:where(:not(:nth-child(1))),
+[data-bpmn-theme="dark"]
+    .bjs-container.simulation
+    .djs-shape:not(:where(.connect-ok, .connect-not-ok, .drop-not-ok, .new-parent))
+    > .djs-visual
+    > [style*="fill: rgb(255, 255, 255)"] {
+    fill: var(--_modeler-dark-plot, rgb(255, 255, 255)) !important;
 }
 
-/* neutral stroke used as a fill (filled throw markers, arrowheads) → light */
+/* neutral stroke used as a fill (filled throw markers, arrowheads) → text */
 [data-bpmn-theme="dark"] .bjs-container.simulation .djs-shape > .djs-visual > [style*="fill: rgb(33, 33, 33)"],
 [data-bpmn-theme="dark"] .bjs-container.simulation defs marker > [style*="fill: rgb(33, 33, 33)"] {
-    fill: var(--bpmn-shape-stroke-color) !important;
+    fill: var(--_modeler-dark-text, rgb(33, 33, 33)) !important;
 }
 
-/* neutral stroke → light stroke (shapes, connections/flows, arrowhead markers) */
+/* neutral stroke → text (shapes, connections/flows, arrowhead markers) */
 [data-bpmn-theme="dark"] .bjs-container.simulation .djs-shape > .djs-visual > [style*="stroke: rgb(33, 33, 33)"],
 [data-bpmn-theme="dark"] .bjs-container.simulation .djs-connection > .djs-visual > [style*="stroke: rgb(33, 33, 33)"],
 [data-bpmn-theme="dark"] .bjs-container.simulation defs marker > [style*="stroke: rgb(33, 33, 33)"] {
-    stroke: var(--bpmn-shape-stroke-color) !important;
+    stroke: var(--_modeler-dark-text, rgb(33, 33, 33)) !important;
+}
+
+/* The hovered scope's near-white highlight would light up the dark canvas. */
+[data-bpmn-theme="dark"] .bjs-container.simulation .djs-shape > .djs-visual > [style*="fill: rgb(248, 248, 248)"] {
+    fill: var(--_modeler-dark-hover, rgb(248, 248, 248)) !important;
 }
 
 /*
@@ -158,12 +157,12 @@
  * shape's dark label already reads against its light fill; don't force it light.
  */
 [data-bpmn-theme="dark"] .djs-shape > .djs-visual > text[style*="fill: rgb(34, 36, 42)"] {
-    fill: var(--bpmn-label-color) !important;
+    fill: var(--_modeler-dark-text, rgb(34, 36, 42)) !important;
 }
 
 /* External labels sit on the dark canvas, so always light — even when coloured. */
 [data-bpmn-theme="dark"] .djs-label .djs-visual text {
-    fill: var(--bpmn-label-color) !important;
+    fill: var(--_modeler-dark-text, rgb(34, 36, 42)) !important;
 }
 
 /* Grid — the element has class="layer djs-grid" (two classes) */
@@ -172,11 +171,11 @@
 }
 
 [data-bpmn-theme="dark"] .djs-direct-editing-parent {
-    color: var(--dt-primary-a20) !important;
+    color: var(--modeler-text) !important;
 }
 
 [data-bpmn-theme="dark"] .djs-direct-editing-content {
-    background-color: var(--dt-surface-a10) !important;
+    background-color: var(--modeler-surface-raised) !important;
 }
 
 /**
@@ -238,12 +237,7 @@
  *
  * bpmn-js hardcodes `color: #404040` as an inline style and the SVG uses
  * `fill="currentColor"`, so the logo is nearly invisible on dark backgrounds.
- * Override with a light muted grey that stays subtle but readable.
  */
 [data-bpmn-theme="dark"] .bjs-powered-by {
-    color: var(--dt-surface-a60) !important;
-}
-
-[data-bpmn-theme="dark"] .djs-overlay .transaction-boundary {
-    --transaction-boundary-background-color: #6b8aff;
+    color: var(--modeler-text-subtle) !important;
 }

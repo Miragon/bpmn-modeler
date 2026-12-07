@@ -1,9 +1,10 @@
 /*
  * The kernel's stylesheet, built standalone as `@miragon/bpmn-modeler/kernel.css` (see
  * `vite.kernel-css.config.mts`): the bpmn-js diagram and font, the fit button every kernel surface
- * mounts, and the dark diagram overrides with the `--dt-*` palette that feature sheets read. A
- * kernel client adds its features' sheets after it. It is a cut of `viewer.css`, so never load it
- * with `styles.css` or another surface sheet; the two overlap.
+ * mounts, the roles with the libraries' variables mapped onto them, and the dark diagram overrides
+ * with the `--dt-*` palette that feature sheets read. A kernel client adds its features' sheets
+ * after it. It is a cut of `viewer.css`, so never load it with `styles.css` or another surface
+ * sheet; the two overlap.
  */
 @import "diagram-js/assets/diagram-js.css";
 @import "bpmn-js/dist/assets/bpmn-js.css";

@@ -1,7 +1,7 @@
 # BPMN modeler features
 
 - Status: accepted
-- Last reviewed: 2026-11-14
+- Last reviewed: 2026-12-04
 
 ## Context
 
@@ -77,15 +77,38 @@ interaction, status, radii, shadows) for their sheets and the libraries' variabl
 to read, defined once in `libs/modeler-browser/src/theme/` for both packages on
 `[data-bpmn-theme]` and `[data-dmn-theme]`, so two instances on one page can differ. Their
 values are neutral, bpmn-io-like, and the dark ones are greys of their own, never
-`--vscode-*` colours: the canvas sets itself apart from the IDE on purpose, at the cost of
-no longer matching the IDE background. The roles sit in `@layer modeler-roles`, so a theme
-sets them with any unlayered rule on the instance roots (or inside them), whatever its
-specificity, without a second attribute or a page-level writer; a rule on `:root` does not
-reach them, because the roles are declared on the roots themselves. The light base sits in
+`--vscode-*` colours: the canvas sets itself apart from the IDE on purpose (cost below).
+The roles sit in `@layer modeler-roles`, so a theme sets them with any unlayered rule on
+the instance roots, whatever its specificity, without a second attribute or a page-level
+writer; a rule on `:root` does not reach them, because the roles are declared on the roots
+themselves. The light base sits in
 `:where()`, so dark wins whichever sheet loads last. Light and dark live in separate files
 because the legacy split strips the scope: the light legacy sheet imports only the light
 file, every dark sheet both, light first. The packages carry no brand value; a host that
 wants one loads its own theme.
+
+The canvas reads the roles through `libraryCanvas.css`, which maps the component variables
+of diagram-js, bpmn-js, the DRD and transaction boundaries, not `--bio-*`: every bpmn-io
+library declares `--bio-*` on its own root, so remapping it would recolour the panel, popups
+and tables too. A variable is mapped only where the neutral light role equals bpmn-io's
+value, so without a theme the light canvas is unchanged; a spec checks that each fallback is
+the library's own declaration, and a browser spec that light resolves as before. Where no
+light role fits, the dark sheets set a private `--_modeler-dark-*` switch on the dark root that
+every root resets, and the dark paint reads such a switch with the matched value as fallback, so
+a light instance inside a dark one keeps the library's look. The switches resolve the roles on
+the root, so a theme sets the roles there, not on an element inside it. Dark recolours bpmn-js's and
+dmn-js's default paint by value in CSS (`[style*=…]`, `!important`), so a user's colour
+survives; renderer defaults never follow the mode, so an exported SVG is byte-identical in
+every mode (`canvasExport.browser.spec.ts`). Per-theme renderer defaults were rejected: the
+export would turn dark. Token simulation's colour variables stay unmapped, because it reads
+them once, caches them and writes some into the diagram. The dark chrome's `--dt-*` palette
+derives from the roles; new rules read the roles. The cost of reading no `--vscode-*`: an IDE
+contributes only the mode and contrast, so a custom dark theme's background and accent no
+longer reach the canvas or the dark chrome, and the canvas no longer matches the editor
+around it. The Miragon theme adds `miragonCanvas.css`, the design system's interaction shapes
+(handles and lasso without an accent fill, a dashed danger edge for a refused drop, the
+canvas painted in its ground in every mode); as package defaults they would change the
+neutral look.
 
 The font roles (`--modeler-font`, `--modeler-font-mono`) are the exception: they have no
 neutral value, because one would replace each library's own font (diagram-js popups, the

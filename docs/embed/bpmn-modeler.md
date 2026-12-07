@@ -48,6 +48,17 @@ const modeler = await createModeler( canvas, {
 } );
 ```
 
+The canvas draws from semantic custom properties (`--modeler-canvas`, `--modeler-plot`,
+`--modeler-text`, `--modeler-interaction` and their siblings) set on each instance's root. In light they
+steer the canvas colours bpmn-io takes from its own variables, such as selection, handles and
+breadcrumbs, while the shapes keep bpmn-js's paint and drop feedback keeps bpmn-io's colours; their
+light values are bpmn-io's own, so the light canvas looks as bpmn-io draws it. In dark they drive the
+whole canvas, shapes included, with the modeler's own greys, and never follow an IDE's colours, even
+inside a VS Code webview. To restyle the canvas, set these properties in an unlayered rule on the
+instance root itself, `[data-bpmn-theme]` (or `[data-bpmn-theme="dark"]` for dark only): the dark
+canvas reads them there, not from an element inside the root. An exported SVG never changes with the
+theme.
+
 **Legacy `#theme-link` fallback.** If you still link a theme stylesheet tagged
 `id="theme-link"`, the modeler keeps swapping its href between
 `@miragon/bpmn-modeler/light-theme.css` and `.../dark-theme.css` as before — a permanent,
