@@ -31,6 +31,8 @@ export interface PatchTimings {
     apply: number;
     export: number;
     byteCompare: number;
+    /** ownSerializerCheck: our Writer over the parsed incoming tree. */
+    ownSerialize: number;
     /** The full import after a rejected patch; 0 when the patch held. */
     fallback: number;
     total: number;
@@ -43,6 +45,10 @@ export interface PatchOutcome {
     readonly items: number;
     /** Where export and incoming text first differ, for a byte mismatch. */
     readonly firstDifference?: { offset: number; exported: string; incoming: string };
+    /** The rejected patch's export, for a byte mismatch (chain spike: classifies the cause). */
+    readonly rejectedExport?: string;
+    /** What the export was compared with, when that is not the incoming text (ownSerializerCheck). */
+    readonly expectedText?: string;
 }
 
 interface ModdleService {
@@ -179,10 +185,48 @@ function reorderLikePlane(
     visit(root);
 }
 
+interface LabelDiSnapshot {
+    readonly di: AnyElement;
+    readonly hadLabel: boolean;
+    readonly bounds: Bounds | undefined;
+}
+
+function snapshotLabelDi(labels: AnyElement[]): LabelDiSnapshot[] {
+    return labels.map((label) => {
+        const di = label.labelTarget.di;
+        const bounds = di.label?.bounds;
+        return {
+            di,
+            hadLabel: Boolean(di.label),
+            bounds: bounds
+                ? { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }
+                : undefined,
+        };
+    });
+}
+
+/**
+ * BpmnUpdater rewrites a label's DI bounds from the canvas label on every
+ * `shape.changed` (BpmnUpdater.js:188-192), and the canvas label height is our
+ * own text measurement. Put back what the incoming text said, as a full import keeps it.
+ */
+function restoreLabelDi(snapshots: LabelDiSnapshot[]): void {
+    for (const { di, hadLabel, bounds } of snapshots) {
+        if (!hadLabel) {
+            di.label = undefined;
+        } else if (bounds) {
+            Object.assign(di.label.bounds, bounds);
+        } else if (di.label) {
+            di.label.bounds = undefined;
+        }
+    }
+}
+
 /** Writes the difference into the live definitions and canvas, past the command stack. */
 function applyDirectly(
     target: IncrementalImportTarget,
     change: Extract<PeerChange, { kind: "patch" }>,
+    preserveLabelDi: boolean,
 ): string | undefined {
     const elementRegistry = target.getService<ElementRegistryService>("elementRegistry");
     const moddle = target.getService<ModdleService>("moddle");
@@ -192,6 +236,12 @@ function applyDirectly(
     const changed = new Set<AnyElement>();
 
     for (const item of change.items) {
+        if (item.kind === "order") {
+            const list = item.container[item.property] as AnyElement[];
+            const byId = new Map(list.map((member) => [member.id, member]));
+            list.splice(0, list.length, ...item.ids.map((id) => byId.get(id)));
+            continue;
+        }
         if (item.kind === "name") {
             const element = elementRegistry.get(item.id);
             if (!element) return `no canvas element for ${item.id}`;
@@ -247,7 +297,11 @@ function applyDirectly(
         }
     }
 
+    const labelDi = preserveLabelDi
+        ? snapshotLabelDi([...changed].filter((element) => element.labelTarget))
+        : [];
     if (changed.size > 0) eventBus.fire("elements.changed", { elements: [...changed] });
+    restoreLabelDi(labelDi);
     return undefined;
 }
 
@@ -262,6 +316,7 @@ function applyThroughModeling(
     const deltas = new Map<string, AnyElement[]>();
 
     for (const item of change.items) {
+        if (item.kind === "order") return "an order change is not replayed through modeling";
         if (item.kind === "name") {
             const element = elementRegistry.get(item.id);
             if (!element) return `no canvas element for ${item.id}`;
@@ -301,12 +356,28 @@ export interface IncrementalImportOptions {
     readonly strategy?: ApplyStrategy;
     /** Skip the full import on a rejected patch (for measurements that do it themselves). */
     readonly skipFallback?: boolean;
+    /**
+     * Chain spike variant: keep the incoming label DI bounds instead of our
+     * measured ones, and apply an order change of flowElements/artifacts/flowNodeRef.
+     */
+    readonly chainFixes?: boolean;
+    /**
+     * Chain spike variant: compare the patched export with our own serialization
+     * of the parsed incoming tree instead of the incoming bytes, so a foreign
+     * serializer's attribute or namespace order does not reject the patch.
+     */
+    readonly ownSerializerCheck?: boolean;
 }
 
 export async function importIncrementally(
     target: IncrementalImportTarget,
     incomingXml: string,
-    { strategy = "direct", skipFallback = false }: IncrementalImportOptions = {},
+    {
+        strategy = "direct",
+        skipFallback = false,
+        chainFixes = false,
+        ownSerializerCheck = false,
+    }: IncrementalImportOptions = {},
 ): Promise<PatchOutcome> {
     const timings: PatchTimings = {
         parse: 0,
@@ -314,6 +385,7 @@ export async function importIncrementally(
         apply: 0,
         export: 0,
         byteCompare: 0,
+        ownSerialize: 0,
         fallback: 0,
         total: 0,
     };
@@ -330,12 +402,22 @@ export async function importIncrementally(
         reason: string,
         items: number,
         difference?: PatchOutcome["firstDifference"],
+        rejectedExport?: string,
+        expectedText?: string,
     ): Promise<PatchOutcome> => {
         lap();
         if (!skipFallback) await target.reloadDiagram(incomingXml);
         timings.fallback = lap();
         timings.total = performance.now() - started;
-        return { result: "fallback", reason, timings, items, firstDifference: difference };
+        return {
+            result: "fallback",
+            reason,
+            timings,
+            items,
+            firstDifference: difference,
+            rejectedExport,
+            expectedText,
+        };
     };
 
     const moddle = target.getService<ModdleService>("moddle");
@@ -352,26 +434,34 @@ export async function importIncrementally(
         return fallback(`parse warnings: ${parsed.warnings.length}`, 0);
     }
 
-    const change = comparePeerChange(bpmnjs.getDefinitions(), parsed.rootElement);
+    const change = comparePeerChange(bpmnjs.getDefinitions(), parsed.rootElement, {
+        containmentOrder: chainFixes,
+    });
     timings.compare = lap();
     if (change.kind === "structural") return fallback(change.reason, 0);
 
     const unsupported =
         strategy === "direct"
-            ? applyDirectly(target, change)
+            ? applyDirectly(target, change, chainFixes)
             : applyThroughModeling(target, change);
     timings.apply = lap();
     if (unsupported) return fallback(unsupported, change.items.length);
 
     const exported = exportSynchronously(bpmnjs);
     timings.export = lap();
-    const identical = exported === incomingXml;
+    const expected = ownSerializerCheck
+        ? (new Writer({ format: true, preamble: true }).toXML(parsed.rootElement) as string)
+        : incomingXml;
+    timings.ownSerialize = lap();
+    const identical = exported === expected;
     timings.byteCompare = lap();
     if (!identical) {
         return fallback(
             "export differs from the incoming text",
             change.items.length,
-            firstDifference(exported, incomingXml),
+            firstDifference(exported, expected),
+            exported,
+            ownSerializerCheck ? expected : undefined,
         );
     }
     timings.total = performance.now() - started;

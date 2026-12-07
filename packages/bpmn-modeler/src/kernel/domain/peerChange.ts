@@ -46,7 +46,43 @@ export type PeerChangeItem =
           readonly elementId: string;
           /** The incoming `bpmndi:BPMNLabel`, parsed by the instance's moddle; `undefined` when removed. */
           readonly incomingLabel: ModdleElement | undefined;
+      }
+    | {
+          /** Chain spike: the same members in another order (a move inside a pool re-appends to flowElements). */
+          readonly kind: "order";
+          readonly container: ModdleElement;
+          readonly property: OrderedList;
+          readonly ids: readonly string[];
       };
+
+const ORDERED_LISTS = ["flowElements", "artifacts", "flowNodeRef"] as const;
+type OrderedList = (typeof ORDERED_LISTS)[number];
+
+export interface CompareOptions {
+    /** Chain spike: report an order change of the same members instead of leaving it to the byte check. */
+    readonly containmentOrder?: boolean;
+}
+
+function idsOf(value: unknown): string[] | undefined {
+    return Array.isArray(value)
+        ? value.filter(isModdleElement).map((member) => member.id ?? "")
+        : undefined;
+}
+
+function orderItems(current: ModdleElement, next: ModdleElement): PeerChangeItem[] {
+    const items: PeerChangeItem[] = [];
+    for (const property of ORDERED_LISTS) {
+        const currentIds = idsOf(current[property]);
+        const nextIds = idsOf(next[property]);
+        if (!currentIds || !nextIds || currentIds.length !== nextIds.length) continue;
+        if (currentIds.every((id, index) => id === nextIds[index])) continue;
+        const sameMembers = new Set(currentIds);
+        if (nextIds.every((id) => sameMembers.has(id))) {
+            items.push({ kind: "order", container: current, property, ids: nextIds });
+        }
+    }
+    return items;
+}
 
 export type PeerChange =
     | {
@@ -121,7 +157,11 @@ function planeOrder(plane: ModdleElement): string[] {
  * rename or a move goes; `structural` for anything that adds, removes,
  * re-types or re-parents an element with an id.
  */
-export function comparePeerChange(live: ModdleElement, incoming: ModdleElement): PeerChange {
+export function comparePeerChange(
+    live: ModdleElement,
+    incoming: ModdleElement,
+    { containmentOrder = false }: CompareOptions = {},
+): PeerChange {
     const liveById = indexById(live);
     const incomingById = indexById(incoming);
     if (liveById.size !== incomingById.size) {
@@ -179,6 +219,7 @@ export function comparePeerChange(live: ModdleElement, incoming: ModdleElement):
         if (current.name !== next.name) {
             items.push({ kind: "name", id, name: next.name as string | undefined });
         }
+        if (containmentOrder) items.push(...orderItems(current, next));
     }
     return { kind: "patch", items, planeOrders };
 }
