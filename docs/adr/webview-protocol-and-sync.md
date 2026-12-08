@@ -74,12 +74,14 @@ BPMN, DMN and Form editors share one core module,
 `EditorDocumentSync` (own-write echo suppression, revision-checked syncs, one
 snapshot-checked initialization of an empty file); a webview reload cannot race it and a
 host edit at a newer revision supersedes it whichever host owns the revision. Only a file
-that is empty while its editor session has not yet read a model is initialized (the BPMN
-engine pick, the DMN and Form blank model). Once the session has read one, an empty
-document is one that an outside change emptied, a peer or a text editor beside: the core
-writes nothing, asks nothing and posts nothing, because a blank model would overwrite that
-change for everyone. The cost: until the page is told, it keeps its last diagram, and a tab
-shown again while the document is empty stays blank. Each modeler
+that is empty while its editor session has seen no model but its own initialization is
+initialized (the BPMN engine pick, the DMN and Form blank model), so undoing that
+initialization asks again. Once the session has seen another model, an empty document is an
+outside change (a peer, a text editor beside) or the user's own undo past their first edit:
+the core writes nothing, asks nothing and posts nothing, because a blank model would
+overwrite a peer's change for everyone. The cost, until the page is told (#3013): it keeps
+its last diagram, a tab shown again while the document is empty stays blank, and canvas
+edits made while the document stays empty are dropped without notice. Each modeler
 service adds only its document type and one `DocumentRenderParticipant` re-renders on a
 host change. BPMN and DMN webviews share `WebviewDocumentSync` (`libs/editor-chrome`); Form posts
 each change at once because its export is synchronous and cheap.
