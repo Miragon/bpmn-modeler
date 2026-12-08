@@ -23,3 +23,12 @@ export * from "./surfaces/domain/addOnsPage";
 export * from "./surfaces/domain/webviewSurfaces";
 export * from "./surfaces/domain/editorShell";
 export * from "./theme/domain/brandMode";
+export {
+    closingLineBreakHunks,
+    diffHunks,
+    type Hunk,
+    lineChanges,
+    mergeTextsByLine,
+    patchText,
+    withoutClosingLineBreaks,
+} from "./textMerge/domain/lineMerge";

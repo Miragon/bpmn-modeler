@@ -45,6 +45,13 @@ aliases and conventions.
   another repository. The cost is drift no check catches, so the host's side keeps
   its own specs. While a webview is live its error listener takes uncaught page
   errors, which then fail no test unless a spec reads the ones it forwarded.
+- The crossing simulation (`peerChangeCrossingSim.browser.spec.ts`) runs on that
+  harness and is skipped unless `VITE_PEER_SIM=1`: it runs in real time, about a
+  minute per run and hours for a baseline, and needs an idle machine. A spec
+  rather than a script reuses the harness and the Vite module graph; it loads
+  its modules only once it runs, so a skipped file loads no webview. The cost:
+  nothing runs it between measurements, so a harness change can break it
+  unnoticed until the next one.
 - Every workspace config resolves `@miragon/*` through the aliases
   [`vitest.shared.ts`](../../vitest.shared.ts) generates from `tsconfig.base.json`
   paths, so test resolution cannot drift from the build's. They are anchored

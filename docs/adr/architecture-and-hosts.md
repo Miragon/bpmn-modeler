@@ -37,7 +37,7 @@ libraries import neither applications nor modeler packages.
 | Private feature libraries in `libs/` | Reusable behavior, inlined into published packages where needed |
 | `libs/modeler-types` | Public, host-agnostic concepts suitable for publication and pure rules browser code shares with the core, compiled without the DOM |
 | `libs/modeler-browser` | The DOM widgets and helpers both packages and the webviews share, suitable for publication |
-| `libs/shared` | Private Query/Command protocol and document-flush rules, compiled without the DOM |
+| `libs/shared` | Private Query/Command protocol, document-flush rules and the line merge of a document text, compiled without the DOM |
 | `libs/editor-chrome` | Private page runtime: host channel, document sync, panel chrome, theme adapter |
 | `libs/modeler-core` | Host-independent services around a pure core (`domain/`), and shared editor, routing and diff registries |
 | Host applications and webview bootstraps | Concrete adapters, composition, transport, editor lifecycle and page integration |
@@ -67,6 +67,13 @@ DOM code goes to `libs/modeler-browser`, which both packages inline.
 **`editor-chrome`.** The page runtime is `libs/editor-chrome`, not `shared` (the DOM would make
 it impure) or `modeler-browser` (inlined into packages that may not import the protocol). Every
 page mounts `mountPanelChrome`, so shells ship an empty `#app` and package CSS lays out no page.
+
+**Line merge.** designIQ's three-way line merge of a document text (`mergeTextsByLine`) lives in
+`shared/textMerge/domain/`. The core merges a webview sync it would drop as stale with it, and the
+BPMN webview's crossing simulation measures with it; the webview cannot import the core, and both
+already depend on `shared`, so no dependency is added. It is a document-sync rule, not a concept
+worth publishing, so not `modeler-types`, where a `fix` would also trigger both npm release lines.
+The cost: `shared` is no longer only the protocol, and until the core calls the merge only specs do.
 
 **Protocol copies.** A model the core builds and browser code reads through a
 `libs/shared` message (the add-ons catalog, a merge pane's steps, their value sets) has

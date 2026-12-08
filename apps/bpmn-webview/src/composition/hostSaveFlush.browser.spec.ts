@@ -97,6 +97,35 @@ describe("the extension host's save flush", () => {
         );
     });
 
+    it("drops a flushed export whose reply reaches the host after a peer write", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+        const { host } = webview;
+        const peerText = renameElement(host.text, "Task_CheckOrder", "Verify order");
+
+        await dragElement("Task_ShipOrder", { dx: 0, dy: 120 });
+        // The page replies before the peer's push reaches it; the reply reaches the host after the peer write.
+        host.setLatency({ hostToWebviewMs: 20, webviewToHostMs: 300 });
+        const saved = host.saveFlush();
+        await pause(100);
+        host.peerWrite(peerText);
+        const flush = await saved;
+
+        expect(flush).toMatchObject({
+            status: "flushed",
+            decision: "writeExport",
+            outcome: "dropped",
+            documentRevision: 0,
+            hostRevision: 1,
+        });
+        expect(host.droppedWrites[0]).toEqual({
+            via: "flush",
+            documentRevision: 0,
+            content: flush?.content,
+            hostText: peerText,
+        });
+        expect(host.text).toBe(peerText);
+    });
+
     it("answers clean once the peer's write is drawn and writes nothing", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
         const { host } = webview;
