@@ -908,7 +908,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bpmn-io/element-templates-validator@npm:2.27.0":
+"@bpmn-io/element-templates-validator@npm:2.27.0, @bpmn-io/element-templates-validator@npm:^2.26.0":
   version: 2.27.0
   resolution: "@bpmn-io/element-templates-validator@npm:2.27.0"
   dependencies:
@@ -918,19 +918,6 @@ __metadata:
     json-source-map: "npm:^0.6.1"
     min-dash: "npm:^5.1.0"
   checksum: 10c0/581e688c05cd174f839631988f87ac38d5250e01a0a546858a5a4c48d542699f0741eaa5b8cd9e2d35edaa850e59827d4b1e084bd7d1d5b8927ccc4e58df1a55
-  languageName: node
-  linkType: hard
-
-"@bpmn-io/element-templates-validator@npm:^2.26.0":
-  version: 2.26.0
-  resolution: "@bpmn-io/element-templates-validator@npm:2.26.0"
-  dependencies:
-    "@camunda/element-templates-json-schema": "npm:^0.22.1"
-    "@camunda/zeebe-configuration-templates-json-schema": "npm:^0.2.0"
-    "@camunda/zeebe-element-templates-json-schema": "npm:^0.46.0"
-    json-source-map: "npm:^0.6.1"
-    min-dash: "npm:^5.0.0"
-  checksum: 10c0/b0cf8bf1c6484557d0811ef4d3aa04135bf3f18adb57b55bff92fce2e9b99bd7f114273ea627271d756c4549dca7ad839ab55c2fb0e0a7b81788f6e32200bc64
   languageName: node
   linkType: hard
 
@@ -1236,21 +1223,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bpmn-io/svg-to-image@npm:1.0.2":
+"@bpmn-io/svg-to-image@npm:1.0.2, @bpmn-io/svg-to-image@npm:^1.0.0":
   version: 1.0.2
   resolution: "@bpmn-io/svg-to-image@npm:1.0.2"
   dependencies:
     canvg: "npm:^4.0.3"
   checksum: 10c0/671febe62c9ffd2789c2d224f287ee7916397a123195bd9026c6812582aa4e408f66f3350407bbf770c3e0dfb245713b0b0532e0f970415203aede84028830f5
-  languageName: node
-  linkType: hard
-
-"@bpmn-io/svg-to-image@npm:^1.0.0":
-  version: 1.0.1
-  resolution: "@bpmn-io/svg-to-image@npm:1.0.1"
-  dependencies:
-    canvg: "npm:^4.0.3"
-  checksum: 10c0/3a48d7b5f82774ead6fb68d7555bf64827c7929ffe334d6c6b7e5ca2482a54316704ebacae3823edd37ae6ca1fde7ea50c263d1aadd326b4c1b67b7488423350
   languageName: node
   linkType: hard
 
@@ -1339,13 +1317,6 @@ __metadata:
   version: 0.2.0
   resolution: "@camunda/zeebe-configuration-templates-json-schema@npm:0.2.0"
   checksum: 10c0/20422bae367f33a505f9f688cbf593c5aaff75e54b6f77075830e432d075360128a4b860021de5354fff20dd19f9c0a6c53db1b7e17a95eed861dec2ab9023ac
-  languageName: node
-  linkType: hard
-
-"@camunda/zeebe-element-templates-json-schema@npm:^0.46.0":
-  version: 0.46.0
-  resolution: "@camunda/zeebe-element-templates-json-schema@npm:0.46.0"
-  checksum: 10c0/8915c51cf850a6102cf99693af31f595877e1a155966d689b7170fce20032faa7e226779a17d7c0cc1843641a570fdbcf81c1423ee4107b0b4f0194e9c3bad26
   languageName: node
   linkType: hard
 
@@ -9410,7 +9381,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bpmn-moddle@npm:10.4.0":
+"bpmn-moddle@npm:10.4.0, bpmn-moddle@npm:^10.0.0, bpmn-moddle@npm:^10.1.0, bpmn-moddle@npm:^10.3.1":
   version: 10.4.0
   resolution: "bpmn-moddle@npm:10.4.0"
   dependencies:
@@ -9418,17 +9389,6 @@ __metadata:
     moddle: "npm:^8.2.1"
     moddle-xml: "npm:^13.0.0"
   checksum: 10c0/a8a96d3be40cc32263589e18b37d8fa395f4d8d5cd456079ecabc3179826f0a5c9dd6d6144de9aba4cab1a9b6b89ba2f6388401e5f54f1218bb1a71af4e98b8e
-  languageName: node
-  linkType: hard
-
-"bpmn-moddle@npm:^10.0.0, bpmn-moddle@npm:^10.1.0, bpmn-moddle@npm:^10.3.1":
-  version: 10.3.1
-  resolution: "bpmn-moddle@npm:10.3.1"
-  dependencies:
-    min-dash: "npm:^5.1.0"
-    moddle: "npm:^8.2.1"
-    moddle-xml: "npm:^12.3.1"
-  checksum: 10c0/55ea7e4980e7109b165f94764a1557158ca70f6b2cb034841bbeb860ece8644fac65f832cb9f32fed4d23c01fb189a9212ee0baed342896240164bf437e1cf9e
   languageName: node
   linkType: hard
 
@@ -11575,7 +11535,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dmn-moddle@npm:12.3.0":
+"dmn-moddle@npm:12.3.0, dmn-moddle@npm:^12.2.1":
   version: 12.3.0
   resolution: "dmn-moddle@npm:12.3.0"
   dependencies:
@@ -11583,17 +11543,6 @@ __metadata:
     moddle: "npm:^8.2.1"
     moddle-xml: "npm:^13.0.0"
   checksum: 10c0/f8ab8b3a2d3ecdcfe482c009c50185485dc3ae0d150001e62fbd91c4ba209a7cd9910f2a272110c9226eb046804a03aa7b19190436458387d7590a8f976eaca6
-  languageName: node
-  linkType: hard
-
-"dmn-moddle@npm:^12.2.1":
-  version: 12.2.1
-  resolution: "dmn-moddle@npm:12.2.1"
-  dependencies:
-    min-dash: "npm:^5.1.0"
-    moddle: "npm:^8.2.1"
-    moddle-xml: "npm:^12.3.1"
-  checksum: 10c0/aef423fcd9f1dafc4d58bf458fe5de44f92fa9516c5eda6e682bc05f89dea68925714c20a5af5577df2554115d42d3e209d1dd0d2ccd31716dab13806b3a2b66
   languageName: node
   linkType: hard
 
@@ -16275,18 +16224,6 @@ __metadata:
     _mocha: bin/_mocha
     mocha: bin/mocha.js
   checksum: 10c0/ca0e1088485b62db2144e6e021471e9bef7e963a8209c5ce98f196621e8bebc2be7ff00852d4157c9eaf24c6a6c93770019288eebdf7b410067c525dd8af8b48
-  languageName: node
-  linkType: hard
-
-"moddle-xml@npm:^12.3.1":
-  version: 12.3.1
-  resolution: "moddle-xml@npm:12.3.1"
-  dependencies:
-    min-dash: "npm:^5.1.0"
-    saxen: "npm:^11.2.0"
-  peerDependencies:
-    moddle: ">= 6.2.0"
-  checksum: 10c0/12d4590daace5e30d6157b85aedba111b74ba7ae50a083c0f7a511b80a74c9e3157af9b42baacec988ea6adad1c1df64994ef3057bd976732beaffde7663c5b4
   languageName: node
   linkType: hard
 
