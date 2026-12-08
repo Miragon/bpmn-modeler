@@ -92,9 +92,9 @@ jobs:
           client-id: ${{ vars.RELEASE_PLEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
           owner: miragon
-          repositories: orca-modelers
+          repositories: orca-plugins
       - if: env.EFFECTIVE_DRY_RUN == 'false'
-        uses: Miragon/orca-plugin-kit/actions/publish-plugin@c0114e487e0f716cbcbd7c223430f2f7361d159e # v3.0.0
+        uses: Miragon/orca-plugin-kit/actions/publish-plugin@896001f2640388831ee0e22d3ff79ae147725754 # v4.0.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           plugins-dir: orca-plugins
