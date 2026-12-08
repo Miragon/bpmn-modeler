@@ -40,9 +40,9 @@ type WebviewWrite = (content: string, documentRevision: number | undefined) => D
  * VS Code saving the document with our save participant: the
  * `onWillSaveTextDocument` listener (DocumentSaveFlushController.ts:29-36)
  * runs `PendingEditsFlush.flushIntoDocument` non-destructively, then the
- * document is saved. Saves run one after another; a designIQ save whose turn
- * comes when the document is clean is skipped, as the binding saves only a
- * dirty document.
+ * document is saved. Saves run one after another. A designIQ save is not
+ * forced as Ctrl+S is, so VS Code skips it when its turn comes and the
+ * document is clean (`TextFileEditorModel.doSave`).
  */
 export class HostSaveFlush {
     readonly records: DocumentFlushRecord[] = [];
