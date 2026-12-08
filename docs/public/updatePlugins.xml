@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plugins>
   <plugin id="io.miragon.bpmn-modeler"
-          url="https://github.com/Miragon/bpmn-modeler/releases/download/intellij-v1.22.1/bpmn-modeler-intellij-plugin-1.22.1.zip"
-          version="1.22.1">
+          url="https://github.com/Miragon/bpmn-modeler/releases/download/intellij-v1.23.0/bpmn-modeler-intellij-plugin-1.23.0.zip"
+          version="1.23.0">
     <idea-version since-build="242"/>
     <name>Miragon BPMN Modeler</name>
     <vendor>Miragon</vendor>
@@ -12,13 +12,14 @@
 
         <p>Open any <code>.bpmn</code> file on a drag-and-drop canvas and edit it like a
         diagram; your changes are saved straight back to the file, ready to commit
-        alongside your code.</p>
+        alongside your code. A <code>.dmn</code> file opens in the DMN modeler, with
+        its decision diagram, decision tables and properties panel.</p>
 
         <h4>Highlights</h4>
         <ul>
             <li>Draw and edit BPMN 2.0 diagrams on a visual canvas, with a source view
                 for when you need it.</li>
-            <li>Compare two versions of a diagram side by side in your IDE's diff and
+            <li>Compare two versions of a BPMN diagram side by side in your IDE's diff and
                 version-control views.</li>
             <li>Write task scripts with context-aware suggestions.</li>
             <li>Deploy diagrams to a running Camunda 7 or Camunda 8 engine without
