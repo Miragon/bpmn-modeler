@@ -1,6 +1,6 @@
 {
     "note": "Templates the running dmn-js views passed to translate(), harvested via tools/harvest-drain-dmn.js (union of successive runs across the DRD, decision-table and literal-expression views — additive runtime truth). Feeds the needed-key set alongside harvested.json; coverage.spec.ts fails if any key here resolves via neither the shared library nor the overlay.",
-    "count": 175,
+    "count": 176,
     "keys": [
         "\"value\", \"value\", ...",
         "ANY hit policy violated: matching rules produced different outputs",
@@ -154,6 +154,7 @@
         "Version tag",
         "View",
         "View DRD",
+        "View DRD: {name}",
         "When",
         "Years",
         "Zoom",

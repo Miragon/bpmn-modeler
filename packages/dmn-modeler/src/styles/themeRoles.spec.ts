@@ -59,28 +59,9 @@ describe("the DRD's chrome on the canvas", () => {
         );
     });
 
-    it("reads the `--dt-*` colours only for the definitions box, which leaves the canvas later", () => {
-        const darkColourReaders = [
-            ...source("dark-theme/diagram-js.css").matchAll(/([^{}]+)\{([^{}]*--dt-[^{}]*)\}/g),
-        ].map(([, selector, body]) => ({ selector: selector.trim(), body }));
-        const containerBlocks = darkColourReaders.filter(({ selector }) =>
-            selector.endsWith(".dmn-drd-container"),
-        );
-
-        expect(darkColourReaders.length).toBeGreaterThan(0);
-        expect(
-            darkColourReaders.every(
-                ({ selector }) =>
-                    selector.includes("dmn-definitions") || selector.endsWith(".dmn-drd-container"),
-            ),
-        ).toBe(true);
-        expect(
-            containerBlocks.flatMap(({ body }) =>
-                [...body.matchAll(/(--[\w-]+)\s*:/g)]
-                    .map(([, name]) => name)
-                    .filter((name) => !name.startsWith("--dmn-definitions-")),
-            ),
-        ).toEqual([]);
+    // The definitions box, the last reader, gave way to the panel's root view.
+    it("reads no `--dt-*` colour", () => {
+        expect(source("dark-theme/diagram-js.css")).not.toMatch(/--dt-/);
     });
 });
 

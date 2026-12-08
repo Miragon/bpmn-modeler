@@ -596,6 +596,7 @@ const dictionary: Record<string, string> = {
     "Zoom to 100% (now {percent})": "缩放至 100%（当前 {percent}）",
     "{value}%": "{value}%",
     "Fit to view": "适应视图",
+    "View DRD: {name}": "查看 DRD：{name}",
 };
 
 export default dictionary;

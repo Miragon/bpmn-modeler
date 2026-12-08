@@ -99,6 +99,21 @@ const views = modeler.getViews();
 await modeler.openView( views.find( ( v ) => v.type === "decisionTable" )! );
 ```
 
+A decision's view leads back to the DRD through one button at its top left, flush with the table:
+**View DRD:** and the definitions' name. Activating it opens the DRD with the decision selected. It
+replaces dmn-js's own **View DRD** button, and the DRD's definitions box is gone: with nothing selected, the
+properties panel shows the definitions' name and ID. To bring dmn-js's button back to a view, pass
+`{ viewDrd: [ "type", ViewDrd ] }` in that view's `additionalModules`, with the `ViewDrd` of that
+view's library (`dmn-js` installs them):
+
+| `additionalModules` key | `ViewDrd` from                                            | Drawn in                |
+| ----------------------- | --------------------------------------------------------- | ----------------------- |
+| `decisionTable`         | `dmn-js-decision-table/lib/features/view-drd/ViewDrd`     | the `table.before` slot |
+| `literalExpression`     | `dmn-js-literal-expression/lib/features/view-drd/ViewDrd` | the `viewer` slot       |
+| `boxedExpression`       | `dmn-js-boxed-expression/lib/features/view-drd/ViewDrd`   | the `viewer` slot       |
+
+Adding the library's own view-drd module does not bring it back: the modeler's override wins.
+
 `loadDiagram` keeps the open view when the text changed outside the modeler (a text editor, Git, an
 agent writing the file): a decision's table stays open while the new text still holds the decision,
 matched by its id. Otherwise the first view opens, the DRD when the document has one.

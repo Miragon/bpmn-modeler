@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { NoDefinitionsBoxModule, NoViewDrdModule } from "../viewDrd/adapter/in/vendorChrome";
 import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
 import type { DmnView, DmnViewChangedEvent, DmnWarning } from "../modeler/port/publicApi";
 
@@ -297,6 +298,7 @@ describe("DmnModeler", () => {
             PanelGroupLabelsModule,
             mocks.drdSimulation,
             { debounceInput: ["value", expect.any(Function)] },
+            NoDefinitionsBoxModule,
             drdModule,
         ]);
         const viewEditorInputModule = {
@@ -307,16 +309,19 @@ describe("DmnModeler", () => {
             mocks.translateModule,
             mocks.tableSimulation,
             viewEditorInputModule,
+            NoViewDrdModule,
             tableModule,
         ]);
         expect(config.literalExpression.additionalModules).toEqual([
             mocks.translateModule,
             viewEditorInputModule,
+            NoViewDrdModule,
             literalModule,
         ]);
         expect(config.boxedExpression.additionalModules).toEqual([
             mocks.translateModule,
             viewEditorInputModule,
+            NoViewDrdModule,
             boxedModule,
         ]);
         expect(config.moddleExtensions.acme).toEqual({ name: "acme" });

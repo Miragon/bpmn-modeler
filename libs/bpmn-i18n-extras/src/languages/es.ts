@@ -672,6 +672,7 @@ const dictionary: Record<string, string> = {
     "Zoom to 100% (now {percent})": "Zoom al 100 % (ahora {percent})",
     "{value}%": "{value} %",
     "Fit to view": "Ajustar a la vista",
+    "View DRD: {name}": "Ver DRD: {name}",
 };
 
 export default dictionary;

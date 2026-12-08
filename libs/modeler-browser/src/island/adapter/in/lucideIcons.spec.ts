@@ -1,4 +1,5 @@
 import {
+    ArrowLeft,
     CircleX,
     Map,
     Maximize,
@@ -15,6 +16,7 @@ import {
 import { describe, expect, it } from "vitest";
 
 import {
+    ARROW_LEFT,
     CIRCLE_X,
     MAP,
     MAXIMIZE,
@@ -44,6 +46,7 @@ describe("the vendored Lucide icons", () => {
         ["plus", PLUS, Plus],
         ["maximize", MAXIMIZE, Maximize],
         ["map", MAP, Map],
+        ["arrow-left", ARROW_LEFT, ArrowLeft],
     ])("keep %s as the pinned Lucide release draws it", (_, vendored, lucide) => {
         expect(vendored).toEqual(lucide);
     });
