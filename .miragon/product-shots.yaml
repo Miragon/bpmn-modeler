@@ -97,11 +97,13 @@ products:
           example: order-fulfilment.bpmn
           act:
             - click:
-                - 98
-                - 34
+                - 700
+                - 200
+            - key: t
             - click:
-                - 121
-                - 421
+                - 122
+                - 410
+            - key: l
             - key: Shift
         - name: linting
           example: return-handling.bpmn
@@ -116,18 +118,16 @@ products:
                 - 114
             - key: Shift
             - click:
-                - 252
-                - 114
+                - 68
+                - 1074
+            - key: Tab
+            - key: D
+            - key: Tab
             - key: "3"
-            - click:
-                - 424
-                - 114
+            - key: Tab
             - key: t
             - key: r
             - key: u
             - key: e
-            - click:
-                - 561
-                - 113
             - key: Shift
             - key: Shift

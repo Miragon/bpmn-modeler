@@ -15,9 +15,9 @@ A `.bpmn` file opens on a canvas in IntelliJ IDEA, for Camunda 7, Camunda 8, Ope
 
 ![IntelliJ with order-fulfilment.bpmn open, the user task Pack order selected and its implementation, assignment and form groups in the properties panel](../../docs/public/shots/intellij/properties.png)
 
-**Mistakes caught early.** Linting marks what an engine would reject, on the canvas and in the lint hint.
+**Mistakes caught early.** Linting marks what an engine would reject, on the canvas and in the lint chip.
 
-![return-handling.bpmn in IntelliJ with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint hint](../../docs/public/shots/intellij/linting.png)
+![return-handling.bpmn in IntelliJ with red error markers on a service task without a job type and on two flows without a condition, and 3 errors in the lint chip](../../docs/public/shots/intellij/linting.png)
 
 - **Format Diagram** in the **Tools** menu lays a diagram out.
 - **Generate IDs from Names** in the **Tools** menu renames IDs like `Activity_0x1y2z3` after the element names, after you review them.

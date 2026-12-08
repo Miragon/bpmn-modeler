@@ -32,14 +32,6 @@ const ICONS = {
     chevronDown: [{ "stroke-width": "2.5" }, '<path d="m6 9 6 6 6-6" />'],
     chevronRight: [{ "stroke-width": "2.5" }, '<path d="m9 18 6-6-6-6" />'],
     chevronLeft: [{ "stroke-width": "2.5" }, '<path d="m15 18-6-6 6-6" />'],
-    chevronsRight: [
-        { "stroke-width": "2.5" },
-        '<path d="m6 17 5-5-5-5" /><path d="m13 17 5-5-5-5" />',
-    ],
-    chevronsRight3: [
-        { "stroke-width": "2.5" },
-        '<path d="m3 17 5-5-5-5" /><path d="m10 17 5-5-5-5" /><path d="m17 17 5-5-5-5" />',
-    ],
     braces: [
         { "stroke-width": "2" },
         '<path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1" /><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />',
@@ -92,14 +84,17 @@ const ICONS = {
         { viewBox: "0 0 16 16", "stroke-width": "1.2" },
         '<path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" /><path d="M6 6l4 4M10 6l-4 4" stroke-width="1.6" />',
     ],
-    toggleOff: [
+    play: [
         { "stroke-width": "2" },
-        '<rect width="20" height="12" x="2" y="6" rx="6" /><circle cx="8" cy="12" r="2" />',
+        '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />',
     ],
-    toggleOn: [
+    stop: [{ "stroke-width": "2" }, '<rect width="18" height="18" x="3" y="3" rx="2" />'],
+    map: [
         { "stroke-width": "2" },
-        '<rect width="20" height="12" x="2" y="6" rx="6" /><circle cx="16" cy="12" r="2" fill="currentColor" />',
+        '<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" />',
     ],
+    minus: [{ "stroke-width": "2" }, '<path d="M5 12h14" />'],
+    plus: [{ "stroke-width": "2" }, '<path d="M5 12h14" /><path d="M12 5v14" />'],
     focus: [
         { "stroke-width": "2" },
         '<path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="3" />',
@@ -121,10 +116,6 @@ const ICONS = {
         '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />',
     ],
     logList: [{ "stroke-width": "2.5" }, '<path d="M15 12H3M17 18H3M21 6H3" />'],
-    gauge: [
-        { "stroke-width": "2.5" },
-        '<path d="m12 14 4-4" /><path d="M3.34 19a10 10 0 1 1 17.32 0" />',
-    ],
     userTask: [
         { "stroke-width": "1.5" },
         '<rect x="1.5" y="4" width="21" height="16" rx="3" /><circle cx="8" cy="9" r="2" /><path d="M4.8 14.6c0-1.8 1.4-2.7 3.2-2.7s3.2.9 3.2 2.7" />',
@@ -811,18 +802,32 @@ onBeforeUnmount(() => {
                                     </ul>
                                 </div>
 
-                                <div class="tl">
-                                    <span class="chip sim-toggle"
-                                        >Token Simulation
-                                        <Icon name="toggleOff" class="off" />
-                                        <Icon name="toggleOn" class="on" />
+                                <div class="bl">
+                                    <span class="island simulate"
+                                        ><Icon name="play" class="off" /><Icon
+                                            name="stop"
+                                            class="on"
+                                        /><span class="off">Simulate</span
+                                        ><span class="on">Stop</span></span
+                                    >
+                                    <span class="island sim-bar">
+                                        <span><Icon name="pause" /></span>
+                                        <span><Icon name="restart" /></span>
+                                        <span class="speed">1×</span>
+                                        <i></i>
+                                        <span class="on"><Icon name="logList" /></span>
                                     </span>
-                                    <span class="chip mode-chip"
-                                        >Implement<Icon name="chevronDown"
-                                    /></span>
+                                    <span class="island lint"
+                                        ><Icon name="check" />0 Errors, 0 Warnings</span
+                                    >
                                 </div>
-                                <div class="tr">
-                                    <span class="chip minimap-btn">Open minimap</span>
+                                <div class="br island">
+                                    <span><Icon name="map" /></span>
+                                    <i></i>
+                                    <span><Icon name="minus" /></span>
+                                    <span class="zoom">100%</span>
+                                    <span><Icon name="plus" /></span>
+                                    <i></i>
                                     <span class="focus-btn"><Icon name="focus" /></span>
                                 </div>
 
@@ -835,30 +840,20 @@ onBeforeUnmount(() => {
                                     <span><Icon name="gateway" /></span>
                                     <span><Icon name="task" /></span>
                                 </div>
-                                <div class="sim-palette">
-                                    <span><Icon name="pause" /></span>
-                                    <span><Icon name="restart" /></span>
-                                    <span><Icon name="logList" /></span>
-                                </div>
-
                                 <ul class="log">
-                                    <li v-for="entry in log" :key="entry.id">
-                                        <Icon :name="entry.icon" /><span>{{ entry.label }}</span
-                                        ><code>k3x9p1</code>
+                                    <li class="log-head"><Icon name="logList" />Simulation log</li>
+                                    <li
+                                        v-for="(entry, index) in log"
+                                        :key="entry.id"
+                                        :class="{ current: index === log.length - 1 }"
+                                    >
+                                        <b>{{ index + 1 }}</b><Icon :name="entry.icon" /><span>{{
+                                            entry.label
+                                        }}</span
+                                        ><i></i>
                                     </li>
                                 </ul>
 
-                                <div class="bottom-centre">
-                                    <span class="chip lint"
-                                        ><Icon name="check" />0 Errors, 0 Warnings</span
-                                    >
-                                    <span class="chip speed">
-                                        <span><Icon name="gauge" /></span>
-                                        <span><Icon name="chevronRight" /></span>
-                                        <span class="on"><Icon name="chevronsRight" /></span>
-                                        <span><Icon name="chevronsRight3" /></span>
-                                    </span>
-                                </div>
                             </div>
 
                             <div class="code-view">
@@ -985,6 +980,10 @@ onBeforeUnmount(() => {
 
                             <span class="panel-handle"><Icon name="chevronLeft" /></span>
                             <aside class="panel">
+                                <div class="panel-tabs">
+                                    <span>View</span><span>Design</span
+                                    ><span class="on">Implement</span>
+                                </div>
                                 <div class="panel-head">
                                     <Icon name="userTask" />
                                     <div><b>Ship order</b><small>User task</small></div>
@@ -1696,7 +1695,7 @@ code {
     inset: 0;
     pointer-events: none;
     z-index: 6;
-    box-shadow: inset 0 0 0 2px var(--cd-ui-kontur);
+    box-shadow: inset 0 0 0 2px var(--cd-ui-interaktion);
     opacity: 0;
     transition: opacity 250ms var(--cd-ease);
 }
@@ -1709,90 +1708,90 @@ code {
     transition: none;
 }
 
-.chip {
+/* The canvas islands: Simulate and the lint chip bottom left, the view tools bottom right. */
+.island {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 26px;
-    padding: 0 8px;
-    background: var(--cd-ui-abschnitt);
+    height: 28px;
+    padding: 0 9px;
+    background: var(--cd-ui-flaeche-hoch);
     border: 1px solid var(--cd-ui-linie);
-    border-radius: 4px;
+    border-radius: 8px;
+    box-shadow: var(--cd-shadow-1);
     color: var(--cd-ui-text);
     font-size: 12px;
     white-space: nowrap;
     transition:
-        background-color 250ms var(--cd-ease),
-        color 250ms var(--cd-ease),
         border-color 250ms var(--cd-ease),
         opacity 200ms var(--cd-ease);
 }
-.chip svg {
-    width: 18px;
-    height: 18px;
+.island svg {
+    width: 14px;
+    height: 14px;
 }
-.tl {
+.bl {
     position: absolute;
-    top: 10px;
     left: 12px;
+    bottom: 12px;
     display: flex;
-    gap: 6px;
-    z-index: 5;
-}
-.sim-toggle .on {
-    display: none;
-}
-.is-sim .sim-toggle {
-    border-color: var(--cd-ui-kontur);
-}
-.is-sim .sim-toggle .on {
-    display: block;
-}
-.is-sim .sim-toggle .off {
-    display: none;
-}
-.mode-chip svg {
-    width: 13px;
-    height: 13px;
-}
-.tr {
-    position: absolute;
-    top: 10px;
-    right: 26px;
-    display: flex;
-    align-items: center;
     gap: 8px;
     z-index: 5;
 }
-.minimap-btn {
-    background: var(--cd-ui-flaeche-hoch);
-    box-shadow: var(--cd-shadow-1);
+.simulate .on {
+    display: none;
 }
-.fit-panel .minimap-btn,
-.is-panel .minimap-btn,
-.v-files .minimap-btn,
-.v-scm .minimap-btn,
-.v-deploy .minimap-btn {
-    opacity: 0;
+.is-sim .simulate {
+    border-color: var(--cd-blau);
+    background: var(--cd-blau);
+    color: var(--cd-weiss);
 }
-.focus-btn {
-    width: 26px;
-    height: 26px;
+.is-sim .simulate .on {
+    display: inline;
+}
+.is-sim .simulate .off {
+    display: none;
+}
+.br {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 5;
+    gap: 2px;
+    padding: 0 3px;
+    transition:
+        right 250ms var(--cd-ease),
+        opacity 200ms var(--cd-ease);
+}
+.br > span {
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 22px;
+    height: 22px;
+}
+.br > i {
+    width: 1px;
+    height: 14px;
+    margin: 0 2px;
+    background: var(--cd-ui-linie);
+}
+/* The open panel covers the canvas's right edge, so the view tools move left of it, as in the modeler. */
+.is-panel .br {
+    right: 212px;
+}
+.br .zoom {
+    padding: 0 2px;
+    font-variant-numeric: tabular-nums;
+}
+.focus-btn {
     color: var(--cd-ui-kontur);
 }
-.focus-btn svg {
-    width: 20px;
-    height: 20px;
-}
 
-.palette,
-.sim-palette {
+.palette {
     position: absolute;
     left: 12px;
-    top: 46px;
+    top: 12px;
     width: 32px;
     z-index: 5;
     background: var(--cd-ui-abschnitt);
@@ -1805,16 +1804,14 @@ code {
     color: var(--cd-ui-text);
     transition: opacity 200ms var(--cd-ease);
 }
-.palette span,
-.sim-palette span {
+.palette span {
     width: 24px;
     height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
-.palette svg,
-.sim-palette svg {
+.palette svg {
     width: 16px;
     height: 16px;
 }
@@ -1825,71 +1822,54 @@ code {
     border-top: 1px solid var(--cd-ui-linie);
     margin: 3px 0;
 }
-.sim-palette {
-    background: transparent;
-    border: 0;
-    gap: 4px;
-    opacity: 0;
-}
-.sim-palette span {
-    background: var(--cd-ui-abschnitt);
-    border: 1px solid var(--cd-ui-linie);
-    border-radius: 4px;
-}
 .is-sim .palette {
     opacity: 0;
 }
-.is-sim .sim-palette {
-    opacity: 1;
-}
 
-.bottom-centre {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    transform: translateX(-50%);
-    z-index: 5;
-    display: grid;
+/* The simulation's toolbar beside Stop: flat icon buttons in one island. */
+.sim-bar {
+    display: none;
+    gap: 2px;
+    padding: 0 3px;
 }
-.bottom-centre > * {
-    grid-area: 1 / 1;
-    justify-self: center;
+.is-sim .sim-bar {
+    display: inline-flex;
 }
-.lint svg {
-    width: 14px;
-    height: 14px;
+.is-sim .bl .lint {
+    display: none;
 }
-.speed {
-    gap: 0;
-    opacity: 0;
-    padding: 0;
-    overflow: hidden;
-}
-.speed span {
-    width: 26px;
-    height: 24px;
+.sim-bar > span {
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    border-radius: 5px;
 }
-.speed span.on {
+.sim-bar > span:first-child {
+    color: var(--cd-ui-interaktion);
+}
+.sim-bar > span.on {
+    color: var(--cd-ui-interaktion);
+    background: var(--cd-ui-hover);
+}
+.sim-bar .speed {
+    padding: 0 3px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+.sim-bar > i {
+    width: 1px;
+    height: 14px;
+    margin: 0 2px;
     background: var(--cd-ui-linie);
 }
-.speed svg {
-    width: 14px;
-    height: 14px;
-}
-.is-sim .lint {
-    opacity: 0;
-}
-.is-sim .speed {
-    opacity: 1;
-}
 
+/* The simulation log, docked at the canvas's right: one numbered row per step. */
 .log {
     position: absolute;
-    left: 12px;
-    bottom: 12px;
+    right: 12px;
+    top: 12px;
     width: 172px;
     z-index: 5;
     list-style: none;
@@ -1897,7 +1877,13 @@ code {
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 1px;
+    padding-bottom: 4px;
+    overflow: hidden;
+    background: var(--cd-ui-flaeche-hoch);
+    border: 1px solid var(--cd-ui-linie);
+    border-radius: 8px;
+    box-shadow: var(--cd-shadow-1);
     opacity: 0;
     transition: opacity 200ms var(--cd-ease);
 }
@@ -1909,11 +1895,38 @@ code {
     align-items: center;
     gap: 6px;
     height: 22px;
-    padding: 0 4px 0 6px;
-    background: var(--cd-ui-abschnitt);
+    margin: 0 4px;
+    padding: 0 6px;
     color: var(--cd-ui-text);
     font-size: 12px;
     border-radius: 4px;
+}
+.log li.current {
+    background: var(--cd-ui-hover);
+    font-weight: 600;
+}
+.log li.log-head {
+    height: 26px;
+    margin: 0 0 3px;
+    padding: 0 8px;
+    border-radius: 0;
+    background: var(--cd-blau);
+    color: var(--cd-weiss);
+    font-weight: 600;
+}
+.log li b {
+    width: 10px;
+    text-align: right;
+    color: var(--cd-ui-text-leise);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+}
+.log li i {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--cd-ui-interaktion);
 }
 .log li svg {
     width: 12px;
@@ -1926,10 +1939,7 @@ code {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.log li code {
-    font-size: 11px;
-    color: var(--cd-ui-text-leise);
-}
+
 
 /* The diagram is sized and placed by the camera; shapes follow the page mode by role. */
 .diagram {
@@ -2234,6 +2244,23 @@ code {
 .is-code .panel-handle,
 .is-diff .panel-handle {
     opacity: 0;
+}
+.panel-tabs {
+    display: flex;
+    gap: 14px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--cd-ui-linie);
+    color: var(--cd-ui-text-leise);
+    font-size: 12px;
+}
+.panel-tabs span {
+    padding: 8px 0 6px;
+    border-bottom: 2px solid transparent;
+}
+.panel-tabs .on {
+    color: var(--cd-ui-text);
+    font-weight: 500;
+    border-bottom-color: var(--cd-ui-kontur);
 }
 .panel-head {
     display: flex;
@@ -2674,9 +2701,9 @@ code {
     .ide-activity,
     .ide-side,
     .palette,
-    .sim-palette,
     .log,
-    .minimap-btn,
+    .br,
+    .bl .lint,
     .panel,
     .panel-handle,
     .output,
@@ -2710,11 +2737,13 @@ code {
     .pane-before .bpmn-diff {
         width: min(calc(100% * 278 / 402), calc(300px * 278 / 402));
     }
-    .tr {
-        right: 10px;
-    }
     .tab-java {
         display: none !important;
+    }
+    /* The short canvas has no room under the pad and the menu. */
+    .is-pad .bl,
+    .is-pop .bl {
+        opacity: 0;
     }
     .code-view {
         font-size: 10.5px;

@@ -151,4 +151,6 @@ all projects. The context-pad eye still opens an available form manually.
 
 - [Features](/vscode/features/): the feature pages live under VS Code, but the modeler is the same.
 - [Editor modes](/vscode/features/modes): what Design and Implement offer.
+- [Canvas and shortcuts](/vscode/features/canvas): the canvas and its keys; IntelliJ keeps the zoom keys, so zoom
+  with the buttons.
 - [Jump to code and models](/vscode/features/code-navigation): from a task to its implementation.

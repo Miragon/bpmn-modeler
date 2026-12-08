@@ -20,7 +20,7 @@ In [Orca](https://www.onorca.dev), a `.bpmn` or `.dmn` file opens as a diagram i
 
 **Play it through.** The token simulation runs a process step by step.
 
-![The order fulfilment process in token simulation, a token waiting after Pack order and the log listing In stock? and Pack order](images/feature-simulation.webp)
+![Token simulation of the order fulfilment process: a token leaving Pack order, the simulation toolbar beside Stop, and the log listing the first four steps](images/feature-simulation.webp)
 
 **Mistakes caught early.** Linting marks what an engine would reject.
 

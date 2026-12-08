@@ -44,6 +44,7 @@ export default miragonDocs({
         {
             text: "Model",
             items: [
+                { text: "Canvas and shortcuts", link: "/vscode/features/canvas" },
                 { text: "Editor modes", link: "/vscode/features/modes" },
                 { text: "Append menu", link: "/vscode/features/append-menu" },
                 { text: "Flow navigation", link: "/vscode/features/flow-navigation" },
