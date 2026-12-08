@@ -92,3 +92,26 @@ describe("the webview's document sync with the extension host", () => {
         expect(webview.host.syncs).toEqual([]);
     });
 });
+
+// Outside the suite above: its afterEach expects no page error.
+describe("the harness's guard against unhandled page errors", () => {
+    it("reports an error and a rejection nothing on the page caught", async () => {
+        const webview = await WebviewUnderTest.boot(bootstrap);
+        try {
+            setTimeout(() => {
+                throw new Error("thrown by the guard's control");
+            });
+            void Promise.reject(new Error("rejected by the guard's control"));
+
+            await vi.waitFor(() => expect(webview.unhandledPageErrors()).toHaveLength(2), SYNC_WAIT);
+            expect(webview.unhandledPageErrors()).toEqual(
+                expect.arrayContaining([
+                    expect.stringContaining("thrown by the guard's control"),
+                    expect.stringContaining("rejected by the guard's control"),
+                ]),
+            );
+        } finally {
+            webview.dispose();
+        }
+    });
+});
