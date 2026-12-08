@@ -83,10 +83,17 @@ interface DocumentHost {
     readonly name: string;
     /** Whether the host reports the core's own writes back as document changes. */
     readonly readsOwnWritesBack: boolean;
+    /** The line break the host's buffer turns every written one into. */
+    readonly lineBreak?: "\r\n";
 }
 
 const HOSTS: DocumentHost[] = [
     { name: "VS Code, which reads its own writes back", readsOwnWritesBack: true },
+    {
+        name: "VS Code on a CRLF document, which reads its own writes back in CRLF",
+        readsOwnWritesBack: true,
+        lineBreak: "\r\n",
+    },
     { name: "IntelliJ, which does not", readsOwnWritesBack: false },
 ];
 
@@ -97,6 +104,11 @@ const HOSTS: DocumentHost[] = [
 function openEditorOn(documentHost: DocumentHost, kind: ModelerKind, content: string) {
     const opened = openEditor(kind, content);
     const { editor, service } = opened;
+    const { lineBreak } = documentHost;
+    if (lineBreak) {
+        const writeContent = editor.writeContent.bind(editor);
+        editor.writeContent = (content) => writeContent(content.replace(/\r\n|\r|\n/g, lineBreak));
+    }
     // A synchronous initialisation fires its echo inside the display that writes it,
     // so the echo's display can start first: each display keeps the text it was for.
     const displays: { changedTo: string; rendered: Promise<boolean> }[] = [];
@@ -124,6 +136,8 @@ function openEditorOn(documentHost: DocumentHost, kind: ModelerKind, content: st
         },
     };
 }
+
+const withLf = (content: string) => content.replace(/\r\n?/g, "\n");
 
 function fileContents(editor: ReturnType<TestHost["openEditor"]>, kind: ModelerKind): string[] {
     return editor
@@ -191,7 +205,9 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
             expect(rendered).toBe(true);
             expect(editor.content.trim()).not.toBe("");
             expect(editor.saveCount).toBe(2);
-            expect(fileContents(editor, kind)).toEqual([initialized, editor.content]);
+            expect(fileContents(editor, kind).map(withLf)).toEqual(
+                [initialized, editor.content].map(withLf),
+            );
         },
     );
 

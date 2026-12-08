@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { DocumentReadHistory } from "./documentReadHistory";
 
-const INITIALIZED = "<definitions id='new'/>";
-const EDITED = "<definitions id='edited'/>";
+const INITIALIZED = "<definitions id='new'>\n  <process/>\n</definitions>";
+const INITIALIZED_CRLF = INITIALIZED.replace(/\n/g, "\r\n");
+const EDITED = "<definitions id='edited'>\n  <process/>\n</definitions>";
 const PEER = "<definitions id='peer'/>";
 
 type Step = { held: string } | { initialized: string };
@@ -68,6 +69,31 @@ describe("DocumentReadHistory", () => {
         {
             case: "a peer's model, then its own initialisation read back before the write confirms",
             steps: [{ held: PEER }, { held: INITIALIZED }, { initialized: INITIALIZED }],
+            blankIsNewFile: false,
+        },
+        {
+            case: "its own initialisation, read back with CRLF before the write confirms",
+            steps: [
+                { held: "" },
+                { held: INITIALIZED_CRLF },
+                { held: INITIALIZED },
+                { initialized: INITIALIZED },
+            ],
+            blankIsNewFile: true,
+        },
+        {
+            case: "its own initialisation, read back with CRLF later",
+            steps: [{ held: "" }, { initialized: INITIALIZED }, { held: INITIALIZED_CRLF }],
+            blankIsNewFile: true,
+        },
+        {
+            case: "an edit after its own initialisation, read back with CRLF",
+            steps: [
+                { held: "" },
+                { initialized: INITIALIZED },
+                { held: INITIALIZED_CRLF },
+                { held: EDITED.replace(/\n/g, "\r\n") },
+            ],
             blankIsNewFile: false,
         },
         {
