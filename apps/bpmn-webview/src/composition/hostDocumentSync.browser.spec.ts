@@ -103,7 +103,10 @@ describe("the harness's guard against unhandled page errors", () => {
             });
             void Promise.reject(new Error("rejected by the guard's control"));
 
-            await vi.waitFor(() => expect(webview.unhandledPageErrors()).toHaveLength(2), SYNC_WAIT);
+            await vi.waitFor(
+                () => expect(webview.unhandledPageErrors()).toHaveLength(2),
+                SYNC_WAIT,
+            );
             expect(webview.unhandledPageErrors()).toEqual(
                 expect.arrayContaining([
                     expect.stringContaining("thrown by the guard's control"),

@@ -14,7 +14,10 @@ export const SYNC_QUIET_MS = SYNC_DEBOUNCE_MS + 700;
 export const SYNC_WAIT = { timeout: SYNC_QUIET_MS + 500, interval: 20 };
 
 /** As {@link SYNC_WAIT}, after the panel applied typed input once its input debounce passed. */
-export const PANEL_SYNC_WAIT = { timeout: SYNC_WAIT.timeout + PANEL_INPUT_DEBOUNCE_MS + 400, interval: 20 };
+export const PANEL_SYNC_WAIT = {
+    timeout: SYNC_WAIT.timeout + PANEL_INPUT_DEBOUNCE_MS + 400,
+    interval: 20,
+};
 
 /** The page imports a host push after its import debounce; a small model draws in a few ms. */
 export const IMPORT_TIMEOUT_MS = HOST_UPDATE_DEBOUNCE_MS + 2900;
