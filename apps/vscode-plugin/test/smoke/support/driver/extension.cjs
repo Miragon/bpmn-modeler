@@ -76,6 +76,22 @@ async function replaceInDocuments({ scheme, search, replacement }) {
     return replaced > 0 && (await vscode.workspace.applyEdit(edit));
 }
 
+/** Replaces the whole text of an open file's document, as a text editor beside it would; it saves nothing. False when the file is not open. */
+async function setDocumentText({ path, text }) {
+    const fsPath = vscode.Uri.file(String(path)).fsPath;
+    const document = vscode.workspace.textDocuments.find(
+        (candidate) => candidate.uri.scheme === "file" && candidate.uri.fsPath === fsPath,
+    );
+    if (!document) return false;
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(
+        document.uri,
+        new vscode.Range(document.positionAt(0), document.positionAt(document.getText().length)),
+        String(text),
+    );
+    return vscode.workspace.applyEdit(edit);
+}
+
 function windowState() {
     return {
         windowFocused: vscode.window.state.focused,
@@ -115,6 +131,8 @@ function run(operation, payload) {
             return documentTexts(payload);
         case "replaceInDocuments":
             return replaceInDocuments(payload);
+        case "setDocumentText":
+            return setDocumentText(payload);
         default:
             throw new Error(`the smoke driver knows no operation ${JSON.stringify(operation)}`);
     }

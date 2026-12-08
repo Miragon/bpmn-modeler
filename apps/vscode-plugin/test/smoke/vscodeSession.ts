@@ -330,6 +330,16 @@ export class VsCodeSession {
         }
     }
 
+    /**
+     * Replaces the whole text of an open file and saves nothing, as an edit in
+     * a text editor beside it would. Test plumbing for an outside change.
+     */
+    async setDocumentText(file: string, text: string): Promise<void> {
+        if (!(await this.driver.call("setDocumentText", { path: file, text }))) {
+            throw new Error(`${file} is not open, or its document refused the edit`);
+        }
+    }
+
     /** The tabs of each editor group, by label, as the window holds them. */
     async tabsByGroup(): Promise<{ label: string; isDirty: boolean }[][]> {
         return (await this.driver.call("windowState")).tabs;
