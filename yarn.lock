@@ -3125,7 +3125,7 @@ __metadata:
     "@miragon/bpmn-modeler-merge": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.25.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
     "@miragon/dmn-modeler-diff": "workspace:*"
     "@types/node": "npm:26.6.11"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -3246,7 +3246,7 @@ __metadata:
   dependencies:
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.25.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-moddle: "npm:10.3.1"
@@ -3583,7 +3583,7 @@ __metadata:
     "@miragon/bpmn-modeler-i18n-extras": "workspace:*"
     "@miragon/bpmn-modeler-shared": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.25.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
     "@types/vscode-webview": "npm:1.57.5"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/browser-playwright": "npm:5.1.2"
@@ -3634,7 +3634,7 @@ __metadata:
     "@miragon/bpmn-modeler-layout": "workspace:*"
     "@miragon/bpmn-modeler-properties-panel": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
-    "@miragon/bpmnlint-plugin-rules": "npm:0.25.0"
+    "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
     "@miragon/create-append-c7": "npm:1.0.1"
     "@types/node": "npm:26.6.11"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -3684,9 +3684,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@miragon/bpmnlint-plugin-rules@npm:0.25.0":
-  version: 0.25.0
-  resolution: "@miragon/bpmnlint-plugin-rules@npm:0.25.0"
+"@miragon/bpmnlint-plugin-rules@npm:0.26.0":
+  version: 0.26.0
+  resolution: "@miragon/bpmnlint-plugin-rules@npm:0.26.0"
   dependencies:
     bpmnlint-plugin-camunda-compat: "npm:2.63.1"
     bpmnlint-utils: "npm:1.1.1"
@@ -3694,7 +3694,7 @@ __metadata:
     zeebe-bpmn-moddle: "npm:2.0.0"
   peerDependencies:
     bpmnlint: ">=12.2.0"
-  checksum: 10c0/958a604a4f61529b78d328f5b5b96a65e6b6ea55e296afd96460351424512d8deb89b9193dc256402d4cacc7e59f5a935e87eab09e3acb3f4eab876c932f1cda
+  checksum: 10c0/c9e98604f1d550da6b751a25b24c316f4bd85db25e95db4f8d29298605d0357000b4ad64cf5b4dd263ecfacfd4a255142d1df57660203cee607bf1d4caec1b2d
   languageName: node
   linkType: hard
 

@@ -15,7 +15,7 @@
     "@miragon/bpmn-modeler-merge": "workspace:*",
     "@miragon/bpmn-modeler-shared": "workspace:*",
     "@miragon/bpmn-modeler-types": "workspace:*",
-    "@miragon/bpmnlint-plugin-rules": "0.25.0",
+    "@miragon/bpmnlint-plugin-rules": "0.26.0",
     "@miragon/dmn-modeler-diff": "workspace:*",
     "bpmnlint": "12.2.0",
     "camunda-bpmn-moddle": "8.0.2",
