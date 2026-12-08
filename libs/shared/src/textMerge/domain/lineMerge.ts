@@ -42,6 +42,11 @@ function closingBreaksAt(text: string): number {
     return end;
 }
 
+/** `text` without the closing line breaks the merge sets apart from the lines. */
+export function withoutClosingLineBreaks(text: string): string {
+    return text.slice(0, closingBreaksAt(text));
+}
+
 function diffRegion(
     prev: string,
     next: string,
@@ -313,9 +318,9 @@ export function mergeTextsByLine(
     options: MergeLinesOptions = {},
 ): Hunk[] | undefined {
     const body = mergeLines(
-        base.slice(0, closingBreaksAt(base)),
-        current.slice(0, closingBreaksAt(current)),
-        next.slice(0, closingBreaksAt(next)),
+        withoutClosingLineBreaks(base),
+        withoutClosingLineBreaks(current),
+        withoutClosingLineBreaks(next),
         options,
     );
     return body && [...closingLineBreakHunks(base, current, next), ...body];

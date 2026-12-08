@@ -3,6 +3,7 @@ import {
     diffHunks,
     type Hunk,
     mergeTextsByLine,
+    withoutClosingLineBreaks,
 } from "@miragon/bpmn-modeler-shared";
 
 /**
@@ -28,15 +29,11 @@ export function mergedEdit(base: string, current: string, next: string): Hunk[] 
     const lineMerged = mergeTextsByLine(base, current, next);
     if (lineMerged) return lineMerged;
     const located = locateLocalEdit(
-        withoutClosingBreaks(base),
-        withoutClosingBreaks(current),
-        withoutClosingBreaks(next),
+        withoutClosingLineBreaks(base),
+        withoutClosingLineBreaks(current),
+        withoutClosingLineBreaks(next),
     );
     return located && [...closingLineBreakHunks(base, current, next), ...located];
-}
-
-function withoutClosingBreaks(text: string): string {
-    return text.replace(/[\r\n]+$/, "");
 }
 
 // designIQ falls back to the line merge here, which `mergedEdit` has already found in conflict.

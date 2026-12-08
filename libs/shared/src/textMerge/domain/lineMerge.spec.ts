@@ -6,6 +6,7 @@ import {
     lineChanges,
     mergeTextsByLine,
     patchText,
+    withoutClosingLineBreaks,
 } from "./lineMerge";
 
 // Formatted as our modeler exports a model: one element or DI node per line.
@@ -81,11 +82,15 @@ describe("mergeTextsByLine", () => {
         expect(mergeTextsByLine(text, peer, local)).toBeUndefined();
     });
 
-    it("conflicts on two changes of the first line, which no line break leads", () => {
+    it("merges changes of the first line and another line, and conflicts on two of the first line", () => {
         expect(mergeTextsByLine("a\nb\nc", "A\nb\nc", "a\nb\nC")).toEqual([
             { at: 3, deleteCount: 2, insert: "\nC" },
         ]);
         expect(mergeTextsByLine("a\nb\nc", "A\nb\nc", "a2\nb\nc")).toBeUndefined();
+    });
+
+    it("conflicts on an insertion before the first line where the other changed it, though edges do not clash", () => {
+        expect(mergeTextsByLine("\nxx", "\nx\na", "\na\nxx")).toBeUndefined();
     });
 
     it("conflicts on a change both made alike, unless it is to go in once", () => {
@@ -162,6 +167,13 @@ describe("closingLineBreakHunks", () => {
 
     it("keeps the current text's closing line breaks where they changed", () => {
         expect(closingLineBreakHunks("a\n", "a\n\n", "a")).toEqual([]);
+    });
+});
+
+describe("withoutClosingLineBreaks", () => {
+    it("drops every closing line break, Windows ones too, and keeps those between lines", () => {
+        expect(withoutClosingLineBreaks("a\r\nb\n\r\n")).toBe("a\r\nb");
+        expect(withoutClosingLineBreaks("\n\n")).toBe("");
     });
 });
 
