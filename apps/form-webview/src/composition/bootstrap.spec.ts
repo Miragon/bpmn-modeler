@@ -123,7 +123,8 @@ describe("form webview bootstrap", () => {
         const viewerVersion = packageJson.dependencies["@bpmn-io/form-js-viewer"];
 
         expect(editorVersion).toBeDefined();
-        expect(viewerVersion).toBe(editorVersion);
+        // form-js ships the two in lockstep per minor; a patch can skip the viewer.
+        expect(releaseLineOf(viewerVersion)).toBe(releaseLineOf(editorVersion));
         expect(packageJson.dependencies).not.toHaveProperty("@bpmn-io/form-js");
     });
 
@@ -284,3 +285,7 @@ describe("form webview bootstrap", () => {
         expect(sentOfType(host, "SyncDocumentCommand")).toHaveLength(2);
     });
 });
+
+function releaseLineOf(version: string | undefined): string | undefined {
+    return version?.split(".").slice(0, 2).join(".");
+}
