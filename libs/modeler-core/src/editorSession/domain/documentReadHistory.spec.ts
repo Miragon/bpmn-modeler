@@ -11,11 +11,14 @@ describe("DocumentReadHistory", () => {
         { seen: ["", "<definitions/>"], blankIsNewFile: false },
         { seen: ["<definitions/>", ""], blankIsNewFile: false },
         { seen: ["{}", "\n"], blankIsNewFile: false },
-    ])("after seeing $seen, a blank document is a new file: $blankIsNewFile", ({ seen, blankIsNewFile }) => {
-        const history = new DocumentReadHistory();
+    ])(
+        "after seeing $seen, a blank document is a new file: $blankIsNewFile",
+        ({ seen, blankIsNewFile }) => {
+            const history = new DocumentReadHistory();
 
-        seen.forEach((content) => history.recordContent(content));
+            seen.forEach((content) => history.recordContent(content));
 
-        expect(history.blankIsNewFile()).toBe(blankIsNewFile);
-    });
+            expect(history.blankIsNewFile()).toBe(blankIsNewFile);
+        },
+    );
 });

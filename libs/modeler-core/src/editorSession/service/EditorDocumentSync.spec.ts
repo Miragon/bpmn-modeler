@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { BpmnFileQuery, DmnFileQuery, FormFileQuery } from "@miragon/bpmn-modeler-shared";
+
 import { BpmnDocument } from "../../kernel/domain/BpmnDocument";
 import { newModelEnginePrompt } from "../../kernel/domain/newModelEngine";
 import { BpmnModelerService } from "../../modeler/bpmn/service/BpmnModelerService";
@@ -16,7 +18,7 @@ interface ModelerKind {
     readonly path: string;
     readonly model: string;
     readonly restoredModel: string;
-    readonly fileQuery: string;
+    readonly fileQuery: (BpmnFileQuery | DmnFileQuery | FormFileQuery)["type"];
     create(host: TestHost): ModelerDocumentService;
 }
 
@@ -78,7 +80,9 @@ function openEditor(kind: ModelerKind, content: string) {
 }
 
 function fileContents(editor: ReturnType<TestHost["openEditor"]>, kind: ModelerKind): string[] {
-    return editor.postedOfType<{ content: string }>(kind.fileQuery).map((file) => file.content);
+    return editor
+        .postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(kind.fileQuery)
+        .map((file) => file.content);
 }
 
 describe.each(KINDS)("an emptied open $name document", (kind) => {
