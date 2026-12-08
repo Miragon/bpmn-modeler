@@ -8,7 +8,7 @@ import { BpmnModelerService } from "../../modeler/bpmn/service/BpmnModelerServic
 import { DmnModelerService } from "../../modeler/dmn/service/DmnModelerService";
 import { JsonFormTextEdits } from "../../modeler/form/adapter/out/JsonFormTextEdits";
 import { FormModelerService } from "../../modeler/form/service/FormModelerService";
-import { createTestHost, TestHost } from "../../testing";
+import { createTestHost, holdNext, TestHost } from "../../testing";
 import { DocumentFlushService } from "./DocumentFlushService";
 import { ModelerDocumentService } from "./EditorDocumentSync";
 import { PendingEditsFlush } from "./PendingEditsFlush";
@@ -79,6 +79,40 @@ function openEditor(kind: ModelerKind, content: string) {
     return { host, editor, service };
 }
 
+interface DocumentHost {
+    readonly name: string;
+    /** Whether the host reports the core's own writes back as document changes. */
+    readonly readsOwnWritesBack: boolean;
+}
+
+const HOSTS: DocumentHost[] = [
+    { name: "VS Code, which reads its own writes back", readsOwnWritesBack: true },
+    { name: "IntelliJ, which does not", readsOwnWritesBack: false },
+];
+
+/**
+ * Opens an editor whose document changes reach `display` as the render
+ * participant routes them; `settled` waits for the displays a step started.
+ */
+function openEditorOn(documentHost: DocumentHost, kind: ModelerKind, content: string) {
+    const opened = openEditor(kind, content);
+    const displays: Promise<boolean>[] = [];
+    if (documentHost.readsOwnWritesBack) {
+        opened.editor.onDidChangeDocument(() => {
+            displays.push(opened.service.display(opened.editor.id, true));
+        });
+    }
+    return {
+        ...opened,
+        prompts: () => opened.host.picker.prompts.length,
+        async settled<T>(step: Promise<T>): Promise<T> {
+            const result = await step;
+            await Promise.all(displays.splice(0));
+            return result;
+        },
+    };
+}
+
 function fileContents(editor: ReturnType<TestHost["openEditor"]>, kind: ModelerKind): string[] {
     return editor
         .postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(kind.fileQuery)
@@ -133,19 +167,43 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
         expect(editor.saveCount).toBe(0);
     });
 
-    it("leaves a model it initialised itself empty when an outside change empties it", async () => {
-        const { host, editor, service } = openEditor(kind, "");
-        await service.display(editor.id);
-        const prompts = host.picker.prompts.length;
+    it.each(HOSTS)(
+        "initialises the file again when the model it initialised itself is emptied, as by an undo ($name)",
+        async (host) => {
+            const { editor, service, settled } = openEditorOn(host, kind, "");
+            await service.display(editor.id);
+            const initialized = editor.content;
 
-        editor.changeDocument("");
-        const rendered = await service.display(editor.id, true);
+            editor.changeDocument("");
+            const rendered = await settled(service.display(editor.id, true));
 
-        expect(rendered).toBe(false);
-        expect(editor.content).toBe("");
-        expect(editor.saveCount).toBe(1);
-        expect(host.picker.prompts).toHaveLength(prompts);
-    });
+            expect(rendered).toBe(true);
+            expect(editor.content).toBe(initialized);
+            expect(editor.saveCount).toBe(2);
+            expect(fileContents(editor, kind)).toEqual([initialized, initialized]);
+        },
+    );
+
+    it.each(HOSTS)(
+        "leaves the document empty once the user edited the model it initialised itself ($name)",
+        async (host) => {
+            const { editor, service, settled, prompts } = openEditorOn(host, kind, "");
+            await service.display(editor.id);
+            const [file] = editor.postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(
+                kind.fileQuery,
+            );
+            await settled(service.sync(editor.id, kind.restoredModel, file.documentRevision));
+
+            editor.changeDocument("");
+            const rendered = await settled(service.display(editor.id, true));
+
+            expect(rendered).toBe(false);
+            expect(editor.content).toBe("");
+            expect(editor.saveCount).toBe(1);
+            expect(editor.posted).toHaveLength(1);
+            expect(prompts()).toBe(kind.fileQuery === "BpmnFileQuery" ? 1 : 0);
+        },
+    );
 
     it("initialises an empty file again in a session opened anew", async () => {
         const { host, editor, service } = openEditor(kind, kind.model);
@@ -165,7 +223,7 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
 });
 
 describe("an empty BPMN file at open", () => {
-    it("asks for the platform from the page's retry after a dismissal, and not once the file held a model", async () => {
+    it("asks for the platform from the page's retry after a dismissal", async () => {
         const answers: Record<string, unknown> = {};
         const host = createTestHost({ promptAnswers: answers });
         const editor = host.openEditor("/work/diagram.bpmn", "");
@@ -175,14 +233,33 @@ describe("an empty BPMN file at open", () => {
         answers.newModelEngine = "c7";
 
         expect(await service.display(editor.id)).toBe(true);
-        editor.changeDocument("");
-        expect(await service.display(editor.id, true)).toBe(false);
 
         expect(host.picker.prompts).toEqual([
             { method: "choose", args: [newModelEnginePrompt()] },
             { method: "choose", args: [newModelEnginePrompt()] },
         ]);
-        expect(editor.content).toBe("");
+        expect(editor.content).toContain("Camunda Platform");
         expect(editor.postedOfType("NewModelEngineDismissedQuery")).toHaveLength(1);
+    });
+
+    it("reports no dismissal when the user dismisses the pick after a peer filled the file", async () => {
+        const host = createTestHost({});
+        const editor = host.openEditor("/work/diagram.bpmn", "");
+        const service = KINDS[0].create(host);
+        service.registerSession(editor.id);
+        const pick = holdNext(host.picker, "choose");
+        const firstDisplay = service.display(editor.id);
+        await pick.reached;
+        const peerModel = BpmnDocument.empty("c7", "7.22.0").xml;
+
+        editor.changeDocument(peerModel);
+        await service.display(editor.id, true);
+        pick.release();
+
+        expect(await firstDisplay).toBe(false);
+        expect(editor.posted.map((message) => message.type)).toEqual(["BpmnFileQuery"]);
+        expect(fileContents(editor, KINDS[0])).toEqual([peerModel]);
+        expect(editor.content).toBe(peerModel);
+        expect(host.notifier.errors).toEqual([]);
     });
 });

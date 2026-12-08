@@ -12,6 +12,8 @@ export class DocumentReadHistory {
         if (!isBlankDocument(content)) this.heldModel = true;
     }
 
+    recordInitialization(_content: string): void {}
+
     blankIsNewFile(): boolean {
         return !this.heldModel;
     }
