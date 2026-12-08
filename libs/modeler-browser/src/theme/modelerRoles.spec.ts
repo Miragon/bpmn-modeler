@@ -23,6 +23,7 @@ const ROLES = [
     "on-accent",
     "success",
     "warning",
+    "warning-strong",
     "danger",
     "info",
     "success-surface",

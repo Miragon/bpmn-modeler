@@ -53,7 +53,7 @@ const DECOY_MARKUP =
     '<div data-group-id="group-CamundaPlatform__Script">' +
     '<div class="bio-properties-panel-group-header-buttons"></div></div>';
 
-const TOGGLES = [".bjsl-icon", ".bts-toggle-mode", ".djs-minimap .toggle"];
+const TOGGLES = [".bjsl-icon", ".bts-toggle-mode", ".lint-switch", ".djs-minimap .toggle"];
 
 interface ObservedSurface {
     getService<T = unknown>(name: string): T;

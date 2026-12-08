@@ -645,6 +645,19 @@ const dictionary: Record<string, string> = {
         "Нарушена политика срабатывания ANY: совпавшие правила дали разные выходные значения",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "Политика срабатывания {policy}: не заданы выходные значения для упорядочивания — используется порядок правил",
+    "Canvas tools": "Инструменты холста",
+    "Token simulation": "Симуляция токенов",
+    "Stop": "Остановить",
+    "Simulation": "Симуляция",
+    "Start at the start event": "Запустить с начального события",
+    "Pause": "Пауза",
+    "Resume": "Продолжить",
+    "Speed": "Скорость",
+    "Simulation log": "Журнал симуляции",
+    "Nothing yet. ▶ starts at the start event.": "Пока ничего. ▶ запускает с начального события.",
+    "Lint": "Lint",
+    "Lint while editing": "Проверять при редактировании",
+    "Lint off": "Lint выкл.",
 };
 
 export default dictionary;

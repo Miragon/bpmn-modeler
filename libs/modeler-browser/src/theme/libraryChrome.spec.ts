@@ -162,6 +162,16 @@ describe("the library chrome mapping", () => {
 });
 
 describe("the island", () => {
+    it("keeps the switch's track and knob drawn under forced colours, off as well as on", () => {
+        const forced = ISLAND.slice(ISLAND.indexOf("@media (forced-colors: active)"));
+        const switchRule = forced.match(/\.modeler-switch\s*\{([^}]*)\}/)?.[1] ?? "";
+        const knobRule = forced.match(/\.modeler-switch::after\s*\{([^}]*)\}/)?.[1] ?? "";
+
+        expect(switchRule).toMatch(/forced-color-adjust:\s*none/);
+        expect(switchRule).toMatch(/outline:\s*1px solid CanvasText/);
+        expect(knobRule).toMatch(/background:\s*CanvasText/);
+    });
+
     it("draws the DRD's palette wherever it draws BPMN's", () => {
         const bpmnOnly = [...ISLAND.matchAll(/:is\(([^{]*?)\)/g)]
             .map(([, list]) => list)
@@ -187,6 +197,10 @@ describe("the island", () => {
                 ["--modeler-island-inset", "12px"],
                 ["--modeler-island-row", "40px"],
                 ["--modeler-island-target", "32px"],
+                [
+                    "--modeler-above-islands",
+                    "calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px)",
+                ],
             ]),
         );
     });
@@ -201,6 +215,21 @@ describe("the island", () => {
     });
 });
 
+/** The selectors of a list, split only at the commas outside parentheses. */
+function topLevelSelectors(list: string): string[] {
+    const selectors = [""];
+    let depth = 0;
+    for (const character of list) {
+        depth += character === "(" ? 1 : character === ")" ? -1 : 0;
+        if (character === "," && depth === 0) {
+            selectors.push("");
+        } else {
+            selectors[selectors.length - 1] += character;
+        }
+    }
+    return selectors;
+}
+
 describe.each([
     ["libraryChrome.css", () => CHROME],
     ["island.css", () => ISLAND],
@@ -213,7 +242,7 @@ describe.each([
     // The legacy sheets strip the attribute to :root, where the rules then apply page-wide.
     it("styles only inside a themed instance or a high-contrast one, so an unthemed embedder keeps diagram-js's look", () => {
         const unthemed = [...blocks(css()).keys()]
-            .flatMap((selector) => selector.replace(/^@media[^{]*\{/, "").split(/,(?![^(]*\))/))
+            .flatMap((selector) => topLevelSelectors(selector.replace(/^@media[^{]*\{/, "")))
             .map((selector) => selector.trim())
             .filter(
                 (selector) =>

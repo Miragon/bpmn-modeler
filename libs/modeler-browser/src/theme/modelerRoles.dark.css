@@ -22,6 +22,8 @@
         --modeler-on-accent: hsl(0, 0%, 100%);
         --modeler-success: hsl(145, 50%, 60%);
         --modeler-warning: hsl(40, 100%, 60%);
+        /* A warning mark (an icon, not text) that holds 3:1 on the raised surface. */
+        --modeler-warning-strong: var(--modeler-warning);
         /* Light enough to stay legible in diagram-js's error tooltip, drawn at 0.75 opacity. */
         --modeler-danger: #ff9a94;
         --modeler-info: hsl(205, 100%, 70%);

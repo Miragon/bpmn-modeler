@@ -2,7 +2,7 @@
 
 Play a process on the canvas: start a token and watch which path it takes, without deploying to an engine.
 
-<figure class="shot"><img src="/shots/token-simulation.png" alt="A running token simulation: the token waits behind the gateway, the simulation log lists the steps, the speed control sits at the bottom"><figcaption>A running simulation with the log open and the speed control at the bottom.</figcaption></figure>
+<figure class="shot"><img src="/shots/token-simulation.png" alt="A running token simulation: Stop and the toolbar at the bottom left, the simulation log open at the right"><figcaption>A running simulation with the log open.</figcaption></figure>
 
 Token simulation uses [bpmn-js-token-simulation](https://github.com/bpmn-io/bpmn-js-token-simulation) and works in
 every [mode](/vscode/features/modes): View, Design and Implement. It is engine-neutral, so it ignores Camunda
@@ -10,9 +10,9 @@ implementation details such as job types or expressions.
 
 ## Run a simulation
 
-1. Click **Token Simulation** at the top left of the canvas. The canvas gets a blue frame and
-   editing is locked until you switch simulation off again.
-2. Click the play button on a start event. A token starts and runs along the sequence flows.
+1. Click **Simulate** at the bottom left of the canvas. It turns into **Stop**, a toolbar appears beside it, a thin
+   blue frame lines the canvas, and editing is locked until you click **Stop**.
+2. Click ▶ in the toolbar, or the play button on a start event. A token starts and runs along the sequence flows.
 3. At an exclusive or inclusive gateway, click the button on the gateway to choose the outgoing flow the next token
    takes.
 4. Click the button on a waiting event (for example a message or timer catch event) to trigger it.
@@ -21,18 +21,17 @@ implementation details such as job types or expressions.
 
 | Control | Where | What it does |
 |---|---|---|
-| Play / pause | Left toolbar | Pause all tokens and continue |
-| Reset | Left toolbar | Remove all tokens and start over |
-| Log | Left toolbar | Open the simulation log, which lists every step of each token in order |
-| Speed | Bottom of the canvas | Animation speed |
-| Pause point | Button on an activity | The token stops at this activity until you continue it |
+| ▶ / ❚❚ | Toolbar beside Stop | Start at the start event; while a token runs, pause and continue. Paused, the frame turns grey |
+| Reset | Toolbar | Remove all tokens and start over |
+| ½× · 1× · 2× | Toolbar | Animation speed, one step per click |
+| Log | Toolbar | Open the simulation log at the right: one row per step, numbered, in the colour of its token's instance |
 
-In Design and Implement, the keyboard works too: `T` switches simulation on and off, `Space` pauses, `R` resets and
-`L` opens the log.
+In Design and Implement, the keyboard works too: `T` switches simulation on and off, `Space` pauses, `R` resets,
+`L` opens the log and `Esc` closes it.
 
 ## Limits
 
-- When you switch simulation on, elements it does not support get a warning marker and a notification.
+- When you switch simulation on, elements it does not support get a warning marker.
 - The simulation does not evaluate conditions or call your code. You decide the path at each gateway.
 - On a Camunda 7 or Camunda 8 model, a simulation survives a switch between Design and Implement, but not a switch that rebuilds the
   editor (for example to or from View).

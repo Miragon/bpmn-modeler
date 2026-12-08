@@ -625,6 +625,19 @@ const dictionary: Record<string, string> = {
         "ANY hit policy violated: matching rules produced different outputs",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "{policy} hit policy: no output values defined to order by — falling back to rule order",
+    "Canvas tools": "Canvas tools",
+    "Token simulation": "Token simulation",
+    "Stop": "Stop",
+    "Simulation": "Simulation",
+    "Start at the start event": "Start at the start event",
+    "Pause": "Pause",
+    "Resume": "Resume",
+    "Speed": "Speed",
+    "Simulation log": "Simulation log",
+    "Nothing yet. ▶ starts at the start event.": "Nothing yet. ▶ starts at the start event.",
+    "Lint": "Lint",
+    "Lint while editing": "Lint while editing",
+    "Lint off": "Lint off",
 };
 
 export default dictionary;

@@ -1,4 +1,4 @@
-import type { BpmnlintConfig, LintResults, Translate } from "@miragon/bpmn-modeler-types";
+import type { BpmnlintConfig, LintResults } from "@miragon/bpmn-modeler-types";
 import {
     type EditableSurfaceMode,
     ExecutionPlatformAttributes,
@@ -15,8 +15,9 @@ import {
     type LintTierInit,
     LintTierMachine,
 } from "../domain/lintTierMachine";
-import { LINT_CALLBACKS, LINT_RULES, LINT_TIER } from "../domain/lintNames";
+import { LINT_CALLBACKS, LINT_CHIP, LINT_RULES, LINT_TIER } from "../domain/lintNames";
 import type { LintCallbacks } from "../port/lintCallbacks";
+import type { LintChip } from "../port/lintChip";
 import type { Linter, LintRules } from "../port/lintRules";
 import type { LintAccessor } from "./lintAccessor";
 
@@ -59,14 +60,12 @@ export class LintConfigService implements LintAccessor {
         LINT_TIER,
         LINT_CALLBACKS,
         LINT_RULES,
-        "translate",
+        LINT_CHIP,
         "canvas",
         "bpmnjs",
         "eventBus",
         "injector",
     ];
-
-    private static readonly OFF_ICON = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><line x1="4" y1="4" x2="12" y2="12"/></svg>`;
 
     private machine: LintTierMachine;
 
@@ -74,18 +73,12 @@ export class LintConfigService implements LintAccessor {
 
     private results: LintResults = {};
 
-    private toolbar?: HTMLElement;
-
-    private offButton?: HTMLButtonElement;
-
-    private disabledChip?: HTMLElement;
-
     constructor(
         private readonly linting: Linting,
         tierInit: LintTierInit,
         private readonly callbacks: LintCallbacks,
         private readonly rules: LintRules,
-        private readonly translate: Translate,
+        private readonly chip: LintChip,
         private readonly canvas: Canvas,
         private readonly bpmnjs: Bpmnjs,
         eventBus: EventBus,
@@ -97,6 +90,7 @@ export class LintConfigService implements LintAccessor {
         this.machine = start.machine;
 
         this.linting.lint = () => this.runLint();
+        chip.onSwitch((enabled) => (enabled ? this.handleEnableClick() : this.handleOffClick()));
 
         // External instances can later switch to in-page linting, so register this listener in both tiers.
         eventBus.on("import.done", () => {
@@ -170,49 +164,52 @@ export class LintConfigService implements LintAccessor {
     }
 
     private activateInPage(): void {
-        this.hideDisabledChip();
-        this.canvas.getContainer().classList.add("bpmnlint-active");
+        this.markContainer("active");
         if (this.linting.isActive()) {
             this.linting.update();
         } else {
             this.linting.toggle(true);
         }
-        this.showOffButton();
+        this.chip.showOn();
     }
 
     private render(results: LintResults | null): void {
-        this.hideDisabledChip();
         if (!results) {
             this.results = {};
             if (this.linting.isActive()) {
                 // toggle already triggers update to clear overlays.
                 this.linting.toggle(false);
             }
-            this.canvas.getContainer().classList.remove("bpmnlint-active");
-            this.hideOffButton();
+            this.markContainer("none");
+            this.chip.hide();
             return;
         }
 
         this.results = results;
-        this.canvas.getContainer().classList.add("bpmnlint-active");
+        this.markContainer("active");
         if (this.linting.isActive()) {
             this.linting.update();
         } else {
             // Activation triggers update; an explicit second update would duplicate the first run.
             this.linting.toggle(true);
         }
-        this.showOffButton();
+        this.chip.showOn();
     }
 
-    // Disabling hides the vendor pill, so provide a separate way to re-enable linting.
     private renderDisabled(): void {
         this.results = {};
         if (this.linting.isActive()) {
             this.linting.toggle(false);
         }
-        this.canvas.getContainer().classList.remove("bpmnlint-active");
-        this.hideOffButton();
-        this.showDisabledChip();
+        this.markContainer("disabled");
+        this.chip.showOff();
+    }
+
+    // Other sheets and specs read the container's lint state from these classes.
+    private markContainer(state: "active" | "disabled" | "none"): void {
+        const classes = this.canvas.getContainer().classList;
+        classes.toggle("bpmnlint-active", state === "active");
+        classes.toggle("bpmnlint-disabled", state === "disabled");
     }
 
     // Report first, so a synchronous host answer lands before the toggle's own transition.
@@ -224,99 +221,5 @@ export class LintConfigService implements LintAccessor {
     private handleEnableClick(): void {
         this.callbacks.onLintingToggled?.(true);
         this.dispatch({ type: "userTurnedLintingOn" });
-    }
-
-    private pill(): HTMLElement | null {
-        return this.canvas.getContainer().querySelector<HTMLElement>(".bjsl-button");
-    }
-
-    // The vendor only rewrites the pill's contents, so this wrapper survives relints.
-    private ensureToolbar(): HTMLElement | null {
-        const pill = this.pill();
-        if (!pill || !pill.parentElement) {
-            return null;
-        }
-        if (!this.toolbar) {
-            this.toolbar = document.createElement("div");
-            this.toolbar.className = "lint-toolbar";
-        }
-        if (pill.parentElement !== this.toolbar) {
-            pill.parentElement.appendChild(this.toolbar);
-            this.toolbar.appendChild(pill);
-        }
-        return this.toolbar;
-    }
-
-    private showOffButton(): void {
-        const toolbar = this.ensureToolbar();
-        if (!toolbar) {
-            return;
-        }
-        if (!this.offButton) {
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "lint-off-button";
-            button.innerHTML = LintConfigService.OFF_ICON;
-            const label = this.translate("Turn off linting");
-            button.title = label;
-            button.setAttribute("aria-label", label);
-            button.addEventListener("click", () => {
-                this.handleOffClick();
-            });
-            this.offButton = button;
-        }
-        if (this.offButton.parentElement !== toolbar) {
-            toolbar.appendChild(this.offButton);
-        }
-        this.offButton.hidden = false;
-    }
-
-    private hideOffButton(): void {
-        if (this.offButton) {
-            this.offButton.hidden = true;
-        }
-    }
-
-    private showDisabledChip(): void {
-        const pill = this.pill();
-        const container =
-            pill?.parentElement === this.toolbar
-                ? this.toolbar?.parentElement
-                : pill?.parentElement;
-        if (!container) {
-            return;
-        }
-        if (!this.disabledChip) {
-            const chip = document.createElement("div");
-            chip.className = "lint-disabled-chip";
-
-            const text = document.createElement("span");
-            text.className = "lint-disabled-text";
-            text.textContent = this.translate("Linting off");
-
-            const enable = document.createElement("button");
-            enable.type = "button";
-            enable.className = "lint-enable-button";
-            enable.textContent = this.translate("Enable");
-            enable.addEventListener("click", () => {
-                this.handleEnableClick();
-            });
-
-            chip.appendChild(text);
-            chip.appendChild(enable);
-            this.disabledChip = chip;
-        }
-        if (this.disabledChip.parentElement !== container) {
-            container.appendChild(this.disabledChip);
-        }
-        this.disabledChip.hidden = false;
-        this.canvas.getContainer().classList.add("bpmnlint-disabled");
-    }
-
-    private hideDisabledChip(): void {
-        this.canvas.getContainer().classList.remove("bpmnlint-disabled");
-        if (this.disabledChip) {
-            this.disabledChip.hidden = true;
-        }
     }
 }

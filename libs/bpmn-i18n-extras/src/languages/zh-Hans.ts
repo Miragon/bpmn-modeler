@@ -577,6 +577,19 @@ const dictionary: Record<string, string> = {
         "违反 ANY 命中策略：匹配的规则产生了不同的输出",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "{policy} 命中策略：未定义可用于排序的输出值，改按规则顺序排列",
+    "Canvas tools": "画布工具",
+    "Token simulation": "令牌模拟",
+    "Stop": "停止",
+    "Simulation": "模拟",
+    "Start at the start event": "从开始事件启动",
+    "Pause": "暂停",
+    "Resume": "继续",
+    "Speed": "速度",
+    "Simulation log": "模拟日志",
+    "Nothing yet. ▶ starts at the start event.": "暂无内容。▶ 从开始事件启动。",
+    "Lint": "Lint",
+    "Lint while editing": "编辑时检查",
+    "Lint off": "Lint 已关闭",
 };
 
 export default dictionary;

@@ -17,14 +17,17 @@ import {
     C7_POPUP_MENU_ANNOTATIONS,
     C8_POPUP_MENU_ANNOTATIONS,
 } from "./engines/domain/popupMenuAnnotationOverrides";
+import { LINT_CHIP_KEYS } from "./bpmnlint/domain/lintChipTexts";
+import { BOTTOM_LEFT_CORNER_TEXTS } from "./kernel/domain/kernelNames";
 import { mountModeStrip } from "./modeSession/adapter/in/modeStrip";
 import { mountModeTabs } from "./modeSession/adapter/in/modeTabs";
 import { BASE_POPUP_MENU_ANNOTATIONS } from "./popupMenuAnnotations/domain/baseAnnotations";
+import { SIMULATE_KEYS } from "./tokenSimulation/domain/simulateTexts";
 
 // The overlay keeps these texts because this record names them; the browser drivers open none of these features.
 const FEATURE_HARVEST_FILE: HarvestFile = "harvested-modeler-features.json";
 const FEATURE_HARVEST_SUBJECT =
-    "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search and the linked form's context pad entry)";
+    "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search, the linked form's context pad entry, the canvas corner, Simulate and the lint chip)";
 
 const DETECTED_ENGINES: readonly DetectedEngine[] = [...ENGINES, undefined];
 
@@ -78,6 +81,9 @@ describe("the modeler features' harvest", () => {
             ...ID_FROM_NAME_KEYS,
             ...DEFINITION_SEARCH_KEYS,
             ...MODEL_NAVIGATION_KEYS,
+            ...Object.values(BOTTOM_LEFT_CORNER_TEXTS),
+            ...SIMULATE_KEYS,
+            ...LINT_CHIP_KEYS,
         ];
 
         await expect(

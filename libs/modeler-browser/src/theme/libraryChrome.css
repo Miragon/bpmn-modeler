@@ -173,17 +173,6 @@
     );
 }
 
-/* Until token simulation's toggle leaves the top-left corner, it sits at the inset and the left column below it. */
-:where([data-bpmn-theme], [data-dmn-theme]) .bjs-container:has(.bts-toggle-mode) .bts-toggle-mode.bts-toggle-mode {
-    top: var(--modeler-island-inset);
-    left: var(--modeler-island-inset);
-}
-
-:where([data-bpmn-theme], [data-dmn-theme]) .bjs-container:has(.bts-toggle-mode) .djs-palette.djs-palette,
-:where([data-bpmn-theme], [data-dmn-theme]) .bjs-container:has(.bts-toggle-mode) .djs-palette-shown .bjs-breadcrumbs.bjs-breadcrumbs {
-    top: calc(var(--modeler-island-inset) + var(--modeler-island-row) + 8px);
-}
-
 /* The pad's icons follow the mode, not the page around the canvas. */
 :where([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-context-pad.djs-context-pad {
     color: var(--modeler-text);

@@ -6,3 +6,5 @@ export const LINT_TIER = "lintTier";
 export const LINT_CALLBACKS = "lintCallbacks";
 
 export const LINT_RULES = "lintRules";
+
+export const LINT_CHIP = "lintChip";

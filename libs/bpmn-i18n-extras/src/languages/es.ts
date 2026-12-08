@@ -653,6 +653,19 @@ const dictionary: Record<string, string> = {
         "Política de aciertos ANY infringida: las reglas coincidentes produjeron salidas distintas",
     "{policy} hit policy: no output values defined to order by — falling back to rule order":
         "Política de aciertos {policy}: no hay valores de salida definidos por los que ordenar; se usa el orden de las reglas",
+    "Canvas tools": "Herramientas del lienzo",
+    "Token simulation": "Simulación de tokens",
+    "Stop": "Detener",
+    "Simulation": "Simulación",
+    "Start at the start event": "Iniciar en el evento de inicio",
+    "Pause": "Pausar",
+    "Resume": "Reanudar",
+    "Speed": "Velocidad",
+    "Simulation log": "Registro de simulación",
+    "Nothing yet. ▶ starts at the start event.": "Nada todavía. ▶ empieza en el evento de inicio.",
+    "Lint": "Lint",
+    "Lint while editing": "Validar al editar",
+    "Lint off": "Lint desactivado",
 };
 
 export default dictionary;

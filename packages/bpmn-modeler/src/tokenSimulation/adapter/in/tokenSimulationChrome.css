@@ -1,0 +1,279 @@
+/*
+ * Token simulation on the island grid, read from the roles. Simulate is the vendor's own toggle,
+ * moved into the bottom-left corner; the simulation's controls and log (simulationControls.ts)
+ * replace the rest of the plugin's chrome, which stays hidden. Only the variables the plugin reads
+ * in CSS are mapped: it reads `primary`, `control-surface` and the element colours once at
+ * runtime, caches them and writes some into the diagram.
+ */
+:where([data-bpmn-theme]) .bts-container.bts-container {
+    --token-simulation-control-color: var(--modeler-text, var(--bio-text));
+    --token-simulation-control-background: var(--modeler-hover, var(--bio-surface-medium));
+    --token-simulation-disabled-color: var(--modeler-text-subtle, var(--bio-text-subtle));
+    --token-simulation-paused: var(--modeler-text-subtle, var(--bio-text-subtle));
+    --token-simulation-warning: var(--modeler-danger, var(--bio-danger-marker));
+    /* Despite its name, the background of the play buttons on the diagram. */
+    --token-simulation-control-color-subtle: var(--modeler-hover, var(--bio-text-subtlest));
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button {
+    position: static;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    min-width: 104px;
+    height: var(--modeler-island-target);
+    padding: 0 8px;
+    border-radius: var(--modeler-radius-sm);
+    background: transparent;
+    color: var(--modeler-text);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button:not([aria-pressed="true"]):hover {
+    background: var(--modeler-hover);
+    color: var(--modeler-text);
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button:not([aria-pressed="true"]):hover
+    svg {
+    color: var(--modeler-interaction);
+}
+
+/* `[role]` lifts the pressed state above the island's hover list, which a later sheet may load. */
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button[aria-pressed="true"][role="button"] {
+    background: var(--modeler-accent);
+    color: var(--modeler-on-accent);
+    box-shadow: none;
+}
+
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode.bts-toggle-mode.modeler-island-button[aria-pressed="true"][role="button"]
+    svg {
+    color: var(--modeler-on-accent);
+    fill: currentColor;
+}
+
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode :is(.bts-label, .bts-toggle) {
+    display: none;
+}
+
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode :is(.simulate-start, .simulate-stop) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+:where([data-bpmn-theme]) .simulate-island > .bts-toggle-mode[aria-pressed="true"] .simulate-start,
+:where([data-bpmn-theme])
+    .simulate-island
+    > .bts-toggle-mode:not([aria-pressed="true"])
+    .simulate-stop {
+    display: none;
+}
+
+/* The controls and the log replace these; the plugin keeps its tokens, its pads and its keys. */
+:where([data-bpmn-theme])
+    .bjs-container
+    :is(.bts-palette, .bts-set-animation-speed, .bts-scopes, .bts-notifications, .bts-log) {
+    display: none !important;
+}
+
+/* A pause point's pad, which shows on hover only: the run pauses from the toolbar. */
+:where([data-bpmn-theme]) .bjs-container .bts-context-pad:has(> .hide-hover) {
+    display: none;
+}
+
+/* While on, a 2px frame in the interaction colour lines the canvas; paused, in the outline. The
+   plugin draws a 4px frame with its own colours, the warning one with !important, and its
+   `paused` class outlives a reset, so the paused frame follows the controls' own class. */
+:where([data-bpmn-theme]) .bjs-container.simulation .djs-container {
+    box-shadow: inset 0 0 0 2px var(--modeler-interaction) !important;
+}
+
+:where([data-bpmn-theme]) .bjs-container.simulation .djs-container.simulation-paused {
+    box-shadow: inset 0 0 0 2px var(--modeler-outline) !important;
+}
+
+:where([data-bpmn-theme]) .bjs-container.simulation.warning .djs-container {
+    box-shadow: inset 0 0 0 2px var(--modeler-danger) !important;
+}
+
+/* The toolbar beside Stop: flat icon buttons, the island's own. */
+:where([data-bpmn-theme]) .simulation-controls[hidden] {
+    display: none;
+}
+
+:where([data-bpmn-theme]) .simulation-controls > .modeler-island-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    color: var(--modeler-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+:where([data-bpmn-theme]) .simulation-controls > .simulation-play {
+    color: var(--modeler-interaction);
+}
+
+:where([data-bpmn-theme]) .simulation-controls > .simulation-play svg {
+    fill: currentColor;
+}
+
+:where([data-bpmn-theme]) .simulation-controls > .simulation-speed {
+    width: auto;
+    min-width: 40px;
+    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+:where([data-bpmn-theme]) .simulation-controls > .modeler-island-button:disabled {
+    color: var(--modeler-text-subtle);
+    background: transparent;
+    cursor: default;
+}
+
+:where([data-bpmn-theme]) .simulation-controls > .simulation-divider {
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+    background: var(--modeler-line);
+}
+
+/* The log: docked at the right, clear of the row of controls at the top right (the panel's edge
+   button) and of the islands' row at the bottom. */
+:where([data-bpmn-theme]) .simulation-log {
+    position: absolute;
+    top: var(--modeler-above-islands);
+    right: var(--modeler-island-inset);
+    bottom: var(--modeler-above-islands);
+    z-index: 20;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: min(300px, calc(100% - 2 * var(--modeler-island-inset)));
+    overflow: hidden;
+    background: var(--modeler-surface-raised);
+    border: 1px solid var(--modeler-line);
+    border-radius: var(--modeler-radius-md);
+    box-shadow: var(--modeler-shadow-1);
+    color: var(--modeler-text);
+    font-family: var(--modeler-font, "IBM Plex Sans", sans-serif);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+:where([data-bpmn-theme]) .simulation-log[hidden] {
+    display: none;
+}
+
+:where([data-bpmn-theme]) .simulation-log > header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 6px 0 12px;
+    background: var(--modeler-accent);
+    color: var(--modeler-on-accent);
+    font-weight: 600;
+}
+
+:where([data-bpmn-theme]) .simulation-log-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--modeler-radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+:where([data-bpmn-theme]) .simulation-log-close:hover {
+    background: color-mix(in srgb, var(--modeler-on-accent) 18%, transparent);
+}
+
+:where([data-bpmn-theme]) .simulation-log-close:focus-visible {
+    outline: 2px solid var(--modeler-on-accent);
+    outline-offset: -2px;
+}
+
+:where([data-bpmn-theme]) .simulation-log-rows {
+    flex: 1;
+    padding: 6px;
+    overflow: auto;
+}
+
+:where([data-bpmn-theme]) .simulation-log-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--modeler-radius-sm);
+}
+
+:where([data-bpmn-theme]) .simulation-log-row.is-current {
+    background: var(--modeler-hover);
+    font-weight: 600;
+}
+
+:where([data-bpmn-theme]) .simulation-log-number {
+    flex: none;
+    width: 20px;
+    color: var(--modeler-text-subtle);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+:where([data-bpmn-theme]) .simulation-log-kind {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: var(--modeler-text-subtle);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+}
+
+:where([data-bpmn-theme]) .simulation-log-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:where([data-bpmn-theme]) .simulation-log-instance {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-left: auto;
+    border-radius: 50%;
+}
+
+:where([data-bpmn-theme]) .simulation-log-empty {
+    padding: 12px;
+    color: var(--modeler-text-subtle);
+}

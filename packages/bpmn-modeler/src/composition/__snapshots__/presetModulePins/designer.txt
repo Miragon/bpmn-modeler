@@ -95,6 +95,7 @@ outlineProvider=type(OutlineProvider) init[outlineProvider]
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
 fitViewportButton=type(FitViewportButton) init[fitViewportButton]
+bottomLeftCorner=factory(createBottomLeftCorner) init[bottomLeftCorner]
 customTranslator=value(CustomTranslator) translate=factory(<anonymous>(customTranslator)) init[customTranslator]
 init[fn CommandInitializer]
 debounceInput=factory(debounceInputFactory)
@@ -146,6 +147,8 @@ tokenSimulationEditorActions=type(EditorActions) init[tokenSimulationEditorActio
 tokenSimulationKeyboardBindings=type(KeyboardBindings) init[tokenSimulationKeyboardBindings]
 depends[[…, tokenSimulationPalette], canvasLock, disableModeling, toggleMode, tokenSimulationEditorActions, tokenSimulationKeyboardBindings]
 simulatorBoundaryEventBehavior=type(BoundaryEventBehavior) simulatorEventBasedGatewayBehavior=type(EventBasedGatewayBehavior) simulatorMessageFlowBehavior=type(AnimatedMessageFlowBehavior) boundaryEventBehavior=type(BoundaryEventBehavior) eventBasedGatewayBehavior=type(EventBasedGatewayBehavior) messageFlowBehavior=type(MessageFlowBehavior) init[simulatorBoundaryEventBehavior, simulatorEventBasedGatewayBehavior, simulatorMessageFlowBehavior]
+simulateIsland=type(SimulateIsland) init[simulateIsland]
+simulationRun=type(SimulationRun) simulationControls=type(SimulationControls) init[simulationControls]
 elementTemplateIconRenderer=type(ElementTemplateIconRenderer) init[elementTemplateIconRenderer]
 nativeCopyPaste=type(NativeCopyPaste) init[nativeCopyPaste]
 
@@ -173,6 +176,7 @@ bendpointMove: type(BendpointMove)
 bendpointMovePreview: type(BendpointMovePreview)
 bendpointSnapping: type(BendpointSnapping)
 bendpoints: type(Bendpoints)
+bottomLeftCorner: factory(createBottomLeftCorner)
 boundaryEventBehavior: type(BoundaryEventBehavior) @simulatorBoundaryEventBehavior ×3 over type(BoundaryEventBehavior) @startEventBehavior, type(BoundaryEventBehavior) @adaptiveLabelPositioningBehavior
 bpmnAlignElements: type(BpmnAlignElements)
 bpmnAutoPlace: type(AutoPlace)
@@ -369,6 +373,9 @@ sequenceFlowBehavior: type(AnimatedSequenceFlowBehavior) @sequenceFlowBehavior �
 setAnimationSpeed: type(SetAnimationSpeed)
 setCompensationActivityAfterPasteBehavior: type(SetCompensationActivityAfterPasteBehavior)
 showScopes: type(ShowScopes)
+simulateIsland: type(SimulateIsland)
+simulationControls: type(SimulationControls)
+simulationRun: type(SimulationRun)
 simulationState: type(SimulationState)
 simulationStyles: type(SimulationStyles)
 simulator: type(Simulator)
@@ -553,6 +560,7 @@ outlineProvider
 fn watchConstruction @surfaceRoots
 surfaceKeyboardFocus
 fitViewportButton
+bottomLeftCorner
 customTranslator
 fn CommandInitializer
 feelPopup
@@ -618,6 +626,8 @@ tokenSimulationKeyboardBindings
 simulatorBoundaryEventBehavior
 simulatorEventBasedGatewayBehavior @simulatorBoundaryEventBehavior
 simulatorMessageFlowBehavior @simulatorBoundaryEventBehavior
+simulateIsland
+simulationControls @simulationRun
 elementTemplateIconRenderer
 nativeCopyPaste
 
