@@ -12,42 +12,10 @@
         var(--modeler-interaction) 60%,
         var(--modeler-canvas)
     );
-}
-
-/* `libraryCanvas.css` maps the canvas variables to the roles; the DRD's chrome stays on the palette. */
-[data-dmn-theme="dark"] .djs-parent {
-    --context-pad-entry-background-color: var(--dt-surface-a0);
-    --context-pad-entry-hover-background-color: var(--dt-surface-a30);
-
-    --palette-entry-color: var(--dt-primary-a40);
-    --palette-entry-hover-color: var(--dt-primary-a50);
-    --palette-entry-selected-color: var(--dt-primary-a0);
-    --palette-separator-color: var(--dt-surface-a30);
-    --palette-toggle-hover-background-color: var(--dt-surface-a60);
-    --palette-background-color: var(--dt-surface-a10);
-    --palette-border-color: var(--dt-surface-tonal-a40);
-
-    --popup-header-entry-selected-color: var(--dt-primary-a40);
-    --popup-header-group-divider-color: var(--dt-surface-tonal-a20);
-    --popup-background-color: var(--dt-surface-a0);
-    --popup-border-color: transparent;
-    --popup-shadow-color: var(--dt-surface-a30);
-    --popup-description-color: var(--dt-surface-a60);
-    --popup-no-results-color: var(--dt-surface-a70);
-    --popup-entry-title-color: var(--dt-surface-a70);
-    --popup-entry-hover-color: var(--dt-surface-a20);
-    --popup-search-border-color: var(--dt-surface-a60);
-    --popup-search-focus-border-color: var(--dt-primary-a20);
-    --popup-search-focus-background-color: var(--dt-primary-a40);
-
-    --search-container-background-color: var(--dt-surface-a0);
-    --search-shadow-color: var(--dt-surface-a20);
-    --search-input-border-color: var(--dt-surface-a20);
-    --search-input-focus-border-color: var(--dt-primary-a20);
-    --search-input-focus-background-color: var(--dt-primary-a40);
-    --search-result-hover-background-color: var(--dt-surface-a10);
-    --search-result-secondary-color: var(--dt-surface-a60);
-    --search-preselected-background-color: var(--dt-primary-a0-opacity-30);
+    --_modeler-dark-chrome-canvas: var(--modeler-canvas);
+    --_modeler-dark-chrome-hover: var(--modeler-hover);
+    --_modeler-dark-chrome-line: var(--modeler-line);
+    --_modeler-dark-chrome-text: var(--modeler-text);
 }
 
 /* A light instance inside a dark one keeps its canvas transparent: its root resets the switch. */
@@ -103,32 +71,6 @@
 
 [data-dmn-theme="dark"] .djs-direct-editing-content {
     background-color: var(--modeler-surface-raised) !important;
-}
-
-[data-dmn-theme="dark"] .djs-context-pad {
-    color: var(--dt-primary-a50) !important;
-}
-
-[data-dmn-theme="dark"] .djs-search-container .djs-search-result {
-    color: var(--dt-surface-a40) !important;
-    background-color: var(--dt-surface-a10) !important;
-}
-
-[data-dmn-theme="dark"] .djs-search-icon {
-    filter: invert(0.7);
-}
-
-[data-dmn-theme="dark"] .djs-popup-title {
-    color: var(--dt-surface-a70) !important;
-}
-
-/* Entry names inherit the page colour, which stays dark when only this instance is themed. */
-[data-dmn-theme="dark"] .djs-popup .entry {
-    color: var(--popup-entry-title-color);
-}
-
-[data-dmn-theme="dark"] .djs-popup-header-group > li > button {
-    color: var(--dt-primary-a50) !important;
 }
 
 /* The logo hardcodes path fills, so color has no effect. Preserve its licensed markup. */

@@ -88,7 +88,12 @@ roles follow BPMN's rules: `data-dmn-contrast="high"` from the `contrast` option
 `--modeler-*` roles on `[data-dmn-theme]`
 ([BPMN modeler](bpmn-modeler-features.md#themes-and-locale)). The DRD canvas follows
 BPMN's canvas rules there: the shared `libraryCanvas.css` mapping, dark paint recoloured by
-value in CSS, an export identical in every mode, and no `--vscode-*` colour.
+value in CSS, an export identical in every mode, and no `--vscode-*` colour. Its palette,
+context pad, popups and search follow BPMN's chrome: the island and `libraryChrome.css` name
+the DRD next to the BPMN canvas in the same selector lists, and the definitions box sits beside
+the palette until it moves into the panel. The cost: the published package's DRD palette and
+popups change shape, and the definitions box overrides dmn-js's 80px and 130px offsets until it
+moves into the panel.
 The properties panel follows BPMN's panel rules (`libraryTheme.css` and the shared dark
 panel sheet). The package ships no page chrome any more: `dark-theme/base-layout.css` (the
 dark page background, the divider and the `.properties-panel-parent[data-dmn-theme="dark"]`
