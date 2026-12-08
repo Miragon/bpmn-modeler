@@ -9,7 +9,7 @@
         "test": "vitest run --coverage"
     },
     "dependencies": {
-        "@bpmn-io/element-templates-validator": "2.26.0",
+        "@bpmn-io/element-templates-validator": "2.27.0",
         "@miragon/bpmn-modeler-types": "workspace:*",
         "jsonc-parser": "3.3.1"
     },
