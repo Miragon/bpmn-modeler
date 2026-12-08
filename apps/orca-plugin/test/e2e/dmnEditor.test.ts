@@ -139,6 +139,24 @@ describe("the DMN editor in Orca", () => {
         expect((await editor.stub()).disk).toContain('<text>"excellent"</text>');
     });
 
+    it("simulates a decision table from its bottom-left island", async () => {
+        const editor = await open();
+        await openApproveOrderTable(editor);
+        const simulate = editor.page.locator(".modeler-simulate");
+
+        await simulate.click();
+        await editor.page
+            .locator(".dmn-simulation-bar .dmn-sim-input")
+            .first()
+            .selectOption({ index: 1 });
+        await editor.page.locator(".dmn-simulation-bar .dmn-sim-result").waitFor();
+        expect(await editor.page.locator("tbody tr.dmn-sim-match").count()).toBe(1);
+
+        await simulate.click();
+        expect(await editor.page.locator(".dmn-simulation-bar .dmn-sim").count()).toBe(0);
+        expect((await editor.stub()).edits).toBe(0);
+    });
+
     it("keeps the decision table open across an agent's write", async () => {
         const editor = await open();
         await openApproveOrderTable(editor);

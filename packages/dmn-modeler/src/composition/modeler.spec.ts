@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { NoDefinitionsBoxModule, NoViewDrdModule } from "../viewDrd/adapter/in/vendorChrome";
 import { PanelGroupLabelsModule } from "../propertiesPanel/adapter/in/panelGroupLabels";
+import { SimulationShortcutModule } from "../simulation/adapter/in/simulationShortcut";
 import type { DmnView, DmnViewChangedEvent, DmnWarning } from "../modeler/port/publicApi";
 
 interface MockEventBus {
@@ -25,6 +26,12 @@ interface MockModelerConfiguration {
         expressionLanguages: { options: unknown[]; defaults?: { editor?: string } };
         dataTypes: string[];
         keyboard?: { readonly bind?: boolean };
+        dmnSimulation?: {
+            active: boolean;
+            container: (view: string) => HTMLElement | null;
+            layout: string;
+            evaluateOn: string;
+        };
     };
     moddleExtensions: Record<string, object>;
 }
@@ -136,6 +143,7 @@ vi.mock("@miragon/bpmn-modeler-i18n", () => ({
     i18n: {
         getLocale: () => mocks.locale,
         setLanguage: mocks.setLanguage,
+        translate: (text: string) => (mocks.locale === "en" ? text : `${mocks.locale}:${text}`),
     },
 }));
 
@@ -297,6 +305,7 @@ describe("DmnModeler", () => {
             mocks.camundaProvider,
             PanelGroupLabelsModule,
             mocks.drdSimulation,
+            SimulationShortcutModule,
             { debounceInput: ["value", expect.any(Function)] },
             NoDefinitionsBoxModule,
             drdModule,
@@ -357,6 +366,7 @@ describe("DmnModeler", () => {
             expressionLanguages,
             dataTypes,
             keyboard: { bind: false },
+            dmnSimulation: expect.objectContaining({ active: false }),
         });
     });
 
@@ -779,6 +789,180 @@ describe("DmnModeler", () => {
 
             expect(handle.hasPendingInput()).toBe(false);
             expect(applied).toEqual([]);
+        });
+    });
+
+    describe("the simulation", () => {
+        type Listener = (event: { active?: boolean; available?: boolean }) => void;
+
+        function simulatingViewer({ available = true } = {}) {
+            const listeners: Array<[string, Listener]> = [];
+            const eventBus = {
+                on: vi.fn((event: string, listener: Listener) => listeners.push([event, listener])),
+                off: vi.fn(),
+            };
+            const dmnSimulation = {
+                toggle: vi.fn(),
+                isActive: () => false,
+                isAvailable: () => available,
+            };
+            return createViewer({ eventBus, dmnSimulation });
+        }
+
+        const island = (container: HTMLElement) =>
+            container.querySelector<HTMLElement>(".modeler-canvas-corner > .simulate-island");
+
+        it("starts off and renders into the island's bar in the DRD and the decision tables", () => {
+            const container = document.createElement("main");
+            new DmnModeler(container, {
+                propertiesPanel: { parent: document.createElement("aside") },
+            });
+            const simulation = mocks.vendors[0].options.common.dmnSimulation!;
+            const bar = container.querySelector(".simulate-island .dmn-simulation-bar");
+
+            expect(simulation).toMatchObject({
+                active: false,
+                layout: "inline",
+                evaluateOn: "input",
+            });
+            expect(bar).not.toBeNull();
+            expect(simulation.container("drd")).toBe(bar);
+            expect(simulation.container("decisionTable")).toBe(bar);
+            expect(simulation.container("literalExpression")).toBeNull();
+        });
+
+        it("keeps one corner in the client's container, marked with the open view", async () => {
+            const container = document.createElement("main");
+            document.body.append(container);
+            const handle = new DmnModeler(container, {
+                propertiesPanel: { parent: document.createElement("aside") },
+            });
+            const vendor = mocks.vendors[0];
+            const corner = () => container.querySelectorAll(":scope > .modeler-canvas-corner");
+
+            vendor.activeView = drdView;
+            vendor.activeViewer = simulatingViewer();
+            await handle.loadDiagram("<definitions />");
+            expect(corner()).toHaveLength(1);
+            expect((corner()[0] as HTMLElement).dataset.view).toBe("drd");
+            expect(island(container)!.hidden).toBe(false);
+
+            vendor.activeView = tableView;
+            vendor.activeViewer = simulatingViewer();
+            await handle.openView(tableView);
+            expect((corner()[0] as HTMLElement).dataset.view).toBe("decisionTable");
+
+            vendor.activeView = { ...tableView, type: "literalExpression" };
+            vendor.activeViewer = createViewer({ eventBus: createEventBus() });
+            await handle.openView(vendor.activeView);
+            expect(island(container)!.hidden).toBe(true);
+
+            handle.destroy();
+            expect(corner()).toHaveLength(0);
+            container.remove();
+        });
+
+        it("hides Simulate in a DRD the library cannot simulate", async () => {
+            const container = document.createElement("main");
+            const handle = new DmnModeler(container, {
+                propertiesPanel: { parent: document.createElement("aside") },
+            });
+            const vendor = mocks.vendors[0];
+            vendor.activeView = drdView;
+            vendor.activeViewer = simulatingViewer({ available: false });
+
+            await handle.loadDiagram("<definitions />");
+
+            expect(island(container)!.hidden).toBe(true);
+        });
+
+        it("positions a static container for the corner while it lives, and leaves a positioned one", () => {
+            const staticContainer = document.createElement("main");
+            const positioned = document.createElement("main");
+            positioned.style.position = "absolute";
+            document.body.append(staticContainer, positioned);
+            const options = { propertiesPanel: { parent: document.createElement("aside") } };
+
+            const first = new DmnModeler(staticContainer, options);
+            const second = new DmnModeler(positioned, options);
+            expect(staticContainer.style.position).toBe("relative");
+            expect(positioned.style.position).toBe("absolute");
+
+            first.destroy();
+            second.destroy();
+            expect(staticContainer.style.position).toBe("");
+            expect(positioned.style.position).toBe("absolute");
+            staticContainer.remove();
+            positioned.remove();
+        });
+
+        it("decides on the position only once the container is in the page", async () => {
+            const sheet = document.createElement("style");
+            sheet.textContent = ".placed-by-host { position: absolute; }";
+            document.head.append(sheet);
+            const hosted = document.createElement("main");
+            hosted.className = "placed-by-host";
+            const plain = document.createElement("main");
+            const options = { propertiesPanel: { parent: document.createElement("aside") } };
+            const handles = [new DmnModeler(hosted, options), new DmnModeler(plain, options)];
+            expect([hosted.style.position, plain.style.position]).toEqual(["", ""]);
+
+            document.body.append(hosted, plain);
+            for (const [index, handle] of handles.entries()) {
+                mocks.vendors[index].activeView = tableView;
+                mocks.vendors[index].activeViewer = simulatingViewer();
+                await handle.loadDiagram("<definitions />");
+            }
+
+            expect([hosted.style.position, plain.style.position]).toEqual(["", "relative"]);
+            handles.forEach((handle) => handle.destroy());
+            expect(plain.style.position).toBe("");
+            hosted.remove();
+            plain.remove();
+            sheet.remove();
+        });
+
+        it("keeps Simulate while dmn-js clears its views to read a file again", async () => {
+            const container = document.createElement("main");
+            const handle = new DmnModeler(container, {
+                propertiesPanel: { parent: document.createElement("aside") },
+            });
+            const vendor = mocks.vendors[0];
+            const table = simulatingViewer();
+            vendor.activeView = tableView;
+            vendor.activeViewer = table;
+            await handle.loadDiagram("<definitions />");
+            let hiddenWhileReading: boolean | undefined;
+            vendor.importXML.mockImplementationOnce(async () => {
+                vendor.activeView = undefined;
+                vendor.activeViewer = undefined;
+                vendor.emitViews({ views: [] });
+                hiddenWhileReading = island(container)!.hidden === true;
+                vendor.activeView = tableView;
+                vendor.activeViewer = table;
+                return vendor.importResult;
+            });
+
+            await handle.loadDiagram("<definitions />");
+
+            expect([hiddenWhileReading, island(container)!.hidden]).toEqual([false, false]);
+            expect(
+                container.querySelector<HTMLElement>(".modeler-canvas-corner")!.dataset.view,
+            ).toBe("decisionTable");
+        });
+
+        it("relabels Simulate in a new language", async () => {
+            const container = document.createElement("main");
+            const handle = new DmnModeler(container, {
+                propertiesPanel: { parent: document.createElement("aside") },
+            });
+            const vendor = mocks.vendors[0];
+            vendor.activeView = tableView;
+            vendor.activeViewer = simulatingViewer();
+
+            await handle.setLocale("de");
+
+            expect(container.querySelector(".simulate-start")?.textContent).toBe("de:Simulate");
         });
     });
 

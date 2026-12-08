@@ -12,6 +12,7 @@
 @import "./miragonPanel.css";
 @import "./miragonChrome.css";
 @import "./miragonDecisionTable.css";
+@import "./miragonDmnSimulation.css";
 
 [data-bpmn-theme],
 [data-dmn-theme] {

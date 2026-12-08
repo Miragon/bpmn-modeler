@@ -20,7 +20,7 @@ function canvas(mode: "light" | "dark", lintState: "on" | "off" = "on", pressed 
             <div class="djs-container djs-parent bio-theme-parent bts-container">
                 <div class="modeler-canvas-corner" data-corner="bottom-left">
                     <div class="modeler-island simulate-island">
-                        <div class="bts-toggle-mode modeler-island-button" role="button" aria-pressed="${pressed}">
+                        <div class="bts-toggle-mode modeler-island-button modeler-simulate" role="button" aria-pressed="${pressed}">
                             <span class="simulate-start">Simulate</span>
                         </div>
                     </div>

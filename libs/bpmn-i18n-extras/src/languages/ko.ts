@@ -604,7 +604,6 @@ const dictionary: Record<string, string> = {
     "Must match PnYnM": "PnYnM과(와) 일치해야 합니다",
     "Simulate": "시뮬레이션",
     "Reset": "초기화",
-    "Run the simulation": "시뮬레이션 실행",
     "Simulate DRD": "DRD 시뮬레이션",
     "no matching rule": "일치하는 규칙 없음",
     "Rule {rules}": "규칙 {rules}",
@@ -643,6 +642,7 @@ const dictionary: Record<string, string> = {
     "{value}%": "{value}%",
     "Fit to view": "화면에 맞추기",
     "View DRD: {name}": "DRD 보기: {name}",
+    "Simulate the decisions": "결정 시뮬레이션",
 };
 
 export default dictionary;
