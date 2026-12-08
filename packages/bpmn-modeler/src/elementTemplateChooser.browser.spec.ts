@@ -127,6 +127,14 @@ function chooserControl(selector: string): HTMLElement | null {
     return document.querySelector<HTMLElement>(`.etc-overlay-root ${selector}`);
 }
 
+/**
+ * The modal slides in and fills a small canvas exactly, so its rect lies outside
+ * until the animation ends; a click may return before then under load.
+ */
+async function animationsSettled(element: HTMLElement): Promise<void> {
+    await Promise.allSettled(element.getAnimations().map((animation) => animation.finished));
+}
+
 function liesWithin(inner: DOMRect, outer: DOMRect): boolean {
     return (
         inner.left >= outer.left &&
@@ -189,6 +197,7 @@ describe.each(ENGINES)("$engine element template chooser", (engine) => {
         const canvas = modeler.getService("canvas").getContainer().getBoundingClientRect();
 
         await userEvent.click(chooserControl(".etc-template-card")!);
+        await animationsSettled(chooserControl(".etc-modal")!);
 
         expect(liesWithin(chooserControl(".etc-modal")!.getBoundingClientRect(), canvas)).toBe(
             true,
