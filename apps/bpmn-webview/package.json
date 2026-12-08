@@ -17,9 +17,9 @@
         "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json"
     },
     "dependencies": {
-        "@bpmn-io/form-js-viewer": "2.2.0",
+        "@bpmn-io/form-js-viewer": "2.2.1",
         "@bpmn-io/properties-panel": "3.57.1",
-        "@bpmn-io/svg-to-image": "1.0.1",
+        "@bpmn-io/svg-to-image": "1.0.2",
         "@miragon/bpmn-modeler": "workspace:*",
         "@miragon/bpmn-modeler-browser": "workspace:*",
         "@miragon/bpmn-modeler-editor-chrome": "workspace:*",
@@ -41,7 +41,7 @@
         "@typescript/native": "npm:typescript@7.0.2",
         "@vitest/browser-playwright": "5.1.2",
         "@vitest/coverage-v8": "5.1.2",
-        "bpmn-moddle": "10.3.1",
+        "bpmn-moddle": "10.4.0",
         "jsdom": "31.0.1",
         "playwright": "1.65.1",
         "portless": "0.18.1",

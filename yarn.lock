@@ -908,16 +908,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bpmn-io/element-templates-validator@npm:2.26.0, @bpmn-io/element-templates-validator@npm:^2.26.0":
-  version: 2.26.0
-  resolution: "@bpmn-io/element-templates-validator@npm:2.26.0"
+"@bpmn-io/element-templates-validator@npm:2.27.0, @bpmn-io/element-templates-validator@npm:^2.26.0":
+  version: 2.27.0
+  resolution: "@bpmn-io/element-templates-validator@npm:2.27.0"
   dependencies:
     "@camunda/element-templates-json-schema": "npm:^0.22.1"
     "@camunda/zeebe-configuration-templates-json-schema": "npm:^0.2.0"
-    "@camunda/zeebe-element-templates-json-schema": "npm:^0.46.0"
+    "@camunda/zeebe-element-templates-json-schema": "npm:^0.47.0"
     json-source-map: "npm:^0.6.1"
-    min-dash: "npm:^5.0.0"
-  checksum: 10c0/b0cf8bf1c6484557d0811ef4d3aa04135bf3f18adb57b55bff92fce2e9b99bd7f114273ea627271d756c4549dca7ad839ab55c2fb0e0a7b81788f6e32200bc64
+    min-dash: "npm:^5.1.0"
+  checksum: 10c0/581e688c05cd174f839631988f87ac38d5250e01a0a546858a5a4c48d542699f0741eaa5b8cd9e2d35edaa850e59827d4b1e084bd7d1d5b8927ccc4e58df1a55
   languageName: node
   linkType: hard
 
@@ -1029,12 +1029,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bpmn-io/form-js-editor@npm:2.2.0, @bpmn-io/form-js-editor@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@bpmn-io/form-js-editor@npm:2.2.0"
+"@bpmn-io/form-js-editor@npm:2.2.2, @bpmn-io/form-js-editor@npm:^2.2.2":
+  version: 2.2.2
+  resolution: "@bpmn-io/form-js-editor@npm:2.2.2"
   dependencies:
     "@bpmn-io/draggle": "npm:^4.1.2"
-    "@bpmn-io/form-js-viewer": "npm:^2.2.0"
+    "@bpmn-io/form-js-viewer": "npm:^2.2.1"
     "@bpmn-io/properties-panel": "npm:^3.55.0"
     array-move: "npm:^4.0.0"
     big.js: "npm:^7.0.1"
@@ -1043,17 +1043,17 @@ __metadata:
     min-dash: "npm:^5.1.0"
     min-dom: "npm:^5.3.0"
     preact: "npm:^10.29.5"
-  checksum: 10c0/1b67c2215e8e6a3106c762ee834eb4a6f701d7f676c5304257d0798fe6220c9d480dc806c3e77d8a29ef2b9d6547e2fbd7314dc21a996b10cf4fcf4da81cdeaf
+  checksum: 10c0/b723a009ddb0df94ebe12448c9a232a658f7d155e10bc52b48cd98838b11a8108e5266bb5539bb2a4bda377322414496ba5ece99fe167cf898e7a0c0a4d8a379
   languageName: node
   linkType: hard
 
-"@bpmn-io/form-js-playground@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@bpmn-io/form-js-playground@npm:2.2.0"
+"@bpmn-io/form-js-playground@npm:^2.2.2":
+  version: 2.2.2
+  resolution: "@bpmn-io/form-js-playground@npm:2.2.2"
   dependencies:
     "@bpmn-io/cm-theme": "npm:^0.2.2"
-    "@bpmn-io/form-js-editor": "npm:^2.2.0"
-    "@bpmn-io/form-js-viewer": "npm:^2.2.0"
+    "@bpmn-io/form-js-editor": "npm:^2.2.2"
+    "@bpmn-io/form-js-viewer": "npm:^2.2.1"
     "@codemirror/autocomplete": "npm:^6.20.0"
     "@codemirror/commands": "npm:^6.10.1"
     "@codemirror/lang-json": "npm:^6.0.2"
@@ -1067,13 +1067,13 @@ __metadata:
     file-drops: "npm:^0.7.0"
     mitt: "npm:^3.0.1"
     preact: "npm:^10.29.5"
-  checksum: 10c0/4b786a1877821f6b7728973995404ca02dd77aee8ebc1f0f8521c40570c4213a6d5adc51e9b778ab135d659bcffbec664222f41a94c1fa09eedcc86c0628a87c
+  checksum: 10c0/a19c59bef0a9532a55f377ca2406e99da68441571cd0e468f89272654d39e29df606c28d63eecb21e0cf3dae040376d5c475bd42f7be96c53309ff7fe4254f3b
   languageName: node
   linkType: hard
 
-"@bpmn-io/form-js-viewer@npm:2.2.0, @bpmn-io/form-js-viewer@npm:^2.2.0":
-  version: 2.2.0
-  resolution: "@bpmn-io/form-js-viewer@npm:2.2.0"
+"@bpmn-io/form-js-viewer@npm:2.2.1, @bpmn-io/form-js-viewer@npm:^2.2.1":
+  version: 2.2.1
+  resolution: "@bpmn-io/form-js-viewer@npm:2.2.1"
   dependencies:
     "@bpmn-io/feelin": "npm:^7.0.0"
     big.js: "npm:^7.0.1"
@@ -1089,18 +1089,18 @@ __metadata:
     marked: "npm:^18.0.3"
     min-dash: "npm:^5.1.0"
     preact: "npm:^10.29.5"
-  checksum: 10c0/38d2f6832a50d2e6432bc1d971710ffbb9b4b357999c7105dfca7493c479f40e517a3c607f93986eea7db6d0553b6315449efa8e24d4e8638e2646612fd89fe8
+  checksum: 10c0/0876bf7cffb3b7b19aef67672662c2b98b08cadfcd58b2a0d7bf7f1225bd91f376acaf58a275f276890b248b70e6b521e0d9152bf94594e791dd2b78e437abf9
   languageName: node
   linkType: hard
 
-"@bpmn-io/form-js@npm:2.2.0":
-  version: 2.2.0
-  resolution: "@bpmn-io/form-js@npm:2.2.0"
+"@bpmn-io/form-js@npm:2.2.2":
+  version: 2.2.2
+  resolution: "@bpmn-io/form-js@npm:2.2.2"
   dependencies:
-    "@bpmn-io/form-js-editor": "npm:^2.2.0"
-    "@bpmn-io/form-js-playground": "npm:^2.2.0"
-    "@bpmn-io/form-js-viewer": "npm:^2.2.0"
-  checksum: 10c0/74a33a92f1c4bada49701f046eef7408182de29d2080b8ee95010a655b7aca6b103f299a802ee1b554f931408da0c5e9745ae80b447aa41707c17ca31a5cd200
+    "@bpmn-io/form-js-editor": "npm:^2.2.2"
+    "@bpmn-io/form-js-playground": "npm:^2.2.2"
+    "@bpmn-io/form-js-viewer": "npm:^2.2.1"
+  checksum: 10c0/315caa11d7c641048525f4d88dd6d94258fc84600351798d5a9de482ebc46659fe9d316998f4196b877e76cfedc260552fc24b6e52e0eb1b7b4abc5dd78c2a8f
   languageName: node
   linkType: hard
 
@@ -1223,18 +1223,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bpmn-io/svg-to-image@npm:1.0.1, @bpmn-io/svg-to-image@npm:^1.0.0":
-  version: 1.0.1
-  resolution: "@bpmn-io/svg-to-image@npm:1.0.1"
+"@bpmn-io/svg-to-image@npm:1.0.2, @bpmn-io/svg-to-image@npm:^1.0.0":
+  version: 1.0.2
+  resolution: "@bpmn-io/svg-to-image@npm:1.0.2"
   dependencies:
     canvg: "npm:^4.0.3"
-  checksum: 10c0/3a48d7b5f82774ead6fb68d7555bf64827c7929ffe334d6c6b7e5ca2482a54316704ebacae3823edd37ae6ca1fde7ea50c263d1aadd326b4c1b67b7488423350
+  checksum: 10c0/671febe62c9ffd2789c2d224f287ee7916397a123195bd9026c6812582aa4e408f66f3350407bbf770c3e0dfb245713b0b0532e0f970415203aede84028830f5
   languageName: node
   linkType: hard
 
-"@bpmn-io/variable-resolver@npm:3.3.1":
-  version: 3.3.1
-  resolution: "@bpmn-io/variable-resolver@npm:3.3.1"
+"@bpmn-io/variable-resolver@npm:3.4.0":
+  version: 3.4.0
+  resolution: "@bpmn-io/variable-resolver@npm:3.4.0"
   dependencies:
     "@bpmn-io/extract-process-variables": "npm:^2.2.1"
     "@bpmn-io/feel-analyzer": "npm:^0.5.1"
@@ -1244,7 +1244,7 @@ __metadata:
     min-dash: "npm:^5.0.0"
   peerDependencies:
     bpmn-js: "*"
-  checksum: 10c0/94823bbd3bbc05b7ad0b9cf7fbc6891eb3397e8cd5af7354e533a2c70377618d5d3abb647fb9af1026b603aab77ef06eac985824fb2161ca6381da30b18d7cfa
+  checksum: 10c0/63c1c20b2d329c764efc433ea6bc0adb33a66473124832eea124fe82468c3aec1d93690eec18f2d75cc426f40e794b394406ab43fd6a876ad871ead6473f7dba
   languageName: node
   linkType: hard
 
@@ -1320,10 +1320,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@camunda/zeebe-element-templates-json-schema@npm:^0.46.0":
-  version: 0.46.0
-  resolution: "@camunda/zeebe-element-templates-json-schema@npm:0.46.0"
-  checksum: 10c0/8915c51cf850a6102cf99693af31f595877e1a155966d689b7170fce20032faa7e226779a17d7c0cc1843641a570fdbcf81c1423ee4107b0b4f0194e9c3bad26
+"@camunda/zeebe-element-templates-json-schema@npm:^0.47.0":
+  version: 0.47.0
+  resolution: "@camunda/zeebe-element-templates-json-schema@npm:0.47.0"
+  checksum: 10c0/0118808ee8cd86626e4e521b0e6ba33caf5940ab586c68825ee92d755aab400b06524aa05cce83d0edb1b4d77762ad132065e3f0ac3978ee208b77ac35eca081
   languageName: node
   linkType: hard
 
@@ -3087,7 +3087,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-js-native-copy-paste: "npm:0.3.0"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     diagram-js: "npm:15.30.1"
     didi: "npm:12.0.0"
     jsdom: "npm:31.0.1"
@@ -3149,7 +3149,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-js: "npm:18.33.1"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     jsdom: "npm:31.0.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.4.0"
@@ -3189,13 +3189,13 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-js-differ: "npm:4.0.0"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     camunda-bpmn-moddle: "npm:8.0.2"
     saxen: "npm:11.2.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.4.0"
     vitest: "npm:5.1.2"
-    zeebe-bpmn-moddle: "npm:2.0.0"
+    zeebe-bpmn-moddle: "npm:2.0.1"
   languageName: unknown
   linkType: soft
 
@@ -3249,7 +3249,7 @@ __metadata:
     "@miragon/bpmnlint-plugin-rules": "npm:0.26.0"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     bpmnlint: "npm:12.2.0"
     jsdom: "npm:31.0.1"
     preact: "npm:10.29.8"
@@ -3267,7 +3267,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-element-template-builder@workspace:libs/element-template-builder"
   dependencies:
-    "@bpmn-io/element-templates-validator": "npm:2.26.0"
+    "@bpmn-io/element-templates-validator": "npm:2.27.0"
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@miragon/architecture-testing": "workspace:*"
     "@miragon/bpmn-modeler-types": "workspace:*"
@@ -3431,7 +3431,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-js: "npm:18.33.1"
     bpmn-js-element-templates: "npm:2.39.0"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     diagram-js: "npm:15.30.1"
     ids: "npm:3.0.2"
     jsdom: "npm:31.0.1"
@@ -3572,9 +3572,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-webview@workspace:apps/bpmn-webview"
   dependencies:
-    "@bpmn-io/form-js-viewer": "npm:2.2.0"
+    "@bpmn-io/form-js-viewer": "npm:2.2.1"
     "@bpmn-io/properties-panel": "npm:3.57.1"
-    "@bpmn-io/svg-to-image": "npm:1.0.1"
+    "@bpmn-io/svg-to-image": "npm:1.0.2"
     "@miragon/bpmn-modeler": "workspace:*"
     "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
@@ -3591,7 +3591,7 @@ __metadata:
     bpmn-auto-layout: "npm:2.0.0-alpha.2"
     bpmn-js: "npm:18.33.1"
     bpmn-js-bpmnlint: "npm:0.25.0"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     bpmnlint: "npm:12.2.0"
     diagram-js: "npm:15.30.1"
     jsdom: "npm:31.0.1"
@@ -3613,7 +3613,7 @@ __metadata:
     "@bpmn-io/cm-theme": "npm:0.2.2"
     "@bpmn-io/element-template-icon-renderer": "npm:1.0.1"
     "@bpmn-io/properties-panel": "npm:3.57.1"
-    "@bpmn-io/variable-resolver": "npm:3.3.1"
+    "@bpmn-io/variable-resolver": "npm:3.4.0"
     "@camunda/example-data-properties-provider": "npm:1.5.2"
     "@lezer/lr": "npm:1.4.13"
     "@microsoft/api-extractor": "npm:7.60.2"
@@ -3652,7 +3652,7 @@ __metadata:
     bpmn-js-native-copy-paste: "npm:0.3.0"
     bpmn-js-properties-panel: "npm:5.65.3"
     bpmn-js-token-simulation: "npm:1.1.0"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     bpmnlint: "npm:12.2.0"
     camunda-bpmn-js-behaviors: "npm:1.18.0"
     camunda-bpmn-moddle: "npm:8.0.2"
@@ -3680,7 +3680,7 @@ __metadata:
     vite: "npm:8.4.0"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
-    zeebe-bpmn-moddle: "npm:2.0.0"
+    zeebe-bpmn-moddle: "npm:2.0.1"
   languageName: unknown
   linkType: soft
 
@@ -3719,7 +3719,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     camunda-dmn-moddle: "npm:1.3.1"
-    dmn-moddle: "npm:12.2.1"
+    dmn-moddle: "npm:12.3.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.4.0"
     vitest: "npm:5.1.2"
@@ -3772,7 +3772,7 @@ __metadata:
     camunda-dmn-moddle: "npm:1.3.1"
     diagram-js: "npm:15.30.1"
     dmn-js: "npm:18.1.0"
-    dmn-js-properties-panel: "npm:3.13.0"
+    dmn-js-properties-panel: "npm:3.13.1"
     jsdom: "npm:31.0.1"
     lodash: "npm:4.18.1"
     npm-run-all: "npm:4.1.5"
@@ -3808,8 +3808,8 @@ __metadata:
   resolution: "@miragon/form-modeler-webview@workspace:apps/form-webview"
   dependencies:
     "@bpmn-io/cm-theme": "npm:0.2.2"
-    "@bpmn-io/form-js-editor": "npm:2.2.0"
-    "@bpmn-io/form-js-viewer": "npm:2.2.0"
+    "@bpmn-io/form-js-editor": "npm:2.2.2"
+    "@bpmn-io/form-js-viewer": "npm:2.2.1"
     "@codemirror/state": "npm:6.7.6"
     "@miragon/bpmn-modeler-browser": "workspace:*"
     "@miragon/bpmn-modeler-editor-chrome": "workspace:*"
@@ -9381,14 +9381,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bpmn-moddle@npm:10.3.1, bpmn-moddle@npm:^10.0.0, bpmn-moddle@npm:^10.1.0, bpmn-moddle@npm:^10.3.1":
-  version: 10.3.1
-  resolution: "bpmn-moddle@npm:10.3.1"
+"bpmn-moddle@npm:10.4.0, bpmn-moddle@npm:^10.0.0, bpmn-moddle@npm:^10.1.0, bpmn-moddle@npm:^10.3.1":
+  version: 10.4.0
+  resolution: "bpmn-moddle@npm:10.4.0"
   dependencies:
     min-dash: "npm:^5.1.0"
     moddle: "npm:^8.2.1"
-    moddle-xml: "npm:^12.3.1"
-  checksum: 10c0/55ea7e4980e7109b165f94764a1557158ca70f6b2cb034841bbeb860ece8644fac65f832cb9f32fed4d23c01fb189a9212ee0baed342896240164bf437e1cf9e
+    moddle-xml: "npm:^13.0.0"
+  checksum: 10c0/a8a96d3be40cc32263589e18b37d8fa395f4d8d5cd456079ecabc3179826f0a5c9dd6d6144de9aba4cab1a9b6b89ba2f6388401e5f54f1218bb1a71af4e98b8e
   languageName: node
   linkType: hard
 
@@ -9405,7 +9405,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/browser-playwright": "npm:5.1.2"
     "@vitest/coverage-v8": "npm:5.1.2"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     bpmnlint: "npm:12.2.0"
     camunda-bpmn-moddle: "npm:8.0.2"
     eslint: "npm:10.15.0"
@@ -11489,9 +11489,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dmn-js-properties-panel@npm:3.13.0":
-  version: 3.13.0
-  resolution: "dmn-js-properties-panel@npm:3.13.0"
+"dmn-js-properties-panel@npm:3.13.1":
+  version: 3.13.1
+  resolution: "dmn-js-properties-panel@npm:3.13.1"
   dependencies:
     min-dash: "npm:^5.1.0"
     min-dom: "npm:^5.3.0"
@@ -11499,7 +11499,7 @@ __metadata:
     "@bpmn-io/properties-panel": ">=3.7"
     diagram-js: ">= 14.3.1"
     dmn-js: ">=13"
-  checksum: 10c0/713c403c48fcb9ec05ec34986f8293ddf0ea7dd315b957ad6bac9ee740c781babf5ea05c1051e7c3b409466964b4ac78ab1487a30f3e37c056de010f2dd0e332
+  checksum: 10c0/2aa62d23302096e7fb05e9c2a2fa4d594635ff7d1ac6f7c56395b81115a969e1c861b1429e7bc3a665924fe12b4ea185578b4a6cf453c614530158b00a26c1c0
   languageName: node
   linkType: hard
 
@@ -11535,14 +11535,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dmn-moddle@npm:12.2.1, dmn-moddle@npm:^12.2.1":
-  version: 12.2.1
-  resolution: "dmn-moddle@npm:12.2.1"
+"dmn-moddle@npm:12.3.0, dmn-moddle@npm:^12.2.1":
+  version: 12.3.0
+  resolution: "dmn-moddle@npm:12.3.0"
   dependencies:
     min-dash: "npm:^5.1.0"
     moddle: "npm:^8.2.1"
-    moddle-xml: "npm:^12.3.1"
-  checksum: 10c0/aef423fcd9f1dafc4d58bf458fe5de44f92fa9516c5eda6e682bc05f89dea68925714c20a5af5577df2554115d42d3e209d1dd0d2ccd31716dab13806b3a2b66
+    moddle-xml: "npm:^13.0.0"
+  checksum: 10c0/f8ab8b3a2d3ecdcfe482c009c50185485dc3ae0d150001e62fbd91c4ba209a7cd9910f2a272110c9226eb046804a03aa7b19190436458387d7590a8f976eaca6
   languageName: node
   linkType: hard
 
@@ -16227,15 +16227,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"moddle-xml@npm:^12.3.1":
-  version: 12.3.1
-  resolution: "moddle-xml@npm:12.3.1"
+"moddle-xml@npm:^13.0.0":
+  version: 13.0.0
+  resolution: "moddle-xml@npm:13.0.0"
   dependencies:
     min-dash: "npm:^5.1.0"
     saxen: "npm:^11.2.0"
   peerDependencies:
     moddle: ">= 6.2.0"
-  checksum: 10c0/12d4590daace5e30d6157b85aedba111b74ba7ae50a083c0f7a511b80a74c9e3157af9b42baacec988ea6adad1c1df64994ef3057bd976732beaffde7663c5b4
+  checksum: 10c0/b652d8208e4e4036ea826ab173453fe4cd31caf19d91eeffd64f051d491e8464d0d85c1c7aef9492d89ffde1bd2b01045e293bcb621f4c3440a2ebf414398193
   languageName: node
   linkType: hard
 
@@ -21137,7 +21137,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "vs-code-bpmn-modeler@workspace:apps/vscode-plugin"
   dependencies:
-    "@bpmn-io/form-js": "npm:2.2.0"
+    "@bpmn-io/form-js": "npm:2.2.2"
     "@bpmn-io/form-json-schema": "npm:1.18.0"
     "@miragon/architecture-testing": "workspace:*"
     "@miragon/bpmn-modeler-core": "workspace:*"
@@ -21152,7 +21152,7 @@ __metadata:
     "@vscode/test-cli": "npm:0.0.15"
     "@vscode/test-electron": "npm:3.1.0"
     "@vscode/vsce": "npm:4.1.1"
-    bpmn-moddle: "npm:10.3.1"
+    bpmn-moddle: "npm:10.4.0"
     copy-webpack-plugin: "npm:14.0.0"
     playwright-core: "npm:1.65.1"
     ts-loader: "npm:9.6.2"
@@ -21917,6 +21917,15 @@ __metadata:
   peerDependencies:
     moddle: ">=8.2.0"
   checksum: 10c0/646381a633dc36a6af5a0d20debcf5120853244d52418067dcdcc197cd109090f7fbbc643aab257251c2690c09c15e283d079cc49a6256fd32ce9c3be77fafcc
+  languageName: node
+  linkType: hard
+
+"zeebe-bpmn-moddle@npm:2.0.1":
+  version: 2.0.1
+  resolution: "zeebe-bpmn-moddle@npm:2.0.1"
+  peerDependencies:
+    moddle: ">=8.2.0"
+  checksum: 10c0/2597a995da3a7231800cb2ff0ce6c88b4142a1fd3dacccdf3d09e16cae815d21e45e7f4610432ec9f9b5b791e5d98cee8a0fab6bfa27beceac3ba65fc11c3f7f
   languageName: node
   linkType: hard
 
