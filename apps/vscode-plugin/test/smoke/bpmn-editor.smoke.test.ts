@@ -122,6 +122,33 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await expect.poll(() => taskNameInFile(file)).toBe(ORIGINAL_TASK_NAME);
     });
 
+    it("asks nothing and writes nothing when a text edit beside empties the diagram, and draws the restored text", async () => {
+        const file = suite.file(BPMN_FILE);
+        const original = await readFile(file, "utf8");
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        const picker = vscode().page.locator(".quick-input-widget");
+        const documentText = async () =>
+            (await vscode().documentTexts("file")).find((document) => document.path === file)?.text;
+
+        for (let attempt = 1; attempt <= 5; attempt++) {
+            await vscode().setDocumentText(file, "");
+            // The host answers nothing to an emptied document, so there is no signal to
+            // wait for; before the fix the platform pick opened within 50 ms.
+            await vscode().page.waitForTimeout(1000);
+            expect(await picker.isVisible()).toBe(false);
+            expect(await documentText()).toBe("");
+
+            const restoredName = `Restored ${attempt}`;
+            await vscode().setDocumentText(
+                file,
+                original.replace(`name="${ORIGINAL_TASK_NAME}"`, `name="${restoredName}"`),
+            );
+
+            await expect.poll(() => taskLabel(webview)).toBe(restoredName);
+            expect(await picker.isVisible()).toBe(false);
+        }
+    });
+
     it("fits the panned-away diagram back into view from the canvas button", async () => {
         const webview = await suite.open(BPMN_FILE, diagramRendered);
         const canvas = await webview.locator(".djs-container").boundingBox();

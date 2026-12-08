@@ -1,3 +1,4 @@
+import { DocumentReadHistory } from "../domain/documentReadHistory";
 import { ModelerSession } from "../domain/session";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
@@ -25,12 +26,14 @@ export interface ModelerDocumentService extends RenderedDocumentService {
 /**
  * The document synchronisation every modeler editor (BPMN, DMN, Form) shares:
  * echo suppression for the core's own writes, revision-checked syncs, and the
- * one-time initialisation of an empty file. Each modeler service adds only
- * what its document type needs (the empty content, the query it posts).
+ * initialisation of a file that is empty when its editor opens. Each modeler
+ * service adds only what its document type needs (the empty content, the query
+ * it posts).
  */
 export class EditorDocumentSync {
     private readonly guards = new Map<string, ModelerSession>();
     private readonly initializations = new Map<string, DocumentSnapshot>();
+    private readonly histories = new Map<string, DocumentReadHistory>();
 
     constructor(
         private readonly store: EditorSessionStore,
@@ -39,11 +42,13 @@ export class EditorDocumentSync {
 
     register(editorId: string): void {
         this.guards.set(editorId, new ModelerSession(editorId));
+        this.histories.set(editorId, new DocumentReadHistory());
         this.initializations.delete(editorId);
     }
 
     dispose(editorId: string): void {
         this.guards.delete(editorId);
+        this.histories.delete(editorId);
         this.initializations.delete(editorId);
     }
 
@@ -53,6 +58,7 @@ export class EditorDocumentSync {
      */
     read(editorId: string, hostUpdated: boolean): DocumentSnapshot | undefined {
         const content = this.document.getContent(editorId);
+        this.histories.get(editorId)?.recordContent(content);
         if (this.guards.get(editorId)?.isGuarded(content)) return undefined;
         if (hostUpdated) this.store.markHostDocumentUpdated(editorId);
         return this.snapshot(editorId);
@@ -72,26 +78,38 @@ export class EditorDocumentSync {
     }
 
     /**
-     * Writes and saves the content `create` returns into an empty document.
+     * Writes and saves the content `create` returns into an empty document,
+     * unless the session already saw a model in it other than its own
+     * initialisation: then someone emptied it, and `create` is not called.
      * An initialisation in flight blocks another only while its snapshot is
      * current: a webview reload re-requesting the file must not race the first
      * write, but a host change at a newer revision supersedes it. `undefined`
-     * when the snapshot went stale or a current initialisation is in flight.
+     * when the document was emptied, the snapshot went stale (even if `create`
+     * failed: the change that superseded it is what the page shows) or a
+     * current initialisation is in flight.
      */
     async initializeEmpty(
         editorId: string,
         snapshot: DocumentSnapshot,
         create: () => string | Promise<string>,
     ): Promise<string | undefined> {
+        if (this.histories.get(editorId)?.blankIsNewFile() === false) return undefined;
         if (this.initializations.get(editorId)?.isCurrent()) return undefined;
         this.initializations.set(editorId, snapshot);
         try {
-            const created = create();
-            // A synchronous create must start its write in the same tick, so a
-            // display racing it finds the initialisation already in flight.
-            const content = typeof created === "string" ? created : await created;
+            let content: string;
+            try {
+                const created = create();
+                // A synchronous create must start its write in the same tick, so a
+                // display racing it finds the initialisation already in flight.
+                content = typeof created === "string" ? created : await created;
+            } catch (error) {
+                if (!snapshot.isCurrent()) return undefined;
+                throw error;
+            }
             if (!snapshot.isCurrent()) return undefined;
             const written = await this.writeAndConfirm(editorId, content, snapshot.revision);
+            if (written) this.histories.get(editorId)?.recordInitialization(content);
             if (!snapshot.isCurrent()) return undefined;
             if (!written) {
                 throw new Error("The empty document could not be initialized.");
@@ -125,7 +143,10 @@ export class EditorDocumentSync {
         const guard = this.guards.get(editorId);
         guard?.acquireGuard(content);
         try {
-            return await this.document.write(editorId, content, documentRevision);
+            const written = await this.document.write(editorId, content, documentRevision);
+            // A host that reports no change for the core's own write never reads it back.
+            if (written) this.histories.get(editorId)?.recordContent(content);
+            return written;
         } finally {
             guard?.releaseGuard(content);
         }

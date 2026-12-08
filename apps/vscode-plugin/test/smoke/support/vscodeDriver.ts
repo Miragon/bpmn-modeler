@@ -32,6 +32,7 @@ interface DriverOperations {
         payload: { scheme: string; search: string; replacement: string };
         result: boolean;
     };
+    setDocumentText: { payload: { path: string; text: string }; result: boolean };
 }
 
 /** An open text document as edited, saved or not. */

@@ -158,7 +158,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     /**
      * An outside change of the document, as a live-sync peer's edit reaches VS
      * Code: the host advances the revision and pushes the new text
-     * (DocumentRenderParticipant.ts:31, EditorDocumentSync.ts:57).
+     * (`DocumentRenderParticipant.onResolve`, `EditorDocumentSync.read`'s
+     * `markHostDocumentUpdated`).
      */
     peerWrite(text: string): void {
         if (!this.document.applyOutsideChange(text)) return;
