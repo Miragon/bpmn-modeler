@@ -61,8 +61,8 @@ until the kernel one moves into `/mode`, `kernel.d.ts` carries the preset handle
 
 ### Kernel stylesheet
 
-`kernel.css` is a seventh published sheet: bpmn-js's diagram and font sheets, the fit button and the
-dark diagram overrides with the `--dt-*` palette that the feature sheets read but do not define. It
+`kernel.css` is a seventh published sheet: bpmn-js's diagram and font sheets, the roles with the
+islands of the canvas corners, and the dark diagram overrides with the `--dt-*` palette that the feature sheets read but do not define. It
 cuts only leaves `viewer.css` ships, in that order, so it never loads with a surface sheet; only
 `mode.css`, the mode tabs' chrome, may load beside it. Like every sheet build outside library
 mode, its build sets `base: "./"`: the default writes the font's legacy `url()`s root-relative
@@ -74,12 +74,14 @@ embedded font) beside the feature sheets, and an esbuild client needs file loade
 
 ### Kernel DI names
 
-**Five kernel DI names** are all a feature gets from the package: `surfaceMode` with
+**Six kernel DI names** are all a feature gets from the package: `surfaceMode` with
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__` sees
-it), `bottomLeftCorner` (the canvas corner features add their islands to), and the `debounceInput`
-and optional `diagramTemplate` slots. Only the kernel provides the first three; `bottomLeftCorner`
-is reserved and not exported, so only the package's own features use it for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
+it), `bottomLeftCorner` (the canvas corner features add their islands to), `bottomRightCorner` (the
+view island features add view tools to, such as the minimap toggle), and the `debounceInput` and
+optional `diagramTemplate` slots. Only the kernel provides the first four; the two corners
+([Canvas corners](canvas-corners.md)) are reserved and not exported, so only the package's own
+features use them for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
 without it. The `debounceInput` slot takes a `FlushableDebounceInput`: the kernel calls its
 `hasPending()` and `flush()`, so a plain debounce breaks `hasPendingInput` and the flush before a
@@ -283,8 +285,9 @@ complexity and coverage measures, which skip only fixture folders.
 
 ### Defaults and failure
 
-Composition hands every surface focus/Escape, the fit button and the bottom-left corner, right after
-the kernel's modules; the corner brings diagram-js's hover tooltip, which a viewer lacks otherwise.
+Composition hands every surface focus/Escape and the two [canvas corners](canvas-corners.md), right
+after the kernel's modules; the corners bring diagram-js's hover tooltip, which a viewer lacks
+otherwise.
 When a constructor throws after its modules initialised (in bpmn-js's `attach` event), the kernel
 fires `diagram.destroy`, so no listener or the clipboard polyfill's `execCommand` patch survives. It
 handles the errors that listeners of a half-built instance throw then, so every listener runs and

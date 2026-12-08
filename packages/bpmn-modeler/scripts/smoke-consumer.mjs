@@ -174,18 +174,24 @@ const KERNEL_CLIENT_C8_XML = KERNEL_CLIENT_XML.replace(
 // What kernel.css leaves on the page, read by every client.
 const READ_KERNEL_SHEET = `
     function readKernelSheet(canvas) {
-        const fitButton = canvas.querySelector(".fit-viewport-button");
+        const viewCorner = canvas.querySelector('[data-corner="bottom-right"]');
         const fontFaces = [...document.styleSheets].flatMap((sheet) =>
             [...sheet.cssRules].filter((rule) => rule instanceof CSSFontFaceRule),
         );
         return {
-            fitButtonPosition: fitButton && getComputedStyle(fitButton).position,
+            viewCornerPosition: viewCorner && getComputedStyle(viewCorner).position,
+            fitInViewIsland: viewCorner?.querySelector(".view-island > .fit-viewport-button") != null,
             darkPalette: getComputedStyle(canvas).getPropertyValue("--dt-surface-a10").trim() !== "",
             bpmnFont: fontFaces.some((rule) => rule.style.fontFamily.includes("bpmn")),
         };
     }
 `;
-const KERNEL_SHEET_EXPECTED = { fitButtonPosition: "absolute", darkPalette: true, bpmnFont: true };
+const KERNEL_SHEET_EXPECTED = {
+    viewCornerPosition: "absolute",
+    fitInViewIsland: true,
+    darkPalette: true,
+    bpmnFont: true,
+};
 
 const MODELER_INPUTS = ["/bpmn-js/lib/Modeler.js", "/bpmn-js/lib/BaseModeler.js"];
 const VIEWER_INPUT = "/bpmn-js/lib/NavigatedViewer.js";
@@ -274,7 +280,7 @@ const KERNEL_CLIENTS = {
                     zeebeModdle: Boolean(surface.getService("moddle").getPackage("zeebe")),
                     panelHeaderDisplay: panelHeader && getComputedStyle(panelHeader).display,
                     zeebePanelGroup: Boolean(panel.querySelector('[data-group-id="group-Zeebe__ExecutionListeners"]')),
-                    minimapToggle: Boolean(minimapElement?.querySelector(".toggle")),
+                    minimapToggle: Boolean(canvas.querySelector(".view-island > .toggle")),
                     minimapOpen: Boolean(minimapElement?.classList.contains("open")),
                     minimapRight: minimapElement && getComputedStyle(minimapElement).right,
                     gridPattern: Boolean(canvas.querySelector('pattern[id^="djs-grid-pattern-"]')),
@@ -292,7 +298,7 @@ const KERNEL_CLIENTS = {
             zeebePanelGroup: true,
             minimapToggle: true,
             minimapOpen: true,
-            minimapRight: "65px",
+            minimapRight: "77px",
             gridPattern: true,
             appendMenu: true,
             formatted: "formatted",
@@ -446,7 +452,7 @@ const KERNEL_CLIENTS = {
                     base: surface.base,
                     taskOutline: canvas.querySelectorAll('[data-element-id="Task_1"] .djs-outline').length,
                     tokenSimulationToggle: Boolean(canvas.querySelector(".bts-toggle-mode")),
-                    minimapToggle: Boolean(canvas.querySelector(".djs-minimap .toggle")),
+                    minimapToggle: Boolean(canvas.querySelector(".view-island > .toggle")),
                     ...readKernelSheet(canvas),
                 };
             })();

@@ -91,7 +91,9 @@ BPMN's canvas rules there: the shared `libraryCanvas.css` mapping, dark paint re
 value in CSS, an export identical in every mode, and no `--vscode-*` colour. Its palette,
 context pad, popups and search follow BPMN's chrome: the island and `libraryChrome.css` name
 the DRD next to the BPMN canvas in the same selector lists, and the definitions box sits beside
-the palette until it moves into the panel. The cost: the published package's DRD palette and
+the palette until it moves into the panel. The DRD mounts BPMN's view island without the minimap
+([Canvas corners](canvas-corners.md)), built anew with each DRD view and torn down with its
+listeners when the view changes. The cost: the published package's DRD palette and
 popups change shape, and the definitions box overrides dmn-js's 80px and 130px offsets until it
 moves into the panel.
 The properties panel follows BPMN's panel rules (`libraryTheme.css` and the shared dark

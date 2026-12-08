@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "연결된 양식이 없거나 유효하지 않습니다. 양식 참조를 확인하세요.",
     "Preview linked form": "연결된 양식 미리보기",
-    "Fit diagram to view": "다이어그램을 화면에 맞추기",
     "Linked form preview": "연결된 양식 미리보기",
     "Refresh": "새로 고침",
     "Close form preview": "양식 미리보기 닫기",
@@ -636,6 +635,13 @@ const dictionary: Record<string, string> = {
     "Lint": "Lint",
     "Lint while editing": "편집 중 검사",
     "Lint off": "Lint 꺼짐",
+    "Zoom": "확대/축소",
+    "Zoom out": "축소",
+    "Zoom in": "확대",
+    "Zoom to 100%": "100%로 보기",
+    "Zoom to 100% (now {percent})": "100%로 보기 (현재 {percent})",
+    "{value}%": "{value}%",
+    "Fit to view": "화면에 맞추기",
 };
 
 export default dictionary;

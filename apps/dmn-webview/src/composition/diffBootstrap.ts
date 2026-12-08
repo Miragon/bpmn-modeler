@@ -8,6 +8,7 @@ import {
     createHostThemeAdapter,
     followHostContrast,
     installGlobalErrorForwarding,
+    installZoomKeyGuard,
     mountEditorCanvas,
     resolveHostContrast,
     resolveHostThemeKind,
@@ -29,6 +30,7 @@ export function bootstrapDiffPane(host: DmnDiffPaneHost): () => void {
     const stopErrorForwarding = installGlobalErrorForwarding((command) =>
         host.postMessage(command),
     );
+    const stopZoomKeyGuard = installZoomKeyGuard();
 
     const viewer = createDiffViewer(canvas, {
         theme: resolveHostThemeKind(),
@@ -52,6 +54,7 @@ export function bootstrapDiffPane(host: DmnDiffPaneHost): () => void {
         themeAdapter.dispose();
         stopFollowingContrast();
         stopErrorForwarding();
+        stopZoomKeyGuard();
         viewer.destroy();
     };
 }

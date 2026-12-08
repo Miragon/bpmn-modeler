@@ -3,7 +3,6 @@
 import "./styles/themes.css";
 import "./bpmnlint/adapter/in/bpmnlint.css";
 import "bpmn-js-bpmnlint/dist/assets/css/bpmn-js-bpmnlint.css";
-import "../../../libs/modeler-browser/src/canvasOverlays.css";
 
 import { userEvent } from "vitest/browser";
 import { afterEach, describe, expect, it } from "vitest";
@@ -128,7 +127,8 @@ const canvasFocused = (modeler: BpmnModeler) =>
     modeler.getService<{ isFocused(): boolean }>("canvas").isFocused();
 
 const canvas = (container: HTMLElement) => query(container, ".djs-container");
-const corner = (container: HTMLElement) => query(container, ".modeler-canvas-corner");
+const corner = (container: HTMLElement) =>
+    query(container, '.modeler-canvas-corner[data-corner="bottom-left"]');
 const simulate = (container: HTMLElement) => query(container, ".simulate-island .bts-toggle-mode");
 const chip = (container: HTMLElement) => query(container, ".lint-chip");
 const lintSwitch = (container: HTMLElement) => query(container, ".lint-switch");
@@ -183,11 +183,13 @@ describe("the bottom-left corner", () => {
         );
     });
 
-    it("comes after the palette and before the fit button, in the page and by Tab", async () => {
+    it("comes after the palette and before the bottom-right corner, in the page and by Tab", async () => {
         const { container } = await designer();
-        const order = [".djs-palette", ".modeler-canvas-corner", ".fit-viewport-button"].map(
-            (selector) => query(canvas(container), `:scope > ${selector}`),
-        );
+        const order = [
+            ".djs-palette",
+            '.modeler-canvas-corner[data-corner="bottom-left"]',
+            '.modeler-canvas-corner[data-corner="bottom-right"]',
+        ].map((selector) => query(canvas(container), `:scope > ${selector}`));
         simulate(container).focus();
         const reached: Element[] = [];
         for (let step = 0; step < 3; step++) {
@@ -208,7 +210,7 @@ describe("the bottom-left corner", () => {
         expect(reached).toEqual([
             lintSwitch(container),
             counts(container),
-            query(container, ".fit-viewport-button"),
+            query(container, '[data-corner="bottom-right"] button'),
         ]);
         expect(
             corner(container).compareDocumentPosition(document.activeElement!) &

@@ -11,6 +11,7 @@ import {
     type HarvestFile,
 } from "@miragon/bpmn-modeler-i18n-extras/testing";
 import { MODEL_NAVIGATION_KEYS } from "@miragon/bpmn-model-navigation";
+import { VIEW_ISLAND_TEXTS } from "@miragon/bpmn-modeler-browser";
 import { ENGINES, SURFACE_MODES, type DetectedEngine } from "@miragon/bpmn-modeler-types";
 
 import {
@@ -27,7 +28,7 @@ import { SIMULATE_KEYS } from "./tokenSimulation/domain/simulateTexts";
 // The overlay keeps these texts because this record names them; the browser drivers open none of these features.
 const FEATURE_HARVEST_FILE: HarvestFile = "harvested-modeler-features.json";
 const FEATURE_HARVEST_SUBJECT =
-    "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search, the linked form's context pad entry, the canvas corner, Simulate and the lint chip)";
+    "Templates the modeler package's own features pass to translate() where no browser driver reaches them (the mode tabs and the deprecated mode strip, the popup-menu annotations of every surface, the element template chooser, the append menu, the ID-from-name links, the definition search, the linked form's context pad entry, the canvas corners, the view island, Simulate and the lint chip)";
 
 const DETECTED_ENGINES: readonly DetectedEngine[] = [...ENGINES, undefined];
 
@@ -82,6 +83,7 @@ describe("the modeler features' harvest", () => {
             ...DEFINITION_SEARCH_KEYS,
             ...MODEL_NAVIGATION_KEYS,
             ...Object.values(BOTTOM_LEFT_CORNER_TEXTS),
+            ...Object.values(VIEW_ISLAND_TEXTS),
             ...SIMULATE_KEYS,
             ...LINT_CHIP_KEYS,
         ];

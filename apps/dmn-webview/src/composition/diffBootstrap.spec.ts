@@ -24,7 +24,7 @@ const createDiffViewer = vi.hoisted(() => vi.fn(() => viewer));
 vi.mock("@miragon/dmn-modeler", () => ({ createDiffViewer }));
 
 import type { DmnDiffPaneHost } from "../port/dmnHost";
-import { bootstrapDiffPane } from "./diffBootstrap";
+import { bootstrapDiffPane as startDiffPane } from "./diffBootstrap";
 
 let posted: Array<{ type: string }>;
 const host = {
@@ -34,12 +34,21 @@ const host = {
     updateState: () => undefined,
 } as DmnDiffPaneHost;
 
+const runningPanes: Array<() => void> = [];
+
+function bootstrapDiffPane(paneHost: DmnDiffPaneHost): () => void {
+    const stop = startDiffPane(paneHost);
+    runningPanes.push(stop);
+    return stop;
+}
+
 beforeEach(() => {
     posted = [];
     document.body.innerHTML = '<div id="app"></div>';
 });
 
 afterEach(() => {
+    runningPanes.splice(0).forEach((stop) => stop());
     document.body.innerHTML = "";
     document.body.className = "";
     document.documentElement.removeAttribute("data-dmn-theme");
@@ -88,6 +97,27 @@ describe("bootstrapDiffPane", () => {
             ),
         );
         stop();
+    });
+
+    it("keeps the zoom chords from the host's window until stopped", () => {
+        const stop = bootstrapDiffPane(host);
+        const chord = () =>
+            new KeyboardEvent("keydown", {
+                key: "+",
+                code: "Equal",
+                ctrlKey: true,
+                bubbles: true,
+                cancelable: true,
+            });
+
+        const swallowed = chord();
+        document.body.dispatchEvent(swallowed);
+        stop();
+        const passed = chord();
+        document.body.dispatchEvent(passed);
+
+        expect(swallowed.defaultPrevented).toBe(true);
+        expect(passed.defaultPrevented).toBe(false);
     });
 
     it("destroys the viewer when stopped", () => {

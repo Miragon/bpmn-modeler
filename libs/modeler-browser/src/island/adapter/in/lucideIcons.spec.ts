@@ -1,7 +1,11 @@
 import {
     CircleX,
+    Map,
+    Maximize,
+    Minus,
     Pause,
     Play,
+    Plus,
     RotateCcw,
     ScrollText,
     Square,
@@ -12,8 +16,12 @@ import { describe, expect, it } from "vitest";
 
 import {
     CIRCLE_X,
+    MAP,
+    MAXIMIZE,
+    MINUS,
     PAUSE,
     PLAY,
+    PLUS,
     ROTATE_CCW,
     SCROLL_TEXT,
     SQUARE,
@@ -32,6 +40,10 @@ describe("the vendored Lucide icons", () => {
         ["rotate-ccw", ROTATE_CCW, RotateCcw],
         ["scroll-text", SCROLL_TEXT, ScrollText],
         ["x", X, Close],
+        ["minus", MINUS, Minus],
+        ["plus", PLUS, Plus],
+        ["maximize", MAXIMIZE, Maximize],
+        ["map", MAP, Map],
     ])("keep %s as the pinned Lucide release draws it", (_, vendored, lucide) => {
         expect(vendored).toEqual(lucide);
     });

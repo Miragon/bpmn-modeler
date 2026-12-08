@@ -20,6 +20,7 @@ type Mode = "light" | "dark" | "high-contrast";
 
 const MODES: readonly Mode[] = ["light", "dark", "high-contrast"];
 const INSET = 12;
+const WATERMARK_WIDTH = 53;
 const ISLAND_ROW = 40;
 const TARGET = 32;
 const TOOLTIP_GAP = 8;
@@ -358,6 +359,57 @@ async function chromeColours(root: HTMLElement, drd: Services): Promise<Record<s
         }).map(([part, values]) => [part, values.join(" | ")]),
     );
 }
+
+interface ZoomCanvas {
+    zoom(): number;
+    zoom(level: number, center: "auto"): number;
+    focus(): void;
+}
+
+describe("the DRD's view island", () => {
+    const island = (root: HTMLElement) => query(root, ".view-island");
+    const button = (root: HTMLElement, name: string) =>
+        query<HTMLButtonElement>(island(root), `.${name}`);
+
+    it("sits 12px from the canvas's bottom, left of the watermark, with zoom and fit, and no minimap", async () => {
+        const { root } = await mountDrd("light");
+        const canvas = query(root, ".djs-container").getBoundingClientRect();
+        const bounds = island(root).getBoundingClientRect();
+
+        expect(canvas.right - bounds.right).toBe(INSET + WATERMARK_WIDTH + 12);
+        expect(canvas.bottom - bounds.bottom).toBe(INSET);
+        expect(bounds.height).toBe(ISLAND_ROW);
+        expect(island(root).querySelector("[aria-expanded]")).toBeNull();
+        expect(button(root, "zoom-in")).toHaveAccessibleName("Zoom in");
+    });
+
+    it("zooms by its buttons and its keys, once per press", async () => {
+        const { root, drd } = await mountDrd("light");
+        const canvas = drd.get<ZoomCanvas>("canvas");
+        canvas.zoom(1, "auto");
+
+        await userEvent.click(button(root, "zoom-in"));
+        expect(canvas.zoom()).toBe(1.35);
+        canvas.focus();
+        const command = /mac/i.test(navigator.platform) ? "Meta" : "Control";
+        await userEvent.keyboard(`{${command}>}-{/${command}}`);
+        expect(canvas.zoom()).toBe(1);
+        expect(button(root, "fit-viewport-button").hasAttribute("data-canvas-focused")).toBe(true);
+    });
+
+    it("keeps the bpmn.io watermark fully visible in the corner, beside it", async () => {
+        const { root } = await mountDrd("dark");
+        const watermark = query(
+            root,
+            ".dmn-drd-container > .bjs-powered-by",
+        ).getBoundingClientRect();
+        const bounds = island(root).getBoundingClientRect();
+
+        expect(watermark.left).toBeGreaterThanOrEqual(bounds.right + 8);
+        expect(watermark.top).toBeGreaterThanOrEqual(bounds.top);
+        expect(watermark.bottom).toBeLessThanOrEqual(bounds.bottom);
+    });
+});
 
 describe("the DRD's chrome and the IDE", () => {
     it("lets no IDE colour reach the palette, pad, popup menu or search pad", async () => {

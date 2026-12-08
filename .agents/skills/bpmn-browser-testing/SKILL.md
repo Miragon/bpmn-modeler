@@ -115,6 +115,8 @@ properties depend on engine, mode, templates, and locale.
 | Main editor selector | Area |
 |---|---|
 | `#js-canvas` | SVG diagram and palette |
+| `.modeler-canvas-corner[data-corner="bottom-left"]` | Simulate and the lint chip |
+| `.view-island` (in `[data-corner="bottom-right"]`) | Minimap toggle, `.zoom-out`, `.zoom-level`, `.zoom-in`, `.fit-viewport-button` |
 | `.panel-header .mode-tab[data-mode]` | View / Design / Implement tabs; `aria-selected` marks the current mode |
 | `#js-properties-panel` | Panel host; carries `data-surface-mode` / `aria-busy` |
 | `#js-properties-panel-mount` | Current surface's properties |

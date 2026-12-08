@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { DesignerOptions } from "../../design/port/publicApi";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+import { MinimapToggleToolModule } from "../../minimap/adapter/in/minimapToggleTool";
 import { designerCapabilities } from "./designerCapabilities";
 import { designerFeatures } from "./designerFeatures";
 
@@ -82,7 +83,7 @@ describe("designerFeatures", () => {
     it("starts with the minimap closed", () => {
         expect(featureOf("minimap")).toEqual({
             id: "minimap",
-            modules: [MinimapModule],
+            modules: [MinimapModule, MinimapToggleToolModule],
             config: { minimap: { open: false } },
         });
     });

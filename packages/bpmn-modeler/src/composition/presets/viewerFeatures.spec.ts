@@ -5,6 +5,7 @@ import MinimapModule from "diagram-js-minimap";
 import { describe, expect, it, vi } from "vitest";
 
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+import { MinimapToggleToolModule } from "../../minimap/adapter/in/minimapToggleTool";
 import { SimulateIslandModule } from "../../tokenSimulation/adapter/in/simulateIsland";
 import { SimulationControlsModule } from "../../tokenSimulation/adapter/in/simulationControls";
 import type { ViewerOptions } from "../../viewer/port/publicApi";
@@ -89,7 +90,7 @@ describe("viewerFeatures", () => {
     it("starts with the minimap closed", () => {
         expect(featureOf("minimap")).toEqual({
             id: "minimap",
-            modules: [MinimapModule],
+            modules: [MinimapModule, MinimapToggleToolModule],
             config: { minimap: { open: false } },
         });
     });

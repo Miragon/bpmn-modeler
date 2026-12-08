@@ -10,7 +10,6 @@ const dictionary: Record<string, string> = {
     "The linked form is missing or invalid. Check the form reference.":
         "連結的表單不存在或無效。請檢查表單參照。",
     "Preview linked form": "預覽關聯表單",
-    "Fit diagram to view": "使圖表適合檢視",
     "Linked form preview": "關聯表單預覽",
     "Refresh": "重新整理",
     "Close form preview": "關閉表單預覽",
@@ -592,6 +591,13 @@ const dictionary: Record<string, string> = {
     "Lint": "Lint",
     "Lint while editing": "編輯時檢查",
     "Lint off": "Lint 已關閉",
+    "Zoom": "縮放",
+    "Zoom out": "縮小",
+    "Zoom in": "放大",
+    "Zoom to 100%": "縮放至 100%",
+    "Zoom to 100% (now {percent})": "縮放至 100%（目前 {percent}）",
+    "{value}%": "{value}%",
+    "Fit to view": "符合檢視",
 };
 
 export default dictionary;

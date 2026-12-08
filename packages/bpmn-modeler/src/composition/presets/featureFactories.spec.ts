@@ -32,6 +32,7 @@ import { grid } from "../../grid/adapter/in/gridFeature";
 import { inlineScripting } from "../../inlineScripting/adapter/in/inlineScriptingFeature";
 import { layout } from "../../layout/adapter/in/layoutFeature";
 import { minimap } from "../../minimap/adapter/in/minimapFeature";
+import { MinimapToggleToolModule } from "../../minimap/adapter/in/minimapToggleTool";
 import { modelNavigation } from "../../modelNavigation/adapter/in/modelNavigationFeature";
 import { templateIcons } from "../../templateIcons/adapter/in/templateIconsFeature";
 import { tokenSimulation } from "../../tokenSimulation/adapter/in/tokenSimulationFeature";
@@ -46,7 +47,7 @@ const scriptingPort = { openScriptEditor: vi.fn(), scriptSourceChanged: vi.fn() 
 
 describe("the modeler's feature factories", () => {
     it.each([
-        ["minimap", minimap, [MinimapModule]],
+        ["minimap", minimap, [MinimapModule, MinimapToggleToolModule]],
         ["executableFix", executableFix, [ExecutableFixModule]],
         ["nativeCopyPaste", nativeCopyPaste, [NativeCopyPasteModule]],
         ["copyAsImage", copyAsImage, [CopyAsImageModule]],
@@ -69,7 +70,7 @@ describe("the modeler's feature factories", () => {
     it("minimap starts open or closed only when told", () => {
         expect(minimap({ open: false })).toEqual({
             id: "minimap",
-            modules: [MinimapModule],
+            modules: [MinimapModule, MinimapToggleToolModule],
             config: { minimap: { open: false } },
         });
         expect(minimap()).not.toHaveProperty("config");
