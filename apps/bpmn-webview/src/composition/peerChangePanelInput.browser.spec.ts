@@ -2,13 +2,15 @@ import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type EventBus from "diagram-js/lib/core/EventBus";
 import type { Shape } from "diagram-js/lib/model/Types";
+import { HOST_UPDATE_DEBOUNCE_MS, SYNC_DEBOUNCE_MS } from "@miragon/bpmn-modeler-editor-chrome";
+import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { dragElement, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
 import { removedElementsIn, undoEntriesOnRemovedElements } from "../testing/peerChange";
 import { renameElement, shapePositionIn } from "../testing/peerEdits";
-import { pause } from "../testing/syncTiming";
+import { pause, SYNC_QUIET_MS } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -51,12 +53,12 @@ const ORDER_PROCESS_XML: Record<Engine, string> = {
 
 const TYPED_NAME = "Dispatch order";
 const PEER_NAME = "Send order";
-// The import runs 100 ms after the push and the page syncs 300 ms after an edit.
-const SETTLE_MS = 1500;
-// The peer writes before the panel's 600 ms input debounce applies the typed name.
+// Past the page's import debounce after a push and its sync after an edit.
+const SETTLE_MS = HOST_UPDATE_DEBOUNCE_MS + SYNC_QUIET_MS + 400;
+// Well inside the panel's input debounce, so the typed name is still pending.
 const PENDING_INPUT_DELAY_MS = 100;
-// After the panel applied the name (600 ms) and the page synced it (300 ms more).
-const SETTLED_INPUT_DELAY_MS = 1300;
+// After the panel applied the name and the page synced it.
+const SETTLED_INPUT_DELAY_MS = PANEL_INPUT_DEBOUNCE_MS + SYNC_DEBOUNCE_MS + 400;
 
 interface PanelInputScenario {
     readonly engine: Engine;
