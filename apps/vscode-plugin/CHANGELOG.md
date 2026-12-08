@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.29.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.28.2...vscode-v1.29.0) (2026-12-08)
+
+
+### 🎉 New Features
+
+* **bpmn-modeler:** add the bottom-left island with Simulate and the lint chip ([#2970](https://github.com/Miragon/bpmn-modeler/issues/2970)) [sync cddb4f5] ([cfa2ff7](https://github.com/Miragon/bpmn-modeler/commit/cfa2ff72048a6400342149231bc8f168d0277002))
+* **bpmn-modeler:** draw element template icons in View mode and the diff ([#2982](https://github.com/Miragon/bpmn-modeler/issues/2982)) [sync 4da35b3] ([ee7fe6a](https://github.com/Miragon/bpmn-modeler/commit/ee7fe6ab2b08bbbca7ff023dbfbd352d3e7519ed))
+* **bpmn-modeler:** restyle the palette, context pad and popup menus ([#2968](https://github.com/Miragon/bpmn-modeler/issues/2968)) [sync 6a18190] ([2ca4e38](https://github.com/Miragon/bpmn-modeler/commit/2ca4e38e6f3a3e8008954da3e37ad2026c49f791))
+* **bpmn-modeler:** show the modes as tabs in the properties panel ([#2967](https://github.com/Miragon/bpmn-modeler/issues/2967)) [sync c04ee31] ([02e57b1](https://github.com/Miragon/bpmn-modeler/commit/02e57b107f8ff315ff62aff7919090d58bc45cb5))
+* colour the diff and merge views with the brand roles ([#2965](https://github.com/Miragon/bpmn-modeler/issues/2965)) [sync db630a1] ([0ba89f3](https://github.com/Miragon/bpmn-modeler/commit/0ba89f3d911ba4dfd77bc5ad3d5081feec9bf6d0))
+* **dmn-modeler:** lead back to the DRD with a named View DRD button ([#2972](https://github.com/Miragon/bpmn-modeler/issues/2972)) [sync c5354f6] ([cc3268f](https://github.com/Miragon/bpmn-modeler/commit/cc3268fecc49a4bb9b9a7357da0fc0c70ac8d258))
+* **dmn-modeler:** restyle the decision table ([#2971](https://github.com/Miragon/bpmn-modeler/issues/2971)) [sync 728b3d2] ([44bf9bb](https://github.com/Miragon/bpmn-modeler/commit/44bf9bbcc3f9c0ab23f40d4007fe580e78d25c44))
+* **dmn-modeler:** restyle the DRD palette and context pad ([#2969](https://github.com/Miragon/bpmn-modeler/issues/2969)) [sync 30f6051] ([60b2995](https://github.com/Miragon/bpmn-modeler/commit/60b29950100523ef78590904f6e76a06418daf76))
+* **dmn-modeler:** simulate decisions from the bottom-left island ([#2974](https://github.com/Miragon/bpmn-modeler/issues/2974)) [sync d0e474d] ([5be10f3](https://github.com/Miragon/bpmn-modeler/commit/5be10f3a8f9a6738bf88372d244583c39fc274e5))
+* draw the BPMN and DRD canvas with the brand roles ([#2964](https://github.com/Miragon/bpmn-modeler/issues/2964)) [sync b15e79d] ([6179723](https://github.com/Miragon/bpmn-modeler/commit/6179723636d76f5fcbf3891e6249006ad2c70bbf))
+* **modeler-browser:** add the bottom-right view island with zoom controls ([#2973](https://github.com/Miragon/bpmn-modeler/issues/2973)) [sync b577b86] ([e6319cb](https://github.com/Miragon/bpmn-modeler/commit/e6319cb0d589b0c6fcbe2e4b4f87c743b6f47db7))
+* restyle the properties panel with the brand roles ([#2966](https://github.com/Miragon/bpmn-modeler/issues/2966)) [sync 5fc3031] ([0ee0432](https://github.com/Miragon/bpmn-modeler/commit/0ee0432fff640f348be27ef2d316468ae38bd962))
+* set the modelers' chrome in Geist ([#2963](https://github.com/Miragon/bpmn-modeler/issues/2963)) [sync e1f9ee8] ([4114639](https://github.com/Miragon/bpmn-modeler/commit/41146393d10897ff0164186d1d33979baa5671e0))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-diff:** follow later changes of an open diff's files ([#2951](https://github.com/Miragon/bpmn-modeler/issues/2951)) [sync bccdfd6] ([d745618](https://github.com/Miragon/bpmn-modeler/commit/d745618a21900c99c26f80a4c7c144cdb03f1aca))
+* **bpmn-merge:** keep a drag inside a lane the other side only recoloured ([#2948](https://github.com/Miragon/bpmn-modeler/issues/2948)) [sync d9896d8] ([3e7d45c](https://github.com/Miragon/bpmn-modeler/commit/3e7d45c2eafb8f8b39b3e25637e38fffe46c0054))
+* **dmn-modeler:** apply waiting view input before dmn-js clears the view ([#2950](https://github.com/Miragon/bpmn-modeler/issues/2950)) [sync b56f1a2] ([6466bc2](https://github.com/Miragon/bpmn-modeler/commit/6466bc22bee6e3dc2aa9ca7997116c31c59b7118))
+* **editor-chrome:** ask for focus before the diagram loads ([#2976](https://github.com/Miragon/bpmn-modeler/issues/2976)) [sync 5c6e07f] ([c722aa2](https://github.com/Miragon/bpmn-modeler/commit/c722aa23c23884001356d09470ee70f16f406811))
+* **editor-chrome:** follow the IDE's high contrast and load the opt-in Miragon theme ([#2962](https://github.com/Miragon/bpmn-modeler/issues/2962)) [sync 9e80847] ([92352b7](https://github.com/Miragon/bpmn-modeler/commit/92352b7d27f546539c7f759162f53271353bf872))
+* **modeler-types:** set a history ttl in the new dmn file scaffold ([#2949](https://github.com/Miragon/bpmn-modeler/issues/2949)) [sync 7e47320] ([75822c3](https://github.com/Miragon/bpmn-modeler/commit/75822c35a8a4a2e2b007d3efb5be181b7ee918cc))
+
 ## [1.28.2](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.28.1...vscode-v1.28.2) (2026-12-02)
 
 

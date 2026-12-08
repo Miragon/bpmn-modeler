@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.14.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.13.0...bpmn-modeler-v1.14.0) (2026-12-08)
+
+
+### 🎉 New Features
+
+* add neutral theme roles and a high-contrast mode to the modelers ([#2961](https://github.com/Miragon/bpmn-modeler/issues/2961)) [sync 6c3ac91] ([d052f28](https://github.com/Miragon/bpmn-modeler/commit/d052f281e954bd4ed7078b642dd331738ca9410c))
+* **bpmn-modeler:** add the bottom-left island with Simulate and the lint chip ([#2970](https://github.com/Miragon/bpmn-modeler/issues/2970)) [sync cddb4f5] ([cfa2ff7](https://github.com/Miragon/bpmn-modeler/commit/cfa2ff72048a6400342149231bc8f168d0277002))
+* **bpmn-modeler:** draw element template icons in View mode and the diff ([#2982](https://github.com/Miragon/bpmn-modeler/issues/2982)) [sync 4da35b3] ([ee7fe6a](https://github.com/Miragon/bpmn-modeler/commit/ee7fe6ab2b08bbbca7ff023dbfbd352d3e7519ed))
+* **bpmn-modeler:** restyle the palette, context pad and popup menus ([#2968](https://github.com/Miragon/bpmn-modeler/issues/2968)) [sync 6a18190] ([2ca4e38](https://github.com/Miragon/bpmn-modeler/commit/2ca4e38e6f3a3e8008954da3e37ad2026c49f791))
+* **bpmn-modeler:** show the modes as tabs in the properties panel ([#2967](https://github.com/Miragon/bpmn-modeler/issues/2967)) [sync c04ee31] ([02e57b1](https://github.com/Miragon/bpmn-modeler/commit/02e57b107f8ff315ff62aff7919090d58bc45cb5))
+* colour the diff and merge views with the brand roles ([#2965](https://github.com/Miragon/bpmn-modeler/issues/2965)) [sync db630a1] ([0ba89f3](https://github.com/Miragon/bpmn-modeler/commit/0ba89f3d911ba4dfd77bc5ad3d5081feec9bf6d0))
+* draw the BPMN and DRD canvas with the brand roles ([#2964](https://github.com/Miragon/bpmn-modeler/issues/2964)) [sync b15e79d] ([6179723](https://github.com/Miragon/bpmn-modeler/commit/6179723636d76f5fcbf3891e6249006ad2c70bbf))
+* **modeler-browser:** add the bottom-right view island with zoom controls ([#2973](https://github.com/Miragon/bpmn-modeler/issues/2973)) [sync b577b86] ([e6319cb](https://github.com/Miragon/bpmn-modeler/commit/e6319cb0d589b0c6fcbe2e4b4f87c743b6f47db7))
+* restyle the properties panel with the brand roles ([#2966](https://github.com/Miragon/bpmn-modeler/issues/2966)) [sync 5fc3031] ([0ee0432](https://github.com/Miragon/bpmn-modeler/commit/0ee0432fff640f348be27ef2d316468ae38bd962))
+* set the modelers' chrome in Geist ([#2963](https://github.com/Miragon/bpmn-modeler/issues/2963)) [sync e1f9ee8] ([4114639](https://github.com/Miragon/bpmn-modeler/commit/41146393d10897ff0164186d1d33979baa5671e0))
+
+
+### 🐞 Bug Fixes
+
+* **modeler-types:** ship type declarations that pass skipLibCheck: false ([#2953](https://github.com/Miragon/bpmn-modeler/issues/2953)) [sync 534e8a0] ([c681197](https://github.com/Miragon/bpmn-modeler/commit/c68119779586b6ae0f8ba9fce03faf190cf7bd99))
+
 ## [1.13.0](https://github.com/Miragon/bpmn-modeler/compare/bpmn-modeler-v1.12.0...bpmn-modeler-v1.13.0) (2026-12-02)
 
 
