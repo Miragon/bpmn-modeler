@@ -59,7 +59,7 @@ export class HostDocument {
 
     /**
      * A webview edit made against `documentRevision`. An accepted one leaves the
-     * revision alone: the echo guard (EditorDocumentSync.ts:56) keeps the
+     * revision alone: the echo guard in `EditorDocumentSync.read` keeps the
      * host's own write from counting as an outside change.
      */
     applyWebviewSync(content: string, documentRevision: number | undefined): DocumentSyncOutcome {
