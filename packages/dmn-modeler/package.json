@@ -78,12 +78,12 @@
         "@vitest/coverage-v8": "5.1.2",
         "jsdom": "31.0.1",
         "npm-run-all": "4.1.5",
-        "playwright": "1.65.1",
+        "playwright": "1.65.2",
         "postcss": "8.5.34",
         "postcss-selector-parser": "7.2.1",
         "typescript": "npm:@typescript/typescript6@6.0.2",
         "unplugin-dts": "1.1.2",
-        "vite": "8.4.0",
+        "vite": "8.4.1",
         "vite-tsconfig-paths": "6.1.1",
         "vitest": "5.1.2"
     }
