@@ -168,6 +168,14 @@ describe("a local move and a peer's rename of another element", () => {
             expect(shapeOnCanvas(MOVED)).toMatchObject(opened);
         }, SETTLED);
         expect(shapePositionIn(host.text, MOVED)).toEqual(opened);
+        expect(host.droppedWrites).toEqual([
+            {
+                via: "sync",
+                documentRevision: 0,
+                content: host.syncs[0].content,
+                hostText: host.text,
+            },
+        ]);
         expect(webview.unhandledPageErrors()).toEqual([]);
     });
 

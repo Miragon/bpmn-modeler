@@ -202,6 +202,33 @@ product's debounces, settling), `peerEdits.ts` (text edits and readers on the
 host text) and `editorGestures.ts` (page-coordinate pointer steps, label and
 panel typing).
 
+`peerChangeCrossingSim.browser.spec.ts` is the crossing simulation: simulated
+live-sync peers write while a person edits, in real time, and each run logs one
+`PEER_SIM_RESULT {json}` line with the share of local edits lost, their causes
+and what designIQ's line merges (`mergeTextsByLine` in `libs/shared`, the
+others in `src/testing/lineMerge.ts`) would have kept. It is skipped unless
+`VITE_PEER_SIM=1`, so `test` and CI never run it. Run it from the repository
+root on an otherwise idle machine, since a busy one delays its timers and
+changes the crossings:
+
+```bash
+VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours$' VITE_PEER_SIM_SEEDS=1 \
+  corepack yarn vitest run --project bpmn-webview-browser --silent=false \
+  apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts
+```
+
+| Variable | Default | Sets |
+| --- | --- | --- |
+| `VITE_PEER_SIM_ONLY` | every configuration | a regex on `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`; the baseline is `^(small\|medium500\|large2000)-n[24]-P(3\|10)s-ours$`, `^pairs$` runs the timing-free pairs of edits |
+| `VITE_PEER_SIM_SEEDS` | `1,2,3,4,5` | the seeds, one run each per configuration |
+| `VITE_PEER_SIM_DURATION_MS` | `60000` | how long each run edits; a local edit comes every 3 s on average |
+
+A run takes its duration plus the boots and an import check per merged text:
+one 60 s run on the small model took 66 s, a 20 s run on the 2000-node model
+29 s (measured on a loaded machine). 600 local edits per configuration, about
+30 runs of 60 s, take about 33 minutes each; the 12 baseline configurations take
+hours, so run them alone.
+
 While a webview is live its own error listener takes every uncaught page
 error, so Vitest fails no test on one: assert on `host.loggedErrors`, or on
 `unhandledPageErrors()` where a spec expects other logged errors.

@@ -88,6 +88,7 @@ subpaths, which kept the DOM helpers (#2776) and lodash out of the merge.
 ([README](../../libs/shared/README.md#layout)): `protocol/` (the messages and their map),
 `surfaces/` (each surface's command list, the preview command table, the attributes a host
 writes into a page's shell), `flush/` (the flush reply rules, the page's revision tracking),
+`textMerge/` (the three-way line merge of a document text),
 `theme/` (the brand mode) and `deployment/` (the deployment-targets schema). The root entry
 re-exports only `domain/` modules, so it is pure and needs no `/domain` entry.
 

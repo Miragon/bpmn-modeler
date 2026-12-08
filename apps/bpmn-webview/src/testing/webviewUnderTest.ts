@@ -7,7 +7,7 @@ import { PageListenerScope } from "./pageListenerScope";
 import { SurfaceServices } from "./surfaceServices";
 
 // Under the project's 30 s test timeout, so a webview that never settles fails with the reason.
-const READY_TIMEOUT_MS = 20_000;
+const DEFAULT_READY_TIMEOUT_MS = 20_000;
 // globalErrorForwarding.ts in libs/editor-chrome
 const UNHANDLED_PAGE_ERROR_PREFIXES = ["Unhandled error:", "Unhandled promise rejection:"];
 
@@ -17,6 +17,8 @@ export type StartWebview = (host: BpmnWebviewHost, options: { extraModules: unkn
 export interface BootWebviewOptions extends EmulatedExtensionHostOptions {
     /** The document the host opens; a small C7 model by default. */
     readonly xml?: string;
+    /** A large model takes longer to draw; raise the test's timeout with it. */
+    readonly readyTimeoutMs?: number;
 }
 
 /**
@@ -44,7 +46,7 @@ export class WebviewUnderTest {
         const webview = new WebviewUnderTest(start, options);
         WebviewUnderTest.live = webview;
         try {
-            await webview.waitUntilReady();
+            await webview.waitUntilReady(options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
         } catch (error) {
             webview.dispose();
             throw error;
@@ -61,7 +63,7 @@ export class WebviewUnderTest {
     }
 
     /** Shapes are drawn and the panel host no longer reports the surface busy. */
-    private async waitUntilReady(): Promise<void> {
+    private async waitUntilReady(timeoutMs: number): Promise<void> {
         await vi.waitFor(
             () => {
                 const panelHost = document.querySelector("#js-properties-panel");
@@ -72,7 +74,7 @@ export class WebviewUnderTest {
                     throw new Error("No shape is drawn yet");
                 }
             },
-            { timeout: READY_TIMEOUT_MS, interval: 20 },
+            { timeout: timeoutMs, interval: 20 },
         );
     }
 

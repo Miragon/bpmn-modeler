@@ -23,3 +23,4 @@ export * from "./surfaces/domain/addOnsPage";
 export * from "./surfaces/domain/webviewSurfaces";
 export * from "./surfaces/domain/editorShell";
 export * from "./theme/domain/brandMode";
+export * from "./textMerge/domain/lineMerge";

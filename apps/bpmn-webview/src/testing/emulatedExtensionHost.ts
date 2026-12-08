@@ -28,6 +28,14 @@ export interface DocumentSyncRecord {
     readonly at: number;
 }
 
+/** A sync or a save's flush the host dropped, and the document it was dropped against. */
+export interface DroppedWebviewWrite {
+    readonly via: "sync" | "flush";
+    readonly documentRevision: number | undefined;
+    readonly content: string;
+    readonly hostText: string;
+}
+
 export interface MessageLatency {
     readonly hostToWebviewMs: number;
     readonly webviewToHostMs: number;
@@ -57,6 +65,7 @@ const VS_CODE_FILE_OFFER: HostFileOffer = {
  */
 export class EmulatedExtensionHost implements BpmnWebviewHost {
     readonly syncs: DocumentSyncRecord[] = [];
+    readonly droppedWrites: DroppedWebviewWrite[] = [];
     readonly receivedCommands: BpmnWebviewCommand[] = [];
 
     private webviewState: WebviewState | undefined;
@@ -88,7 +97,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.toHost = new OrderedDelivery(options.latency?.webviewToHostMs);
         this.saves = new HostSaveFlush(
             this.document,
-            (content, documentRevision) => this.writeFromWebview(content, documentRevision),
+            (content, documentRevision) =>
+                this.writeFromWebview(content, documentRevision, "flush"),
             this.flushRoundTrip,
         );
         this.designIq = options.designIqSaves
@@ -211,7 +221,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     }
 
     private applySync(sync: SyncDocumentCommand): void {
-        const outcome = this.writeFromWebview(sync.content, sync.documentRevision);
+        const outcome = this.writeFromWebview(sync.content, sync.documentRevision, "sync");
         this.syncs.push({
             outcome,
             documentRevision: sync.documentRevision,
@@ -223,9 +233,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     private writeFromWebview(
         content: string,
         documentRevision: number | undefined,
+        via: DroppedWebviewWrite["via"],
     ): DocumentSyncOutcome {
         const textBefore = this.document.text;
         const outcome = this.document.applyWebviewSync(content, documentRevision);
+        if (outcome === "dropped") {
+            this.droppedWrites.push({ via, documentRevision, content, hostText: textBefore });
+        }
         if (this.document.text !== textBefore) this.designIq?.documentChanged();
         return outcome;
     }
