@@ -36,7 +36,12 @@ describe("DocumentReadHistory", () => {
         },
         {
             case: "its own initialisation, read back before the write confirms",
-            steps: [{ held: "" }, { held: INITIALIZED }, { initialized: INITIALIZED }, { held: "" }],
+            steps: [
+                { held: "" },
+                { held: INITIALIZED },
+                { initialized: INITIALIZED },
+                { held: "" },
+            ],
             blankIsNewFile: true,
         },
         {
@@ -61,19 +66,27 @@ describe("DocumentReadHistory", () => {
             blankIsNewFile: false,
         },
         {
+            case: "a peer's model, then its own initialisation read back before the write confirms",
+            steps: [{ held: PEER }, { held: INITIALIZED }, { initialized: INITIALIZED }],
+            blankIsNewFile: false,
+        },
+        {
             case: "two models before any initialisation",
             steps: [{ held: INITIALIZED }, { held: PEER }, { initialized: INITIALIZED }],
             blankIsNewFile: false,
         },
-    ])("after $case, a blank document is a new file: $blankIsNewFile", ({ steps, blankIsNewFile }) => {
-        const history = new DocumentReadHistory();
+    ])(
+        "after $case, a blank document is a new file: $blankIsNewFile",
+        ({ steps, blankIsNewFile }) => {
+            const history = new DocumentReadHistory();
 
-        steps.forEach((step) =>
-            "held" in step
-                ? history.recordContent(step.held)
-                : history.recordInitialization(step.initialized),
-        );
+            steps.forEach((step) =>
+                "held" in step
+                    ? history.recordContent(step.held)
+                    : history.recordInitialization(step.initialized),
+            );
 
-        expect(history.blankIsNewFile()).toBe(blankIsNewFile);
-    });
+            expect(history.blankIsNewFile()).toBe(blankIsNewFile);
+        },
+    );
 });

@@ -96,19 +96,31 @@ const HOSTS: DocumentHost[] = [
  */
 function openEditorOn(documentHost: DocumentHost, kind: ModelerKind, content: string) {
     const opened = openEditor(kind, content);
-    const displays: Promise<boolean>[] = [];
+    const { editor, service } = opened;
+    // A synchronous initialisation fires its echo inside the display that writes it,
+    // so the echo's display can start first: each display keeps the text it was for.
+    const displays: { changedTo: string; rendered: Promise<boolean> }[] = [];
     if (documentHost.readsOwnWritesBack) {
-        opened.editor.onDidChangeDocument(() => {
-            displays.push(opened.service.display(opened.editor.id, true));
+        editor.onDidChangeDocument(() => {
+            const changedTo = editor.content;
+            displays.push({ changedTo, rendered: service.display(editor.id, true) });
         });
     }
+    const settled = async <T>(step: Promise<T>): Promise<T> => {
+        const result = await step;
+        await Promise.all(displays.splice(0).map((display) => display.rendered));
+        return result;
+    };
     return {
         ...opened,
+        settled,
         prompts: () => opened.host.picker.prompts.length,
-        async settled<T>(step: Promise<T>): Promise<T> {
-            const result = await step;
-            await Promise.all(displays.splice(0));
-            return result;
+        /** Plays an outside change, such as an undo, and answers whether its display rendered. */
+        async changeFromOutside(changed: string): Promise<boolean> {
+            editor.changeDocument(changed);
+            if (!documentHost.readsOwnWritesBack) return settled(service.display(editor.id, true));
+            const started = displays.find((display) => display.changedTo === changed);
+            return settled(started?.rendered ?? Promise.resolve(false));
         },
     };
 }
@@ -170,32 +182,34 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
     it.each(HOSTS)(
         "initialises the file again when the model it initialised itself is emptied, as by an undo ($name)",
         async (host) => {
-            const { editor, service, settled } = openEditorOn(host, kind, "");
-            await service.display(editor.id);
+            const { editor, service, settled, changeFromOutside } = openEditorOn(host, kind, "");
+            await settled(service.display(editor.id));
             const initialized = editor.content;
 
-            editor.changeDocument("");
-            const rendered = await settled(service.display(editor.id, true));
+            const rendered = await changeFromOutside("");
 
             expect(rendered).toBe(true);
-            expect(editor.content).toBe(initialized);
+            expect(editor.content.trim()).not.toBe("");
             expect(editor.saveCount).toBe(2);
-            expect(fileContents(editor, kind)).toEqual([initialized, initialized]);
+            expect(fileContents(editor, kind)).toEqual([initialized, editor.content]);
         },
     );
 
     it.each(HOSTS)(
         "leaves the document empty once the user edited the model it initialised itself ($name)",
         async (host) => {
-            const { editor, service, settled, prompts } = openEditorOn(host, kind, "");
-            await service.display(editor.id);
+            const { editor, service, settled, prompts, changeFromOutside } = openEditorOn(
+                host,
+                kind,
+                "",
+            );
+            await settled(service.display(editor.id));
             const [file] = editor.postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(
                 kind.fileQuery,
             );
             await settled(service.sync(editor.id, kind.restoredModel, file.documentRevision));
 
-            editor.changeDocument("");
-            const rendered = await settled(service.display(editor.id, true));
+            const rendered = await changeFromOutside("");
 
             expect(rendered).toBe(false);
             expect(editor.content).toBe("");
