@@ -23,6 +23,7 @@ portless, including its scheme, rather than Vite's internal localhost port.
 | Form / deployment previews | `corepack yarn dev:form-webview`, `corepack yarn dev:deployment-webview` | Form editor/preview and the deployment sidebar against their mock hosts |
 | Add-ons view preview | `corepack yarn dev:add-ons-webview` | The add-ons list and detail, tabs, search and filter chips, the drill-down, reveal and results against a catalog with a row in every state |
 | BPMN package browser specs | `corepack yarn workspace @miragon/bpmn-modeler test:browser` | Public package surfaces in headless Chromium, without a host |
+| BPMN webview browser specs | `corepack yarn workspace @miragon/bpmn-modeler-webview test:browser` | The real webview bootstrap against an emulated VS Code extension host: document sync, a peer's writes, saves with the flush (designIQ's save policy optional), latency, real pointer drags |
 
 Each `dev` script runs Vite with live updates through the workspace's own
 `portless.json`. Every preview runs a development build whose `getHostApi()`
@@ -172,12 +173,43 @@ definition / Job type** fields exist in the default C7 preview.
   and several capability commands; it does not save files or perform IDE
   navigation. It routes each command from the table in
   `browserPreview/previewCommands.ts`: a new webview command needs a row there,
-  an answer or `{ ignored: reason }`, or the webview fails to compile. Save
-  flushing, external edits, host clipboard, and editor lifecycle need host
-  integration checks; consult
-  [custom editors](../vscode-custom-editors/SKILL.md),
+  an answer or `{ ignored: reason }`, or the webview fails to compile. The
+  webview's side of document sync, outside edits and the save flush has the
+  webview browser specs; see below. The host's side keeps the core's specs
+  (`PendingEditsFlush`, `orderedDocumentDispatch`, `createTestHost`) and the
+  VS Code smoke test, and the real host clipboard and editor lifecycle need
+  host integration checks; consult [custom editors](../vscode-custom-editors/SKILL.md),
   [webviews](../vscode-webviews/SKILL.md), or
   [IntelliJ](../intellij-plugin/SKILL.md).
+
+### Webview browser specs against an emulated host
+
+`apps/bpmn-webview/src/composition/*.browser.spec.ts` boot the real `bootstrap`
+in Chromium through `WebviewUnderTest` (`src/testing/`) against
+`EmulatedExtensionHost`, which keeps the host document, revisions and echo
+drops as the core does, delays messages per direction, records every sync with
+its outcome and every command the webview sent, and emulates the save flush
+(`hostSaveFlush.ts`; designIQ's save policy with `designIqSaves`). It restates
+the core's rules and applies a write at once, with no editor queue, so a
+host-side change passes these specs and a peer's change during the host's own
+write cannot be played. `hostDocumentSync` and `hostSaveFlush` pin that the
+harness works. `peerChange*.browser.spec.ts` hold the outside changes: a
+live-sync peer's write landing during a local move, a gesture, an open label
+editor, panel or script input, the search pad, a paste, and a broken
+intermediate text. Build them from the kit in `src/testing/`: `peerChange.ts`
+(a peer's write and its import), `syncTiming.ts` (waits derived from the
+product's debounces, settling), `peerEdits.ts` (text edits and readers on the
+host text) and `editorGestures.ts` (page-coordinate pointer steps, label and
+panel typing).
+
+While a webview is live its own error listener takes every uncaught page
+error, so Vitest fails no test on one: assert on `host.loggedErrors`, or on
+`unhandledPageErrors()` where a spec expects other logged errors.
+
+A defect not yet fixed stays as `it.fails`, named for what the editor should
+do, beside a passing control that proves the spec reaches the path. A fix flips
+its spec to `it`. Before keeping a new `it.fails`, run it once as `it` and read
+the assertion: an `it.fails` also passes on a harness error.
 
 Do not assume a public modeler object on `window`. The webview's development-only
 translation recorder exposes `window.__injector` and `window.__harvested` and
