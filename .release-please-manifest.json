@@ -1,7 +1,7 @@
 {
-  "release/bpmn-modeler": "1.13.0",
-  "release/vscode": "1.28.2",
-  "release/intellij": "1.22.1",
-  "release/orca": "0.8.1",
-  "release/dmn-modeler": "0.11.2"
+  "release/bpmn-modeler": "1.14.0",
+  "release/vscode": "1.29.0",
+  "release/intellij": "1.23.0",
+  "release/orca": "0.9.0",
+  "release/dmn-modeler": "0.12.0"
 }
