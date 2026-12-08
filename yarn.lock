@@ -1674,9 +1674,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@emaarco/dmn-js-simulation@npm:0.5.2":
-  version: 0.5.2
-  resolution: "@emaarco/dmn-js-simulation@npm:0.5.2"
+"@emaarco/dmn-js-simulation@npm:0.5.3":
+  version: 0.5.3
+  resolution: "@emaarco/dmn-js-simulation@npm:0.5.3"
   peerDependencies:
     diagram-js: ">=15"
     dmn-js: ^18.1.0
@@ -1688,7 +1688,7 @@ __metadata:
       optional: true
     inferno:
       optional: true
-  checksum: 10c0/1b0b6886889ebaf7116fc5a368c4c866cb7e94b4397659c32b0815d202cef2a1566a7eb259614c6f6b30c32cdac1c4fc378aa335e844ac68f749a4d4610fc250
+  checksum: 10c0/7b83c732b9f5624e5f319e7a2e514ac64c07a1742dc6812bc630ea5eed3d01d457e3a5cdfac911a6ecc8e0be1831937ff3ffefadf0e3a188bd43318a825b5c35
   languageName: node
   linkType: hard
 
@@ -2102,14 +2102,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/config-array@npm:^0.23.6":
-  version: 0.23.6
-  resolution: "@eslint/config-array@npm:0.23.6"
+"@eslint/config-array@npm:^0.23.7":
+  version: 0.23.7
+  resolution: "@eslint/config-array@npm:0.23.7"
   dependencies:
     "@eslint/object-schema": "npm:^3.0.5"
     debug: "npm:^4.3.1"
     minimatch: "npm:^11.0.5"
-  checksum: 10c0/adf798a55b4f58e1db954347633ca2c07c51d413590f274f77d1d94d3413de3d321e3558e313f616a822cb76d90e9c378ec6dd2f49b3e51a2070e61f4405f2ae
+  checksum: 10c0/56e601428716fd32f74b5e32c41eaa5264cab013fadbf679bbae55b954bb1b58f7c2f0c552eeccfca4bcb4de6e458e65fa1325ef8c7e59f857b095893c56da80
   languageName: node
   linkType: hard
 
@@ -2980,7 +2980,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -2994,7 +2994,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-js: "npm:18.33.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     bpmn-js: 18.33.1
@@ -3013,12 +3013,12 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"
-    lucide: "npm:1.81.0"
-    marked: "npm:18.3.0"
-    portless: "npm:0.18.1"
+    lucide: "npm:1.87.0"
+    marked: "npm:18.4.0"
+    portless: "npm:0.19.0"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -3036,7 +3036,7 @@ __metadata:
     jsdom: "npm:31.0.1"
     preact: "npm:10.29.8"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     bpmn-js: 18.33.1
@@ -3056,7 +3056,7 @@ __metadata:
     chokidar: "npm:6.0.0"
     npm-run-all: "npm:4.1.5"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   bin:
     modeler-bridge: ./dist/modeler-bridge
@@ -3073,9 +3073,9 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     diagram-js: "npm:15.30.1"
     jsdom: "npm:31.0.1"
-    lucide: "npm:1.81.0"
+    lucide: "npm:1.87.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3092,7 +3092,7 @@ __metadata:
     didi: "npm:12.0.0"
     jsdom: "npm:31.0.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     bpmn-js: 18.33.1
@@ -3108,7 +3108,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-js: "npm:18.33.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     bpmn-js: 18.33.1
@@ -3135,7 +3135,7 @@ __metadata:
     jsonc-parser: "npm:3.3.1"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3152,7 +3152,7 @@ __metadata:
     bpmn-moddle: "npm:10.3.1"
     jsdom: "npm:31.0.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     "@bpmn-io/properties-panel": 3.57.1
@@ -3171,10 +3171,10 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"
-    portless: "npm:0.18.1"
+    portless: "npm:0.19.0"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -3193,7 +3193,7 @@ __metadata:
     camunda-bpmn-moddle: "npm:8.0.2"
     saxen: "npm:11.2.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
     zeebe-bpmn-moddle: "npm:2.0.0"
   languageName: unknown
@@ -3209,9 +3209,9 @@ __metadata:
     cytoscape-cose-bilkent: "npm:4.1.0"
     dayjs: "npm:1.11.23"
     debug: "npm:4.4.3"
-    mermaid: "npm:12.3.0"
-    portless: "npm:0.18.1"
-    vite: "npm:8.4.0"
+    mermaid: "npm:12.4.1"
+    portless: "npm:0.19.0"
+    vite: "npm:8.4.1"
     vitepress: "npm:1.6.4"
     vitepress-plugin-mermaid: "npm:2.0.17"
     vitest: "npm:5.1.2"
@@ -3232,10 +3232,10 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"
-    lucide: "npm:1.81.0"
+    lucide: "npm:1.87.0"
     postcss: "npm:8.5.34"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3254,7 +3254,7 @@ __metadata:
     jsdom: "npm:31.0.1"
     preact: "npm:10.29.8"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     "@bpmn-io/properties-panel": 3.57.1
@@ -3277,7 +3277,7 @@ __metadata:
     jsdom: "npm:31.0.1"
     jsonc-parser: "npm:3.3.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     "@bpmn-io/properties-panel": 3.57.1
@@ -3297,7 +3297,7 @@ __metadata:
     minisearch: "npm:7.2.0"
     preact: "npm:10.29.8"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     bpmn-js: 18.33.1
@@ -3311,7 +3311,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     bpmn-js: 18.33.1
@@ -3327,7 +3327,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3349,7 +3349,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     "@bpmn-io/properties-panel": 3.57.1
@@ -3370,7 +3370,7 @@ __metadata:
     diagram-js: "npm:15.30.1"
     jsdom: "npm:31.0.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     bpmn-js: 18.33.1
@@ -3389,7 +3389,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3412,10 +3412,10 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     bpmn-js: "npm:18.33.1"
     jsdom: "npm:31.0.1"
-    playwright: "npm:1.65.1"
+    playwright: "npm:1.65.2"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -3438,7 +3438,7 @@ __metadata:
     min-dash: "npm:5.1.0"
     min-dom: "npm:5.3.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     "@bpmn-io/properties-panel": 3.57.1
@@ -3460,7 +3460,7 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3475,7 +3475,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3484,10 +3484,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@miragon/bpmn-modeler-standalone-extension@workspace:libs/standalone-extension"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
-    "@theia/plugin-ext": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
+    "@theia/plugin-ext": "npm:1.77.1"
     "@types/react": "npm:19.3.3"
     "@types/react-dom": "npm:19.3.0"
     "@typescript/native": "npm:typescript@7.0.2"
@@ -3497,7 +3497,7 @@ __metadata:
     react-dom: "npm:19.3.1"
     rimraf: "npm:6.1.4"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   peerDependencies:
     react: ^19.0.0
@@ -3511,37 +3511,37 @@ __metadata:
   dependencies:
     "@electron/asar": "npm:4.3.4"
     "@miragon/bpmn-modeler-standalone-extension": "workspace:*"
-    "@theia/application-package": "npm:1.77.0"
-    "@theia/bundle-plugin": "npm:1.77.0"
-    "@theia/cli": "npm:1.77.0"
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/electron": "npm:1.77.0"
-    "@theia/file-search": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/keymaps": "npm:1.77.0"
-    "@theia/messages": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
-    "@theia/navigator": "npm:1.77.0"
-    "@theia/output": "npm:1.77.0"
-    "@theia/plugin-ext": "npm:1.77.0"
-    "@theia/plugin-ext-vscode": "npm:1.77.0"
-    "@theia/preferences": "npm:1.77.0"
-    "@theia/process": "npm:1.77.0"
-    "@theia/scm": "npm:1.77.0"
-    "@theia/search-in-workspace": "npm:1.77.0"
-    "@theia/secondary-window": "npm:1.77.0"
-    "@theia/terminal": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/application-package": "npm:1.77.1"
+    "@theia/bundle-plugin": "npm:1.77.1"
+    "@theia/cli": "npm:1.77.1"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/electron": "npm:1.77.1"
+    "@theia/file-search": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/keymaps": "npm:1.77.1"
+    "@theia/messages": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
+    "@theia/navigator": "npm:1.77.1"
+    "@theia/output": "npm:1.77.1"
+    "@theia/plugin-ext": "npm:1.77.1"
+    "@theia/plugin-ext-vscode": "npm:1.77.1"
+    "@theia/preferences": "npm:1.77.1"
+    "@theia/process": "npm:1.77.1"
+    "@theia/scm": "npm:1.77.1"
+    "@theia/search-in-workspace": "npm:1.77.1"
+    "@theia/secondary-window": "npm:1.77.1"
+    "@theia/terminal": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     "@types/react": "npm:19.3.3"
     "@types/react-dom": "npm:19.3.0"
     "@vscode/vsce": "npm:4.1.1"
-    electron: "npm:44.11.6"
+    electron: "npm:44.12.0"
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
     npm-run-all: "npm:4.1.5"
-    playwright-core: "npm:1.65.1"
+    playwright-core: "npm:1.65.2"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     rimraf: "npm:6.1.4"
@@ -3563,7 +3563,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:5.1.2"
     lodash: "npm:4.18.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3595,11 +3595,11 @@ __metadata:
     bpmnlint: "npm:12.2.0"
     diagram-js: "npm:15.30.1"
     jsdom: "npm:31.0.1"
-    playwright: "npm:1.65.1"
-    portless: "npm:0.18.1"
+    playwright: "npm:1.65.2"
+    portless: "npm:0.19.0"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -3668,7 +3668,7 @@ __metadata:
     min-dom: "npm:5.3.0"
     minisearch: "npm:7.2.0"
     npm-run-all: "npm:4.1.5"
-    playwright: "npm:1.65.1"
+    playwright: "npm:1.65.2"
     postcss: "npm:8.5.34"
     postcss-selector-parser: "npm:7.2.1"
     preact: "npm:10.29.8"
@@ -3677,7 +3677,7 @@ __metadata:
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
     unplugin-dts: "npm:1.1.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
     zeebe-bpmn-moddle: "npm:2.0.0"
@@ -3721,7 +3721,7 @@ __metadata:
     camunda-dmn-moddle: "npm:1.3.1"
     dmn-moddle: "npm:12.2.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -3743,10 +3743,10 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"
-    portless: "npm:0.18.1"
+    portless: "npm:0.19.0"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -3758,7 +3758,7 @@ __metadata:
   dependencies:
     "@bpmn-io/cm-theme": "npm:0.2.2"
     "@bpmn-io/properties-panel": "npm:3.57.1"
-    "@emaarco/dmn-js-simulation": "npm:0.5.2"
+    "@emaarco/dmn-js-simulation": "npm:0.5.3"
     "@microsoft/api-extractor": "npm:7.60.2"
     "@miragon/architecture-testing": "workspace:*"
     "@miragon/bpmn-modeler-browser": "workspace:*"
@@ -3776,13 +3776,13 @@ __metadata:
     jsdom: "npm:31.0.1"
     lodash: "npm:4.18.1"
     npm-run-all: "npm:4.1.5"
-    playwright: "npm:1.65.1"
+    playwright: "npm:1.65.2"
     postcss: "npm:8.5.34"
     postcss-selector-parser: "npm:7.2.1"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
     unplugin-dts: "npm:1.1.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -3820,9 +3820,9 @@ __metadata:
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
     jsdom: "npm:31.0.1"
-    portless: "npm:0.18.1"
+    portless: "npm:0.19.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vite-tsconfig-paths: "npm:6.1.1"
     vitest: "npm:5.1.2"
   languageName: unknown
@@ -4132,150 +4132,143 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-android-arm-eabi@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.156.0"
+"@oxc-parser/binding-android-arm-eabi@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-android-arm-eabi@npm:0.160.0"
   conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-android-arm64@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-android-arm64@npm:0.156.0"
+"@oxc-parser/binding-android-arm64@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-android-arm64@npm:0.160.0"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-darwin-arm64@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-darwin-arm64@npm:0.156.0"
+"@oxc-parser/binding-darwin-arm64@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-darwin-arm64@npm:0.160.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-darwin-x64@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-darwin-x64@npm:0.156.0"
+"@oxc-parser/binding-darwin-x64@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-darwin-x64@npm:0.160.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-freebsd-x64@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-freebsd-x64@npm:0.156.0"
+"@oxc-parser/binding-freebsd-x64@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-freebsd-x64@npm:0.160.0"
   conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm-gnueabihf@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-arm-gnueabihf@npm:0.156.0"
+"@oxc-parser/binding-linux-arm-gnueabihf@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-arm-gnueabihf@npm:0.160.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm-musleabihf@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-arm-musleabihf@npm:0.156.0"
+"@oxc-parser/binding-linux-arm-musleabihf@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-arm-musleabihf@npm:0.160.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm64-gnu@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-arm64-gnu@npm:0.156.0"
+"@oxc-parser/binding-linux-arm64-gnu@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-arm64-gnu@npm:0.160.0"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-arm64-musl@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-arm64-musl@npm:0.156.0"
+"@oxc-parser/binding-linux-arm64-musl@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-arm64-musl@npm:0.160.0"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-ppc64-gnu@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-ppc64-gnu@npm:0.156.0"
+"@oxc-parser/binding-linux-ppc64-gnu@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-ppc64-gnu@npm:0.160.0"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-riscv64-gnu@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-riscv64-gnu@npm:0.156.0"
+"@oxc-parser/binding-linux-riscv64-gnu@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-riscv64-gnu@npm:0.160.0"
   conditions: os=linux & cpu=riscv64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-riscv64-musl@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-riscv64-musl@npm:0.156.0"
+"@oxc-parser/binding-linux-riscv64-musl@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-riscv64-musl@npm:0.160.0"
   conditions: os=linux & cpu=riscv64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-s390x-gnu@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-s390x-gnu@npm:0.156.0"
+"@oxc-parser/binding-linux-s390x-gnu@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-s390x-gnu@npm:0.160.0"
   conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-x64-gnu@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-x64-gnu@npm:0.156.0"
+"@oxc-parser/binding-linux-x64-gnu@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-x64-gnu@npm:0.160.0"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-linux-x64-musl@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-linux-x64-musl@npm:0.156.0"
+"@oxc-parser/binding-linux-x64-musl@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-linux-x64-musl@npm:0.160.0"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-openharmony-arm64@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-openharmony-arm64@npm:0.156.0"
+"@oxc-parser/binding-openharmony-arm64@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-openharmony-arm64@npm:0.160.0"
   conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-arm64-msvc@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-win32-arm64-msvc@npm:0.156.0"
+"@oxc-parser/binding-win32-arm64-msvc@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-win32-arm64-msvc@npm:0.160.0"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-ia32-msvc@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-win32-ia32-msvc@npm:0.156.0"
+"@oxc-parser/binding-win32-ia32-msvc@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-win32-ia32-msvc@npm:0.160.0"
   conditions: os=win32 & cpu=ia32
   languageName: node
   linkType: hard
 
-"@oxc-parser/binding-win32-x64-msvc@npm:0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-parser/binding-win32-x64-msvc@npm:0.156.0"
+"@oxc-parser/binding-win32-x64-msvc@npm:0.160.0":
+  version: 0.160.0
+  resolution: "@oxc-parser/binding-win32-x64-msvc@npm:0.160.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxc-project/types@npm:0.160.0, @oxc-project/types@npm:=0.160.0":
+"@oxc-project/types@npm:0.160.0, @oxc-project/types@npm:=0.160.0, @oxc-project/types@npm:^0.160.0":
   version: 0.160.0
   resolution: "@oxc-project/types@npm:0.160.0"
   checksum: 10c0/dd8d6d2f18ff7d7b379bd034ee6695004aada0a79e62e04e87e6705dd02ed030146fcdb2eb5340d95557246456afc64794e881a4f20bf5f5d9c5b61f52482730
-  languageName: node
-  linkType: hard
-
-"@oxc-project/types@npm:^0.156.0":
-  version: 0.156.0
-  resolution: "@oxc-project/types@npm:0.156.0"
-  checksum: 10c0/7f101d33e967179c10d38708c71c8c602ad862843a788603d6b8c2accebf2fce420ca95a26d74d90bc35db36daa0a8285c3af1589c38ae20e46e47153549313f
   languageName: node
   linkType: hard
 
@@ -5182,6 +5175,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@standard-schema/spec@npm:^1.1.0":
+  version: 1.1.0
+  resolution: "@standard-schema/spec@npm:1.1.0"
+  checksum: 10c0/d90f55acde4b2deb983529c87e8025fa693de1a5e8b49ecc6eb84d1fd96328add0e03d7d551442156c7432fd78165b2c26ff561b970a9a881f046abb78d6a526
+  languageName: node
+  linkType: hard
+
 "@stroncium/procfs@npm:^1.2.1":
   version: 1.2.1
   resolution: "@stroncium/procfs@npm:1.2.1"
@@ -5290,63 +5290,63 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@theia/ai-core-ui@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/ai-core-ui@npm:1.77.0"
+"@theia/ai-core-ui@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/ai-core-ui@npm:1.77.1"
   dependencies:
-    "@theia/ai-core": "npm:1.77.0"
-    "@theia/core": "npm:1.77.0"
-    "@theia/preferences": "npm:1.77.0"
+    "@theia/ai-core": "npm:1.77.1"
+    "@theia/core": "npm:1.77.1"
+    "@theia/preferences": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/1887b118cf272ede14410d34f6a0f0bb0842275c3d0b8eac6094d2265ee811d86d4884a6c93704917f194aa676dc4d7595585541f8399aaa126ca2496281d06f
+  checksum: 10c0/7868324ff63e1ca8f6b5bd5d0db7698c045de0bca14ba8be4b933838dcdc0e9c0d98fd8bd840025f359482f53c692f0d0463433b08f2afdc66718164defd4e61
   languageName: node
   linkType: hard
 
-"@theia/ai-core@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/ai-core@npm:1.77.0"
+"@theia/ai-core@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/ai-core@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/output": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/output": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     "@types/js-yaml": "npm:^4.0.9"
     fast-deep-equal: "npm:^3.1.3"
     fast-json-stable-stringify: "npm:^2.1.0"
     js-yaml: "npm:^4.3.2"
     tslib: "npm:^2.8.1"
     undici: "npm:^7.29.1"
-  checksum: 10c0/c5b2274fb23cc91231421abbe7cd6a6226c0b111bca6e8e8e3ecb89d56a1d8da2e1a72be189a8d0c0bd205da54b3075aa64de02fe0843bc9c56c9f378d342bee
+  checksum: 10c0/80cdc3dc3868e27c094473e0430ab60478e2c606d6b298f5fde265a7f4562949f926e2d86010eedefc67c0399771b77ce5937beee3ffe470c0cac6de9fcdb96f
   languageName: node
   linkType: hard
 
-"@theia/ai-mcp@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/ai-mcp@npm:1.77.0"
+"@theia/ai-mcp@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/ai-mcp@npm:1.77.1"
   dependencies:
     "@modelcontextprotocol/sdk": "npm:^1.32.1"
-    "@theia/ai-core": "npm:1.77.0"
-    "@theia/ai-core-ui": "npm:1.77.0"
-    "@theia/core": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/ai-core": "npm:1.77.1"
+    "@theia/ai-core-ui": "npm:1.77.1"
+    "@theia/core": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/e70bb0a41789d092cb881999bebc71c2de0ccc426e5c3f1dc8f4a4568938cd386c577a51fe9f579ba21882c90ab2fff7aee60dd48e11cc16629cd9f130806e75
+  checksum: 10c0/4764e3c510f51fee0ef7d1f0d9f14d092dc3660383ffd8292cdce592892116656f4c0e5791213fbad51b65acfb571f6e37075099380f57c80bf80cd107016b76
   languageName: node
   linkType: hard
 
-"@theia/application-manager@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/application-manager@npm:1.77.0"
+"@theia/application-manager@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/application-manager@npm:1.77.1"
   dependencies:
     "@electron/rebuild": "npm:^4.2.1"
-    "@theia/application-package": "npm:1.77.0"
-    "@theia/bundle-plugin": "npm:1.77.0"
-    "@theia/ffmpeg": "npm:1.77.0"
-    "@theia/plugin-utils": "npm:1.77.0"
+    "@theia/application-package": "npm:1.77.1"
+    "@theia/bundle-plugin": "npm:1.77.1"
+    "@theia/ffmpeg": "npm:1.77.1"
+    "@theia/plugin-utils": "npm:1.77.1"
     "@types/fs-extra": "npm:^4.0.15"
     "@types/semver": "npm:^7.8.0"
     esbuild: "npm:^0.28.2"
@@ -5362,15 +5362,15 @@ __metadata:
   peerDependenciesMeta:
     "@theia/electron":
       optional: true
-  checksum: 10c0/a2bd5f01458f88d466971acb0eb455be2186d0f3cea52a493345fa348f86e2b1a0aff97959215891603f383eec09c7afc19bd1c60611d061f93bf0a3616ddca7
+  checksum: 10c0/e80575949e9d2365f19f44951d2daf039724cde7d1e504076f9e6c48ffe98d7ef6ddba83058c2efb5e6dcbec23450841cc6e031b24dcc519861ad997a60d97b7
   languageName: node
   linkType: hard
 
-"@theia/application-package@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/application-package@npm:1.77.0"
+"@theia/application-package@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/application-package@npm:1.77.1"
   dependencies:
-    "@theia/request": "npm:1.77.0"
+    "@theia/request": "npm:1.77.1"
     "@types/fs-extra": "npm:^4.0.15"
     "@types/semver": "npm:^7.8.0"
     "@types/write-json-file": "npm:^2.2.1"
@@ -5382,58 +5382,58 @@ __metadata:
     semver: "npm:^7.8.5"
     tslib: "npm:^2.8.1"
     write-json-file: "npm:^2.3.0"
-  checksum: 10c0/8639fad44a98d0aa8fc8c59c4719a7143607f4e1cca62c408c15c0880a82c1bc6e46232cc414e8a8925d494c7391825fe1286664c42c7d89711a6f039c41fc66
+  checksum: 10c0/bf394fd37167d26cea9b8b86afee61c63eff17ecbf05dc3a5c2ffa5e393937095545da764a8393baf8367cbc06092970d3dcfe3b6f30c5dc5aa5bfc3f4e249ca
   languageName: node
   linkType: hard
 
-"@theia/bulk-edit@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/bulk-edit@npm:1.77.0"
+"@theia/bulk-edit@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/bulk-edit@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/workspace": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/b50349d646406abe41cfdce2eae283228cdca799b636de3032612243e45afbc09ac8227b635b18bf623cf0e79517c3e42e1f44f65bdfe5fe9d8b4a421b90901a
+  checksum: 10c0/7bcad9af67a0c0ebb6f27b6e24acdce8302e1a48190dffaee344b189ee8f1e3cebbb8f77a74cfd08685b389729ef6831ac61000547acf56bb15785bda24539b8
   languageName: node
   linkType: hard
 
-"@theia/bundle-plugin@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/bundle-plugin@npm:1.77.0"
+"@theia/bundle-plugin@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/bundle-plugin@npm:1.77.1"
   dependencies:
     detect-libc: "npm:^2.1.2"
     resolve-package-path: "npm:^4.0.3"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/85e6ec46ee58008750fd01c198ff9b1a13730c032818a789e52d1f5c78f7eabf056a8aa9e4c778e1d7fb63c7a7e9e23530c62dbfca7147cb6e4f9ae970822c40
+  checksum: 10c0/8670c30291ea0d6c7237758c2952e09361cb0a8d17c3ba02b6099594fae57a708a3eadc534ff82c46d57cd4e46258a4fc1bc473624c2b8a3beba95defe1e91d8
   languageName: node
   linkType: hard
 
-"@theia/callhierarchy@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/callhierarchy@npm:1.77.0"
+"@theia/callhierarchy@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/callhierarchy@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
     ts-md5: "npm:^1.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/d82cd0e96ad0f3732a24859709a0b25446cec3cd31787dae57817b1deaadb5c8d482f23bd12a4558f9785806817e17ed569cca0c0beba2ec98fbf7e06a2db569
+  checksum: 10c0/5a711d2a13108bb2c3352b38e995d846c54d7a47f60fa9e7e89fb610042e241b9ba7cc5c4a270fd7c19ab0bf87a045742e2156852b5dce04d31141370521b653
   languageName: node
   linkType: hard
 
-"@theia/cli@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/cli@npm:1.77.0"
+"@theia/cli@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/cli@npm:1.77.1"
   dependencies:
-    "@theia/application-manager": "npm:1.77.0"
-    "@theia/application-package": "npm:1.77.0"
-    "@theia/ffmpeg": "npm:1.77.0"
-    "@theia/localization-manager": "npm:1.77.0"
-    "@theia/ovsx-client": "npm:1.77.0"
-    "@theia/request": "npm:1.77.0"
+    "@theia/application-manager": "npm:1.77.1"
+    "@theia/application-package": "npm:1.77.1"
+    "@theia/ffmpeg": "npm:1.77.1"
+    "@theia/localization-manager": "npm:1.77.1"
+    "@theia/ovsx-client": "npm:1.77.1"
+    "@theia/request": "npm:1.77.1"
     "@types/chai": "npm:^4.3.0"
     "@types/mocha": "npm:^10.0.10"
     "@types/node-fetch": "npm:^2.6.13"
@@ -5459,27 +5459,27 @@ __metadata:
   bin:
     theia: bin/theia.js
     theia-patch: bin/theia-patch.js
-  checksum: 10c0/b7bd99898af4b97a0cb45cec2e8a15d9e1a5a58d84d8658bc0faca57e8785f45cb44c619dd203e0b90833374a50e147ab4f53157cc77ef524fdefd0fa6a1b405
+  checksum: 10c0/df60bda363d9010d97b650515d043ab76fffba930cc192137d5bf39567825f1a115e93d8a14759932754d3ba97a5d19996dff61ff762134f17a1dbf3ddc54b87
   languageName: node
   linkType: hard
 
-"@theia/console@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/console@npm:1.77.0"
+"@theia/console@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/console@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
     anser: "npm:^2.3.5"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/de4a32937656b896ad9310bc31088abb6ba11593bcad790d06289cebae761bc91959a50bb63a670d297c6421d3aef89117d86a7bc9dd3acde95461c91e65f9c7
+  checksum: 10c0/dc6885718ffd899abca1299a3d0b6c754a3167d9a7dae2b13b0902815e16978bab46371eeee52dafa59dd5474d5796f21f3be3fe1aa316484287b0e55b9e5857
   languageName: node
   linkType: hard
 
-"@theia/core@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/core@npm:1.77.0"
+"@theia/core@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/core@npm:1.77.1"
   dependencies:
     "@babel/runtime": "npm:^7.29.10"
     "@lumino/algorithm": "npm:^2.0.5"
@@ -5493,8 +5493,8 @@ __metadata:
     "@lumino/virtualdom": "npm:^2.0.5"
     "@lumino/widgets": "npm:2.7.5"
     "@parcel/watcher": "npm:^2.6.0"
-    "@theia/application-package": "npm:1.77.0"
-    "@theia/request": "npm:1.77.0"
+    "@theia/application-package": "npm:1.77.1"
+    "@theia/request": "npm:1.77.1"
     "@types/body-parser": "npm:^1.19.6"
     "@types/express": "npm:^4.17.25"
     "@types/fs-extra": "npm:^4.0.15"
@@ -5559,106 +5559,106 @@ __metadata:
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/d80f99ed85a4294f00a7fc0f6e60071bfc06c5a07036687b508c1927c0eae519f71c0c51129ebb2f4577a61d4d95790d7e704603c1fdad8bb8695708c8d19c41
+  checksum: 10c0/0544344788813c2dc67dfc56832df1427c5b2b47f44fd3249002fb408c6c4456f6044f0d89e1b834b9f5e77683dda0f037d008204a33740693080a1727ad5308
   languageName: node
   linkType: hard
 
-"@theia/debug@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/debug@npm:1.77.0"
+"@theia/debug@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/debug@npm:1.77.1"
   dependencies:
-    "@theia/console": "npm:1.77.0"
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/markers": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/console": "npm:1.77.1"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/markers": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/output": "npm:1.77.0"
-    "@theia/process": "npm:1.77.0"
-    "@theia/task": "npm:1.77.0"
-    "@theia/terminal": "npm:1.77.0"
-    "@theia/test": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/output": "npm:1.77.1"
+    "@theia/process": "npm:1.77.1"
+    "@theia/task": "npm:1.77.1"
+    "@theia/terminal": "npm:1.77.1"
+    "@theia/test": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     "@vscode/debugprotocol": "npm:^1.68.0"
     fast-deep-equal: "npm:^3.1.3"
     jsonc-parser: "npm:^3.3.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/71fa03f4ea26c35d33d83309a3dacf1280daf61a0392bb9a69572dd9242c982857131c56aa0946fadfadb9fffa3145494b388a031c9d057bcab9f62273f75b21
+  checksum: 10c0/8cfcf48333ec4cb07c8626233abdc896817da35891e1621bf3645b57d4a96bd9ee89dd9443ba05a308867f27acb9608ab172b03f37a781d7c645b37e7455f972
   languageName: node
   linkType: hard
 
-"@theia/editor-preview@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/editor-preview@npm:1.77.0"
+"@theia/editor-preview@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/editor-preview@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/navigator": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/navigator": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/b670bb228bf50755c0bfa42fe4b338da63da7880f877a29650821629ab894b563821e456e52b49eddfd65c8fe79b4532c3b296c406ead025c599458d21e6b7f5
+  checksum: 10c0/57feb73c2cbdc9a525387cb7b807085ec6aec08f26cb5987a16982c4588c37a4bab7819a1fdb8ee37680af5b6a9042d978b2717fd48bee788861a71e5206ce71
   languageName: node
   linkType: hard
 
-"@theia/editor@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/editor@npm:1.77.0"
+"@theia/editor@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/editor@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/25c1ad20c12c70f131a5bfe7da84b2a33b6d29bc34d0296f26175154cadbc45834fd3733afa1ffbb6c47381e275a3eaf17fd177d4123bf2e93446e265d804045
+  checksum: 10c0/91099b96ba491ac7675adb0ae277c8b5ce0397282deac8f7dee1f60fe0342e73285b329778df2a13d7727921b6ae761f3ea0b03a15a15e573572f096e2db3f1b
   languageName: node
   linkType: hard
 
-"@theia/electron@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/electron@npm:1.77.0"
+"@theia/electron@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/electron@npm:1.77.1"
   dependencies:
     electron-store: "npm:^8.2.0"
     fix-path: "npm:^4.0.0"
     native-keymap: "npm:^2.5.0"
     tslib: "npm:^2.8.1"
   peerDependencies:
-    electron: 44.9.1
-  checksum: 10c0/fbb2c83c44ffe280f0aea58bc418c4aa744f86097b4ce940292f8b61cac25580eaf8fcfc7b8e96b67cfd9fa992f6202bbd294323a86eae4865a85d1b6fb766b2
+    electron: 45.4.1
+  checksum: 10c0/358220f29ea5fa721b67444ef8728b3b890e897dc78d6f8daf06fd24e1159e01bd02e149c219670b007e50bd05259b965abae1840e55a9cd3ea5e7c758855993
   languageName: node
   linkType: hard
 
-"@theia/ffmpeg@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/ffmpeg@npm:1.77.0"
+"@theia/ffmpeg@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/ffmpeg@npm:1.77.1"
   dependencies:
     "@electron/get": "npm:^2.0.3"
     node-gyp: "npm:latest"
     tslib: "npm:^2.8.1"
     unzipper: "npm:^0.9.15"
-  checksum: 10c0/e134e621719f248bf90d906f0833442154a9d10de897f1d9925012c311a5bd28bdc9f2012e044429a32185b5aff078b23e853480b918c31d4e1d2c1d5c22ec8d
+  checksum: 10c0/dbb219be48b3e9b3a1dc596b14452fb54681ae92fa0c4cbb084be84f71117b7976e77bb371ba59febe4a0942d815c3e580cfe456da86662c873b7b7d4b02105e
   languageName: node
   linkType: hard
 
-"@theia/file-search@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/file-search@npm:1.77.0"
+"@theia/file-search@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/file-search@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/process": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/process": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     "@vscode/ripgrep": "npm:^1.18.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/bd9dddca74952346bde2328386ab5dd90ce2bb61ba0247bb6aa60ce515d857b663c0be32c9b76d3bc71b1a08e77ca674f3fa50c248ccbbe08e8c184a096510df
+  checksum: 10c0/535d404a15859ae47c61aa81323fc4841b1d5f42dc87812cd8f98937773de9b711393efc45ee7275f5b91f38a1518c9301e699b2831cd3a4aa20ba0d082d5b72
   languageName: node
   linkType: hard
 
-"@theia/filesystem@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/filesystem@npm:1.77.0"
+"@theia/filesystem@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/filesystem@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
     "@types/body-parser": "npm:^1.19.6"
     "@types/multer": "npm:^1.4.13"
     "@types/tar-fs": "npm:^1.16.3"
@@ -5679,28 +5679,28 @@ __metadata:
     tslib: "npm:^2.8.1"
     vscode-languageserver-textdocument: "npm:^1.0.15"
     yauzl: "npm:^3.4.0"
-  checksum: 10c0/be4849b123d0bdb2dc822b056a54462563a62d882bfc282bafc2889793e42f505b8ec719748843b5da51016dd32c3d1ced892bfdea804ec193fe76b89ab891eb
+  checksum: 10c0/f7d0bde3b8993519c58f72ef72eacf235c6b1b93f33c82a9c4af203641041e9b81f7edba6976805def4db2cd2be4163c59f09ec84608a6e17fcdb7827178579c
   languageName: node
   linkType: hard
 
-"@theia/keymaps@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/keymaps@npm:1.77.0"
+"@theia/keymaps@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/keymaps@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/preferences": "npm:1.77.0"
-    "@theia/userstorage": "npm:1.77.0"
+    "@theia/preferences": "npm:1.77.1"
+    "@theia/userstorage": "npm:1.77.1"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/19c4788e292efca741efa5fe13a3d45c6ad87c2b16589f525a68685a3580b6463d2252d54a299913860ed3d203a59f7a22c049a2859e3fb4add0a36ef66d6d07
+  checksum: 10c0/221c3b36a93989aa2819ceb683be0e3101b728580a8658c9faaadf99a7591de3dfa896a3bc7265b64c14a6675f17d2b8967374a4811b427587ad06938faf8247
   languageName: node
   linkType: hard
 
-"@theia/localization-manager@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/localization-manager@npm:1.77.0"
+"@theia/localization-manager@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/localization-manager@npm:1.77.1"
   dependencies:
     "@types/bent": "npm:^7.3.8"
     "@types/fs-extra": "npm:^4.0.15"
@@ -5712,31 +5712,31 @@ __metadata:
     limiter: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
     typescript: "npm:~6.0.3"
-  checksum: 10c0/1fafe91b8e822e90ca7d0e253af2eba1428d2f5852459aee30b9112462e5ba16b2d9e7bc5ce0ac7c3e032c7ab8b90d9fb3c0f6c1f47b8cbc7e735be51a222884
+  checksum: 10c0/fd6bad5f0160f2f2956f659a71f38d65cb2e916d380553ac0663d058a6e4c0721421abf77c34bbc85c24250b09a35581eb64bd17bbdffbefa8a4bd992e4bf2de
   languageName: node
   linkType: hard
 
-"@theia/markers@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/markers@npm:1.77.0"
+"@theia/markers@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/markers@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/6fb377b4ce83569b0e2b9b4c856c471177154a4cef526090761385e3c4cb84a6c4bddf3f3251f5aab9f62b627880e89cfe4811a46e30f436e8165c0ad54f2525
+  checksum: 10c0/7b02033b74e9f8c845273b633beeb931d7268bdf83ebcf150e829eb6884b3d2bebb9bab7189960c9b670f859ea8c0c3359bff4d5488c01d40f0db7b7ae708123
   languageName: node
   linkType: hard
 
-"@theia/messages@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/messages@npm:1.77.0"
+"@theia/messages@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/messages@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
     react-perfect-scrollbar: "npm:^1.5.8"
     ts-md5: "npm:^1.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/7a54a6d2e13d7a98271e7392b62bac2c8f21cd31a542c333e248eb2f82f099bca69be807846ddbcacb16e84a820ef4a11bfde44eb2ee6a0a71da7d84578705df
+  checksum: 10c0/2318cf100f044dad606ba37339899dfb0bf50b7ad1c2dd33a81bb63dc979616ac7e0345e3c9e53e8a89a3895f4f8ac8ce3dbc0771b1c03e23fddd8a654632bb1
   languageName: node
   linkType: hard
 
@@ -5750,154 +5750,154 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@theia/monaco@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/monaco@npm:1.77.0"
+"@theia/monaco@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/monaco@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/markers": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/markers": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/outline-view": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/outline-view": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     fast-plist: "npm:^0.1.3"
     idb: "npm:^4.0.5"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
     vscode-oniguruma: "npm:2.0.1"
     vscode-textmate: "npm:^9.3.2"
-  checksum: 10c0/55bff76c17fd8966d8061d84acc28c7c46995e20e7d24a8ce7134b6caadfbad42aba821104afc9cfd8a4577f1781abba94c25a59db181f938970944a1076fa2c
+  checksum: 10c0/cf0af6d8344be96925e252c540611e15db18e3bafa1404c05518d4486cbfa06d021b57cd148e7eb3bf1d0b69d863a8844046d177883043d46b9d8e92be4b2db1
   languageName: node
   linkType: hard
 
-"@theia/navigator@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/navigator@npm:1.77.0"
+"@theia/navigator@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/navigator@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     minimatch: "npm:^10.2.6"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/40c36a8eb592722b2f51ffa2ea2b087ef35c1b834c23a890d9ca2921d8ed93c33a36bd52d0a257bd1b57d15a9cb907a335b90f698f1388257d1b399a5a6041fd
+  checksum: 10c0/7dd6cfad9c0c7b0f3a4c4e0f2c50537979c047439de9547cab0c9356b8c1ca6bac669ef10d12280db9ff2d18ef6946ee8789671f9ecbce0e0ec9505bba2e7762
   languageName: node
   linkType: hard
 
-"@theia/notebook@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/notebook@npm:1.77.0"
+"@theia/notebook@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/notebook@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/outline-view": "npm:1.77.0"
+    "@theia/outline-view": "npm:1.77.1"
     advanced-mark.js: "npm:^2.7.1"
     react-perfect-scrollbar: "npm:^1.5.8"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/d906ff406919262af487d475f12f2021a5c67b4191c27064140569d32cb5f86fec8633924206c45f9b8fb1a16a53a8ccd0eadb98a9e463fd1f85ad3afc7b2fbb
+  checksum: 10c0/be0fa2f951a3ee4ca3d6c26fbf52d7dd662f2bc0d74e28a335863c422510de3e3ce897436c8b3288c9c0109a6423f44e4426daeb67166d89b4bc132914b3e234
   languageName: node
   linkType: hard
 
-"@theia/outline-view@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/outline-view@npm:1.77.0"
+"@theia/outline-view@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/outline-view@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/33d3a5e8981e009e4a464e1c262546810321139c62fe2b696cedefb61005bcbb60df2e2500996f3f6da892d80d6e46af741850a173694a603781ff46361ed8a7
+  checksum: 10c0/ceda8bdf319de2821133155efc96b2da83bfcb6d855a13f1b4a08cc001f5d4e33e1578cdab2e2ebd133e7fae1d736325769a1ce618462acd08fc91344c2a9e83
   languageName: node
   linkType: hard
 
-"@theia/output@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/output@npm:1.77.0"
+"@theia/output@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/output@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
     p-queue: "npm:^8.1.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/dbf7f01c6cdd78dd97dffe3ac419c5c81786105fa87a0bdc07667a966c40f18f3eb1f87f5b3c48a2698c78ab6bf85aa5e31b24181a379cd1723e1c78c8dce667
+  checksum: 10c0/a357bee28746862b3f601e85f8c57bff2e933adda1782a221a151d30d94841214712221b39ce23ef978b7940e0d16547052ae258c9549b89832fde94008bd948
   languageName: node
   linkType: hard
 
-"@theia/ovsx-client@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/ovsx-client@npm:1.77.0"
+"@theia/ovsx-client@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/ovsx-client@npm:1.77.1"
   dependencies:
-    "@theia/request": "npm:1.77.0"
+    "@theia/request": "npm:1.77.1"
     limiter: "npm:^2.1.0"
     semver: "npm:^7.8.5"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/8cc2529b68e468aee8cf1c1a5fbcd0d9c53d2d56ac0e2d4102408ea0ac3ef2f97f8932894e174004db6a9f010c2a80a9e375312a03514b3c99050521ba43336c
+  checksum: 10c0/d61c59da46bb4a6f063f0ff71de38ed0028c823aac1c1527376e2629485f5564ff93634bc119343b263027065e4aaef4ac065afe1f0a4a25eb076f74018c1c8c
   languageName: node
   linkType: hard
 
-"@theia/plugin-ext-vscode@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/plugin-ext-vscode@npm:1.77.0"
+"@theia/plugin-ext-vscode@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/plugin-ext-vscode@npm:1.77.1"
   dependencies:
-    "@theia/callhierarchy": "npm:1.77.0"
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/callhierarchy": "npm:1.77.1"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/navigator": "npm:1.77.0"
-    "@theia/outline-view": "npm:1.77.0"
-    "@theia/plugin": "npm:1.77.0"
-    "@theia/plugin-ext": "npm:1.77.0"
-    "@theia/plugin-utils": "npm:1.77.0"
-    "@theia/scm": "npm:1.77.0"
-    "@theia/terminal": "npm:1.77.0"
-    "@theia/typehierarchy": "npm:1.77.0"
-    "@theia/userstorage": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/navigator": "npm:1.77.1"
+    "@theia/outline-view": "npm:1.77.1"
+    "@theia/plugin": "npm:1.77.1"
+    "@theia/plugin-ext": "npm:1.77.1"
+    "@theia/plugin-utils": "npm:1.77.1"
+    "@theia/scm": "npm:1.77.1"
+    "@theia/terminal": "npm:1.77.1"
+    "@theia/typehierarchy": "npm:1.77.1"
+    "@theia/userstorage": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     filenamify: "npm:^4.3.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/5f76cee2dd19bebc20ebec72a94c58e3a7f9c7451a0ed32e90c84d867b3839e4a469d9faea617e00f56612d6b986d365a559f8563ebc33eeeaa1e5ea16bef8e8
+  checksum: 10c0/770337d9f609dac6b06392f5cb8ea18227603f771fb5a51fa62c14714246d3638344a522864d3956da08c1c8a59eb921a80115ccf0ab092b1d4d88495a4b7633
   languageName: node
   linkType: hard
 
-"@theia/plugin-ext@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/plugin-ext@npm:1.77.0"
+"@theia/plugin-ext@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/plugin-ext@npm:1.77.1"
   dependencies:
-    "@theia/ai-core": "npm:1.77.0"
-    "@theia/ai-mcp": "npm:1.77.0"
-    "@theia/bulk-edit": "npm:1.77.0"
-    "@theia/callhierarchy": "npm:1.77.0"
-    "@theia/console": "npm:1.77.0"
-    "@theia/core": "npm:1.77.0"
-    "@theia/debug": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/editor-preview": "npm:1.77.0"
-    "@theia/file-search": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/markers": "npm:1.77.0"
-    "@theia/messages": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/ai-core": "npm:1.77.1"
+    "@theia/ai-mcp": "npm:1.77.1"
+    "@theia/bulk-edit": "npm:1.77.1"
+    "@theia/callhierarchy": "npm:1.77.1"
+    "@theia/console": "npm:1.77.1"
+    "@theia/core": "npm:1.77.1"
+    "@theia/debug": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/editor-preview": "npm:1.77.1"
+    "@theia/file-search": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/markers": "npm:1.77.1"
+    "@theia/messages": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/navigator": "npm:1.77.0"
-    "@theia/notebook": "npm:1.77.0"
-    "@theia/output": "npm:1.77.0"
-    "@theia/plugin": "npm:1.77.0"
-    "@theia/plugin-utils": "npm:1.77.0"
-    "@theia/preferences": "npm:1.77.0"
-    "@theia/scm": "npm:1.77.0"
-    "@theia/search-in-workspace": "npm:1.77.0"
-    "@theia/task": "npm:1.77.0"
-    "@theia/telemetry": "npm:1.77.0"
-    "@theia/terminal": "npm:1.77.0"
-    "@theia/test": "npm:1.77.0"
-    "@theia/timeline": "npm:1.77.0"
-    "@theia/typehierarchy": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/navigator": "npm:1.77.1"
+    "@theia/notebook": "npm:1.77.1"
+    "@theia/output": "npm:1.77.1"
+    "@theia/plugin": "npm:1.77.1"
+    "@theia/plugin-utils": "npm:1.77.1"
+    "@theia/preferences": "npm:1.77.1"
+    "@theia/scm": "npm:1.77.1"
+    "@theia/search-in-workspace": "npm:1.77.1"
+    "@theia/task": "npm:1.77.1"
+    "@theia/telemetry": "npm:1.77.1"
+    "@theia/terminal": "npm:1.77.1"
+    "@theia/test": "npm:1.77.1"
+    "@theia/timeline": "npm:1.77.1"
+    "@theia/typehierarchy": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     "@types/mime": "npm:^2.0.3"
     "@vscode/debugprotocol": "npm:^1.68.0"
     "@vscode/proxy-agent": "npm:^0.13.2"
@@ -5914,79 +5914,79 @@ __metadata:
     tslib: "npm:^2.8.1"
     vhost: "npm:^3.0.2"
     vscode-textmate: "npm:^9.3.2"
-  checksum: 10c0/bfe0081c503b6ac9dfb546c91950c98f4f0733fc587a46911e04f212c47f077fd1921272e71fd50b9aac05c9c26881f510213066a42b2934f9c3a1a7e5ac97af
+  checksum: 10c0/26683025955c79aecd1373d07de2a64a82f253f47a8102a8a21c277d07d927f4ff566d7f710083154610200643c46a0f494ba8276dd738016218bc2c92cf8d8c
   languageName: node
   linkType: hard
 
-"@theia/plugin-utils@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/plugin-utils@npm:1.77.0"
+"@theia/plugin-utils@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/plugin-utils@npm:1.77.1"
   dependencies:
     "@types/fs-extra": "npm:^4.0.15"
     fs-extra: "npm:^4.0.3"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/03aa84475f73322a89ba36d370188b63d698e3dfa6fbe16a7bdbb2bbc55c81d5d148628f1cd0e02b9bc89c27ce4e222d64c88223852d09ce7d94116ede219e8a
+  checksum: 10c0/583a6894d09950ce2ec8914e179c65549a28c1ce39d9d88f7bbdeacb2353954659ecef154b524f97d878038d1ae49656c5b67571ad59ed5a1f99f14dd48fe8ab
   languageName: node
   linkType: hard
 
-"@theia/plugin@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/plugin@npm:1.77.0"
-  checksum: 10c0/eeb55e8d8d3d5fab13c3035ebc9b55754f2dcd1b513b8bd0390723a83c42b68929de92d6ca96d2f918776ea821ff044751cf49554129fce4eabff74080857440
+"@theia/plugin@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/plugin@npm:1.77.1"
+  checksum: 10c0/b9e1a63e093af361e974f2812c9387a404da5ff8683866efbeb4d633fb72880c0b41441099897425ceed2897aa9a03c82092912560fcc622871e2e4c6c12d37e
   languageName: node
   linkType: hard
 
-"@theia/preferences@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/preferences@npm:1.77.0"
+"@theia/preferences@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/preferences@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/userstorage": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/userstorage": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     async-mutex: "npm:^0.3.2"
     fast-deep-equal: "npm:^3.1.3"
     jsonc-parser: "npm:^3.3.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/29e2db5fea40abfecdc3727aedc59417d1e5999828e653485afc159f285ca34d6b1d8b4f31340e718e160275623a481f447c98765c37cea20618ac436a5e00c0
+  checksum: 10c0/03248beae43c99b3e40bae499a23ef1890496db461f85300376debc1559cfb1c622b54b7d2d9c6d496c0acdf3de8848b6b411f926187cd50dc9bcb3ef1387878
   languageName: node
   linkType: hard
 
-"@theia/process@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/process@npm:1.77.0"
+"@theia/process@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/process@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
     node-pty: "npm:1.2.0-beta.12"
     string-argv: "npm:^0.1.2"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/61de34014009ef848d16b366bd709ba9d31457647065fc2560cbff4c76432c2c4b7492d120546ddba4edcae83640e1f2b15fdb203372a9dd7af11e2595ae0350
+  checksum: 10c0/01d1088bc0abc9470c6f385757f92c4841da7865e0ea1866dd4bffe7f0352cabae835f60e84159377962dff3e9acbc8d3397c90a7c6ad21aa01ccefd4029777e
   languageName: node
   linkType: hard
 
-"@theia/request@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/request@npm:1.77.0"
+"@theia/request@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/request@npm:1.77.1"
   dependencies:
     tslib: "npm:^2.8.1"
     undici: "npm:^7.29.1"
-  checksum: 10c0/7c2d66e0d0d26086e6a55a7e30949a532517ac9664a813705f539e75b8116207c69c82c5b97fdbefc51a20a9c093d015a74ce779bb40d4c1f61d2742a1aeecb6
+  checksum: 10c0/bddf425393c7444741afae4d86872bf4d33a65691676db8ac709e89f5aa88c30d3670b877a26bd0a7cecb0ebf6e6970f02ef1597c27532251e7e08634308f2f3
   languageName: node
   linkType: hard
 
-"@theia/scm@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/scm@npm:1.77.0"
+"@theia/scm@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/scm@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
     "@types/diff": "npm:^5.2.3"
     diff: "npm:^5.2.2"
@@ -5994,163 +5994,163 @@ __metadata:
     react-textarea-autosize: "npm:^8.5.9"
     ts-md5: "npm:^1.3.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/96dbff5a25096ec5acb1b3f213220b303e24ee4a3ed4ad121d82d97f21fa5d9452ab0ef75cdcf1d84fe238b9d28670cb2963c1cb9e19512e4374a3dd759ec3ab
+  checksum: 10c0/dd4f7bf644120a96d899d8028315c63828838339b78efacbfd190cadddb2eb661e68418be22f7155ea15c3164f19df9a411268e47beb96384642ad834cd565b3
   languageName: node
   linkType: hard
 
-"@theia/search-in-workspace@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/search-in-workspace@npm:1.77.0"
+"@theia/search-in-workspace@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/search-in-workspace@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/navigator": "npm:1.77.0"
-    "@theia/process": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/navigator": "npm:1.77.1"
+    "@theia/process": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     "@vscode/ripgrep": "npm:^1.18.0"
     minimatch: "npm:^10.2.6"
     react-textarea-autosize: "npm:^8.5.9"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/90ed4ff2dd433f00f94662d2459da5103d0c838d41d47f1488f5cdea2132156750ccd0363faea7e3ea9c19836f625739cf83d421d18ed37557d2bcc73b5e5bd5
+  checksum: 10c0/4d6c6146ee900326b565eedbc0668011e30f4f293319d8f8df15be90d8a4814319e7d4de3c8cd982bc20067ff1473d91240c2428daa9bbcd65ef70a68d481512
   languageName: node
   linkType: hard
 
-"@theia/secondary-window@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/secondary-window@npm:1.77.0"
+"@theia/secondary-window@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/secondary-window@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/dea6ac2dfde3a890484c360662ba2f9cb3c0816a140e54bf9f68977f8f6a78fe6d1674975a3a599c109dee4fa790188e7752a8f30dcc9e872407779f9fdd56bb
+  checksum: 10c0/a02b82d2b6f9c72991315cf35ec2c6d41d58f1a7d3a29941803673831a44e8f9c2539a2a112ab558bd5f66073e07c9a50922fbd2a22063cd0d158b26a2d8d8fa
   languageName: node
   linkType: hard
 
-"@theia/task@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/task@npm:1.77.0"
+"@theia/task@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/task@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/markers": "npm:1.77.0"
-    "@theia/monaco": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/markers": "npm:1.77.1"
+    "@theia/monaco": "npm:1.77.1"
     "@theia/monaco-editor-core": "npm:1.108.201"
-    "@theia/process": "npm:1.77.0"
-    "@theia/terminal": "npm:1.77.0"
-    "@theia/userstorage": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/process": "npm:1.77.1"
+    "@theia/terminal": "npm:1.77.1"
+    "@theia/userstorage": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     async-mutex: "npm:^0.3.2"
     jsonc-parser: "npm:^3.3.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/21c8470a5a84f246391334bd679efb3582f4228104bd148ad1ed720d17eee10eeaec68ba87b1a95dd77a696b85c5a16d6ae710d8e520b1e77791a816733ccd03
+  checksum: 10c0/0d473c46302991485b21d937e90e73e76e1dd39e1bb94c7acf421f26f5ba093bc74bbaa44ce98692afa27b329fdcb89b6210e9f0ac489f92a3332108f6f6d8ea
   languageName: node
   linkType: hard
 
-"@theia/telemetry@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/telemetry@npm:1.77.0"
+"@theia/telemetry@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/telemetry@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/592a784f5a4fcc754738724f2bbad212826a0973ec7b4cbe429027e6b1cce30066ec04830b33c0185b2d0fd7f7fa23fb4cc1084b7af09bd897e57d4220730adc
+  checksum: 10c0/df8c443643777e67444a2aa61f7d85fe9a9dfbaf8f166e496bf5e2b0944afbff1f5eafe43757f9feef7c45151a6d5550761246a0584f9322e80d820d9cf3bfa2
   languageName: node
   linkType: hard
 
-"@theia/terminal@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/terminal@npm:1.77.0"
+"@theia/terminal@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/terminal@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/file-search": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/process": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
-    "@theia/workspace": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/file-search": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/process": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
+    "@theia/workspace": "npm:1.77.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
     xterm: "npm:^5.3.0"
     xterm-addon-fit: "npm:^0.8.0"
     xterm-addon-search: "npm:^0.13.0"
     xterm-addon-webgl: "npm:^0.16.0"
-  checksum: 10c0/87504fd4b95b059ec62d94a97cf3f42e553df4a8e107758306b97e8941a23369e4b367e0e2a13430f96d48841dcf2c6ace98d65163b63c7c690466b10218d105
+  checksum: 10c0/dd20de206c970086e98de4025989e745b8352dadcf47c05f7e62b07f0a14d388c206a466af4782b3fa5b64c7d1ff81e815c0e0b26bb44651394a8d8d95125d1d
   languageName: node
   linkType: hard
 
-"@theia/test@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/test@npm:1.77.0"
+"@theia/test@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/test@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/navigator": "npm:1.77.0"
-    "@theia/terminal": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/navigator": "npm:1.77.1"
+    "@theia/terminal": "npm:1.77.1"
     p-debounce: "npm:^2.1.0"
     tslib: "npm:^2.8.1"
     xterm: "npm:^5.3.0"
     xterm-addon-fit: "npm:^0.8.0"
-  checksum: 10c0/adeddc15725219e21d9546a9f64006706b00cbba28d32b67825559edd24b4bb08a4e8d04ff355cd627adf9c1371c4022e63b6be77f347becd82c47dfb31fd527
+  checksum: 10c0/d53530becc4cc770ddca6e21ef105628e40d953c9e50df38b32c2537f989cf5e8eb0ae12e992cb671bdcf07c9460f80032d03bdb129b3ad59d8ceea6a2231072
   languageName: node
   linkType: hard
 
-"@theia/timeline@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/timeline@npm:1.77.0"
+"@theia/timeline@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/timeline@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/navigator": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/navigator": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/6b5724668f86693c031c0a968f36cd289eb754436516f9b03695a0ddfa833d4fc9d3b31739a74db94a31423fbf2a99004f8795a9352fdfc7f69b20002442fc16
+  checksum: 10c0/a21e13c9fd9015df46530930c3b9ec366af6230befb91c08a973db84d11df6fd688ab4e90c06b511516030687d09a6afdca23e579ba628f932ad1090f1cea651
   languageName: node
   linkType: hard
 
-"@theia/typehierarchy@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/typehierarchy@npm:1.77.0"
+"@theia/typehierarchy@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/typehierarchy@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/editor": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/editor": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/bbde8c6cd7eb9f6a43158f88822190e686a618a4d36f82dc6e6159998dcc8647e45296e4899879dc00f9ff5e2830a678715fe7b0bb8f0f3f21f5718be18099d4
+  checksum: 10c0/bde66e0759d0c40866b868791f6cb243e8eb290ec78e9f0f39ca9e77f710d80478b473bd033ccae39bb873f296e4887d3945a51e15290e2250b5ab86fc87d235
   languageName: node
   linkType: hard
 
-"@theia/userstorage@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/userstorage@npm:1.77.0"
+"@theia/userstorage@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/userstorage@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/d94033cbf992affb92223929ea3015387912f6d06ab1c32653d9df448775df42058699347f4e114f639a7fe7c90e3880b0287cc063175e718e2c572453e81e05
+  checksum: 10c0/6a9cc195e26a798af2e7f40ba44d4cdea33a1ae0ce085bbbc6c31e5c8c128c98156fb3606dd1c354926fcaab42c3b408c30347a08b3bf8f650085e9c413e12ec
   languageName: node
   linkType: hard
 
-"@theia/variable-resolver@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/variable-resolver@npm:1.77.0"
+"@theia/variable-resolver@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/variable-resolver@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/9170f34441805dd98183b3b6fceecde5b8a69694f60d2d912432807a392275d78e544338b0f5ae52da89b278b72067419b73dc89f46fe213780a19171ba9c8ef
+  checksum: 10c0/e53e24f4098ca8c7dcae489b123922bf7c3df381eaee49ccbdf4eb66a8989fce3b7da2ea5537eda4f98043ccc8d3238065110cd41769be683a764cad5c015c43
   languageName: node
   linkType: hard
 
-"@theia/workspace@npm:1.77.0":
-  version: 1.77.0
-  resolution: "@theia/workspace@npm:1.77.0"
+"@theia/workspace@npm:1.77.1":
+  version: 1.77.1
+  resolution: "@theia/workspace@npm:1.77.1"
   dependencies:
-    "@theia/core": "npm:1.77.0"
-    "@theia/filesystem": "npm:1.77.0"
-    "@theia/variable-resolver": "npm:1.77.0"
+    "@theia/core": "npm:1.77.1"
+    "@theia/filesystem": "npm:1.77.1"
+    "@theia/variable-resolver": "npm:1.77.1"
     jsonc-parser: "npm:^3.3.1"
     tslib: "npm:^2.8.1"
     valid-filename: "npm:^2.0.1"
-  checksum: 10c0/4433cfa44649be6e2edcc37f7d492de51f4e15823c3fd64c5e8b076324bd3c108c62bc72a6e8a4404b7a694fab3c4ebca34a20bcb72ba7ce2c56c34c589ab665
+  checksum: 10c0/b2adab3aefb113bc6891a6c0dc0b2904b34cee2411732c09c284cd1cafe31efec25ab0451f98c2f48993d16e97d9c4a1b3e82271d03abfda1148e5fe5bed6498
   languageName: node
   linkType: hard
 
@@ -9408,17 +9408,17 @@ __metadata:
     bpmn-moddle: "npm:10.3.1"
     bpmnlint: "npm:12.2.0"
     camunda-bpmn-moddle: "npm:8.0.2"
-    eslint: "npm:10.15.0"
+    eslint: "npm:10.16.0"
     eslint-config-prettier: "npm:10.1.9"
-    globals: "npm:17.14.0"
+    globals: "npm:17.15.0"
     jsdom: "npm:31.0.1"
-    knip: "npm:6.48.0"
+    knip: "npm:6.50.0"
     lint-staged: "npm:17.6.3"
     npm-run-all: "npm:4.1.5"
-    playwright: "npm:1.65.1"
-    prettier: "npm:3.10.1"
+    playwright: "npm:1.65.2"
+    prettier: "npm:3.10.2"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
   languageName: unknown
   linkType: soft
@@ -11766,9 +11766,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"electron@npm:44.11.6":
-  version: 44.11.6
-  resolution: "electron@npm:44.11.6"
+"electron@npm:44.12.0":
+  version: 44.12.0
+  resolution: "electron@npm:44.12.0"
   dependencies:
     "@electron-internal/extract-zip": "npm:^1.0.1"
     "@electron/get": "npm:^5.0.0"
@@ -11776,7 +11776,7 @@ __metadata:
   bin:
     electron: cli.js
     install-electron: install.js
-  checksum: 10c0/215fef9e956e041e216b67c094edd874da7b0b776d343e2b783a1fdff7a34d5add6911ea3d11cc8af2b8dec93196c48b0893252b7d9db29cc06441c5297ca422
+  checksum: 10c0/2c99761d8839764e21d12f77a763bb6ef7c88ddc77908336ac7fea1aa18f152df08320f49b7d51a7fb9356668c261ca3fdf61e911b972c36e32457b83f948ceb
   languageName: node
   linkType: hard
 
@@ -12359,13 +12359,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint@npm:10.15.0":
-  version: 10.15.0
-  resolution: "eslint@npm:10.15.0"
+"eslint@npm:10.16.0":
+  version: 10.16.0
+  resolution: "eslint@npm:10.16.0"
   dependencies:
     "@eslint-community/eslint-utils": "npm:^4.8.0"
     "@eslint-community/regexpp": "npm:^4.12.2"
-    "@eslint/config-array": "npm:^0.23.6"
+    "@eslint/config-array": "npm:^0.23.7"
     "@eslint/config-helpers": "npm:^0.7.0"
     "@eslint/core": "npm:^1.2.1"
     "@eslint/plugin-kit": "npm:^0.7.3"
@@ -12400,7 +12400,7 @@ __metadata:
       optional: true
   bin:
     eslint: bin/eslint.js
-  checksum: 10c0/81775d3bc273007b3b6f08d114f57b0c83527e8ebbb89674726bbd29b66883a6fef016a0271e05014a067d1c1079514c5523df96b86740fdfe65ef56abacb030
+  checksum: 10c0/64e67dc2e943a596987f4f7ed721b0de5fdc3dcbfbeef64866c6415bf3d21d0a69a0b0d9e26b4092e295a5020f6f3ddd8e98d074e25e6528e53288e5dc48f771
   languageName: node
   linkType: hard
 
@@ -13084,15 +13084,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"formatly@npm:^0.11.4":
-  version: 0.11.4
-  resolution: "formatly@npm:0.11.4"
+"formatly@npm:^0.12.3":
+  version: 0.12.3
+  resolution: "formatly@npm:0.12.3"
   dependencies:
     fd-package-json: "npm:^2.0.0"
     package-manager-detector: "npm:^1.8.0"
+    parse-standard-args: "npm:^0.3.0"
+    tinyexec: "npm:^1.3.1"
+    zod: "npm:^4.2.0"
   bin:
     formatly: bin/index.mjs
-  checksum: 10c0/642e1fa91f0d68c9f8c68dfb991185cbd9e85ef8f3525989ffd18466b3c3bbe8edd7502a004660ab6d80ef784cb5605b396ccdda985bc184b61810ccf2293011
+  checksum: 10c0/4d9ca1f9afce82e39bbaf3f26bd40b685a541d7a3bebb55ef42291a7a2035958f030969bcb7f2c598578cba78adc65c87bb2d789d652ec566616b5c593e5f31b
   languageName: node
   linkType: hard
 
@@ -13494,10 +13497,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"globals@npm:17.14.0":
-  version: 17.14.0
-  resolution: "globals@npm:17.14.0"
-  checksum: 10c0/422d17c24e87170d4aa566b97a53339ae451c2f4d78512594a7ca951cdb939bc4a85c10071e6dcf77ca63de48713a77f2e71eb9214e44880233dff2090e92731
+"globals@npm:17.15.0":
+  version: 17.15.0
+  resolution: "globals@npm:17.15.0"
+  checksum: 10c0/c1999d652518ee87f669ca409cfa136be56eba954a5a88be76c4612bd6aa482746c50a67389904da05e20ca00fe432233989c91fb7724fff3ac26ba4e06eb20e
   languageName: node
   linkType: hard
 
@@ -13557,6 +13560,15 @@ __metadata:
   version: 0.1.2
   resolution: "globrex@npm:0.1.2"
   checksum: 10c0/a54c029520cf58bda1d8884f72bd49b4cd74e977883268d931fd83bcbd1a9eb96d57c7dbd4ad80148fb9247467ebfb9b215630b2ed7563b2a8de02e1ff7f89d1
+  languageName: node
+  linkType: hard
+
+"globster@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "globster@npm:1.0.0"
+  dependencies:
+    picomatch: "npm:^4.0.7"
+  checksum: 10c0/f76a3cdd00514861d414facd0d920c81a580c266d1332a4124c35a2c8627a081171691fc0ffee429441ccf210be969084ad6caac5f9881d18872abf6416089ff
   languageName: node
   linkType: hard
 
@@ -15021,25 +15033,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"knip@npm:6.48.0":
-  version: 6.48.0
-  resolution: "knip@npm:6.48.0"
+"knip@npm:6.50.0":
+  version: 6.50.0
+  resolution: "knip@npm:6.50.0"
   dependencies:
-    formatly: "npm:^0.11.4"
+    formatly: "npm:^0.12.3"
     get-tsconfig: "npm:4.14.3"
+    globster: "npm:^1.0.0"
     jiti: "npm:^2.7.0"
-    oxc-parser: "npm:^0.156.0"
+    oxc-parser: "npm:^0.160.0"
     oxc-resolver: "npm:11.24.2"
     picomatch: "npm:^4.0.7"
     smol-toml: "npm:^1.9.1"
     strip-json-comments: "npm:5.0.3"
-    tinyglobby: "npm:^0.2.17"
-    unbash: "npm:^6.0.4"
+    unbash: "npm:^6.0.5"
     yaml: "npm:^2.9.1"
   bin:
     knip: bin/knip.js
     knip-bun: bin/knip-bun.js
-  checksum: 10c0/9073707d5a24cd5ae265329848343c30de68e28d1e62b1db4fa023b95297b8cee09e9d36891a1eea3a42570bd433e2124fe2440a2fc2219ef4ef80adfb062610
+  checksum: 10c0/42119f906dc105c0517035757fe43c69dd1b6bce2563eaafdd54078bf43a7f1d950b3d86f47ec5d5ec17ce4b2e7494f07a8d3e0444dc616956b0cf085f5664fb
   languageName: node
   linkType: hard
 
@@ -15497,10 +15509,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide@npm:1.81.0":
-  version: 1.81.0
-  resolution: "lucide@npm:1.81.0"
-  checksum: 10c0/35beb3d32e46af91eea7a028aaca9b762da365e615cd8c25c0f7ac362effd0d371db6816d25adc94035147852ac846be1c1e74085fc28dcb9d24a64fe06d7e48
+"lucide@npm:1.87.0":
+  version: 1.87.0
+  resolution: "lucide@npm:1.87.0"
+  checksum: 10c0/a01afda3cf7766e5b18af59e471426eca76c7ce3870a93f8d9d876cec5533468e2505530d492d11496de931c3f49bee48672199bd427e975100504568a5196d6
   languageName: node
   linkType: hard
 
@@ -15643,12 +15655,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"marked@npm:18.3.0, marked@npm:^18.0.11, marked@npm:^18.0.3":
-  version: 18.3.0
-  resolution: "marked@npm:18.3.0"
+"marked@npm:18.4.0":
+  version: 18.4.0
+  resolution: "marked@npm:18.4.0"
   bin:
     marked: bin/marked.js
-  checksum: 10c0/397a926e5ae58b66e1daf0edecdf7d7408889b782d79117a51cf59f36c01870a7b8b9734ff8eb6466ea05022b3e8acc767b4ec9c9be593098ecc415e57145e24
+  checksum: 10c0/8f2218293b1fe260f1d0252e758353ffd4a06ce744d795ad26e461ecc8e86355b7311ae42e6241a2e8d629fefd61abef45f2d6bec6b55197469bc9b5a516f439
   languageName: node
   linkType: hard
 
@@ -15658,6 +15670,15 @@ __metadata:
   bin:
     marked: bin/marked.js
   checksum: 10c0/fc6051142172454f2023f3d6b31cca92879ec8e1b96457086a54c70354c74b00e1b6543a76a1fad6d399366f52b90a848f6ffb8e1d65a5baff87f3ba9b8f1847
+  languageName: node
+  linkType: hard
+
+"marked@npm:^18.0.11, marked@npm:^18.0.3":
+  version: 18.3.0
+  resolution: "marked@npm:18.3.0"
+  bin:
+    marked: bin/marked.js
+  checksum: 10c0/397a926e5ae58b66e1daf0edecdf7d7408889b782d79117a51cf59f36c01870a7b8b9734ff8eb6466ea05022b3e8acc767b4ec9c9be593098ecc415e57145e24
   languageName: node
   linkType: hard
 
@@ -15750,9 +15771,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"mermaid@npm:12.3.0":
-  version: 12.3.0
-  resolution: "mermaid@npm:12.3.0"
+"mermaid@npm:12.4.1":
+  version: 12.4.1
+  resolution: "mermaid@npm:12.4.1"
   dependencies:
     "@braintree/sanitize-url": "npm:^7.1.2"
     "@iconify/utils": "npm:^3.0.2"
@@ -15776,7 +15797,7 @@ __metadata:
     roughjs: "npm:^4.6.6"
     stylis: "npm:^4.3.6"
     ts-dedent: "npm:^2.2.0"
-  checksum: 10c0/c3236c6b08d4cbf0e24b23af38736917936a653dffca634a83288198b765872a665d3c4b792d997ae1fcc9f39257c00c3025517542a973dcb695905b9305e3f8
+  checksum: 10c0/aee93c74dddadb2d1884807be1370ee3eabf68b55a3cb2b70cd286539e8d2321f569df3b07182ceee75628a3dae21b14c15d4e013cc046ce8ec39a4896b08e31
   languageName: node
   linkType: hard
 
@@ -16900,30 +16921,30 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxc-parser@npm:^0.156.0":
-  version: 0.156.0
-  resolution: "oxc-parser@npm:0.156.0"
+"oxc-parser@npm:^0.160.0":
+  version: 0.160.0
+  resolution: "oxc-parser@npm:0.160.0"
   dependencies:
-    "@oxc-parser/binding-android-arm-eabi": "npm:0.156.0"
-    "@oxc-parser/binding-android-arm64": "npm:0.156.0"
-    "@oxc-parser/binding-darwin-arm64": "npm:0.156.0"
-    "@oxc-parser/binding-darwin-x64": "npm:0.156.0"
-    "@oxc-parser/binding-freebsd-x64": "npm:0.156.0"
-    "@oxc-parser/binding-linux-arm-gnueabihf": "npm:0.156.0"
-    "@oxc-parser/binding-linux-arm-musleabihf": "npm:0.156.0"
-    "@oxc-parser/binding-linux-arm64-gnu": "npm:0.156.0"
-    "@oxc-parser/binding-linux-arm64-musl": "npm:0.156.0"
-    "@oxc-parser/binding-linux-ppc64-gnu": "npm:0.156.0"
-    "@oxc-parser/binding-linux-riscv64-gnu": "npm:0.156.0"
-    "@oxc-parser/binding-linux-riscv64-musl": "npm:0.156.0"
-    "@oxc-parser/binding-linux-s390x-gnu": "npm:0.156.0"
-    "@oxc-parser/binding-linux-x64-gnu": "npm:0.156.0"
-    "@oxc-parser/binding-linux-x64-musl": "npm:0.156.0"
-    "@oxc-parser/binding-openharmony-arm64": "npm:0.156.0"
-    "@oxc-parser/binding-win32-arm64-msvc": "npm:0.156.0"
-    "@oxc-parser/binding-win32-ia32-msvc": "npm:0.156.0"
-    "@oxc-parser/binding-win32-x64-msvc": "npm:0.156.0"
-    "@oxc-project/types": "npm:^0.156.0"
+    "@oxc-parser/binding-android-arm-eabi": "npm:0.160.0"
+    "@oxc-parser/binding-android-arm64": "npm:0.160.0"
+    "@oxc-parser/binding-darwin-arm64": "npm:0.160.0"
+    "@oxc-parser/binding-darwin-x64": "npm:0.160.0"
+    "@oxc-parser/binding-freebsd-x64": "npm:0.160.0"
+    "@oxc-parser/binding-linux-arm-gnueabihf": "npm:0.160.0"
+    "@oxc-parser/binding-linux-arm-musleabihf": "npm:0.160.0"
+    "@oxc-parser/binding-linux-arm64-gnu": "npm:0.160.0"
+    "@oxc-parser/binding-linux-arm64-musl": "npm:0.160.0"
+    "@oxc-parser/binding-linux-ppc64-gnu": "npm:0.160.0"
+    "@oxc-parser/binding-linux-riscv64-gnu": "npm:0.160.0"
+    "@oxc-parser/binding-linux-riscv64-musl": "npm:0.160.0"
+    "@oxc-parser/binding-linux-s390x-gnu": "npm:0.160.0"
+    "@oxc-parser/binding-linux-x64-gnu": "npm:0.160.0"
+    "@oxc-parser/binding-linux-x64-musl": "npm:0.160.0"
+    "@oxc-parser/binding-openharmony-arm64": "npm:0.160.0"
+    "@oxc-parser/binding-win32-arm64-msvc": "npm:0.160.0"
+    "@oxc-parser/binding-win32-ia32-msvc": "npm:0.160.0"
+    "@oxc-parser/binding-win32-x64-msvc": "npm:0.160.0"
+    "@oxc-project/types": "npm:^0.160.0"
   dependenciesMeta:
     "@oxc-parser/binding-android-arm-eabi":
       optional: true
@@ -16963,7 +16984,7 @@ __metadata:
       optional: true
     "@oxc-parser/binding-win32-x64-msvc":
       optional: true
-  checksum: 10c0/994cae7bd0bbbaa1f4273f2de3c07a2a282673c39e4a909c3b4503ac5692b36ca56c9154f189694dd5599bf8f3ce1f7221e40b6b089d1da42408eafb6dd2b44f
+  checksum: 10c0/4f2df0880a2f1b6fe75a283cae880ccd36c36d5a3521318041277a3ed78b9da14c278adeea8fb807503be4b975089a8e8e8bae7b8caebf418edb5fe6f0fc389c
   languageName: node
   linkType: hard
 
@@ -17176,6 +17197,20 @@ __metadata:
   version: 4.0.0
   resolution: "parse-ms@npm:4.0.0"
   checksum: 10c0/a7900f4f1ebac24cbf5e9708c16fb2fd482517fad353aecd7aefb8c2ba2f85ce017913ccb8925d231770404780df46244ea6fec598b3bde6490882358b4d2d16
+  languageName: node
+  linkType: hard
+
+"parse-standard-args@npm:^0.3.0":
+  version: 0.3.0
+  resolution: "parse-standard-args@npm:0.3.0"
+  dependencies:
+    "@standard-schema/spec": "npm:^1.1.0"
+  peerDependencies:
+    "@clack/prompts": ">=0.11"
+  peerDependenciesMeta:
+    "@clack/prompts":
+      optional: true
+  checksum: 10c0/25bb5069b565d956c1d1f8a0f7ac19381b6b8ba29fc1cd1b9a2c01a5db57a262ae5a4883aeafa12b12cfd4a53ae0f5987acf60629b4000f244fc5ae6ac6677a7
   languageName: node
   linkType: hard
 
@@ -17542,23 +17577,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"playwright-core@npm:1.65.1":
-  version: 1.65.1
-  resolution: "playwright-core@npm:1.65.1"
+"playwright-core@npm:1.65.2":
+  version: 1.65.2
+  resolution: "playwright-core@npm:1.65.2"
   bin:
     playwright-core: cli.js
-  checksum: 10c0/4406d4f8eff668a93aaada8382d25fcce8da5f679e9f31311888178d631ed0270eb40c0288129e41e15709c957a31932cac9753fdb332547a19bc3541d317e44
+  checksum: 10c0/046623f10fcc617d85c363e0d5279bac2dba6929fe168c9ef468ca9a19acded9bb9dcb3281750820446ca2c247d89bcb224e2e6fc522187079d177e0ecf94fef
   languageName: node
   linkType: hard
 
-"playwright@npm:1.65.1":
-  version: 1.65.1
-  resolution: "playwright@npm:1.65.1"
+"playwright@npm:1.65.2":
+  version: 1.65.2
+  resolution: "playwright@npm:1.65.2"
   dependencies:
-    playwright-core: "npm:1.65.1"
+    playwright-core: "npm:1.65.2"
   bin:
     playwright: cli.js
-  checksum: 10c0/30ce029c9fb2a6e88cf81b150b978fd60edb59b8af5a6460f5576f0fe6e2bb739454109f0ce4904eac63cb2cf10390518d7d71d335fd695b5897734a5af7250d
+  checksum: 10c0/ba310775eafdc811a7c9c86c30eb058b3b062d6748618ebcef195d84ceb74dd7e4816f7162b7b61a06467d185f8d3ee144895fc9f28e30104c671d0b996954f4
   languageName: node
   linkType: hard
 
@@ -17614,12 +17649,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"portless@npm:0.18.1":
-  version: 0.18.1
-  resolution: "portless@npm:0.18.1"
+"portless@npm:0.19.0":
+  version: 0.19.0
+  resolution: "portless@npm:0.19.0"
   bin:
     portless: dist/cli.js
-  checksum: 10c0/4a754c0539ea264e462699d09c4b95259bd6413300524ec5c9d384261ed5140bacad46d50b9adc5fbde85793e88dafafd96dd594b5bff10fb1f8d2b9d9cdd8f7
+  checksum: 10c0/d7dabd6337ef5c0e18878dad726a2640bc287fa1e16881bcca1ef7c9afa25aa6477b5345e8cbf3c044020474125fa4d625412dea09d3d661361143ade8cea279
   conditions: (os=darwin | os=linux | os=win32)
   languageName: node
   linkType: hard
@@ -17640,7 +17675,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:8.5.34, postcss@npm:^8.5.3, postcss@npm:^8.5.32, postcss@npm:^8.5.33":
+"postcss@npm:8.5.34, postcss@npm:^8.5.3, postcss@npm:^8.5.32, postcss@npm:^8.5.34":
   version: 8.5.34
   resolution: "postcss@npm:8.5.34"
   dependencies:
@@ -17701,12 +17736,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier@npm:3.10.1":
-  version: 3.10.1
-  resolution: "prettier@npm:3.10.1"
+"prettier@npm:3.10.2":
+  version: 3.10.2
+  resolution: "prettier@npm:3.10.2"
   bin:
     prettier: bin/prettier.cjs
-  checksum: 10c0/e8c03ea575a30e15afa75a3700e94609050502980d7c906374aea4cf623eef4dce0816100126207e675cc1ed54b7dfce60f02dbee8d61ec27dc69ce5df6c3723
+  checksum: 10c0/827f6f739cf44e9fda5ac2da2cb7da16687c236d92faefa6a4b7d655a6785b5f9d73b319567c4ef8c4626778a8b6a773f2324731b8f1391db83fdb808034b1dc
   languageName: node
   linkType: hard
 
@@ -18447,7 +18482,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"rolldown@npm:~1.3.2":
+"rolldown@npm:~1.3.4":
   version: 1.3.4
   resolution: "rolldown@npm:1.3.4"
   dependencies:
@@ -20424,7 +20459,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"unbash@npm:^6.0.4":
+"unbash@npm:^6.0.5":
   version: 6.0.5
   resolution: "unbash@npm:6.0.5"
   checksum: 10c0/b541f4a45fb2fe6bdf84ec14408bfaa0449a5f3c4c4e46f20cfaa7ce133d640961429eed034e0f14dbe81a47424af3f8f17b542ffb02171cf2d5591ed1302eae
@@ -20961,16 +20996,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:8.4.0":
-  version: 8.4.0
-  resolution: "vite@npm:8.4.0"
+"vite@npm:8.4.1":
+  version: 8.4.1
+  resolution: "vite@npm:8.4.1"
   dependencies:
     fsevents: "npm:~2.3.3"
     lightningcss: "npm:^1.33.0"
     napi-windows-process-start-time: "npm:^0.1.0"
     picomatch: "npm:^4.0.7"
-    postcss: "npm:^8.5.33"
-    rolldown: "npm:~1.3.2"
+    postcss: "npm:^8.5.34"
+    rolldown: "npm:~1.3.4"
     tinyglobby: "npm:^0.2.17"
   peerDependencies:
     "@types/node": ^20.19.0 || >=22.12.0
@@ -21017,7 +21052,7 @@ __metadata:
       optional: true
   bin:
     vite: bin/vite.js
-  checksum: 10c0/83ecc5487e05d47b6aec83d5edd59e11ff476ec185a7c1093c4a1f690c4c2d82a90d0800e9c09af192430ed7b2eed9812daa4923f7210eca1eaf3b24803eb0af
+  checksum: 10c0/f145f5b14fd70e10e6b748394c399b3768de13a04cdc0a14ad570a083c3a0969156530382118a2bfc6f8b0130ca17512e54471c5b10f49f3a7c62db23519c7b1
   languageName: node
   linkType: hard
 
@@ -21154,12 +21189,12 @@ __metadata:
     "@vscode/vsce": "npm:4.1.1"
     bpmn-moddle: "npm:10.3.1"
     copy-webpack-plugin: "npm:14.0.0"
-    playwright-core: "npm:1.65.1"
+    playwright-core: "npm:1.65.2"
     ts-loader: "npm:9.6.2"
     tsconfig-paths-webpack-plugin: "npm:4.2.0"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
-    vite: "npm:8.4.0"
+    vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
     webpack: "npm:5.113.0"
     webpack-cli: "npm:7.3.1"
@@ -21936,7 +21971,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"zod@npm:^3.25 || ^4.0, zod@npm:^4.1.12":
+"zod@npm:^3.25 || ^4.0, zod@npm:^4.1.12, zod@npm:^4.2.0":
   version: 4.6.7
   resolution: "zod@npm:4.6.7"
   checksum: 10c0/4ce2eb14034317b7254e347ca37b5ad591cf8333147030cf05b9b5d31692d45073f7f2747aa50cf8c6b29012194d2b22978cecc89969cf34a0d18e89d0ee7d7b
