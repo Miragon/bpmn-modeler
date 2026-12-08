@@ -9,7 +9,10 @@
         .bio-properties-panel.bio-theme-parent,
         .bio-properties-panel-popup.bio-theme-parent,
         .bio-properties-panel-tooltip.bio-theme-parent,
-        .djs-minimap.bio-theme-parent
+        .djs-minimap.bio-theme-parent,
+        .dmn-decision-table-container.bio-theme-parent,
+        .dmn-literal-expression-container.bio-theme-parent,
+        .dmn-boxed-expression-container.bio-theme-parent
     ) {
     --bio-surface-subtle: var(--modeler-surface-raised);
     --bio-surface-strong: var(--modeler-hover);
@@ -27,6 +30,7 @@
     --bio-primary-surface-strong: var(--modeler-line);
     --bio-danger-hover: var(--modeler-danger);
     --bio-danger-surface: var(--modeler-danger-surface);
+    --bio-danger-text: var(--modeler-danger);
     --bio-warning: var(--modeler-warning);
     --bio-warning-hover: var(--modeler-warning);
     --bio-warning-text: var(--modeler-text);
