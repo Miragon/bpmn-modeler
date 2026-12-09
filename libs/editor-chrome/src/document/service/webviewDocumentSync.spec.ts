@@ -7,6 +7,7 @@ import {
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
 
+import { IMPORT_THROTTLE_MIN_MS } from "../domain/importThrottle";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { WebviewDocumentSync } from "./webviewDocumentSync";
 
@@ -34,25 +35,202 @@ function createSync(surface: Partial<DocumentSyncSurface> = {}) {
     };
 }
 
+/** Lets every microtask run without advancing a timer, as a task does before the next one starts. */
+async function endOfTask(): Promise<void> {
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+}
+
+function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+    let resolve: (value: T) => void = () => {};
+    const promise = new Promise<T>((settle) => {
+        resolve = settle;
+    });
+    return { promise, resolve };
+}
+
 describe("WebviewDocumentSync", () => {
     beforeEach(() => {
-        vi.useFakeTimers();
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     });
 
     afterEach(() => {
         vi.useRealTimers();
     });
 
-    it("posts one sync with the imported host revision after the debounce", async () => {
-        const { sync, posted } = createSync();
-        sync.receive(4);
-        await sync.importNow("<host/>", 4);
+    describe("an edit", () => {
+        it("posts one sync per task of changes at the imported revision, without a timer", async () => {
+            const { sync, posted } = createSync();
+            sync.receive(4);
+            await sync.importNow("<host/>", 4);
 
-        sync.scheduleSync();
-        sync.scheduleSync();
-        await vi.advanceTimersByTimeAsync(300);
+            sync.scheduleSync();
+            sync.scheduleSync();
+            await endOfTask();
 
-        expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 4)]);
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 4)]);
+            expect(vi.getTimerCount()).toBe(0);
+            expect(sync.hasPendingSync()).toBe(false);
+        });
+
+        it("posts a sync for every task that changed the document", async () => {
+            const exportDocument = vi
+                .fn()
+                .mockResolvedValueOnce("<first/>")
+                .mockResolvedValueOnce("<second/>");
+            const { sync, posted } = createSync({ exportDocument });
+
+            sync.scheduleSync();
+            await endOfTask();
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<first/>", 0),
+                new SyncDocumentCommand("<second/>", 0),
+            ]);
+        });
+
+        it("sends an edit made during an export once that export was posted", async () => {
+            const firstExport = deferred<string>();
+            const exportDocument = vi
+                .fn()
+                .mockReturnValueOnce(firstExport.promise)
+                .mockResolvedValueOnce("<second/>");
+            const { sync, posted } = createSync({ exportDocument });
+
+            sync.scheduleSync();
+            await endOfTask();
+            sync.scheduleSync();
+            await endOfTask();
+            expect(sync.hasPendingSync()).toBe(true);
+            firstExport.resolve("<first/>");
+            await endOfTask();
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<first/>", 0),
+                new SyncDocumentCommand("<second/>", 0),
+            ]);
+        });
+
+        it("keeps a sync sent before the host pushed", async () => {
+            const { sync, posted } = createSync();
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+
+            sync.scheduleSync();
+            await endOfTask();
+            expect(sync.receive(2)).toBe("update");
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+        });
+
+        it("posts an export a host push overtook at the revision it was made against", async () => {
+            const pendingExport = deferred<string>();
+            const afterSync = vi.fn();
+            const { sync, posted } = createSync({
+                exportDocument: () => pendingExport.promise,
+                afterSync,
+            });
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+            vi.advanceTimersByTime(1000);
+
+            sync.scheduleSync();
+            await endOfTask();
+            sync.receive(2);
+            await sync.importOnArrival("<pushed/>", 2);
+            pendingExport.resolve("<made-at-1/>");
+            await endOfTask();
+
+            expect(posted).toEqual([new SyncDocumentCommand("<made-at-1/>", 1)]);
+            expect(sync.lastDocument()).toEqual({ content: "<pushed/>" });
+            expect(afterSync).not.toHaveBeenCalled();
+        });
+
+        it("sends an edit the import itself made after the import, at the imported revision", async () => {
+            const { sync, posted } = createSync({
+                importDocument: async () => {
+                    // As dmn-js applies a cell's pending input when the import clears the table.
+                    sync.scheduleSync();
+                    await endOfTask();
+                },
+            });
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+            await endOfTask();
+            posted.length = 0;
+            vi.advanceTimersByTime(1000);
+
+            sync.receive(2);
+            await sync.importOnArrival("<pushed/>", 2);
+            await endOfTask();
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 2)]);
+        });
+
+        it("waits for the running import before it drains an edit the import held back", async () => {
+            const importRunning = deferred<void>();
+            let importCalls = 0;
+            const { sync, posted } = createSync({
+                importDocument: async () => {
+                    importCalls++;
+                    if (importCalls === 1) return;
+                    sync.scheduleSync();
+                    await importRunning.promise;
+                },
+            });
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+            vi.advanceTimersByTime(1000);
+            sync.receive(2);
+            void sync.importOnArrival("<pushed/>", 2);
+            await endOfTask();
+            expect(sync.hasPendingSync()).toBe(true);
+
+            const drained = sync.flushScheduledSync();
+            await endOfTask();
+            expect(posted).toEqual([]);
+            importRunning.resolve();
+            await drained;
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 2)]);
+            expect(sync.hasPendingSync()).toBe(false);
+        });
+
+        it("sends an edit made while a throttled import waits, at the revision the page shows", async () => {
+            const { sync, posted } = createSync();
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+
+            sync.receive(2);
+            void sync.importOnArrival("<pushed/>", 2);
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(sync.hasPendingHostUpdate()).toBe(true);
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+        });
+
+        it("sends a scheduled edit once, whether a flush or its own microtask sends it", async () => {
+            const { sync, posted } = createSync();
+
+            sync.scheduleSync();
+            await sync.flushSyncOnce();
+            await endOfTask();
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 0)]);
+        });
+
+        it("drops an edit not yet sent when the sync is cancelled", async () => {
+            const { sync, posted } = createSync();
+
+            sync.scheduleSync();
+            sync.cancelPendingSync();
+            await endOfTask();
+
+            expect(posted).toEqual([]);
+            expect(sync.hasPendingSync()).toBe(false);
+        });
     });
 
     it("holds the document the surface last imported or sent, and nothing before the first", async () => {
@@ -67,7 +245,7 @@ describe("WebviewDocumentSync", () => {
         expect(sync.lastDocument()).toEqual({ content: "<host/>" });
 
         sync.scheduleSync();
-        await vi.advanceTimersByTimeAsync(300);
+        await endOfTask();
         expect(sync.lastDocument()).toEqual({ content: "<exported/>" });
     });
 
@@ -85,44 +263,13 @@ describe("WebviewDocumentSync", () => {
         expect(sync.lastDocument()).toEqual({ content: "<good/>" });
     });
 
-    it("drops a pending sync when the host pushes an update", async () => {
-        const { sync, posted } = createSync();
-        sync.receive(1);
-
-        sync.scheduleSync();
-        expect(sync.receive(2)).toBe("update");
-        await vi.advanceTimersByTimeAsync(300);
-
-        expect(posted).toEqual([]);
-        expect(sync.hasPendingSync()).toBe(false);
-    });
-
-    it("does not post an export a host push overtook", async () => {
-        let finishExport: (content: string) => void = () => {};
-        const { sync, posted } = createSync({
-            exportDocument: () =>
-                new Promise<string>((resolve) => {
-                    finishExport = resolve;
-                }),
-        });
-        sync.receive(1);
-
-        sync.scheduleSync();
-        await vi.advanceTimersByTimeAsync(300);
-        sync.receive(2);
-        finishExport("<stale/>");
-        await vi.runAllTimersAsync();
-
-        expect(posted).toEqual([]);
-    });
-
     it("reports a failed export instead of rejecting into the modeler's event bus", async () => {
         const { sync, posted } = createSync({
             exportDocument: () => Promise.reject(new Error("export broke")),
         });
 
         sync.scheduleSync();
-        await vi.advanceTimersByTimeAsync(300);
+        await endOfTask();
 
         expect(posted).toHaveLength(1);
         expect((posted[0] as LogErrorCommand).message).toBe(
@@ -136,7 +283,7 @@ describe("WebviewDocumentSync", () => {
         });
 
         sync.scheduleSync();
-        await vi.advanceTimersByTimeAsync(300);
+        await endOfTask();
 
         expect(posted).toEqual([
             expect.objectContaining({ type: "LogErrorCommand", documentSyncFailed: true }),
@@ -153,36 +300,158 @@ describe("WebviewDocumentSync", () => {
         expect(sync.documentRevision()).toBe(0);
     });
 
-    it("imports debounced host updates in order and drains them on demand", async () => {
-        const imported: (string | undefined)[] = [];
-        const { sync } = createSync({
-            importDocument: async (content) => {
-                imported.push(content);
-            },
+    describe("a host push", () => {
+        function createRecordingSync() {
+            const imported: (string | undefined)[] = [];
+            const context = createSync({
+                importDocument: async (content) => {
+                    imported.push(content);
+                },
+            });
+            return { ...context, imported };
+        }
+
+        it("imports a host update in the task it arrives in", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+
+            void sync.importOnArrival("<a/>", 1);
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>"]);
+            expect(sync.documentRevision()).toBe(1);
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+            expect(vi.getTimerCount()).toBe(0);
         });
-        sync.receive(1);
-        sync.receive(2);
 
-        void sync.importDebounced("<a/>", 1);
-        void sync.importDebounced("<b/>", 2);
-        expect(sync.hasPendingHostUpdate()).toBe(true);
-        await sync.flushPendingImports(() => undefined);
+        it("throttles a stream: the first push at once, the newest of the rest after the window", async () => {
+            const { sync, imported } = createRecordingSync();
+            const settled: string[] = [];
 
-        expect(imported).toEqual(["<b/>"]);
-        expect(sync.documentRevision()).toBe(2);
-        expect(sync.hasPendingHostUpdate()).toBe(false);
-    });
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1).then(() => settled.push("a"));
+            await endOfTask();
+            vi.advanceTimersByTime(100);
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2).then(() => settled.push("b"));
+            vi.advanceTimersByTime(100);
+            sync.receive(3);
+            void sync.importOnArrival("<c/>", 3).then(() => settled.push("c"));
+            await endOfTask();
+            expect(imported).toEqual(["<a/>"]);
+            expect(sync.hasPendingHostUpdate()).toBe(true);
 
-    it("reports a failed debounced import and keeps draining", async () => {
-        const { sync } = createSync({
-            importDocument: () => Promise.reject(new Error("bad xml")),
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 200);
+
+            expect(imported).toEqual(["<a/>", "<c/>"]);
+            expect(settled).toEqual(["a", "b", "c"]);
+            expect(sync.documentRevision()).toBe(3);
+            expect(sync.hasPendingHostUpdate()).toBe(false);
         });
-        const errors: unknown[] = [];
 
-        sync.importDebounced("<broken/>", 1).catch(() => undefined);
-        await sync.flushPendingImports((error) => errors.push(error));
+        it("drains a throttled import on demand", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importNow("<a/>", 1);
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2);
 
-        expect(errors).toEqual([new Error("bad xml")]);
+            await sync.flushPendingImports(() => undefined);
+
+            expect(imported).toEqual(["<a/>", "<b/>"]);
+            expect(sync.documentRevision()).toBe(2);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("waits for a running first import before it drains", async () => {
+            const firstImport = deferred<void>();
+            const { sync } = createSync({ importDocument: () => firstImport.promise });
+            sync.receive(1);
+            void sync.importNow("<a/>", 1);
+            await endOfTask();
+            expect(sync.hasPendingHostUpdate()).toBe(true);
+
+            const drained = sync.flushPendingImports(() => undefined);
+            firstImport.resolve();
+            await drained;
+
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+            expect(sync.documentRevision()).toBe(1);
+        });
+
+        it("reports a failed throttled import and keeps draining", async () => {
+            const importDocument = vi
+                .fn()
+                .mockResolvedValueOnce(undefined)
+                .mockRejectedValueOnce(new Error("bad xml"))
+                .mockResolvedValueOnce(undefined);
+            const { sync } = createSync({ importDocument });
+            const errors: unknown[] = [];
+            sync.receive(1);
+            await sync.importNow("<a/>", 1);
+            sync.receive(2);
+            sync.importOnArrival("<broken/>", 2).catch(() => undefined);
+
+            await sync.flushPendingImports((error) => errors.push(error));
+
+            expect(errors).toEqual([new Error("bad xml")]);
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+        });
+
+        it("rejects the callers of a failed import", async () => {
+            const { sync } = createSync({
+                importDocument: () => Promise.reject(new Error("bad xml")),
+            });
+            sync.receive(1);
+
+            await expect(sync.importOnArrival("<broken/>", 1)).rejects.toThrow("bad xml");
+        });
+
+        it("waits behind an operation that holds the queue and then imports the newest text", async () => {
+            const { sync, imported } = createRecordingSync();
+            const operation = deferred<void>();
+            void sync.runExclusive(() => operation.promise);
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1);
+            sync.receive(2);
+            const newest = sync.importOnArrival("<b/>", 2);
+
+            operation.resolve();
+            await newest;
+
+            expect(imported).toEqual(["<b/>"]);
+            expect(sync.documentRevision()).toBe(2);
+        });
+
+        it("drops a waiting import and settles its callers when cancelled", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importNow("<a/>", 1);
+            sync.receive(2);
+            const waiting = sync.importOnArrival("<b/>", 2);
+
+            sync.cancelPendingImports();
+
+            await expect(waiting).resolves.toBeUndefined();
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+            expect(vi.getTimerCount()).toBe(0);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+            expect(imported).toEqual(["<a/>"]);
+        });
+
+        it("cancels a waiting import and its timer on dispose", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importNow("<a/>", 1);
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2);
+
+            sync.dispose();
+
+            expect(vi.getTimerCount()).toBe(0);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+            expect(imported).toEqual(["<a/>"]);
+        });
     });
 
     it("drains the pending sync under the flush lock before answering a destructive flush", async () => {
@@ -203,7 +472,7 @@ describe("WebviewDocumentSync", () => {
         sync.receive(1);
         await sync.importNow("<host/>", 1);
         sync.scheduleSync();
-        await vi.advanceTimersByTimeAsync(300);
+        await endOfTask();
 
         await sync.respondToFlush(new FlushDocumentQuery(9, true, true));
         sync.receive(2);
@@ -241,13 +510,17 @@ describe("WebviewDocumentSync", () => {
             expect(sync.hasPendingSync()).toBe(true);
         });
 
-        it("reaches the export of a save", async () => {
+        it("reaches the export of a save and goes out in its own sync too", async () => {
             const { sync, posted } = createSyncWithPendingInput();
 
             await sync.respondToFlush(new FlushDocumentQuery(3));
+            await endOfTask();
 
-            expect(posted).toEqual([new DocumentFlushedCommand(3, "<typed/>", "flushed", 0)]);
-            expect(sync.hasPendingSync()).toBe(true);
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<typed/>", 0),
+                new DocumentFlushedCommand(3, "<typed/>", "flushed", 0),
+            ]);
+            expect(sync.hasPendingSync()).toBe(false);
         });
 
         it("is synced before a destructive flush exports", async () => {
@@ -285,7 +558,7 @@ describe("WebviewDocumentSync", () => {
         sync.scheduleSync();
 
         sync.dispose();
-        await vi.advanceTimersByTimeAsync(300);
+        await endOfTask();
 
         expect(posted).toEqual([]);
         expect(flushLock.release).toHaveBeenCalled();

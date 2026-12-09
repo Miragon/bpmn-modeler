@@ -84,7 +84,7 @@ export class DmnDocumentSession {
                 return;
             case "update":
                 try {
-                    await this.document.importDebounced(query.content, documentRevision);
+                    await this.document.importOnArrival(query.content, documentRevision);
                 } catch (error) {
                     const message = error instanceof Error ? error.message : `${error}`;
                     this.post(

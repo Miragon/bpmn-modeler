@@ -4,6 +4,7 @@ export * from "./host/adapter/in/hostEditorActions";
 export * from "./host/adapter/in/zoomKeyGuard";
 export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
+export { IMPORT_THROTTLE_MIN_MS } from "./document/domain/importThrottle";
 export * from "./document/port/documentSyncSurface";
 export * from "./document/service/flushResponder";
 export * from "./document/service/inertLock";

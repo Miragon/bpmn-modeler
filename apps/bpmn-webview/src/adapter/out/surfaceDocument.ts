@@ -50,7 +50,7 @@ export function createSurfaceDocument(
     };
 
     return {
-        // The session calls this inside its debounced queue, so a burst of pushes imports once.
+        // The session throttles this, so a stream of pushes imports once a window, the newest text.
         importDocument: async (content) => {
             await openDocument(content);
             afterImport();

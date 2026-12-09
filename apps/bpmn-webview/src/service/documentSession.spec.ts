@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-import { createInertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
+import { createInertLockGroup, IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     BpmnFileQuery,
     type Command,
@@ -98,14 +98,17 @@ async function importInitialFile(setupResult: ReturnType<typeof setup>, revision
     await session.openInitialDocument(first);
 }
 
+/** Opens the session and lets the import throttle's window after the first import pass. */
 async function openSession(setupResult: ReturnType<typeof setup>, revision = 1) {
     await importInitialFile(setupResult, revision);
     setupResult.session.markInitialized();
+    await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 }
 
+/** Pushes a host file and lets the import throttle's window pass, so the push is imported. */
 async function pushHostFile(session: BpmnDocumentSession, file: BpmnFileQuery): Promise<void> {
     const received = session.receiveHostFile(file);
-    await vi.advanceTimersByTimeAsync(100);
+    await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
     await received;
 }
 
@@ -317,10 +320,13 @@ describe("BpmnDocumentSession", () => {
             expect(context.page.reloadPage).toHaveBeenCalledOnce();
         });
 
-        it("stops the boot when another engine arrives while a queued update waits to import", async () => {
+        it("stops the boot when another engine arrives while the update after the first import runs", async () => {
             const initialImport = deferred();
+            const queuedImport = deferred();
             const context = setup();
-            context.surface.importDocument.mockImplementationOnce(() => initialImport.promise);
+            context.surface.importDocument
+                .mockImplementationOnce(() => initialImport.promise)
+                .mockImplementationOnce(() => queuedImport.promise);
             void context.session.receiveHostFile(hostFile("<initial />", 1));
 
             const opening = context.session.openInitialDocument(
@@ -330,10 +336,15 @@ describe("BpmnDocumentSession", () => {
             initialImport.resolve();
             await vi.advanceTimersByTimeAsync(0);
             expect(context.session.document.hasPendingHostUpdate()).toBe(true);
-            await context.session.receiveHostFile(hostFile("<c8 />", 3, "c8"));
+            const reloading = context.session.receiveHostFile(hostFile("<c8 />", 3, "c8"));
+            queuedImport.resolve();
+            await reloading;
 
             await expect(opening).resolves.toBe(false);
-            expect(context.surface.importDocument).toHaveBeenCalledExactlyOnceWith("<initial />");
+            expect(context.surface.importDocument.mock.calls).toEqual([
+                ["<initial />"],
+                ["<queued />"],
+            ]);
             expect(context.page.reloadPage).toHaveBeenCalledOnce();
         });
     });
@@ -372,7 +383,7 @@ describe("BpmnDocumentSession", () => {
 
             context.session.scheduleSync();
             await pushHostFile(context.session, hostFile("<stale />", 2));
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(context.surface.importDocument).toHaveBeenCalledOnce();
             expect(syncCommands(context.posted)).toEqual([
@@ -380,29 +391,62 @@ describe("BpmnDocumentSession", () => {
             ]);
         });
 
-        it("cancels a pending local sync when the host pushes", async () => {
+        it("keeps an edit sent in the task of its change when the host pushes next", async () => {
             const context = setup();
             await openSession(context);
 
             context.session.scheduleSync();
-            const pushed = context.session.receiveHostFile(hostFile("<pushed />", 2));
-            await vi.runAllTimersAsync();
-            await pushed;
+            await vi.advanceTimersByTimeAsync(0);
+            await context.session.receiveHostFile(hostFile("<pushed />", 2));
 
-            expect(context.surface.exportDocument).not.toHaveBeenCalled();
+            expect(syncCommands(context.posted)).toEqual([
+                expect.objectContaining({ content: "<exported />", documentRevision: 1 }),
+            ]);
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<pushed />");
         });
 
-        it("drops a pending edit even when the push arrives before host updates are imported", async () => {
+        it("imports a push in the task it arrives in once the session is open", async () => {
+            const context = setup();
+            await openSession(context);
+
+            void context.session.receiveHostFile(hostFile("<pushed />", 2));
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<pushed />");
+            expect(context.session.document.documentRevision()).toBe(2);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("leaves a push that arrives before host updates are imported to the boot", async () => {
             const context = setup();
             void context.session.receiveHostFile(hostFile("<initial />", 1));
             await context.session.waitForInitialHostFile();
 
-            context.session.scheduleSync();
             await context.session.receiveHostFile(hostFile("<held />", 2));
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
-            expect(context.surface.exportDocument).not.toHaveBeenCalled();
             expect(context.surface.importDocument).not.toHaveBeenCalled();
+            expect(context.session.latestHostFile?.content).toBe("<held />");
+        });
+
+        it("throttles a stream of pushes and drains it only for an action that waits", async () => {
+            const context = setup();
+            await openSession(context);
+
+            void context.session.receiveHostFile(hostFile("<first />", 2));
+            await vi.advanceTimersByTimeAsync(0);
+            void context.session.receiveHostFile(hostFile("<second />", 3));
+            void context.session.receiveHostFile(hostFile("<third />", 4));
+            await vi.advanceTimersByTimeAsync(0);
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<first />");
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+
+            expect(context.surface.importDocument.mock.calls.slice(1)).toEqual([
+                ["<first />"],
+                ["<third />"],
+            ]);
+            expect(context.session.document.documentRevision()).toBe(4);
         });
 
         it("runs the deferred actions after a push only once the session is initialized", async () => {
@@ -432,7 +476,7 @@ describe("BpmnDocumentSession", () => {
             const received = context.session
                 .receiveHostFile(hostFile("<broken />", 2))
                 .catch((error: unknown) => error);
-            await vi.advanceTimersByTimeAsync(100);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
             await expect(received).resolves.toEqual(new Error("broken push"));
             expect(context.surface.centerOnElement).toHaveBeenCalledExactlyOnceWith("Task_1");
@@ -445,11 +489,11 @@ describe("BpmnDocumentSession", () => {
             const received = context.session
                 .receiveHostFile(hostFile("<broken />", 2))
                 .catch(() => undefined);
-            await vi.advanceTimersByTimeAsync(100);
+            await vi.advanceTimersByTimeAsync(0);
             await received;
 
             context.session.scheduleSync();
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(context.session.document.documentRevision()).toBe(1);
             expect(syncCommands(context.posted)).toEqual([
@@ -468,7 +512,7 @@ describe("BpmnDocumentSession", () => {
             });
 
             const overtaken = context.session.receiveHostFile(hostFile("<overtaken />", 2));
-            await vi.advanceTimersByTimeAsync(100);
+            await vi.advanceTimersByTimeAsync(0);
             const newest = context.session.receiveHostFile(hostFile("<newest />", 3));
             overtakenImport.resolve();
             await vi.runAllTimersAsync();
@@ -490,7 +534,7 @@ describe("BpmnDocumentSession", () => {
             const broken = context.session
                 .receiveHostFile(hostFile("<broken />", 2))
                 .catch((error: unknown) => error);
-            await vi.advanceTimersByTimeAsync(100);
+            await vi.advanceTimersByTimeAsync(0);
             const newest = context.session.receiveHostFile(hostFile("<newest />", 3));
             const focused = context.session.focusElement("Task_1");
             brokenImport.resolve();
@@ -548,7 +592,7 @@ describe("BpmnDocumentSession", () => {
             const switchMode = vi.fn(async () => {});
 
             const pushed = context.session.receiveHostFile(hostFile("<pushed />", 2));
-            await vi.advanceTimersByTimeAsync(100);
+            await vi.advanceTimersByTimeAsync(0);
             const switching = context.session.runExclusive(switchMode);
             await vi.advanceTimersByTimeAsync(0);
             expect(switchMode).not.toHaveBeenCalled();
@@ -615,12 +659,12 @@ describe("BpmnDocumentSession", () => {
             });
 
             context.session.scheduleSync();
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(syncsPostedBeforeAfterSync).toEqual([1]);
         });
 
-        it("drops an export that a host push overtook", async () => {
+        it("sends an export a host push overtook at the revision it was made against", async () => {
             const exportStarted = deferred();
             const exportResult = deferred();
             const context = setup({
@@ -633,29 +677,34 @@ describe("BpmnDocumentSession", () => {
             await openSession(context);
 
             context.session.scheduleSync();
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(0);
             await exportStarted.promise;
             await pushHostFile(context.session, hostFile("<pushed />", 2));
-            // The push has imported, so only the revision check can drop the export.
-            expect(context.session.document.hasPendingHostUpdate()).toBe(false);
             exportResult.resolve();
             await vi.runAllTimersAsync();
 
-            expect(syncCommands(context.posted)).toEqual([]);
+            // The host drops it as stale until it can merge a crossing edit.
+            expect(syncCommands(context.posted)).toEqual([
+                expect.objectContaining({ content: "<stale />", documentRevision: 1 }),
+            ]);
             expect(context.surface.afterSync).not.toHaveBeenCalled();
             expect(context.session.document.documentRevision()).toBe(2);
+            expect(context.session.latestDocument).toEqual({ content: "<pushed />" });
         });
 
-        it("drops an export while a host push waits to import", async () => {
+        it("sends an edit made while a throttled push waits, at the revision the page shows", async () => {
             const context = setup();
             await openSession(context);
+            await context.session.receiveHostFile(hostFile("<imported />", 2));
 
-            void context.session.receiveHostFile(hostFile("<pushed />", 2));
+            void context.session.receiveHostFile(hostFile("<waiting />", 3));
             context.session.scheduleSync();
-            await context.session.flushPendingSync();
+            await vi.advanceTimersByTimeAsync(0);
 
-            expect(context.surface.exportDocument).toHaveBeenCalledOnce();
-            expect(syncCommands(context.posted)).toEqual([]);
+            expect(context.session.document.hasPendingHostUpdate()).toBe(true);
+            expect(syncCommands(context.posted)).toEqual([
+                expect.objectContaining({ documentRevision: 2 }),
+            ]);
         });
 
         it("reports an export that fails", async () => {
@@ -664,7 +713,7 @@ describe("BpmnDocumentSession", () => {
             context.surface.exportDocument.mockRejectedValueOnce(new Error("export broke"));
 
             context.session.scheduleSync();
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(loggedErrors(context.posted)).toEqual([
                 "Failed to sync diagram changes: export broke",
@@ -709,17 +758,16 @@ describe("BpmnDocumentSession", () => {
             expect(syncCommands(context.posted)).toEqual([]);
         });
 
-        it("fires the scheduled sync only once when the page hides", async () => {
+        it("leaves a hide no sync to send: the edit went out with its change", async () => {
             const context = setup();
             await openSession(context);
-            context.surface.afterSync.mockImplementationOnce(() => context.session.scheduleSync());
 
             context.session.scheduleSync();
-            context.session.flushSyncOnHide();
             await vi.advanceTimersByTimeAsync(0);
 
             expect(syncCommands(context.posted)).toHaveLength(1);
-            expect(context.session.document.hasPendingSync()).toBe(true);
+            expect(context.session.document.hasPendingSync()).toBe(false);
+            expect(vi.getTimerCount()).toBe(0);
         });
     });
 
@@ -804,7 +852,7 @@ describe("BpmnDocumentSession", () => {
                 const context = setup();
                 await openSession(context, 3);
                 context.session.scheduleSync();
-                await vi.advanceTimersByTimeAsync(300);
+                await vi.advanceTimersByTimeAsync(0);
                 expect(syncCommands(context.posted)).toHaveLength(1);
 
                 await context.session.handlers.FlushDocumentQuery(recoveryFlush(6));
@@ -823,7 +871,7 @@ describe("BpmnDocumentSession", () => {
                 const context = setup();
                 await openSession(context);
                 context.session.scheduleSync();
-                await vi.advanceTimersByTimeAsync(300);
+                await vi.advanceTimersByTimeAsync(0);
                 await pushHostFile(context.session, hostFile("<rendered />", 2));
 
                 await context.session.handlers.FlushDocumentQuery(recoveryFlush(7));
@@ -1116,7 +1164,7 @@ describe("BpmnDocumentSession", () => {
             });
 
             context.session.scheduleSync();
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(0);
             const reloading = context.session.reloadForEngineChange();
             await vi.advanceTimersByTimeAsync(0);
             expect(context.page.destroySurface).not.toHaveBeenCalled();
@@ -1137,7 +1185,7 @@ describe("BpmnDocumentSession", () => {
             context.surface.exportDocument.mockImplementationOnce(() => finishExport.promise);
 
             context.session.scheduleSync();
-            await vi.advanceTimersByTimeAsync(300);
+            await vi.advanceTimersByTimeAsync(0);
             const reloading = context.session.reloadForEngineChange();
             finishExport.reject(new Error("export broke"));
             await reloading;

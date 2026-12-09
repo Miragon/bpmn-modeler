@@ -443,15 +443,13 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         viewState.startPersisting();
     }
 
-    // Best-effort flush of the outbound sync debounce when the webview is hidden
-    // (tab switch / close). Reliable in the persistent JCEF host; in VS Code the
-    // webview context may be torn down mid-export, so this is a best-effort
-    // mitigation of the ≤300ms hide-loss window — the save path is fully covered
-    // by the flush protocol instead. Registered per-session (not at import) so a
-    // torn-down session leaves no listener behind.
+    // An edit went out with its change; panel input still in its debounce has
+    // not, and VS Code may tear a hidden webview's context down before it would.
+    // Best effort: the save path is covered by the flush protocol. Registered
+    // per session, so a torn-down session leaves no listener behind.
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden" && !session.isReloadingForEngine) {
-            session.flushSyncOnHide();
+            void session.flushPendingSync();
             modeController.getViewState()?.flushViewport();
         }
     });

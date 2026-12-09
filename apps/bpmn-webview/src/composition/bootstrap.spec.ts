@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished,
 
 import {
     HOST_REPLY_TIMEOUT_MS,
-    HOST_UPDATE_DEBOUNCE_MS,
+    IMPORT_THROTTLE_MIN_MS,
     installCanvasAutoFocus,
     installHostEditorActions,
 } from "@miragon/bpmn-modeler-editor-chrome";
@@ -873,7 +873,7 @@ describe("bootstrap", () => {
             );
             await settle();
             dispatch(new BpmnFileQuery("<pushed />", "c7", "modeler", 2, { locale: "fr" }));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
             expect(modeler.loadDiagram).toHaveBeenLastCalledWith("<pushed />");
             expect(i18n.setLanguage).not.toHaveBeenCalledWith("fr");
@@ -939,7 +939,7 @@ describe("bootstrap", () => {
             modeButtons()[0].click();
             await settle();
             dispatch(new BpmnFileQuery("<c8 />", "c8", "modeler", 2));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             viewer.finish(makeViewer());
             await settle();
 
@@ -957,7 +957,7 @@ describe("bootstrap", () => {
             await settle();
 
             dispatch(new BpmnFileQuery("<c8 />", "c8", "modeler", 2));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             expect(modeler.loadDiagram).not.toHaveBeenCalledWith("<c8 />");
             expect(modeler.destroy).toHaveBeenCalledOnce();
             expect(mocks.reload).toHaveBeenCalledOnce();
@@ -970,7 +970,7 @@ describe("bootstrap", () => {
             expect(sentTypes(host)).not.toContain("SyncDocumentCommand");
         });
 
-        it("stops the boot before binding the surface when another engine arrives behind a queued update", async () => {
+        it("stops the boot before binding the surface when another engine arrives during the update after the first import", async () => {
             const modeler = makeModeler();
             const releaseImport = gateFirstImport(modeler);
             mocks.createModeler.mockResolvedValue(modeler);
@@ -978,12 +978,17 @@ describe("bootstrap", () => {
             await settle();
 
             dispatch(new BpmnFileQuery("<queued />", "c7", "modeler", 2));
+            const releaseQueuedImport = gateFirstImport(modeler);
             releaseImport();
             await settle();
             dispatch(new BpmnFileQuery("<c8 />", "c8", "modeler", 3));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            releaseQueuedImport();
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
-            expect(modeler.loadDiagram).toHaveBeenCalledExactlyOnceWith("<tagged />");
+            expect(modeler.loadDiagram.mock.calls.map(([xml]) => xml)).toEqual([
+                "<tagged />",
+                "<queued />",
+            ]);
             expect(mocks.reload).toHaveBeenCalledOnce();
             expect(mocks.stateManagerCreated).not.toHaveBeenCalled();
             expect(installHostEditorActions).not.toHaveBeenCalled();
@@ -1126,7 +1131,7 @@ describe("bootstrap", () => {
         expect(document.documentElement.hasAttribute("data-bpmn-contrast")).toBe(false);
     });
 
-    it("flushes the pending sync and the viewport when the webview is hidden", async () => {
+    it("sends an edit made right before a hide once and flushes the viewport", async () => {
         let commandStackChanged!: () => void;
         mocks.createModeler.mockResolvedValue(
             makeModeler({

@@ -1,0 +1,142 @@
+import { HostImportThrottle } from "../domain/importThrottle";
+
+interface HostText {
+    readonly content: string | undefined;
+    readonly documentRevision: number;
+}
+
+interface ImportCaller {
+    readonly resolve: () => void;
+    readonly reject: (error: unknown) => void;
+}
+
+export interface HostImportSchedulerPorts {
+    /** Queues an operation behind every import and operation ahead of it. */
+    readonly runExclusive: (operation: () => Promise<void>) => Promise<void>;
+    /** Imports a host text into the modeler. */
+    readonly importText: (content: string | undefined, documentRevision: number) => Promise<void>;
+}
+
+/**
+ * Imports host texts as the {@link HostImportThrottle} allows: a push of a
+ * quiet period in the task it arrives in, a stream of pushes at most once a
+ * window, always the newest text. A caller whose text a newer one replaced
+ * settles with the import that carries the newer text.
+ */
+export class HostImportScheduler {
+    private readonly throttle = new HostImportThrottle<HostText>();
+    private waitingCallers: ImportCaller[] = [];
+    private windowTimer: ReturnType<typeof setTimeout> | undefined;
+    private throttledRun: Promise<void> | undefined;
+    private forcedRun: Promise<void> | undefined;
+
+    constructor(private readonly ports: HostImportSchedulerPorts) {}
+
+    offer(content: string | undefined, documentRevision: number): Promise<void> {
+        const settled = new Promise<void>((resolve, reject) => {
+            this.waitingCallers.push({ resolve, reject });
+        });
+        const decision = this.throttle.offer({ content, documentRevision }, Date.now());
+        if (decision.kind === "importNow") {
+            this.queueThrottledImport();
+        } else if (decision.kind === "waitUntil") {
+            this.armWindowTimer(decision.at);
+        }
+        return settled;
+    }
+
+    /** Imports `content` now, behind the queue; the window for later pushes opens after it. */
+    importForced(content: string | undefined, documentRevision: number): Promise<void> {
+        const run = this.ports.runExclusive(async () => {
+            this.throttle.startForced(Date.now());
+            try {
+                await this.ports.importText(content, documentRevision);
+            } finally {
+                this.importEnded();
+            }
+        });
+        const tracked = run.then(
+            () => undefined,
+            () => undefined,
+        );
+        this.forcedRun = tracked;
+        void tracked.then(() => {
+            if (this.forcedRun === tracked) this.forcedRun = undefined;
+        });
+        return run;
+    }
+
+    /** Imports every waiting text now, ignoring the window; a failed import is reported and the drain goes on. */
+    async drain(onError: (error: unknown) => void): Promise<void> {
+        for (;;) {
+            if (this.throttle.release()) this.queueThrottledImport();
+            const run = this.throttledRun ?? this.forcedRun;
+            if (!run) return;
+            try {
+                await run;
+            } catch (error) {
+                onError(error);
+            }
+        }
+    }
+
+    /** Drops the waiting text; its callers settle without an import. An import already queued imports nothing. */
+    cancel(): void {
+        this.clearWindowTimer();
+        this.throttle.clear();
+        for (const caller of this.waitingCallers.splice(0)) caller.resolve();
+    }
+
+    /** Whether a host text waits for its import or is being imported. */
+    isPending(): boolean {
+        return this.throttle.isPending;
+    }
+
+    private queueThrottledImport(): void {
+        this.clearWindowTimer();
+        const run = this.ports.runExclusive(async () => {
+            const taken = this.throttle.start(Date.now());
+            const callers = this.waitingCallers.splice(0);
+            if (!taken) return;
+            try {
+                await this.ports.importText(taken.item.content, taken.item.documentRevision);
+                for (const caller of callers) caller.resolve();
+            } catch (error) {
+                for (const caller of callers) caller.reject(error);
+                throw error;
+            } finally {
+                this.importEnded();
+            }
+        });
+        this.throttledRun = run;
+        run.then(
+            () => this.forgetThrottledRun(run),
+            () => this.forgetThrottledRun(run),
+        );
+    }
+
+    private forgetThrottledRun(run: Promise<void>): void {
+        if (this.throttledRun === run) this.throttledRun = undefined;
+    }
+
+    private importEnded(): void {
+        const decision = this.throttle.ended(Date.now());
+        if (decision?.kind === "waitUntil") this.armWindowTimer(decision.at);
+    }
+
+    private armWindowTimer(at: number): void {
+        if (this.windowTimer !== undefined) return;
+        this.windowTimer = setTimeout(
+            () => {
+                this.windowTimer = undefined;
+                if (this.throttle.release()) this.queueThrottledImport();
+            },
+            Math.max(0, at - Date.now()),
+        );
+    }
+
+    private clearWindowTimer(): void {
+        clearTimeout(this.windowTimer);
+        this.windowTimer = undefined;
+    }
+}

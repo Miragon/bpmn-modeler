@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TemplatePreviewOutcome } from "@miragon/bpmn-modeler";
 import type { TemplateBuilderState } from "@miragon/bpmn-modeler-element-template-builder";
 import { i18n } from "@miragon/bpmn-modeler-i18n";
-import { createInertLock } from "@miragon/bpmn-modeler-editor-chrome";
+import { createInertLock, IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     ElementTemplateFileQuery,
     SyncDocumentCommand,
@@ -127,26 +127,29 @@ describe("createTemplatePage", () => {
         expect(chooser().hidden).toBe(true);
     });
 
-    it("shows the host's edits once they pause", async () => {
+    it("shows a host edit as it arrives and the newest of a stream once the window passed", async () => {
         start();
         receive(JSON.stringify(STATUS));
-        await vi.advanceTimersByTimeAsync(0);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
         receive(JSON.stringify({ ...STATUS, name: "Sta" }));
-        await vi.advanceTimersByTimeAsync(50);
+        await vi.advanceTimersByTimeAsync(0);
+        receive(JSON.stringify({ ...STATUS, name: "Stat" }));
         receive(JSON.stringify(MAIL));
-        await vi.advanceTimersByTimeAsync(99);
-        expect(shown).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 1);
+        expect(shown).toHaveLength(2);
 
-        // The render waits on a few async steps after the debounce fires.
-        await vi.advanceTimersByTimeAsync(50);
-        expect(shown).toEqual([
-            { template: STATUS, engine: "c8" },
-            { template: MAIL, engine: "c7" },
-        ]);
+        await vi.advanceTimersByTimeAsync(1);
+        await vi.waitFor(() =>
+            expect(shown).toEqual([
+                { template: STATUS, engine: "c8" },
+                { template: { ...STATUS, name: "Sta" }, engine: "c8" },
+                { template: MAIL, engine: "c7" },
+            ]),
+        );
     });
 
-    it("writes a builder edit into the file and sends it once editing pauses", async () => {
+    it("writes a builder edit into the file and sends it with the edit", async () => {
         start();
         receive(JSON.stringify(STATUS, null, 2));
         await vi.advanceTimersByTimeAsync(0);
@@ -155,11 +158,14 @@ describe("createTemplatePage", () => {
 
         expect(lastBuilderState().template).toMatchObject({ name: "Renamed" });
         expect(shown).toHaveLength(1);
-        await vi.advanceTimersByTimeAsync(300);
-        expect(shown.at(-1)?.template).toMatchObject({ name: "Renamed" });
+        await vi.advanceTimersByTimeAsync(0);
         expect(syncs()).toEqual([
             new SyncDocumentCommand(JSON.stringify({ ...STATUS, name: "Renamed" }, null, 2), 1),
         ]);
+        // The preview waits for the edits to pause; the file does not.
+        expect(shown).toHaveLength(1);
+        await vi.advanceTimersByTimeAsync(300);
+        expect(shown.at(-1)?.template).toMatchObject({ name: "Renamed" });
     });
 
     it("edits the selected template of an array file", async () => {
@@ -170,7 +176,7 @@ describe("createTemplatePage", () => {
         choice().dispatchEvent(new Event("change"));
 
         page.applyBuilderEdits([{ kind: "set", path: ["name"], value: "Post" }]);
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(JSON.parse(syncs()[0].content)).toEqual([STATUS, { ...MAIL, name: "Post" }]);
     });
@@ -185,7 +191,7 @@ describe("createTemplatePage", () => {
         page.applyBuilderEdits([{ kind: "set", path: ["id"], value: "m" }]);
         expect(lastBuilderState().template).toMatchObject({ id: "m", name: "Mail" });
         page.applyBuilderEdits([{ kind: "set", path: ["id"], value: "ma" }]);
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(JSON.parse(syncs()[0].content)).toEqual([STATUS, { ...MAIL, id: "ma" }]);
     });
@@ -211,7 +217,7 @@ describe("createTemplatePage", () => {
         choice().dispatchEvent(new Event("change"));
 
         receive(JSON.stringify([MAIL, STATUS]));
-        await vi.advanceTimersByTimeAsync(150);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
         expect(lastBuilderState().template).toMatchObject({ id: "mail" });
         expect(choice().selectedIndex).toBe(0);
@@ -225,7 +231,7 @@ describe("createTemplatePage", () => {
         page.applyBuilderEdits([
             { kind: "set", path: ["elementType", "value"], value: "bpmn:UserTask" },
         ]);
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(syncs()).toEqual([]);
         expect(messages()).toEqual([
@@ -243,7 +249,7 @@ describe("createTemplatePage", () => {
         ]);
 
         page.applyBuilderEdits([{ kind: "set", path: ["name"], value: "Renamed" }]);
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(messages()).toEqual([]);
     });
@@ -350,14 +356,14 @@ describe("createTemplatePage", () => {
         await vi.advanceTimersByTimeAsync(0);
 
         receive("{");
-        await vi.advanceTimersByTimeAsync(200);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
         expect(lastBuilderState()).toMatchObject({ template: STATUS, editable: false });
         expect(messages()[0]).toContain("The JSON is invalid");
         expect(query(".template-editor")?.classList).not.toContain("template-editor--no-preview");
         expect(query(".template-editor__engine")?.hidden).toBe(true);
         page.applyBuilderEdits([{ kind: "set", path: ["name"], value: "Ignored" }]);
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(0);
         expect(syncs()).toEqual([]);
     });
 
@@ -393,7 +399,7 @@ describe("createTemplatePage", () => {
 
         (query(".template-editor__wizard-name") as HTMLInputElement).value = "Send Mail";
         query(".template-editor__wizard")!.dispatchEvent(new Event("submit", { cancelable: true }));
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(JSON.parse(syncs()[0].content)).toMatchObject({
             $schema: C8_SCHEMA,
@@ -410,7 +416,7 @@ describe("createTemplatePage", () => {
         expect(query(".template-editor__engine-choice")?.hidden).toBe(false);
 
         query('.template-editor__engine-button[data-engine="c7"]')!.click();
-        await vi.advanceTimersByTimeAsync(300);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(JSON.parse(syncs()[0].content)).toEqual({
             $schema: C7_SCHEMA,
@@ -504,9 +510,9 @@ describe("createTemplatePage", () => {
             expect(messages()).toEqual(["This file does not contain an element template."]);
 
             receive(JSON.stringify(STATUS));
-            await vi.advanceTimersByTimeAsync(200);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             receive("{");
-            await vi.advanceTimersByTimeAsync(200);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             expect(messages()).toEqual([
                 expect.stringContaining("The JSON is invalid:"),
                 "The preview shows the last template without errors.",

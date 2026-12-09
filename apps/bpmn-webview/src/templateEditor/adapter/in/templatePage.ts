@@ -27,7 +27,7 @@ import type { Translate } from "@miragon/bpmn-modeler-types";
 import type { TemplateDocumentSession } from "../../service/documentSession";
 import type { EditorView } from "./editorView";
 
-// Host edits arrive already debounced; this skips the half-typed states of the page's own.
+// Host edits arrive throttled; this skips the half-typed states of the page's own.
 const EDIT_DEBOUNCE_MS = 300;
 
 export interface TemplatePageHandles {

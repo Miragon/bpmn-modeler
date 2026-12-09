@@ -70,10 +70,9 @@ export function bootstrap(host: DmnHost, opts: BootstrapOptions = {}): () => voi
     );
     const stopZoomKeyGuard = installZoomKeyGuard();
 
-    // Best-effort flush of the outbound sync debounce when the webview is hidden
-    // (tab switch / close). Reliable in the persistent JCEF host; in VS Code the
-    // webview context may die mid-export, so this only mitigates the ≤300ms
-    // hide-loss window — the save path is fully covered by the flush protocol.
+    // An edit went out with its change; cell or panel input still in its debounce
+    // has not, and VS Code may tear a hidden webview's context down before it
+    // would. Best effort: the save path is covered by the flush protocol.
     document.addEventListener(
         "visibilitychange",
         () => {
