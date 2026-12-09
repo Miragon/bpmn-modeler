@@ -4,7 +4,6 @@ import { DisposableStore } from "@miragon/bpmn-modeler-types";
 
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import { type CapturedInput, ImportCarry, type ImportCarryParticipant } from "./importCarry";
-import { panelInputParticipant } from "./panelInputCarry";
 import type { SurfaceReporter } from "./reporting";
 
 // diagram-js's own listeners on `diagram.clear`: Selection's reset and Canvas#_clear.
@@ -152,6 +151,52 @@ describe("ImportCarry across an import", () => {
         ]);
     });
 
+    it("reports the losses of a resume that settles after the re-import", async () => {
+        let settle: (losses: readonly LocalInputLoss[]) => void = () => {};
+        const { eventBus, carry, warnings } = carrying([
+            { capture: () => ({ resume: () => new Promise((resolve) => (settle = resolve)) }) },
+        ]);
+
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+        });
+        expect(warnings).toEqual([]);
+        settle([PANEL_INPUT_LOST]);
+        await Promise.resolve();
+
+        expect(warnings).toEqual([
+            'Dropped "Approve" typed into the name field of Task_1: the diagram was re-imported before it was applied',
+        ]);
+    });
+
+    it("resumes the later participants without waiting for an asynchronous resume", async () => {
+        const log: string[] = [];
+        const { eventBus, carry } = carrying([
+            { capture: () => ({ resume: () => new Promise<never>(() => {}) }) },
+            carrier(log, "label"),
+        ]);
+
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+        });
+
+        expect(log).toEqual(["label captured", "label resumed after imported"]);
+    });
+
+    it("reports a rejected asynchronous resume as an error", async () => {
+        const failure = new Error("restore broke");
+        const { eventBus, carry, errors } = carrying([
+            { capture: () => ({ resume: () => Promise.reject(failure) }) },
+        ]);
+
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+        });
+        await Promise.resolve();
+
+        expect(errors).toEqual([failure]);
+    });
+
     it("resumes after an import that fails once it cleared the diagram, and rethrows", async () => {
         const log: string[] = [];
         const failure = new Error("import failed");
@@ -227,65 +272,5 @@ describe("ImportCarry across an import", () => {
         await carry.carryAcross(async () => {});
 
         expect(log).toEqual(["gesture captured", "gesture resumed after imported"]);
-    });
-});
-
-describe("panelInputParticipant", () => {
-    const pendingInput = {
-        cancel: () => [
-            {
-                args: ["Approve invoice"],
-                origin: { elementId: "Task_1", fieldId: "name" },
-                text: "Approve invoice",
-            },
-            {
-                args: [{ value: "5" }],
-                origin: { elementId: "Task_1", fieldId: "priority" },
-                text: "5",
-            },
-            { args: [{ unread: true }], origin: undefined, text: "Check" },
-        ],
-    };
-
-    it("drops the input waiting in the panel and names each value, its element and its field once the re-import is done", () => {
-        const captured = panelInputParticipant(pendingInput).capture();
-
-        expect(captured.resume?.("imported")).toEqual([
-            {
-                kind: "panelInput",
-                elementId: "Task_1",
-                field: "name",
-                text: "Approve invoice",
-                reason: "imported",
-            },
-            {
-                kind: "panelInput",
-                elementId: "Task_1",
-                field: "priority",
-                text: "5",
-                reason: "imported",
-            },
-            {
-                kind: "panelInput",
-                elementId: undefined,
-                field: undefined,
-                text: "Check",
-                reason: "imported",
-            },
-        ]);
-    });
-
-    it("names the failed re-import as the reason after one", () => {
-        const captured = panelInputParticipant(pendingInput).capture();
-
-        expect(captured.resume?.("failed").map((loss) => loss.reason)).toEqual([
-            "failed",
-            "failed",
-            "failed",
-        ]);
-    });
-
-    it("holds nothing when no input waits", () => {
-        expect(panelInputParticipant({ cancel: () => [] }).capture()).toEqual({});
     });
 });

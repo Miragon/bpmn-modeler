@@ -130,6 +130,30 @@ describe("localInputLossWarning", () => {
             warning: `Dropped "Dispatch order" typed into the name field of Task_ShipOrder: ${FAILED}`,
         },
         {
+            name: "panel input of an element a peer removed",
+            loss: {
+                kind: "panelInput",
+                elementId: "Task_ShipOrder",
+                field: "name",
+                text: "Dispatch order",
+                reason: "gone",
+            },
+            warning:
+                'Dropped "Dispatch order" typed into the name field of Task_ShipOrder: the re-imported diagram no longer has Task_ShipOrder',
+        },
+        {
+            name: "panel input of a field a peer changed",
+            loss: {
+                kind: "panelInput",
+                elementId: "Task_ShipOrder",
+                field: "name",
+                text: "Dispatch order",
+                reason: "changed",
+            },
+            warning:
+                'Dropped "Dispatch order" typed into the name field of Task_ShipOrder: the re-imported diagram changed that field',
+        },
+        {
             name: "a move held across a re-import that failed",
             loss: { kind: "gesture", drag: "shape.move", elementId: "Task_1", reason: "failed" },
             warning: `Ended your move of Task_1: ${FAILED}`,

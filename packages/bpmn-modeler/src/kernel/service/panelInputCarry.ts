@@ -1,34 +1,83 @@
-import type { DroppedInput } from "@miragon/bpmn-modeler-types";
-
-import type { ImportOutcome } from "../domain/importOutcome";
+import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
-import type { ImportCarryParticipant } from "./importCarry";
+import {
+    type DroppedPanelCall,
+    droppedPanelCallLoss,
+    type HeldPanelField,
+    heldPanelField,
+    panelInputAcrossImport,
+    type ReimportedPanelField,
+} from "../domain/panelInputAcrossImport";
+import type { CapturedInput, ImportCarryParticipant } from "./importCarry";
+import { PanelInputRestore } from "./panelInputRestore";
+import type { PendingPanelInput } from "./pendingPanelInput";
+import type { LiveServices } from "./surfaceCore";
 
-interface CancellablePanelInput {
-    cancel(): readonly DroppedInput[];
+interface ElementRegistry {
+    get(id: string): unknown;
+}
+
+function heldInputLoss(
+    held: HeldPanelField | undefined,
+    reimported: ReimportedPanelField,
+): LocalInputLoss[] {
+    const decision = held?.input && panelInputAcrossImport(held.input, reimported);
+    return decision?.kind === "drop" && decision.loss ? [decision.loss] : [];
 }
 
 /**
- * Drops the properties-panel input still waiting in its debounce: it was typed
- * against the revision the import replaces, so applying it would edit removed elements.
+ * Properties-panel input still waiting in its debounce when an import clears the
+ * diagram: it was typed against the revision the import replaces, so it is dropped
+ * before the import. After a re-import the focused field's input goes back into the
+ * same field of the element with the same id, unless the peer changed that field.
  */
-export function panelInputParticipant(pendingInput: CancellablePanelInput): ImportCarryParticipant {
-    return {
-        capture: () => {
-            const dropped = pendingInput.cancel();
-            if (dropped.length === 0) {
-                return {};
-            }
-            return {
-                resume: (outcome: ImportOutcome): readonly LocalInputLoss[] =>
-                    dropped.map(({ origin, text }) => ({
-                        kind: "panelInput",
-                        elementId: origin?.elementId,
-                        field: origin?.fieldId,
-                        text,
-                        reason: outcome,
-                    })),
-            };
-        },
-    };
+export class PanelInputCarry implements ImportCarryParticipant {
+    private waiting: PanelInputRestore | undefined;
+
+    constructor(
+        private readonly pending: PendingPanelInput,
+        private readonly services: LiveServices,
+    ) {}
+
+    capture(): CapturedInput {
+        const focused = this.pending.restore()?.focusedField();
+        const dropped = this.pending.cancel();
+        // A newer import takes over a restore that still waits, so only one ever writes.
+        const earlier = this.waiting?.takeOver();
+        this.waiting = undefined;
+        const { held: focusedHeld, others } = heldPanelField(focused, dropped);
+        const held = focusedHeld ?? earlier;
+        const superseded = focusedHeld ? earlier : undefined;
+        if (!held && others.length === 0) {
+            return {};
+        }
+        return {
+            resume: (outcome) => this.resume(outcome, held, others, superseded),
+        };
+    }
+
+    private resume(
+        outcome: ImportOutcome,
+        held: HeldPanelField | undefined,
+        others: readonly DroppedPanelCall[],
+        superseded: HeldPanelField | undefined,
+    ): readonly LocalInputLoss[] | Promise<readonly LocalInputLoss[]> {
+        const restores = restoresInputAfter(outcome);
+        const losses = [
+            ...others.map((call) => droppedPanelCallLoss(call, outcome)),
+            ...heldInputLoss(superseded, { kind: restores ? "unreadable" : "failed" }),
+        ];
+        if (!held || !this.pending.restore()) {
+            return [...losses, ...heldInputLoss(held, { kind: "unreadable" })];
+        }
+        if (!restores) {
+            return [...losses, ...heldInputLoss(held, { kind: "failed" })];
+        }
+        if (!this.services.liveService<ElementRegistry>("elementRegistry")?.get(held.elementId)) {
+            return [...losses, ...heldInputLoss(held, { kind: "gone" })];
+        }
+        const restore = new PanelInputRestore(held, this.pending, this.services);
+        this.waiting = restore;
+        return restore.start().then((later) => [...losses, ...later]);
+    }
 }

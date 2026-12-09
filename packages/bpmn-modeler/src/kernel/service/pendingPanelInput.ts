@@ -1,4 +1,4 @@
-import type { DroppedInput } from "@miragon/bpmn-modeler-types";
+import type { DroppedInput, InputFieldRestore } from "@miragon/bpmn-modeler-types";
 
 import { DEBOUNCE_INPUT } from "../domain/kernelNames";
 import type { FlushableDebounceInput } from "../port/kernelServices";
@@ -7,24 +7,66 @@ import type { LiveServices } from "./surfaceCore";
 type PanelInputSlot = Omit<FlushableDebounceInput, "cancel"> &
     Partial<Pick<FlushableDebounceInput, "cancel">>;
 
-/** The properties-panel input still waiting in the `debounceInput` slot. */
+/** Input on its way back into a field after a re-import, which a flush must not skip. */
+export interface WaitingPanelInput {
+    /** Puts the input back now, where it can, so the flush applies it. */
+    finishNow(): void;
+}
+
+const RESTORE_MEMBERS = ["focusedField", "readField", "openPopup", "writeField"] as const;
+
+/**
+ * The properties-panel input still waiting in the `debounceInput` slot, or on its
+ * way back into its field after a re-import.
+ */
 export class PendingPanelInput {
+    private restoring: WaitingPanelInput | undefined;
+
     constructor(private readonly services: LiveServices) {}
 
     /** `false` once destroyed: a torn-down panel holds no input. */
     hasPending(): boolean {
+        const slot = this.slot();
+        return !!slot && (this.restoring !== undefined || slot.hasPending());
+    }
+
+    /** Whether input waits in the slot's debounce; input on its way back does not count. */
+    hasWaitingInput(): boolean {
         return this.slot()?.hasPending() ?? false;
     }
 
     /** A no-op once destroyed. */
     flush(): void {
-        this.slot()?.flush();
+        const slot = this.slot();
+        if (slot) {
+            this.restoring?.finishNow();
+            slot.flush();
+        }
     }
 
     /** Drops the waiting input; nothing once destroyed or when the slot cannot cancel. */
     cancel(): readonly DroppedInput[] {
         const input = this.slot();
         return typeof input?.cancel === "function" ? input.cancel() : [];
+    }
+
+    /** How the slot puts dropped input back; none when it lacks a member or is destroyed. */
+    restore(): InputFieldRestore | undefined {
+        const slot = this.slot();
+        return slot && RESTORE_MEMBERS.every((member) => typeof slot[member] === "function")
+            ? (slot as InputFieldRestore)
+            : undefined;
+    }
+
+    /** Counts `input` as pending until {@link release} ends it. */
+    holdBack(input: WaitingPanelInput): void {
+        this.restoring = input;
+    }
+
+    release(input: WaitingPanelInput): void {
+        if (this.restoring === input) {
+            this.restoring = undefined;
+        }
     }
 
     // The stock properties panel fills the slot with a plain debounce function,

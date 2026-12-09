@@ -15,7 +15,7 @@ import {
     typeIntoPropertiesField,
 } from "../testing/editorGestures";
 import { removedElementsIn, undoEntriesOnRemovedElements } from "../testing/peerChange";
-import { renameElement, shapePositionIn } from "../testing/peerEdits";
+import { removeElement, renameElement, shapePositionIn } from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -64,6 +64,7 @@ const ORDER_PROCESS_XML: Record<Engine, string> = {
 };
 
 const TYPED_NAME = "Dispatch order";
+const PEER_JOB_TYPE = "=peerJob";
 const PEER_NAME = "Send order";
 // Past the page's import throttle after a push and its sync after an edit.
 const SETTLE_MS = IMPORT_THROTTLE_MIN_MS + SYNC_QUIET_MS + 400;
@@ -76,8 +77,13 @@ interface PanelInputScenario {
     readonly engine: Engine;
     /** A task, or the process with nothing selected. */
     readonly target: "task" | "process";
-    /** The peer renames another task, or the element whose name is typed. */
-    readonly peerChange: "renameOther" | "renameSame";
+    /**
+     * The peer renames another task or the element whose name is typed, removes that
+     * element, or changes the FEEL job type.
+     */
+    readonly peerChange: "renameOther" | "renameSame" | "removeSame" | "changeJobType";
+    /** A second peer write of another task's name this long after the first. */
+    readonly secondPeerWriteAfterMs?: number;
     /** When the peer writes after the last key. */
     readonly delayAfterLastKeyMs: number;
     /** Types {@link TYPED_NAME} somewhere other than the name field. */
@@ -101,6 +107,21 @@ interface PanelInputObservation {
     readonly typedInHostText: boolean;
     readonly logErrors: readonly string[];
     readonly droppedInputWarnings: readonly string[];
+    /** Each sync after the peer's write that carries the typed name, with the revision it went to. */
+    readonly typedNameSyncs: readonly { outcome: string; atPeerRevision: boolean }[];
+    readonly droppedWrites: number;
+    readonly jobTypeOnCanvas: string | undefined;
+    readonly jobTypeInHostText: string | undefined;
+    /** The focused element's id once the input settled, and its caret. */
+    readonly focusedFieldId: string | undefined;
+    readonly focusInPopup: boolean;
+    readonly caret: readonly [number | null, number | null] | undefined;
+    /**
+     * Shortly after the field took the focus back: whether the typed name still waits
+     * in the panel's debounce, and whether the host has it already.
+     */
+    readonly afterPutBack:
+        { readonly inDebounce: boolean; readonly inHostText: boolean } | undefined;
     /** A real drag of Task_CheckOrder after the change reached the host's text. */
     readonly laterDragReachedHost: boolean;
 }
@@ -136,23 +157,29 @@ async function playPanelInputPeerChange(
         },
     );
 
+    const removal =
+        scenario.peerChange === "removeSame" ? await removeElement(host.text, targetId) : undefined;
     if (scenario.target === "task") await selectElement("Task_ShipOrder");
     await (scenario.typeInput?.type ?? ((text) => typeIntoPropertiesField("name", text)))(
         scenario.typedName ?? TYPED_NAME,
     );
     await pause(scenario.delayAfterLastKeyMs);
     peerWritten = true;
-    host.peerWrite(
-        scenario.peerChange === "renameOther"
-            ? renameElement(host.text, "Task_CheckOrder", "Verify order")
-            : renameElement(host.text, targetId, PEER_NAME),
-    );
+    const syncsBefore = host.syncs.length;
+    const droppedBefore = host.droppedWrites.length;
+    host.peerWrite(peerTextFor(scenario, host.text, targetId, removal));
+    const peerRevision = host.revision;
+    const afterPutBack = watchPutBack(host);
+    if (scenario.secondPeerWriteAfterMs !== undefined) {
+        await pause(scenario.secondPeerWriteAfterMs);
+        host.peerWrite(renameElement(host.text, "Task_CheckOrder", "Verify the order"));
+    }
     await pause(SETTLE_MS);
+    const lastPeerRevision =
+        scenario.secondPeerWriteAfterMs === undefined ? peerRevision : host.revision;
 
-    const peerRenamed =
-        scenario.peerChange === "renameOther"
-            ? registry.get("Task_CheckOrder")?.businessObject?.name === "Verify order"
-            : registry.get(targetId)?.businessObject?.name === PEER_NAME;
+    const peerRenamed = peerChangeDrawn(scenario, registry, targetId);
+    const focused = document.activeElement;
     const panelField = document.querySelector<HTMLInputElement>(
         "#js-properties-panel-mount #bio-properties-panel-name",
     );
@@ -169,8 +196,101 @@ async function playPanelInputPeerChange(
         typedInHostText: host.text.includes(TYPED_NAME),
         logErrors: [...host.loggedErrors],
         droppedInputWarnings: host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
+        typedNameSyncs: host.syncs
+            .slice(syncsBefore)
+            .filter((sync) => sync.content.includes(TYPED_NAME))
+            .map((sync) => ({
+                outcome: sync.outcome,
+                atPeerRevision: sync.documentRevision === lastPeerRevision,
+            })),
+        droppedWrites: host.droppedWrites.length - droppedBefore,
+        jobTypeOnCanvas: jobTypeOf(registry.get("Task_ShipOrder")?.businessObject),
+        jobTypeInHostText: /<zeebe:taskDefinition type="([^"]*)"/.exec(host.text)?.[1],
+        focusedFieldId: focused?.id || undefined,
+        focusInPopup: !!focused?.closest(".bio-properties-panel-popup"),
+        caret:
+            focused instanceof HTMLTextAreaElement || focused instanceof HTMLInputElement
+                ? ([focused.selectionStart, focused.selectionEnd] as const)
+                : undefined,
+        afterPutBack: await afterPutBack,
     };
+    // A reopened pop-up would cover the task the later drag grabs.
+    document.querySelector<HTMLElement>(".bio-properties-panel-popup__close")?.click();
     return { ...settled, laterDragReachedHost: await laterDragReachesHost(webview) };
+}
+
+function peerTextFor(
+    scenario: PanelInputScenario,
+    text: string,
+    targetId: string,
+    removal: string | undefined,
+): string {
+    switch (scenario.peerChange) {
+        case "renameOther":
+            return renameElement(text, "Task_CheckOrder", "Verify order");
+        case "renameSame":
+            return renameElement(text, targetId, PEER_NAME);
+        case "removeSame":
+            if (removal === undefined) throw new Error("The removal was not prepared");
+            return removal;
+        case "changeJobType": {
+            const changed = text.replace('type="=shipOrder"', `type="${PEER_JOB_TYPE}"`);
+            if (changed === text) throw new Error("The fixture has no FEEL job type to change");
+            return changed;
+        }
+    }
+}
+
+function peerChangeDrawn(
+    scenario: PanelInputScenario,
+    registry: ElementRegistry,
+    targetId: string,
+): boolean {
+    switch (scenario.peerChange) {
+        case "renameOther":
+            return registry.get("Task_CheckOrder")?.businessObject?.name === "Verify order";
+        case "renameSame":
+            return registry.get(targetId)?.businessObject?.name === PEER_NAME;
+        case "removeSame":
+            return registry.get(targetId) === undefined;
+        case "changeJobType":
+            return jobTypeOf(registry.get("Task_ShipOrder")?.businessObject) === PEER_JOB_TYPE;
+    }
+}
+
+function jobTypeOf(businessObject: unknown): string | undefined {
+    const values = (businessObject as { extensionElements?: { values?: { type?: string }[] } })
+        ?.extensionElements?.values;
+    return values?.find((value) => value.type !== undefined)?.type;
+}
+
+/** Reads the debounce shortly after a panel field took the focus back from the hold. */
+async function watchPutBack(
+    host: WebviewUnderTest["host"],
+): Promise<PanelInputObservation["afterPutBack"]> {
+    const putBack = await vi
+        .waitFor(
+            () => {
+                const focused = document.activeElement;
+                if (
+                    document.querySelector(".miragon-panel-input-hold") ||
+                    !focused?.closest(".bio-properties-panel, .bio-properties-panel-popup")
+                ) {
+                    throw new Error("Not put back yet");
+                }
+            },
+            { timeout: SETTLE_MS, interval: 5 },
+        )
+        .then(
+            () => true,
+            () => false,
+        );
+    if (!putBack || !webview) return undefined;
+    await pause(PENDING_INPUT_DELAY_MS);
+    return {
+        inDebounce: webview.surface.get<{ hasPending(): boolean }>("debounceInput").hasPending(),
+        inHostText: host.text.includes(TYPED_NAME),
+    };
 }
 
 async function laterDragReachesHost(open: WebviewUnderTest): Promise<boolean> {
@@ -198,9 +318,11 @@ async function laterDragReachesHost(open: WebviewUnderTest): Promise<boolean> {
         );
 }
 
-function expectImportedAndSyncing(observation: PanelInputObservation): void {
+function expectImportedAndSyncing(observation: PanelInputObservation, drawnElementCount = 7): void {
     expect.soft(observation.peerChangeDrawn, "the peer's change is drawn").toBe(true);
-    expect.soft(observation.drawnElementCount, "shapes and flows on the canvas").toBe(7);
+    expect
+        .soft(observation.drawnElementCount, "shapes and flows on the canvas")
+        .toBe(drawnElementCount);
     expect.soft(observation.laterDragReachedHost, "a later drag reaches the host").toBe(true);
     expect.soft(observation.imports, "import.done after the peer's write").toEqual(["ok"]);
     expect.soft(observation.rootElementIds, "root elements").toEqual(["Process_Order"]);
@@ -216,13 +338,31 @@ function expectTypedNameKept(observation: PanelInputObservation, typedName = TYP
     expect.soft(observation.targetNameOnCanvas, "the name on the canvas").toBe(typedName);
     expect.soft(observation.panelFieldValue, "the panel field").toBe(typedName);
     expect.soft(observation.typedInHostText, "the typed name in the host's text").toBe(true);
+    expect.soft(observation.droppedInputWarnings, "dropped input the host logged").toEqual([]);
+}
+
+/** Put back after the import, it commits through the panel's debounce as one edit the host accepts. */
+function expectPutBackAndCommittedOnce(observation: PanelInputObservation, fieldId = "name"): void {
+    expect
+        .soft(
+            observation.afterPutBack,
+            "shortly after the put-back: still in the debounce, not in the host",
+        )
+        .toEqual({ inDebounce: true, inHostText: false });
+    expect
+        .soft(observation.typedNameSyncs, "syncs carrying the typed value")
+        .toEqual([{ outcome: "accepted", atPeerRevision: true }]);
+    expect.soft(observation.droppedWrites, "writes the host dropped as stale").toBe(0);
+    expect
+        .soft(observation.focusedFieldId, "the field with the focus")
+        .toBe(`bio-properties-panel-${fieldId}`);
 }
 
 /** The peer's name wins everywhere, the typed one is nowhere, and the log names the dropped value. */
 function expectTypedNameDropped(
     observation: PanelInputObservation,
     elementId: string,
-    droppedWarning: unknown = `Dropped "${TYPED_NAME}" typed into the name field of ${elementId}: the diagram was re-imported before it was applied`,
+    droppedWarning: unknown = `Dropped "${TYPED_NAME}" typed into the name field of ${elementId}: the re-imported diagram changed that field`,
 ): void {
     expect
         .soft(observation.commandsOnRemovedElements, "commands run on a removed element")
@@ -316,21 +456,52 @@ describe("a peer's change while input waits in the properties panel's debounce",
         expectTypedNameDropped(observation, "Process_Order");
     });
 
-    describe.each(["c7", "c8", "untagged"] as const)("%s", (engine) => {
-        it.fails(
-            "keeps pending panel input across a peer's change to another task and commits it to the re-imported task",
-            async () => {
-                const observation = await playPanelInputPeerChange({
-                    engine,
-                    target: "task",
-                    peerChange: "renameOther",
-                    delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
-                });
+    it("keeps the process name typed with nothing selected across a peer's change to a task and commits it", async () => {
+        const observation = await playPanelInputPeerChange({
+            engine: "c7",
+            target: "process",
+            peerChange: "renameOther",
+            delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
+        });
 
-                expectImportedAndSyncing(observation);
-                expectTypedNameKept(observation);
-            },
-        );
+        expectImportedAndSyncing(observation);
+        expectTypedNameKept(observation);
+        expectPutBackAndCommittedOnce(observation);
+    });
+
+    it("keeps the typed name across two peer writes while it waits and commits it once", async () => {
+        const observation = await playPanelInputPeerChange({
+            engine: "c7",
+            target: "task",
+            peerChange: "renameOther",
+            delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
+            secondPeerWriteAfterMs: IMPORT_THROTTLE_MIN_MS + 50,
+        });
+
+        expect.soft(observation.logErrors, "errors the host logged").toEqual([]);
+        expectTypedNameKept(observation);
+        expect
+            .soft(observation.typedNameSyncs, "syncs carrying the typed name")
+            .toEqual([{ outcome: "accepted", atPeerRevision: true }]);
+        expect.soft(observation.droppedWrites, "writes the host dropped as stale").toBe(0);
+    });
+
+    describe.each(["c7", "c8", "untagged"] as const)("%s", (engine) => {
+        it("keeps pending panel input across a peer's change to another task and commits it to the re-imported task", async () => {
+            const observation = await playPanelInputPeerChange({
+                engine,
+                target: "task",
+                peerChange: "renameOther",
+                delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
+            });
+
+            expectImportedAndSyncing(observation);
+            expectTypedNameKept(observation);
+            expectPutBackAndCommittedOnce(observation);
+            expect
+                .soft(observation.caret, "the caret")
+                .toEqual([TYPED_NAME.length, TYPED_NAME.length]);
+        });
 
         it("drops the typed name and shows the peer's when the peer renames the same task", async () => {
             const observation = await playPanelInputPeerChange({
@@ -343,33 +514,207 @@ describe("a peer's change while input waits in the properties panel's debounce",
             expectImportedAndSyncing(observation);
             expectTypedNameDropped(observation, "Task_ShipOrder");
         });
+
+        it("drops the typed name and commits nothing when the peer removes the task", async () => {
+            const observation = await playPanelInputPeerChange({
+                engine,
+                target: "task",
+                peerChange: "removeSame",
+                delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
+            });
+
+            // The task and a flow are gone; the peer's bpmn-js joined the other flow to the end event.
+            expectImportedAndSyncing(observation, 5);
+            expect
+                .soft(observation.commandsOnRemovedElements, "commands run on a removed element")
+                .toEqual([]);
+            expect
+                .soft(observation.staleUndoEntries, "undo entries on removed elements")
+                .toEqual([]);
+            expect.soft(observation.targetNameOnCanvas, "the task on the canvas").toBeUndefined();
+            expect
+                .soft(observation.typedInHostText, "the typed name in the host's text")
+                .toBe(false);
+            expect
+                .soft(observation.droppedInputWarnings, "dropped input the host logged")
+                .toEqual([
+                    `Dropped "${TYPED_NAME}" typed into the name field of Task_ShipOrder: the re-imported diagram no longer has Task_ShipOrder`,
+                ]);
+        });
     });
 
+    // The conflict is decided per field: a peer's change to the task's name keeps a job type.
     describe("c8 FEEL", () => {
-        for (const { where, type } of [
-            { where: "the FEEL field", type: typeIntoFeelField },
-            { where: "the FEEL pop-up", type: typeIntoFeelPopup },
+        // Typing starts where each editor puts the caret on its first click.
+        for (const { where, type, fieldId, typedJobType } of [
+            {
+                where: "the FEEL field",
+                type: typeIntoFeelField,
+                fieldId: "bio-properties-panel-taskDefinitionType",
+                typedJobType: `=${TYPED_NAME}shipOrder`,
+            },
+            {
+                where: "the FEEL pop-up",
+                type: typeIntoFeelPopup,
+                fieldId: undefined,
+                typedJobType: `=shipOrder${TYPED_NAME}`,
+            },
         ]) {
-            it(`drops the job type typed into ${where} when the peer renames the task`, async () => {
+            for (const peerChange of ["renameOther", "renameSame"] as const) {
+                it(`keeps the job type typed into ${where} across a peer's ${peerChange === "renameOther" ? "change to another task" : "rename of the task"}`, async () => {
+                    const observation = await playPanelInputPeerChange({
+                        engine: "c8",
+                        target: "task",
+                        peerChange,
+                        delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
+                        typeInput: { xml: C8_FEEL_JOB_TYPE_XML, type },
+                    });
+
+                    expectImportedAndSyncing(observation);
+                    expect
+                        .soft(observation.jobTypeOnCanvas, "the job type on the canvas")
+                        .toBe(typedJobType);
+                    expect
+                        .soft(observation.jobTypeInHostText, "the job type in the host's text")
+                        .toBe(typedJobType);
+                    expect
+                        .soft(observation.targetNameOnCanvas, "the task's name")
+                        .toBe(peerChange === "renameSame" ? PEER_NAME : "Ship order");
+                    expect
+                        .soft(observation.droppedInputWarnings, "dropped input the host logged")
+                        .toEqual([]);
+                    expect
+                        .soft(observation.typedNameSyncs, "syncs carrying the job type")
+                        .toEqual([{ outcome: "accepted", atPeerRevision: true }]);
+                    if (fieldId) {
+                        expect
+                            .soft(observation.focusedFieldId, "the field with the focus")
+                            .toBe(fieldId);
+                    } else {
+                        expect
+                            .soft(observation.focusInPopup, "the reopened pop-up has the focus")
+                            .toBe(true);
+                    }
+                });
+            }
+
+            it(`drops the job type typed into ${where} when the peer changes the job type`, async () => {
                 const observation = await playPanelInputPeerChange({
                     engine: "c8",
                     target: "task",
-                    peerChange: "renameSame",
+                    peerChange: "changeJobType",
                     delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
                     typeInput: { xml: C8_FEEL_JOB_TYPE_XML, type },
                 });
 
                 expectImportedAndSyncing(observation);
-                expectTypedNameDropped(
-                    observation,
-                    "Task_ShipOrder",
-                    expect.stringMatching(
-                        new RegExp(
-                            `^Dropped "=.*${TYPED_NAME}.*" typed into the taskDefinitionType field of Task_ShipOrder: `,
+                expect
+                    .soft(observation.jobTypeOnCanvas, "the job type on the canvas")
+                    .toBe(PEER_JOB_TYPE);
+                expect
+                    .soft(observation.jobTypeInHostText, "the job type in the host's text")
+                    .toBe(PEER_JOB_TYPE);
+                expect
+                    .soft(observation.typedInHostText, "the typed job type in the host's text")
+                    .toBe(false);
+                expect
+                    .soft(observation.droppedInputWarnings, "dropped input the host logged")
+                    .toEqual([
+                        expect.stringMatching(
+                            new RegExp(
+                                `^Dropped "=.*${TYPED_NAME}.*" typed into the taskDefinitionType field of Task_ShipOrder: the re-imported diagram changed that field$`,
+                            ),
                         ),
-                    ),
-                );
+                    ]);
             });
         }
+    });
+
+    describe("the focus across the import", () => {
+        async function bootWithTaskSelected(): Promise<WebviewUnderTest> {
+            const opened = await WebviewUnderTest.boot(bootstrap, { xml: C7_ORDER_PROCESS_XML });
+            webview = opened;
+            await selectElement("Task_ShipOrder");
+            return opened;
+        }
+
+        function nextImportDone(opened: WebviewUnderTest): Promise<void> {
+            return new Promise((resolve) =>
+                opened.surface.get<EventBus>("eventBus").once("import.done", () => resolve()),
+            );
+        }
+
+        function taskKept(opened: WebviewUnderTest) {
+            return {
+                onCanvas: !!opened.surface
+                    .get<ElementRegistry>("elementRegistry")
+                    .get("Task_ShipOrder"),
+                inHostText: opened.host.text.includes('id="Task_ShipOrder"'),
+            };
+        }
+
+        it("runs no canvas shortcut for a key pressed right after the import, while input waited", async () => {
+            const opened = await bootWithTaskSelected();
+            await typeIntoPropertiesField("name", TYPED_NAME);
+            await pause(PENDING_INPUT_DELAY_MS);
+            const imported = nextImportDone(opened);
+            opened.host.peerWrite(
+                renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+            );
+            await imported;
+            await pause(40);
+
+            await userEvent.keyboard("{Backspace}");
+            await pause(SETTLE_MS);
+
+            expect(taskKept(opened)).toEqual({ onCanvas: true, inHostText: true });
+            expect(opened.host.loggedErrors).toEqual([]);
+        });
+
+        it("gives a focused name field with nothing waiting its focus back, so a key edits the name, not the canvas", async () => {
+            const opened = await bootWithTaskSelected();
+            await typeIntoPropertiesField("name", TYPED_NAME);
+            await pause(SETTLED_INPUT_DELAY_MS);
+            const imported = nextImportDone(opened);
+            opened.host.peerWrite(
+                renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+            );
+            await imported;
+            await pause(500);
+
+            expect(document.activeElement?.id).toBe("bio-properties-panel-name");
+            await userEvent.keyboard("{Backspace}");
+            await pause(SETTLE_MS);
+
+            expect(taskKept(opened)).toEqual({ onCanvas: true, inHostText: true });
+            expect(opened.host.text).toContain(`name="${TYPED_NAME.slice(0, -1)}"`);
+        });
+
+        // The ID field keeps an invalid value the panel never applied, with nothing waiting.
+        it("never reports an ID typed through an invalid value as changed by the peer", async () => {
+            const opened = await bootWithTaskSelected();
+            await typeIntoPropertiesField("id", "Ship order");
+            await pause(SETTLED_INPUT_DELAY_MS);
+            await userEvent.type(
+                requireElement("#js-properties-panel-mount #bio-properties-panel-id"),
+                "s",
+            );
+            await pause(PENDING_INPUT_DELAY_MS);
+
+            opened.host.peerWrite(
+                renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+            );
+            await pause(SETTLE_MS);
+
+            const warnings = opened.host.loggedWarnings.filter((line) =>
+                line.startsWith("Dropped "),
+            );
+            expect(warnings.filter((line) => line.endsWith("changed that field"))).toEqual([]);
+            const field = document.querySelector<HTMLInputElement>(
+                "#js-properties-panel-mount #bio-properties-panel-id",
+            );
+            expect(warnings.length > 0 || field?.value === "Ship orders").toBe(true);
+            expect(opened.host.text).toContain('id="Task_ShipOrder"');
+        });
     });
 });

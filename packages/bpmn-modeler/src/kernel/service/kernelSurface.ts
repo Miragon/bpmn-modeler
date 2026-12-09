@@ -20,7 +20,7 @@ import { ImportCarry } from "./importCarry";
 import { InstanceWiring } from "./instanceWiring";
 import { LabelEditorCarry } from "./labelEditorCarry";
 import { MissingEngineModdleReport } from "./missingEngineModdleReport";
-import { panelInputParticipant } from "./panelInputCarry";
+import { PanelInputCarry } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
 import { createReporter, type SurfaceReporter } from "./reporting";
 import { type BaseConstructor, type KernelInstance, loadSurfaceBase } from "./surfaceBase";
@@ -56,7 +56,8 @@ export class KernelSurface {
     private readonly pendingInput: PendingPanelInput;
 
     // Resumes in this order: panel input, the gesture, then the label editor, which
-    // a later command or selection change would complete.
+    // a later command or selection change would complete. Panel input finishes
+    // later, once the panel drew its field again.
     private readonly carry: ImportCarry;
 
     private readonly wiring: InstanceWiring;
@@ -87,7 +88,7 @@ export class KernelSurface {
         this.pendingInput = new PendingPanelInput(this.core);
         this.carry = new ImportCarry(
             [
-                panelInputParticipant(this.pendingInput),
+                new PanelInputCarry(this.pendingInput, this.core),
                 new GestureCarry(this.core),
                 new LabelEditorCarry(this.core),
             ],

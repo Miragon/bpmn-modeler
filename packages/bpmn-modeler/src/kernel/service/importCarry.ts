@@ -8,11 +8,15 @@ import type { SurfaceReporter } from "./reporting";
 export interface CapturedInput {
     /**
      * Puts the input back once the re-import and its view restore are done;
-     * returns what it could not put back. An import that replaces the document
-     * never calls it, so what it returns is reported only for a re-import.
+     * returns what it could not put back, or a promise of it when the input goes
+     * back later. An import that replaces the document never calls it, so what it
+     * returns is reported only for a re-import.
      */
-    resume?(outcome: ImportOutcome): readonly LocalInputLoss[];
+    resume?(outcome: ImportOutcome): ResumedInput;
 }
+
+/** The input a resume could not put back. */
+type ResumedInput = readonly LocalInputLoss[] | Promise<readonly LocalInputLoss[]>;
 
 /** One kind of input the user can hold while an import of an outside change starts. */
 export interface ImportCarryParticipant {
@@ -37,7 +41,7 @@ const CAPTURE_PRIORITY = 2000;
  */
 export class ImportCarry {
     // The resumes of the import in flight, in the participants' order.
-    private carried: ((outcome: ImportOutcome) => readonly LocalInputLoss[])[] = [];
+    private carried: ((outcome: ImportOutcome) => ResumedInput)[] = [];
 
     constructor(
         private readonly participants: readonly ImportCarryParticipant[],
@@ -93,7 +97,16 @@ export class ImportCarry {
         this.carried = [];
         for (const resume of resumes) {
             try {
-                this.report(resume(outcome));
+                const losses = resume(outcome);
+                // Not awaited: the later participants and the caller go on meanwhile.
+                if (losses instanceof Promise) {
+                    losses.then(
+                        (later) => this.report(later),
+                        (error: unknown) => this.reporter.reportError(error),
+                    );
+                } else {
+                    this.report(losses);
+                }
             } catch (error) {
                 this.reporter.reportError(error);
             }

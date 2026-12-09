@@ -14,6 +14,8 @@ interface DebouncedInput<Args extends unknown[]> {
 export interface InputOrigin {
     readonly elementId?: string;
     readonly fieldId?: string;
+    /** The field's text before the entry's first waiting call, as the editor showed it. */
+    readonly startText?: string;
 }
 
 /** A waiting call that {@link FlushableDebounceInput.cancel} dropped. */
@@ -26,10 +28,75 @@ export interface DroppedInput {
 }
 
 export interface FlushableDebounceInputOptions {
-    /** Asked on every call; the origin of an entry's last call is the one {@link FlushableDebounceInput.cancel} returns. */
-    describeCall?(): InputOrigin | undefined;
+    /**
+     * Asked on every call; the origin of an entry's last call is the one {@link FlushableDebounceInput.cancel} returns.
+     * @param previous The origin of the entry's earlier call that still waits.
+     */
+    describeCall?(previous: InputOrigin | undefined): InputOrigin | undefined;
     /** Reads the value a call carries as text, when the call is made. */
     describeValue?(args: readonly unknown[]): string | undefined;
+}
+
+/** A selection in a field's text as character offsets; a caret when both are equal. */
+export interface InputFieldSelection {
+    readonly start: number;
+    readonly end: number;
+}
+
+/** The field that has the focus, as {@link InputFieldRestore.focusedField} reads it. */
+export interface FocusedInputField {
+    readonly elementId?: string;
+    readonly fieldId: string;
+    /** The field's text as the editor shows it, not trimmed. */
+    readonly text: string;
+    readonly selection: InputFieldSelection;
+    /** Whether the focus is in the field's pop-up editor. */
+    readonly inPopup: boolean;
+}
+
+/** A field of an element, as {@link InputOrigin} names one. */
+export interface InputFieldTarget {
+    readonly elementId: string;
+    readonly fieldId: string;
+}
+
+/** What the editor shows for a field after a re-import. */
+export type InputFieldReading =
+    /** The editor has not drawn the element's field since the last cancel. */
+    | { readonly kind: "waiting" }
+    | { readonly kind: "found"; readonly text: string }
+    /** The editor shows the element without the field, or the field takes no input. */
+    | { readonly kind: "absent" }
+    /** The user clicked or moved the focus since the last cancel. */
+    | { readonly kind: "moved" };
+
+/** What {@link InputFieldRestore.writeField} puts into a field. */
+export interface InputFieldWrite {
+    /** The text to write as typed input; none only gives the field the focus. */
+    readonly text?: string;
+    readonly selection: InputFieldSelection;
+    /** Into the field's pop-up editor, which {@link InputFieldRestore.openPopup} opened. */
+    readonly inPopup: boolean;
+}
+
+/**
+ * How an editor puts the input {@link FlushableDebounceInput.cancel} dropped back into
+ * the field it was typed into once a re-import drew it again. The cancel holds the
+ * focus away from the diagram until then, so a key meant for the field runs no
+ * diagram shortcut.
+ */
+export interface InputFieldRestore {
+    /** The focused field; read before the cancel, which takes the focus out of it. */
+    focusedField(): FocusedInputField | undefined;
+    readField(target: InputFieldTarget): InputFieldReading;
+    /** Opens the field's pop-up editor; `false` when it did not open in time or `signal` aborted. */
+    openPopup(target: InputFieldTarget, signal: AbortSignal): Promise<boolean>;
+    /**
+     * Focuses the field, writes the text as typed input, which waits in the debounce
+     * like a key, and sets the selection. Keys pressed while the focus was held are
+     * inserted at the selection. `false` when the field cannot take it.
+     */
+    writeField(target: InputFieldTarget, write: InputFieldWrite): boolean;
 }
 
 /**
@@ -38,7 +105,7 @@ export interface FlushableDebounceInputOptions {
  * each input as the library default it replaces does, and tracks the calls
  * still waiting, so a save can apply them before it exports the document.
  */
-export interface FlushableDebounceInput {
+export interface FlushableDebounceInput extends Partial<InputFieldRestore> {
     <Args extends unknown[]>(apply: (...args: Args) => void): DebouncedInput<Args>;
     /** Whether an input still waits in its debounce. */
     hasPending(): boolean;
@@ -83,7 +150,7 @@ export function createFlushableDebounceInput(
         return Object.assign((...args: Args) => {
             waiting.set(entry, {
                 args,
-                origin: options.describeCall?.(),
+                origin: options.describeCall?.(waiting.get(entry)?.origin),
                 text: options.describeValue?.(args),
             });
             scheduled(...args);
