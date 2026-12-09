@@ -100,8 +100,9 @@ edit to it (85 % of the losses measured on
 - **A stream of pushes is throttled.** The first push of a quiet period imports at once; the next
   import starts no sooner than `max(300 ms, the last import's duration)` after the last one
   ended, with the newest text. 300 ms folds a typing peer's pushes, about 200 ms apart, and stays
-  under designIQ's own 350 ms import debounce plus import; the duration term keeps a large model's
-  page idle at least half the time. The first document opens no window.
+  under designIQ's own 350 ms import debounce plus import; the duration term leaves a large model's
+  page at least as long without an import as the last one took (work after an import, such as a
+  lint pass, is not counted). The first document opens no window.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows,
   and an export a push overtook at the revision it was made against. Until the host merges a
   crossing edit ([#3005](https://github.com/Miragon/bpmn-modeler/issues/3005)) it drops both as

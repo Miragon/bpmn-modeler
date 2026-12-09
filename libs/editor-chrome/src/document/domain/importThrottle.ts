@@ -1,8 +1,7 @@
 /**
  * The least time between the end of one host import and the start of the
  * next while pushes keep coming. A typing peer pushes about every 200 ms, so a
- * longer floor folds its keystrokes into one import, and it bounds the page's
- * lag behind a stream to an import plus this floor.
+ * longer floor folds its keystrokes into one import.
  */
 export const IMPORT_THROTTLE_MIN_MS = 300;
 
@@ -15,8 +14,8 @@ export type ImportThrottleDecision =
  * When a pushed host text may be imported: the first push of a quiet period
  * at once, later ones no sooner than a window after the last import ended,
  * folded to the newest text. The window is the floor, or the last import's
- * duration when that took longer, so a stream leaves the page at least half
- * its time between imports.
+ * duration when that took longer, so a stream leaves the page at least as
+ * long between imports as an import takes.
  */
 export class HostImportThrottle<T> {
     private waiting: { readonly item: T } | undefined;
