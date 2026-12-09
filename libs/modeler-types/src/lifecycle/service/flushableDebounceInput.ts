@@ -21,11 +21,15 @@ export interface DroppedInput {
     /** The arguments of the entry's last call. */
     readonly args: readonly unknown[];
     readonly origin: InputOrigin | undefined;
+    /** The value of the entry's last call as text, as {@link FlushableDebounceInputOptions.describeValue} read it. */
+    readonly text: string | undefined;
 }
 
 export interface FlushableDebounceInputOptions {
     /** Asked on every call; the origin of an entry's last call is the one {@link FlushableDebounceInput.cancel} returns. */
     describeCall?(): InputOrigin | undefined;
+    /** Reads the value a call carries as text, when the call is made. */
+    describeValue?(args: readonly unknown[]): string | undefined;
 }
 
 /**
@@ -77,7 +81,11 @@ export function createFlushableDebounceInput(
             },
         };
         return Object.assign((...args: Args) => {
-            waiting.set(entry, { args, origin: options.describeCall?.() });
+            waiting.set(entry, {
+                args,
+                origin: options.describeCall?.(),
+                text: options.describeValue?.(args),
+            });
             scheduled(...args);
         }, entry);
     }

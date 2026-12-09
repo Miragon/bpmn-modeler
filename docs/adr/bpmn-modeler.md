@@ -275,10 +275,14 @@ debounce is the first participant and is dropped, not applied: it was typed agai
 the import replaces, and applied inside the import it lands on removed elements, adds an implicit
 root and breaks the import or every later export. The peer wins on the same element. The panel's
 text fields also commit on blur outside the debounce, and removing a focused field fires that
-blur, so the cancel takes the focus out of the field with its blur commit held back. Costs: input
+blur, so the cancel takes the focus out of a focused panel field with its blur commit held back.
+It does so on every import, not only when it dropped input: the blur commits the trimmed value,
+which differs from an applied value with an edge space. The panel library, which knows its entries'
+call shapes, reads each dropped value's text; the kernel reads no call arguments. Costs: input
 typed while a peer changes another element is dropped too until
-[#3012](https://github.com/Miragon/bpmn-modeler/issues/3012) puts it back, the field loses the
-caret then, and the user sees only a log line (`onWarning`, else `console.warn`) until
+[#3012](https://github.com/Miragon/bpmn-modeler/issues/3012) puts it back, a focused panel field
+loses the caret on every import (in the measured name-field cases the re-render took it anyway),
+and the user sees only a log line (`onWarning`, else `console.warn`) until
 [#3006](https://github.com/Miragon/bpmn-modeler/issues/3006); a `debounceInput` slot without
 `cancel` keeps the break.
 

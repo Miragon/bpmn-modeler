@@ -32,24 +32,9 @@ describe("localInputLossWarning", () => {
             warning: `Dropped input typed into the priority field of Task_ShipOrder: ${REIMPORTED}`,
         },
         {
-            name: "a label edit",
-            loss: { kind: "labelEdit", elementId: "Task_ShipOrder", text: "Dispatch order" },
-            warning: `Dropped "Dispatch order" typed into the label of Task_ShipOrder: ${REIMPORTED}`,
-        },
-        {
-            name: "a gesture",
-            loss: { kind: "gesture", elementId: "Task_ShipOrder" },
-            warning: `Dropped a gesture on Task_ShipOrder: ${REIMPORTED}`,
-        },
-        {
-            name: "a gesture on no known element",
-            loss: { kind: "gesture" },
-            warning: `Dropped a gesture: ${REIMPORTED}`,
-        },
-        {
             name: "a value of exactly 80 characters, kept whole",
-            loss: { kind: "labelEdit", elementId: "Task_1", text: "y".repeat(80) },
-            warning: `Dropped "${"y".repeat(80)}" typed into the label of Task_1: ${REIMPORTED}`,
+            loss: { kind: "panelInput", elementId: "Task_1", field: "name", text: "y".repeat(80) },
+            warning: `Dropped "${"y".repeat(80)}" typed into the name field of Task_1: ${REIMPORTED}`,
         },
     ])("names what was dropped for $name", ({ loss, warning }) => {
         expect(localInputLossWarning(loss)).toBe(warning);

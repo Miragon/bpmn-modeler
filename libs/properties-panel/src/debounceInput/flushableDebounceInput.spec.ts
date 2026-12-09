@@ -27,6 +27,22 @@ function panelContainer(className = "bio-properties-panel"): HTMLElement {
     return container;
 }
 
+/** The panel's pop-up service: it closes an open pop-up before it opens the requested one. */
+function answerPopupRequests(eventBus: EventBus): void {
+    let open = false;
+    eventBus.on("propertiesPanel.openPopup", (_event: unknown, context: { entryId: string }) => {
+        if (open) {
+            eventBus.fire("propertiesPanelPopup.close");
+        }
+        open = true;
+        eventBus.fire("propertiesPanelPopup.open", { config: { entryId: context.entryId } });
+        return true;
+    });
+    eventBus.on("propertiesPanelPopup.close", () => {
+        open = false;
+    });
+}
+
 /** The panel's own blur handler: it commits the field's value outside the debounce. */
 function commitOnBlur(input: HTMLElement): string[] {
     const committed: string[] = [];
@@ -83,14 +99,17 @@ describe("FlushableDebounceInputModule", () => {
         setName("Approve invoice");
 
         expect(debounceInput.cancel()).toEqual([
-            { args: ["Approve invoice"], origin: { elementId: "Task_1", fieldId: "name" } },
+            {
+                args: ["Approve invoice"],
+                origin: { elementId: "Task_1", fieldId: "name" },
+                text: "Approve invoice",
+            },
         ]);
     });
 
     it("names the open pop-up's entry for input typed into the pop-up", () => {
         const eventBus = new EventBus();
-        // The panel's pop-up service answers the request, which ends the event for later listeners.
-        eventBus.on("propertiesPanel.openPopup", () => true);
+        answerPopupRequests(eventBus);
         const debounceInput = panelDebounceInput(eventBus);
         const setScript = debounceInput((_script: string) => {});
         eventBus.fire("propertiesPanel.updated", { element: { id: "Task_1" } });
@@ -99,13 +118,48 @@ describe("FlushableDebounceInputModule", () => {
         focusEntryInput("unrelated").remove();
         setScript('print("typed")');
 
-        expect(debounceInput.cancel()).toEqual([
-            { args: ['print("typed")'], origin: { elementId: "Task_1", fieldId: "scriptValue" } },
+        expect(debounceInput.cancel()).toMatchObject([
+            { origin: { elementId: "Task_1", fieldId: "scriptValue" } },
         ]);
+    });
+
+    it("names the entry of a pop-up opened while another pop-up was open", () => {
+        const eventBus = new EventBus();
+        answerPopupRequests(eventBus);
+        const debounceInput = panelDebounceInput(eventBus);
+        const setScript = debounceInput((_script: string) => {});
+        eventBus.fire("propertiesPanel.updated", { element: { id: "Task_1" } });
+        eventBus.fire("propertiesPanel.openPopup", { entryId: "conditionExpression" });
+        eventBus.fire("propertiesPanel.openPopup", { entryId: "scriptValue" });
+
+        setScript('print("typed")');
+
+        expect(debounceInput.cancel()).toMatchObject([
+            { origin: { elementId: "Task_1", fieldId: "scriptValue" } },
+        ]);
+    });
+
+    it.each([
+        { call: "a field's value", args: ["Approve invoice"], text: "Approve invoice" },
+        { call: "a number", args: [5], text: "5" },
+        {
+            call: "the field itself",
+            args: [Object.assign(document.createElement("input"), { value: "5" })],
+            text: "5",
+        },
+        { call: "a value that is no text", args: [{ priority: 5 }], text: undefined },
+    ])("reads the dropped text from a call that passes $call", ({ args, text }) => {
+        const debounceInput = panelDebounceInput();
+        const apply = debounceInput((..._args: unknown[]) => {});
+
+        apply(...args);
+
+        expect(debounceInput.cancel()).toMatchObject([{ text }]);
     });
 
     it("forgets the pop-up's entry once the pop-up closed", () => {
         const eventBus = new EventBus();
+        answerPopupRequests(eventBus);
         const debounceInput = panelDebounceInput(eventBus);
         const setName = debounceInput((_name: string) => {});
         eventBus.fire("propertiesPanel.updated", { element: { id: "Task_1" } });
@@ -114,9 +168,34 @@ describe("FlushableDebounceInputModule", () => {
 
         setName("Approve invoice");
 
-        expect(debounceInput.cancel()).toEqual([
-            { args: ["Approve invoice"], origin: { elementId: "Task_1", fieldId: undefined } },
+        expect(debounceInput.cancel()).toMatchObject([
+            { origin: { elementId: "Task_1", fieldId: undefined } },
         ]);
+    });
+
+    it("names the root the panel draws first, which it shows without an update", () => {
+        const eventBus = new EventBus();
+        const debounceInput = panelDebounceInput(eventBus);
+        const setName = debounceInput((_name: string) => {});
+        eventBus.fire("root.added", { element: { id: "__implicitroot_1", isImplicit: true } });
+        eventBus.fire("root.added", { element: { id: "Process_1" } });
+        eventBus.fire("root.added", { element: { id: "SubProcess_1_plane" } });
+
+        setName("Approve invoice");
+
+        expect(debounceInput.cancel()).toMatchObject([{ origin: { elementId: "Process_1" } }]);
+    });
+
+    it("keeps the panel's element when an import adds a root", () => {
+        const eventBus = new EventBus();
+        const debounceInput = panelDebounceInput(eventBus);
+        const setName = debounceInput((_name: string) => {});
+        eventBus.fire("propertiesPanel.updated", { element: { id: "Task_1" } });
+        eventBus.fire("root.added", { element: { id: "Process_1" } });
+
+        setName("Approve invoice");
+
+        expect(debounceInput.cancel()).toMatchObject([{ origin: { elementId: "Task_1" } }]);
     });
 
     it("names no element while the panel shows several", () => {
@@ -128,13 +207,13 @@ describe("FlushableDebounceInputModule", () => {
         focusEntryInput("name");
         setName("Approve invoice");
 
-        expect(debounceInput.cancel()).toEqual([
-            { args: ["Approve invoice"], origin: { elementId: undefined, fieldId: "name" } },
+        expect(debounceInput.cancel()).toMatchObject([
+            { origin: { elementId: undefined, fieldId: "name" } },
         ]);
     });
 
     it.each(["bio-properties-panel", "bio-properties-panel-popup"])(
-        "takes the focus out of a field in .%s without its blur commit when input is dropped",
+        "takes the focus out of a field in .%s without its blur commit",
         (className) => {
             const debounceInput = panelDebounceInput();
             const setName = debounceInput((_name: string) => {});
@@ -152,13 +231,16 @@ describe("FlushableDebounceInputModule", () => {
         },
     );
 
-    it("leaves the focus in the panel when nothing was dropped", () => {
+    // An applied value with an edge space still commits on blur, trimmed.
+    it("takes the focus out of a panel field without its blur commit when nothing was dropped", () => {
         const debounceInput = panelDebounceInput();
         const input = focusEntryInput("name");
+        const committed = commitOnBlur(input);
 
-        debounceInput.cancel();
+        expect(debounceInput.cancel()).toEqual([]);
 
-        expect(document.activeElement).toBe(input);
+        expect(document.activeElement).not.toBe(input);
+        expect(committed).toEqual([]);
     });
 
     it("leaves a focused element outside the panel alone", () => {

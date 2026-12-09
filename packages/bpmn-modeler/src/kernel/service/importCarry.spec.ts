@@ -107,15 +107,23 @@ describe("panelInputParticipant", () => {
     it("drops the input waiting in the panel and names each value, its element and its field", () => {
         const pendingInput = {
             cancelPendingInput: () => [
-                { args: ["Approve invoice"], origin: { elementId: "Task_1", fieldId: "name" } },
-                { args: [5], origin: { elementId: "Task_1", fieldId: "priority" } },
-                { args: ["Check"], origin: undefined },
+                {
+                    args: ["Approve invoice"],
+                    origin: { elementId: "Task_1", fieldId: "name" },
+                    text: "Approve invoice",
+                },
+                {
+                    args: [{ value: "5" }],
+                    origin: { elementId: "Task_1", fieldId: "priority" },
+                    text: "5",
+                },
+                { args: [{ unread: true }], origin: undefined, text: "Check" },
             ],
         };
 
         expect(panelInputParticipant(pendingInput).capture()).toEqual([
             { kind: "panelInput", elementId: "Task_1", field: "name", text: "Approve invoice" },
-            { kind: "panelInput", elementId: "Task_1", field: "priority", text: undefined },
+            { kind: "panelInput", elementId: "Task_1", field: "priority", text: "5" },
             { kind: "panelInput", elementId: undefined, field: undefined, text: "Check" },
         ]);
     });

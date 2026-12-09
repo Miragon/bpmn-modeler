@@ -565,6 +565,7 @@ describe("KernelSurface handle", () => {
     it("drops the panel input still waiting when an import clears the diagram, and warns for each value", async () => {
         const debounceInput = createFlushableDebounceInput(600, {
             describeCall: () => ({ elementId: "Task_1", fieldId: "name" }),
+            describeValue: ([name]) => name as string,
         });
         const appliedNames: string[] = [];
         const setName = debounceInput((name: string) => {

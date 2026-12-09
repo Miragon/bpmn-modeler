@@ -82,6 +82,8 @@ interface PanelInputScenario {
     readonly delayAfterLastKeyMs: number;
     /** Types {@link TYPED_NAME} somewhere other than the name field. */
     readonly typeInput?: { readonly xml: string; type(text: string): Promise<void> };
+    /** What is typed into the name field instead of {@link TYPED_NAME}. */
+    readonly typedName?: string;
 }
 
 /** What became of the editor, the typed name and a later edit after the peer's change. */
@@ -136,7 +138,7 @@ async function playPanelInputPeerChange(
 
     if (scenario.target === "task") await selectElement("Task_ShipOrder");
     await (scenario.typeInput?.type ?? ((text) => typeIntoPropertiesField("name", text)))(
-        TYPED_NAME,
+        scenario.typedName ?? TYPED_NAME,
     );
     await pause(scenario.delayAfterLastKeyMs);
     peerWritten = true;
@@ -206,12 +208,13 @@ function expectImportedAndSyncing(observation: PanelInputObservation): void {
 }
 
 /** The typed name stays in the field and is committed once, to the element on the canvas. */
-function expectTypedNameKept(observation: PanelInputObservation): void {
+function expectTypedNameKept(observation: PanelInputObservation, typedName = TYPED_NAME): void {
     expect
         .soft(observation.commandsOnRemovedElements, "commands run on a removed element")
         .toEqual([]);
-    expect.soft(observation.targetNameOnCanvas, "the name on the canvas").toBe(TYPED_NAME);
-    expect.soft(observation.panelFieldValue, "the panel field").toBe(TYPED_NAME);
+    expect.soft(observation.staleUndoEntries, "undo entries on removed elements").toEqual([]);
+    expect.soft(observation.targetNameOnCanvas, "the name on the canvas").toBe(typedName);
+    expect.soft(observation.panelFieldValue, "the panel field").toBe(typedName);
     expect.soft(observation.typedInHostText, "the typed name in the host's text").toBe(true);
 }
 
@@ -280,6 +283,24 @@ describe("a peer's change while input waits in the properties panel's debounce",
 
             expectImportedAndSyncing(observation);
             expectTypedNameKept(observation);
+        },
+    );
+
+    // The field's blur commits the trimmed value, which differs from the applied one.
+    it.each(["task", "process"] as const)(
+        "commits nothing to a removed element when the applied %s name ends in a space and the field keeps the focus",
+        async (target) => {
+            const typedName = `${TYPED_NAME} `;
+            const observation = await playPanelInputPeerChange({
+                engine: "c7",
+                target,
+                peerChange: "renameOther",
+                delayAfterLastKeyMs: SETTLED_INPUT_DELAY_MS,
+                typedName,
+            });
+
+            expectImportedAndSyncing(observation);
+            expectTypedNameKept(observation, typedName);
         },
     );
 

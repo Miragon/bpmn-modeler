@@ -13,11 +13,11 @@ interface PendingPanelInput {
 export function panelInputParticipant(pendingInput: PendingPanelInput): ImportCarryParticipant {
     return {
         capture: () =>
-            pendingInput.cancelPendingInput().map(({ args: [value], origin }) => ({
+            pendingInput.cancelPendingInput().map(({ origin, text }) => ({
                 kind: "panelInput",
                 elementId: origin?.elementId,
                 field: origin?.fieldId,
-                text: typeof value === "string" ? value : undefined,
+                text,
             })),
     };
 }

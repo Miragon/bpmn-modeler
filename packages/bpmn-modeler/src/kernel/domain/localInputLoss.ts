@@ -1,6 +1,6 @@
 /** Input of the user's that an import of an outside change dropped. */
 export interface LocalInputLoss {
-    readonly kind: "panelInput" | "labelEdit" | "gesture";
+    readonly kind: "panelInput";
     readonly elementId?: string;
     readonly field?: string;
     readonly text?: string;
@@ -19,20 +19,9 @@ function quoted(text: string | undefined): string | undefined {
         : `"${line}"`;
 }
 
-function inputTarget({ kind, field }: LocalInputLoss): string {
-    if (kind === "labelEdit") {
-        return "the label";
-    }
-    return field === undefined ? "the properties panel" : `the ${field} field`;
-}
-
 /** The line a host logs for `loss`. */
-export function localInputLossWarning(loss: LocalInputLoss): string {
-    const of = loss.elementId === undefined ? "" : ` of ${loss.elementId}`;
-    const reason = "the diagram was re-imported before it was applied";
-    if (loss.kind === "gesture") {
-        const on = loss.elementId === undefined ? "" : ` on ${loss.elementId}`;
-        return `Dropped a gesture${on}: ${reason}`;
-    }
-    return `Dropped ${quoted(loss.text) ?? "input"} typed into ${inputTarget(loss)}${of}: ${reason}`;
+export function localInputLossWarning({ elementId, field, text }: LocalInputLoss): string {
+    const target = field === undefined ? "the properties panel" : `the ${field} field`;
+    const of = elementId === undefined ? "" : ` of ${elementId}`;
+    return `Dropped ${quoted(text) ?? "input"} typed into ${target}${of}: the diagram was re-imported before it was applied`;
 }

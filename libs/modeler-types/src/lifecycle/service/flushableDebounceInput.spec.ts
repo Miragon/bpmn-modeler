@@ -193,12 +193,31 @@ describe("flushable debounceInput", () => {
         expect(debounceInput.cancel()).toEqual([]);
     });
 
-    it("leaves the origin out when no one describes the calls", () => {
+    it("leaves the origin and the text out when no one describes the calls", () => {
         const { debounceInput, setName } = nameEntry();
 
         setName("Approve invoice");
 
-        expect(debounceInput.cancel()).toEqual([{ args: ["Approve invoice"], origin: undefined }]);
+        expect(debounceInput.cancel()).toEqual([
+            { args: ["Approve invoice"], origin: undefined, text: undefined },
+        ]);
+    });
+
+    it("returns the text the owner reads from each cancelled call's arguments when it was made", () => {
+        const field = { value: "Appr" };
+        const debounceInput = createFlushableDebounceInput(INPUT_DELAY_MS, {
+            describeValue: ([target]) => (target as { value: string }).value,
+        });
+        const setName = debounceInput((_target: { value: string }) => {});
+
+        setName(field);
+        field.value = "Approve";
+        setName(field);
+        field.value = "Approve invoice, unsent";
+
+        expect(debounceInput.cancel()).toEqual([
+            { args: [field], origin: undefined, text: "Approve" },
+        ]);
     });
 
     it("debounces a call made after a cancel anew", () => {
