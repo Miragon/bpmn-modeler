@@ -40,6 +40,7 @@ Callers use narrow public concepts, never private member names.
 | Append-menu `popupMenuInternals` | `_getContext`; installed shape tested in Chromium |
 | Properties-panel `engineGroupData` | Copied engine group/entry IDs; real providers in Chromium and a template-prefix test in the library |
 | Lint `lintingInternals` | The vendor's private formatting and overlay helpers; the upstream-shape test |
+| Properties-panel panel input put-back | No private member: the panel's public DOM (`[data-entry-id]`, `bio-properties-panel-<entry>` ids, `.bio-properties-panel-open-feel-popup`, a pop-up editor named after its entry) and CodeMirror's public `EditorView.findFromDOM`; the upstream-shape test. `@codemirror/view` is pinned exactly in the library and the package and moves with the bpmn-io Dependabot group. A shape change drops the input, as before the put-back |
 
 Token simulation reuses three DI names of bpmn-js's modeling behaviours
 (`boundaryEventBehavior`, `eventBasedGatewayBehavior`, `messageFlowBehavior`), so

@@ -574,6 +574,40 @@ describe.each(EDITABLE_SURFACES)("$name editable-surface contract", (descriptor)
             }
         });
 
+        it("puts input pending in a focused panel field back after a reload that moved the task, and commits it once the debounce ran", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            try {
+                const { handle, panel } = await openMounted();
+                await handle.loadDiagram(FAR_FROM_ORIGIN_XML);
+                handle.selection.selectElementsByIds(["Task_1"]);
+                const nameField = () =>
+                    panel.querySelector<HTMLTextAreaElement>("#bio-properties-panel-name");
+                await expect.poll(() => nameField()?.value).toBe("A");
+                // Collapsed groups draw their fields hidden, and a hidden field takes no focus.
+                const group = nameField()!.closest(".bio-properties-panel-group");
+                group
+                    ?.querySelector<HTMLElement>(".bio-properties-panel-group-header:not(.open)")
+                    ?.click();
+                await expect.poll(() => nameField()!.getClientRects().length).toBeGreaterThan(0);
+                nameField()!.focus();
+                nameField()!.value = "Approve invoice";
+                nameField()!.dispatchEvent(new Event("input", { bubbles: true }));
+
+                await handle.reloadDiagram(FAR_FROM_ORIGIN_XML.replace('x="5100"', 'x="5120"'));
+
+                await expect.poll(() => document.activeElement === nameField()).toBe(true);
+                expect(nameField()?.value).toBe("Approve invoice");
+                expect(handle.hasPendingInput()).toBe(true);
+                await expect
+                    .poll(() => handle.exportDiagram(), { timeout: 2000 })
+                    .toContain('name="Approve invoice"');
+                expect(await handle.exportDiagram()).toContain('x="5120"');
+                expect(warn).not.toHaveBeenCalled();
+            } finally {
+                warn.mockRestore();
+            }
+        });
+
         it("holds no input once destroyed", async () => {
             const handle = await open();
             handle.destroy();

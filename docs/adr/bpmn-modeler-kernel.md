@@ -87,7 +87,10 @@ without it. The `debounceInput` slot takes a `FlushableDebounceInput`: the kerne
 `hasPending()` and `flush()`, and `cancel()` when an import clears the diagram
 ([Input across a re-import](editing-across-reimport.md#input-across-a-re-import)), so a plain debounce
 breaks `hasPendingInput` and the flush before a save, and a slot without `cancel` lets an import
-apply stale input. The kernel owns `data-bpmn-theme` and, with a mode, `data-bpmn-mode` on the roots.
+apply stale input. Its optional `focusedField`, `readField`, `openPopup` and `writeField` put that
+input back after a re-import; a slot without all four drops it, as before. The slot carries them,
+not a fifth kernel name, because the kernel looks up no feature names and the panel that fills the
+slot is the only one that knows its fields. The kernel owns `data-bpmn-theme` and, with a mode, `data-bpmn-mode` on the roots.
 
 Besides the names, a feature reaches another folder only through `kernel/`; a surface may also name
 other folders' `port/` and `domain/` types. A helper that features and the kernel share, such as

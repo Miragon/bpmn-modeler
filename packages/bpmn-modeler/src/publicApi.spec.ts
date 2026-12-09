@@ -781,6 +781,10 @@ describe("/kernel", () => {
         expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("flush");
         expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("hasPending");
         expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("cancel");
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("focusedField");
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("readField");
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("openPopup");
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("writeField");
         expectTypeOf<KernelEntry.DiagramTemplate>().toEqualTypeOf<{ newDiagramXml(): string }>();
         expectTypeOf<KernelEntry.FeatureEntry>().toEqualTypeOf<
             KernelEntry.BpmnFeature | Promise<KernelEntry.BpmnFeature>

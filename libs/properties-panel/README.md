@@ -63,6 +63,12 @@ own `setMode` moves only the panel, while `getMode()`, `data-bpmn-mode` and lint
 - **Flushable debounce.** `PropertiesPanelModule` uses `FlushableDebounceInputModule`: the same
   `debounceInput` service and 600 ms delay as upstream, plus `hasPending()` and `flush()`, so a host can
   save a value the user just typed, and `cancel()`, which the BPMN kernel calls before an import: it
-  drops the waiting input with the element, entry and text of each value, and takes the focus out of a
-  focused panel field without the field's blur commit.
+  drops the waiting input with the element, entry, text and start text of each value, and takes the
+  focus out of a focused panel field without the field's blur commit, into a hidden holder that keeps
+  diagram shortcuts from the keys typed meanwhile. The put-back members (`focusedField()`,
+  `readField()`, `openPopup()`, `writeField()`) let the kernel write the input back into the redrawn
+  field, reopen its text or FEEL pop-up, and insert the held keys at the caret. A field's start text
+  is its text before the first key of the waiting input; they read `[data-entry-id]`, the
+  `bio-properties-panel-<entry>` field ids, the pop-up button's class and CodeMirror's
+  `EditorView.findFromDOM`, pinned by the BPMN package's upstream-shape test.
 - Keep the fork headers, `LICENSE-upstream` and the package's `THIRD_PARTY_NOTICES` intact.
