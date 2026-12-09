@@ -111,7 +111,7 @@ describe("HostDocumentRevisions", () => {
             expect(revisions.representedRevision).toBe(5);
         });
 
-        it("ignores the import of a document a newer one has overtaken", () => {
+        it("follows the import of a document a newer push overtook while it ran, not that push", () => {
             const revisions = new HostDocumentRevisions();
             revisions.receive(5);
             revisions.markImported(5);
@@ -120,7 +120,7 @@ describe("HostDocumentRevisions", () => {
             revisions.receive(7);
             revisions.markImported(6);
 
-            expect(revisions.representedRevision).toBe(5);
+            expect(revisions.representedRevision).toBe(6);
         });
 
         it("accepts the import once the overtaking document lands", () => {
@@ -234,6 +234,29 @@ describe("HostDocumentRevisions", () => {
             ],
         ])("%s", (_name, steps, expected) => {
             expect(play(steps)).toEqual(expected);
+        });
+    });
+
+    describe("importedSince", () => {
+        it("holds once an import ended after the snapshot, even of an older revision", () => {
+            const revisions = new HostDocumentRevisions();
+            revisions.receive(2);
+            const snapshot = revisions.importCount;
+
+            revisions.markImported(1);
+
+            expect(revisions.importedSince(snapshot)).toBe(true);
+        });
+
+        it("does not hold for a push that was not imported yet", () => {
+            const revisions = new HostDocumentRevisions();
+            revisions.receive(1);
+            revisions.markImported(1);
+            const snapshot = revisions.importCount;
+
+            revisions.receive(2);
+
+            expect(revisions.importedSince(snapshot)).toBe(false);
         });
     });
 });

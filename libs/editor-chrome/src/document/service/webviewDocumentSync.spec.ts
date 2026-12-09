@@ -208,6 +208,38 @@ describe("WebviewDocumentSync", () => {
             expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
         });
 
+        it("sends an edit made while a text waits at the revision imported, when a push came during that import", async () => {
+            let importRunning:
+                { promise: Promise<void>; resolve: (value: void) => void } | undefined;
+            const imported: (string | undefined)[] = [];
+            const { sync, posted } = createSync({
+                importDocument: async (content) => {
+                    await importRunning?.promise;
+                    imported.push(content);
+                },
+            });
+            sync.receive(1);
+            await sync.importNow("<r1/>", 1);
+            sync.receive(2);
+            await sync.importOnArrival("<r2/>", 2);
+            sync.receive(3);
+            void sync.importOnArrival("<r3/>", 3);
+            importRunning = deferred<void>();
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+            sync.receive(4);
+            void sync.importOnArrival("<r4/>", 4);
+            importRunning.resolve();
+            importRunning = undefined;
+            await endOfTask();
+            expect(imported).toEqual(["<r1/>", "<r2/>", "<r3/>"]);
+            expect(sync.hasPendingHostUpdate()).toBe(true);
+
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 3)]);
+        });
+
         it("sends a scheduled edit once, whether a flush or its own microtask sends it", async () => {
             const { sync, posted } = createSync();
 
@@ -287,14 +319,14 @@ describe("WebviewDocumentSync", () => {
         ]);
     });
 
-    it("keeps the represented revision when a newer push overtook an import", async () => {
+    it("represents the revision an import showed, not a newer push that overtook it", async () => {
         const { sync } = createSync();
         sync.receive(1);
         sync.receive(2);
 
         await sync.importNow("<first/>", 1);
 
-        expect(sync.documentRevision()).toBe(0);
+        expect(sync.documentRevision()).toBe(1);
     });
 
     describe("a host push", () => {
@@ -359,6 +391,52 @@ describe("WebviewDocumentSync", () => {
             expect(imported).toEqual(["<a/>", "<b/>"]);
             expect(sync.documentRevision()).toBe(2);
             expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("ends a drain under a stream once the texts that waited when it began are imported", async () => {
+            const IMPORT_MS = 150;
+            const PUSH_INTERVAL_MS = 60;
+            let imports = 0;
+            const { sync } = createSync({
+                importDocument: () => {
+                    imports++;
+                    return new Promise((resolve) => setTimeout(resolve, IMPORT_MS));
+                },
+            });
+            let revision = 1;
+            sync.receive(revision);
+            void sync.importOnArrival("<r1/>", revision);
+            let drained = false;
+            void sync.flushPendingImports(() => undefined).then(() => (drained = true));
+
+            for (let elapsed = 0; elapsed < 2000; elapsed += PUSH_INTERVAL_MS) {
+                await vi.advanceTimersByTimeAsync(PUSH_INTERVAL_MS);
+                revision++;
+                sync.receive(revision);
+                void sync.importOnArrival(`<r${revision}/>`, revision);
+            }
+
+            expect(drained).toBe(true);
+            expect(imports).toBeLessThanOrEqual(Math.ceil(2000 / IMPORT_THROTTLE_MIN_MS) + 2);
+            sync.cancelPendingImports();
+        });
+
+        it("waits for a running throttled import before a drain ends", async () => {
+            const importRunning = deferred<void>();
+            const { sync } = createSync({ importDocument: () => importRunning.promise });
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1);
+            await endOfTask();
+            let drained = false;
+
+            void sync.flushPendingImports(() => undefined).then(() => (drained = true));
+            await endOfTask();
+            expect(drained).toBe(false);
+            importRunning.resolve();
+            await endOfTask();
+
+            expect(drained).toBe(true);
+            expect(sync.documentRevision()).toBe(1);
         });
 
         it("waits for a running first import before it drains", async () => {

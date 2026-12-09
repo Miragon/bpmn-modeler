@@ -3,6 +3,8 @@ import { HostImportThrottle } from "../domain/importThrottle";
 interface HostText {
     readonly content: string | undefined;
     readonly documentRevision: number;
+    /** Counts offers, so a drain can tell a text that waited when it began from a later push. */
+    readonly offer: number;
 }
 
 interface ImportCaller {
@@ -29,6 +31,8 @@ export class HostImportScheduler {
     private windowTimer: ReturnType<typeof setTimeout> | undefined;
     private throttledRun: Promise<void> | undefined;
     private forcedRun: Promise<void> | undefined;
+    private offers = 0;
+    private importedThroughOffer = 0;
 
     constructor(private readonly ports: HostImportSchedulerPorts) {}
 
@@ -36,7 +40,10 @@ export class HostImportScheduler {
         const settled = new Promise<void>((resolve, reject) => {
             this.waitingCallers.push({ resolve, reject });
         });
-        const decision = this.throttle.offer({ content, documentRevision }, Date.now());
+        const decision = this.throttle.offer(
+            { content, documentRevision, offer: ++this.offers },
+            Date.now(),
+        );
         if (decision.kind === "importNow") {
             this.queueThrottledImport();
         } else if (decision.kind === "waitUntil") {
@@ -66,11 +73,17 @@ export class HostImportScheduler {
         return run;
     }
 
-    /** Imports every waiting text now, ignoring the window; a failed import is reported and the drain goes on. */
+    /**
+     * Imports the text that waits when the drain begins now, ignoring the
+     * window; a failed import is reported and the drain goes on. Pushes after
+     * that go back to the throttle, so a stream cannot keep a drain going.
+     */
     async drain(onError: (error: unknown) => void): Promise<void> {
+        const lastOfferToImport = this.offers;
         for (;;) {
-            if (this.throttle.release()) this.queueThrottledImport();
-            const run = this.throttledRun ?? this.forcedRun;
+            const owed = this.importedThroughOffer < lastOfferToImport;
+            if (owed && this.throttle.release()) this.queueThrottledImport();
+            const run = owed ? (this.throttledRun ?? this.forcedRun) : this.forcedRun;
             if (!run) return;
             try {
                 await run;
@@ -105,6 +118,7 @@ export class HostImportScheduler {
                 for (const caller of callers) caller.reject(error);
                 throw error;
             } finally {
+                this.importedThroughOffer = taken.item.offer;
                 this.importEnded();
             }
         });

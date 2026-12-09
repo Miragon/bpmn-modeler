@@ -38,7 +38,6 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly flushLock: InertLock;
     private disposed = false;
     private latestDocument: { readonly content: string | undefined } | undefined;
-    private importsDone = 0;
     private runningImport: Promise<void> | undefined;
 
     private readonly serializedOperation = serializeAsync(
@@ -176,7 +175,6 @@ export class WebviewDocumentSync implements FlushSource {
         });
         try {
             await this.surface.importDocument(content);
-            this.importsDone++;
             this.latestDocument = { content };
             this.revisions.markImported(documentRevision);
         } finally {
@@ -193,12 +191,12 @@ export class WebviewDocumentSync implements FlushSource {
         // rejection would only reach the global hook as a context-free line.
         try {
             const revisionAtExport = this.revisions.representedRevision;
-            const importsAtExport = this.importsDone;
+            const importsAtExport = this.revisions.importCount;
             const content = await this.surface.exportDocument();
             // Sent even when a host import finished meanwhile: the content was made
             // against `revisionAtExport`, and the host decides on that revision.
             this.post(new SyncDocumentCommand(content, revisionAtExport));
-            if (this.importsDone === importsAtExport) {
+            if (!this.revisions.importedSince(importsAtExport)) {
                 this.latestDocument = { content };
                 this.surface.afterSync?.();
             }
