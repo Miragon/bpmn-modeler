@@ -15,8 +15,7 @@ modes and session around it are in [BPMN modeler](bpmn-modeler.md); the host's d
 
 ## Decision
 
-
-### The entry point
+### Re-import
 
 A re-import on the same instance, after a text editor, Git or an agent changed the
 file, goes through `reloadDiagram(xml)`, which all three handles declare. `SurfaceView.keepAcross`
@@ -57,7 +56,7 @@ and the user sees only a log line (`onWarning`, else `console.warn`) until
 [#3006](https://github.com/Miragon/bpmn-modeler/issues/3006); a `debounceInput` slot without
 `cancel` keeps the break.
 
-### Gestures
+### Gestures across a re-import
 
 The import replaces every element, and diagram-js ends a drag
 only on `diagram.destroy`, so a running move, connect, resize, waypoint drag, space tool drag,
@@ -78,7 +77,7 @@ removed waypoint was not the grabbed one; the participant reads `dragging.contex
 payload, start point) and the waypoints a waypoint tool keeps from the press, which diagram-js
 offers for introspection only, pinned by the kernel's gesture spec.
 
-### Label editor
+### Label editor across a re-import
 
 Selection's reset at the clear makes bpmn-js complete an open
 label editor into the removed element, which schedules an echo sync of the peer's text and hands
@@ -119,10 +118,11 @@ upstream-shape test.
 
 ## Consequences and enforcement
 
-Every participant's restore is a cost against a private or introspection-only upstream API, pinned
-by the [upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts). The
-rules are held by the kernel specs beside each participant (`importCarry.spec.ts`,
-`gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`,
-`commandStackRecovery.browser.spec.ts`), the
+The label participant and the command-stack wrap read private upstream members, pinned by the
+[upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts); the gesture
+participant reads `dragging.context()`, pinned by the kernel's gesture spec. The rules are held by
+`viewState.spec.ts` and `viewState.browser.spec.ts` (the view kept across a re-import), the kernel
+specs beside each participant (`importCarry.spec.ts`, `gestureCarry.browser.spec.ts`,
+`labelEditorCarry.browser.spec.ts`), `commandStackRecovery.browser.spec.ts` for the wrap, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
 and the webview's `peerChange*` browser specs.
