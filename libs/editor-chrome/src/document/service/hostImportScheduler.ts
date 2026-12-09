@@ -45,10 +45,10 @@ export class HostImportScheduler {
         return settled;
     }
 
-    /** Imports `content` now, behind the queue; the window for later pushes opens after it. */
+    /** Imports `content` now, behind the queue, as the first document must be. */
     importForced(content: string | undefined, documentRevision: number): Promise<void> {
         const run = this.ports.runExclusive(async () => {
-            this.throttle.startForced(Date.now());
+            this.throttle.startForced();
             try {
                 await this.ports.importText(content, documentRevision);
             } finally {
@@ -121,7 +121,11 @@ export class HostImportScheduler {
 
     private importEnded(): void {
         const decision = this.throttle.ended(Date.now());
-        if (decision?.kind === "waitUntil") this.armWindowTimer(decision.at);
+        if (decision?.kind === "importNow") {
+            this.queueThrottledImport();
+        } else if (decision?.kind === "waitUntil") {
+            this.armWindowTimer(decision.at);
+        }
     }
 
     private armWindowTimer(at: number): void {

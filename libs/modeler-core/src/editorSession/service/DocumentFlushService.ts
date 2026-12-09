@@ -27,7 +27,7 @@ export interface DocumentFlushOptions {
  * Host-side half of the flush protocol: round-trips a {@link FlushDocumentQuery}
  * to a webview and resolves with the content the webview flushes back, so a
  * save/reload path can persist the freshest document instead of racing the
- * webview's outbound sync debounce.
+ * webview's panel input debounce or a sync still on its way.
  *
  * Host-agnostic by construction — it names only `setTimeout`, the shared
  * messages, the editor store, and the logger port. `requestFlush` **never rejects**:

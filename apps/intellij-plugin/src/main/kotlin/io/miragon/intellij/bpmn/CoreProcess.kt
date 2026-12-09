@@ -106,8 +106,8 @@ class CoreProcess(private val project: Project) : Disposable {
                 }
             },
         )
-        // Flush the webview's debounced changes into the buffer just before a
-        // modeler tab closes. `beforeFileClosed` (not `dispose()`) is the only
+        // Flush the webview's unsynced changes (panel input in its debounce, a sync
+        // on its way) into the buffer just before a modeler tab closes. `beforeFileClosed` (not `dispose()`) is the only
         // viable hook: the Disposer kills the JCEF browser before the editor's
         // `dispose()` runs, so the browser is only reachable here. No-ops for
         // non-modeler files (flushBeforeClose guards on a live session).
@@ -146,8 +146,8 @@ class CoreProcess(private val project: Project) : Disposable {
         routers.editor.requestDiagramSvg(editorId, onSvg)
 
     /**
-     * Flushes debounced webview changes into the buffer before a tab closes so
-     * the close doesn't drop the sub-debounce tail. Driven from the
+     * Flushes unsynced webview changes into the buffer before a tab closes so
+     * the close doesn't drop panel input still in its debounce. Driven from the
      * `beforeFileClosed` hook below, where the JCEF browser is still alive.
      */
     fun flushBeforeClose(editorId: String) = routers.editor.flushBeforeClose(editorId)

@@ -114,25 +114,47 @@ describe("HostImportThrottle", () => {
         expect(throttle.offer("c", 320 + IMPORT_THROTTLE_MIN_MS)).toEqual({ kind: "importNow" });
     });
 
-    it("opens the window after an import that did not come through a push", () => {
+    it("imports a push held behind the first document at once when that import ends", () => {
         const throttle = new HostImportThrottle<string>();
-        throttle.startForced(0);
+        throttle.startForced();
 
         expect(throttle.offer("a", 5)).toEqual({ kind: "held" });
-        expect(throttle.ended(20)).toEqual({ kind: "waitUntil", at: 20 + IMPORT_THROTTLE_MIN_MS });
+        expect(throttle.ended(20)).toEqual({ kind: "importNow" });
+        expect(throttle.start(20)).toEqual({ item: "a" });
+    });
+
+    it("opens no window after the first document", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.startForced();
+        throttle.ended(20);
+
+        expect(throttle.offer("a", 21)).toEqual({ kind: "importNow" });
+    });
+
+    it("keeps the window of the last pushed import across an import that no push offered", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0);
+        importFor(throttle, 0, 10);
+        throttle.startForced();
+        throttle.offer("b", 20);
+
+        expect(throttle.ended(30)).toEqual({ kind: "waitUntil", at: 10 + IMPORT_THROTTLE_MIN_MS });
     });
 
     it("leaves a push held behind a forced import to the import already queued for it", () => {
         const throttle = new HostImportThrottle<string>();
         throttle.offer("a", 0);
-        throttle.startForced(1);
+        throttle.startForced();
 
         expect(throttle.ended(10)).toBeUndefined();
         expect(throttle.start(10)).toEqual({ item: "a" });
     });
 
     it.each([
-        { state: "queued", setUp: (throttle: HostImportThrottle<string>) => throttle.offer("a", 0) },
+        {
+            state: "queued",
+            setUp: (throttle: HostImportThrottle<string>) => throttle.offer("a", 0),
+        },
         {
             state: "empty",
             setUp: (throttle: HostImportThrottle<string>) => {

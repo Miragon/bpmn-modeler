@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-    HOST_REPLY_TIMEOUT_MS,
-    IMPORT_THROTTLE_MIN_MS,
-} from "@miragon/bpmn-modeler-editor-chrome";
+import { HOST_REPLY_TIMEOUT_MS, IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     DmnFileQuery,
     DmnModelerSettingQuery,
@@ -819,7 +816,6 @@ describe("DMN bootstrap", () => {
 
         it("imports a host update on arrival and throttles a stream to the newest", async () => {
             await startReady();
-            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
             dispatch(new DmnFileQuery("<first />", 8));
             await settle();

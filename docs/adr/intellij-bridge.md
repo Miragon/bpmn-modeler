@@ -110,8 +110,12 @@ whether it was edited since it last imported a host document
 page nobody edited answers `clean`, so recovery never writes the modeler's
 serialization over an untouched diagram. This is host policy and stays in
 Kotlin; a shared render participant must keep the flush before the replay.
-Accepted residuals: an edit in the page's import debounce after the unlock can
-be overwritten, and each replay clears the page's undo stack. Edits that never
+Accepted residuals: an edit made while a throttled import waits after the unlock
+can be overwritten, and each replay clears the page's undo stack. A save that
+comes while an edit's sync is still crossing JCEF and the bridge finds the page
+`clean` and writes without the edit, which lands after it and leaves the
+Document dirty; the page sends an edit with its change, so this window opens
+at the edit, where it used to open once the 300 ms sync debounce had passed. Edits that never
 reached the Document before a crash can be lost.
 
 **Backpressure and replies.** An asynchronous writer drains a soft-bounded

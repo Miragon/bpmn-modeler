@@ -78,7 +78,7 @@ function createService({
 }
 
 /**
- * Plays a webview whose debounced `edit` has not reached the document yet: it
+ * Plays a webview whose `edit` has not reached the document yet: it
  * answers each flush query with that edit, as the real webview does.
  */
 function webviewWithUnsyncedEdit(host: TestHost, editor: FakeEditorHandle, edit: string) {

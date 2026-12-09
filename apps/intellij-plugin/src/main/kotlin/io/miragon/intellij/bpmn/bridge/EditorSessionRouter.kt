@@ -644,9 +644,8 @@ internal class EditorSessionRouter(
     }
 
     /**
-     * Flushes the webview's debounced-but-unsynced changes into the Document
-     * before the tab closes, so a close never drops the sub-debounce tail of
-     * edits. Called on the EDT from `beforeFileClosed`, not `dispose()`:
+     * Flushes the webview's unsynced changes into the Document before the tab
+     * closes, so a close never drops panel input still in its debounce. Called on the EDT from `beforeFileClosed`, not `dispose()`:
      * IntelliJ's Disposer tears down the editor's children (the JCEF browser)
      * *before* the editor's own `dispose()` body runs, so a dispose-time post
      * would hit a dead browser.

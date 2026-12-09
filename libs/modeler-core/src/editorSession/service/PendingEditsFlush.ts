@@ -17,8 +17,8 @@ type DocumentSyncer = Pick<ModelerDocumentService, "sync">;
 
 /**
  * Brings the host document up to date with the webview before it is persisted
- * or reloaded: the webview's outbound sync is debounced, so the document can
- * trail the live model. Never rejects; anything short of a confirmed flush is
+ * or reloaded: panel input in its debounce or a sync still on its way leaves
+ * the document behind the live model. Never rejects; anything short of a confirmed flush is
  * `unavailable`, and a save proceeds best-effort.
  *
  * A clean reply still drains the editor queue, because a sync posted just

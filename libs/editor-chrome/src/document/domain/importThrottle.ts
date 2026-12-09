@@ -22,6 +22,7 @@ export class HostImportThrottle<T> {
     private waiting: { readonly item: T } | undefined;
     private queued = false;
     private running = false;
+    private runningForced = false;
     private startedAt = 0;
     private nextImportAt = Number.NEGATIVE_INFINITY;
 
@@ -55,17 +56,28 @@ export class HostImportThrottle<T> {
         return taken;
     }
 
-    /** An import that no push offered, such as the first document, starts. */
-    startForced(now: number): void {
+    /**
+     * An import that no push offered, such as the first document, starts. It
+     * opens no window: a push right after the first document is the first of
+     * a quiet period.
+     */
+    startForced(): void {
         this.running = true;
-        this.startedAt = now;
+        this.runningForced = true;
     }
 
-    /** The running import ended; the window for a waiting text, if one waits and none is queued. */
+    /** The running import ended; what becomes of a text that waits, if one waits and none is queued. */
     ended(now: number): ImportThrottleDecision | undefined {
+        if (!this.runningForced) {
+            this.nextImportAt = now + Math.max(IMPORT_THROTTLE_MIN_MS, now - this.startedAt);
+        }
         this.running = false;
-        this.nextImportAt = now + Math.max(IMPORT_THROTTLE_MIN_MS, now - this.startedAt);
+        this.runningForced = false;
         if (!this.waiting || this.queued) return undefined;
+        if (now >= this.nextImportAt) {
+            this.queued = true;
+            return { kind: "importNow" };
+        }
         return { kind: "waitUntil", at: this.nextImportAt };
     }
 

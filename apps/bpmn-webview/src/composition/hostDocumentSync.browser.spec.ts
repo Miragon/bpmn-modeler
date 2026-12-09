@@ -47,7 +47,8 @@ describe("the webview's document sync with the extension host", () => {
         await vi.waitFor(() => expect(webview?.host.syncs).toHaveLength(1), SYNC_WAIT);
         const [sync] = webview.host.syncs;
         expect(sync).toMatchObject({ outcome: "accepted", documentRevision: 0 });
-        expect(sync.at - releasedAt).toBeLessThan(SYNC_WAIT.timeout);
+        // Sent with the change, not after a debounce: the drag's release posts it.
+        expect(sync.at - releasedAt).toBeLessThan(100);
         expect(webview.host.text).toContain(
             `<dc:Bounds x="${task.x}" y="${task.y}" width="100" height="80" />`,
         );

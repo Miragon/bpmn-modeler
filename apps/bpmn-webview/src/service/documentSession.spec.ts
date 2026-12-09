@@ -98,11 +98,9 @@ async function importInitialFile(setupResult: ReturnType<typeof setup>, revision
     await session.openInitialDocument(first);
 }
 
-/** Opens the session and lets the import throttle's window after the first import pass. */
 async function openSession(setupResult: ReturnType<typeof setup>, revision = 1) {
     await importInitialFile(setupResult, revision);
     setupResult.session.markInitialized();
-    await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 }
 
 /** Pushes a host file and lets the import throttle's window pass, so the push is imported. */

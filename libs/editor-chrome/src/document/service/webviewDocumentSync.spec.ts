@@ -133,7 +133,6 @@ describe("WebviewDocumentSync", () => {
             });
             sync.receive(1);
             await sync.importNow("<host/>", 1);
-            vi.advanceTimersByTime(1000);
 
             sync.scheduleSync();
             await endOfTask();
@@ -159,7 +158,6 @@ describe("WebviewDocumentSync", () => {
             await sync.importNow("<host/>", 1);
             await endOfTask();
             posted.length = 0;
-            vi.advanceTimersByTime(1000);
 
             sync.receive(2);
             await sync.importOnArrival("<pushed/>", 2);
@@ -181,7 +179,6 @@ describe("WebviewDocumentSync", () => {
             });
             sync.receive(1);
             await sync.importNow("<host/>", 1);
-            vi.advanceTimersByTime(1000);
             sync.receive(2);
             void sync.importOnArrival("<pushed/>", 2);
             await endOfTask();
@@ -200,10 +197,10 @@ describe("WebviewDocumentSync", () => {
         it("sends an edit made while a throttled import waits, at the revision the page shows", async () => {
             const { sync, posted } = createSync();
             sync.receive(1);
-            await sync.importNow("<host/>", 1);
+            await sync.importOnArrival("<imported/>", 1);
 
             sync.receive(2);
-            void sync.importOnArrival("<pushed/>", 2);
+            void sync.importOnArrival("<waiting/>", 2);
             sync.scheduleSync();
             await endOfTask();
 
@@ -352,9 +349,10 @@ describe("WebviewDocumentSync", () => {
         it("drains a throttled import on demand", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);
-            await sync.importNow("<a/>", 1);
+            await sync.importOnArrival("<a/>", 1);
             sync.receive(2);
             void sync.importOnArrival("<b/>", 2);
+            expect(vi.getTimerCount()).toBe(1);
 
             await sync.flushPendingImports(() => undefined);
 
@@ -388,7 +386,7 @@ describe("WebviewDocumentSync", () => {
             const { sync } = createSync({ importDocument });
             const errors: unknown[] = [];
             sync.receive(1);
-            await sync.importNow("<a/>", 1);
+            await sync.importOnArrival("<a/>", 1);
             sync.receive(2);
             sync.importOnArrival("<broken/>", 2).catch(() => undefined);
 
@@ -426,7 +424,7 @@ describe("WebviewDocumentSync", () => {
         it("drops a waiting import and settles its callers when cancelled", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);
-            await sync.importNow("<a/>", 1);
+            await sync.importOnArrival("<a/>", 1);
             sync.receive(2);
             const waiting = sync.importOnArrival("<b/>", 2);
 
@@ -442,7 +440,7 @@ describe("WebviewDocumentSync", () => {
         it("cancels a waiting import and its timer on dispose", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);
-            await sync.importNow("<a/>", 1);
+            await sync.importOnArrival("<a/>", 1);
             sync.receive(2);
             void sync.importOnArrival("<b/>", 2);
 
@@ -514,7 +512,6 @@ describe("WebviewDocumentSync", () => {
             const { sync, posted } = createSyncWithPendingInput();
 
             await sync.respondToFlush(new FlushDocumentQuery(3));
-            await endOfTask();
 
             expect(posted).toEqual([
                 new SyncDocumentCommand("<typed/>", 0),
