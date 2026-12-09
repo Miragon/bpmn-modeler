@@ -61,12 +61,15 @@ export class GestureCarry implements ImportCarryParticipant {
         }
         if (decision.kind === "end") {
             dragging.cancel(false);
-            const loss: LocalInputLoss = {
-                kind: "gesture",
-                drag: context.prefix,
-                reason: "unknownDrag",
+            return {
+                resume: (outcome) => [
+                    {
+                        kind: "gesture",
+                        drag: context.prefix,
+                        reason: restoresInputAfter(outcome) ? "unknownDrag" : "failed",
+                    },
+                ],
             };
-            return { resume: () => [loss] };
         }
         const held = holdDrag({ ...context, prefix: decision.prefix }, this.selectedIds(context));
         // Ended while its old elements are drawn, so its preview and markers go with them.

@@ -388,6 +388,21 @@ describe("a drag across a re-import of the same document", () => {
         session.expectNoDragLeft();
     });
 
+    it("ends a drag no rule knows on a re-import that fails after drawing and says so", async () => {
+        session = await new Session().open();
+        session.service<EventBus>("eventBus").once("import.render.complete", () => {
+            throw new Error("import failed after drawing");
+        });
+        session.dragging().init(new MouseEvent("mousedown"), "plugin.drag", { data: {} });
+
+        await expect(session.modeler.reloadDiagram(RENAMED_XML)).rejects.toThrow(
+            "import failed after drawing",
+        );
+
+        expect(session.warnings).toEqual(['Ended your "plugin.drag" drag: the re-import failed']);
+        session.expectNoDragLeft();
+    });
+
     it("keeps a pan with the hand tool running", async () => {
         session = await new Session().open();
         session.service<{ toggle(): void }>("handTool").toggle();
