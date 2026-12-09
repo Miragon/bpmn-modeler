@@ -269,7 +269,10 @@ is the last synchronous point before the importer draws; a cancel in the page's 
 would leave the async parse in between and reach neither Orca nor npm embedders. Only
 `reloadDiagram` resumes, once, after the view restore, in the same order (panel input, gesture,
 label editor), and tells each resume whether the import failed; what a resume cannot put back is a
-`LocalInputLoss`, one warning line from one builder. `loadDiagram`, `newDiagram` and a direct
+`LocalInputLoss`, one warning line from one builder. After a re-import that failed after the clear
+no participant puts input back: the diagram is half drawn, so a restarted drag or a reopened editor
+would edit elements the next import replaces again; each participant only reports its loss, with
+the failed import as the reason (`restoresInputAfter`). `loadDiagram`, `newDiagram` and a direct
 `importXML` drop what was captured unsaid: they replace the document, so no edit to a revision of
 it was lost. A participant that throws, in capture or resume, is reported and does not abort the
 import. Properties-panel input
@@ -305,8 +308,7 @@ Pans and tools waiting for a press run on. Costs: a restarted
 drag loses state beyond its start arguments; a waypoint drag ends even when the peer's added or
 removed waypoint was not the grabbed one; the participant reads `dragging.context()` (prefix,
 payload, start point) and the waypoints a waypoint tool keeps from the press, which diagram-js
-offers for introspection only, pinned by the kernel's gesture spec; a throwing command handler
-still wedges the stack until a safety net lands.
+offers for introspection only, pinned by the kernel's gesture spec.
 
 **Label editor across a re-import.** Selection's reset at the clear makes bpmn-js complete an open
 label editor into the removed element, which schedules an echo sync of the peer's text and hands
@@ -314,8 +316,8 @@ later keys to the canvas, where Backspace deletes the element. The label partici
 editor at the clear, uncommitted, and reopens it last, after the view restore and any other resume,
 because a later selection change, viewbox change or command closes it again. It reopens on the
 re-imported element with the same id, with the raw typed text (a trailing space included) and the
-caret. The peer wins on the same element: when the element is gone, its label differs from the one
-the editor opened with, or the import failed after the clear, the editor stays closed, the element
+caret. The peer wins on the same element: when the element is gone or its label differs from the one
+the editor opened with, the editor stays closed, the element
 leaves the selection, so Backspace deletes nothing, and a `labelEdit` loss names the dropped text.
 Reopening on the peer's name instead would append the next keys to it and commit the mix. The same
 element is decided on the label alone, so a peer's move of it keeps the typed text, and a name the
@@ -327,6 +329,21 @@ meant for a dropped editor, since the canvas gets the focus back; each re-import
 the contenteditable, so an IME composition and the editor's own undo are lost; a parse failure
 happens before the clear, so the view restore still commits the editor
 ([#2988](https://github.com/Miragon/bpmn-modeler/issues/2988)).
+
+**A command that throws.** diagram-js's `CommandStack` empties its current execution only when
+`execute`, `undo` or `redo` returns, so a handler that throws (a drop on a removed shape, a plugin's
+bug) leaves it open, and from then on no edit fires `commandStack.changed`: nothing is redrawn or
+saved, and the next outside change replaces those edits. The kernel wraps the three calls on every
+editable surface; when the outermost one throws with an execution open, it empties the actions and
+dirty elements and the trigger, warns (`onWarning`, until
+[#3006](https://github.com/Miragon/bpmn-modeler/issues/3006) shows a notice) and rethrows, so a
+caller does not go on as if the command ran. A reset at the next import would come too late: it
+replaces the edits made in between. The reset fires neither `elements.changed` nor
+`commandStack.changed`, so half a command is never saved on purpose. Costs: what the command
+changed before it threw stays in the model, drawn only where its handler drew it, and reaches the
+file with the next edit's export; an action it completed before the throw stays on the undo stack;
+the wrap reads `_currentExecution` through the kernel's `upstreamInternals/` adapter, pinned by the
+upstream-shape test.
 
 **Failure and teardown.** A session owns at most one live surface. A failed preparation keeps the old
 surface; a failed construction or load disposes the candidate before trying a fallback; if that also

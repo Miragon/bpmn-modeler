@@ -54,12 +54,18 @@ function carrying(participants: readonly ImportCarryParticipant[]) {
     return { eventBus, store, warnings, errors, carry };
 }
 
-const MOVE_LOST: LocalInputLoss = { kind: "gesture", drag: "shape.move", elementId: "Task_1" };
+const MOVE_LOST: LocalInputLoss = {
+    kind: "gesture",
+    drag: "shape.move",
+    elementId: "Task_1",
+    reason: "gone",
+};
 const PANEL_INPUT_LOST: LocalInputLoss = {
     kind: "panelInput",
     elementId: "Task_1",
     field: "name",
     text: "Approve",
+    reason: "imported",
 };
 
 describe("ImportCarry", () => {
@@ -245,9 +251,37 @@ describe("panelInputParticipant", () => {
         const captured = panelInputParticipant(pendingInput).capture();
 
         expect(captured.resume?.("imported")).toEqual([
-            { kind: "panelInput", elementId: "Task_1", field: "name", text: "Approve invoice" },
-            { kind: "panelInput", elementId: "Task_1", field: "priority", text: "5" },
-            { kind: "panelInput", elementId: undefined, field: undefined, text: "Check" },
+            {
+                kind: "panelInput",
+                elementId: "Task_1",
+                field: "name",
+                text: "Approve invoice",
+                reason: "imported",
+            },
+            {
+                kind: "panelInput",
+                elementId: "Task_1",
+                field: "priority",
+                text: "5",
+                reason: "imported",
+            },
+            {
+                kind: "panelInput",
+                elementId: undefined,
+                field: undefined,
+                text: "Check",
+                reason: "imported",
+            },
+        ]);
+    });
+
+    it("names the failed re-import as the reason after one", () => {
+        const captured = panelInputParticipant(pendingInput).capture();
+
+        expect(captured.resume?.("failed").map((loss) => loss.reason)).toEqual([
+            "failed",
+            "failed",
+            "failed",
         ]);
     });
 

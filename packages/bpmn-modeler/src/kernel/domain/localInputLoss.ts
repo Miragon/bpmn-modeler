@@ -1,4 +1,5 @@
 import { carriedDragWords } from "./dragAcrossImport";
+import type { ImportOutcome } from "./importOutcome";
 
 /** Input of the user's that an import of an outside change dropped. */
 export type LocalInputLoss = PanelInputLoss | GestureLoss | LabelEditLoss;
@@ -8,16 +9,35 @@ interface PanelInputLoss {
     readonly elementId?: string;
     readonly field?: string;
     readonly text?: string;
+    readonly reason: ImportOutcome;
 }
 
-/** A drag the import ended: its element is gone or changed, or no rule knows the drag. */
-interface GestureLoss {
+/** A drag the import ended. */
+type GestureLoss = LostElementGesture | FailedImportGesture | UnknownGesture;
+
+interface EndedGesture {
     readonly kind: "gesture";
     /** The drag's diagram-js event prefix. */
     readonly drag: string;
+}
+
+/** A drag's element that is gone or can no longer take the drag. */
+export interface LostElement {
+    readonly elementId: string;
+    readonly reason: "gone" | "changed";
+}
+
+interface LostElementGesture extends EndedGesture, LostElement {}
+
+interface FailedImportGesture extends EndedGesture {
+    readonly reason: "failed";
     readonly elementId?: string;
-    /** The element is still there but can no longer take the drag. */
-    readonly changed?: boolean;
+}
+
+/** No rule knows the drag, so it is not known which element it held. */
+interface UnknownGesture extends EndedGesture {
+    readonly reason: "unknownDrag";
+    readonly elementId?: never;
 }
 
 /** Text typed into a label editor that the import closed and could not reopen. */
@@ -42,29 +62,53 @@ function quoted(text: string | undefined): string | undefined {
         : `"${line}"`;
 }
 
-function panelInputWarning({ elementId, field, text }: PanelInputLoss): string {
-    const target = field === undefined ? "the properties panel" : `the ${field} field`;
-    const of = elementId === undefined ? "" : ` of ${elementId}`;
-    return `Dropped ${quoted(text) ?? "input"} typed into ${target}${of}: the diagram was re-imported before it was applied`;
-}
+const FAILED = "the re-import failed";
 
 function goneReason(elementId: string): string {
     return `the re-imported diagram no longer has ${elementId}`;
 }
 
-function gestureWarning({ drag, elementId, changed }: GestureLoss): string {
-    if (elementId === undefined) {
-        return `Ended your "${drag}" drag: the diagram was re-imported while it ran`;
+function changedReason(elementId: string): string {
+    return `the re-imported diagram changed ${elementId}`;
+}
+
+const PANEL_INPUT_REASONS = {
+    imported: "the diagram was re-imported before it was applied",
+    failed: FAILED,
+} as const satisfies Record<ImportOutcome, string>;
+
+function panelInputWarning({ elementId, field, text, reason }: PanelInputLoss): string {
+    const target = field === undefined ? "the properties panel" : `the ${field} field`;
+    const of = elementId === undefined ? "" : ` of ${elementId}`;
+    return `Dropped ${quoted(text) ?? "input"} typed into ${target}${of}: ${PANEL_INPUT_REASONS[reason]}`;
+}
+
+function gestureReason(loss: GestureLoss): string {
+    switch (loss.reason) {
+        case "gone":
+            return goneReason(loss.elementId);
+        case "changed":
+            return changedReason(loss.elementId);
+        case "failed":
+            return FAILED;
+        case "unknownDrag":
+            return "the diagram was re-imported while it ran";
     }
-    const gesture = carriedDragWords(drag) ?? `"${drag}" drag of`;
-    const reason = changed ? `the re-imported diagram changed ${elementId}` : goneReason(elementId);
-    return `Ended your ${gesture} ${elementId}: ${reason}`;
+}
+
+function gestureWarning(loss: GestureLoss): string {
+    const { drag, elementId } = loss;
+    const gesture =
+        elementId === undefined
+            ? `"${drag}" drag`
+            : `${carriedDragWords(drag) ?? `"${drag}" drag of`} ${elementId}`;
+    return `Ended your ${gesture}: ${gestureReason(loss)}`;
 }
 
 const LABEL_EDIT_REASONS = {
     gone: goneReason,
     changed: () => "the re-imported diagram changed that label",
-    failed: () => "the re-import failed",
+    failed: () => FAILED,
 } as const satisfies Record<LabelEditLoss["reason"], (elementId: string) => string>;
 
 function labelEditWarning({ elementId, text, reason }: LabelEditLoss): string {

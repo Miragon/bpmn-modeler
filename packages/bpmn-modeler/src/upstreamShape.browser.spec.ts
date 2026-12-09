@@ -9,13 +9,15 @@ import { getDirectEditingContent } from "@miragon/bpmn-modeler-clipboard";
 import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
 
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
+import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
 import { mountCanvas, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the private upstream shapes the typed adapters (WP1) reach into against
  * the *installed* bpmn-js / diagram-js / bpmn-js-bpmnlint — so a renovate bump
- * that moves `directEditing._textbox.content` or `_active`, `popupMenu._getContext`, the
+ * that moves `directEditing._textbox.content` or `_active`, `popupMenu._getContext`,
+ * `commandStack._currentExecution`, the
  * `linting` overlay bookkeeping or the `saveXML` result contract fails here
  * loudly rather than silently no-op'ing in production. Runs against real
  * Chromium because direct editing and the popup menu need layout and focus
@@ -93,6 +95,45 @@ describe("readOpenLabelEditor (diagram-js-direct-editing shape pin)", () => {
         ["no textbox", { _active: { element: { id: "Task_1" }, context: { text: "A" } } }],
     ])("throws when the shape is unexpected (%s)", (_label, value) => {
         expect(() => readOpenLabelEditor(value)).toThrow(/diagram-js-direct-editing/);
+    });
+});
+
+describe("resetOpenExecution (diagram-js CommandStack shape pin)", () => {
+    interface CommandStack {
+        registerHandler(command: string, handler: new () => object): void;
+        execute(command: string, context: object): void;
+    }
+
+    it("ends the execution a throwing command left open, so the next one fires commandStack.changed", () => {
+        const commandStack = modeler!.get<CommandStack>("commandStack");
+        commandStack.registerHandler(
+            "test.throw",
+            class {
+                execute(): never {
+                    throw new Error("thrown");
+                }
+            },
+        );
+        expect(resetOpenExecution(commandStack)).toBeUndefined();
+        expect(() => commandStack.execute("test.throw", {})).toThrow("thrown");
+
+        expect(resetOpenExecution(commandStack)).toEqual({ command: "test.throw" });
+
+        const changed = vi.fn();
+        modeler!.get<EventBus>("eventBus").on("commandStack.changed", changed);
+        modeler!
+            .get<{ moveShape(shape: unknown, delta: object): void }>("modeling")
+            .moveShape(task(), { x: 0, y: 10 });
+        expect(changed).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ["no current execution", {}],
+        ["no actions", { _currentExecution: { dirty: [] } }],
+        ["no dirty list", { _currentExecution: { actions: [] } }],
+        ["an action without its command", { _currentExecution: { actions: [{}], dirty: [] } }],
+    ])("throws when the shape is unexpected (%s)", (_label, value) => {
+        expect(() => resetOpenExecution(value)).toThrow(/diagram-js CommandStack/);
     });
 });
 
