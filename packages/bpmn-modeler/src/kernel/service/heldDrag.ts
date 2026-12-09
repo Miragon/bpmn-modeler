@@ -3,6 +3,7 @@ import {
     followShape,
     waypointGrabCarries,
 } from "../domain/dragAcrossImport";
+import type { LostElement } from "../domain/localInputLoss";
 
 interface Point {
     readonly x: number;
@@ -38,12 +39,6 @@ export interface LiveDiagram {
     tool<T>(name: string): T;
     /** Whether a drag runs; a tool that refuses a start leaves none. */
     dragRuns(): boolean;
-}
-
-/** A restart that could not find its element, or found it changed. */
-interface LostElement {
-    readonly elementId: string;
-    readonly reason: "gone" | "changed";
 }
 
 type Restart = (diagram: LiveDiagram, start: MouseEvent) => LostElement | undefined;

@@ -21,11 +21,13 @@ interface EndedGesture {
     readonly drag: string;
 }
 
-/** Its element is gone or can no longer take the drag. */
-interface LostElementGesture extends EndedGesture {
-    readonly reason: "gone" | "changed";
+/** A drag's element that is gone or can no longer take the drag. */
+export interface LostElement {
     readonly elementId: string;
+    readonly reason: "gone" | "changed";
 }
+
+interface LostElementGesture extends EndedGesture, LostElement {}
 
 interface FailedImportGesture extends EndedGesture {
     readonly reason: "failed";
