@@ -186,6 +186,18 @@ describe("DroppedEditNotices", () => {
         expect(host.notifier.logged("warning")).toEqual([]);
     });
 
+    // The text guard cannot cover this one: the document holds other text.
+    it("reports nothing for an unchanged write, whatever the document holds", async () => {
+        const { host, droppedEdits } = createEditorHost();
+        const editor = host.openEditor(DECISION, OPENED);
+
+        droppedEdits.watchWrite(editor.id, { content: MINE, via: "sync" })("unchanged");
+        await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+
+        expect(host.actionNotifier.notices).toEqual([]);
+        expect(host.notifier.logged("warning")).toEqual([]);
+    });
+
     it("shows no notice for a stale sync whose text the document already holds, line endings aside", async () => {
         const { host, open } = createEditorHost();
         const editor = await open();

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
     ElementTemplateFileQuery,
@@ -9,6 +9,7 @@ import {
     TemplateEditorCommandType,
 } from "@miragon/bpmn-modeler-shared";
 
+import { NOTICE_DELAY_MS } from "../../../editorSession/domain/droppedEditFold";
 import { MessageRoute } from "../../../editorSession/service/WebviewMessageRouter";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
 import {
@@ -37,15 +38,16 @@ const ROUTES: Record<TemplateEditorCommandType, MessageRoute> = {
 
 function open() {
     const notifier = new RecordingNotifier();
+    const actionNotifier = new ScriptedActionNotifier();
     const feature = new ElementTemplateEditorFeature({
         settings: new InMemorySettings({ language: "de" }),
         notifier,
-        actionNotifier: new ScriptedActionNotifier(),
+        actionNotifier,
     });
     const editor = new FakeEditorHandle(PATH);
     editor.content = TEXT;
     feature.store.register(editor);
-    return { feature, editor, notifier };
+    return { feature, editor, notifier, actionNotifier };
 }
 
 describe("ElementTemplateEditorFeature", () => {
@@ -88,6 +90,37 @@ describe("ElementTemplateEditorFeature", () => {
         await feature.router.dispatch(new LogErrorCommand("boom"), editor.id);
 
         expect(notifier.logged("error")).toEqual([expect.stringContaining("status.json")]);
+    });
+
+    describe("tells the user of an edit that did not reach the file", () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it.each([
+            {
+                loss: "a write the editor refuses",
+                command: new SyncDocumentCommand('{"id":"edited"}', 0),
+                message: "Your last edit in status.json could not be written to the file.",
+            },
+            {
+                loss: "an export the page marks documentSyncFailed",
+                command: new LogErrorCommand("Failed to sync changes: boom", undefined, {
+                    documentSyncFailed: true,
+                }),
+                message:
+                    "Your last edit in status.json could not be written to the file: the editor could not export it.",
+            },
+        ])("$loss", async ({ command, message }) => {
+            vi.useFakeTimers();
+            const { feature, editor, actionNotifier } = open();
+            editor.refusesWrites = true;
+
+            await feature.router.dispatch(command, editor.id);
+            await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+
+            expect(actionNotifier.notices.map((notice) => notice.message)).toEqual([message]);
+        });
     });
 
     it("keeps its sessions out of a modeler's store", () => {
