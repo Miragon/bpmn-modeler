@@ -4,7 +4,15 @@ import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { dragElement, labelText, typeIntoLabelEditor } from "../testing/editorGestures";
+import {
+    centerOfBox,
+    dragElement,
+    labelText,
+    movePointerInSteps,
+    pointer,
+    requireElement,
+    typeIntoLabelEditor,
+} from "../testing/editorGestures";
 import { renameElement, shapePositionIn } from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS, SYNC_WAIT } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -179,6 +187,29 @@ describe("a peer's broken intermediate text in the host document", () => {
             expect(webview.host.loggedWarnings).toContain(
                 'Dropped "Review order" typed into the label of Task_CheckOrder: the re-import failed',
             );
+        });
+
+        it("ends a held move and says the re-import failed", async () => {
+            webview = await WebviewUnderTest.boot(bootstrap);
+            const validText = await makeOneSyncedEdit(webview);
+            const start = centerOfBox(
+                requireElement('#js-canvas .djs-element[data-element-id="Task_CheckOrder"]'),
+            );
+            const halfway = { x: start.x, y: start.y + 60 };
+            const commandsBefore = webview.host.receivedCommands.length;
+
+            await pointer.press(start);
+            await movePointerInSteps(start, halfway, 3);
+            webview.host.peerWrite(variant.breakText(validText));
+            await waitForRejection(webview);
+            await movePointerInSteps(halfway, { x: start.x, y: start.y + 120 }, 3);
+            await pointer.release({ x: start.x, y: start.y + 120 });
+            await pause(SYNC_QUIET_MS);
+
+            expect(
+                webview.host.loggedWarnings.filter((line) => line.startsWith("Ended your")),
+            ).toEqual(["Ended your move of Task_CheckOrder: the re-import failed"]);
+            expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
         });
     });
 

@@ -354,6 +354,28 @@ describe("a drag across a re-import of the same document", () => {
         session.expectNoDragLeft();
     });
 
+    it("ends a carried move on a re-import that fails after drawing and says so", async () => {
+        session = await new Session().open();
+        const start = session.centerOf("Task_1");
+        const halfway = { x: start.x, y: start.y + 100 };
+        const eventBus = session.service<EventBus>("eventBus");
+        // Task_1 is drawn again before the import throws.
+        eventBus.once("import.render.complete", () => {
+            throw new Error("import failed after drawing");
+        });
+
+        await pointer.press(start);
+        await moveInSteps(start, halfway);
+        await expect(session.modeler.reloadDiagram(RENAMED_XML)).rejects.toThrow(
+            "import failed after drawing",
+        );
+
+        expect(session.element("Task_1")).toBeDefined();
+        expect(session.warnings).toEqual(["Ended your move of Task_1: the re-import failed"]);
+        await pointer.release(halfway);
+        session.expectNoDragLeft();
+    });
+
     it("ends a drag no rule knows and says so", async () => {
         session = await new Session().open();
         session.dragging().init(new MouseEvent("mousedown"), "plugin.drag", { data: {} });
