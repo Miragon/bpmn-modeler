@@ -1,16 +1,12 @@
 import type BaseViewer from "bpmn-js/lib/BaseViewer";
-import {
-    type DisposableStore,
-    type DroppedInput,
-    NoModelerError,
-} from "@miragon/bpmn-modeler-types";
+import { type DisposableStore, NoModelerError } from "@miragon/bpmn-modeler-types";
 import { ThemeController } from "@miragon/bpmn-modeler-browser";
 
-import { DEBOUNCE_INPUT, SURFACE_ROOTS } from "../domain/kernelNames";
+import { SURFACE_ROOTS } from "../domain/kernelNames";
 import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
-import type { FlushableDebounceInput } from "../port/kernelServices";
+import type { LiveServices } from "./pendingPanelInput";
 import { SurfaceView } from "./viewState";
 
 type SurfaceInstance = Pick<BaseViewer, "get" | "destroy">;
@@ -21,9 +17,6 @@ interface DestroyEventBus {
 }
 
 const SWALLOW_ALL_ERRORS = 10_000;
-
-type PanelInputSlot = Omit<FlushableDebounceInput, "cancel"> &
-    Partial<Pick<FlushableDebounceInput, "cancel">>;
 
 const THEME_ATTRIBUTE = "data-bpmn-theme";
 const CONTRAST_ATTRIBUTE = "data-bpmn-contrast";
@@ -39,7 +32,7 @@ export interface SurfaceServices {
  * The facade owns the {@link DisposableStore} and hands it in, so registration
  * order, and with it LIFO teardown, stays the facade's.
  */
-export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
+export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices, LiveServices {
     private liveInstance: T | undefined;
 
     private view: SurfaceView | undefined;
@@ -128,6 +121,10 @@ export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
         return this.instance.get<S>(name, false) ?? undefined;
     }
 
+    liveService<S>(name: string): S | undefined {
+        return this.liveInstance?.get<S>(name, false) ?? undefined;
+    }
+
     captureViewState(): ViewState {
         return this.liveView().capture();
     }
@@ -139,22 +136,6 @@ export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
     /** @see SurfaceView.keepAcross. Async so a destroyed surface rejects, as `loadDiagram` does. */
     async keepViewAcross<R>(reimport: () => Promise<R>): Promise<R> {
         return this.liveView().keepAcross(reimport);
-    }
-
-    /** `false` once destroyed: a torn-down panel holds no input. */
-    hasPendingInput(): boolean {
-        return this.panelInput()?.hasPending() ?? false;
-    }
-
-    /** A no-op once destroyed. */
-    flushPendingInput(): void {
-        this.panelInput()?.flush();
-    }
-
-    /** Drops the waiting input; nothing once destroyed or when the slot cannot cancel. */
-    cancelPendingInput(): readonly DroppedInput[] {
-        const input = this.panelInput();
-        return typeof input?.cancel === "function" ? input.cancel() : [];
     }
 
     /** Arms the one-time initial fit for the diagram that was just imported. */
@@ -189,18 +170,6 @@ export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
             });
         }
         return this.themeController;
-    }
-
-    // The stock properties panel fills the slot with a plain debounce function,
-    // and a slot written before `cancel` joined the contract has none.
-    private panelInput(): PanelInputSlot | undefined {
-        const input = this.liveInstance?.get<Partial<FlushableDebounceInput>>(
-            DEBOUNCE_INPUT,
-            false,
-        );
-        return typeof input?.hasPending === "function" && typeof input.flush === "function"
-            ? (input as PanelInputSlot)
-            : undefined;
     }
 
     // A half-built bpmn-js has no handle to destroy; its modules still hold page listeners.

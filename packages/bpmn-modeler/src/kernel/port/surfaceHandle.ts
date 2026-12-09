@@ -38,7 +38,8 @@ export interface PendingSaveHandle {
 export interface BpmnSurfaceHandle {
     /**
      * Load BPMN 2.0 XML, replacing any current diagram, and fit it to view. On
-     * an editable surface it drops the {@link PendingInputHandle} input.
+     * an editable surface it drops the {@link PendingInputHandle} input and
+     * ends a running drag.
      */
     loadDiagram(xml: string): Promise<ImportXMLResult>;
 
@@ -48,7 +49,9 @@ export interface BpmnSurfaceHandle {
      * plane, viewbox and selection as far as they still exist. Before the
      * first load it fits like {@link loadDiagram}. On an editable surface it
      * drops the {@link PendingInputHandle} input; to re-import your own export,
-     * call `flushPendingInput()` before you export.
+     * call `flushPendingInput()` before you export. A drag the user holds is
+     * started again on the re-imported elements, or ended with a warning when
+     * its element is gone.
      */
     reloadDiagram(xml: string): Promise<ImportXMLResult>;
 

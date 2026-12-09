@@ -82,7 +82,7 @@ describe("SurfaceCore", () => {
         ]) {
             expect(readAccessor).toThrow(NoModelerError);
         }
-        expect(core.cancelPendingInput()).toEqual([]);
+        expect(core.liveService("canvas")).toBeUndefined();
     });
 
     it("registers its roots as surfaceRoots, the canvas container first", () => {
@@ -191,6 +191,8 @@ describe("SurfaceCore", () => {
         allocate(core, container, new DisposableStore());
 
         expect(core.optionalService("bpmnLintConfig")).toBeUndefined();
+        expect(core.liveService("bpmnLintConfig")).toBeUndefined();
+        expect(core.liveService("canvas")).toBe(core.service("canvas"));
         expect(() => core.service("bpmnLintConfig")).toThrow('No provider for "bpmnLintConfig"!');
     });
 

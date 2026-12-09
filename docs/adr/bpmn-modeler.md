@@ -269,11 +269,14 @@ Selection's reset and `Canvas._clear`, that asks each participant in a fixed ord
 every loss as a `LocalInputLoss`, turned into one warning line by one builder. `diagram.clear`
 covers every entry point (`reloadDiagram`, `loadDiagram`, `newDiagram`, a direct `importXML`) and
 is the last synchronous point before the importer draws; a cancel in the page's document sync
-would leave the async parse in between and reach neither Orca nor npm embedders. A participant
-that throws is reported and does not abort the import. Properties-panel input still waiting in its
-debounce is the first participant and is dropped, not applied: it was typed against the revision
-the import replaces, and applied inside the import it lands on removed elements, adds an implicit
-root and breaks the import or every later export. The peer wins on the same element. The panel's
+would leave the async parse in between and reach neither Orca nor npm embedders. `reloadDiagram`
+resumes what was captured once, after the view restore, in the same fixed order (panel input,
+gesture, label editor); `loadDiagram` and `newDiagram` replace the document and drop it, and a
+clear no entry point resumes (a direct `importXML`) leaves nothing held. A participant that
+throws, in capture or resume, is reported and does not abort the import. Properties-panel input
+still waiting in its debounce is the first participant and is dropped, not applied: it was typed
+against the revision the import replaces, and applied inside the import it lands on removed
+elements, adds an implicit root and breaks the import or every later export. The peer wins on the same element. The panel's
 text fields also commit on blur outside the debounce, and removing a focused field fires that
 blur, so the cancel takes the focus out of a focused panel field with its blur commit held back.
 It does so on every import, not only when it dropped input: the blur commits the trimmed value,
@@ -285,6 +288,23 @@ loses the caret on every import (in the measured name-field cases the re-render 
 and the user sees only a log line (`onWarning`, else `console.warn`) until
 [#3006](https://github.com/Miragon/bpmn-modeler/issues/3006); a `debounceInput` slot without
 `cancel` keeps the break.
+
+**Gestures across a re-import.** The import replaces every element, and diagram-js ends a drag
+only on `diagram.destroy`, so a running move, connect, resize, waypoint drag, space tool drag,
+create, paste or append released on the removed elements throws and leaves the command stack
+running: no later edit syncs. The gesture participant ends a drag of a known kind at the clear,
+while its old elements are drawn, and starts it again once, after the view restore, through its
+own tool on the re-imported elements with the same ids, from the same diagram start point to the
+pointer's last position. A restart, not a retargeted drag context, keeps each tool's preview and
+rules its own, and the release then edits the re-imported revision, so the host accepts it and
+both the gesture and the peer's change stay; ending the drags instead would lose every crossed
+gesture until holding the import back ([#3014](https://github.com/Miragon/bpmn-modeler/issues/3014))
+works. When the element is gone or refuses the drag (a waypoint the peer removed), the gesture
+ends with a `gesture` loss; so does a drag no rule knows. Pans and tools waiting for a press run
+on. Costs: a restarted drag loses state beyond its start arguments; the participant reads
+`dragging.context()` (prefix, payload, start point), which diagram-js offers for introspection
+only, pinned by the kernel's gesture spec; a throwing command handler still wedges the stack
+until a safety net lands.
 
 **Failure and teardown.** A session owns at most one live surface. A failed preparation keeps the old
 surface; a failed construction or load disposes the candidate before trying a fallback; if that also
