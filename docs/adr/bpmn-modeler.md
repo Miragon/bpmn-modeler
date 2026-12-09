@@ -318,7 +318,8 @@ caret. The peer wins on the same element: when the element is gone, its label di
 the editor opened with, or the import failed after the clear, the editor stays closed, the element
 leaves the selection, so Backspace deletes nothing, and a `labelEdit` loss names the dropped text.
 Reopening on the peer's name instead would append the next keys to it and commit the mix. The same
-element is decided on the label alone, so a peer's move of it keeps the typed text. Costs: two private members of
+element is decided on the label alone, so a peer's move of it keeps the typed text, and a name the
+peer cleared is a changed label even though bpmn-js then draws no external label shape. Costs: two private members of
 diagram-js-direct-editing (`_active` for the element and start text, `_textbox.content`), read
 through the kernel's `upstreamInternals/` adapter and pinned by the upstream-shape test, a second
 reach to `_textbox` beside the clipboard's; tool shortcuts (`h`, `l`, `s`, `c`) can still take a key

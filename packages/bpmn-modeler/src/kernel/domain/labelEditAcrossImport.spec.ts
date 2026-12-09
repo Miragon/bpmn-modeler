@@ -58,6 +58,25 @@ describe("labelEditAcrossImport", () => {
             },
         },
         {
+            name: "drops the typed text when the peer cleared that label",
+            reimported: { kind: "found", label: "" },
+            expected: {
+                kind: "drop",
+                loss: {
+                    kind: "labelEdit",
+                    elementId: "Task_CheckOrder",
+                    text: "Approve order",
+                    reason: "changed",
+                },
+            },
+        },
+        {
+            name: "reports nothing lost when the user and the peer both cleared that label",
+            held: { typedText: " " },
+            reimported: { kind: "found", label: "" },
+            expected: { kind: "drop" },
+        },
+        {
             name: "drops the typed text when the element is gone",
             reimported: { kind: "gone" },
             expected: {

@@ -87,9 +87,9 @@ export class LabelEditorCarry implements ImportCarryParticipant {
         if (outcome === "failed") {
             return { kind: "failed" };
         }
-        const element = this.services
-            .liveService<ElementRegistry>("elementRegistry")
-            ?.get(held.shapeId);
+        const registry = this.services.liveService<ElementRegistry>("elementRegistry");
+        // bpmn-js draws an external label only for a name, so a cleared name leaves its owner.
+        const element = registry?.get(held.shapeId) ?? registry?.get(held.elementId);
         if (!element || !directEditing.activate(element)) {
             return { kind: "gone" };
         }

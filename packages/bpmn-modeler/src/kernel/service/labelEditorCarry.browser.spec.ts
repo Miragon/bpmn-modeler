@@ -16,6 +16,10 @@ const SCRIPT_TASK_NAMED_XML = TASK_GATEWAY_SCRIPT_XML.replace(
     '<bpmn:scriptTask id="ScriptTask_1"',
     '<bpmn:scriptTask id="ScriptTask_1" name="Peer named"',
 );
+const END_EVENT_NAMED_XML = TASK_GATEWAY_SCRIPT_XML.replace(
+    '<bpmn:endEvent id="EndEvent_1">',
+    '<bpmn:endEvent id="EndEvent_1" name="Done">',
+);
 const TASK_RENAMED_XML = TASK_GATEWAY_SCRIPT_XML.replace('name="A"', 'name="Peer renamed"');
 const WITHOUT_TASK_XML = TASK_GATEWAY_SCRIPT_XML.replace(
     /\s*<bpmn:task id="Task_1"[\s\S]*?<\/bpmn:task>/,
@@ -86,10 +90,10 @@ class Session {
         return this.service<ElementRegistry>("elementRegistry").get(id) as Shape | undefined;
     }
 
-    /** Opens the editor on Task_1 as a double click does, and types over its label. */
-    async typeLabel(text: string, caretAt?: number): Promise<HTMLElement> {
+    /** Opens the editor on `shapeId` as a double click does, and types over its label. */
+    async typeLabel(text: string, caretAt?: number, shapeId = "Task_1"): Promise<HTMLElement> {
         const directEditing = this.service<{ activate(element: Shape): boolean }>("directEditing");
-        directEditing.activate(this.element("Task_1")!);
+        directEditing.activate(this.element(shapeId)!);
         const content = editorContent()!;
         content.focus();
         await userEvent.fill(content, text);
@@ -230,6 +234,41 @@ describe("an open label editor across reloadDiagram", () => {
             ],
         });
     });
+});
+
+describe("an open external label editor across reloadDiagram", () => {
+    it.each([
+        {
+            typed: "Finished",
+            warnings: [
+                'Dropped "Finished" typed into the label of EndEvent_1: the re-imported diagram changed that label',
+            ],
+        },
+        { typed: "", warnings: [] },
+    ])(
+        "drops $typed typed into the label of an element whose name the peer cleared, as a changed label",
+        async ({ typed, warnings }) => {
+            const open = await openSession();
+            await open.modeler.reloadDiagram(END_EVENT_NAMED_XML);
+            await open.typeLabel(typed, undefined, "EndEvent_1_label");
+
+            await open.modeler.reloadDiagram(TASK_GATEWAY_SCRIPT_XML);
+
+            expect({
+                editorOpen: editorContent() !== null,
+                endEventExists: open.element("EndEvent_1") !== undefined,
+                endEventName: open.element("EndEvent_1")?.businessObject.name,
+                commandStackChanges: open.commandStackChanges,
+                warnings: open.warnings,
+            }).toEqual({
+                editorOpen: false,
+                endEventExists: true,
+                endEventName: undefined,
+                commandStackChanges: [],
+                warnings,
+            });
+        },
+    );
 });
 
 describe("an open label editor across a document replace", () => {
