@@ -6,7 +6,7 @@ import {
     SURFACE_MODE_SERVICE,
 } from "@miragon/bpmn-modeler-types/domain";
 
-import { DIAGRAM_TEMPLATE, kernelVocabularyFor } from "../domain/kernelNames";
+import { DIAGRAM_TEMPLATE, kernelVocabularyOf } from "../domain/kernelNames";
 import { type SurfaceBaseKind, surfaceBaseKind } from "../domain/surfaceBase";
 import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
@@ -145,18 +145,17 @@ export class KernelSurface {
         const Base = base.value as BaseConstructor;
         const kind = surfaceBaseKind(Base);
         const mode = this.modeOn(kind);
+        const kernelModules = [
+            ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
+            this.core.rootsModule(),
+        ];
         const merged = mergeSurfaceFeatures(
             outcomes.slice(0, features.length),
             outcomes.slice(features.length),
-            kernelVocabularyFor(mode !== undefined),
+            kernelVocabularyOf(kernelModules),
             this.reporter,
         );
-        const additionalModules = [
-            ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
-            this.core.rootsModule(),
-            ...this.defaultModules,
-            ...merged.modules,
-        ];
+        const additionalModules = [...kernelModules, ...this.defaultModules, ...merged.modules];
         this.core.allocate(
             store,
             () =>
