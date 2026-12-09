@@ -1,4 +1,9 @@
-import { DocumentWriteResult, SessionMeta } from "../../protocol/domain/editorSessionProtocol";
+import { DocumentWriteResult, sameDocumentText } from "@miragon/bpmn-modeler-core/domain";
+
+import {
+    DocumentWriteResult as DocumentWriteReply,
+    SessionMeta,
+} from "../../protocol/domain/editorSessionProtocol";
 
 /**
  * Local mirror of every open document's text + identity, seeded by the host on
@@ -41,13 +46,17 @@ export class DocumentMirror {
         editorId: string,
         sessionId: number | undefined,
         writtenContent: string,
-        result: DocumentWriteResult | null,
-    ): boolean {
-        const changed = result?.accepted !== false && result?.changed === true;
-        if (changed && this.meta.get(editorId)?.sessionId === sessionId) {
-            this.setContent(editorId, result?.normalizedContent ?? writtenContent);
+        reply: DocumentWriteReply | null,
+    ): DocumentWriteResult {
+        if (reply === null || reply.accepted === false) return "refused";
+        if (reply.changed === true) {
+            if (this.meta.get(editorId)?.sessionId === sessionId) {
+                this.setContent(editorId, reply.normalizedContent ?? writtenContent);
+            }
+            return "applied";
         }
-        return changed;
+        // The host also answers "not changed" for a project or Document it no longer has.
+        return sameDocumentText(this.content(editorId), writtenContent) ? "unchanged" : "refused";
     }
 
     require(editorId: string): SessionMeta {

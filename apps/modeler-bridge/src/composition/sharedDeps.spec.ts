@@ -33,7 +33,7 @@ describe("the bridge's documents", () => {
 
         await expect(
             deps.documents.write(META.editorId, '<definitions id="next"/>', 1),
-        ).resolves.toBe(false);
+        ).resolves.toBe("stale");
 
         expect(frames).toEqual([]);
     });

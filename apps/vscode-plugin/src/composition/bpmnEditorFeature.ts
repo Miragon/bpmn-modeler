@@ -110,7 +110,11 @@ export function register(
         },
         {
             rendering: "on-host-document-change",
-            documentSync: { flushes: deps.flushSvc, pendingEdits: deps.pendingEdits },
+            documentSync: {
+                flushes: deps.flushSvc,
+                pendingEdits: deps.pendingEdits,
+                droppedEdits: deps.droppedEdits,
+            },
             lintingPreference: new VsCodeLintingPreference(),
             propertiesPanelState: new PropertiesPanelStateRepository(context),
         },

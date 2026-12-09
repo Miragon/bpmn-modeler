@@ -21,7 +21,7 @@ describe("EditorSessionDocuments", () => {
         const { editorStore, order, writeContent, document } = openOrder();
         const revision = editorStore.markHostDocumentUpdated(order.id);
 
-        await expect(document.write(order.id, "<edited/>", revision)).resolves.toBe(true);
+        await expect(document.write(order.id, "<edited/>", revision)).resolves.toBe("applied");
         expect(order.content).toBe("<edited/>");
         expect(writeContent).toHaveBeenCalledWith("<edited/>", revision);
     });
@@ -31,7 +31,7 @@ describe("EditorSessionDocuments", () => {
         const { editorStore, order, writeContent, document } = openOrder();
         editorStore.markHostDocumentUpdated(order.id);
 
-        await expect(document.write(order.id, "<migrated/>")).resolves.toBe(true);
+        await expect(document.write(order.id, "<migrated/>")).resolves.toBe("applied");
         expect(order.content).toBe("<migrated/>");
         expect(writeContent).toHaveBeenCalledWith("<migrated/>", undefined);
     });

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
+import { DocumentWriteOutcome } from "../../../editorSession/domain/documentWrite";
 import { BpmnModelerService, BpmnModelerServiceOptions } from "./BpmnModelerService";
 import { EngineVersionStatusBarParticipant } from "./EngineVersionStatusBarParticipant";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
@@ -56,8 +57,8 @@ function createService(
 function holdNextWrite(host: TestHost) {
     let finishWrite: (applied: boolean) => void = () => {};
     vi.spyOn(host.documents, "write").mockReturnValueOnce(
-        new Promise<boolean>((resolve) => {
-            finishWrite = resolve;
+        new Promise<DocumentWriteOutcome>((resolve) => {
+            finishWrite = (applied) => resolve(applied ? "applied" : "refused");
         }),
     );
     return (applied: boolean) => finishWrite(applied);
@@ -410,7 +411,7 @@ describe("BpmnModelerService.sync", () => {
         const { service, editor } = createService(C8_DOC);
 
         const synced = await service.sync(editor.id, NO_PLATFORM_DOC);
-        expect(synced).toBe(true);
+        expect(synced).toBe("applied");
         expect(editor.content).toBe(NO_PLATFORM_DOC);
 
         // Guard must have been released in the `finally`, so display is not skipped.
@@ -418,12 +419,12 @@ describe("BpmnModelerService.sync", () => {
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(1);
     });
 
-    it("notifies, returns false, and still releases the guard on a write error", async () => {
+    it("notifies, answers failed, and still releases the guard on a write error", async () => {
         const { service, host, editor } = createService(C8_DOC);
         vi.spyOn(host.documents, "write").mockRejectedValueOnce(new Error("disk full"));
 
         const synced = await service.sync(editor.id, "<xml/>");
-        expect(synced).toBe(false);
+        expect(synced).toBe("failed");
         expect(host.notifier.errors).toEqual([
             "A problem occurred while trying to sync the BPMN file.\ndisk full",
         ]);
@@ -440,7 +441,7 @@ describe("BpmnModelerService.sync", () => {
 
         const [msg] = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery");
         expect(msg.documentRevision).toBe(1);
-        expect(await service.sync(editor.id, "<stale/>", 0)).toBe(false);
+        expect(await service.sync(editor.id, "<stale/>", 0)).toBe("stale");
         expect(editor.content).toBe(C8_DOC);
     });
 });
@@ -485,7 +486,7 @@ describe("BpmnModelerService.changeEngineVersion", () => {
 
     it("tells the user when the host refuses the version write", async () => {
         const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
-        vi.spyOn(host.documents, "write").mockResolvedValueOnce(false);
+        vi.spyOn(host.documents, "write").mockResolvedValueOnce("refused");
 
         const result = await service.changeEngineVersion(editor.id);
 
@@ -515,7 +516,7 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         editor.active = true;
         vi.spyOn(host.documents, "write").mockImplementationOnce(async (_editorId, content) => {
             editor.content = content;
-            return false;
+            return "unchanged" as const;
         });
 
         await service.changeEngineVersion(editor.id);
@@ -529,7 +530,7 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
         vi.spyOn(host.documents, "write").mockImplementationOnce(async () => {
             host.store.markHostDocumentUpdated(editor.id);
-            return true;
+            return "applied" as const;
         });
 
         const result = await service.changeEngineVersion(editor.id);
@@ -543,7 +544,7 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
         vi.spyOn(host.documents, "write").mockImplementationOnce(async () => {
             host.store.unregister(editor.id, editor);
-            return false;
+            return "refused" as const;
         });
 
         const result = await service.changeEngineVersion(editor.id);

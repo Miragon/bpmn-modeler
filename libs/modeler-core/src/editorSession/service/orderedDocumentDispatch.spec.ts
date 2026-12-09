@@ -51,14 +51,18 @@ describe("dispatchInDocumentOrder", () => {
         expect(written).toEqual(["first", "second"]);
     });
 
-    it("drops a sync based on an outdated host revision", async () => {
-        const { store, written, fire } = setup();
+    // The handler answers it stale, which is where the user is told of the drop.
+    it("hands a sync based on an outdated host revision to its handler and records nothing", async () => {
+        const { store, handle } = setup();
         store.markHostDocumentUpdated(EDITOR);
+        const handled: string[] = [];
 
-        await fire(sync("stale", 0));
-        await fire(sync("fresh", 1));
+        await dispatchInDocumentOrder(store, EDITOR, handle, sync("stale", 0), async () => {
+            handled.push("stale");
+        });
 
-        expect(written).toEqual(["fresh"]);
+        expect(handled).toEqual(["stale"]);
+        expect(store.isLatestDocumentSyncApplied(EDITOR, handle)).toBe(true);
     });
 
     it("does not record syncs whose revision went stale while they waited", async () => {

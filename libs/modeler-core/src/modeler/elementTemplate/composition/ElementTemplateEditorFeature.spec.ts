@@ -11,7 +11,13 @@ import {
 
 import { MessageRoute } from "../../../editorSession/service/WebviewMessageRouter";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
-import { FakeEditorHandle, HANDLED, InMemorySettings, RecordingNotifier } from "../../../testing";
+import {
+    FakeEditorHandle,
+    HANDLED,
+    InMemorySettings,
+    RecordingNotifier,
+    ScriptedActionNotifier,
+} from "../../../testing";
 import { ElementTemplateEditorFeature } from "./ElementTemplateEditorFeature";
 import { TemplateEditorLanguageParticipant } from "../service/TemplateEditorLanguageParticipant";
 
@@ -34,6 +40,7 @@ function open() {
     const feature = new ElementTemplateEditorFeature({
         settings: new InMemorySettings({ language: "de" }),
         notifier,
+        actionNotifier: new ScriptedActionNotifier(),
     });
     const editor = new FakeEditorHandle(PATH);
     editor.content = TEXT;

@@ -1,0 +1,101 @@
+import { promises as fs } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { afterEach, describe, expect, it } from "vitest";
+
+import {
+    hostNotification,
+    hostReply,
+    registerParams,
+    waitForFrame,
+} from "./__fixtures__/bridgeHarness";
+import { createBridge } from "./composition/bridge";
+
+const OPENED = '<definitions id="opened"/>';
+const EDITED = '<definitions id="edited"/>';
+
+interface Frame {
+    readonly id?: number;
+    readonly method?: string;
+    readonly params?: {
+        readonly tone?: string;
+        readonly message?: string;
+        readonly labels?: readonly string[];
+    };
+}
+
+const roots: string[] = [];
+
+afterEach(async () => {
+    await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true })));
+});
+
+async function openOrder() {
+    const root = await fs.mkdtemp(join(tmpdir(), "bridge-dropped-edits-"));
+    roots.push(root);
+    const frames: Frame[] = [];
+    const { rpc } = createBridge((line) => frames.push(JSON.parse(line)));
+    const editorId = `file://${join(root, "order.bpmn")}`;
+    await rpc.handleLine(
+        hostNotification(
+            "session/register",
+            registerParams(editorId, root, editorId.slice(7), OPENED),
+        ),
+    );
+    const pagePosts = (message: object) =>
+        rpc.handleLine(hostNotification("webview/message", { editorId, message }));
+    return { rpc, frames, pagePosts };
+}
+
+const isNotice = (frame: Frame) => frame.method === "actionNotice/show";
+
+describe("the bridge's notice for an edit that did not reach the document", () => {
+    it("asks IntelliJ to show a warning with Show Log for an export the page marks failed", async () => {
+        const { frames, pagePosts } = await openOrder();
+
+        await pagePosts({
+            type: "LogErrorCommand",
+            log: "Failed to sync diagram changes: boom",
+            documentSyncFailed: true,
+        });
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+        expect(notice.params).toEqual({
+            tone: "warning",
+            message:
+                "Your last edit in order.bpmn could not be written to the file: the editor could not export it.",
+            labels: ["Show Log"],
+        });
+    });
+
+    // IntelliJ's own revision check answers a write made at a replaced revision this way.
+    it("asks IntelliJ to show a warning for a write IntelliJ does not accept", async () => {
+        const { rpc, frames, pagePosts } = await openOrder();
+
+        await pagePosts({ type: "SyncDocumentCommand", content: EDITED, documentRevision: 0 });
+        const write = await waitForFrame(frames, (frame) => frame.method === "document/write");
+        await rpc.handleLine(hostReply(write.id, { changed: false, accepted: false }));
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+        expect(notice.params).toEqual({
+            tone: "warning",
+            message: "Your last edit in order.bpmn could not be written to the file.",
+            labels: ["Show Log"],
+        });
+    });
+
+    it("asks IntelliJ to open its log when the user picks Show Log", async () => {
+        const { rpc, frames, pagePosts } = await openOrder();
+
+        await pagePosts({
+            type: "LogErrorCommand",
+            log: "Failed to sync diagram changes: boom",
+            documentSyncFailed: true,
+        });
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+        await rpc.handleLine(hostReply(notice.id, { chosen: 0 }));
+
+        await waitForFrame(frames, (frame) => frame.method === "notifier/openConsole");
+    });
+});

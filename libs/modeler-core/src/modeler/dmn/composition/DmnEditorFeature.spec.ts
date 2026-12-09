@@ -64,6 +64,7 @@ function createFeature({
             documentSync: {
                 flushes: new DocumentFlushService(host.store, host.notifier),
                 pendingEdits,
+                droppedEdits: host.droppedEdits,
             },
             propertiesPanelState: keepsPanelState ? host.propertiesPanelState : undefined,
         },

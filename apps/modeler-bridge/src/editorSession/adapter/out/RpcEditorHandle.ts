@@ -1,5 +1,10 @@
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
-import { DocumentChangeEvent, EditorSubscription, SettingChange } from "@miragon/bpmn-modeler-core";
+import {
+    DocumentChangeEvent,
+    DocumentWriteResult as CoreWriteResult,
+    EditorSubscription,
+    SettingChange,
+} from "@miragon/bpmn-modeler-core";
 import { BridgeSettings } from "../../../kernel/adapter/out/BridgeSettings";
 import { Rpc, RpcErrorReply } from "../../../transport/adapter/out/Rpc";
 import { METHODS } from "../../../protocol/domain/descriptor";
@@ -63,7 +68,10 @@ export class RpcEditorHandle implements HostEditorHandle {
         return this.mirror.content(this.id);
     }
 
-    async writeContent(content: string, expectedDocumentRevision?: number): Promise<boolean> {
+    async writeContent(
+        content: string,
+        expectedDocumentRevision?: number,
+    ): Promise<CoreWriteResult> {
         let result: DocumentWriteResult | null;
         try {
             result = (await this.rpc.request(METHODS.documentWrite, {
@@ -74,7 +82,7 @@ export class RpcEditorHandle implements HostEditorHandle {
             })) as DocumentWriteResult | null;
         } catch (error) {
             // The host answers an edit its Document failed with an error and logs it.
-            if (error instanceof RpcErrorReply) return false;
+            if (error instanceof RpcErrorReply) return "refused";
             throw error;
         }
         return this.mirror.completeWrite(this.id, this.meta.sessionId, content, result);

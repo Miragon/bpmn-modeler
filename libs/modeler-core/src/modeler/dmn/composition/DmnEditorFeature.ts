@@ -5,6 +5,7 @@ import { DocumentRendering } from "../../../editorSession/domain/documentRenderi
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    failedExportHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
 import { propertiesPanelRoutes } from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
@@ -74,10 +75,12 @@ export class DmnEditorFeature {
             GetDmnFileCommand: [
                 displayDocumentHandler(this.dmnService, ports.notifier, "Dmn modeler is ready"),
             ],
-            SyncDocumentCommand: [syncDocumentHandler(this.dmnService)],
+            SyncDocumentCommand: [
+                syncDocumentHandler(this.dmnService, extensions.documentSync.droppedEdits),
+            ],
             DocumentFlushedCommand: [documentFlushedHandler(extensions.documentSync.flushes)],
             LogWarningCommand: [logToHost],
-            LogErrorCommand: [logToHost],
+            LogErrorCommand: [logToHost, failedExportHandler(extensions.documentSync.droppedEdits)],
             RequestFocusCommand: [requestFocusHandler(ports.store)],
             GetDmnModelerSettingCommand: [getDmnModelerSettingHandler(settingsBroadcaster)],
             ...propertiesPanelRoutes(this.panel),

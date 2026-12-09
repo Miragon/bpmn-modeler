@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FormFileQuery } from "@miragon/bpmn-modeler-shared";
 
+import { DocumentWriteOutcome } from "../../../editorSession/domain/documentWrite";
 import { createTestHost, TestHost } from "../../../testing";
 import { FormModelerService } from "./FormModelerService";
 import { JsonFormTextEdits } from "../adapter/out/JsonFormTextEdits";
@@ -18,6 +19,7 @@ function createService(content: string) {
         host.store,
         new DocumentFlushService(host.store, host.notifier),
         host.notifier,
+        host.droppedEdits,
     );
     const service = new FormModelerService(host.store, host.documents, host.notifier, {
         picker: host.picker,
@@ -32,8 +34,8 @@ function createService(content: string) {
 function holdNextWrite(host: TestHost) {
     let finishWrite: (changed: boolean) => void = () => {};
     const write = vi.spyOn(host.documents, "write").mockReturnValueOnce(
-        new Promise<boolean>((resolve) => {
-            finishWrite = resolve;
+        new Promise<DocumentWriteOutcome>((resolve) => {
+            finishWrite = (changed) => resolve(changed ? "applied" : "refused");
         }),
     );
     return { write, finishWrite: (changed: boolean) => finishWrite(changed) };
@@ -76,7 +78,7 @@ describe("FormModelerService", () => {
 
     it("does not render or save a fallback form when its host write is rejected", async () => {
         const { service, host, editor } = createService("");
-        vi.spyOn(host.documents, "write").mockResolvedValueOnce(false);
+        vi.spyOn(host.documents, "write").mockResolvedValueOnce("refused");
 
         expect(await service.display(editor.id)).toBe(false);
         expect(editor.saveCount).toBe(0);
@@ -90,7 +92,7 @@ describe("FormModelerService", () => {
         const { service, host, editor } = createService("");
         vi.spyOn(host.documents, "write").mockImplementationOnce(async (_editorId, content) => {
             editor.content = content;
-            return false;
+            return "unchanged" as const;
         });
 
         expect(await service.display(editor.id)).toBe(true);
@@ -160,7 +162,7 @@ describe("FormModelerService", () => {
         const { service, host, editor } = createService(FORM);
         vi.spyOn(host.documents, "write").mockRejectedValueOnce(new Error("write failed"));
 
-        expect(await service.sync(editor.id, FORM)).toBe(false);
+        expect(await service.sync(editor.id, FORM)).toBe("failed");
         expect(host.notifier.errors).toEqual([
             "A problem occurred while trying to sync the form file.\nwrite failed",
         ]);
@@ -174,7 +176,7 @@ describe("FormModelerService", () => {
 
         const [query] = editor.postedOfType<FormFileQuery>("FormFileQuery");
         expect(query.documentRevision).toBe(1);
-        expect(await service.sync(editor.id, "{}", 0)).toBe(false);
+        expect(await service.sync(editor.id, "{}", 0)).toBe("stale");
         expect(editor.content).toBe(FORM);
     });
 });

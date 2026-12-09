@@ -8,6 +8,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 
 import { createTestHost, FakeEditorHandle, TestHost } from "../../testing";
+import { DocumentSyncOutcome } from "../domain/documentWrite";
 import { DocumentFlushService } from "./DocumentFlushService";
 import type { ModelerFileExtension } from "../../kernel/domain/modelerFileExtension";
 import { PendingEditsFlush, PendingEditsFlushResult } from "./PendingEditsFlush";
@@ -24,7 +25,11 @@ class RecordingModeler {
 
     constructor(private readonly host: TestHost) {}
 
-    sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
         this.syncs.push({ editorId, content, documentRevision });
         return this.host.documents.write(editorId, content);
     }
@@ -39,7 +44,7 @@ describe("PendingEditsFlush", () => {
     beforeEach(() => {
         host = createTestHost();
         flushes = new DocumentFlushService(host.store, host.notifier);
-        pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier);
+        pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier, host.droppedEdits);
         modelers = {
             ".bpmn": new RecordingModeler(host),
             ".dmn": new RecordingModeler(host),
@@ -124,6 +129,19 @@ describe("PendingEditsFlush", () => {
             expect(editor.content).toBe("<v2/>");
         },
     );
+
+    it("logs and reports a flushed write the document refuses", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+        editor.refusesWrites = true;
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id);
+        webviewReplies(editor, "flushed", "<v2/>", 0);
+
+        await expect(flushing).resolves.toEqual({ status: "unavailable" });
+        expect(host.notifier.logged("warning")).toEqual([
+            "diagram.bpmn: an edit from the save flush was not written: the editor refused the write.",
+        ]);
+    });
 
     it("is unavailable for a file type no modeler serves", async () => {
         const editor = host.openEditor("/work/notes.txt");
@@ -263,7 +281,7 @@ describe("PendingEditsFlush", () => {
         pendingEdits.serve(".bpmn", {
             sync: async () => {
                 host.openEditor("/work/diagram.bpmn");
-                return true;
+                return "applied";
             },
         });
 
@@ -299,7 +317,7 @@ describe("PendingEditsFlush", () => {
 
     it("releases the destructive lock when the flushed content does not reach the document", async () => {
         const editor = host.openEditor("/work/diagram.bpmn", "<other/>");
-        pendingEdits.serve(".bpmn", { sync: async () => false });
+        pendingEdits.serve(".bpmn", { sync: async () => "refused" });
 
         const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
         const { token } = lastFlushQuery(editor);
@@ -339,7 +357,7 @@ describe("PendingEditsFlush", () => {
         [
             "the flushed content does not reach the document",
             (editor) => {
-                modelers[".bpmn"].sync = async () => false;
+                modelers[".bpmn"].sync = async () => "refused";
                 webviewReplies(editor, "flushed", "<v3/>");
             },
         ],

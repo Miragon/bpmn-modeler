@@ -211,6 +211,7 @@ function createFeature(
                   documentSync: {
                       flushes: new DocumentFlushService(host.store, host.notifier),
                       pendingEdits: { serve: (extension) => servedExtensions.push(extension) },
+                      droppedEdits: host.droppedEdits,
                   },
                   lintingPreference: host.lintingPreference,
                   propertiesPanelState: host.propertiesPanelState,

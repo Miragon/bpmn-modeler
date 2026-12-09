@@ -172,7 +172,7 @@ export function describeDocumentContract(
 
                     await expect(
                         fixture.documents.write(order, EDITED, revisionOf(fixture, order)),
-                    ).resolves.toBe(true);
+                    ).resolves.toBe("applied");
 
                     expect(read(order)).toEqual({ content: EDITED, hostContent: EDITED });
                 },
@@ -184,7 +184,7 @@ export function describeDocumentContract(
                 fixture.editElsewhere(order, CHANGED_ELSEWHERE);
 
                 await expect(fixture.documents.write(order, EDITED, staleRevision)).resolves.toBe(
-                    false,
+                    "stale",
                 );
 
                 expect(read(order)).toEqual({
@@ -193,26 +193,25 @@ export function describeDocumentContract(
                 });
             });
 
-            // The document sync and the version change read `false` as a refusal; a
-            // rejection shows the user an error instead.
+            // The document sync tells the user of a refusal; a rejection shows an error instead.
             it("refuses a write the host fails to apply, and keeps the document's text", async () => {
                 const order = fixture.open(ORDER.path, ORDER.content);
                 fixture.failEdits(order);
 
                 await expect(
                     fixture.documents.write(order, EDITED, fixture.revision(order)),
-                ).resolves.toBe(false);
+                ).resolves.toBe("refused");
 
                 expect(read(order)).toEqual({ content: ORDER.content, hostContent: ORDER.content });
             });
 
-            // The document sync tells this apart from a refusal by reading the content.
-            it("answers a write of the text the document holds with false and keeps it", async () => {
+            // Nothing was lost, so the document sync shows no notice for it.
+            it("answers a write of the text the document holds with unchanged and keeps it", async () => {
                 const order = fixture.open(ORDER.path, ORDER.content);
 
                 await expect(
                     fixture.documents.write(order, ORDER.content, fixture.revision(order)),
-                ).resolves.toBe(false);
+                ).resolves.toBe("unchanged");
 
                 expect(read(order)).toEqual({ content: ORDER.content, hostContent: ORDER.content });
             });
@@ -223,8 +222,10 @@ export function describeDocumentContract(
                 const order = fixture.open(ORDER.path, ORDER.content);
                 const revision = fixture.revision(order);
 
-                await expect(documents.write(order, EDITED, revision)).resolves.toBe(true);
-                await expect(documents.write(order, EDITED_AGAIN, revision)).resolves.toBe(true);
+                await expect(documents.write(order, EDITED, revision)).resolves.toBe("applied");
+                await expect(documents.write(order, EDITED_AGAIN, revision)).resolves.toBe(
+                    "applied",
+                );
 
                 expect(fixture.revision(order)).toBe(revision);
                 expect(read(order)).toEqual({ content: EDITED_AGAIN, hostContent: EDITED_AGAIN });
@@ -239,7 +240,7 @@ export function describeDocumentContract(
                         EDITED.replace(/\n/g, "\r\n"),
                         fixture.revision(order),
                     ),
-                ).resolves.toBe(true);
+                ).resolves.toBe("applied");
 
                 const { content, hostContent } = read(order);
                 expect({ content, normalized: normalizeLineEndings(content) }).toEqual({
@@ -254,7 +255,7 @@ export function describeDocumentContract(
 
                 await expect(
                     fixture.documents.write(invoice, EDITED, fixture.revision(invoice)),
-                ).resolves.toBe(true);
+                ).resolves.toBe("applied");
 
                 expect({ order: read(order), invoice: read(invoice) }).toEqual({
                     order: { content: CHANGED_ELSEWHERE, hostContent: CHANGED_ELSEWHERE },

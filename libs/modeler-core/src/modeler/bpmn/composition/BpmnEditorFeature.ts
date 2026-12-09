@@ -5,6 +5,7 @@ import {
     GetBpmnPluginsCommand,
     GetFormPreviewCommand,
     GetFormReferenceStatusCommand,
+    LogErrorCommand,
     MessageOfType,
     NavigateToImplementationCommand,
     NavigateToReferencedModelCommand,
@@ -30,6 +31,7 @@ import { ArtifactService } from "../../../kernel/service/ArtifactService";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    failedExportHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
 import { propertiesPanelRoutes } from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
@@ -45,6 +47,7 @@ import { PropertiesPanelService } from "../../../editorSession/service/Propertie
 import { PropertiesPanelStatePort } from "../../../editorSession/port/PropertiesPanelStatePort";
 import {
     CommandTable,
+    MessageHandler,
     WebviewMessageRouter,
 } from "../../../editorSession/service/WebviewMessageRouter";
 import { renderParticipantFor } from "../../../editorSession/service/DocumentRenderParticipant";
@@ -261,7 +264,7 @@ export class BpmnEditorFeature {
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost],
-            LogErrorCommand: [logToHost],
+            LogErrorCommand: [logToHost, ...this.failedExportHandlers(extensions.documentSync)],
             ShowInfoCommand: [showInfoHandler(ports.notifier)],
             RequestFocusCommand: [requestFocusHandler(ports.store)],
             GetDiagramAsSVGCommand: {
@@ -361,6 +364,13 @@ export class BpmnEditorFeature {
         this.rulePackages.dispose();
     }
 
+    /** A host whose own plumbing owns the document reports its own failed export. */
+    private failedExportHandlers(
+        documentSync: ModelerDocumentSync | undefined,
+    ): MessageHandler<LogErrorCommand>[] {
+        return documentSync ? [failedExportHandler(documentSync.droppedEdits)] : [];
+    }
+
     private documentSyncRoutes(
         documentSync: ModelerDocumentSync | undefined,
     ): CommandTable<DocumentSyncCommand> {
@@ -382,7 +392,7 @@ export class BpmnEditorFeature {
                 ),
                 resumeElementIdReviewHandler(this.elementIdReview),
             ],
-            SyncDocumentCommand: [syncDocumentHandler(this.bpmnService)],
+            SyncDocumentCommand: [syncDocumentHandler(this.bpmnService, documentSync.droppedEdits)],
             DocumentFlushedCommand: [documentFlushedHandler(documentSync.flushes)],
         };
     }

@@ -330,8 +330,12 @@ describe("createTestHost", () => {
         host.openEditor("/work/invoice.bpmn", "<invoice/>", { focused: true });
         const revision = host.store.markHostDocumentUpdated(order.id);
 
-        await expect(host.documents.write(order.id, "<edited/>", revision)).resolves.toBe(true);
-        await expect(host.documents.write(order.id, "<stale/>", revision - 1)).resolves.toBe(false);
+        await expect(host.documents.write(order.id, "<edited/>", revision)).resolves.toBe(
+            "applied",
+        );
+        await expect(host.documents.write(order.id, "<stale/>", revision - 1)).resolves.toBe(
+            "stale",
+        );
         await host.documents.save(order.id);
 
         expect(host.documents.getContent(order.id)).toBe("<edited/>");

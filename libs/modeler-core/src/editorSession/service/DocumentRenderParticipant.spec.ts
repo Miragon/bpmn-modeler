@@ -73,7 +73,7 @@ describe("DocumentRenderParticipant", () => {
     it("does not echo the core's own write of a webview edit back to the webview", async () => {
         const { host, service, editor } = await openDmnSession();
 
-        expect(await service.sync(editor.id, EDITED_DMN, 0)).toBe(true);
+        expect(await service.sync(editor.id, EDITED_DMN, 0)).toBe("applied");
 
         expect(editor.content).toBe(EDITED_DMN);
         expect(editor.posted).toEqual([]);

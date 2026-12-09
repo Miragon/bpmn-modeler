@@ -32,7 +32,7 @@ describeDocumentContract("EditorSessionDocuments over FakeEditorHandle", () => {
         revision: (editorId) => store.currentHostDocumentRevision(editorId),
         hostContent: (editorId) => handleOf(editorId).content,
         failEdits: (editorId) => {
-            vi.spyOn(handleOf(editorId), "writeContent").mockResolvedValue(false);
+            vi.spyOn(handleOf(editorId), "writeContent").mockResolvedValue("refused");
         },
         failSaves: (editorId) => {
             const handle = handleOf(editorId);

@@ -20,7 +20,11 @@ import { vsCodeModelerPreferences } from "../shared/adapter/out/modelerConfigura
 import { ModelerPreferences } from "../shared/port/ModelerPreferences";
 import { EditorHandleFactory } from "../modeler/editor-session/adapter/in/ModelerEditorController";
 import { ArtifactService, QuestionQueue } from "@miragon/bpmn-modeler-core";
-import { DocumentFlushService, PendingEditsFlush } from "@miragon/bpmn-modeler-core";
+import {
+    DocumentFlushService,
+    DroppedEditNotices,
+    PendingEditsFlush,
+} from "@miragon/bpmn-modeler-core";
 import { VsCodePluginApprovalStore } from "../modeler/bpmn/adapter/out/VsCodePluginApprovalStore";
 import { VsCodeTemplatePreferenceStore } from "../modeler/bpmn/adapter/out/VsCodeTemplatePreferenceStore";
 import { NodeInstalledPackages } from "../modeler/bpmn/adapter/out/NodeInstalledPackages";
@@ -50,6 +54,7 @@ export interface SharedDeps {
     artifactSvc: ArtifactService;
     flushSvc: DocumentFlushService;
     pendingEdits: PendingEditsFlush;
+    droppedEdits: DroppedEditNotices;
     /** The one approval list the plugins, the rule packages and the add-on catalog share. */
     pluginApprovals: VsCodePluginApprovalStore;
     /** Every approval question, so two notices never stand side by side. */
@@ -85,6 +90,9 @@ export function buildSharedDeps(context: ExtensionContext): SharedDeps {
     const notifier = new VsCodeNotifier();
     // One flush service for every editor: requests are keyed per editorId.
     const flushSvc = new DocumentFlushService(editorStore, notifier);
+    const actionNotifier = new VsCodeActionNotifier();
+    const droppedEdits = new DroppedEditNotices(editorStore, notifier, actionNotifier);
+    context.subscriptions.push(droppedEdits);
     const pluginApprovals = new VsCodePluginApprovalStore(context.globalState);
     const installedPackages = new NodeInstalledPackages();
     // A window changes its remote or its first folder only through an extension host restart.
@@ -101,14 +109,15 @@ export function buildSharedDeps(context: ExtensionContext): SharedDeps {
         statusBar: new VsCodeStatusBar(),
         notifier,
         picker: new VsCodePicker(),
-        actionNotifier: new VsCodeActionNotifier(),
+        actionNotifier,
         clipboard: new VsCodeClipboard(),
         textEditor: new VsCodeTextEditor(context.subscriptions),
         preferences: vsCodeModelerPreferences,
         createEditorHandle: VsCodeEditorHandle.create,
         artifactSvc: new ArtifactService(vsWorkspace, vsSettings, notifier),
         flushSvc,
-        pendingEdits: new PendingEditsFlush(editorStore, flushSvc, notifier),
+        pendingEdits: new PendingEditsFlush(editorStore, flushSvc, notifier, droppedEdits),
+        droppedEdits,
         pluginApprovals,
         approvalQuestions: new QuestionQueue(),
         templatePreferences: new VsCodeTemplatePreferenceStore({

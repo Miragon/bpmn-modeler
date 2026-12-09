@@ -59,6 +59,7 @@ const KINDS: ModelerKind[] = [
                 host.store,
                 new DocumentFlushService(host.store, host.notifier),
                 host.notifier,
+                host.droppedEdits,
             );
             const service = new FormModelerService(host.store, host.documents, host.notifier, {
                 picker: host.picker,

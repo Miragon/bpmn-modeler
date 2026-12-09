@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { DmnFileQuery } from "@miragon/bpmn-modeler-shared";
 
+import { DocumentWriteOutcome } from "../../../editorSession/domain/documentWrite";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { createTestHost, TestHost } from "../../../testing";
 import { DmnModelerService } from "./DmnModelerService";
@@ -20,8 +21,8 @@ function createService(content = DMN_DOC) {
 function holdNextWrite(host: TestHost) {
     let finishWrite: (applied: boolean) => void = () => {};
     vi.spyOn(host.documents, "write").mockReturnValueOnce(
-        new Promise<boolean>((resolve) => {
-            finishWrite = resolve;
+        new Promise<DocumentWriteOutcome>((resolve) => {
+            finishWrite = (applied) => resolve(applied ? "applied" : "refused");
         }),
     );
     return (applied: boolean) => finishWrite(applied);
@@ -104,8 +105,8 @@ describe("DmnModelerService.display", () => {
         // Hold the guard by leaving the sync write pending, then race a display.
         let finishWrite: (applied: boolean) => void = () => {};
         vi.spyOn(host.documents, "write").mockReturnValueOnce(
-            new Promise<boolean>((resolve) => {
-                finishWrite = resolve;
+            new Promise<DocumentWriteOutcome>((resolve) => {
+                finishWrite = (applied) => resolve(applied ? "applied" : "refused");
             }),
         );
         const syncing = service.sync(editor.id, "<xml/>");
@@ -164,7 +165,7 @@ describe("DmnModelerService.sync", () => {
         const { service, editor } = createService();
 
         const synced = await service.sync(editor.id, "<xml/>");
-        expect(synced).toBe(true);
+        expect(synced).toBe("applied");
         expect(editor.content).toBe("<xml/>");
 
         // Guard must have been released in the `finally`, so display is not skipped.
@@ -172,13 +173,13 @@ describe("DmnModelerService.sync", () => {
         expect(editor.postedOfType("DmnFileQuery")).toHaveLength(1);
     });
 
-    it("notifies, returns false, and still releases the guard on a write error", async () => {
+    it("notifies, answers failed, and still releases the guard on a write error", async () => {
         const { service, host, editor } = createService();
         const diskFull = new Error("disk full");
         vi.spyOn(host.documents, "write").mockRejectedValueOnce(diskFull);
 
         const synced = await service.sync(editor.id, "<xml/>");
-        expect(synced).toBe(false);
+        expect(synced).toBe("failed");
         expect(host.notifier.logged("error")).toEqual([
             `A problem occurred while trying to sync the DMN file. ${diskFull.stack}`,
         ]);
@@ -196,7 +197,7 @@ describe("DmnModelerService.sync", () => {
 
         const [msg] = editor.postedOfType<DmnFileQuery>("DmnFileQuery");
         expect(msg.documentRevision).toBe(1);
-        expect(await service.sync(editor.id, "<stale/>", 0)).toBe(false);
+        expect(await service.sync(editor.id, "<stale/>", 0)).toBe("stale");
         expect(editor.content).toBe(DMN_DOC);
     });
 });

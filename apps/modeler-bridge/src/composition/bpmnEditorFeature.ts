@@ -77,7 +77,11 @@ export function register(
         },
         {
             rendering: "host-driven",
-            documentSync: { flushes: deps.flushSvc, pendingEdits: deps.pendingEdits },
+            documentSync: {
+                flushes: deps.flushSvc,
+                pendingEdits: deps.pendingEdits,
+                droppedEdits: deps.droppedEdits,
+            },
             lintingPreference,
             modeSwitch: false,
         },
