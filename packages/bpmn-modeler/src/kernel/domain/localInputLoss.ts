@@ -37,6 +37,7 @@ interface FailedImportGesture extends EndedGesture {
 /** No rule knows the drag, so it is not known which element it held. */
 interface UnknownGesture extends EndedGesture {
     readonly reason: "unknownDrag";
+    readonly elementId?: never;
 }
 
 /** Text typed into a label editor that the import closed and could not reopen. */
@@ -96,11 +97,11 @@ function gestureReason(loss: GestureLoss): string {
 }
 
 function gestureWarning(loss: GestureLoss): string {
-    const elementId = loss.reason === "unknownDrag" ? undefined : loss.elementId;
+    const { drag, elementId } = loss;
     const gesture =
         elementId === undefined
-            ? `"${loss.drag}" drag`
-            : `${carriedDragWords(loss.drag) ?? `"${loss.drag}" drag of`} ${elementId}`;
+            ? `"${drag}" drag`
+            : `${carriedDragWords(drag) ?? `"${drag}" drag of`} ${elementId}`;
     return `Ended your ${gesture}: ${gestureReason(loss)}`;
 }
 
