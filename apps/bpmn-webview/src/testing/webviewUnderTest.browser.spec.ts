@@ -16,6 +16,16 @@ function firstShapeDrawn(): Promise<void> {
     });
 }
 
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
+/** Outside any webview's listener scope, so it outlives each dispose. */
+function recordPageErrors(): { readonly messages: string[]; stop(): void } {
+    const messages: string[] = [];
+    const record = (event: ErrorEvent) => messages.push(event.message);
+    window.addEventListener("error", record);
+    return { messages, stop: () => window.removeEventListener("error", record) };
+}
+
 describe("the webview under test", () => {
     afterEach(() => {
         WebviewUnderTest.disposeLive();
@@ -49,9 +59,31 @@ describe("the webview under test", () => {
         expect(Object.hasOwn(document, "execCommand")).toBe(true);
 
         webview.dispose();
+        await nextFrame();
 
         expect(Object.hasOwn(document, "execCommand")).toBe(false);
         expect(webview.surface.live()).toEqual([]);
+    });
+
+    it("destroys its surface only after the callbacks the surface queued for the next frame", async () => {
+        const pageErrors = recordPageErrors();
+        try {
+            vi.spyOn(document, "hasFocus").mockReturnValue(true);
+            const webview = await WebviewUnderTest.boot(bootstrap);
+            const registry = webview.surface.get<{ getAll(): unknown[] }>("elementRegistry");
+            // Its selection.changed listener focuses the canvas in the next frame.
+            webview.surface
+                .get<{ select(element: unknown): void }>("selection")
+                .select(registry.getAll().at(-1));
+
+            webview.dispose();
+            await nextFrame();
+
+            expect(pageErrors.messages).toEqual([]);
+            expect(webview.surface.live()).toEqual([]);
+        } finally {
+            pageErrors.stop();
+        }
     });
 
     it("frees the slot of a webview disposed while it boots", async () => {
@@ -76,9 +108,7 @@ describe("the webview under test", () => {
     });
 
     it("keeps the surface of a webview disposed after it drew but before it was ready, so its bootstrap throws nothing", async () => {
-        const pageErrors: string[] = [];
-        const recordPageError = (event: ErrorEvent) => pageErrors.push(event.message);
-        window.addEventListener("error", recordPageError);
+        const pageErrors = recordPageErrors();
         try {
             const booting = WebviewUnderTest.boot(bootstrap);
             const rejected = expect(booting).rejects.toThrow("disposed while it booted");
@@ -93,12 +123,12 @@ describe("the webview under test", () => {
             await vi.waitFor(() => expect(panelHost?.getAttribute("aria-busy")).toBe("false"), {
                 timeout: 15_000,
             });
-            await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+            await nextFrame();
 
-            expect(pageErrors).toEqual([]);
+            expect(pageErrors.messages).toEqual([]);
             expect(next.unhandledPageErrors()).toEqual([]);
         } finally {
-            window.removeEventListener("error", recordPageError);
+            pageErrors.stop();
         }
     });
 });

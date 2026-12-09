@@ -129,10 +129,11 @@ export class WebviewUnderTest {
 
     /**
      * Tears the webview down as a closed VS Code tab would: the host stops
-     * delivering, the page hears `pagehide`, its DOM and listeners go, and its
-     * surface is destroyed. A tab takes the page with it; on a shared test page
-     * the surface's page-wide hooks, such as the clipboard polyfill's root
-     * registry, would otherwise keep every disposed webview reachable.
+     * delivering, the page hears `pagehide`, its DOM and listeners go, and after
+     * the next frame its surface is destroyed. A tab takes the page with it; on
+     * a shared test page the surface's page-wide hooks, such as the clipboard
+     * polyfill's root registry, would otherwise keep every disposed webview
+     * reachable.
      *
      * A webview disposed before it was ready keeps its surface: its bootstrap
      * goes on past `pagehide` and would throw on a destroyed canvas. That
@@ -153,8 +154,21 @@ export class WebviewUnderTest {
         this.translatorSubscriptions.close();
         if (WebviewUnderTest.live === this) WebviewUnderTest.live = undefined;
         if (!this.ready) return;
-        for (const injector of this.surface.live()) {
-            injector.get<{ destroy(): void }>("bpmnjs").destroy();
-        }
+        // A selection's canvas focus and the resize the DOM removal causes are
+        // queued for the next frame and throw on a destroyed canvas.
+        requestAnimationFrame(() =>
+            setTimeout(() => {
+                for (const injector of this.surface.live()) {
+                    try {
+                        injector.get<{ destroy(): void }>("bpmnjs").destroy();
+                    } catch (error) {
+                        // The test is over and the destroy only frees memory; a
+                        // state its test left broken, such as an open search pad
+                        // over a re-imported root, must not fail a later test.
+                        console.warn("A disposed webview's surface threw on destroy", error);
+                    }
+                }
+            }),
+        );
     }
 }
