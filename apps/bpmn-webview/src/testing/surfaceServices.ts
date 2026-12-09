@@ -25,6 +25,11 @@ export class SurfaceServices {
         return injector;
     }
 
+    /** The injectors of every surface not yet destroyed. */
+    live(): SurfaceInjector[] {
+        return [...this.liveInjectors];
+    }
+
     get<T>(name: string): T {
         return this.current().get<T>(name);
     }
