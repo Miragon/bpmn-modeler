@@ -1,4 +1,5 @@
 import { ActionNotice } from "../../kernel/domain/actionNotice";
+import { writeBaseRevision } from "./documentWrite";
 import { DroppedEditCause, DroppedEdits, WriteLossCause } from "./droppedEdit";
 
 export const DROPPED_EDIT_NOTICE_ID = "droppedEdit";
@@ -60,8 +61,15 @@ const SOURCE_TEXT: Record<UnwrittenEditSource, string> = {
 };
 
 const LOG_REASON: Record<WriteLossCause, (detail: UnwrittenEditDetail) => string> = {
-    staleRevision: ({ documentRevision = 0, hostRevision }) =>
-        `it was made against revision ${documentRevision}, and the document is at revision ${hostRevision}`,
+    staleRevision: ({ documentRevision, hostRevision }) => {
+        const base = writeBaseRevision(documentRevision);
+        // The host can count an outside change before the core hears of it.
+        const now =
+            hostRevision === undefined || hostRevision === base
+                ? "the document changed since"
+                : `the document is at revision ${hostRevision}`;
+        return `it was made against revision ${base}, and ${now}`;
+    },
     writeRefused: () => "the editor refused the write",
 };
 

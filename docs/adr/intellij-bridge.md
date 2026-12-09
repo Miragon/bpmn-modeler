@@ -185,8 +185,9 @@ mutation.
   forgets it.
 - The host advances `documentRevision` on external changes. Renders carry it to
   the webview, writes return it as `expectedDocumentRevision`, and stale writes
-  are rejected with `accepted: false`. Registration re-seeds the revision so a
-  restart cannot reset the protection.
+  are rejected with `accepted: false` and `staleRevision: true`, which the bridge
+  answers as `stale`, as the core's own revision check does. Registration re-seeds
+  the revision so a restart cannot reset the protection.
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the

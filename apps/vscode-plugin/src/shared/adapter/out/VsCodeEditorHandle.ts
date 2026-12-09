@@ -4,7 +4,7 @@ import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import {
     DocumentChangeEvent,
-    DocumentWriteResult,
+    DocumentWriteOutcome,
     EditorHandle,
     EditorSubscription,
     minimalReplacement,
@@ -95,7 +95,7 @@ export class VsCodeEditorHandle implements EditorHandle {
     async writeContent(
         content: string,
         _expectedDocumentRevision?: number,
-    ): Promise<DocumentWriteResult> {
+    ): Promise<DocumentWriteOutcome> {
         this.assertWritableFileSystem("write to", "editable");
 
         const replacement = minimalReplacement(this.document.getText(), content);

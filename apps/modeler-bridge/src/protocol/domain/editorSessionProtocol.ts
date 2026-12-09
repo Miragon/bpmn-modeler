@@ -89,6 +89,11 @@ export interface DocumentWriteResult {
     /** False when the host rejected a stale session or document revision. */
     accepted?: boolean;
     /**
+     * True on a rejection because the document moved past the write's revision,
+     * or an outside change has not reached the core yet.
+     */
+    staleRevision?: boolean;
+    /**
      * The bytes the host Document actually holds, present only when the host
      * normalised the written content (line separators) so the mirror stays exact.
      */
@@ -196,6 +201,7 @@ export const EDITOR_SESSION_CORE_TO_HOST_REQUESTS = [
         resultFixture: {
             changed: true,
             accepted: true,
+            staleRevision: false,
             normalizedContent: "<bpmn/>",
         } satisfies DocumentWriteResult,
     },

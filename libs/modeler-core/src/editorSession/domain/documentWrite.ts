@@ -1,10 +1,10 @@
 import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
 
-/** What a host's document did with one core write. */
-export type DocumentWriteResult = "applied" | "unchanged" | "refused";
-
-/** {@link DocumentWriteResult}, or `stale`: the core did not pass on a write made against a replaced revision. */
-export type DocumentWriteOutcome = DocumentWriteResult | "stale";
+/**
+ * What became of one core write: `stale` when it was made against a replaced
+ * revision, whether the core caught that or the host did.
+ */
+export type DocumentWriteOutcome = "applied" | "unchanged" | "refused" | "stale";
 
 /** {@link DocumentWriteOutcome}, or `failed`: the write threw, and the modeler service already showed its error. */
 export type DocumentSyncOutcome = DocumentWriteOutcome | "failed";
@@ -30,4 +30,9 @@ export function writeChangedDocument(outcome: DocumentSyncOutcome): boolean {
 /** Whether two document texts are the same once line endings are normalized. */
 export function sameDocumentText(actual: string, expected: string): boolean {
     return normalizeLineEndings(actual) === normalizeLineEndings(expected);
+}
+
+/** The revision a write was made against: one without a revision counts as made against the first. */
+export function writeBaseRevision(documentRevision: number | undefined): number {
+    return documentRevision ?? 0;
 }

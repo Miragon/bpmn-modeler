@@ -1,7 +1,7 @@
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 import {
     DocumentChangeEvent,
-    DocumentWriteResult as CoreWriteResult,
+    DocumentWriteOutcome,
     EditorSubscription,
     SettingChange,
 } from "@miragon/bpmn-modeler-core";
@@ -71,7 +71,7 @@ export class RpcEditorHandle implements HostEditorHandle {
     async writeContent(
         content: string,
         expectedDocumentRevision?: number,
-    ): Promise<CoreWriteResult> {
+    ): Promise<DocumentWriteOutcome> {
         let result: DocumentWriteResult | null;
         try {
             result = (await this.rpc.request(METHODS.documentWrite, {

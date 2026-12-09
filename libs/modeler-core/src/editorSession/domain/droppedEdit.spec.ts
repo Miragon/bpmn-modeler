@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DocumentSyncOutcome, documentHoldsWrite, writeChangedDocument } from "./documentWrite";
+import {
+    DocumentSyncOutcome,
+    documentHoldsWrite,
+    writeBaseRevision,
+    writeChangedDocument,
+} from "./documentWrite";
 import { DroppedEditCause, lostEditCause } from "./droppedEdit";
 
 describe("lostEditCause", () => {
@@ -33,4 +38,14 @@ describe("documentWrite", () => {
             expect(writeChangedDocument(outcome)).toBe(changed);
         },
     );
+});
+
+describe("writeBaseRevision", () => {
+    it.each<[number | undefined, number]>([
+        [undefined, 0],
+        [0, 0],
+        [3, 3],
+    ])("reads a write made against %s as made against revision %s", (revision, base) => {
+        expect(writeBaseRevision(revision)).toBe(base);
+    });
 });

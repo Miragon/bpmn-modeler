@@ -89,6 +89,18 @@ describe("droppedEditLogLine", () => {
         );
     });
 
+    it("names no newer revision when the host refused a change the core has not heard of", () => {
+        expect(
+            droppedEditLogLine("order.bpmn", "staleRevision", {
+                via: "sync",
+                documentRevision: 2,
+                hostRevision: 2,
+            }),
+        ).toBe(
+            "order.bpmn: an edit from the editor's sync was not written: it was made against revision 2, and the document changed since.",
+        );
+    });
+
     it("reads a sync without a revision as made against the first one", () => {
         expect(
             droppedEditLogLine("order.bpmn", "staleRevision", { via: "save", hostRevision: 1 }),

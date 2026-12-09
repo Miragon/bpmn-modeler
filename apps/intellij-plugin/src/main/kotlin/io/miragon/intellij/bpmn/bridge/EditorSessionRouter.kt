@@ -570,13 +570,19 @@ internal class EditorSessionRouter(
             return
         }
         deps.channel.replyFromEdt(id, "document/write") {
+            if (sessions[editorId] !== entry) {
+                return@replyFromEdt DocumentWriteResult(changed = false, accepted = false)
+            }
             if (
-                sessions[editorId] !== entry ||
                 (expectedDocumentRevision == null && hasPendingExternalUpdate(editorId)) ||
                 (expectedDocumentRevision != null &&
                     expectedDocumentRevision != entry.documentRevision.get())
             ) {
-                return@replyFromEdt DocumentWriteResult(changed = false, accepted = false)
+                return@replyFromEdt DocumentWriteResult(
+                    changed = false,
+                    accepted = false,
+                    staleRevision = true,
+                )
             }
             var changed = false
             val session = entry.session

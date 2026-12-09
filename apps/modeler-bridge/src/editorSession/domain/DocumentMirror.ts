@@ -1,9 +1,6 @@
-import { DocumentWriteResult, sameDocumentText } from "@miragon/bpmn-modeler-core/domain";
+import { DocumentWriteOutcome, sameDocumentText } from "@miragon/bpmn-modeler-core/domain";
 
-import {
-    DocumentWriteResult as DocumentWriteReply,
-    SessionMeta,
-} from "../../protocol/domain/editorSessionProtocol";
+import { DocumentWriteResult, SessionMeta } from "../../protocol/domain/editorSessionProtocol";
 
 /**
  * Local mirror of every open document's text + identity, seeded by the host on
@@ -46,8 +43,9 @@ export class DocumentMirror {
         editorId: string,
         sessionId: number | undefined,
         writtenContent: string,
-        reply: DocumentWriteReply | null,
-    ): DocumentWriteResult {
+        reply: DocumentWriteResult | null,
+    ): DocumentWriteOutcome {
+        if (reply?.accepted === false && reply.staleRevision === true) return "stale";
         if (reply === null || reply.accepted === false) return "refused";
         if (reply.changed === true) {
             if (this.meta.get(editorId)?.sessionId === sessionId) {

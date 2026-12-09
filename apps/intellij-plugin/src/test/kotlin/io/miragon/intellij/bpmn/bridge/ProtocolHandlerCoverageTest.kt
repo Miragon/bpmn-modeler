@@ -226,7 +226,13 @@ class ProtocolHandlerCoverageTest {
         val wired = wireChannel().also { this.wired = it }
         val resultsByMethod =
             linkedMapOf<String, RpcResult>(
-                "document/write" to DocumentWriteResult(changed = true, accepted = true, normalizedContent = "<x/>"),
+                "document/write" to
+                    DocumentWriteResult(
+                        changed = true,
+                        accepted = true,
+                        normalizedContent = "<x/>",
+                        staleRevision = false,
+                    ),
                 "document/save" to DocumentSaveResult(saved = true),
                 "picker/show" to PickerShowResult(selected = listOf(0)),
                 "confirm/show" to ConfirmShowResult(confirmed = true),

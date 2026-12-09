@@ -1,6 +1,6 @@
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
-import { DocumentWriteResult } from "../editorSession/domain/documentWrite";
+import { DocumentWriteOutcome } from "../editorSession/domain/documentWrite";
 import {
     DocumentChangeEvent,
     EditorSubscription,
@@ -105,7 +105,7 @@ export class FakeEditorHandle implements EditorHandle {
         return this.content;
     }
 
-    async writeContent(content: string): Promise<DocumentWriteResult> {
+    async writeContent(content: string): Promise<DocumentWriteOutcome> {
         if (content === this.content) return "unchanged";
         if (this.refusesWrites) return "refused";
         this.changeDocument(content);

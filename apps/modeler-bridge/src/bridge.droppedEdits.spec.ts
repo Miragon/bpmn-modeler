@@ -69,21 +69,32 @@ describe("the bridge's notice for an edit that did not reach the document", () =
         });
     });
 
-    // IntelliJ's own revision check answers a write made at a replaced revision this way.
-    it("asks IntelliJ to show a warning for a write IntelliJ does not accept", async () => {
-        const { rpc, frames, pagePosts } = await openOrder();
-
-        await pagePosts({ type: "SyncDocumentCommand", content: EDITED, documentRevision: 0 });
-        const write = await waitForFrame(frames, (frame) => frame.method === "document/write");
-        await rpc.handleLine(hostReply(write.id, { changed: false, accepted: false }));
-        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
-
-        expect(notice.params).toEqual({
-            tone: "warning",
+    it.each([
+        {
+            refusal: "for a session it no longer has",
+            reply: { changed: false, accepted: false },
             message: "Your last edit in order.bpmn could not be written to the file.",
-            labels: ["Show Log"],
-        });
-    });
+        },
+        {
+            // IntelliJ counts an outside change before the core hears of it.
+            refusal: "because the document changed since the write's revision",
+            reply: { changed: false, accepted: false, staleRevision: true },
+            message:
+                "Your last edit in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.",
+        },
+    ])(
+        "asks IntelliJ to show a warning for a write it refuses $refusal",
+        async ({ reply, message }) => {
+            const { rpc, frames, pagePosts } = await openOrder();
+
+            await pagePosts({ type: "SyncDocumentCommand", content: EDITED, documentRevision: 0 });
+            const write = await waitForFrame(frames, (frame) => frame.method === "document/write");
+            await rpc.handleLine(hostReply(write.id, reply));
+            const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+            expect(notice.params).toEqual({ tone: "warning", message, labels: ["Show Log"] });
+        },
+    );
 
     it("asks IntelliJ to open its log when the user picks Show Log", async () => {
         const { rpc, frames, pagePosts } = await openOrder();

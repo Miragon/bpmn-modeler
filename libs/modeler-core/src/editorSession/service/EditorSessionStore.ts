@@ -4,7 +4,7 @@ import { isHiddenEditorError } from "../../kernel/domain/errors";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandTarget } from "../domain/CommandTarget";
-import { sameDocumentText } from "../domain/documentWrite";
+import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
@@ -141,7 +141,7 @@ export class EditorSessionStore {
     /** Rejects webview writes based on an older host snapshot. */
     isHostDocumentRevisionCurrent(editorId: string, revision?: number): boolean {
         const current = this.currentHostDocumentRevision(editorId);
-        return revision === undefined ? current === 0 : revision === current;
+        return writeBaseRevision(revision) === current;
     }
 
     /** Records the newest full-document sync attempted by one exact session. */
