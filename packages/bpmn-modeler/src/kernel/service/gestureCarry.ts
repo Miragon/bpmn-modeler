@@ -1,18 +1,14 @@
 import { dragAcrossImport, holdsExistingElements } from "../domain/dragAcrossImport";
 import type { LocalInputLoss } from "../domain/localInputLoss";
+import type { SelectionManager } from "../port/canvasManagers";
 import { type DragContext, type HeldDrag, holdDrag, type LiveDiagram } from "./heldDrag";
 import type { CapturedInput, ImportCarryParticipant } from "./importCarry";
-import type { LiveServices } from "./pendingPanelInput";
+import type { LiveServices } from "./surfaceCore";
 
 interface Dragging {
     context(): DragContext | null;
     cancel(restore?: boolean): void;
     move(event: MouseEvent, activate?: boolean): void;
-}
-
-interface Selection {
-    get(): readonly { readonly id: string }[];
-    select(elements: readonly object[]): void;
 }
 
 interface ElementRegistry {
@@ -27,6 +23,10 @@ interface Canvas {
 
 const NOTHING: CapturedInput = { losses: [] };
 
+interface GestureServices extends LiveServices {
+    readonly selection: SelectionManager;
+}
+
 /**
  * A drag that runs when an import of an outside change clears the diagram: the
  * import replaces every element, and diagram-js ends a drag only when the diagram
@@ -35,7 +35,7 @@ const NOTHING: CapturedInput = { losses: [] };
  * with the same ids, after the view is restored.
  */
 export class GestureCarry implements ImportCarryParticipant {
-    constructor(private readonly services: LiveServices) {}
+    constructor(private readonly services: GestureServices) {}
 
     /** Whether the running drag acts on elements the diagram had before it started. */
     holdsExistingElements(): boolean {
@@ -60,7 +60,9 @@ export class GestureCarry implements ImportCarryParticipant {
         }
         if (decision.kind === "end") {
             dragging.cancel(false);
-            return { losses: [{ kind: "gesture", drag: context.prefix }] };
+            const loss: LocalInputLoss = { kind: "gesture", drag: context.prefix };
+            // Said only on a re-import: an import that replaces the document drops its drags unsaid.
+            return { losses: [], resume: () => [loss] };
         }
         const held = holdDrag({ ...context, prefix: decision.prefix }, this.selectedIds(context));
         // Ended while its old elements are drawn, so its preview and markers go with them.
@@ -74,7 +76,7 @@ export class GestureCarry implements ImportCarryParticipant {
             return [];
         }
         const diagram = this.liveDiagram(dragging);
-        this.reselect(held.selectedIds);
+        this.services.selection.selectElementsByIds([...held.selectedIds]);
         try {
             const lost = held.restart(diagram, this.pressAt(held.localStart));
             if (lost) {
@@ -92,18 +94,9 @@ export class GestureCarry implements ImportCarryParticipant {
 
     // A drag past its threshold has taken the selection aside; its end puts it back.
     private selectedIds(context: DragContext): readonly string[] {
-        const selected = context.active
-            ? (context.payload.previousSelection ?? [])
-            : this.service<Selection>("selection").get();
-        return selected.map(({ id }) => id);
-    }
-
-    private reselect(ids: readonly string[]): void {
-        const registry = this.service<ElementRegistry>("elementRegistry");
-        const live = ids.flatMap((id) => registry.get(id) ?? []);
-        if (live.length > 0) {
-            this.service<Selection>("selection").select(live);
-        }
+        return context.active
+            ? (context.payload.previousSelection ?? []).map(({ id }) => id)
+            : this.services.selection.getSelectedElementIds();
     }
 
     // A press at the drag's start in diagram coordinates, wherever the restored view put it.

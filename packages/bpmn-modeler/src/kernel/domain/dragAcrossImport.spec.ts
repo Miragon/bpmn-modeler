@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { dragAcrossImport, grabFitsWaypoints, holdsExistingElements } from "./dragAcrossImport";
+import {
+    dragAcrossImport,
+    followShape,
+    holdsExistingElements,
+    waypointGrabCarries,
+} from "./dragAcrossImport";
 
 describe("dragAcrossImport", () => {
     it.each<{ prefix: string; drag: string; decision: "carry" | "keep" | "end" }>([
@@ -55,13 +60,32 @@ describe("holdsExistingElements", () => {
     });
 });
 
-describe("grabFitsWaypoints", () => {
+describe("waypointGrabCarries", () => {
     it.each([
-        { index: 0, waypoints: 2, fits: true },
-        { index: 1, waypoints: 2, fits: true },
-        { index: 2, waypoints: 2, fits: false },
-        { index: 3, waypoints: 2, fits: false },
-    ])("says $fits for waypoint $index of $waypoints", ({ index, waypoints, fits }) => {
-        expect(grabFitsWaypoints(index, waypoints)).toBe(fits);
+        { atPress: 3, live: 3, carries: true, peer: "moved no waypoint in or out" },
+        { atPress: 3, live: 2, carries: false, peer: "removed a waypoint" },
+        { atPress: 2, live: 6, carries: false, peer: "added waypoints" },
+    ])("says $carries when the peer $peer", ({ atPress, live, carries }) => {
+        expect(waypointGrabCarries(atPress, live)).toBe(carries);
+    });
+});
+
+describe("followShape", () => {
+    it("moves the point by the shape's offset", () => {
+        expect(followShape({ x: 100, y: 50 }, { x: 80, y: 30 }, { x: 110, y: 10 })).toEqual({
+            x: 130,
+            y: 30,
+        });
+    });
+
+    it("keeps the point where the shape stayed", () => {
+        expect(followShape({ x: 100, y: 50 }, { x: 80, y: 30 }, { x: 80, y: 30 })).toEqual({
+            x: 100,
+            y: 50,
+        });
+    });
+
+    it("reads a missing coordinate as zero", () => {
+        expect(followShape({ x: 100, y: 50 }, {}, { x: 5, y: 7 })).toEqual({ x: 105, y: 57 });
     });
 });

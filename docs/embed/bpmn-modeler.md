@@ -353,7 +353,8 @@ example after a language change, call `flushPendingInput()` before `exportDiagra
 A drag the user holds when `reloadDiagram` runs (a move, connection, resize, waypoint or space tool
 drag, or a create, paste or append that follows the pointer) is carried across: it is started again
 on the re-imported elements with the same ids, so the release lands in the new diagram. When its
-element is gone, the drag ends and a warning names it. `loadDiagram` and `newDiagram` replace the
+element is gone, or a waypoint drag's connection gained or lost waypoints, the drag ends and a
+warning names it. `loadDiagram` and `newDiagram` replace the
 document and end a running drag without carrying it.
 
 ```ts

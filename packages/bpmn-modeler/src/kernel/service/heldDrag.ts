@@ -1,4 +1,8 @@
-import { type CarriedDragPrefix, grabFitsWaypoints } from "../domain/dragAcrossImport";
+import {
+    type CarriedDragPrefix,
+    followShape,
+    waypointGrabCarries,
+} from "../domain/dragAcrossImport";
 
 interface Point {
     readonly x: number;
@@ -116,26 +120,23 @@ function onLiveElement(
     };
 }
 
+/**
+ * @param waypointsAtPress The preview reshapes the held connection from the drag's
+ *   start on, so its tool's own copy of the pressed waypoints, if any, counts.
+ */
 function onLiveConnection(
     held: DiagramElement,
-    index: number,
+    waypointsAtPress: readonly Point[] | undefined,
     restart: (connection: DiagramElement, diagram: LiveDiagram, start: MouseEvent) => void,
 ): Restart {
+    const pressedCount = (waypointsAtPress ?? held.waypoints ?? []).length;
     return onLiveElement(held, (connection, diagram, start) => {
-        if (!grabFitsWaypoints(index, connection.waypoints?.length ?? 0)) {
+        if (!waypointGrabCarries(pressedCount, connection.waypoints?.length ?? 0)) {
             return { elementId: held.id, changed: true };
         }
         restart(connection, diagram, start);
         return undefined;
     });
-}
-
-// The shape's offset since the press, so a peer's move of it carries the connection start along.
-function followShape(point: Point, before: DiagramElement, after: DiagramElement): Point {
-    return {
-        x: point.x + (after.x ?? 0) - (before.x ?? 0),
-        y: point.y + (after.y ?? 0) - (before.y ?? 0),
-    };
 }
 
 type RestartReader = (context: DragContext, pointer: MouseEvent | undefined) => Restart;
@@ -165,7 +166,7 @@ const RESTARTS: Readonly<Record<CarriedDragPrefix, RestartReader>> = {
         const index = data.context?.bendpointIndex as number;
         return onLiveConnection(
             elementOf(data.context?.connection),
-            index,
+            data.context?.waypoints as readonly Point[] | undefined,
             (flow, diagram, start) => {
                 diagram
                     .tool<BendpointMoveTool>("bendpointMove")
@@ -177,7 +178,7 @@ const RESTARTS: Readonly<Record<CarriedDragPrefix, RestartReader>> = {
         const index = data.context?.segmentEndIndex as number;
         return onLiveConnection(
             elementOf(data.context?.connection),
-            index,
+            data.context?.originalWaypoints as readonly Point[] | undefined,
             (flow, diagram, start) => {
                 diagram
                     .tool<ConnectionSegmentMoveTool>("connectionSegmentMove")

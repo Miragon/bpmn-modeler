@@ -2,11 +2,7 @@ import type { DroppedInput } from "@miragon/bpmn-modeler-types";
 
 import { DEBOUNCE_INPUT } from "../domain/kernelNames";
 import type { FlushableDebounceInput } from "../port/kernelServices";
-
-/** The services of the live bpmn-js instance; `undefined` once it is destroyed. */
-export interface LiveServices {
-    liveService<S>(name: string): S | undefined;
-}
+import type { LiveServices } from "./surfaceCore";
 
 type PanelInputSlot = Omit<FlushableDebounceInput, "cancel"> &
     Partial<Pick<FlushableDebounceInput, "cancel">>;

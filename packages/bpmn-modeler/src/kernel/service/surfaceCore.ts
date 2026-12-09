@@ -6,7 +6,6 @@ import { SURFACE_ROOTS } from "../domain/kernelNames";
 import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
-import type { LiveServices } from "./pendingPanelInput";
 import { SurfaceView } from "./viewState";
 
 type SurfaceInstance = Pick<BaseViewer, "get" | "destroy">;
@@ -26,6 +25,11 @@ export interface SurfaceServices {
     service<S>(name: string): S;
     /** `undefined` when the instance was built without the service. */
     optionalService<S>(name: string): S | undefined;
+}
+
+/** The services of the live bpmn-js instance; `undefined` once it is destroyed. */
+export interface LiveServices {
+    liveService<S>(name: string): S | undefined;
 }
 
 /**

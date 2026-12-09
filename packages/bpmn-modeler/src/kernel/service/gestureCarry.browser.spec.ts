@@ -13,6 +13,7 @@ import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
 import { TASK_GATEWAY_SCRIPT_XML } from "../../__fixtures__/bpmnXml";
 import { mountWithPanel, removeMounts, settleObserver } from "../../testing/surfaceMount";
 import { GestureCarry } from "./gestureCarry";
+import { ElementSelectionManager } from "./selection";
 
 interface Point {
     readonly x: number;
@@ -33,6 +34,26 @@ const WITHOUT_END_EVENT_XML = TASK_GATEWAY_SCRIPT_XML.replace(
     .replace(/\s*<bpmn:sequenceFlow id="Flow_3"[^>]*\/>/, "")
     .replace(/\s*<bpmndi:BPMNShape id="EndEvent_1_di"[\s\S]*?<\/bpmndi:BPMNShape>/, "")
     .replace(/\s*<bpmndi:BPMNEdge id="Flow_3_di"[\s\S]*?<\/bpmndi:BPMNEdge>/, "");
+// Flow_3's middle bendpoint at (280,240) is gone: its index 1 is now the flow's end.
+const FLOW_3_STRAIGHTENED_XML = replaceOnce(
+    TASK_GATEWAY_SCRIPT_XML,
+    /<di:waypoint x="280" y="145" \/>\s*<di:waypoint x="280" y="240" \/>\s*<di:waypoint x="362" y="240" \/>/,
+    '<di:waypoint x="300" y="140" />\n        <di:waypoint x="366" y="228" />',
+);
+// Flow_1 steps up between Task_1 and Gateway_1: its segment index 1 is now the first stub.
+const FLOW_1_STEPPED_XML = replaceOnce(
+    TASK_GATEWAY_SCRIPT_XML,
+    /<di:waypoint x="200" y="120" \/>\s*<di:waypoint x="255" y="120" \/>/,
+    '<di:waypoint x="200" y="120" />\n        <di:waypoint x="215" y="120" />\n        <di:waypoint x="215" y="100" />\n        <di:waypoint x="240" y="100" />\n        <di:waypoint x="240" y="120" />\n        <di:waypoint x="255" y="120" />',
+);
+
+function replaceOnce(xml: string, pattern: RegExp, replacement: string): string {
+    const replaced = xml.replace(pattern, replacement);
+    if (replaced === xml) {
+        throw new Error(`The fixture no longer matches ${pattern}`);
+    }
+    return replaced;
+}
 
 const pointer = {
     press: (at: Point) => userEvent.pointer([{ coords: at, keys: "[MouseLeft>]" }]),
@@ -277,6 +298,62 @@ describe("a drag across a re-import of the same document", () => {
         session.expectNoDragLeft();
     });
 
+    it("ends a bendpoint move whose flow the peer gave fewer waypoints and says so", async () => {
+        session = await new Session().open();
+        const start = session.page({ x: 280, y: 240 });
+        const target = session.centerOf("ScriptTask_1");
+        const halfway = { x: (start.x + target.x) / 2, y: (start.y + target.y) / 2 };
+
+        await pointer.moveTo({ x: start.x, y: start.y - 15 });
+        await pointer.moveTo(start);
+        await pointer.press(start);
+        await moveInSteps(start, halfway);
+        expect(session.dragging().context()?.prefix).toBe("bendpoint.move");
+        await session.modeler.reloadDiagram(FLOW_3_STRAIGHTENED_XML);
+        await moveInSteps(halfway, target);
+        await pointer.release(target);
+
+        const flow = session.element<Connection>("Flow_3")!;
+        expect(flow.target?.id).toBe("EndEvent_1");
+        expect(flow.waypoints.map(({ x, y }) => [x, y])).toEqual([
+            [300, 140],
+            [366, 228],
+        ]);
+        expect(session.warnings).toEqual([
+            "Ended your bendpoint move on Flow_3: the re-imported diagram changed Flow_3",
+        ]);
+        session.expectNoDragLeft();
+    });
+
+    it("ends a segment move whose flow the peer gave more waypoints and says so", async () => {
+        session = await new Session().open();
+        const start = session.page({ x: 228, y: 120 });
+        const halfway = { x: start.x, y: start.y + 20 };
+        const end = { x: start.x, y: start.y + 40 };
+
+        await pointer.moveTo({ x: start.x - 10, y: start.y - 5 });
+        await pointer.moveTo(start);
+        await pointer.press(start);
+        await moveInSteps(start, halfway);
+        expect(session.dragging().context()?.prefix).toBe("connectionSegment.move");
+        await session.modeler.reloadDiagram(FLOW_1_STEPPED_XML);
+        await moveInSteps(halfway, end);
+        await pointer.release(end);
+
+        expect(session.element<Connection>("Flow_1")!.waypoints.map(({ x, y }) => [x, y])).toEqual([
+            [200, 120],
+            [215, 120],
+            [215, 100],
+            [240, 100],
+            [240, 120],
+            [255, 120],
+        ]);
+        expect(session.warnings).toEqual([
+            "Ended your segment move on Flow_1: the re-imported diagram changed Flow_1",
+        ]);
+        session.expectNoDragLeft();
+    });
+
     it("ends a drag no rule knows and says so", async () => {
         session = await new Session().open();
         session.dragging().init(new MouseEvent("mousedown"), "plugin.drag", { data: {} });
@@ -327,6 +404,18 @@ describe("a drag across an import that replaces the document", () => {
         await settleObserver();
         session.modeler.destroy();
     });
+
+    it("ends a drag no rule knows without a warning", async () => {
+        const session = await new Session().open();
+        session.dragging().init(new MouseEvent("mousedown"), "plugin.drag", { data: {} });
+
+        await session.modeler.loadDiagram(RENAMED_XML);
+
+        expect(session.warnings).toEqual([]);
+        session.expectNoDragLeft();
+        await settleObserver();
+        session.modeler.destroy();
+    });
 });
 
 describe("GestureCarry.holdsExistingElements", () => {
@@ -334,6 +423,7 @@ describe("GestureCarry.holdsExistingElements", () => {
         const session = await new Session().open();
         const tracker = new GestureCarry({
             liveService: <S>(name: string) => session.modeler.getService<S>(name),
+            selection: new ElementSelectionManager((name) => session.modeler.getService(name)),
         });
         expect(tracker.holdsExistingElements()).toBe(false);
 

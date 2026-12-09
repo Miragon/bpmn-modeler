@@ -73,7 +73,24 @@ export function carriedDragWords(prefix: string): string | undefined {
     return carried(prefix)?.words;
 }
 
-/** Whether a waypoint or segment grabbed by its index still exists on the re-imported connection. */
-export function grabFitsWaypoints(index: number, waypointCount: number): boolean {
-    return index < waypointCount;
+/**
+ * Whether a waypoint or segment grabbed by its index means the same grab on the
+ * re-imported connection: the index also picks the drag (a reconnect at either end,
+ * a waypoint update between), so only an unchanged waypoint count keeps both.
+ */
+export function waypointGrabCarries(waypointsAtPress: number, liveWaypoints: number): boolean {
+    return waypointsAtPress === liveWaypoints;
+}
+
+interface Point {
+    readonly x: number;
+    readonly y: number;
+}
+
+/** `point` moved by the offset its shape moved from `before` to `after`. */
+export function followShape(point: Point, before: Partial<Point>, after: Partial<Point>): Point {
+    return {
+        x: point.x + (after.x ?? 0) - (before.x ?? 0),
+        y: point.y + (after.y ?? 0) - (before.y ?? 0),
+    };
 }

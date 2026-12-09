@@ -299,12 +299,15 @@ pointer's last position. A restart, not a retargeted drag context, keeps each to
 rules its own, and the release then edits the re-imported revision, so the host accepts it and
 both the gesture and the peer's change stay; ending the drags instead would lose every crossed
 gesture until holding the import back ([#3014](https://github.com/Miragon/bpmn-modeler/issues/3014))
-works. When the element is gone or refuses the drag (a waypoint the peer removed), the gesture
-ends with a `gesture` loss; so does a drag no rule knows. Pans and tools waiting for a press run
-on. Costs: a restarted drag loses state beyond its start arguments; the participant reads
-`dragging.context()` (prefix, payload, start point), which diagram-js offers for introspection
-only, pinned by the kernel's gesture spec; a throwing command handler still wedges the stack
-until a safety net lands.
+works. When the element is gone or refuses the drag, the gesture ends with a `gesture` loss; so
+does a waypoint or segment drag on a connection whose waypoint count the peer changed, because the
+grabbed index also picks between a reconnect and a waypoint update. A drag no rule knows ends too,
+warned only on `reloadDiagram`. Pans and tools waiting for a press run on. Costs: a restarted
+drag loses state beyond its start arguments; a waypoint drag ends even when the peer's added or
+removed waypoint was not the grabbed one; the participant reads `dragging.context()` (prefix,
+payload, start point) and the waypoints a waypoint tool keeps from the press, which diagram-js
+offers for introspection only, pinned by the kernel's gesture spec; a throwing command handler
+still wedges the stack until a safety net lands.
 
 **Failure and teardown.** A session owns at most one live surface. A failed preparation keeps the old
 surface; a failed construction or load disposes the candidate before trying a fallback; if that also
