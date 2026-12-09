@@ -48,19 +48,21 @@ function panelInputWarning({ elementId, field, text }: PanelInputLoss): string {
     return `Dropped ${quoted(text) ?? "input"} typed into ${target}${of}: the diagram was re-imported before it was applied`;
 }
 
+function goneReason(elementId: string): string {
+    return `the re-imported diagram no longer has ${elementId}`;
+}
+
 function gestureWarning({ drag, elementId, changed }: GestureLoss): string {
     if (elementId === undefined) {
         return `Ended your "${drag}" drag: the diagram was re-imported while it ran`;
     }
     const gesture = carriedDragWords(drag) ?? `"${drag}" drag of`;
-    const reason = changed
-        ? `the re-imported diagram changed ${elementId}`
-        : `the re-imported diagram no longer has ${elementId}`;
+    const reason = changed ? `the re-imported diagram changed ${elementId}` : goneReason(elementId);
     return `Ended your ${gesture} ${elementId}: ${reason}`;
 }
 
 const LABEL_EDIT_REASONS = {
-    gone: (elementId: string) => `the re-imported diagram no longer has ${elementId}`,
+    gone: goneReason,
     changed: () => "the re-imported diagram changed that label",
     failed: () => "the re-import failed",
 } as const satisfies Record<LabelEditLoss["reason"], (elementId: string) => string>;
