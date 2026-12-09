@@ -85,7 +85,7 @@ features use them for now. `/kernel` exports the names and the event as constant
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
 without it. The `debounceInput` slot takes a `FlushableDebounceInput`: the kernel calls its
 `hasPending()` and `flush()`, and `cancel()` when an import clears the diagram
-([Input across a re-import](bpmn-modeler.md#mode-session-and-lifecycle)), so a plain debounce
+([Input across a re-import](editing-across-reimport.md#input-across-a-re-import)), so a plain debounce
 breaks `hasPendingInput` and the flush before a save, and a slot without `cancel` lets an import
 apply stale input. The kernel owns `data-bpmn-theme` and, with a mode, `data-bpmn-mode` on the roots.
 

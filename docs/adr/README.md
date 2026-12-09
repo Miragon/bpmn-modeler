@@ -16,6 +16,7 @@ preserves earlier decisions and their evolution.
 | [Workspace layouts](workspace-layouts.md) | Workspace kinds and where each sort of workspace puts its role folders: feature libraries, the types library, the modeler package |
 | [IntelliJ bridge](intellij-bridge.md) | Bun binary, stdio JSON-RPC and protocol contract, process lifecycle and recovery, document causation, host-replicated state |
 | [BPMN modeler](bpmn-modeler.md) | Public API and capabilities, surfaces and modes, document identity, mode session and lifecycle |
+| [Editing across a re-import](editing-across-reimport.md) | `reloadDiagram` and the view it keeps, the `ImportCarry` seam: panel input, gestures and the label editor across an import, the failed-import rule, recovering a command stack after a command throws |
 | [BPMN modeler kernel](bpmn-modeler-kernel.md) | `createSurface` and its bases, the kernel DI names, the feature and plugin merge, the kernel's default modules |
 | [BPMN modeler features](bpmn-modeler-features.md) | Properties panel, themes and locale, linked form previews, transaction boundaries, formatting and cleanup |
 | [Canvas corners](canvas-corners.md) | The BPMN canvas's and the DRD's bottom corners: re-hosted library controls, the view island's zoom and fit, the zoom keys and the hosts' guard, the bpmn.io watermark |
