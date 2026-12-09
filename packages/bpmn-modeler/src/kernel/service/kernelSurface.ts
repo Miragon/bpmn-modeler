@@ -34,6 +34,7 @@ import type { FeatureEntry } from "../port/bpmnSurface";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
 import type { DiagramTemplate } from "../port/kernelServices";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
+import { recoverFromFailedCommands } from "./commandStackRecovery";
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
 import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
@@ -217,6 +218,13 @@ export class KernelSurface {
             Parameters<typeof holdModeOnRoots>[1] & Parameters<ImportCarry["listen"]>[1]
         >("eventBus");
         this.carry.listen(store, eventBus);
+        const commandStack =
+            this.core.optionalService<Parameters<typeof recoverFromFailedCommands>[0]>(
+                "commandStack",
+            );
+        if (commandStack) {
+            recoverFromFailedCommands(commandStack, this.reporter);
+        }
         if (mode !== undefined) {
             holdModeOnRoots(store, eventBus, this.core.roots, mode);
             const onModeChanged = this.options.onModeChanged;
