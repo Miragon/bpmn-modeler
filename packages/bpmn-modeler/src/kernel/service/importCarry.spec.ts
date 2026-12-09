@@ -21,24 +21,23 @@ function recordingReporter() {
     return { reporter, warnings, errors };
 }
 
-function participant(log: string[], name: string, losses: LocalInputLoss[] = []) {
+function participant(log: string[], name: string) {
     return {
-        capture: () => {
+        capture: (): CapturedInput => {
             log.push(name);
-            return { losses };
+            return {};
         },
     } satisfies ImportCarryParticipant;
 }
 
-/** Captures nothing it loses and logs when the import resumes it. */
+/** Logs when it captures and when the import resumes it, with the import's outcome. */
 function carrier(log: string[], name: string, lostOnResume: LocalInputLoss[] = []) {
     return {
         capture: (): CapturedInput => {
             log.push(`${name} captured`);
             return {
-                losses: [],
-                resume: () => {
-                    log.push(`${name} resumed`);
+                resume: (outcome) => {
+                    log.push(`${name} resumed after ${outcome}`);
                     return lostOnResume;
                 },
             };
@@ -56,6 +55,12 @@ function carrying(participants: readonly ImportCarryParticipant[]) {
 }
 
 const MOVE_LOST: LocalInputLoss = { kind: "gesture", drag: "shape.move", elementId: "Task_1" };
+const PANEL_INPUT_LOST: LocalInputLoss = {
+    kind: "panelInput",
+    elementId: "Task_1",
+    field: "name",
+    text: "Approve",
+};
 
 describe("ImportCarry", () => {
     it("captures the user's input when an import clears the diagram, before diagram-js resets anything", () => {
@@ -71,22 +76,6 @@ describe("ImportCarry", () => {
         eventBus.fire("diagram.clear");
 
         expect(log).toEqual(["panel input", "selection reset", "canvas cleared"]);
-    });
-
-    it("reports each input it could not carry as one warning line", () => {
-        const { eventBus, warnings } = carrying([
-            participant([], "panel input", [
-                { kind: "panelInput", elementId: "Task_1", field: "name", text: "Approve" },
-                { kind: "panelInput", elementId: "Task_1", field: "documentation", text: "Check" },
-            ]),
-        ]);
-
-        eventBus.fire("diagram.clear");
-
-        expect(warnings).toEqual([
-            'Dropped "Approve" typed into the name field of Task_1: the diagram was re-imported before it was applied',
-            'Dropped "Check" typed into the documentation field of Task_1: the diagram was re-imported before it was applied',
-        ]);
     });
 
     it("asks the participants in their order and reports a failing one without holding back the clear", () => {
@@ -136,19 +125,23 @@ describe("ImportCarry across an import", () => {
             "panel captured",
             "gesture captured",
             "imported",
-            "panel resumed",
-            "gesture resumed",
+            "panel resumed after imported",
+            "gesture resumed after imported",
         ]);
     });
 
-    it("reports what a participant could not put back", async () => {
-        const { eventBus, carry, warnings } = carrying([carrier([], "gesture", [MOVE_LOST])]);
+    it("reports each input a participant could not put back as one warning line", async () => {
+        const { eventBus, carry, warnings } = carrying([
+            carrier([], "panel", [PANEL_INPUT_LOST]),
+            carrier([], "gesture", [MOVE_LOST]),
+        ]);
 
         await carry.carryAcross(async () => {
             eventBus.fire("diagram.clear");
         });
 
         expect(warnings).toEqual([
+            'Dropped "Approve" typed into the name field of Task_1: the diagram was re-imported before it was applied',
             "Ended your move of Task_1: the re-imported diagram no longer has Task_1",
         ]);
     });
@@ -165,7 +158,7 @@ describe("ImportCarry across an import", () => {
             }),
         ).rejects.toBe(failure);
 
-        expect(log).toEqual(["gesture captured", "gesture resumed"]);
+        expect(log).toEqual(["gesture captured", "gesture resumed after failed"]);
     });
 
     it("reports a failing resume and still resumes the next participant", async () => {
@@ -174,7 +167,6 @@ describe("ImportCarry across an import", () => {
         const { eventBus, carry, errors } = carrying([
             {
                 capture: () => ({
-                    losses: [],
                     resume: () => {
                         throw failure;
                     },
@@ -188,19 +180,22 @@ describe("ImportCarry across an import", () => {
         });
 
         expect(errors).toEqual([failure]);
-        expect(log).toEqual(["label captured", "label resumed"]);
+        expect(log).toEqual(["label captured", "label resumed after imported"]);
     });
 
-    it("drops the carried input when the import replaces the document", async () => {
+    it("drops the carried input without a warning when the import replaces the document", async () => {
         const log: string[] = [];
-        const { eventBus, carry } = carrying([carrier(log, "gesture")]);
+        const { eventBus, carry, warnings } = carrying([
+            carrier(log, "panel", [PANEL_INPUT_LOST]),
+        ]);
 
         await carry.discardAcross(async () => {
             eventBus.fire("diagram.clear");
         });
         await carry.carryAcross(async () => {});
 
-        expect(log).toEqual(["gesture captured"]);
+        expect(log).toEqual(["panel captured"]);
+        expect(warnings).toEqual([]);
     });
 
     it("resumes nothing a clear outside the entry points captured", async () => {
@@ -227,34 +222,38 @@ describe("ImportCarry across an import", () => {
         });
         await carry.carryAcross(async () => {});
 
-        expect(log).toEqual(["gesture captured", "gesture resumed"]);
+        expect(log).toEqual(["gesture captured", "gesture resumed after imported"]);
     });
 });
 
 describe("panelInputParticipant", () => {
-    it("drops the input waiting in the panel and names each value, its element and its field", () => {
-        const pendingInput = {
-            cancel: () => [
-                {
-                    args: ["Approve invoice"],
-                    origin: { elementId: "Task_1", fieldId: "name" },
-                    text: "Approve invoice",
-                },
-                {
-                    args: [{ value: "5" }],
-                    origin: { elementId: "Task_1", fieldId: "priority" },
-                    text: "5",
-                },
-                { args: [{ unread: true }], origin: undefined, text: "Check" },
-            ],
-        };
+    const pendingInput = {
+        cancel: () => [
+            {
+                args: ["Approve invoice"],
+                origin: { elementId: "Task_1", fieldId: "name" },
+                text: "Approve invoice",
+            },
+            {
+                args: [{ value: "5" }],
+                origin: { elementId: "Task_1", fieldId: "priority" },
+                text: "5",
+            },
+            { args: [{ unread: true }], origin: undefined, text: "Check" },
+        ],
+    };
 
-        expect(panelInputParticipant(pendingInput).capture()).toEqual({
-            losses: [
-                { kind: "panelInput", elementId: "Task_1", field: "name", text: "Approve invoice" },
-                { kind: "panelInput", elementId: "Task_1", field: "priority", text: "5" },
-                { kind: "panelInput", elementId: undefined, field: undefined, text: "Check" },
-            ],
-        });
+    it("drops the input waiting in the panel and names each value, its element and its field once the re-import is done", () => {
+        const captured = panelInputParticipant(pendingInput).capture();
+
+        expect(captured.resume?.("imported")).toEqual([
+            { kind: "panelInput", elementId: "Task_1", field: "name", text: "Approve invoice" },
+            { kind: "panelInput", elementId: "Task_1", field: "priority", text: "5" },
+            { kind: "panelInput", elementId: undefined, field: undefined, text: "Check" },
+        ]);
+    });
+
+    it("holds nothing when no input waits", () => {
+        expect(panelInputParticipant({ cancel: () => [] }).capture()).toEqual({});
     });
 });

@@ -562,7 +562,8 @@ describe("KernelSurface handle", () => {
         expect(() => handle.flushPendingInput()).not.toThrow();
     });
 
-    it("drops the panel input still waiting when an import clears the diagram, and warns for each value", async () => {
+    async function surfaceWithPendingName() {
+        vi.spyOn(SurfaceView.prototype, "diagramLoaded").mockReturnValue();
         const debounceInput = createFlushableDebounceInput(600, {
             describeCall: () => ({ elementId: "Task_1", fieldId: "name" }),
             describeValue: ([name]) => name as string,
@@ -571,21 +572,48 @@ describe("KernelSurface handle", () => {
         const setName = debounceInput((name: string) => {
             appliedNames.push(name);
         });
-        const { kernel, onWarning } = surfaceOf({
-            features: [provider("debounceInput", debounceInput)],
+        const surface = surfaceOf({
+            features: [
+                provider("debounceInput", debounceInput),
+                provider(DIAGRAM_TEMPLATE, { newDiagramXml: () => "<template/>" }),
+            ],
         });
-        await kernel.init();
+        await surface.kernel.init();
+        const instance = lastConstructed();
+        instance.importXML.mockImplementation(async () => {
+            instance.eventBus.fire("diagram.clear");
+            return { warnings: [] };
+        });
         setName("Approve invoice");
+        return { ...surface, debounceInput, appliedNames };
+    }
+
+    it("drops the panel input still waiting when an import clears the diagram", async () => {
+        const { kernel, debounceInput, appliedNames } = await surfaceWithPendingName();
 
         lastConstructed().eventBus.fire("diagram.clear");
         debounceInput.flush();
 
         expect(appliedNames).toEqual([]);
         expect(surfaceHandleOf(kernel).hasPendingInput()).toBe(false);
-        expect(onWarning).toHaveBeenCalledExactlyOnceWith(
-            'Dropped "Approve invoice" typed into the name field of Task_1: the diagram was re-imported before it was applied',
-        );
     });
+
+    it.each([
+        { entry: "loadDiagram", replace: (kernel: KernelSurface) => kernel.loadDiagram("<other/>") },
+        { entry: "newDiagram", replace: (kernel: KernelSurface) => kernel.newDiagram() },
+    ])(
+        "drops the panel input still waiting without a re-import warning when $entry replaces the document",
+        async ({ replace }) => {
+            const { kernel, debounceInput, appliedNames, onWarning } =
+                await surfaceWithPendingName();
+
+            await replace(kernel);
+            debounceInput.flush();
+
+            expect(appliedNames).toEqual([]);
+            expect(onWarning).not.toHaveBeenCalled();
+        },
+    );
 
     it("leaves a `debounceInput` slot without cancel alone when an import clears the diagram", async () => {
         const flush = vi.fn();
