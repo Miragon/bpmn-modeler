@@ -4,6 +4,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bootstrap } from "../composition/bootstrap";
 import { WebviewUnderTest } from "./webviewUnderTest";
 
+// A poll can miss the short gap between the first shape and readiness.
+function firstShapeDrawn(): Promise<void> {
+    return new Promise((resolve) => {
+        const observer = new MutationObserver(() => {
+            if (!document.querySelector("#js-canvas .djs-shape")) return;
+            observer.disconnect();
+            resolve();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    });
+}
+
 describe("the webview under test", () => {
     afterEach(() => {
         WebviewUnderTest.disposeLive();
@@ -61,5 +73,32 @@ describe("the webview under test", () => {
         expect(document.querySelector("#js-canvas .djs-shape")).not.toBeNull();
         await expect(WebviewUnderTest.boot(bootstrap)).rejects.toThrow("still live");
         expect(second.unhandledPageErrors()).toEqual([]);
+    });
+
+    it("keeps the surface of a webview disposed after it drew but before it was ready, so its bootstrap throws nothing", async () => {
+        const pageErrors: string[] = [];
+        const recordPageError = (event: ErrorEvent) => pageErrors.push(event.message);
+        window.addEventListener("error", recordPageError);
+        try {
+            const booting = WebviewUnderTest.boot(bootstrap);
+            const rejected = expect(booting).rejects.toThrow("disposed while it booted");
+            await firstShapeDrawn();
+            const panelHost = document.querySelector("#js-properties-panel");
+            expect(panelHost?.getAttribute("aria-busy")).toBe("true");
+
+            WebviewUnderTest.disposeLive();
+            await rejected;
+            const next = await WebviewUnderTest.boot(bootstrap);
+            // Without a host the bootstrap finishes once its replies time out.
+            await vi.waitFor(() => expect(panelHost?.getAttribute("aria-busy")).toBe("false"), {
+                timeout: 15_000,
+            });
+            await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+
+            expect(pageErrors).toEqual([]);
+            expect(next.unhandledPageErrors()).toEqual([]);
+        } finally {
+            window.removeEventListener("error", recordPageError);
+        }
     });
 });

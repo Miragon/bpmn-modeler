@@ -60,6 +60,7 @@ export class WebviewUnderTest {
     private readonly translatorSubscriptions = recordTranslatorSubscriptions();
     private readonly bodyChildrenBeforeBoot = new Set(document.body.children);
     private disposed = false;
+    private ready = false;
 
     /**
      * Disposes the webview that holds the slot, also one whose test timed out
@@ -81,6 +82,7 @@ export class WebviewUnderTest {
         try {
             await webview.waitUntilReady(options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
             if (webview.disposed) throw new Error("The webview was disposed while it booted");
+            webview.ready = true;
         } catch (error) {
             webview.dispose();
             throw error;
@@ -131,6 +133,10 @@ export class WebviewUnderTest {
      * surface is destroyed. A tab takes the page with it; on a shared test page
      * the surface's page-wide hooks, such as the clipboard polyfill's root
      * registry, would otherwise keep every disposed webview reachable.
+     *
+     * A webview disposed before it was ready keeps its surface: its bootstrap
+     * goes on past `pagehide` and would throw on a destroyed canvas. That
+     * surface stays reachable for the rest of the test page.
      */
     dispose(): void {
         // A second pagehide and the body sweep would hit the next webview.
@@ -145,12 +151,10 @@ export class WebviewUnderTest {
         }
         this.listenerScope.close();
         this.translatorSubscriptions.close();
-        try {
-            for (const injector of this.surface.live()) {
-                injector.get<{ destroy(): void }>("bpmnjs").destroy();
-            }
-        } finally {
-            if (WebviewUnderTest.live === this) WebviewUnderTest.live = undefined;
+        if (WebviewUnderTest.live === this) WebviewUnderTest.live = undefined;
+        if (!this.ready) return;
+        for (const injector of this.surface.live()) {
+            injector.get<{ destroy(): void }>("bpmnjs").destroy();
         }
     }
 }
