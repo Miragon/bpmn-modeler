@@ -65,7 +65,7 @@ const PANEL_INPUT_LOST: LocalInputLoss = {
     elementId: "Task_1",
     field: "name",
     text: "Approve",
-    reason: "reimported",
+    reason: "imported",
 };
 
 describe("ImportCarry", () => {
@@ -256,21 +256,21 @@ describe("panelInputParticipant", () => {
                 elementId: "Task_1",
                 field: "name",
                 text: "Approve invoice",
-                reason: "reimported",
+                reason: "imported",
             },
             {
                 kind: "panelInput",
                 elementId: "Task_1",
                 field: "priority",
                 text: "5",
-                reason: "reimported",
+                reason: "imported",
             },
             {
                 kind: "panelInput",
                 elementId: undefined,
                 field: undefined,
                 text: "Check",
-                reason: "reimported",
+                reason: "imported",
             },
         ]);
     });

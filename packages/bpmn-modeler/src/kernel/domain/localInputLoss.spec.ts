@@ -14,7 +14,7 @@ describe("localInputLossWarning", () => {
                 elementId: "Task_ShipOrder",
                 field: "name",
                 text: "Dispatch order",
-                reason: "reimported",
+                reason: "imported",
             },
             warning: `Dropped "Dispatch order" typed into the name field of Task_ShipOrder: ${REIMPORTED}`,
         },
@@ -24,7 +24,7 @@ describe("localInputLossWarning", () => {
                 kind: "panelInput",
                 elementId: "Task_ShipOrder",
                 text: "Dispatch order",
-                reason: "reimported",
+                reason: "imported",
             },
             warning: `Dropped "Dispatch order" typed into the properties panel of Task_ShipOrder: ${REIMPORTED}`,
         },
@@ -34,7 +34,7 @@ describe("localInputLossWarning", () => {
                 kind: "panelInput",
                 field: "name",
                 text: "Dispatch order",
-                reason: "reimported",
+                reason: "imported",
             },
             warning: `Dropped "Dispatch order" typed into the name field: ${REIMPORTED}`,
         },
@@ -44,7 +44,7 @@ describe("localInputLossWarning", () => {
                 kind: "panelInput",
                 elementId: "Task_ShipOrder",
                 field: "priority",
-                reason: "reimported",
+                reason: "imported",
             },
             warning: `Dropped input typed into the priority field of Task_ShipOrder: ${REIMPORTED}`,
         },
@@ -55,7 +55,7 @@ describe("localInputLossWarning", () => {
                 elementId: "Task_1",
                 field: "name",
                 text: "y".repeat(80),
-                reason: "reimported",
+                reason: "imported",
             },
             warning: `Dropped "${"y".repeat(80)}" typed into the name field of Task_1: ${REIMPORTED}`,
         },
@@ -175,6 +175,15 @@ describe("localInputLossWarning", () => {
         expect(localInputLossWarning(loss)).toBe(warning);
     });
 
+    it("takes no element loss without its element", () => {
+        // @ts-expect-error A gone element is named in the warning.
+        const gone: LocalInputLoss = { kind: "gesture", drag: "spaceTool", reason: "gone" };
+        // @ts-expect-error A changed element is named in the warning.
+        const changed: LocalInputLoss = { kind: "gesture", drag: "create", reason: "changed" };
+
+        expect([gone, changed]).toHaveLength(2);
+    });
+
     it("cuts a long value and puts a multi-line value on one line", () => {
         const script = `print("first")\n${"x".repeat(100)}`;
 
@@ -183,7 +192,7 @@ describe("localInputLossWarning", () => {
             elementId: "Task_ShipOrder",
             field: "scriptValue",
             text: script,
-            reason: "reimported",
+            reason: "imported",
         });
 
         expect(warning).toBe(
