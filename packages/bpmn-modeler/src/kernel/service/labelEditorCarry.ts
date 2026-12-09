@@ -3,9 +3,10 @@ import {
     labelEditAcrossImport,
     type ReimportedLabel,
 } from "../domain/labelEditAcrossImport";
+import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import type { SelectionManager } from "../port/canvasManagers";
-import type { CapturedInput, ImportCarryParticipant, ImportOutcome } from "./importCarry";
+import type { CapturedInput, ImportCarryParticipant } from "./importCarry";
 import { readTextAndCaret, writeTextAndCaret } from "./labelEditorText";
 import type { LiveServices } from "./surfaceCore";
 import { readOpenLabelEditor } from "./upstreamInternals/directEditingInternals";
@@ -84,7 +85,7 @@ export class LabelEditorCarry implements ImportCarryParticipant {
         held: HeldEditor,
         outcome: ImportOutcome,
     ): ReimportedLabel {
-        if (outcome === "failed") {
+        if (!restoresInputAfter(outcome)) {
             return { kind: "failed" };
         }
         const registry = this.services.liveService<ElementRegistry>("elementRegistry");

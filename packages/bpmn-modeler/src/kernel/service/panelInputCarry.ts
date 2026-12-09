@@ -1,5 +1,6 @@
 import type { DroppedInput } from "@miragon/bpmn-modeler-types";
 
+import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import type { ImportCarryParticipant } from "./importCarry";
 
@@ -14,15 +15,22 @@ interface CancellablePanelInput {
 export function panelInputParticipant(pendingInput: CancellablePanelInput): ImportCarryParticipant {
     return {
         capture: () => {
-            const losses: readonly LocalInputLoss[] = pendingInput
-                .cancel()
-                .map(({ origin, text }) => ({
-                    kind: "panelInput",
-                    elementId: origin?.elementId,
-                    field: origin?.fieldId,
-                    text,
-                }));
-            return losses.length > 0 ? { resume: () => losses } : {};
+            const dropped = pendingInput.cancel();
+            if (dropped.length === 0) {
+                return {};
+            }
+            return {
+                resume: (outcome: ImportOutcome): readonly LocalInputLoss[] => {
+                    const reason = restoresInputAfter(outcome) ? "reimported" : "failed";
+                    return dropped.map(({ origin, text }) => ({
+                        kind: "panelInput",
+                        elementId: origin?.elementId,
+                        field: origin?.fieldId,
+                        text,
+                        reason,
+                    }));
+                },
+            };
         },
     };
 }

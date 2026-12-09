@@ -1,4 +1,5 @@
 import { dragAcrossImport, holdsExistingElements } from "../domain/dragAcrossImport";
+import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import type { SelectionManager } from "../port/canvasManagers";
 import { type DragContext, type HeldDrag, holdDrag, type LiveDiagram } from "./heldDrag";
@@ -60,19 +61,28 @@ export class GestureCarry implements ImportCarryParticipant {
         }
         if (decision.kind === "end") {
             dragging.cancel(false);
-            const loss: LocalInputLoss = { kind: "gesture", drag: context.prefix };
+            const loss: LocalInputLoss = {
+                kind: "gesture",
+                drag: context.prefix,
+                reason: "unknownDrag",
+            };
             return { resume: () => [loss] };
         }
         const held = holdDrag({ ...context, prefix: decision.prefix }, this.selectedIds(context));
         // Ended while its old elements are drawn, so its preview and markers go with them.
         dragging.cancel(false);
-        return { resume: () => this.resume(held) };
+        return { resume: (outcome) => this.resume(held, outcome) };
     }
 
-    private resume(held: HeldDrag): readonly LocalInputLoss[] {
+    private resume(held: HeldDrag, outcome: ImportOutcome): readonly LocalInputLoss[] {
         const dragging = this.dragging();
         if (!dragging) {
             return [];
+        }
+        if (!restoresInputAfter(outcome)) {
+            return [
+                { kind: "gesture", drag: held.prefix, elementId: held.elementId, reason: "failed" },
+            ];
         }
         const diagram = this.liveDiagram(dragging);
         this.services.selection.selectElementsByIds([...held.selectedIds]);

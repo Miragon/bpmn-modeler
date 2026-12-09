@@ -1,10 +1,8 @@
 import type { DisposableStore } from "@miragon/bpmn-modeler-types";
 
+import type { ImportOutcome } from "../domain/importOutcome";
 import { type LocalInputLoss, localInputLossWarning } from "../domain/localInputLoss";
 import type { SurfaceReporter } from "./reporting";
-
-/** Whether the re-import drew the new diagram or threw after it cleared the old one. */
-export type ImportOutcome = "imported" | "failed";
 
 /** What a participant took out of the editor before an import cleared it. */
 export interface CapturedInput {
