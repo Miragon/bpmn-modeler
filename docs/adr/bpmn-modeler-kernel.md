@@ -84,8 +84,10 @@ optional `diagramTemplate` slots. Only the kernel provides the first four; the t
 features use them for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
 without it. The `debounceInput` slot takes a `FlushableDebounceInput`: the kernel calls its
-`hasPending()` and `flush()`, so a plain debounce breaks `hasPendingInput` and the flush before a
-save. The kernel owns `data-bpmn-theme` and, with a mode, `data-bpmn-mode` on the roots.
+`hasPending()` and `flush()`, and `cancel()` when an import clears the diagram
+([Input across a re-import](bpmn-modeler.md#mode-session-and-lifecycle)), so a plain debounce
+breaks `hasPendingInput` and the flush before a save, and a slot without `cancel` lets an import
+apply stale input. The kernel owns `data-bpmn-theme` and, with a mode, `data-bpmn-mode` on the roots.
 
 Besides the names, a feature reaches another folder only through `kernel/`; a surface may also name
 other folders' `port/` and `domain/` types. A helper that features and the kernel share, such as

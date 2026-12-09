@@ -546,6 +546,34 @@ describe.each(EDITABLE_SURFACES)("$name editable-surface contract", (descriptor)
             expect(await handle.exportDiagram()).toContain('name="Approve invoice"');
         });
 
+        it("drops the input still pending when a reload replaces the diagram, applies none of it and warns", async () => {
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+            try {
+                const { handle, panel } = await openMounted();
+                await handle.loadDiagram(FAR_FROM_ORIGIN_XML);
+                await typeTaskName(handle, panel, "Approve invoice");
+
+                await handle.reloadDiagram(FAR_FROM_ORIGIN_XML.replace('name="A"', 'name="Peer"'));
+                // Past the 600 ms input debounce, so input it failed to drop would have run.
+                await new Promise((resolve) => setTimeout(resolve, 800));
+
+                expect(handle.hasPendingInput()).toBe(false);
+                expect(taskName(handle)).toBe("Peer");
+                expect(
+                    handle
+                        .getService("canvas")
+                        .getRootElements()
+                        .map((root) => root.id),
+                ).toEqual(["Process_1"]);
+                expect(await handle.exportDiagram()).not.toContain("Approve invoice");
+                expect(warn).toHaveBeenCalledWith(
+                    'Dropped "Approve invoice" typed into the properties panel of Task_1: the diagram was re-imported before it was applied',
+                );
+            } finally {
+                warn.mockRestore();
+            }
+        });
+
         it("holds no input once destroyed", async () => {
             const handle = await open();
             handle.destroy();

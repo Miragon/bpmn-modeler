@@ -1,7 +1,7 @@
 import EventBus from "diagram-js/lib/core/EventBus";
 import { Injector, type ModuleDeclaration } from "didi";
 import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
-import { NoModelerError } from "@miragon/bpmn-modeler-types";
+import { createFlushableDebounceInput, NoModelerError } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnFeature } from "../domain/bpmnFeature";
 import {
@@ -560,6 +560,45 @@ describe("KernelSurface handle", () => {
 
         expect(handle.hasPendingInput()).toBe(false);
         expect(() => handle.flushPendingInput()).not.toThrow();
+    });
+
+    it("drops the panel input still waiting when an import clears the diagram, and warns for each value", async () => {
+        const debounceInput = createFlushableDebounceInput(600, {
+            describeCall: () => ({ elementId: "Task_1", fieldId: "name" }),
+            describeValue: ([name]) => name as string,
+        });
+        const appliedNames: string[] = [];
+        const setName = debounceInput((name: string) => {
+            appliedNames.push(name);
+        });
+        const { kernel, onWarning } = surfaceOf({
+            features: [provider("debounceInput", debounceInput)],
+        });
+        await kernel.init();
+        setName("Approve invoice");
+
+        lastConstructed().eventBus.fire("diagram.clear");
+        debounceInput.flush();
+
+        expect(appliedNames).toEqual([]);
+        expect(surfaceHandleOf(kernel).hasPendingInput()).toBe(false);
+        expect(onWarning).toHaveBeenCalledExactlyOnceWith(
+            'Dropped "Approve invoice" typed into the name field of Task_1: the diagram was re-imported before it was applied',
+        );
+    });
+
+    it("leaves a `debounceInput` slot without cancel alone when an import clears the diagram", async () => {
+        const flush = vi.fn();
+        const { kernel, onWarning } = surfaceOf({
+            features: [provider("debounceInput", { hasPending: () => true, flush })],
+        });
+        await kernel.init();
+
+        expect(() => lastConstructed().eventBus.fire("diagram.clear")).not.toThrow();
+
+        expect(flush).not.toHaveBeenCalled();
+        expect(onWarning).not.toHaveBeenCalled();
+        expect(surfaceHandleOf(kernel).hasPendingInput()).toBe(true);
     });
 
     it("types every handle as the published surface handle", () => {

@@ -5,7 +5,7 @@ modules:
 + surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after zoomScroll)
 - surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
 + init[fn CommandInitializer] (after simulationRun)
-+ debounceInput=factory(debounceInputFactory) (after fn CommandInitializer)
++ debounceInput=factory(debounceInputFactory) init[debounceInput] (after fn CommandInitializer)
 + feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer] (after debounceInput)
 + propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel] (after feelPopup)
 + neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider] (after propertiesPanel)
@@ -24,7 +24,8 @@ providers:
 ~ surfaceRoots: value([HTMLDivElement#2]) → value([HTMLDivElement#2, HTMLDivElement#3])
 __init__:
 + fn CommandInitializer (after simulationControls)
-+ feelPopup (after fn CommandInitializer)
++ debounceInput (after fn CommandInitializer)
++ feelPopup (after debounceInput)
 + feelPopupRenderer @feelPopup (after feelPopup)
 + propertiesPanel (after feelPopupRenderer)
 + neutralPropertiesProvider (after propertiesPanel)
@@ -66,7 +67,7 @@ modules:
 + surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after zoomScroll)
 - surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
 + init[fn CommandInitializer] (after simulationRun)
-+ debounceInput=factory(debounceInputFactory) (after fn CommandInitializer)
++ debounceInput=factory(debounceInputFactory) init[debounceInput] (after fn CommandInitializer)
 + feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer] (after debounceInput)
 + propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel] (after feelPopup)
 + neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider] (after propertiesPanel)
@@ -96,7 +97,8 @@ providers:
 ~ surfaceRoots: value([HTMLDivElement#2]) → value([HTMLDivElement#2, HTMLDivElement#3])
 __init__:
 + fn CommandInitializer (after simulationControls)
-+ feelPopup (after fn CommandInitializer)
++ debounceInput (after fn CommandInitializer)
++ feelPopup (after debounceInput)
 + feelPopupRenderer @feelPopup (after feelPopup)
 + propertiesPanel (after feelPopupRenderer)
 + neutralPropertiesProvider (after propertiesPanel)

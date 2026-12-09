@@ -35,6 +35,8 @@ import type { RootElementManager, SelectionManager, ViewportManager } from "../p
 import type { DiagramTemplate } from "../port/kernelServices";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
+import { ImportCarry } from "./importCarry";
+import { panelInputParticipant } from "./panelInputCarry";
 import { createReporter, type SurfaceReporter } from "./reporting";
 import { SurfaceCore } from "./surfaceCore";
 import {
@@ -193,8 +195,11 @@ export class KernelSurface {
         );
         this.kind = kind;
         this.modal = mode !== undefined;
+        const eventBus = this.core.service<
+            Parameters<typeof holdModeOnRoots>[1] & Parameters<ImportCarry["listen"]>[1]
+        >("eventBus");
+        new ImportCarry([panelInputParticipant(this.core)], this.reporter).listen(store, eventBus);
         if (mode !== undefined) {
-            const eventBus = this.core.service<Parameters<typeof holdModeOnRoots>[1]>("eventBus");
             holdModeOnRoots(store, eventBus, this.core.roots, mode);
             const onModeChanged = this.options.onModeChanged;
             if (onModeChanged) {

@@ -1,5 +1,9 @@
 import type BaseViewer from "bpmn-js/lib/BaseViewer";
-import { type DisposableStore, NoModelerError } from "@miragon/bpmn-modeler-types";
+import {
+    type DisposableStore,
+    type DroppedInput,
+    NoModelerError,
+} from "@miragon/bpmn-modeler-types";
 import { ThemeController } from "@miragon/bpmn-modeler-browser";
 
 import { DEBOUNCE_INPUT, SURFACE_ROOTS } from "../domain/kernelNames";
@@ -17,6 +21,9 @@ interface DestroyEventBus {
 }
 
 const SWALLOW_ALL_ERRORS = 10_000;
+
+type PanelInputSlot = Omit<FlushableDebounceInput, "cancel"> &
+    Partial<Pick<FlushableDebounceInput, "cancel">>;
 
 const THEME_ATTRIBUTE = "data-bpmn-theme";
 const CONTRAST_ATTRIBUTE = "data-bpmn-contrast";
@@ -144,6 +151,12 @@ export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
         this.panelInput()?.flush();
     }
 
+    /** Drops the waiting input; nothing once destroyed or when the slot cannot cancel. */
+    cancelPendingInput(): readonly DroppedInput[] {
+        const input = this.panelInput();
+        return typeof input?.cancel === "function" ? input.cancel() : [];
+    }
+
     /** Arms the one-time initial fit for the diagram that was just imported. */
     armInitialViewport(): void {
         this.liveView().diagramLoaded();
@@ -178,14 +191,15 @@ export class SurfaceCore<T extends SurfaceInstance> implements SurfaceServices {
         return this.themeController;
     }
 
-    // The stock properties panel fills the slot with a plain debounce function.
-    private panelInput(): FlushableDebounceInput | undefined {
+    // The stock properties panel fills the slot with a plain debounce function,
+    // and a slot written before `cancel` joined the contract has none.
+    private panelInput(): PanelInputSlot | undefined {
         const input = this.liveInstance?.get<Partial<FlushableDebounceInput>>(
             DEBOUNCE_INPUT,
             false,
         );
         return typeof input?.hasPending === "function" && typeof input.flush === "function"
-            ? (input as FlushableDebounceInput)
+            ? (input as PanelInputSlot)
             : undefined;
     }
 

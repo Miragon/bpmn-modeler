@@ -153,6 +153,85 @@ describe("flushable debounceInput", () => {
         expect(appliedNames).toEqual(["Approve invoice"]);
     });
 
+    it("drops every waiting call without running it when cancelled", () => {
+        const { debounceInput, setName, appliedNames } = nameEntry();
+        const appliedDocumentation: string[] = [];
+        const setDocumentation = debounceInput((text: string) => {
+            appliedDocumentation.push(text);
+        });
+
+        setName("Approve invoice");
+        setDocumentation("Checks the amount");
+        debounceInput.cancel();
+        debounceInput.flush();
+        vi.advanceTimersByTime(INPUT_DELAY_MS);
+
+        expect(debounceInput.hasPending()).toBe(false);
+        expect(appliedNames).toEqual([]);
+        expect(appliedDocumentation).toEqual([]);
+    });
+
+    it("returns the last arguments of each call it cancelled and where the call came from", () => {
+        let focused: { elementId?: string; fieldId?: string } | undefined;
+        const debounceInput = createFlushableDebounceInput(INPUT_DELAY_MS, {
+            describeCall: () => focused,
+        });
+        const setName = debounceInput((_name: string) => {});
+        const setPriority = debounceInput((_priority: number, _unit: string) => {});
+
+        focused = { elementId: "Task_1" };
+        setName("Approve");
+        focused = { elementId: "Task_2" };
+        setPriority(5, "high");
+        focused = { elementId: "Task_1", fieldId: "name" };
+        setName("Approve invoice");
+
+        expect(debounceInput.cancel()).toEqual([
+            { args: ["Approve invoice"], origin: { elementId: "Task_1", fieldId: "name" } },
+            { args: [5, "high"], origin: { elementId: "Task_2" } },
+        ]);
+        expect(debounceInput.cancel()).toEqual([]);
+    });
+
+    it("leaves the origin and the text out when no one describes the calls", () => {
+        const { debounceInput, setName } = nameEntry();
+
+        setName("Approve invoice");
+
+        expect(debounceInput.cancel()).toEqual([
+            { args: ["Approve invoice"], origin: undefined, text: undefined },
+        ]);
+    });
+
+    it("returns the text the owner reads from each cancelled call's arguments when it was made", () => {
+        const field = { value: "Appr" };
+        const debounceInput = createFlushableDebounceInput(INPUT_DELAY_MS, {
+            describeValue: ([target]) => (target as { value: string }).value,
+        });
+        const setName = debounceInput((_target: { value: string }) => {});
+
+        setName(field);
+        field.value = "Approve";
+        setName(field);
+        field.value = "Approve invoice, unsent";
+
+        expect(debounceInput.cancel()).toEqual([
+            { args: [field], origin: undefined, text: "Approve" },
+        ]);
+    });
+
+    it("debounces a call made after a cancel anew", () => {
+        const { debounceInput, setName, appliedNames } = nameEntry();
+
+        setName("Approve");
+        debounceInput.cancel();
+        setName("Approve invoice");
+
+        expect(debounceInput.hasPending()).toBe(true);
+        vi.advanceTimersByTime(INPUT_DELAY_MS);
+        expect(appliedNames).toEqual(["Approve invoice"]);
+    });
+
     it("keeps the pending calls of separate panels apart", () => {
         const first = nameEntry();
         const second = nameEntry();

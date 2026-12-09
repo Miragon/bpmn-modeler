@@ -216,6 +216,18 @@ describe("createSurfaceDocument", () => {
         expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("<exported />");
     });
 
+    it("applies the pending panel input before a diagram refresh exports, so its re-import keeps it", async () => {
+        const surface = modelerSurface();
+        const { surfaceDocument } = surfaceDocumentOn(surface);
+
+        await surfaceDocument.refreshDiagram();
+
+        expect(surface.flushPendingInput).toHaveBeenCalledOnce();
+        expect(surface.flushPendingInput.mock.invocationCallOrder[0]).toBeLessThan(
+            surface.exportDiagram.mock.invocationCallOrder[0]!,
+        );
+    });
+
     it("centres the element on the live surface's viewport", () => {
         const surface = modelerSurface();
         const { surfaceDocument } = surfaceDocumentOn(surface);

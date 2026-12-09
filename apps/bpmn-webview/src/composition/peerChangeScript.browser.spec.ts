@@ -85,17 +85,39 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.loggedErrors).toEqual([]);
         });
 
-        it.fails(`re-imports the change while ${input.where} holds unapplied input`, async () => {
+        it(`re-imports the change while ${input.where} holds unapplied input`, async () => {
             const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
             webview = opened;
             await selectElement("Task_ShipOrder");
             await input.type('print("typed")');
 
             const { error } = await peerRenames(opened, "Task_CheckOrder", "Verify order");
+            await untilSyncsSettle(opened);
 
-            expect(error).toBeUndefined();
+            // bpmn-js reports a clean import with `error: null`.
+            expect(error).toBeNull();
             expect(document.querySelectorAll("#js-canvas .djs-shape").length).toBeGreaterThan(0);
+            expect(opened.host.text).toContain('name="Verify order"');
+            expect(opened.host.loggedErrors).toEqual([]);
         });
+
+        // The import drops the input for now, even though the peer changed another task.
+        it.fails(
+            `keeps the input ${input.where} held across a peer's change to another task`,
+            async () => {
+                const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
+                webview = opened;
+                await selectElement("Task_ShipOrder");
+                await input.type('print("typed")');
+
+                await peerRenames(opened, "Task_CheckOrder", "Verify order");
+                await untilSyncsSettle(opened);
+
+                expect(opened.host.text).toContain('print("typed")');
+                expect(opened.host.text).toContain('name="Verify order"');
+                expect(opened.host.loggedErrors).toEqual([]);
+            },
+        );
     }
 
     describe("open in a script tab", () => {

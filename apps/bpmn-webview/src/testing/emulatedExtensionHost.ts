@@ -129,6 +129,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         );
     }
 
+    /** Every warning the webview logged, in order: VS Code writes them to the output channel too. */
+    get loggedWarnings(): readonly string[] {
+        return this.receivedCommands.flatMap((command) =>
+            command.type === "LogWarningCommand" ? [command.message] : [],
+        );
+    }
+
     /** Every save's flush, in order. */
     get flushes(): readonly DocumentFlushRecord[] {
         return this.saves.records;

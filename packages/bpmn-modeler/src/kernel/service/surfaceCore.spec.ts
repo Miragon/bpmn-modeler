@@ -82,6 +82,7 @@ describe("SurfaceCore", () => {
         ]) {
             expect(readAccessor).toThrow(NoModelerError);
         }
+        expect(core.cancelPendingInput()).toEqual([]);
     });
 
     it("registers its roots as surfaceRoots, the canvas container first", () => {

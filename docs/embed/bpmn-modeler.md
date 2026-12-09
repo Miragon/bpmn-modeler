@@ -345,6 +345,11 @@ captures the view state, loads the new text and applies the snapshot again, also
 fails after it already reset the canvas. Before the first load there is nothing to keep, so it fits
 like `loadDiagram`.
 
+Every import on an editable surface (`loadDiagram`, `reloadDiagram`, `newDiagram`) drops the
+properties-panel input still waiting in the panel's debounce, because it was typed against the
+diagram the import replaces, and warns for each dropped value. To re-import your own export, for
+example after a language change, call `flushPendingInput()` before `exportDiagram()`.
+
 ```ts
 await handle.reloadDiagram( textFromDisk );  // same plane, viewbox and selection, as far as they exist
 ```
@@ -967,7 +972,8 @@ tears down whichever surface that transaction owns, so no callbacks fire after i
 `onContentChanged(listener)` reports each edit on whichever editable surface is live, across every
 switch, and returns its unsubscribe function, so a host saves on edits without rebinding in
 `onSurfaceCreated`. `flushPendingInput()` applies a value the properties panel still debounces;
-call it before `getHandle().exportDiagram()` for a save. Both do nothing on the viewer.
+call it before `getHandle().exportDiagram()` for a save, and before you export to re-import. An
+import drops that value instead. Both do nothing on the viewer.
 
 ```ts
 session.onContentChanged( () => scheduleSave() );
@@ -1215,10 +1221,12 @@ await surface.loadDiagram(xml);
   surface built with a `mode`) with the `SURFACE_MODE_CHANGED` event, and two slots a feature
   fills: `DIAGRAM_TEMPLATE` (the XML `newDiagram` opens) and `DEBOUNCE_INPUT`. A properties panel
   that fills `DEBOUNCE_INPUT` must provide a `FlushableDebounceInput`: the surface's
-  `hasPendingInput()` and `flushPendingInput()` call its `hasPending()` and `flush()`. The kernel
-  does not flush on its own, so for a save call `surface.flushPendingInput()` before
-  `exportDiagram()`. With the stock panel's plain debounce those calls report nothing pending and
-  the last keystrokes are lost.
+  `hasPendingInput()` and `flushPendingInput()` call its `hasPending()` and `flush()`, and every
+  import calls its `cancel()` before it clears the diagram and warns for each value `cancel()`
+  returns. The kernel does not flush on its own, so for a save call `surface.flushPendingInput()`
+  before `exportDiagram()`. With the stock panel's plain debounce those calls report nothing pending
+  and the last keystrokes are lost; a slot without `cancel()` lets the panel apply input to the
+  elements an import removes.
 - **Stylesheet.** `kernel.css` holds the bpmn-js diagram and font, the canvas corners' islands
   and the dark diagram colours. Load it instead of `styles.css`, `viewer.css` or `design.css`, never together
   with one of them: they carry the same rules. `mode.css` may load beside it for the mode strip.

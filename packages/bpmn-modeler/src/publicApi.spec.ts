@@ -780,6 +780,7 @@ describe("/kernel", () => {
         expectTypeOf<KernelEntry.EditableSurfaceMode>().toEqualTypeOf<ModelerMode>();
         expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("flush");
         expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("hasPending");
+        expectTypeOf<KernelEntry.FlushableDebounceInput>().toHaveProperty("cancel");
         expectTypeOf<KernelEntry.DiagramTemplate>().toEqualTypeOf<{ newDiagramXml(): string }>();
         expectTypeOf<KernelEntry.FeatureEntry>().toEqualTypeOf<
             KernelEntry.BpmnFeature | Promise<KernelEntry.BpmnFeature>

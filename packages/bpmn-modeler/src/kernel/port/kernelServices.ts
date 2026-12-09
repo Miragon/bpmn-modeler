@@ -18,8 +18,10 @@ export interface DiagramTemplate {
 
 /**
  * @experimental The `debounceInput` slot. The surface's `hasPendingInput` and `flushPendingInput`
- * call its `hasPending` and `flush`. A plain debounce in the slot makes `hasPendingInput` report
- * `false` and the flush a no-op, so the last keystrokes before a save are lost.
+ * call its `hasPending` and `flush`, and an import calls its `cancel` before it clears the diagram
+ * and warns for each value dropped. A plain debounce in the slot makes `hasPendingInput` report
+ * `false` and the flush a no-op, so the last keystrokes before a save are lost; a slot without
+ * `cancel` lets the panel apply input to removed elements in the middle of an import.
  */
 export type FlushableDebounceInput = PanelDebounceInput;
 
