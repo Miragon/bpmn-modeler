@@ -7,7 +7,8 @@ import type { RootElementManager, SelectionManager, ViewportManager } from "./ca
 /**
  * The editable surfaces' properties-panel input that still waits in the
  * panel's 600 ms input debounce, so it is not in the diagram or an export yet.
- * A host applies it before it exports for a save.
+ * A host applies it before it exports for a save. An import drops it, so a host
+ * that re-imports its own export applies it before that export too.
  */
 export interface PendingInputHandle {
     /** Whether the properties panel holds such input; `false` once destroyed. */
@@ -35,14 +36,19 @@ export interface PendingSaveHandle {
  * — with one contract: same document I/O, view state, theme and teardown.
  */
 export interface BpmnSurfaceHandle {
-    /** Load BPMN 2.0 XML, replacing any current diagram, and fit it to view. */
+    /**
+     * Load BPMN 2.0 XML, replacing any current diagram, and fit it to view. On
+     * an editable surface it drops the {@link PendingInputHandle} input.
+     */
     loadDiagram(xml: string): Promise<ImportXMLResult>;
 
     /**
      * Load BPMN 2.0 XML that replaces the shown diagram from outside, such as
      * a text editor, Git or an agent writing the file, and keep the user's
      * plane, viewbox and selection as far as they still exist. Before the
-     * first load it fits like {@link loadDiagram}.
+     * first load it fits like {@link loadDiagram}. On an editable surface it
+     * drops the {@link PendingInputHandle} input; to re-import your own export,
+     * call `flushPendingInput()` before you export.
      */
     reloadDiagram(xml: string): Promise<ImportXMLResult>;
 
