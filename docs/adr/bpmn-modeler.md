@@ -259,21 +259,20 @@ file, goes through `reloadDiagram(xml)`, which all three handles declare. `Surfa
 is the one home of the rule: it captures plane, viewbox and selection, loads, and applies them
 again, also when the import throws after it reset the canvas. Before the first load it keeps
 nothing, so the initial fit runs. The IDE webview and the Orca plugin call it instead of capturing
-the view themselves. It keeps the selection; the `@miragon/modeler-api` adapter (#2008) leaves the
-selection out, because restoring it commits an open label editor, so that adapter decides its own
-re-import.
+the view themselves.
 
 **Input across a re-import.** One kernel seam, `ImportCarry`, takes the user's input out of the
 editor before any import clears the diagram: a `diagram.clear` listener at priority 2000, above
-Selection's reset and `Canvas._clear`, that asks each participant in a fixed order and reports
-every loss as a `LocalInputLoss`, turned into one warning line by one builder. `diagram.clear`
+Selection's reset and `Canvas._clear`, that asks each participant in a fixed order. `diagram.clear`
 covers every entry point (`reloadDiagram`, `loadDiagram`, `newDiagram`, a direct `importXML`) and
 is the last synchronous point before the importer draws; a cancel in the page's document sync
-would leave the async parse in between and reach neither Orca nor npm embedders. `reloadDiagram`
-resumes what was captured once, after the view restore, in the same fixed order (panel input,
-gesture, label editor); `loadDiagram` and `newDiagram` replace the document and drop it, and a
-clear no entry point resumes (a direct `importXML`) leaves nothing held. A participant that
-throws, in capture or resume, is reported and does not abort the import. Properties-panel input
+would leave the async parse in between and reach neither Orca nor npm embedders. Only
+`reloadDiagram` resumes, once, after the view restore, in the same order (panel input, gesture,
+label editor), and tells each resume whether the import failed; what a resume cannot put back is a
+`LocalInputLoss`, one warning line from one builder. `loadDiagram`, `newDiagram` and a direct
+`importXML` drop what was captured unsaid: they replace the document, so no edit to a revision of
+it was lost. A participant that throws, in capture or resume, is reported and does not abort the
+import. Properties-panel input
 still waiting in its debounce is the first participant and is dropped, not applied: it was typed
 against the revision the import replaces, and applied inside the import it lands on removed
 elements, adds an implicit root and breaks the import or every later export. The peer wins on the same element. The panel's
@@ -301,13 +300,32 @@ both the gesture and the peer's change stay; ending the drags instead would lose
 gesture until holding the import back ([#3014](https://github.com/Miragon/bpmn-modeler/issues/3014))
 works. When the element is gone or refuses the drag, the gesture ends with a `gesture` loss; so
 does a waypoint or segment drag on a connection whose waypoint count the peer changed, because the
-grabbed index also picks between a reconnect and a waypoint update. A drag no rule knows ends too,
-warned only on `reloadDiagram`. Pans and tools waiting for a press run on. Costs: a restarted
+grabbed index also picks between a reconnect and a waypoint update. A drag no rule knows ends too.
+Pans and tools waiting for a press run on. Costs: a restarted
 drag loses state beyond its start arguments; a waypoint drag ends even when the peer's added or
 removed waypoint was not the grabbed one; the participant reads `dragging.context()` (prefix,
 payload, start point) and the waypoints a waypoint tool keeps from the press, which diagram-js
 offers for introspection only, pinned by the kernel's gesture spec; a throwing command handler
 still wedges the stack until a safety net lands.
+
+**Label editor across a re-import.** Selection's reset at the clear makes bpmn-js complete an open
+label editor into the removed element, which schedules an echo sync of the peer's text and hands
+later keys to the canvas, where Backspace deletes the element. The label participant cancels the
+editor at the clear, uncommitted, and reopens it last, after the view restore and any other resume,
+because a later selection change, viewbox change or command closes it again. It reopens on the
+re-imported element with the same id, with the raw typed text (a trailing space included) and the
+caret. The peer wins on the same element: when the element is gone, its label differs from the one
+the editor opened with, or the import failed after the clear, the editor stays closed, the element
+leaves the selection, so Backspace deletes nothing, and a `labelEdit` loss names the dropped text.
+Reopening on the peer's name instead would append the next keys to it and commit the mix. The same
+element is decided on the label alone, so a peer's move of it keeps the typed text. Costs: two private members of
+diagram-js-direct-editing (`_active` for the element and start text, `_textbox.content`), read
+through the kernel's `upstreamInternals/` adapter and pinned by the upstream-shape test, a second
+reach to `_textbox` beside the clipboard's; tool shortcuts (`h`, `l`, `s`, `c`) can still take a key
+meant for a dropped editor, since the canvas gets the focus back; each re-import closes and reopens
+the contenteditable, so an IME composition and the editor's own undo are lost; a parse failure
+happens before the clear, so the view restore still commits the editor
+([#2988](https://github.com/Miragon/bpmn-modeler/issues/2988)).
 
 **Failure and teardown.** A session owns at most one live surface. A failed preparation keeps the old
 surface; a failed construction or load disposes the candidate before trying a fallback; if that also

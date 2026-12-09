@@ -185,9 +185,7 @@ describe("ImportCarry across an import", () => {
 
     it("drops the carried input without a warning when the import replaces the document", async () => {
         const log: string[] = [];
-        const { eventBus, carry, warnings } = carrying([
-            carrier(log, "panel", [PANEL_INPUT_LOST]),
-        ]);
+        const { eventBus, carry, warnings } = carrying([carrier(log, "panel", [PANEL_INPUT_LOST])]);
 
         await carry.discardAcross(async () => {
             eventBus.fire("diagram.clear");

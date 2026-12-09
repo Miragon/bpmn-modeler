@@ -347,15 +347,22 @@ like `loadDiagram`.
 
 Every import on an editable surface (`loadDiagram`, `reloadDiagram`, `newDiagram`) drops the
 properties-panel input still waiting in the panel's debounce, because it was typed against the
-diagram the import replaces, and warns for each dropped value. To re-import your own export, for
-example after a language change, call `flushPendingInput()` before `exportDiagram()`.
+diagram the import replaces; `reloadDiagram` warns for each dropped value. To re-import your own
+export, for example after a language change, call `flushPendingInput()` before `exportDiagram()`.
 
 A drag the user holds when `reloadDiagram` runs (a move, connection, resize, waypoint or space tool
 drag, or a create, paste or append that follows the pointer) is carried across: it is started again
 on the re-imported elements with the same ids, so the release lands in the new diagram. When its
 element is gone, or a waypoint drag's connection gained or lost waypoints, the drag ends and a
-warning names it. `loadDiagram` and `newDiagram` replace the
-document and end a running drag without carrying it.
+warning names it.
+
+A label the user types in the canvas's label editor when `reloadDiagram` runs is not committed to
+the diagram the import replaces: the editor closes before the import and reopens afterwards on the
+element with the same id, with the typed text and caret, still uncommitted. When the incoming text
+removed that element or changed its label, the incoming text wins: the editor stays closed, the
+element leaves the selection, so a key meant for the editor deletes nothing, and a warning names
+the dropped text. `loadDiagram` and `newDiagram` replace the document: they end a running drag and
+close an open label editor without carrying either, and warn for nothing they drop.
 
 ```ts
 await handle.reloadDiagram( textFromDisk );  // same plane, viewbox and selection, as far as they exist
@@ -1229,8 +1236,8 @@ await surface.loadDiagram(xml);
   fills: `DIAGRAM_TEMPLATE` (the XML `newDiagram` opens) and `DEBOUNCE_INPUT`. A properties panel
   that fills `DEBOUNCE_INPUT` must provide a `FlushableDebounceInput`: the surface's
   `hasPendingInput()` and `flushPendingInput()` call its `hasPending()` and `flush()`, and every
-  import calls its `cancel()` before it clears the diagram and warns for each value `cancel()`
-  returns. The kernel does not flush on its own, so for a save call `surface.flushPendingInput()`
+  import calls its `cancel()` before it clears the diagram; `reloadDiagram` warns for each value
+  `cancel()` returns. The kernel does not flush on its own, so for a save call `surface.flushPendingInput()`
   before `exportDiagram()`. With the stock panel's plain debounce those calls report nothing pending
   and the last keystrokes are lost; a slot without `cancel()` lets the panel apply input to the
   elements an import removes.

@@ -9,12 +9,13 @@ import { getDirectEditingContent } from "@miragon/bpmn-modeler-clipboard";
 import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
 
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
+import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
 import { mountCanvas, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the private upstream shapes the typed adapters (WP1) reach into against
  * the *installed* bpmn-js / diagram-js / bpmn-js-bpmnlint — so a renovate bump
- * that moves `directEditing._textbox.content`, `popupMenu._getContext`, the
+ * that moves `directEditing._textbox.content` or `_active`, `popupMenu._getContext`, the
  * `linting` overlay bookkeeping or the `saveXML` result contract fails here
  * loudly rather than silently no-op'ing in production. Runs against real
  * Chromium because direct editing and the popup menu need layout and focus
@@ -71,6 +72,27 @@ describe("getDirectEditingContent (diagram-js-direct-editing shape pin)", () => 
         ["empty textbox", { _textbox: {} }],
     ])("throws when the shape is unexpected (%s)", (_label, value) => {
         expect(() => getDirectEditingContent(value)).toThrow(/diagram-js-direct-editing/);
+    });
+});
+
+describe("readOpenLabelEditor (diagram-js-direct-editing shape pin)", () => {
+    it("reads the edited element, the label it opened with and the contenteditable", () => {
+        const directEditing = modeler!.get<{ activate(element: unknown): void }>("directEditing");
+        directEditing.activate(task());
+
+        const open = readOpenLabelEditor(directEditing);
+
+        expect(open.element).toBe(task());
+        expect(open.startText).toBe("A");
+        expect(open.content.isContentEditable).toBe(true);
+    });
+
+    it.each([
+        ["no open editor", { _active: null, _textbox: { content: document.createElement("div") } }],
+        ["no start text", { _active: { element: { id: "Task_1" }, context: {} } }],
+        ["no textbox", { _active: { element: { id: "Task_1" }, context: { text: "A" } } }],
+    ])("throws when the shape is unexpected (%s)", (_label, value) => {
+        expect(() => readOpenLabelEditor(value)).toThrow(/diagram-js-direct-editing/);
     });
 });
 

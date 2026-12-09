@@ -1,4 +1,3 @@
-import BpmnModeler from "bpmn-js/lib/Modeler";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,31 +15,16 @@ import {
     typeIntoLabelEditor,
 } from "../testing/editorGestures";
 import { peerWrites } from "../testing/peerChange";
-import { foreignSerialization, renameElement } from "../testing/peerEdits";
+import {
+    bpmnJsSerialization,
+    foreignSerialization,
+    nameIn,
+    removeElement,
+    renameElement,
+} from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS, SYNC_WAIT } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
-
-/**
- * A peer that writes through a bpmn-js Modeler without the Camunda moddle:
- * its import adds DI the plain moddle round trip leaves out, such as an
- * exclusive gateway's `isMarkerVisible`.
- */
-async function bpmnJsSerialization(xml: string): Promise<string> {
-    const container = document.createElement("div");
-    container.style.cssText = "position: absolute; left: -10000px; width: 800px; height: 600px";
-    document.body.append(container);
-    const modeler = new BpmnModeler({ container });
-    try {
-        await modeler.importXML(xml);
-        const { xml: serialized } = await modeler.saveXML({ format: true });
-        if (serialized === undefined) throw new Error("bpmn-js exported no XML");
-        return serialized;
-    } finally {
-        modeler.destroy();
-        container.remove();
-    }
-}
 
 const C7_WITH_FLOW_NAME_XML = renameElement(C7_ORDER_PROCESS_XML, "Flow_ToShip", "Order valid");
 const C7_WITH_NAMED_FLOW_XML = C7_WITH_FLOW_NAME_XML.replace(
@@ -89,6 +73,13 @@ const SCENARIOS = {
         ...SHIP_ORDER_EDITED_CHECK_ORDER_RENAMED,
         editedElementId: "Task_CheckOrder",
         typed: "Approve order",
+    },
+    bSelected: {
+        variant: "(b-selected) as (b), with Task_CheckOrder selected",
+        ...SHIP_ORDER_EDITED_CHECK_ORDER_RENAMED,
+        editedElementId: "Task_CheckOrder",
+        typed: "Approve order",
+        selectFirst: true,
     },
     c: {
         variant: "(c) editing the label of Flow_ToShip, the peer renames Task_CheckOrder",
@@ -145,6 +136,10 @@ async function peerRenamesAndIsImported(
     return peerText;
 }
 
+function droppedInputWarnings(open: WebviewUnderTest): readonly string[] {
+    return open.host.loggedWarnings.filter((line) => line.startsWith("Dropped "));
+}
+
 function syncSummaries(open: WebviewUnderTest, peerText: string) {
     return open.host.syncs.map((sync) => ({
         outcome: sync.outcome,
@@ -191,64 +186,132 @@ describe("an open label editor when a peer's change arrives", () => {
     });
 
     describe.each([SCENARIOS.a, SCENARIOS.c, SCENARIOS.d])("$variant", (scenario) => {
-        it.fails(
-            "keeps the open label editor and its typed text across a peer's change to another element",
-            async () => {
-                const open = await bootAndOpenLabelEditor(scenario);
+        it("keeps the open label editor and its typed text across a peer's change to another element", async () => {
+            const open = await bootAndOpenLabelEditor(scenario);
 
-                await peerRenamesAndIsImported(open, scenario);
+            await peerRenamesAndIsImported(open, scenario);
 
-                expect({
-                    editorOpen: labelEditorIsOpen(),
-                    editorText: directEditingText(),
-                }).toEqual({
-                    editorOpen: true,
-                    editorText: scenario.typed,
-                });
-                await completeLabelEditing();
-                await vi.waitFor(
-                    () => expect(open.host.text).toContain(`name="${scenario.typed}"`),
-                    SYNC_WAIT,
-                );
-                expect(open.host.text).toContain(`name="${scenario.peerRenamed.name}"`);
-            },
-        );
+            expect({
+                editorOpen: labelEditorIsOpen(),
+                editorText: directEditingText(),
+            }).toEqual({
+                editorOpen: true,
+                editorText: scenario.typed,
+            });
+            await completeLabelEditing();
+            await vi.waitFor(
+                () => expect(open.host.text).toContain(`name="${scenario.typed}"`),
+                SYNC_WAIT,
+            );
+            expect(open.host.text).toContain(`name="${scenario.peerRenamed.name}"`);
+        });
     });
 
     describe(SCENARIOS.aSelected.variant, () => {
-        it.fails(
-            "keeps a Backspace typed after a peer's change out of the canvas, so the edited element stays",
-            async () => {
-                const scenario = SCENARIOS.aSelected;
-                const open = await bootAndOpenLabelEditor(scenario);
-                const registry = open.surface.get<ElementRegistry>("elementRegistry");
-                await peerRenamesAndIsImported(open, scenario);
+        it("keeps a Backspace typed after a peer's change out of the canvas, so the edited element stays", async () => {
+            const scenario = SCENARIOS.aSelected;
+            const open = await bootAndOpenLabelEditor(scenario);
+            const registry = open.surface.get<ElementRegistry>("elementRegistry");
+            await peerRenamesAndIsImported(open, scenario);
 
-                await userEvent.keyboard("{Backspace}");
-                await pause(SYNC_QUIET_MS);
+            await userEvent.keyboard("{Backspace}");
+            await pause(SYNC_QUIET_MS);
 
-                expect({
-                    onCanvas: registry.get(scenario.editedElementId) !== undefined,
-                    inHostText: open.host.text.includes(`id="${scenario.editedElementId}"`),
-                }).toEqual({ onCanvas: true, inHostText: true });
-            },
-        );
+            expect({
+                onCanvas: registry.get(scenario.editedElementId) !== undefined,
+                inHostText: open.host.text.includes(`id="${scenario.editedElementId}"`),
+            }).toEqual({ onCanvas: true, inHostText: true });
+        });
+    });
+
+    describe(SCENARIOS.a.variant, () => {
+        it("commits the reopened label editor as one normal edit", async () => {
+            const scenario = SCENARIOS.a;
+            const open = await bootAndOpenLabelEditor(scenario);
+            await peerRenamesAndIsImported(open, scenario);
+
+            await completeLabelEditing();
+
+            await vi.waitFor(() => expect(open.host.syncs).toHaveLength(1), SYNC_WAIT);
+            await pause(SYNC_QUIET_MS);
+            expect(open.host.syncs.map((sync) => sync.outcome)).toEqual(["accepted"]);
+            expect(nameIn(open.host.text, scenario.editedElementId)).toBe(scenario.typed);
+            expect(nameIn(open.host.text, scenario.peerRenamed.elementId)).toBe(
+                scenario.peerRenamed.name,
+            );
+        });
+    });
+
+    describe(SCENARIOS.bSelected.variant, () => {
+        it("drops the label typed on the element the peer renamed, keeps the peer's name and keeps later keys off the canvas", async () => {
+            const scenario = SCENARIOS.bSelected;
+            const open = await bootAndOpenLabelEditor(scenario);
+            const registry = open.surface.get<ElementRegistry>("elementRegistry");
+
+            const peerText = await peerRenamesAndIsImported(open, scenario);
+            await userEvent.keyboard("{Backspace}");
+            await pause(SYNC_QUIET_MS);
+
+            expect({
+                editorOpen: labelEditorIsOpen(),
+                onCanvas: registry.get(scenario.editedElementId)?.businessObject?.name,
+                inHostText: nameIn(open.host.text, scenario.editedElementId),
+                typedAnywhere: open.host.text.includes(scenario.typed),
+                syncs: syncSummaries(open, peerText),
+                warnings: droppedInputWarnings(open),
+            }).toEqual({
+                editorOpen: false,
+                onCanvas: scenario.peerRenamed.name,
+                inHostText: scenario.peerRenamed.name,
+                typedAnywhere: false,
+                syncs: [],
+                warnings: [
+                    `Dropped "${scenario.typed}" typed into the label of ${scenario.editedElementId}: the re-imported diagram changed that label`,
+                ],
+            });
+        });
+    });
+
+    describe("(e) editing Task_ShipOrder, the peer removes Task_ShipOrder", () => {
+        it("closes the label editor and commits nothing when the peer removes the edited element", async () => {
+            const scenario = { ...SCENARIOS.a, selectFirst: true };
+            const open = await bootAndOpenLabelEditor(scenario);
+            const registry = open.surface.get<ElementRegistry>("elementRegistry");
+
+            const peerText = await removeElement(open.host.text, scenario.editedElementId);
+            await peerWrites(open, peerText);
+            await userEvent.keyboard("{Backspace}");
+            await pause(SYNC_QUIET_MS);
+
+            expect({
+                editorOpen: labelEditorIsOpen(),
+                onCanvas: registry.get(scenario.editedElementId) !== undefined,
+                typedAnywhere: open.host.text.includes(scenario.typed),
+                syncs: syncSummaries(open, peerText),
+                warnings: droppedInputWarnings(open),
+            }).toEqual({
+                editorOpen: false,
+                onCanvas: false,
+                typedAnywhere: false,
+                syncs: [],
+                warnings: [
+                    `Dropped "${scenario.typed}" typed into the label of ${scenario.editedElementId}: the re-imported diagram no longer has ${scenario.editedElementId}`,
+                ],
+            });
+        });
     });
 
     describe.each([SCENARIOS.a, SCENARIOS.b, SCENARIOS.c, SCENARIOS.d, SCENARIOS.d500BpmnJs])(
         "$variant",
         (scenario) => {
-            it.fails(
-                "writes nothing back after a peer's change that arrived while a label editor was open",
-                async () => {
-                    const open = await bootAndOpenLabelEditor(scenario);
+            it("writes nothing back after a peer's change that arrived while a label editor was open", async () => {
+                const open = await bootAndOpenLabelEditor(scenario);
 
-                    const peerText = await peerRenamesAndIsImported(open, scenario);
-                    await pause(SYNC_QUIET_MS);
+                const peerText = await peerRenamesAndIsImported(open, scenario);
+                await pause(SYNC_QUIET_MS);
 
-                    expect(syncSummaries(open, peerText)).toEqual([]);
-                },
-            );
+                expect(syncSummaries(open, peerText)).toEqual([]);
+            });
         },
     );
 });

@@ -37,6 +37,7 @@ import { subscribeCommandStackChanged } from "./commandStackChanged";
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
 import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
+import { LabelEditorCarry } from "./labelEditorCarry";
 import { panelInputParticipant } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
 import { createReporter, type SurfaceReporter } from "./reporting";
@@ -107,7 +108,8 @@ export class KernelSurface {
 
     private readonly pendingInput: PendingPanelInput;
 
-    // Resumes in this order: panel input, then the gesture.
+    // Resumes in this order: panel input, the gesture, then the label editor, which
+    // a later command or selection change would complete.
     private readonly carry: ImportCarry;
 
     private readonly reportedEngines = new Set<string>();
@@ -135,7 +137,11 @@ export class KernelSurface {
         this.reporter = createReporter({ onWarning: options.onWarning, onError: options.onError });
         this.pendingInput = new PendingPanelInput(this.core);
         this.carry = new ImportCarry(
-            [panelInputParticipant(this.pendingInput), new GestureCarry(this.core)],
+            [
+                panelInputParticipant(this.pendingInput),
+                new GestureCarry(this.core),
+                new LabelEditorCarry(this.core),
+            ],
             this.reporter,
         );
     }

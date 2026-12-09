@@ -38,8 +38,8 @@ export interface PendingSaveHandle {
 export interface BpmnSurfaceHandle {
     /**
      * Load BPMN 2.0 XML, replacing any current diagram, and fit it to view. On
-     * an editable surface it drops the {@link PendingInputHandle} input and
-     * ends a running drag.
+     * an editable surface it drops the {@link PendingInputHandle} input, ends a
+     * running drag and closes an open label editor, all without a warning.
      */
     loadDiagram(xml: string): Promise<ImportXMLResult>;
 
@@ -51,7 +51,10 @@ export interface BpmnSurfaceHandle {
      * drops the {@link PendingInputHandle} input; to re-import your own export,
      * call `flushPendingInput()` before you export. A drag the user holds is
      * started again on the re-imported elements, or ended with a warning when
-     * its element is gone.
+     * its element is gone. An open label editor reopens on the re-imported
+     * element with the typed text, uncommitted; when the incoming text removed
+     * that element or changed its label, the incoming text wins and the
+     * typed text is dropped with a warning.
      */
     reloadDiagram(xml: string): Promise<ImportXMLResult>;
 

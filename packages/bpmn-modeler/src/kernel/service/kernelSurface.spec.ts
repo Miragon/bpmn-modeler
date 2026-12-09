@@ -599,7 +599,10 @@ describe("KernelSurface handle", () => {
     });
 
     it.each([
-        { entry: "loadDiagram", replace: (kernel: KernelSurface) => kernel.loadDiagram("<other/>") },
+        {
+            entry: "loadDiagram",
+            replace: (kernel: KernelSurface) => kernel.loadDiagram("<other/>"),
+        },
         { entry: "newDiagram", replace: (kernel: KernelSurface) => kernel.newDiagram() },
     ])(
         "drops the panel input still waiting without a re-import warning when $entry replaces the document",

@@ -80,6 +80,39 @@ describe("localInputLossWarning", () => {
             warning:
                 'Ended your "plugin.drag" drag of Task_1: the re-imported diagram no longer has Task_1',
         },
+        {
+            name: "a label typed on an element a peer renamed",
+            loss: {
+                kind: "labelEdit",
+                elementId: "Task_CheckOrder",
+                text: "Approve order",
+                reason: "changed",
+            },
+            warning:
+                'Dropped "Approve order" typed into the label of Task_CheckOrder: the re-imported diagram changed that label',
+        },
+        {
+            name: "a label typed on a removed element",
+            loss: {
+                kind: "labelEdit",
+                elementId: "Task_CheckOrder",
+                text: "Approve order",
+                reason: "gone",
+            },
+            warning:
+                'Dropped "Approve order" typed into the label of Task_CheckOrder: the re-imported diagram no longer has Task_CheckOrder',
+        },
+        {
+            name: "a label typed when the re-import failed",
+            loss: {
+                kind: "labelEdit",
+                elementId: "Task_CheckOrder",
+                text: "Approve order",
+                reason: "failed",
+            },
+            warning:
+                'Dropped "Approve order" typed into the label of Task_CheckOrder: the re-import failed',
+        },
     ])("names what was dropped for $name", ({ loss, warning }) => {
         expect(localInputLossWarning(loss)).toBe(warning);
     });
