@@ -28,7 +28,9 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
  *   local edit comes every 3 s on average.
  *
- * Each run logs one `PEER_SIM_RESULT {json}` line. A run takes its duration
+ * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
+ * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
+ * which the command above does not set. A run takes its duration
  * plus the boots and an import check per merged text: one 60 s run on the
  * small model took 66 s, a 20 s run on the 2000-node model 29 s (measured on
  * a loaded machine). 600 local edits, about 30 runs of 60 s, take about
@@ -289,6 +291,14 @@ function stats(values: readonly number[]): Record<string, number> | undefined {
     };
 }
 
+// Chromium reports a stale, bucketed figure unless launched with
+// --enable-precise-memory-info; --js-flags=--expose-gc collects first.
+function usedHeapMB(): number | undefined {
+    (globalThis as { gc?: () => void }).gc?.();
+    const { memory } = performance as Performance & { memory?: { usedJSHeapSize: number } };
+    return memory && Math.round(memory.usedJSHeapSize / 2 ** 20);
+}
+
 function lastTextAt(host: EmulatedExtensionHost, revision: number): string | undefined {
     return [...host.history].reverse().find((version) => version.revision === revision)?.text;
 }
@@ -321,7 +331,12 @@ function tryMerges(
 }
 
 /** Our webview's serialization of `xml`, so the run starts from text we would write. */
-async function ourSerialization(xml: string, readyTimeoutMs?: number): Promise<string> {
+async function ourSerialization(
+    signal: AbortSignal,
+    xml: string,
+    readyTimeoutMs?: number,
+): Promise<string> {
+    signal.throwIfAborted();
     const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml, readyTimeoutMs });
     try {
         const { xml: exported } = await webview.surface.get<XmlSaver>("bpmnjs").saveXML({
@@ -334,11 +349,14 @@ async function ourSerialization(xml: string, readyTimeoutMs?: number): Promise<s
 }
 
 async function importsInEditor(
+    signal: AbortSignal,
     xml: string,
     markers: readonly string[],
     elementCount: number,
     readyTimeoutMs?: number,
 ): Promise<{ imports: boolean; note?: string }> {
+    // Outside the try: its catch would record a timed-out run's abort as a failed import.
+    signal.throwIfAborted();
     let checker: WebviewUnderTest | undefined;
     try {
         checker = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml, readyTimeoutMs });
@@ -362,29 +380,29 @@ async function importsInEditor(
 describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
     "peer writes crossing local edits (simulation)",
     () => {
-        let webview: WebviewUnderTest | undefined;
-
         beforeAll(async () => {
             sim = await loadSimulation();
         });
 
+        // A timed-out run keeps going in the background; this frees the slot it holds.
         afterEach(() => {
-            webview?.dispose();
-            webview = undefined;
+            sim.WebviewUnderTest.disposeLive();
         });
 
         const cases = CONFIGS.flatMap((simConfig) => SEEDS.map((seed) => ({ simConfig, seed })));
 
-        it.each(cases)(
+        it.for(cases)(
             "$simConfig.name seed $seed",
-            async ({ simConfig, seed }) => {
+            { timeout: DURATION_MS + 15 * 60_000 },
+            async ({ simConfig, seed }, { signal }) => {
                 const readyTimeoutMs = readyTimeoutFor(simConfig.model);
                 const sourceXml = await sourceXmlOf(simConfig.model);
-                const sourceAsOurs = await ourSerialization(sourceXml, readyTimeoutMs);
+                const sourceAsOurs = await ourSerialization(signal, sourceXml, readyTimeoutMs);
                 const sourceAsForeign = await sim.foreignSerialization(sourceXml);
                 const openedXml = simConfig.model === "medium500raw" ? sourceXml : sourceAsOurs;
 
-                webview = await sim.WebviewUnderTest.boot(sim.bootstrap, {
+                signal.throwIfAborted();
+                const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, {
                     xml: openedXml,
                     designIqSaves: true,
                     latency: LATENCY,
@@ -504,6 +522,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 for (const event of events) {
                     const wait = startedAt + event.at - performance.now();
                     if (wait > 0) await sim.pause(wait);
+                    signal.throwIfAborted();
                     if (event.local) {
                         const edit = event.local;
                         const element = registry.get(edit.elementId) as NamedElement | undefined;
@@ -718,7 +737,6 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     .map((version) => version.text);
 
                 webview.dispose();
-                webview = undefined;
 
                 // Lines our export changes in a peer's text when nobody edits: the first, middle and last.
                 const sampledPeerTexts = [
@@ -729,7 +747,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 const oursOnPeerText: number[] = [];
                 for (const text of sampledPeerTexts) {
                     oursOnPeerText.push(
-                        churnLines(text, await ourSerialization(text, readyTimeoutMs), []),
+                        churnLines(text, await ourSerialization(signal, text, readyTimeoutMs), []),
                     );
                 }
 
@@ -741,6 +759,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         let check = importChecks.get(attempt.merged);
                         if (!check) {
                             check = await importsInEditor(
+                                signal,
                                 attempt.merged,
                                 [...mergeCase.localMarkers, ...mergeCase.peerMarkers],
                                 elementCount,
@@ -873,14 +892,15 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                             ]),
                         ),
                     })),
+                    usedJSHeapSizeMB: usedHeapMB(),
                 };
-                console.log(`PEER_SIM_RESULT ${JSON.stringify(summary)}`);
+                // A timed-out run would print its result under the next seed's label.
+                if (!signal.aborted) console.log(`PEER_SIM_RESULT ${JSON.stringify(summary)}`);
 
                 expect(made.length).toBeGreaterThan(0);
                 expect(summary.peerLost).toEqual([]);
                 expect(summary.canvasOnlyMarkers).toEqual([]);
             },
-            DURATION_MS + 15 * 60_000,
         );
     },
 );
@@ -955,20 +975,20 @@ function edgesTouchTheirShapes(xml: string): boolean {
 describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
     "crossing edit pairs merged by lines, without timing",
     () => {
-        let webview: WebviewUnderTest | undefined;
-
         beforeAll(async () => {
             sim = await loadSimulation();
         });
 
         afterEach(() => {
-            webview?.dispose();
-            webview = undefined;
+            sim.WebviewUnderTest.disposeLive();
         });
 
-        it("merges a local and a peer's bpmn-js move or rename of every pair of flow nodes", async () => {
-            const opened = await ourSerialization(sim.smallModelXml);
-            webview = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml: opened });
+        it("merges a local and a peer's bpmn-js move or rename of every pair of flow nodes", async ({
+            signal,
+        }) => {
+            const opened = await ourSerialization(signal, sim.smallModelXml);
+            signal.throwIfAborted();
+            const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml: opened });
             const { surface } = webview;
             const registry = surface.get<ElementRegistry>("elementRegistry");
             const modeling = surface.get<PairModeling>("modeling");
@@ -1034,7 +1054,6 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 }
             }
             webview.dispose();
-            webview = undefined;
 
             const controlsTouch = [...edits.L, ...edits.P].every((edit) =>
                 edgesTouchTheirShapes(edit.text),
@@ -1064,6 +1083,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             if (imports === undefined && wellFormed) {
                                 imports = (
                                     await importsInEditor(
+                                        signal,
                                         merged,
                                         [local, peer]
                                             .filter((edit) => edit.kind === "rename")
@@ -1097,9 +1117,11 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
             expect(controlsTouch).toBe(true);
         }, 600_000);
 
-        it("names the lines our export changes in a foreign-serialized raw 500-node model", async () => {
+        it("names the lines our export changes in a foreign-serialized raw 500-node model", async ({
+            signal,
+        }) => {
             const foreign = await sim.foreignSerialization(await sourceXmlOf("medium500raw"));
-            const ours = await ourSerialization(foreign, readyTimeoutFor("medium500raw"));
+            const ours = await ourSerialization(signal, foreign, readyTimeoutFor("medium500raw"));
             const changes = sim.lineChanges(foreign, ours) ?? [];
             const addedByTag: Record<string, number> = {};
             for (const line of changes.flatMap((change) => change.added)) {

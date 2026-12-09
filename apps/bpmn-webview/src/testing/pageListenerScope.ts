@@ -1,3 +1,5 @@
+import { interceptMethod } from "./interceptMethod";
+
 type ListenerTarget = Window | Document;
 
 type ListenerArguments = [
@@ -34,18 +36,19 @@ export class PageListenerScope {
     }
 
     private record(target: ListenerTarget): void {
-        // Vitest's browser runner puts its own addEventListener on the window to
-        // count the page's error listeners; deleting the property would drop it.
-        const hadOwn = Object.hasOwn(target, "addEventListener");
-        const add = target.addEventListener;
         const registrations = this.registrations;
-        target.addEventListener = function (this: ListenerTarget, ...args: ListenerArguments) {
-            registrations.push({ target, args });
-            add.apply(this, args);
-        } as typeof target.addEventListener;
-        this.restores.push(() => {
-            if (hadOwn) target.addEventListener = add;
-            else Reflect.deleteProperty(target, "addEventListener");
-        });
+        // Vitest's browser runner puts its own addEventListener on the window to
+        // count the page's error listeners; the restore must keep it.
+        this.restores.push(
+            interceptMethod(
+                target,
+                "addEventListener",
+                (add) =>
+                    function (this: ListenerTarget, ...args: ListenerArguments) {
+                        registrations.push({ target, args });
+                        add.apply(this, args);
+                    },
+            ),
+        );
     }
 }

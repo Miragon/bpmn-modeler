@@ -1,8 +1,10 @@
+import { i18n } from "@miragon/bpmn-modeler-i18n";
 import { vi } from "vitest";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import type { BpmnWebviewHost } from "../port/hostChannel";
 import { EmulatedExtensionHost, type EmulatedExtensionHostOptions } from "./emulatedExtensionHost";
+import { interceptMethod } from "./interceptMethod";
 import { PageListenerScope } from "./pageListenerScope";
 import { SurfaceServices } from "./surfaceServices";
 
@@ -10,6 +12,27 @@ import { SurfaceServices } from "./surfaceServices";
 const DEFAULT_READY_TIMEOUT_MS = 20_000;
 // globalErrorForwarding.ts in libs/editor-chrome
 const UNHANDLED_PAGE_ERROR_PREFIXES = ["Unhandled error:", "Unhandled promise rejection:"];
+
+/**
+ * Records the subscriptions made on the page-wide translator while it is open
+ * and removes them on close. The mode tabs and the panel header never
+ * unsubscribe, so each subscription would keep a disposed webview's modeler
+ * and host reachable for the rest of the test page.
+ */
+function recordTranslatorSubscriptions(): { close(): void } {
+    const unsubscribes: Array<() => void> = [];
+    const restore = interceptMethod(i18n, "onChange", (subscribe) => (listener) => {
+        const unsubscribe = subscribe.call(i18n, listener);
+        unsubscribes.push(unsubscribe);
+        return unsubscribe;
+    });
+    return {
+        close() {
+            restore();
+            for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
+        },
+    };
+}
 
 /** The webview's `bootstrap`, which only `composition/` and specs may import. */
 export type StartWebview = (host: BpmnWebviewHost, options: { extraModules: unknown[] }) => void;
@@ -23,8 +46,8 @@ export interface BootWebviewOptions extends EmulatedExtensionHostOptions {
 
 /**
  * The real BPMN webview, bootstrapped on the test page against an
- * {@link EmulatedExtensionHost}. One lives at a time: {@link dispose} it in
- * `afterEach`.
+ * {@link EmulatedExtensionHost}. One lives at a time: {@link dispose} it, or
+ * {@link disposeLive} in `afterEach`.
  */
 export class WebviewUnderTest {
     private static live: WebviewUnderTest | undefined;
@@ -34,7 +57,18 @@ export class WebviewUnderTest {
 
     // Opened before the bootstrap, which adds its page listeners synchronously.
     private readonly listenerScope = new PageListenerScope();
+    private readonly translatorSubscriptions = recordTranslatorSubscriptions();
     private readonly bodyChildrenBeforeBoot = new Set(document.body.children);
+    private disposed = false;
+    private ready = false;
+
+    /**
+     * Disposes the webview that holds the slot, also one whose test timed out
+     * and still runs: its own later `dispose` then does nothing.
+     */
+    static disposeLive(): void {
+        WebviewUnderTest.live?.dispose();
+    }
 
     static async boot(
         start: StartWebview,
@@ -47,6 +81,8 @@ export class WebviewUnderTest {
         WebviewUnderTest.live = webview;
         try {
             await webview.waitUntilReady(options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
+            if (webview.disposed) throw new Error("The webview was disposed while it booted");
+            webview.ready = true;
         } catch (error) {
             webview.dispose();
             throw error;
@@ -66,6 +102,8 @@ export class WebviewUnderTest {
     private async waitUntilReady(timeoutMs: number): Promise<void> {
         await vi.waitFor(
             () => {
+                // The next webview's DOM would otherwise pass for this one's.
+                if (this.disposed) return;
                 const panelHost = document.querySelector("#js-properties-panel");
                 if (panelHost?.getAttribute("aria-busy") !== "false") {
                     throw new Error("The surface is still busy");
@@ -91,11 +129,20 @@ export class WebviewUnderTest {
 
     /**
      * Tears the webview down as a closed VS Code tab would: the host stops
-     * delivering, the page hears `pagehide`, and its DOM and listeners go.
-     * The modeler itself stays alive, detached: destroying it under the
-     * session's pending timers would throw from them into a later test.
+     * delivering, the page hears `pagehide`, its DOM and listeners go, and after
+     * the next frame its surface is destroyed. A tab takes the page with it; on
+     * a shared test page the surface's page-wide hooks, such as the clipboard
+     * polyfill's root registry, would otherwise keep every disposed webview
+     * reachable.
+     *
+     * A webview disposed before it was ready keeps its surface: its bootstrap
+     * goes on past `pagehide` and would throw on a destroyed canvas. That
+     * surface stays reachable for the rest of the test page.
      */
     dispose(): void {
+        // A second pagehide and the body sweep would hit the next webview.
+        if (this.disposed) return;
+        this.disposed = true;
         this.host.close();
         window.dispatchEvent(new Event("pagehide"));
         // Removing a focused panel field commits its input on blur, which can
@@ -104,6 +151,24 @@ export class WebviewUnderTest {
             if (!this.bodyChildrenBeforeBoot.has(child)) child.remove();
         }
         this.listenerScope.close();
+        this.translatorSubscriptions.close();
         if (WebviewUnderTest.live === this) WebviewUnderTest.live = undefined;
+        if (!this.ready) return;
+        // A selection's canvas focus and the resize the DOM removal causes are
+        // queued for the next frame and throw on a destroyed canvas.
+        requestAnimationFrame(() =>
+            setTimeout(() => {
+                for (const injector of this.surface.live()) {
+                    try {
+                        injector.get<{ destroy(): void }>("bpmnjs").destroy();
+                    } catch (error) {
+                        // The test is over and the destroy only frees memory; a
+                        // state its test left broken, such as an open search pad
+                        // over a re-imported root, must not fail a later test.
+                        console.warn("A disposed webview's surface threw on destroy", error);
+                    }
+                }
+            }),
+        );
     }
 }

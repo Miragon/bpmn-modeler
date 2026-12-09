@@ -223,6 +223,13 @@ VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours$' VITE_PEER_SIM_SEEDS=1 \
 | `VITE_PEER_SIM_SEEDS` | `1,2,3,4,5` | the seeds, one run each per configuration |
 | `VITE_PEER_SIM_DURATION_MS` | `60000` | how long each run edits; a local edit comes every 3 s on average |
 
+Each result's `usedJSHeapSizeMB` is Chromium's `performance.memory`, which is
+stale and bucketed in a plain run like the one above: do not read a flat figure
+as "nothing leaks". It is precise only when Chromium starts with
+`--enable-precise-memory-info` (`--js-flags=--expose-gc` makes the run collect
+first), set for the measurement as `playwright({ launchOptions: { args } })`
+in `packages/bpmn-modeler/vitest.aliases.ts` and not committed.
+
 A run takes its duration plus the boots and an import check per merged text:
 one 60 s run on the small model took 66 s, a 20 s run on the 2000-node model
 29 s (measured on a loaded machine). 600 local edits per configuration, about
