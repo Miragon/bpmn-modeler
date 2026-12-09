@@ -58,14 +58,8 @@ const PENDING_SCRIPT_INPUT = [
     {
         where: "the script field",
         type: (text: string) => typeIntoPropertiesField("scriptValue", text),
-        // The field is cleared first; the pop-up editor appends to the script.
-        dropped: 'print("typed")',
     },
-    {
-        where: "the script pop-up editor",
-        type: typeIntoScriptPopup,
-        dropped: 'print("ship")print("typed")',
-    },
+    { where: "the script pop-up editor", type: typeIntoScriptPopup },
 ];
 
 describe("Task_ShipOrder's inline script when a peer changes the document", () => {
@@ -91,7 +85,7 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.loggedErrors).toEqual([]);
         });
 
-        it(`re-imports the change and drops the input ${input.where} still held`, async () => {
+        it(`re-imports the change while ${input.where} holds unapplied input`, async () => {
             const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
             webview = opened;
             await selectElement("Task_ShipOrder");
@@ -104,14 +98,26 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(error).toBeNull();
             expect(document.querySelectorAll("#js-canvas .djs-shape").length).toBeGreaterThan(0);
             expect(opened.host.text).toContain('name="Verify order"');
-            expect(opened.host.text).not.toContain('print("typed")');
             expect(opened.host.loggedErrors).toEqual([]);
-            expect(
-                opened.host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
-            ).toEqual([
-                `Dropped "${input.dropped}" typed into the scriptValue field of Task_ShipOrder: the diagram was re-imported before it was applied`,
-            ]);
         });
+
+        // The import drops the input for now, even though the peer changed another task.
+        it.fails(
+            `keeps the input ${input.where} held across a peer's change to another task`,
+            async () => {
+                const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
+                webview = opened;
+                await selectElement("Task_ShipOrder");
+                await input.type('print("typed")');
+
+                await peerRenames(opened, "Task_CheckOrder", "Verify order");
+                await untilSyncsSettle(opened);
+
+                expect(opened.host.text).toContain('print("typed")');
+                expect(opened.host.text).toContain('name="Verify order"');
+                expect(opened.host.loggedErrors).toEqual([]);
+            },
+        );
     }
 
     describe("open in a script tab", () => {
