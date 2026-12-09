@@ -499,7 +499,7 @@ describe("BpmnDocumentSession", () => {
             ]);
         });
 
-        it("does not claim the revision of an import a newer push overtook", async () => {
+        it("represents an import a newer push overtook at its own revision until the newer one imports", async () => {
             const overtakenImport = deferred();
             const context = setup();
             await openSession(context);
@@ -516,7 +516,7 @@ describe("BpmnDocumentSession", () => {
             await vi.runAllTimersAsync();
             await Promise.all([overtaken, newest]);
 
-            expect(revisionsSeenByImports).toEqual([1, 1]);
+            expect(revisionsSeenByImports).toEqual([1, 2]);
             expect(context.session.document.documentRevision()).toBe(3);
         });
 
