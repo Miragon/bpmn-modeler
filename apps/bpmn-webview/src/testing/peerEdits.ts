@@ -1,10 +1,12 @@
+import BpmnModeler from "bpmn-js/lib/Modeler";
 import { BpmnModdle } from "bpmn-moddle";
 
 /**
  * A live-sync peer's edits as text. `renameElement` and `moveShape` change
  * only the attributes they must, on the text as our own modeler formats it:
  * a peer that serializes like us, the best case for a merge.
- * `foreignSerialization` is how a peer with another serializer writes.
+ * `foreignSerialization` is how a peer with another serializer writes,
+ * `bpmnJsSerialization` and `removeElement` how a peer's bpmn-js Modeler does.
  * `nameIn` and `shapePositionIn` read a text back the same way.
  */
 
@@ -77,6 +79,49 @@ export async function foreignSerialization(text: string): Promise<string> {
     const { rootElement } = await moddle.fromXML(text);
     const { xml } = await moddle.toXML(rootElement, { format: true });
     return xml;
+}
+
+interface RemovableElements {
+    get(id: string): unknown;
+}
+
+interface Modeling {
+    removeElements(elements: unknown[]): void;
+}
+
+async function throughBpmnJs(xml: string, edit?: (modeler: BpmnModeler) => void): Promise<string> {
+    const container = document.createElement("div");
+    container.style.cssText = "position: absolute; left: -10000px; width: 800px; height: 600px";
+    document.body.append(container);
+    const modeler = new BpmnModeler({ container });
+    try {
+        await modeler.importXML(xml);
+        edit?.(modeler);
+        const { xml: serialized } = await modeler.saveXML({ format: true });
+        if (serialized === undefined) throw new Error("bpmn-js exported no XML");
+        return serialized;
+    } finally {
+        modeler.destroy();
+        container.remove();
+    }
+}
+
+/**
+ * The text as a peer writes it through a bpmn-js Modeler without the Camunda
+ * moddle: its import adds DI the plain moddle round trip leaves out, such as an
+ * exclusive gateway's `isMarkerVisible`.
+ */
+export function bpmnJsSerialization(xml: string): Promise<string> {
+    return throughBpmnJs(xml);
+}
+
+/** Removes the element with `elementId` and its connections, as a peer's bpmn-js Modeler does. */
+export function removeElement(xml: string, elementId: string): Promise<string> {
+    return throughBpmnJs(xml, (modeler) => {
+        const element = modeler.get<RemovableElements>("elementRegistry").get(elementId);
+        if (!element) throw new Error(`No element with id "${elementId}"`);
+        modeler.get<Modeling>("modeling").removeElements([element]);
+    });
 }
 
 function elementTagPattern(elementId: string): RegExp {

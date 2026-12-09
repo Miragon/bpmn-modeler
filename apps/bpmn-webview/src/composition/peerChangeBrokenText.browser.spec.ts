@@ -161,8 +161,8 @@ describe("a peer's broken intermediate text in the host document", () => {
             },
         );
 
-        // Passes only because the label commit's export throws on the implicit root
-        // the failed import left (bpmn-js DiOrdering), so the page posts nothing.
+        // The import fails after it cleared the diagram, where the kernel had already
+        // closed the label editor; the failure drops the typed text instead of reopening it.
         it("writes nothing back after a rejected text", async () => {
             webview = await WebviewUnderTest.boot(bootstrap);
             const validText = await makeOneSyncedEdit(webview);
@@ -176,6 +176,9 @@ describe("a peer's broken intermediate text in the host document", () => {
 
             expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
             expect(webview.host.text).toBe(brokenText);
+            expect(webview.host.loggedWarnings).toContain(
+                'Dropped "Review order" typed into the label of Task_CheckOrder: the re-import failed',
+            );
         });
     });
 

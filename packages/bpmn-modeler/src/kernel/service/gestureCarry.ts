@@ -21,7 +21,7 @@ interface Canvas {
     viewbox(): { readonly x: number; readonly y: number; readonly scale: number };
 }
 
-const NOTHING: CapturedInput = { losses: [] };
+const NOTHING: CapturedInput = {};
 
 interface GestureServices extends LiveServices {
     readonly selection: SelectionManager;
@@ -61,13 +61,12 @@ export class GestureCarry implements ImportCarryParticipant {
         if (decision.kind === "end") {
             dragging.cancel(false);
             const loss: LocalInputLoss = { kind: "gesture", drag: context.prefix };
-            // Said only on a re-import: an import that replaces the document drops its drags unsaid.
-            return { losses: [], resume: () => [loss] };
+            return { resume: () => [loss] };
         }
         const held = holdDrag({ ...context, prefix: decision.prefix }, this.selectedIds(context));
         // Ended while its old elements are drawn, so its preview and markers go with them.
         dragging.cancel(false);
-        return { losses: [], resume: () => this.resume(held) };
+        return { resume: () => this.resume(held) };
     }
 
     private resume(held: HeldDrag): readonly LocalInputLoss[] {

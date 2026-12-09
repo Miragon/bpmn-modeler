@@ -3,15 +3,17 @@ import type { DisposableStore } from "@miragon/bpmn-modeler-types";
 import { type LocalInputLoss, localInputLossWarning } from "../domain/localInputLoss";
 import type { SurfaceReporter } from "./reporting";
 
+/** Whether the re-import drew the new diagram or threw after it cleared the old one. */
+export type ImportOutcome = "imported" | "failed";
+
 /** What a participant took out of the editor before an import cleared it. */
 export interface CapturedInput {
-    /** Lost at once; reported when captured. */
-    readonly losses: readonly LocalInputLoss[];
     /**
      * Puts the input back once the re-import and its view restore are done;
-     * returns what it could not put back.
+     * returns what it could not put back. An import that replaces the document
+     * never calls it, so what it returns is reported only for a re-import.
      */
-    resume?(): readonly LocalInputLoss[];
+    resume?(outcome: ImportOutcome): readonly LocalInputLoss[];
 }
 
 /** One kind of input the user can hold while an import of an outside change starts. */
@@ -37,7 +39,7 @@ const CAPTURE_PRIORITY = 2000;
  */
 export class ImportCarry {
     // The resumes of the import in flight, in the participants' order.
-    private carried: (() => readonly LocalInputLoss[])[] = [];
+    private carried: ((outcome: ImportOutcome) => readonly LocalInputLoss[])[] = [];
 
     constructor(
         private readonly participants: readonly ImportCarryParticipant[],
@@ -54,10 +56,13 @@ export class ImportCarry {
     /** Runs a re-import of the same document and resumes what its clear captured, once. */
     async carryAcross<R>(reimport: () => Promise<R>): Promise<R> {
         this.carried = [];
+        let outcome: ImportOutcome = "failed";
         try {
-            return await reimport();
+            const result = await reimport();
+            outcome = "imported";
+            return result;
         } finally {
-            this.resumeAll();
+            this.resumeAll(outcome);
         }
     }
 
@@ -76,7 +81,6 @@ export class ImportCarry {
             // A throw here would abort BaseViewer#clear and with it the import.
             try {
                 const captured = participant.capture();
-                this.report(captured.losses);
                 if (captured.resume) {
                     this.carried.push(captured.resume.bind(captured));
                 }
@@ -86,12 +90,12 @@ export class ImportCarry {
         }
     }
 
-    private resumeAll(): void {
+    private resumeAll(outcome: ImportOutcome): void {
         const resumes = this.carried;
         this.carried = [];
         for (const resume of resumes) {
             try {
-                this.report(resume());
+                this.report(resume(outcome));
             } catch (error) {
                 this.reporter.reportError(error);
             }

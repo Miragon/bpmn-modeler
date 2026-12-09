@@ -33,6 +33,7 @@ Callers use narrow public concepts, never private member names.
 | Adapter | Assumption and enforcement |
 | --- | --- |
 | Clipboard `directEditingInternals` | `_textbox.content`; installed shape tested in Chromium |
+| Kernel `directEditingInternals` | `_active.element`, `_active.context.text`, `_textbox.content`; installed shape tested in Chromium. The kernel keeps its own copy because it imports no feature library; on a shape change the import reports the error and commits the editor as before |
 | Diff `differResult` | Private differ category keys; real differ-result test |
 | Diff `moddleNamespaces` | moddle-xml's `nsMap` option, its private `DEFAULT_NS_MAP` prefixes and the serializer declaring every `nsMap` prefix it writes (the [merge build](merge-build.md) relies on it); real parser and serializer test |
 | Append-menu `popupMenuInternals` | `_getContext`; installed shape tested in Chromium |
