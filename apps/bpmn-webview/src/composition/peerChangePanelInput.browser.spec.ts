@@ -5,9 +5,15 @@ import type { Shape } from "diagram-js/lib/model/Types";
 import { HOST_UPDATE_DEBOUNCE_MS, SYNC_DEBOUNCE_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
-import { dragElement, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
+import {
+    dragElement,
+    requireElement,
+    selectElement,
+    typeIntoPropertiesField,
+} from "../testing/editorGestures";
 import { removedElementsIn, undoEntriesOnRemovedElements } from "../testing/peerChange";
 import { renameElement, shapePositionIn } from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS } from "../testing/syncTiming";
@@ -45,6 +51,12 @@ const UNTAGGED_ORDER_PROCESS_XML = C7_ORDER_PROCESS_XML.replace(
     .replace(' camunda:historyTimeToLive="180"', "")
     .replace(' camunda:class="com.example.ShipOrder"', "");
 
+// The job type as a FEEL expression, so the panel shows its FEEL editor.
+const C8_FEEL_JOB_TYPE_XML = C8_ORDER_PROCESS_XML.replace(
+    '<zeebe:taskDefinition type="ship-order" />',
+    '<zeebe:taskDefinition type="=shipOrder" />',
+);
+
 const ORDER_PROCESS_XML: Record<Engine, string> = {
     c7: C7_ORDER_PROCESS_XML,
     c8: C8_ORDER_PROCESS_XML,
@@ -68,6 +80,8 @@ interface PanelInputScenario {
     readonly peerChange: "renameOther" | "renameSame";
     /** When the peer writes after the last key. */
     readonly delayAfterLastKeyMs: number;
+    /** Types {@link TYPED_NAME} somewhere other than the name field. */
+    readonly typeInput?: { readonly xml: string; type(text: string): Promise<void> };
 }
 
 /** What became of the editor, the typed name and a later edit after the peer's change. */
@@ -84,6 +98,7 @@ interface PanelInputObservation {
     readonly panelFieldValue: string | undefined;
     readonly typedInHostText: boolean;
     readonly logErrors: readonly string[];
+    readonly droppedInputWarnings: readonly string[];
     /** A real drag of Task_CheckOrder after the change reached the host's text. */
     readonly laterDragReachedHost: boolean;
 }
@@ -93,7 +108,9 @@ let webview: WebviewUnderTest | undefined;
 async function playPanelInputPeerChange(
     scenario: PanelInputScenario,
 ): Promise<PanelInputObservation> {
-    webview = await WebviewUnderTest.boot(bootstrap, { xml: ORDER_PROCESS_XML[scenario.engine] });
+    webview = await WebviewUnderTest.boot(bootstrap, {
+        xml: scenario.typeInput?.xml ?? ORDER_PROCESS_XML[scenario.engine],
+    });
     const { host, surface } = webview;
     const registry = surface.get<ElementRegistry>("elementRegistry");
     const canvas = surface.get<Canvas>("canvas");
@@ -118,7 +135,9 @@ async function playPanelInputPeerChange(
     );
 
     if (scenario.target === "task") await selectElement("Task_ShipOrder");
-    await typeIntoPropertiesField("name", TYPED_NAME);
+    await (scenario.typeInput?.type ?? ((text) => typeIntoPropertiesField("name", text)))(
+        TYPED_NAME,
+    );
     await pause(scenario.delayAfterLastKeyMs);
     peerWritten = true;
     host.peerWrite(
@@ -147,6 +166,7 @@ async function playPanelInputPeerChange(
         panelFieldValue: panelField?.value,
         typedInHostText: host.text.includes(TYPED_NAME),
         logErrors: [...host.loggedErrors],
+        droppedInputWarnings: host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
     };
     return { ...settled, laterDragReachedHost: await laterDragReachesHost(webview) };
 }
@@ -195,27 +215,51 @@ function expectTypedNameKept(observation: PanelInputObservation): void {
     expect.soft(observation.typedInHostText, "the typed name in the host's text").toBe(true);
 }
 
-function expectTypedNameKeptOrDropped(observation: PanelInputObservation): void {
+/** The peer's name wins everywhere, the typed one is nowhere, and the log names the dropped value. */
+function expectTypedNameDropped(
+    observation: PanelInputObservation,
+    elementId: string,
+    droppedWarning: unknown = `Dropped "${TYPED_NAME}" typed into the name field of ${elementId}: the diagram was re-imported before it was applied`,
+): void {
     expect
         .soft(observation.commandsOnRemovedElements, "commands run on a removed element")
         .toEqual([]);
     expect.soft(observation.staleUndoEntries, "undo entries on removed elements").toEqual([]);
-    const typedOnCanvas = observation.targetNameOnCanvas === TYPED_NAME;
-    const kept = typedOnCanvas && observation.typedInHostText;
-    const dropped =
-        !typedOnCanvas &&
-        !observation.typedInHostText &&
-        observation.panelFieldValue === observation.targetNameOnCanvas;
+    expect.soft(observation.targetNameOnCanvas, "the name on the canvas").toBe(PEER_NAME);
+    expect.soft(observation.panelFieldValue, "the panel field").toBe(PEER_NAME);
+    expect.soft(observation.typedInHostText, "the typed name in the host's text").toBe(false);
     expect
-        .soft(
-            {
-                canvas: observation.targetNameOnCanvas,
-                panel: observation.panelFieldValue,
-                typedInHostText: observation.typedInHostText,
-            },
-            "the typed name is kept everywhere or dropped everywhere",
-        )
-        .toSatisfy(() => kept || dropped);
+        .soft(observation.droppedInputWarnings, "dropped input the host logged")
+        .toEqual([droppedWarning]);
+}
+
+async function openedFeelEditor(): Promise<HTMLElement> {
+    const entry = requireElement('[data-entry-id="taskDefinitionType"]');
+    const groupHeader = entry
+        .closest(".bio-properties-panel-group")
+        ?.querySelector(".bio-properties-panel-group-header");
+    if (groupHeader && !groupHeader.classList.contains("open")) {
+        await userEvent.click(groupHeader);
+    }
+    return requireElement('[data-entry-id="taskDefinitionType"] [contenteditable="true"]');
+}
+
+async function typeIntoFeelField(text: string): Promise<void> {
+    await userEvent.type(await openedFeelEditor(), text);
+}
+
+async function typeIntoFeelPopup(text: string): Promise<void> {
+    // The pop-up button shows while the editor has the focus.
+    await userEvent.click(await openedFeelEditor());
+    await userEvent.click(
+        requireElement(
+            '[data-entry-id="taskDefinitionType"] .bio-properties-panel-open-feel-popup',
+        ),
+    );
+    const popupEditor = await vi.waitFor(() =>
+        requireElement('.bio-properties-panel-feel-popup [contenteditable="true"]'),
+    );
+    await userEvent.type(popupEditor, text);
 }
 
 describe("a peer's change while input waits in the properties panel's debounce", () => {
@@ -239,7 +283,7 @@ describe("a peer's change while input waits in the properties panel's debounce",
         },
     );
 
-    it.fails("keeps or explicitly drops the process name typed with nothing selected", async () => {
+    it("drops the process name typed with nothing selected when the peer renames the process", async () => {
         const observation = await playPanelInputPeerChange({
             engine: "c7",
             target: "process",
@@ -247,7 +291,8 @@ describe("a peer's change while input waits in the properties panel's debounce",
             delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
         });
 
-        expectTypedNameKeptOrDropped(observation);
+        expectImportedAndSyncing(observation);
+        expectTypedNameDropped(observation, "Process_Order");
     });
 
     describe.each(["c7", "c8", "untagged"] as const)("%s", (engine) => {
@@ -266,18 +311,44 @@ describe("a peer's change while input waits in the properties panel's debounce",
             },
         );
 
-        it.fails(
-            "keeps or explicitly drops the typed value, never applies it to a removed element",
-            async () => {
+        it("drops the typed name and shows the peer's when the peer renames the same task", async () => {
+            const observation = await playPanelInputPeerChange({
+                engine,
+                target: "task",
+                peerChange: "renameSame",
+                delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
+            });
+
+            expectImportedAndSyncing(observation);
+            expectTypedNameDropped(observation, "Task_ShipOrder");
+        });
+    });
+
+    describe("c8 FEEL", () => {
+        for (const { where, type } of [
+            { where: "the FEEL field", type: typeIntoFeelField },
+            { where: "the FEEL pop-up", type: typeIntoFeelPopup },
+        ]) {
+            it(`drops the job type typed into ${where} when the peer renames the task`, async () => {
                 const observation = await playPanelInputPeerChange({
-                    engine,
+                    engine: "c8",
                     target: "task",
                     peerChange: "renameSame",
                     delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
+                    typeInput: { xml: C8_FEEL_JOB_TYPE_XML, type },
                 });
 
-                expectTypedNameKeptOrDropped(observation);
-            },
-        );
+                expectImportedAndSyncing(observation);
+                expectTypedNameDropped(
+                    observation,
+                    "Task_ShipOrder",
+                    expect.stringMatching(
+                        new RegExp(
+                            `^Dropped "=.*${TYPED_NAME}.*" typed into the taskDefinitionType field of Task_ShipOrder: `,
+                        ),
+                    ),
+                );
+            });
+        }
     });
 });

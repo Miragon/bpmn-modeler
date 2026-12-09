@@ -42,6 +42,13 @@ export function createSurfaceDocument(
         }
     }
 
+    const flushPendingInput = (): void => {
+        const surface = getSurface();
+        if (isEditableSurface(surface)) {
+            surface.flushPendingInput();
+        }
+    };
+
     return {
         // The session calls this inside its debounced queue, so a burst of pushes imports once.
         importDocument: async (content) => {
@@ -59,14 +66,11 @@ export function createSurfaceDocument(
             const surface = getSurface();
             return isEditableSurface(surface) && surface.hasPendingInput();
         },
-        flushPendingInput: () => {
-            const surface = getSurface();
-            if (isEditableSurface(surface)) {
-                surface.flushPendingInput();
-            }
-        },
-        // bpmn-js re-invokes `translate()` for rendered elements only on a re-import.
+        flushPendingInput,
+        // bpmn-js re-invokes `translate()` for rendered elements only on a re-import. It
+        // re-imports the page's own document, so pending input is applied, not dropped.
         refreshDiagram: async () => {
+            flushPendingInput();
             const xml = await getSurface().exportDiagram();
             await getSurface().reloadDiagram(xml);
         },

@@ -92,8 +92,10 @@ debounce still holds and writes them through the modeler service for the file ty
 runs it on every save and both deploys of the open diagram run it on both hosts. Input
 waiting in an editor's debounce counts, so BPMN/DMN panels and form-js inputs use the
 flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a BPMN mode
-switch that rebuilds the surface applies it before export. Where the platform owns the
-save, the host flushes itself.
+switch that rebuilds the surface applies it before export, and so does the BPMN language
+refresh, which re-imports the page's own export: an import drops BPMN panel input instead
+([Input across a re-import](bpmn-modeler.md#mode-session-and-lifecycle)). Where the platform
+owns the save, the host flushes itself.
 
 Every host reads a page's flush reply, and decides what to write from it, with one table:
 `parseFlushReply` and `decideFlushWrite` in `libs/shared` (`documentFlush.ts`), whose rows are

@@ -98,7 +98,7 @@ bottomLeftCorner=factory(createBottomLeftCorner) init[bottomLeftCorner]
 bottomRightCorner=factory(createBottomRightCorner) init[bottomRightCorner]
 customTranslator=value(CustomTranslator) translate=factory(<anonymous>(customTranslator)) init[customTranslator]
 init[fn CommandInitializer]
-debounceInput=factory(debounceInputFactory)
+debounceInput=factory(debounceInputFactory) init[debounceInput]
 feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer]
 propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel]
 neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider]
@@ -565,6 +565,7 @@ bottomLeftCorner
 bottomRightCorner
 customTranslator
 fn CommandInitializer
+debounceInput
 feelPopup
 feelPopupRenderer @feelPopup
 propertiesPanel

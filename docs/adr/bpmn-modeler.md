@@ -263,6 +263,25 @@ the view themselves. It keeps the selection; the `@miragon/modeler-api` adapter 
 selection out, because restoring it commits an open label editor, so that adapter decides its own
 re-import.
 
+**Input across a re-import.** One kernel seam, `ImportCarry`, takes the user's input out of the
+editor before any import clears the diagram: a `diagram.clear` listener at priority 2000, above
+Selection's reset and `Canvas._clear`, that asks each participant in a fixed order and reports
+every loss as a `LocalInputLoss`, turned into one warning line by one builder. `diagram.clear`
+covers every entry point (`reloadDiagram`, `loadDiagram`, `newDiagram`, a direct `importXML`) and
+is the last synchronous point before the importer draws; a cancel in the page's document sync
+would leave the async parse in between and reach neither Orca nor npm embedders. A participant
+that throws is reported and does not abort the import. Properties-panel input still waiting in its
+debounce is the first participant and is dropped, not applied: it was typed against the revision
+the import replaces, and applied inside the import it lands on removed elements, adds an implicit
+root and breaks the import or every later export. The peer wins on the same element. The panel's
+text fields also commit on blur outside the debounce, and removing a focused field fires that
+blur, so the cancel takes the focus out of the field with its blur commit held back. Costs: input
+typed while a peer changes another element is dropped too until
+[#3012](https://github.com/Miragon/bpmn-modeler/issues/3012) puts it back, the field loses the
+caret then, and the user sees only a log line (`onWarning`, else `console.warn`) until
+[#3006](https://github.com/Miragon/bpmn-modeler/issues/3006); a `debounceInput` slot without
+`cancel` keeps the break.
+
 **Failure and teardown.** A session owns at most one live surface. A failed preparation keeps the old
 surface; a failed construction or load disposes the candidate before trying a fallback; if that also
 fails both errors are reported and no live surface is kept until the next request rebuilds. Busy

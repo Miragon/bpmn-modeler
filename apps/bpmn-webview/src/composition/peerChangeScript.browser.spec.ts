@@ -58,8 +58,14 @@ const PENDING_SCRIPT_INPUT = [
     {
         where: "the script field",
         type: (text: string) => typeIntoPropertiesField("scriptValue", text),
+        // The field is cleared first; the pop-up editor appends to the script.
+        dropped: 'print("typed")',
     },
-    { where: "the script pop-up editor", type: typeIntoScriptPopup },
+    {
+        where: "the script pop-up editor",
+        type: typeIntoScriptPopup,
+        dropped: 'print("ship")print("typed")',
+    },
 ];
 
 describe("Task_ShipOrder's inline script when a peer changes the document", () => {
@@ -85,16 +91,26 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.loggedErrors).toEqual([]);
         });
 
-        it.fails(`re-imports the change while ${input.where} holds unapplied input`, async () => {
+        it(`re-imports the change and drops the input ${input.where} still held`, async () => {
             const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
             webview = opened;
             await selectElement("Task_ShipOrder");
             await input.type('print("typed")');
 
             const { error } = await peerRenames(opened, "Task_CheckOrder", "Verify order");
+            await untilSyncsSettle(opened);
 
-            expect(error).toBeUndefined();
+            // bpmn-js reports a clean import with `error: null`.
+            expect(error).toBeNull();
             expect(document.querySelectorAll("#js-canvas .djs-shape").length).toBeGreaterThan(0);
+            expect(opened.host.text).toContain('name="Verify order"');
+            expect(opened.host.text).not.toContain('print("typed")');
+            expect(opened.host.loggedErrors).toEqual([]);
+            expect(
+                opened.host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
+            ).toEqual([
+                `Dropped "${input.dropped}" typed into the scriptValue field of Task_ShipOrder: the diagram was re-imported before it was applied`,
+            ]);
         });
     }
 
