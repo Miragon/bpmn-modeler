@@ -125,9 +125,10 @@ export class BpmnDocumentSession {
             return;
         }
         try {
-            await this.document.importDebounced(query.content, documentRevision);
+            await this.document.importOnArrival(query.content, documentRevision);
         } finally {
-            if (this.initialized) {
+            // A drain forces the waiting imports, so only an action that waits for them may start one.
+            if (this.initialized && this.hasPendingAction()) {
                 await this.drainPendingActions();
             }
         }
@@ -171,7 +172,7 @@ export class BpmnDocumentSession {
                 return false;
             }
             try {
-                await this.document.importDebounced(
+                await this.document.importNow(
                     this.latestFile.content,
                     this.latestFile.documentRevision,
                 );
@@ -218,10 +219,6 @@ export class BpmnDocumentSession {
 
     scheduleSync(): void {
         this.document.scheduleSync();
-    }
-
-    flushSyncOnHide(): void {
-        void this.document.flushSyncOnce();
     }
 
     flushPendingSync(): Promise<void> {
@@ -277,6 +274,10 @@ export class BpmnDocumentSession {
         return this.initialized;
     }
 
+    private hasPendingAction(): boolean {
+        return this.refreshDiagramWhenReady || this.pendingFocusId !== undefined;
+    }
+
     private flushPendingHostUpdates(): Promise<void> {
         return this.document.flushPendingImports((error) => this.reportHostImportError(error));
     }
@@ -300,10 +301,6 @@ export class BpmnDocumentSession {
                     );
                 }
                 if (this.engineReloadPending) return;
-                continue;
-            }
-
-            if (this.document.hasPendingHostUpdate()) {
                 continue;
             }
 

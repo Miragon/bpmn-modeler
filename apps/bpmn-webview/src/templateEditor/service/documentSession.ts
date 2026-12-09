@@ -10,8 +10,9 @@ type SessionTextOrigin = "host" | "edit";
 
 /**
  * The template editor's copy of the document text. The page edits it directly
- * and the shared {@link WebviewDocumentSync} reconciles it with the host:
- * host revisions win over a pending edit, and a save flushes the pending one.
+ * and the shared {@link WebviewDocumentSync} reconciles it with the host: each
+ * edit goes out as it is made, and a host text is shown as it arrives,
+ * throttled while host edits keep coming.
  */
 export class TemplateDocumentSession {
     private currentText = "";
@@ -57,7 +58,7 @@ export class TemplateDocumentSession {
                     this.imported = true;
                     return;
                 case "update":
-                    await this.document.importDebounced(query.content, revision);
+                    await this.document.importOnArrival(query.content, revision);
                     return;
                 case "stale":
                     return;
@@ -69,7 +70,7 @@ export class TemplateDocumentSession {
         }
     }
 
-    /** Takes an edit made in this page and sends it to the host once editing pauses. */
+    /** Takes an edit made in this page and sends it to the host. */
     edit(text: string): void {
         this.currentText = text;
         this.onText(text, "edit");

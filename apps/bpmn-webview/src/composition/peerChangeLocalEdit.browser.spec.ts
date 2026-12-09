@@ -4,6 +4,7 @@ import type { Shape } from "diagram-js/lib/model/Types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { dragElement, labelText } from "../testing/editorGestures";
+import { peerRenames } from "../testing/peerChange";
 import { nameIn, renameElement, type ShapePosition, shapePositionIn } from "../testing/peerEdits";
 import { pause } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -11,15 +12,16 @@ import { bootstrap } from "./bootstrap";
 
 /**
  * A local canvas edit right before or right after a live-sync peer's change
- * to another element. The page exports 300 ms after the last edit and drops
- * that export once a host update arrives; the host drops a sync made against
- * an older revision.
+ * to another element. The page sends an edit with its change and imports a
+ * peer's push as it arrives, throttled while pushes keep coming; the host
+ * drops a sync made against an older revision.
  */
 
 const MOVED = "Task_ShipOrder";
 const RENAMED = "Task_CheckOrder";
 const PEER_NAME = "Verify order";
-// Past the page's 300 ms sync debounce, the 100 ms import debounce and both latencies.
+const SECOND_PEER_NAME = "Verify the order";
+// Past the page's import throttle and both latencies.
 const SETTLED = { timeout: 2000, interval: 20 };
 
 /**
@@ -92,18 +94,29 @@ describe("a local move and a peer's rename of another element", () => {
         return moved;
     }
 
-    /** The peer renames `RENAMED`; 50 ms later, inside the page's 100 ms import debounce, `MOVED` moves 10 px down. */
-    async function nudgeWhileRenameWaits(): Promise<ShapePosition> {
+    /** Selects `MOVED` and moves it 10 px down; the position it should end up at. */
+    function nudgeMoved(): ShapePosition {
         if (!webview) throw new Error("No webview is live");
-        const { host } = webview;
         const shape = shapeOnCanvas(MOVED);
-        const moved = { x: shape.x, y: shape.y + 10 };
         webview.surface.get<Selection>("selection").select(shape);
-
-        host.peerWrite(renameElement(host.text, RENAMED, PEER_NAME));
-        await pause(50);
+        const moved = { x: shape.x, y: shape.y + 10 };
         nudgeSelectionDown();
         return moved;
+    }
+
+    /**
+     * The peer renames `RENAMED` twice. The page imports the first push on
+     * arrival; the second waits for the import throttle's window, and `MOVED`
+     * moves 10 px down inside that wait.
+     */
+    async function nudgeWhileSecondRenameWaits(): Promise<ShapePosition> {
+        if (!webview) throw new Error("No webview is live");
+        const { host } = webview;
+        await peerRenames(webview, RENAMED, PEER_NAME);
+
+        host.peerWrite(renameElement(host.text, RENAMED, SECOND_PEER_NAME));
+        await pause(20);
+        return nudgeMoved();
     }
 
     async function expectBothEdits(moved: ShapePosition): Promise<void> {
@@ -127,32 +140,30 @@ describe("a local move and a peer's rename of another element", () => {
         expect(webview.unhandledPageErrors()).toEqual([]);
     });
 
-    it.fails("keeps a local move that crosses a peer's rename of another element", async () => {
+    it("keeps a local move that crosses a peer's rename of another element", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
 
-        // Inside the page's 300 ms sync debounce: the rename's push cancels the export.
+        // The move went out with its change, before the rename's push reached the page.
         const moved = await moveThenPeerRename(200);
+
+        await expectBothEdits(moved);
+        expect(webview.host.syncs).toMatchObject([{ outcome: "accepted", documentRevision: 0 }]);
+    });
+
+    it("keeps a local move made 300 ms before a peer's rename of another element when each message takes 100 ms", async () => {
+        // A remote extension host: the move's sync reaches it before the rename.
+        webview = await WebviewUnderTest.boot(bootstrap, {
+            latency: { hostToWebviewMs: 100, webviewToHostMs: 100 },
+        });
+
+        const moved = await moveThenPeerRename(300);
 
         await expectBothEdits(moved);
     });
 
-    it.fails(
-        "keeps a local move made 300 ms before a peer's rename of another element when each message takes 100 ms",
-        async () => {
-            // A remote extension host: a sync sent after the page's debounce reaches it after the rename.
-            webview = await WebviewUnderTest.boot(bootstrap, {
-                latency: { hostToWebviewMs: 100, webviewToHostMs: 100 },
-            });
-
-            const moved = await moveThenPeerRename(300);
-
-            await expectBothEdits(moved);
-        },
-    );
-
-    // The page sends the move's sync before the rename's push reaches it, at once or after its
-    // debounce, and the sync reaches the host after the rename: the host drops an edit made
-    // against an older revision until a crossing edit can be merged.
+    // The page sends the move's sync before the rename's push reaches it, and the sync reaches
+    // the host after the rename: the host drops an edit made against an older revision until a
+    // crossing edit can be merged.
     it("drops a local move whose sync crosses a peer's rename on its way and shows the peer's text", async () => {
         webview = await WebviewUnderTest.boot(bootstrap, {
             latency: { hostToWebviewMs: 400, webviewToHostMs: 400 },
@@ -179,25 +190,56 @@ describe("a local move and a peer's rename of another element", () => {
         expect(webview.unhandledPageErrors()).toEqual([]);
     });
 
-    it("draws a nudge made while a peer's rename waits for its import at once", async () => {
+    it("keeps a local nudge made right after a peer's rename of another element: the page imported it on arrival", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
+        const { host } = webview;
 
-        const moved = await nudgeWhileRenameWaits();
+        host.peerWrite(renameElement(host.text, RENAMED, PEER_NAME));
+        await pause(50);
+        const moved = nudgeMoved();
 
-        expect(shapeOnCanvas(MOVED)).toMatchObject(moved);
-        expect(labelText(RENAMED)).toBe("Check order");
-        await vi.waitFor(() => expect(labelText(RENAMED)).toBe(PEER_NAME), SETTLED);
+        await expectBothEdits(moved);
+        expect(host.syncs).toMatchObject([{ outcome: "accepted", documentRevision: 1 }]);
         expect(webview.unhandledPageErrors()).toEqual([]);
     });
 
-    // Made against the revision before the rename, the nudge crosses it however fast the page
-    // sends: keeping it needs the page to merge a crossing edit with the host's text.
+    it("draws a nudge made while a peer's second rename waits for its throttled import at once", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+
+        const moved = await nudgeWhileSecondRenameWaits();
+
+        expect(shapeOnCanvas(MOVED)).toMatchObject(moved);
+        expect(labelText(RENAMED)).toBe(PEER_NAME);
+        await vi.waitFor(() => expect(labelText(RENAMED)).toBe(SECOND_PEER_NAME), SETTLED);
+        expect(webview.unhandledPageErrors()).toEqual([]);
+    });
+
+    // The page sends the nudge at the revision it shows; the host is a revision further and
+    // drops it until a crossing edit can be merged, and the waiting import then replaces it.
+    it("sends a nudge made while a throttled import waits at the revision the page shows, and the host drops it", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+        const { host } = webview;
+        const before = { x: shapeOnCanvas(MOVED).x, y: shapeOnCanvas(MOVED).y };
+
+        await nudgeWhileSecondRenameWaits();
+
+        await vi.waitFor(() => {
+            expect(host.syncs).toMatchObject([{ outcome: "dropped", documentRevision: 1 }]);
+            expect(labelText(RENAMED)).toBe(SECOND_PEER_NAME);
+            expect(shapeOnCanvas(MOVED)).toMatchObject(before);
+        }, SETTLED);
+        expect(host.droppedWrites).toMatchObject([{ via: "sync", documentRevision: 1 }]);
+        expect(webview.unhandledPageErrors()).toEqual([]);
+    });
+
+    // Made against the revision before the second rename, the nudge crosses it however fast the
+    // page sends: keeping it needs the host to merge a crossing edit with its text.
     it.fails(
-        "keeps a local move made while a peer's rename of another element waits for its import",
+        "keeps a local move made while a peer's rename of another element waits for its throttled import",
         async () => {
             webview = await WebviewUnderTest.boot(bootstrap);
 
-            const moved = await nudgeWhileRenameWaits();
+            const moved = await nudgeWhileSecondRenameWaits();
 
             await expectBothEdits(moved);
         },

@@ -18,9 +18,10 @@ import { hasLiveModelerWebview } from "../../service/modeler-widget-flush";
 
 const FLUSH_TIMEOUT_MS = 500;
 export const PROPERTIES_PANEL_INPUT_DEBOUNCE_MS = 600;
-export const DOCUMENT_SYNC_DEBOUNCE_MS = 300;
-const PENDING_SYNC_GRACE_MS = PROPERTIES_PANEL_INPUT_DEBOUNCE_MS + DOCUMENT_SYNC_DEBOUNCE_MS + 100;
-const SYNC_QUIET_MS = DOCUMENT_SYNC_DEBOUNCE_MS + 100;
+// The page sends an edit with its change; only panel input waits in a debounce.
+const PENDING_SYNC_GRACE_MS = PROPERTIES_PANEL_INPUT_DEBOUNCE_MS + 100;
+// The align-to-origin's follow-up sync arrives in the same chain as the edit's.
+const SYNC_QUIET_MS = 100;
 const HOST_SYNC_POLL_MS = 10;
 
 interface KeybindingDispatcher {

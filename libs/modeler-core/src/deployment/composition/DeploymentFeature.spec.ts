@@ -918,7 +918,7 @@ describe("DeploymentFeature sidebar deploy of an edited diagram", () => {
 
     /**
      * Disk holds the saved diagram, the editor buffer an unsaved edit, and the
-     * webview a later edit its sync debounce has not delivered yet. The editor's
+     * webview a later edit it has not delivered yet. The editor's
      * save writes the buffer to disk, as both hosts' saves do.
      */
     async function createEditedDiagram() {

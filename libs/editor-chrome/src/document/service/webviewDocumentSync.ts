@@ -5,11 +5,13 @@ import {
     LogErrorCommand,
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
-import { asyncDebounce, serializeAsync } from "@miragon/bpmn-modeler-types";
+import { serializeAsync } from "@miragon/bpmn-modeler-types";
 
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
+import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
+import { OutboundSync } from "./outboundSync";
 
 export interface WebviewDocumentSyncOptions {
     readonly surface: DocumentSyncSurface;
@@ -23,15 +25,12 @@ type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErr
 
 type DocumentSyncChannel = { postMessage: (message: DocumentSyncMessage) => void };
 
-export const HOST_UPDATE_DEBOUNCE_MS = 100;
-// The host recovers the sub-300ms tail through the flush protocol.
-export const SYNC_DEBOUNCE_MS = 300;
-
 /**
  * A modeler webview's document synchronisation with its host, shared by the
- * BPMN and DMN webviews: host revisions, the serialized modeler-operation
- * queue, the debounced host import, the debounced outbound sync and the flush
- * protocol. Each webview keeps only its own boot sequence on top.
+ * BPMN and DMN webviews and the element-template editor: host revisions, the
+ * serialized modeler-operation queue, the throttled host import, the outbound
+ * sync sent with each change and the flush protocol. Each webview keeps only
+ * its own boot sequence on top.
  */
 export class WebviewDocumentSync implements FlushSource {
     private readonly revisions = new HostDocumentRevisions();
@@ -39,17 +38,19 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly flushLock: InertLock;
     private disposed = false;
     private latestDocument: { readonly content: string | undefined } | undefined;
+    private runningImport: Promise<void> | undefined;
 
     private readonly serializedOperation = serializeAsync(
         async (operation: () => Promise<void>): Promise<void> => operation(),
     );
-    private readonly debouncedHostUpdate = asyncDebounce(
-        (content: string | undefined, documentRevision: number) =>
-            this.importNow(content, documentRevision),
-        HOST_UPDATE_DEBOUNCE_MS,
-    );
-    private readonly debouncedSync = asyncDebounce(() => this.sendChanges(), SYNC_DEBOUNCE_MS, {
-        maxWait: 1000,
+    private readonly hostImports = new HostImportScheduler({
+        runExclusive: (operation) => this.serializedOperation(operation),
+        importText: (content, documentRevision) => this.importText(content, documentRevision),
+    });
+    private readonly outbound = new OutboundSync({
+        send: () => this.sendChanges(),
+        isImportRunning: () => this.runningImport !== undefined,
+        importEnded: () => this.runningImport ?? Promise.resolve(),
     });
 
     readonly respondToFlush = createFlushResponder(this, (reply) => this.post(reply));
@@ -65,16 +66,9 @@ export class WebviewDocumentSync implements FlushSource {
         this.isReady = isReady;
     }
 
-    /**
-     * Records a host push. An update drops any pending outbound sync: the
-     * host's copy is authoritative, so a stale export must not clobber it.
-     */
+    /** Records a host push; an edit already sent stays sent, and the host decides on its revision. */
     receive(documentRevision: number): HostDocumentReceipt {
-        const receipt = this.revisions.receive(documentRevision);
-        if (receipt === "update") {
-            this.debouncedSync.cancel();
-        }
-        return receipt;
+        return this.revisions.receive(documentRevision);
     }
 
     /** Queues `operation` behind every import and operation ahead of it. */
@@ -82,41 +76,36 @@ export class WebviewDocumentSync implements FlushSource {
         return this.serializedOperation(operation);
     }
 
+    /** Imports `content` behind the queue, whatever the throttle says, as the first document must be. */
     importNow(content: string | undefined, documentRevision: number): Promise<void> {
-        return this.serializedOperation(async () => {
-            await this.surface.importDocument(content);
-            this.latestDocument = { content };
-            this.revisions.markImported(documentRevision);
-        });
+        return this.hostImports.importForced(content, documentRevision);
     }
 
-    importDebounced(content: string | undefined, documentRevision: number): Promise<void> {
-        return this.debouncedHostUpdate(content, documentRevision);
+    /**
+     * Imports a pushed host text in the task it arrives in, or, while pushes
+     * keep coming, once the throttle's window ends, folded to the newest text.
+     */
+    importOnArrival(content: string | undefined, documentRevision: number): Promise<void> {
+        return this.hostImports.offer(content, documentRevision);
     }
 
-    /** Drains debounced host imports; a failed one is reported and the drain goes on. */
-    async flushPendingImports(onError: (error: unknown) => void): Promise<void> {
-        while (this.debouncedHostUpdate.pending()) {
-            try {
-                await this.debouncedHostUpdate.flush();
-            } catch (error) {
-                onError(error);
-            }
-        }
+    /** Imports every waiting host text now; a failed one is reported and the drain goes on. */
+    flushPendingImports(onError: (error: unknown) => void): Promise<void> {
+        return this.hostImports.drain(onError);
     }
 
     cancelPendingImports(): void {
-        this.debouncedHostUpdate.cancel();
+        this.hostImports.cancel();
     }
 
     scheduleSync(): void {
         this.revisions.markEdited();
-        void this.debouncedSync();
+        this.outbound.schedule();
     }
 
-    /** Fires the pending sync once, without waiting for one it schedules. */
+    /** Sends the scheduled sync now, without waiting for one it schedules. */
     flushSyncOnce(): Promise<void> {
-        return this.debouncedSync.flush();
+        return this.outbound.sendNow();
     }
 
     async flushPendingSync(): Promise<void> {
@@ -124,23 +113,21 @@ export class WebviewDocumentSync implements FlushSource {
         await this.flushScheduledSync();
     }
 
-    /** Drains the scheduled sync and leaves input the surface still holds unapplied. */
-    async flushScheduledSync(): Promise<void> {
-        while (this.debouncedSync.pending()) {
-            await this.debouncedSync.flush();
-        }
+    /** Sends every edit still owed and leaves input the surface still holds unapplied. */
+    flushScheduledSync(): Promise<void> {
+        return this.outbound.drain();
     }
 
     cancelPendingSync(): void {
-        this.debouncedSync.cancel();
+        this.outbound.cancel();
     }
 
     hasPendingSync(): boolean {
-        return this.debouncedSync.pending() || (this.surface.hasPendingInput?.() ?? false);
+        return this.outbound.isPending() || (this.surface.hasPendingInput?.() ?? false);
     }
 
     hasPendingHostUpdate(): boolean {
-        return this.debouncedHostUpdate.pending();
+        return this.hostImports.isPending();
     }
 
     isEditedSinceHostImport(): boolean {
@@ -176,23 +163,43 @@ export class WebviewDocumentSync implements FlushSource {
     /** Stops posting to the host and drops every pending import and sync. */
     dispose(): void {
         this.disposed = true;
-        this.debouncedSync.cancel();
-        this.debouncedHostUpdate.cancel();
+        this.outbound.cancel();
+        this.hostImports.cancel();
         this.flushLock.release();
+    }
+
+    private async importText(content: string | undefined, documentRevision: number): Promise<void> {
+        let ended = (): void => {};
+        this.runningImport = new Promise<void>((resolve) => {
+            ended = resolve;
+        });
+        try {
+            await this.surface.importDocument(content);
+            this.latestDocument = { content };
+            this.revisions.markImported(documentRevision);
+        } finally {
+            this.runningImport = undefined;
+            ended();
+            // An edit the import itself made, such as cell input a cleared table
+            // applied, goes out now, at the revision just imported.
+            this.outbound.resumeAfterImport();
+        }
     }
 
     private async sendChanges(): Promise<void> {
         // The modeler's event bus discards the returned promise, so an uncaught
         // rejection would only reach the global hook as a context-free line.
         try {
-            const versionAtExport = this.revisions.version;
+            const revisionAtExport = this.revisions.representedRevision;
+            const importsAtExport = this.revisions.importCount;
             const content = await this.surface.exportDocument();
-            if (!this.revisions.isCurrent(versionAtExport) || this.debouncedHostUpdate.pending()) {
-                return;
+            // Sent even when a host import finished meanwhile: the content was made
+            // against `revisionAtExport`, and the host decides on that revision.
+            this.post(new SyncDocumentCommand(content, revisionAtExport));
+            if (!this.revisions.importedSince(importsAtExport)) {
+                this.latestDocument = { content };
+                this.surface.afterSync?.();
             }
-            this.post(new SyncDocumentCommand(content, this.revisions.representedRevision));
-            this.latestDocument = { content };
-            this.surface.afterSync?.();
         } catch (error) {
             const e = error instanceof Error ? error : new Error(String(error));
             this.post(

@@ -84,11 +84,40 @@ until the page is told ([#3013](https://github.com/Miragon/bpmn-modeler/issues/3
 its last diagram, a tab shown again while the document is empty stays blank, and canvas
 edits made while the document stays empty are dropped without notice. Each modeler
 service adds only its document type and one `DocumentRenderParticipant` re-renders on a
-host change. BPMN and DMN webviews share `WebviewDocumentSync` (`libs/editor-chrome`); Form posts
-each change at once because its export is synchronous and cheap.
+host change. The BPMN and DMN webviews and the element-template editor share
+`WebviewDocumentSync` (`libs/editor-chrome`), one rule with no per-editor switch. Form keeps its
+own: its export is synchronous, so no export crosses a push, and the page stays inert while a
+text imports, so no edit waits on an import; it imports every push in order. Orca keeps its own
+too: its document takes a change without a revision, so no host can judge a crossing edit and the
+page drops an export a newer import overtook. Under live sync a peer's
+change is a host push, and the former 300 ms sync and 100 ms import debounces lost a local
+edit to it (85 % of the losses measured on
+[#2008](https://github.com/Miragon/bpmn-modeler/issues/2008#issuecomment-7539087390)), so:
 
-Before a document is persisted, `PendingEditsFlush` asks the webview for the edits its
-debounce still holds and writes them through the modeler service for the file type. VS Code
+- **An edit is sent with its change.** The export runs in a microtask of the task whose change
+  triggered it, so a push, which arrives in a task of its own, never finds an edit waiting.
+  Changes of one task share an export, but a burst of key presses exports once per press
+  ([#1677](https://github.com/Miragon/bpmn-modeler/issues/1677) has the cost); the DMN webview
+  exports once per edit, and the template editor sends its text once per keystroke.
+- **A host text is imported in the task its message arrives in**, one full import per change.
+- **A stream of pushes is throttled.** The first push of a quiet period imports at once; the next
+  import starts no sooner than `max(300 ms, the last import's duration)` after the last one
+  ended, with the newest text. 300 ms folds a typing peer's pushes, about 200 ms apart, and stays
+  under designIQ's own 350 ms import debounce plus import; the duration term leaves a large model's
+  page at least as long without an import as the last one took (work after an import, such as a
+  lint pass, is not counted). The first document opens no window.
+- **Cost.** An edit made while a throttled import waits is sent at the revision the page shows,
+  and an export a push overtook at the revision it was made against. Until the host merges a
+  crossing edit ([#3005](https://github.com/Miragon/bpmn-modeler/issues/3005)) it drops both as
+  stale, the import replaces the edit on the canvas, and nobody is told
+  ([#3006](https://github.com/Miragon/bpmn-modeler/issues/3006)). While a peer types, a text
+  waits most of each ~310 ms cycle (about two thirds at a push every 200 ms), and most local
+  edits made then are dropped. A save
+  during a stream that never pauses keeps the host's document (`host-updated`).
+
+Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
+document (panel input in its debounce, a sync a running import holds back) and writes them
+through the modeler service for the file type. VS Code
 runs it on every save and both deploys of the open diagram run it on both hosts. Input
 waiting in an editor's debounce counts, so BPMN/DMN panels and form-js inputs use the
 flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a BPMN mode

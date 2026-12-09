@@ -144,7 +144,8 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             );
         }
 
-        it.fails("keeps a keystroke the tab sent just before the change", async () => {
+        // The keystroke's edit went out with its change, before the peer's push arrived.
+        it("keeps a keystroke the tab sent just before the change", async () => {
             const opened = await openScriptTab();
             typeInScriptTab('print("tab")');
             await settle();

@@ -155,7 +155,7 @@ definition / Job type** fields exist in the default C7 preview.
 
 - Exercise the requested behavior through UI controls, checking the result after
   each meaningful action. For property edits, verify the displayed value and any
-  affected label; wait for debounced updates before inspecting outbound sync.
+  affected label; the panel's input debounce (600 ms) runs before its outbound sync.
 - Check `data-bpmn-theme` on the actual canvas/panel. The BPMN shell's
   `?theme=dark` adds a body class, but PreviewHost sends `colorTheme: "light"`,
   which overrides it. To test dark mode, post a settings message after load and
@@ -198,7 +198,7 @@ live-sync peer's write landing during a local move, a gesture, an open label
 editor, panel or script input, the search pad, a paste, and a broken
 intermediate text. Build them from the kit in `src/testing/`: `peerChange.ts`
 (a peer's write and its import), `syncTiming.ts` (waits derived from the
-product's debounces, settling), `peerEdits.ts` (text edits and readers on the
+product's import throttle and panel debounce, settling), `peerEdits.ts` (text edits and readers on the
 host text) and `editorGestures.ts` (page-coordinate pointer steps, label and
 panel typing).
 

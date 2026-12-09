@@ -48,7 +48,8 @@ const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
 // ms on an idle machine; 20 ms each way is a conservative stand-in.
 const LATENCY = { hostToWebviewMs: 20, webviewToHostMs: 20 };
 const LOCAL_MEAN_MS = 3000;
-// A sync leaves 300 ms after the last edit (1 s at most), designIQ saves 300 ms after a change.
+// A sync leaves with its edit, a throttled import waits an import plus 300 ms at most, and
+// designIQ saves 300 ms after a change.
 const SETTLE_MS = 2500;
 
 // Every model but medium500raw opens as our webview writes it; medium500raw
@@ -623,13 +624,17 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     const droppedWith = host.droppedWrites.find((write) =>
                         write.content.includes(edit.marker),
                     );
+                    const madeWhilePeerTextWaited = receiptAt !== undefined && madeAt > receiptAt;
+                    // A pending sync is no longer cancelled by an update: a count there is a bug.
                     const cause = !record
                         ? "not wiped by an import"
-                        : receiptAt !== undefined && madeAt > receiptAt
-                          ? "made after the peer text reached the webview, before its import"
-                          : droppedWith
-                            ? `${droppedWith.via} dropped by the host`
-                            : "pending sync cancelled by the incoming update";
+                        : madeWhilePeerTextWaited && droppedWith
+                          ? `${droppedWith.via} sent while the peer text waited for its import, dropped by the host`
+                          : madeWhilePeerTextWaited
+                            ? "made after the peer text reached the webview, before its import"
+                            : droppedWith
+                              ? `${droppedWith.via} dropped by the host`
+                              : "pending sync cancelled by the incoming update";
                     const firstPeerAfterBase = written.find(
                         (write) => (write.revision ?? 0) === (record?.baseRevision ?? 0) + 1,
                     );

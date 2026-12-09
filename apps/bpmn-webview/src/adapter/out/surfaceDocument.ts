@@ -50,7 +50,6 @@ export function createSurfaceDocument(
     };
 
     return {
-        // The session calls this inside its debounced queue, so a burst of pushes imports once.
         importDocument: async (content) => {
             await openDocument(content);
             afterImport();

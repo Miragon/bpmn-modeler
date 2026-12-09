@@ -49,11 +49,12 @@ export class SyncDocumentCommand extends Command<"SyncDocumentCommand"> {
 }
 
 /**
- * Host → webview: asks the webview to flush any debounced-but-unsynced document
- * changes *now* and reply with a {@link DocumentFlushedCommand} carrying the
- * same `token`. Sent before a save, and on IntelliJ also before a tab closes
- * or a bridge restart re-renders, so the persist path never races the outbound
- * sync debounce and writes stale content.
+ * Host → webview: asks the webview to flush document changes not yet synced
+ * (panel input in its debounce, a sync a running import holds back, a sync
+ * still in flight) *now* and reply with a {@link DocumentFlushedCommand}
+ * carrying the same `token`. Sent before a save, and on IntelliJ also before a
+ * tab closes or a bridge restart re-renders, so the persist path never writes
+ * stale content.
  */
 export class FlushDocumentQuery extends Query<"FlushDocumentQuery"> {
     public readonly token: number;

@@ -9,11 +9,11 @@ export interface FlushSource {
     /** Whether the modeler has finished bootstrapping. */
     isReady(): boolean;
     /**
-     * Whether a debounced sync is scheduled or in flight, or input the source
-     * tracks waits to reach the document.
+     * Whether a sync is scheduled, in flight or held back by a running import,
+     * or input the source tracks waits to reach the document.
      */
     hasPendingSync(): boolean;
-    /** Whether host-authoritative content is waiting to finish importing. */
+    /** Whether host-authoritative content waits for its throttled import or is being imported. */
     hasPendingHostUpdate(): boolean;
     /** Whether the modeler was edited since it last imported a host document, synced or not. */
     isEditedSinceHostImport(): boolean;
@@ -33,17 +33,20 @@ export interface FlushSource {
 
 /**
  * Builds the webview handler for a {@link FlushQuery}. It reconciles the
- * outbound sync debounce with the host's save/close path so a persist never
- * writes stale content, resting on two properties of this system:
+ * outbound sync with the host's save/close path so a persist never writes
+ * stale content, resting on two properties of this system:
  *
- * - **the normal sync remains a fallback.** A save leaves its debounce armed;
- *   a destructive flush locks interaction and drains that debounce before
- *   exporting. In either case a lost reply cannot strand the only copy of an edit.
+ * - **the normal sync remains a fallback.** An edit goes out with its change,
+ *   so a flush finds pending only panel input still in its debounce or a sync
+ *   a running import holds back. A save leaves that sync to its own path; a
+ *   destructive flush locks interaction and drains it before exporting. In
+ *   either case a lost reply cannot strand the only copy of an edit.
  * - **the pending gates protect host-authoritative content.** The webview model
  *   can lag the host buffer while a raw source edit is importing. Export is
  *   allowed only for a pending outbound edit (on an `exportWhenEdited` flush,
- *   for any edit since the last host import) and never while an inbound host
- *   update is in flight; otherwise the host copy wins with a `clean` reply.
+ *   for any edit since the last host import) and never while a host text waits
+ *   for its import or is being imported: then the host copy wins with a
+ *   `host-updated` reply, also through a stream of pushes that never pauses.
  *
  * A `token` echoes the query so the host can match/expire replies. The explicit
  * status distinguishes known-clean, exported, and unavailable modelers without

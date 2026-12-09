@@ -40,7 +40,8 @@ would edit elements the next import replaces again; each participant only report
 the failed import as the reason (`restoresInputAfter`). `loadDiagram`, `newDiagram` and a direct
 `importXML` drop what was captured unsaid: they replace the document, so no edit to a revision of
 it was lost. A participant that throws, in capture or resume, is reported and does not abort the
-import. Properties-panel input
+import. The page's document sync holds back an edit made while a host import runs, a resume's
+included, and sends it once the import ended, at the revision imported. Properties-panel input
 still waiting in its debounce is the first participant and is dropped, not applied: it was typed
 against the revision the import replaces, and applied inside the import it lands on removed
 elements, adds an implicit root and breaks the import or every later export. The peer wins on the same element. The panel's

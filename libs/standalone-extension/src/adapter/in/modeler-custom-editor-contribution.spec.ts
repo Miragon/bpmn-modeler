@@ -4,12 +4,10 @@ vi.mock("@theia/core/lib/browser/widget-manager", () => ({
     WidgetManager: class {},
 }));
 
-import { SYNC_DEBOUNCE_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import { LogErrorCommand } from "@miragon/bpmn-modeler-shared";
 import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
 
 import {
-    DOCUMENT_SYNC_DEBOUNCE_MS,
     ModelerCustomEditorContribution,
     PROPERTIES_PANEL_INPUT_DEBOUNCE_MS,
 } from "./modeler-custom-editor-contribution";
@@ -219,13 +217,13 @@ describe("ModelerCustomEditorContribution", () => {
         expect(candidate.getContent()).toBe("<after/>");
     });
 
-    it("waits through the properties-panel and document-sync debounces", async () => {
+    it("waits through the properties-panel input debounce; an edit's own sync needs no wait", async () => {
         vi.useFakeTimers();
         const candidate = customEditorWidget({ flushedContent: "<after/>" });
         const { command } = setup(candidate.widget);
 
         const flushing = command();
-        await vi.advanceTimersByTimeAsync(900);
+        await vi.advanceTimersByTimeAsync(PANEL_INPUT_DEBOUNCE_MS);
 
         expect(candidate.sendMessage).not.toHaveBeenCalled();
 
@@ -275,9 +273,8 @@ describe("ModelerCustomEditorContribution", () => {
         expect(candidate.getContent()).toBe("<after/>");
     });
 
-    it("waits as long as the webview's own debounces", () => {
+    it("waits as long as the panel's input debounce", () => {
         expect(PROPERTIES_PANEL_INPUT_DEBOUNCE_MS).toBe(PANEL_INPUT_DEBOUNCE_MS);
-        expect(DOCUMENT_SYNC_DEBOUNCE_MS).toBe(SYNC_DEBOUNCE_MS);
     });
 
     it("accepts a guarded host sync observed while draining the debounce", async () => {
@@ -300,13 +297,13 @@ describe("ModelerCustomEditorContribution", () => {
         setTimeout(() => {
             candidate.emitMessage({ type: "SyncDocumentCommand", content: "<old/>" });
             candidate.setContent("<old/>");
-        }, 900);
+        }, 650);
         setTimeout(() => {
             candidate.emitMessage({ type: "SyncDocumentCommand", content: "<new/>" });
             candidate.setContent("<new/>");
-        }, 1_200);
+        }, 740);
 
-        await vi.advanceTimersByTimeAsync(1_400);
+        await vi.advanceTimersByTimeAsync(780);
         expect(candidate.sendMessage).not.toHaveBeenCalled();
 
         await vi.runAllTimersAsync();
@@ -424,10 +421,10 @@ describe("ModelerCustomEditorContribution", () => {
         expect(candidate.getContent()).toBe("<page/>");
     });
 
-    it("observes a sync failure that arrives after the debounce grace period", async () => {
+    it("observes a sync failure that arrives after the input debounce grace period", async () => {
         vi.useFakeTimers();
         const candidate = customEditorWidget({
-            normalSyncDelay: 1_050,
+            normalSyncDelay: 750,
             replyDelay: 100,
             syncFailure: true,
         });
@@ -443,7 +440,7 @@ describe("ModelerCustomEditorContribution", () => {
         vi.useFakeTimers();
         const candidate = customEditorWidget({
             normalSyncContent: "<after/>",
-            normalSyncDelay: 1_050,
+            normalSyncDelay: 750,
             replyDelay: 100,
         });
         const { command } = setup(candidate.widget);
@@ -468,9 +465,9 @@ describe("ModelerCustomEditorContribution", () => {
                     type: "SyncDocumentCommand",
                     content: "<stale/>",
                 }),
-            1_050,
+            750,
         );
-        setTimeout(() => candidate.emitMessage(failedSyncLog()), 1_150);
+        setTimeout(() => candidate.emitMessage(failedSyncLog()), 850);
 
         await vi.runAllTimersAsync();
 

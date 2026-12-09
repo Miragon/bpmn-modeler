@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-    HOST_REPLY_TIMEOUT_MS,
-    HOST_UPDATE_DEBOUNCE_MS,
-    SYNC_DEBOUNCE_MS,
-} from "@miragon/bpmn-modeler-editor-chrome";
+import { HOST_REPLY_TIMEOUT_MS, IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     DmnFileQuery,
     DmnModelerSettingQuery,
@@ -235,16 +231,18 @@ describe("DMN bootstrap", () => {
         await settle();
         expect(mocks.handle.focusCanvas).toHaveBeenCalledTimes(2);
 
+        // An edit made just before a host update goes out at the revision it was made against.
         options().onContentChanged?.();
         dispatch({ type: "DmnFileQuery", content: "<host-update />", documentRevision: 8 });
-        await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
         expect(mocks.handle.loadDiagram).toHaveBeenCalledWith("<host-update />");
-        await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
-        expect(posted.filter((message) => message.type === "SyncDocumentCommand")).toHaveLength(0);
+        expect(posted.filter((message) => message.type === "SyncDocumentCommand")).toEqual([
+            expect.objectContaining({ documentRevision: 7 }),
+        ]);
 
         mocks.handle.exportDiagram.mockResolvedValueOnce("<edited-after-host />");
         options().onContentChanged?.();
-        await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(0);
         expect(posted).toContainEqual(
             expect.objectContaining({
                 type: "SyncDocumentCommand",
@@ -410,13 +408,13 @@ describe("DMN bootstrap", () => {
         expect(second.ofType("GetDmnFileCommand")).toHaveLength(1);
 
         dispatch(new DmnFileQuery("<second-update />", 2));
-        await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
         expect(secondModeler.loadDiagram).toHaveBeenCalledWith("<second-update />");
         expect(mocks.handle.loadDiagram).not.toHaveBeenCalledWith("<second-update />");
 
         mocks.createModeler.mock.calls[0][1].onContentChanged?.();
         mocks.createModeler.mock.calls[1][1].onContentChanged?.();
-        await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+        await vi.advanceTimersByTimeAsync(0);
 
         expect(first.ofType("SyncDocumentCommand")).toEqual([
             expect.objectContaining({ content: "<saved />", documentRevision: 7 }),
@@ -625,7 +623,7 @@ describe("DMN bootstrap", () => {
                 () => new Promise<string>((resolve) => (finishExport = resolve)),
             );
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
             expect(mocks.handle.exportDiagram).toHaveBeenCalledOnce();
 
             stop();
@@ -718,7 +716,7 @@ describe("DMN bootstrap", () => {
             expect(document.body.inert).toBe(true);
         });
 
-        it("flushes the pending edit when the webview is hidden", async () => {
+        it("sends an edit once, whether the hide or its own task sends it", async () => {
             const { ofType, options } = await startReady();
 
             options().onContentChanged?.();
@@ -760,7 +758,7 @@ describe("DMN bootstrap", () => {
 
             dispatch(new DmnFileQuery("<broken />", 8));
             releaseInitialImport();
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
             expect(mocks.installCanvasAutoFocus).toHaveBeenCalledOnce();
             expect(ofType("LogErrorCommand")).toContainEqual(
@@ -779,12 +777,12 @@ describe("DMN bootstrap", () => {
             await startReady();
 
             dispatch(new DmnFileQuery("<stale />", 5));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
 
             expect(mocks.handle.loadDiagram).not.toHaveBeenCalledWith("<stale />");
         });
 
-        it("drops an export that a host update overtook", async () => {
+        it("sends an export a host update overtook, at the revision it was made against", async () => {
             const { ofType, options } = await startReady();
             let finishExport!: (xml: string) => void;
             mocks.handle.exportDiagram.mockImplementationOnce(
@@ -792,15 +790,44 @@ describe("DMN bootstrap", () => {
             );
 
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
             expect(mocks.handle.exportDiagram).toHaveBeenCalledOnce();
             dispatch(new DmnFileQuery("<host-update />", 8));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             expect(mocks.handle.loadDiagram).toHaveBeenCalledWith("<host-update />");
             finishExport("<stale-edit />");
             await settle();
 
-            expect(ofType("SyncDocumentCommand")).toHaveLength(0);
+            expect(ofType("SyncDocumentCommand")).toEqual([
+                expect.objectContaining({ content: "<stale-edit />", documentRevision: 7 }),
+            ]);
+        });
+
+        it("sends an edit in the task of its change, without a timer", async () => {
+            const { ofType, options } = await startReady();
+
+            options().onContentChanged?.();
+            for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+
+            expect(ofType("SyncDocumentCommand")).toEqual([
+                expect.objectContaining({ content: "<saved />", documentRevision: 7 }),
+            ]);
+        });
+
+        it("imports a host update on arrival and throttles a stream to the newest", async () => {
+            await startReady();
+
+            dispatch(new DmnFileQuery("<first />", 8));
+            await settle();
+            expect(mocks.handle.loadDiagram).toHaveBeenLastCalledWith("<first />");
+            dispatch(new DmnFileQuery("<second />", 9));
+            dispatch(new DmnFileQuery("<third />", 10));
+            await settle();
+            expect(mocks.handle.loadDiagram).toHaveBeenLastCalledWith("<first />");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+
+            expect(mocks.handle.loadDiagram).toHaveBeenLastCalledWith("<third />");
+            expect(mocks.handle.loadDiagram).not.toHaveBeenCalledWith("<second />");
         });
 
         it("loads nothing for an empty document but still tracks its revision", async () => {
@@ -809,9 +836,9 @@ describe("DMN bootstrap", () => {
             });
 
             dispatch(new DmnFileQuery("", 4));
-            await vi.advanceTimersByTimeAsync(HOST_UPDATE_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(ofType("SyncDocumentCommand")).toEqual([
                 expect.objectContaining({ content: "<saved />", documentRevision: 4 }),
@@ -824,7 +851,7 @@ describe("DMN bootstrap", () => {
             mocks.handle.exportDiagram.mockRejectedValueOnce(new Error("export broke"));
 
             options().onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(ofType("LogErrorCommand")).toContainEqual(
                 expect.objectContaining({
@@ -864,7 +891,7 @@ describe("DMN bootstrap", () => {
                 expect.objectContaining({ type: "RequestFocusCommand" }),
             );
             mocks.createModeler.mock.calls[0][1].onContentChanged?.();
-            await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
+            await vi.advanceTimersByTimeAsync(0);
 
             expect(postMessage).toHaveBeenCalledWith(
                 expect.objectContaining({ type: "SyncDocumentCommand", content: "<saved />" }),

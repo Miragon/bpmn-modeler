@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type Command,
     DmnFileQuery,
@@ -159,7 +160,7 @@ describe("DmnDocumentSession input typed just before a dmn view switch", () => {
     });
 
     it.each(editsBeforeViewSwitch)(
-        "syncs $edit once its debounce would have run",
+        "syncs $edit typed before the switch",
         async ({ viewId, nextViewId, label, typed }) => {
             const { modeler, posted } = await openSession();
             await openViewOf(modeler, viewId);
@@ -175,7 +176,7 @@ describe("DmnDocumentSession input typed just before a dmn view switch", () => {
     );
 
     it.each(decisionTableEditsBeforeViewSwitch)(
-        "writes $edit on a save right after the switch",
+        "sends $edit with the switch, so a save right after it finds nothing left",
         async ({ viewId, nextViewId, label, typed }) => {
             const { session, modeler, posted } = await openSession();
             await openViewOf(modeler, viewId);
@@ -186,13 +187,9 @@ describe("DmnDocumentSession input typed just before a dmn view switch", () => {
             await vi.advanceTimersByTimeAsync(0);
             await session.respondToFlush(new FlushDocumentQuery(3));
 
+            expect(syncedContents(posted)).toEqual([expect.stringContaining(typed)]);
             expect(flushReplies(posted)).toEqual([
-                new DocumentFlushedCommand(
-                    3,
-                    expect.stringContaining(typed),
-                    "flushed",
-                    HOST_REVISION,
-                ),
+                new DocumentFlushedCommand(3, undefined, "clean", HOST_REVISION),
             ]);
         },
     );
@@ -215,5 +212,30 @@ describe("DmnDocumentSession input typed just before a dmn view switch", () => {
                 HOST_REVISION,
             ),
         ]);
+    });
+
+    // The import clears the table, which applies the cell's pending input as a command while
+    // the import runs; the typed value lands in the model the import then replaces.
+    it("sends cell input a host update's import applies once, after the import, at the new revision", async () => {
+        const { session, modeler, posted } = await openSession();
+        await openViewOf(modeler, "Decision_Table");
+        vi.useFakeTimers();
+        typeInto("Annotation", "Typed while the peer wrote");
+
+        const received = session.receiveHostFile(
+            new DmnFileQuery(DECISIONS_XML.replace("Check amount", "Check the sum"), 7),
+        );
+        await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+        await received;
+        await vi.advanceTimersByTimeAsync(0);
+
+        const syncs = posted.filter((message) => message instanceof SyncDocumentCommand);
+        expect(syncs).toEqual([
+            expect.objectContaining({
+                content: expect.stringContaining("Check the sum"),
+                documentRevision: 7,
+            }),
+        ]);
+        expect(syncs[0].content).not.toContain("Typed while the peer wrote");
     });
 });
