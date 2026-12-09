@@ -48,6 +48,8 @@ window
     });
 ```
 
+A core service that needs an action button takes `ActionNotifierPort` and offers an `ActionNotice` its `domain/` builds, so IntelliJ shows the same text as a balloon. The lost-edit warning (`droppedEditNotice`, offered by `DroppedEditNotices`) is the example: a warning with one **Show Log** action that calls `NotifierPort.openLoggingConsole`, folded into one notice per editor for a burst of drops.
+
 **Keep messages short:** one sentence, no technical jargon for user-facing text.
 
 ## Status Bar

@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-01
+- Last reviewed: 2026-12-10
 
 ## Context
 
@@ -15,6 +15,7 @@ core/host seam (ports, core-built text, features built once) is in
 
 - [Protocol](#protocol)
 - [Document sync and flush](#document-sync-and-flush)
+- [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit)
 - [Bundle and CSP](#bundle-and-csp)
 
 ## Decision
@@ -109,8 +110,8 @@ edit to it (85 % of the losses measured on
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows,
   and an export a push overtook at the revision it was made against. Until the host merges a
   crossing edit ([#3005](https://github.com/Miragon/bpmn-modeler/issues/3005)) it drops both as
-  stale, the import replaces the edit on the canvas, and nobody is told
-  ([#3006](https://github.com/Miragon/bpmn-modeler/issues/3006)). While a peer types, a text
+  stale, the import replaces the edit on the canvas, and the user gets the notice of the next
+  section. While a peer types, a text
   waits most of each ~310 ms cycle (about two thirds at a push every 200 ms), and most local
   edits made then are dropped. A save
   during a stream that never pauses keeps the host's document (`host-updated`).
@@ -162,6 +163,48 @@ Platform-owned saves:
   and refusing would block the shutdown for a page that could not flush. Accepted residual: a
   `flushed` export racing a host update on its way to the page is written without a revision
   check; only a flush through the core's `PendingEditsFlush` would close that.
+
+### Telling the user about a lost edit
+
+The write port answers `applied`, `unchanged` or `refused`, and `unchanged` only when the
+document holds the written text afterwards: the bridge reads IntelliJ's "accepted, not changed"
+as `refused` unless its mirror holds the text, because IntelliJ answers so for a disposed project
+too. A modeler service's sync adds `stale` (the core already knows a newer revision) and `failed`
+(the write threw, and the service showed its error). The core no longer drops a stale sync before
+its handler; the handler answers it, so one place sees every outcome.
+
+`DroppedEditNotices` (`modeler-core`, `editorSession`) is the one channel. A stale or refused sync,
+a stale or refused save-flush write and an export the page marks `documentSyncFailed` each log a
+line and report a drop. Nothing is reported for an `applied` or `unchanged` write, a write whose
+text the document holds anyway (line endings aside), a `failed` one, or an outcome that lands after
+its session closed or was replaced (the close or reload flush owns that edit). Reporting never
+awaits the notice and never throws: it runs inside the editor's sync queue.
+
+- **One warning per editor and window.** The first drop opens a fixed 1 s window; every drop in it
+  joins one `ActionNotice` with a Show Log action, so each notice shows within 1 s of its first
+  drop. A quiet-gap window was rejected: drops 250 ms apart never close a 250 ms gap, and drops
+  just under it split a burst in two.
+- **An open notice covers later drops for 30 s.** No window folds every burst within a second
+  (a burst may straddle two windows), and a typing peer drops most local edits until
+  [#3005](https://github.com/Miragon/bpmn-modeler/issues/3005) merges them, which would raise a
+  notice about every second. Drops it covers are logged, and Show Log lists them. The 30 s cap
+  keeps a warning left in VS Code's notification centre, whose promise stays pending, from hiding
+  later drops for good. The value is a judgment, not measured; IntelliJ answers when the balloon
+  expires, so there the cover ends earlier.
+- **Surface.** A warning notification, per the UX table: the user cannot ignore an edit that
+  vanished, the status bar auto-hides and is not for acknowledgement, and nothing blocks the
+  workflow, so not an error. The text is built in the core and names the file and the reason, but
+  no count, because one edit can be dropped twice (its sync and its save flush); a stale revision
+  never names a peer, because the user's own text editor, an undo, format-on-save or Git cause one
+  as often. IntelliJ's Show Log opens `idea.log` at its end, where the bridge's log lines go.
+
+Costs: a host drop names no element; that needs the text the page edited, which the revision
+text history of #3005 brings. The page's own losses (input an import dropped, a command the kernel
+stopped) still reach only the log; they join this channel in a second step. IntelliJ drops a sync
+at an older revision, or while an outside change is pending, in Kotlin before the core sees it,
+so there only a refused write and a failed export show the notice. Orca's documents have no
+revisions and its host plumbing owns the document, so it shows none. A drop seen by both the page
+and the host folds into one notice only within one window.
 
 ### Bundle and CSP
 

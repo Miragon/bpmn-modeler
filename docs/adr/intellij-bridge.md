@@ -1,7 +1,7 @@
 # IntelliJ bridge
 
 - Status: accepted
-- Last reviewed: 2026-12-02
+- Last reviewed: 2026-12-10
 
 ## Context
 
@@ -188,10 +188,11 @@ mutation.
   are rejected with `accepted: false`. Registration re-seeds the revision so a
   restart cannot reset the protection.
 - When the Document fails an edit the host answers the write with an error;
-  `RpcEditorHandle.writeContent` then answers `false` as on VS Code and the mirror keeps
-  its text. Accepted cost: on both hosts a failed edit is not reported as such
-  (the page sync shows nothing, Change Engine Version blames a change made while
-  the user picked a version).
+  `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
+  its text, and a page sync shows the
+  [lost-edit notice](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+  Accepted cost: Change Engine Version blames a failed edit on a change made while the
+  user picked a version.
 - A host-owned `sessionId` distinguishes successive editors for one URI and both
   peers reject mismatched identities, stale disposal included. A missing session
   id addresses the current session and a legacy webview write without a

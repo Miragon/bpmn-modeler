@@ -22,6 +22,10 @@ To start from scratch, run **New BPMN Model**, **New DMN Model** or **New Form**
 **Camunda 7**, **Camunda 8** or [**Engine-neutral**](/vscode/features/modes#create-an-engine-neutral-file).
 **New Element Template** starts a template in the [element template editor](/vscode/features/element-template-editor).
 
+The file can stay open in a text editor beside the visual editor. If the file changes in the very moment you edit the
+diagram, for example through that text editor, an undo or another tool, the file's change wins: a warning names the
+file, and **Show Log** opens the output channel with each edit that was not written.
+
 ## First steps
 
 1. **Pick a mode.** The tabs in the properties panel's header switch between View, Design and Implement. See
