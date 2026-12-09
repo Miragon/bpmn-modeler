@@ -29,7 +29,7 @@ export type FeatureLoad =
           readonly droppedPlugins: readonly DroppedPlugin[];
       };
 
-interface MergedFeatures {
+export interface MergedFeatures {
     readonly kind: "merged";
     readonly modules: readonly unknown[];
     readonly moddleExtensions: Readonly<Record<string, object>>;
@@ -127,7 +127,8 @@ export function settleFeatures(
     return { kind: "loaded", builtIns: loadedBuiltIns, plugins: loadedPlugins, droppedPlugins };
 }
 
-function providedNames(modules: readonly unknown[], seen = new Set<unknown>()): string[] {
+/** The DI names a list of didi modules registers, their `__depends__` included. */
+export function providedNames(modules: readonly unknown[], seen = new Set<unknown>()): string[] {
     return modules.flatMap((module) => {
         if (typeof module !== "object" || module === null || seen.has(module)) {
             return [];

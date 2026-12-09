@@ -256,6 +256,22 @@ describe("KernelSurface failures", () => {
         expect(constructed).toEqual([]);
     });
 
+    it("lets a built-in require the roots on every surface and the mode only on a modal one", async () => {
+        const needsRoots: BpmnFeature = { id: "roots", modules: [], requires: [SURFACE_ROOTS] };
+        const needsMode: BpmnFeature = {
+            id: "moded",
+            modules: [],
+            requires: [SURFACE_MODE_SERVICE],
+        };
+
+        await surfaceOf({ features: [needsRoots, needsMode], mode: "design" }).kernel.init();
+        await surfaceOf({ features: [needsRoots] }).kernel.init();
+        await expect(surfaceOf({ features: [needsMode] }).kernel.init()).rejects.toThrow(
+            `feature "moded" requires "${SURFACE_MODE_SERVICE}", which no feature provides`,
+        );
+        expect(constructed).toHaveLength(2);
+    });
+
     it("drops a rejected plugin and a plugin that misses a name, and warns once for each", async () => {
         const { kernel, onWarning } = surfaceOf({
             features: [provider("a", 1)],
