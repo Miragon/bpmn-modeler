@@ -116,7 +116,7 @@ interface BootstrapOptions {
  * full protocol adapter, so every real host keeps all features; passing a
  * partial object turns off the features whose ports it omits.
  *
- * Each call is one webview session. The modeler, resolvers, debounced syncs,
+ * Each call is one webview session. The modeler, resolvers, document sync,
  * flush responder, and the "is initialized" latch are scoped to it so a
  * session owns its own lifetime rather than a page-wide singleton — the
  * prerequisite for hosting more than one modeler on a page. Single-instance

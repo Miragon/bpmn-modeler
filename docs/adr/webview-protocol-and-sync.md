@@ -85,8 +85,11 @@ its last diagram, a tab shown again while the document is empty stays blank, and
 edits made while the document stays empty are dropped without notice. Each modeler
 service adds only its document type and one `DocumentRenderParticipant` re-renders on a
 host change. The BPMN and DMN webviews and the element-template editor share
-`WebviewDocumentSync` (`libs/editor-chrome`), one rule with no per-editor switch; Form posts
-each change at once because its export is synchronous and cheap. Under live sync a peer's
+`WebviewDocumentSync` (`libs/editor-chrome`), one rule with no per-editor switch. Form keeps its
+own: its export is synchronous, so no export crosses a push, and the page stays inert while a
+text imports, so no edit waits on an import; it imports every push in order. Orca keeps its own
+too: its document takes a change without a revision, so no host can judge a crossing edit and the
+page drops an export a newer import overtook. Under live sync a peer's
 change is a host push, and the former 300 ms sync and 100 ms import debounces lost a local
 edit to it (85 % of the losses measured on
 [#2008](https://github.com/Miragon/bpmn-modeler/issues/2008#issuecomment-7539087390)), so:
@@ -108,7 +111,8 @@ edit to it (85 % of the losses measured on
   crossing edit ([#3005](https://github.com/Miragon/bpmn-modeler/issues/3005)) it drops both as
   stale, the import replaces the edit on the canvas, and nobody is told
   ([#3006](https://github.com/Miragon/bpmn-modeler/issues/3006)). While a peer types, a text
-  waits about 300 of every 310 ms, so nearly every local edit made then is dropped. A save
+  waits most of each ~310 ms cycle (about two thirds at a push every 200 ms), and most local
+  edits made then are dropped. A save
   during a stream that never pauses keeps the host's document (`host-updated`).
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
