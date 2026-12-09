@@ -89,8 +89,11 @@ export interface InputFieldRestore {
     /** The focused field; read before the cancel, which takes the focus out of it. */
     focusedField(): FocusedInputField | undefined;
     readField(target: InputFieldTarget): InputFieldReading;
-    /** Opens the field's pop-up editor; `false` when it did not open in time or `signal` aborted. */
-    openPopup(target: InputFieldTarget, signal: AbortSignal): Promise<boolean>;
+    /**
+     * Opens the field's pop-up editor; `false` when it did not open in time or `signal` aborted.
+     * @param signal An `AbortSignal`; typed by what is read, since this library compiles without the DOM.
+     */
+    openPopup(target: InputFieldTarget, signal: { readonly aborted: boolean }): Promise<boolean>;
     /**
      * Focuses the field, writes the text as typed input, which waits in the debounce
      * like a key, and sets the selection. Keys pressed while the focus was held are
