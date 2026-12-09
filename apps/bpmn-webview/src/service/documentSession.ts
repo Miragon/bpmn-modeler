@@ -304,10 +304,6 @@ export class BpmnDocumentSession {
                 continue;
             }
 
-            if (this.document.hasPendingHostUpdate()) {
-                continue;
-            }
-
             if (this.pendingFocusId !== undefined) {
                 this.surface.centerOnElement(this.pendingFocusId);
                 this.pendingFocusId = undefined;

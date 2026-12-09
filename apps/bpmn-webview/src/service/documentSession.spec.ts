@@ -447,6 +447,37 @@ describe("BpmnDocumentSession", () => {
             expect(context.session.document.documentRevision()).toBe(4);
         });
 
+        it("centres a focus asked for while a peer streams and keeps the stream throttled", async () => {
+            const IMPORT_MS = 150;
+            const PUSH_EVERY_MS = 60;
+            const STREAM_MS = 5000;
+            const context = setup();
+            await openSession(context);
+            context.surface.importDocument.mockImplementation(
+                () => new Promise((resolve) => setTimeout(resolve, IMPORT_MS)),
+            );
+            let revision = 1;
+            const push = () => {
+                revision++;
+                void context.session.receiveHostFile(hostFile(`<r${revision} />`, revision));
+            };
+            push();
+            let focused = false;
+            void context.session.focusElement("Task_1").then(() => (focused = true));
+            const importsBefore = context.surface.importDocument.mock.calls.length;
+
+            for (let elapsed = 0; elapsed < STREAM_MS; elapsed += PUSH_EVERY_MS) {
+                await vi.advanceTimersByTimeAsync(PUSH_EVERY_MS);
+                push();
+            }
+
+            expect(focused).toBe(true);
+            expect(context.surface.centerOnElement).toHaveBeenCalledExactlyOnceWith("Task_1");
+            const importCycleMs = IMPORT_MS + Math.max(IMPORT_THROTTLE_MIN_MS, IMPORT_MS);
+            const imports = context.surface.importDocument.mock.calls.length - importsBefore;
+            expect(imports).toBeLessThanOrEqual(Math.ceil(STREAM_MS / importCycleMs) + 2);
+        });
+
         it("runs the deferred actions after a push only once the session is initialized", async () => {
             const context = setup();
             await importInitialFile(context);
