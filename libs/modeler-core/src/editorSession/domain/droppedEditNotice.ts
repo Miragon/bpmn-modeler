@@ -1,5 +1,5 @@
 import { ActionNotice } from "../../kernel/domain/actionNotice";
-import { DroppedEdit, DroppedEditCause } from "./droppedEdit";
+import { DroppedEditCause, DroppedEdits, WriteLossCause } from "./droppedEdit";
 
 export const DROPPED_EDIT_NOTICE_ID = "droppedEdit";
 export const SHOW_LOG_LABEL = "Show Log";
@@ -40,16 +40,12 @@ const SEVERAL_EDITS: Record<DroppedEditCause, (fileName: string) => string> = {
  */
 export function droppedEditNotice(
     fileName: string,
-    drops: readonly DroppedEdit[],
+    drops: DroppedEdits,
 ): ActionNotice<DroppedEditNoticeAction> {
-    const causes = new Set(drops.map((drop) => drop.cause));
-    const [onlyCause] = causes;
-    let message: string;
-    if (causes.size > 1 || onlyCause === undefined) {
-        message = `Some of your recent edits in ${fileName} did not reach the file. The log lists them.`;
-    } else {
-        message = (drops.length === 1 ? ONE_EDIT : SEVERAL_EDITS)[onlyCause](fileName);
-    }
+    const [{ cause }] = drops;
+    const message = drops.some((drop) => drop.cause !== cause)
+        ? `Some of your recent edits in ${fileName} did not reach the file. The log lists them.`
+        : (drops.length === 1 ? ONE_EDIT : SEVERAL_EDITS)[cause](fileName);
     return {
         id: DROPPED_EDIT_NOTICE_ID,
         tone: "warning",
@@ -63,17 +59,16 @@ const SOURCE_TEXT: Record<UnwrittenEditSource, string> = {
     save: "the save flush",
 };
 
-const LOG_REASON: Record<DroppedEditCause, (detail: UnwrittenEditDetail) => string> = {
+const LOG_REASON: Record<WriteLossCause, (detail: UnwrittenEditDetail) => string> = {
     staleRevision: ({ documentRevision = 0, hostRevision }) =>
         `it was made against revision ${documentRevision}, and the document is at revision ${hostRevision}`,
     writeRefused: () => "the editor refused the write",
-    exportFailed: () => "the editor could not export it",
 };
 
-/** The output-channel line for one edit the host did not write. */
+/** The output-channel line for one edit the host did not write; a failed export is logged by the page. */
 export function droppedEditLogLine(
     fileName: string,
-    cause: DroppedEditCause,
+    cause: WriteLossCause,
     detail: UnwrittenEditDetail,
 ): string {
     return `${fileName}: an edit from ${SOURCE_TEXT[detail.via]} was not written: ${LOG_REASON[cause](detail)}.`;

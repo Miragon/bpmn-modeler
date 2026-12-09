@@ -25,11 +25,32 @@ describe("droppedEditNotice", () => {
         expect(droppedEditNotice("order.bpmn", [drop(cause)]).message).toBe(message);
     });
 
-    it("speaks of edits, without a count, for several drops of one cause", () => {
-        expect(
-            droppedEditNotice("order.bpmn", [drop("staleRevision"), drop("staleRevision")]).message,
-        ).toBe(
+    it.each<[DroppedEditCause, string]>([
+        [
+            "staleRevision",
             "Some of your recent edits in order.bpmn were discarded: the file changed at the same time, and the editor now shows the file's content.",
+        ],
+        [
+            "writeRefused",
+            "Some of your recent edits in order.bpmn could not be written to the file.",
+        ],
+        [
+            "exportFailed",
+            "Some of your recent edits in order.bpmn could not be written to the file: the editor could not export it.",
+        ],
+    ])("speaks of edits, without a count, for several %s drops", (cause, message) => {
+        expect(droppedEditNotice("order.bpmn", [drop(cause), drop(cause)]).message).toBe(message);
+    });
+
+    it("points to the log once any drop of the window has another cause", () => {
+        expect(
+            droppedEditNotice("order.bpmn", [
+                drop("writeRefused"),
+                drop("writeRefused"),
+                drop("exportFailed"),
+            ]).message,
+        ).toBe(
+            "Some of your recent edits in order.bpmn did not reach the file. The log lists them.",
         );
     });
 

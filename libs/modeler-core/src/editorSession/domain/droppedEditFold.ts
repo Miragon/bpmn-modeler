@@ -1,4 +1,4 @@
-import { DroppedEdit } from "./droppedEdit";
+import { DroppedEdit, DroppedEdits } from "./droppedEdit";
 
 /** A fixed window from the first drop, so a notice shows within a second of the edit it reports. */
 export const NOTICE_DELAY_MS = 1_000;
@@ -15,7 +15,7 @@ export type DropAdmission =
 
 export interface OpenedNotice {
     readonly noticeId: number;
-    readonly drops: readonly DroppedEdit[];
+    readonly drops: DroppedEdits;
 }
 
 /**
@@ -25,7 +25,7 @@ export interface OpenedNotice {
  * Time is passed in; the caller owns the timer.
  */
 export class DroppedEditFold {
-    private window: { readonly drops: DroppedEdit[] } | undefined;
+    private window: { readonly drops: [DroppedEdit, ...DroppedEdit[]] } | undefined;
     private openNotice: { readonly noticeId: number; readonly since: number } | undefined;
     private nextNoticeId = 1;
 

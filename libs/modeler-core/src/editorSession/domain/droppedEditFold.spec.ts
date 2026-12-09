@@ -105,6 +105,16 @@ describe("DroppedEditFold", () => {
         });
     });
 
+    it("ignores a second close of the same notice", () => {
+        const fold = new DroppedEditFold();
+        fold.add(STALE, 0);
+        const opened = fold.open(NOTICE_DELAY_MS)!;
+        fold.close(opened.noticeId);
+
+        expect(() => fold.close(opened.noticeId)).not.toThrow();
+        expect(fold.isIdle()).toBe(true);
+    });
+
     it("opens nothing without a window", () => {
         expect(new DroppedEditFold().open(0)).toBeUndefined();
     });

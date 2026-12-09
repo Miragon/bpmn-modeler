@@ -347,6 +347,20 @@ describe("DroppedEditNotices", () => {
 
         expect(host.actionNotifier.notices).toEqual([]);
         expect(host.notifier.logged("warning")).toEqual([]);
+        expect(host.notifier.loggedErrors).toEqual([]);
+    });
+
+    it("reports nothing for a write that settles after its editor was replaced", async () => {
+        const { host, droppedEdits } = createEditorHost();
+        const editor = host.openEditor(DECISION, OPENED);
+        const settle = droppedEdits.watchWrite(editor.id, { content: MINE, via: "sync" });
+
+        host.openEditor(DECISION, OUTSIDE);
+        settle("refused");
+        await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+
+        expect(host.actionNotifier.notices).toEqual([]);
+        expect(host.notifier.logged("warning")).toEqual([]);
     });
 
     it("shows nothing once disposed", async () => {
