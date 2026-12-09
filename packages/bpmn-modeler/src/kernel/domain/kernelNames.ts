@@ -3,6 +3,8 @@ import {
     SURFACE_MODE_SERVICE as MODE_SERVICE_NAME,
 } from "@miragon/bpmn-modeler-types/domain";
 
+import type { KernelVocabulary } from "./featureMerge";
+
 /*
  * The six DI names a feature may get from the kernel, and nothing beyond them,
  * plus the event that goes with `surfaceMode`. `surfaceMode`, `surfaceRoots`,
@@ -42,5 +44,13 @@ export const RESERVED_KERNEL_NAMES: readonly string[] = [
     BOTTOM_LEFT_CORNER,
     BOTTOM_RIGHT_CORNER,
 ];
+
+/** The names the kernel registers on a surface, with a mode or without, and those it alone provides. */
+export function kernelVocabularyFor(modal: boolean): KernelVocabulary {
+    return {
+        kernelNames: modal ? [SURFACE_ROOTS, MODE_SERVICE_NAME] : [SURFACE_ROOTS],
+        reservedNames: RESERVED_KERNEL_NAMES,
+    };
+}
 
 export const BOTTOM_LEFT_CORNER_TEXTS = { label: "Canvas tools" } as const;

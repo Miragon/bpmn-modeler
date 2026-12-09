@@ -1,64 +1,32 @@
-import type BaseViewer from "bpmn-js/lib/BaseViewer";
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
-import {
-    DEFAULT_CONTRAST,
-    DEFAULT_THEME_MODE,
-    DisposableStore,
-    type Disposer,
-    NoModelerError,
-} from "@miragon/bpmn-modeler-types";
+import { DisposableStore, type Disposer, NoModelerError } from "@miragon/bpmn-modeler-types";
 import {
     type EditableSurfaceMode,
     parseEditableMode,
     SURFACE_MODE_SERVICE,
 } from "@miragon/bpmn-modeler-types/domain";
 
-import {
-    type DroppedPlugin,
-    type FailedFeature,
-    type FeatureOutcome,
-    mergeFeatures,
-    settleFeatures,
-} from "../domain/featureMerge";
-import { DIAGRAM_TEMPLATE, RESERVED_KERNEL_NAMES, SURFACE_ROOTS } from "../domain/kernelNames";
-import {
-    baseOfLoaded,
-    isBaseConstructor,
-    type SurfaceBaseKind,
-    surfaceBaseKind,
-} from "../domain/surfaceBase";
-import { missingEngineModdle, missingEngineModdleWarning } from "../domain/engineModdle";
+import { DIAGRAM_TEMPLATE, kernelVocabularyFor } from "../domain/kernelNames";
+import { type SurfaceBaseKind, surfaceBaseKind } from "../domain/surfaceBase";
 import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import type { ViewState } from "../domain/viewState";
 import type { FeatureEntry } from "../port/bpmnSurface";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
 import type { DiagramTemplate } from "../port/kernelServices";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
-import { recoverFromFailedCommands } from "./commandStackRecovery";
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
 import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
+import { InstanceWiring } from "./instanceWiring";
 import { LabelEditorCarry } from "./labelEditorCarry";
+import { MissingEngineModdleReport } from "./missingEngineModdleReport";
 import { panelInputParticipant } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
 import { createReporter, type SurfaceReporter } from "./reporting";
+import { type BaseConstructor, type KernelInstance, loadSurfaceBase } from "./surfaceBase";
 import { SurfaceCore } from "./surfaceCore";
-import {
-    createSurfaceModeModule,
-    holdModeOnRoots,
-    type KernelSurfaceMode,
-    subscribeModeChanged,
-} from "./surfaceMode";
-
-type KernelInstance = Pick<BaseViewer, "get" | "destroy" | "importXML" | "saveXML" | "saveSVG"> & {
-    createDiagram?(): Promise<ImportXMLResult>;
-};
-
-type BaseConstructor = new (options: object) => KernelInstance;
-
-interface ModdlePackages {
-    getPackages(): readonly { readonly uri: string }[];
-}
+import { mergeSurfaceFeatures } from "./surfaceFeatures";
+import { createSurfaceModeModule, type KernelSurfaceMode } from "./surfaceMode";
 
 /** What `createSurface` hands the kernel; the base is a constructor or a lazy loader of one. */
 export interface KernelSurfaceOptions {
@@ -73,28 +41,6 @@ export interface KernelSurfaceOptions {
     onWarning?(message: string): void;
     onError?(error: unknown): void;
     onModeChanged?(mode: EditableSurfaceMode): void;
-}
-
-const POSITION_LABEL = /^(feature|plugin) #\d+$/;
-
-function describeFinding(list: "feature" | "plugin", { feature, problem }: DroppedPlugin): string {
-    return POSITION_LABEL.test(feature)
-        ? `${feature} ${problem}`
-        : `${list} "${feature}" ${problem}`;
-}
-
-function featureFailure(failed: FailedFeature): Error {
-    return new Error(describeFinding("feature", failed), { cause: failed.reason });
-}
-
-async function loadBase(base: unknown): Promise<BaseConstructor> {
-    const constructor = isBaseConstructor(base)
-        ? base
-        : baseOfLoaded(await (base as () => Promise<unknown>)());
-    if (!isBaseConstructor(constructor)) {
-        throw new TypeError("the base is neither a bpmn-js constructor nor a loader of one");
-    }
-    return constructor as BaseConstructor;
 }
 
 /**
@@ -113,7 +59,9 @@ export class KernelSurface {
     // a later command or selection change would complete.
     private readonly carry: ImportCarry;
 
-    private readonly reportedEngines = new Set<string>();
+    private readonly wiring: InstanceWiring;
+
+    private readonly missingEngineModdle: MissingEngineModdleReport;
 
     // Replaced on every init(), so a destroy() or a second init() during the await is seen.
     private store = new DisposableStore();
@@ -144,6 +92,12 @@ export class KernelSurface {
                 new LabelEditorCarry(this.core),
             ],
             this.reporter,
+        );
+        this.wiring = new InstanceWiring(this.core, this.carry, this.reporter, options);
+        this.missingEngineModdle = new MissingEngineModdleReport(
+            this.core,
+            this.reporter,
+            options.reportMissingEngineModdle !== false,
         );
     }
 
@@ -178,7 +132,7 @@ export class KernelSurface {
         this.store = store;
         const features = this.options.features;
         const [base, ...outcomes] = await Promise.allSettled<unknown>([
-            loadBase(this.options.base),
+            loadSurfaceBase(this.options.base),
             ...features,
             ...(this.options.plugins ?? []),
         ]);
@@ -191,10 +145,11 @@ export class KernelSurface {
         const Base = base.value as BaseConstructor;
         const kind = surfaceBaseKind(Base);
         const mode = this.modeOn(kind);
-        const merged = this.merge(
+        const merged = mergeSurfaceFeatures(
             outcomes.slice(0, features.length),
             outcomes.slice(features.length),
-            mode !== undefined,
+            kernelVocabularyFor(mode !== undefined),
+            this.reporter,
         );
         const additionalModules = [
             ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
@@ -214,26 +169,7 @@ export class KernelSurface {
         );
         this.kind = kind;
         this.modal = mode !== undefined;
-        const eventBus = this.core.service<
-            Parameters<typeof holdModeOnRoots>[1] & Parameters<ImportCarry["listen"]>[1]
-        >("eventBus");
-        this.carry.listen(store, eventBus);
-        const commandStack =
-            this.core.optionalService<Parameters<typeof recoverFromFailedCommands>[0]>(
-                "commandStack",
-            );
-        if (commandStack) {
-            recoverFromFailedCommands(commandStack, this.reporter);
-        }
-        if (mode !== undefined) {
-            holdModeOnRoots(store, eventBus, this.core.roots, mode);
-            const onModeChanged = this.options.onModeChanged;
-            if (onModeChanged) {
-                store.add(subscribeModeChanged(eventBus, onModeChanged));
-            }
-        }
-        this.core.setTheme(store, this.options.theme ?? DEFAULT_THEME_MODE);
-        this.core.setContrast(store, this.options.contrast ?? DEFAULT_CONTRAST);
+        this.wiring.wire(store, mode);
     }
 
     private modeOn(kind: SurfaceBaseKind): EditableSurfaceMode | undefined {
@@ -246,30 +182,6 @@ export class KernelSurface {
             this.reporter.warn("onModeChanged needs a mode on a modeler base; it is never called");
         }
         return mode === undefined ? undefined : parseEditableMode(mode);
-    }
-
-    private merge(
-        builtIns: readonly FeatureOutcome[],
-        plugins: readonly FeatureOutcome[],
-        modal: boolean,
-    ) {
-        const load = settleFeatures(builtIns, plugins);
-        if (load.kind === "failed") {
-            throw featureFailure(load);
-        }
-        const merged = mergeFeatures(load.builtIns, load.plugins, {
-            kernelNames: modal ? [SURFACE_ROOTS, SURFACE_MODE_SERVICE] : [SURFACE_ROOTS],
-            reservedNames: RESERVED_KERNEL_NAMES,
-        });
-        if (merged.kind === "failed") {
-            throw featureFailure(merged);
-        }
-        for (const dropped of [...load.droppedPlugins, ...merged.droppedPlugins]) {
-            this.reporter.warn(
-                `${describeFinding("plugin", dropped)}; the surface is built without it`,
-            );
-        }
-        return merged;
     }
 
     destroy(): void {
@@ -294,24 +206,8 @@ export class KernelSurface {
     private async importAndArm(xml: string): Promise<ImportXMLResult> {
         const result = await importDiagram(this.core.instance, xml);
         this.core.armInitialViewport();
-        this.reportMissingEngineModdle(xml);
+        this.missingEngineModdle.check(xml, this.kind);
         return result;
-    }
-
-    private reportMissingEngineModdle(xml: string): void {
-        // A viewer needs no engine package to show or keep a model's engine properties.
-        if (this.options.reportMissingEngineModdle === false || this.kind !== "modeler") {
-            return;
-        }
-        const packages = this.core.optionalService<ModdlePackages>("moddle")?.getPackages() ?? [];
-        const engine = missingEngineModdle(
-            xml,
-            packages.map(({ uri }) => uri),
-        );
-        if (engine && !this.reportedEngines.has(engine)) {
-            this.reportedEngines.add(engine);
-            this.reporter.warn(missingEngineModdleWarning(engine));
-        }
     }
 
     /** A revision of the same document: carried input resumes once the view is back. */

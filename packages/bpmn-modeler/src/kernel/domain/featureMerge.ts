@@ -29,7 +29,7 @@ export type FeatureLoad =
           readonly droppedPlugins: readonly DroppedPlugin[];
       };
 
-interface MergedFeatures {
+export interface MergedFeatures {
     readonly kind: "merged";
     readonly modules: readonly unknown[];
     readonly moddleExtensions: Readonly<Record<string, object>>;
