@@ -11,7 +11,7 @@ import {
     pointer,
 } from "../testing/editorGestures";
 import { peerRenames, undoEntriesOnRemovedElements } from "../testing/peerChange";
-import { shapePositionIn } from "../testing/peerEdits";
+import { nameIn, shapePositionIn } from "../testing/peerEdits";
 import { untilSyncsSettle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -41,10 +41,12 @@ const WAYPOINT_DRAGS: readonly WaypointDrag[] = [
 /**
  * Grabs Flow_ToShip with real pointer events and drags 80 px down; a peer
  * renames Task_CheckOrder halfway, and the drag ends on the re-imported diagram.
+ * Without `peer`, the same drag with nobody writing.
  */
 async function waypointDragAcrossPeerChange(
     webview: WebviewUnderTest,
     grab: PagePoint,
+    peer = true,
 ): Promise<void> {
     const start = pagePoint(webview.surface, grab);
     const halfway = { x: start.x + 5, y: start.y + 40 };
@@ -54,7 +56,7 @@ async function waypointDragAcrossPeerChange(
     await pointer.moveTo(start);
     await pointer.press(start);
     await movePointerInSteps(start, halfway, 5);
-    await peerRenames(webview, "Task_CheckOrder", "Verify order");
+    if (peer) await peerRenames(webview, "Task_CheckOrder", "Verify order");
     await movePointerInSteps(halfway, end, 5);
     await pointer.release(end);
 }
@@ -62,6 +64,18 @@ async function waypointDragAcrossPeerChange(
 function flowToShipWaypoints(webview: WebviewUnderTest): string[] {
     const flow = webview.surface.get<ElementRegistry>("elementRegistry").get("Flow_ToShip");
     return (flow as Connection).waypoints.map((point) => `${point.x},${point.y}`);
+}
+
+/** Flow_ToShip's waypoints after `drag` with nobody writing, on a webview of its own. */
+async function waypointsWithoutPeer(drag: WaypointDrag): Promise<string[]> {
+    const alone = await WebviewUnderTest.boot(bootstrap, { xml: drag.xml });
+    try {
+        await waypointDragAcrossPeerChange(alone, drag.grab, false);
+        await untilSyncsSettle(alone);
+        return flowToShipWaypoints(alone);
+    } finally {
+        alone.dispose();
+    }
 }
 
 describe("a waypoint drag on Flow_ToShip when a peer changes the document", () => {
@@ -72,25 +86,30 @@ describe("a waypoint drag on Flow_ToShip when a peer changes the document", () =
         webview = undefined;
     });
 
+    // The import ends the drag and the kernel starts it again on the re-imported flow.
     for (const drag of WAYPOINT_DRAGS) {
-        it.fails(`leaves no undo entry on the removed flow after a ${drag.name}`, async () => {
+        it(`carries a ${drag.name} onto the live flow as without the peer and leaves no undo entry on the removed flow`, async () => {
+            const expected = await waypointsWithoutPeer(drag);
             const opened = await WebviewUnderTest.boot(bootstrap, { xml: drag.xml });
             webview = opened;
 
             await waypointDragAcrossPeerChange(opened, drag.grab);
+            await untilSyncsSettle(opened);
 
             expect(undoEntriesOnRemovedElements(opened.surface)).toEqual([]);
+            expect(flowToShipWaypoints(opened)).toEqual(expected);
+            expect(nameIn(opened.host.text, "Task_CheckOrder")).toBe("Verify order");
         });
     }
 
-    it("leaves the live flow as the peer wrote it and keeps syncing later edits", async () => {
+    it("keeps syncing later edits after a segment move carried across the peer's change", async () => {
         const opened = await WebviewUnderTest.boot(bootstrap);
         webview = opened;
 
         await waypointDragAcrossPeerChange(opened, { x: 370, y: 200 });
         await untilSyncsSettle(opened);
 
-        expect(flowToShipWaypoints(opened)).toEqual(["340,200", "400,200"]);
+        expect(flowToShipWaypoints(opened)).not.toEqual(["340,200", "400,200"]);
 
         await dragElement("Task_ShipOrder", { dx: 0, dy: 120 });
         await untilSyncsSettle(opened);

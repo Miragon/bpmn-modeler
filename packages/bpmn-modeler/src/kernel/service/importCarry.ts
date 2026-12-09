@@ -3,10 +3,21 @@ import type { DisposableStore } from "@miragon/bpmn-modeler-types";
 import { type LocalInputLoss, localInputLossWarning } from "../domain/localInputLoss";
 import type { SurfaceReporter } from "./reporting";
 
+/** What a participant took out of the editor before an import cleared it. */
+export interface CapturedInput {
+    /** Lost at once; reported when captured. */
+    readonly losses: readonly LocalInputLoss[];
+    /**
+     * Puts the input back once the re-import and its view restore are done;
+     * returns what it could not put back.
+     */
+    resume?(): readonly LocalInputLoss[];
+}
+
 /** One kind of input the user can hold while an import of an outside change starts. */
 export interface ImportCarryParticipant {
-    /** Takes the input out of the editor before the import clears it; returns what is lost. */
-    capture(): readonly LocalInputLoss[];
+    /** Takes the input out of the editor before the import clears it. */
+    capture(): CapturedInput;
 }
 
 interface ClearEventBus {
@@ -20,10 +31,14 @@ const CAPTURE_PRIORITY = 2000;
 
 /**
  * The one point where the kernel takes the user's input out of the editor before
- * an import clears it. `diagram.clear` covers every import, a direct `importXML`
- * included, and is the last synchronous point before the importer draws.
+ * an import clears it, and puts it back after a re-import. `diagram.clear` covers
+ * every import, a direct `importXML` included, and is the last synchronous point
+ * before the importer draws.
  */
 export class ImportCarry {
+    // The resumes of the import in flight, in the participants' order.
+    private carried: (() => readonly LocalInputLoss[])[] = [];
+
     constructor(
         private readonly participants: readonly ImportCarryParticipant[],
         private readonly reporter: SurfaceReporter,
@@ -36,16 +51,56 @@ export class ImportCarry {
         store.add(() => eventBus.off("diagram.clear", capture));
     }
 
+    /** Runs a re-import of the same document and resumes what its clear captured, once. */
+    async carryAcross<R>(reimport: () => Promise<R>): Promise<R> {
+        this.carried = [];
+        try {
+            return await reimport();
+        } finally {
+            this.resumeAll();
+        }
+    }
+
+    /** Runs an import that replaces the document and drops what its clear captured. */
+    async discardAcross<R>(reimport: () => Promise<R>): Promise<R> {
+        try {
+            return await reimport();
+        } finally {
+            this.carried = [];
+        }
+    }
+
     private captureAll(): void {
+        this.carried = [];
         for (const participant of this.participants) {
             // A throw here would abort BaseViewer#clear and with it the import.
             try {
-                for (const loss of participant.capture()) {
-                    this.reporter.warn(localInputLossWarning(loss));
+                const captured = participant.capture();
+                this.report(captured.losses);
+                if (captured.resume) {
+                    this.carried.push(captured.resume.bind(captured));
                 }
             } catch (error) {
                 this.reporter.reportError(error);
             }
+        }
+    }
+
+    private resumeAll(): void {
+        const resumes = this.carried;
+        this.carried = [];
+        for (const resume of resumes) {
+            try {
+                this.report(resume());
+            } catch (error) {
+                this.reporter.reportError(error);
+            }
+        }
+    }
+
+    private report(losses: readonly LocalInputLoss[]): void {
+        for (const loss of losses) {
+            this.reporter.warn(localInputLossWarning(loss));
         }
     }
 }

@@ -60,8 +60,6 @@ const PASTED_INTO_THE_CHANGED_DIAGRAM: PasteOutcome = {
     inLiveDiagram: 1,
     newInHostText: 1,
 };
-// The import may end the paste that follows the pointer instead.
-const NOT_DRAWN: PasteOutcome = { drawn: 0, inLiveDiagram: 0, newInHostText: 0 };
 
 /** Moves the pointer to the drop point and clicks, which places a pasted element. */
 async function placeAtDropPoint(webview: WebviewUnderTest): Promise<void> {
@@ -129,15 +127,13 @@ describe("pasting Task_ShipOrder through the host clipboard when a peer changes 
         );
     }
 
-    async function expectPastedIntoTheChangedDiagramOrNotDrawn(
-        paste: PasteInProgress,
-    ): Promise<void> {
-        expect([PASTED_INTO_THE_CHANGED_DIAGRAM, NOT_DRAWN]).toContainEqual(pasteOutcome(paste));
+    async function expectPastedIntoTheChangedDiagram(paste: PasteInProgress): Promise<void> {
+        expect(pasteOutcome(paste)).toEqual(PASTED_INTO_THE_CHANGED_DIAGRAM);
         expect(paste.opened.host.loggedErrors).toEqual([]);
         await expectLaterDragToReachTheHost(paste.opened);
     }
 
-    it("places a paste in the changed diagram or not at all when the pointer leaves a shape after the change", async () => {
+    it("places a paste in the changed diagram when the pointer leaves a shape after the change", async () => {
         const paste = await copyAndPasteShipOrder();
 
         // The pointer still rests on Task_ShipOrder, so its first move out hovers the new root.
@@ -145,20 +141,19 @@ describe("pasting Task_ShipOrder through the host clipboard when a peer changes 
         await placeAtDropPoint(paste.opened);
         await untilSyncsSettle(paste.opened);
 
-        await expectPastedIntoTheChangedDiagramOrNotDrawn(paste);
+        await expectPastedIntoTheChangedDiagram(paste);
     });
 
-    it.fails(
-        "places a paste in the changed diagram or not at all when the change lands while it follows the pointer over the canvas",
-        async () => {
-            const paste = await copyAndPasteShipOrder();
-            await pointer.moveTo(pagePoint(paste.opened.surface, { x: 460, y: 330 }));
+    // The import ends the paste and the kernel starts it again where the pointer is.
+    it("carries a paste that follows the pointer over the canvas into the changed diagram", async () => {
+        const paste = await copyAndPasteShipOrder();
+        await pointer.moveTo(pagePoint(paste.opened.surface, { x: 460, y: 330 }));
 
-            await peerRenames(paste.opened, "Task_CheckOrder", "Verify order");
-            await placeAtDropPoint(paste.opened);
-            await untilSyncsSettle(paste.opened);
+        await peerRenames(paste.opened, "Task_CheckOrder", "Verify order");
+        expect(document.querySelector(".djs-drag-group")?.isConnected).toBe(true);
+        await placeAtDropPoint(paste.opened);
+        await untilSyncsSettle(paste.opened);
 
-            await expectPastedIntoTheChangedDiagramOrNotDrawn(paste);
-        },
-    );
+        await expectPastedIntoTheChangedDiagram(paste);
+    });
 });

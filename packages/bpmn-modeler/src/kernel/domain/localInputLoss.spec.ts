@@ -36,6 +36,50 @@ describe("localInputLossWarning", () => {
             loss: { kind: "panelInput", elementId: "Task_1", field: "name", text: "y".repeat(80) },
             warning: `Dropped "${"y".repeat(80)}" typed into the name field of Task_1: ${REIMPORTED}`,
         },
+        {
+            name: "a move of a removed shape",
+            loss: { kind: "gesture", drag: "shape.move", elementId: "Task_ShipOrder" },
+            warning:
+                "Ended your move of Task_ShipOrder: the re-imported diagram no longer has Task_ShipOrder",
+        },
+        {
+            name: "a connection from a removed shape",
+            loss: { kind: "gesture", drag: "connect", elementId: "Task_1" },
+            warning:
+                "Ended your connection from Task_1: the re-imported diagram no longer has Task_1",
+        },
+        {
+            name: "a resize of a removed shape",
+            loss: { kind: "gesture", drag: "resize", elementId: "Note_1" },
+            warning: "Ended your resize of Note_1: the re-imported diagram no longer has Note_1",
+        },
+        {
+            name: "a bendpoint move on a flow a peer changed",
+            loss: { kind: "gesture", drag: "bendpoint.move", elementId: "Flow_1", changed: true },
+            warning: "Ended your bendpoint move on Flow_1: the re-imported diagram changed Flow_1",
+        },
+        {
+            name: "a segment move on a removed flow",
+            loss: { kind: "gesture", drag: "connectionSegment.move", elementId: "Flow_1" },
+            warning:
+                "Ended your segment move on Flow_1: the re-imported diagram no longer has Flow_1",
+        },
+        {
+            name: "an append to a removed shape",
+            loss: { kind: "gesture", drag: "create", elementId: "Task_1" },
+            warning: "Ended your append to Task_1: the re-imported diagram no longer has Task_1",
+        },
+        {
+            name: "a drag no rule knows",
+            loss: { kind: "gesture", drag: "plugin.drag" },
+            warning: 'Ended your "plugin.drag" drag: the diagram was re-imported while it ran',
+        },
+        {
+            name: "a known drag of an element whose drag has no name",
+            loss: { kind: "gesture", drag: "plugin.drag", elementId: "Task_1" },
+            warning:
+                'Ended your "plugin.drag" drag of Task_1: the re-imported diagram no longer has Task_1',
+        },
     ])("names what was dropped for $name", ({ loss, warning }) => {
         expect(localInputLossWarning(loss)).toBe(warning);
     });

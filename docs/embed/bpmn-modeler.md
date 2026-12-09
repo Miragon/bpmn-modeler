@@ -350,6 +350,13 @@ properties-panel input still waiting in the panel's debounce, because it was typ
 diagram the import replaces, and warns for each dropped value. To re-import your own export, for
 example after a language change, call `flushPendingInput()` before `exportDiagram()`.
 
+A drag the user holds when `reloadDiagram` runs (a move, connection, resize, waypoint or space tool
+drag, or a create, paste or append that follows the pointer) is carried across: it is started again
+on the re-imported elements with the same ids, so the release lands in the new diagram. When its
+element is gone, or a waypoint drag's connection gained or lost waypoints, the drag ends and a
+warning names it. `loadDiagram` and `newDiagram` replace the
+document and end a running drag without carrying it.
+
 ```ts
 await handle.reloadDiagram( textFromDisk );  // same plane, viewbox and selection, as far as they exist
 ```

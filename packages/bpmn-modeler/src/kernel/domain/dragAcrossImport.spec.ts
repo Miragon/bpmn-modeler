@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+
+import {
+    dragAcrossImport,
+    followShape,
+    holdsExistingElements,
+    waypointGrabCarries,
+} from "./dragAcrossImport";
+
+describe("dragAcrossImport", () => {
+    it.each<{ prefix: string; drag: string; decision: "carry" | "keep" | "end" }>([
+        { prefix: "shape.move", drag: "a move, an external label's included", decision: "carry" },
+        { prefix: "connect", drag: "a connection", decision: "carry" },
+        { prefix: "resize", drag: "a resize", decision: "carry" },
+        { prefix: "bendpoint.move", drag: "a bendpoint move or insert", decision: "carry" },
+        { prefix: "connectionSegment.move", drag: "a segment move", decision: "carry" },
+        { prefix: "spaceTool", drag: "a space tool drag", decision: "carry" },
+        { prefix: "create", drag: "a create, paste and append included", decision: "carry" },
+        {
+            prefix: "global-connect",
+            drag: "the connect tool waiting for a press",
+            decision: "carry",
+        },
+        { prefix: "hand", drag: "the hand tool waiting for a press", decision: "keep" },
+        { prefix: "hand.move", drag: "a pan", decision: "keep" },
+        { prefix: "lasso", drag: "a lasso", decision: "keep" },
+        { prefix: "lasso.selection", drag: "the lasso tool waiting", decision: "keep" },
+        { prefix: "spaceTool.selection", drag: "the space tool waiting", decision: "keep" },
+        { prefix: "plugin.drag", drag: "a drag no rule knows", decision: "end" },
+    ])("decides $decision for $drag", ({ prefix, decision }) => {
+        expect(dragAcrossImport(prefix).kind).toBe(decision);
+    });
+
+    it("names the carried drag, so its restart is the one for that drag", () => {
+        expect(dragAcrossImport("connect")).toEqual({ kind: "carry", prefix: "connect" });
+    });
+
+    it("carries nothing an object inherits", () => {
+        expect(dragAcrossImport("toString").kind).toBe("end");
+    });
+});
+
+describe("holdsExistingElements", () => {
+    it.each([
+        { prefix: "shape.move", hasSource: false, holds: true },
+        { prefix: "connect", hasSource: false, holds: true },
+        { prefix: "resize", hasSource: false, holds: true },
+        { prefix: "bendpoint.move", hasSource: false, holds: true },
+        { prefix: "connectionSegment.move", hasSource: false, holds: true },
+        { prefix: "spaceTool", hasSource: false, holds: true },
+        { prefix: "create", hasSource: true, holds: true },
+        { prefix: "create", hasSource: false, holds: false },
+        { prefix: "global-connect", hasSource: false, holds: false },
+        { prefix: "hand.move", hasSource: false, holds: false },
+        { prefix: "lasso", hasSource: false, holds: false },
+        { prefix: "spaceTool.selection", hasSource: false, holds: false },
+        { prefix: "plugin.drag", hasSource: false, holds: true },
+    ])("says $holds for $prefix with a source: $hasSource", ({ prefix, hasSource, holds }) => {
+        expect(holdsExistingElements({ prefix, hasSource })).toBe(holds);
+    });
+});
+
+describe("waypointGrabCarries", () => {
+    it.each([
+        { atPress: 3, live: 3, carries: true, peer: "moved no waypoint in or out" },
+        { atPress: 3, live: 2, carries: false, peer: "removed a waypoint" },
+        { atPress: 2, live: 6, carries: false, peer: "added waypoints" },
+    ])("says $carries when the peer $peer", ({ atPress, live, carries }) => {
+        expect(waypointGrabCarries(atPress, live)).toBe(carries);
+    });
+});
+
+describe("followShape", () => {
+    it("moves the point by the shape's offset", () => {
+        expect(followShape({ x: 100, y: 50 }, { x: 80, y: 30 }, { x: 110, y: 10 })).toEqual({
+            x: 130,
+            y: 30,
+        });
+    });
+
+    it("keeps the point where the shape stayed", () => {
+        expect(followShape({ x: 100, y: 50 }, { x: 80, y: 30 }, { x: 80, y: 30 })).toEqual({
+            x: 100,
+            y: 50,
+        });
+    });
+
+    it("reads a missing coordinate as zero", () => {
+        expect(followShape({ x: 100, y: 50 }, {}, { x: 5, y: 7 })).toEqual({ x: 105, y: 57 });
+    });
+});

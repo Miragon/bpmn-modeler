@@ -19,7 +19,7 @@ import {
     typeIntoLabelEditor,
 } from "../testing/editorGestures";
 import { peerRenames } from "../testing/peerChange";
-import { nameIn, shapePositionIn } from "../testing/peerEdits";
+import { nameIn, type ShapePosition, shapePositionIn } from "../testing/peerEdits";
 import { settle, SYNC_WAIT } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -213,12 +213,52 @@ async function holdMoveAcrossPeerChange(session: GestureSession, move: HeldMove)
 const NUDGE_SHIP_ORDER = { dx: 20, dy: 0 };
 const OVER_ITS_OWN_SPOT = { dx: 40, dy: 0 };
 
-/** No error reached the output channel and diagram-js runs no command any more. */
+/** No error reached the output channel, diagram-js runs no command and no drag is left. */
 async function expectHealthyEditor(session: GestureSession): Promise<void> {
     // A page error reaches the host in a later task.
     await settle();
     expect(session.host.loggedErrors).toEqual([]);
     expect(session.commandsStillRunning()).toBe(0);
+    expect(document.querySelector(".djs-drag-group, .djs-dragger")).toBeNull();
+    expect(document.querySelector(".djs-dragging, .djs-drag-active")).toBeNull();
+}
+
+/** The live shape left `before`, the host holds where it is now, and the peer's change stays. */
+async function expectCarriedMove(
+    session: GestureSession,
+    elementId: string,
+    before: ShapePosition,
+): Promise<void> {
+    const shape = session.shape(elementId);
+    expect({ x: shape.x, y: shape.y }).not.toEqual(before);
+    await vi.waitFor(() => {
+        expect(shapePositionIn(session.host.text, elementId)).toEqual({ x: shape.x, y: shape.y });
+        expect(nameIn(session.host.text, "Task_CheckOrder")).toBe("Verify order");
+    }, SYNC_WAIT);
+}
+
+function positionOf(session: GestureSession, elementId: string): ShapePosition {
+    const { x, y } = session.shape(elementId);
+    return { x, y };
+}
+
+/** The host's text, read with `readHost`, reaches `expected` and keeps the peer's change. */
+async function expectInHost<T>(
+    session: GestureSession,
+    readHost: (text: string) => T,
+    expected: T,
+): Promise<void> {
+    await vi.waitFor(() => {
+        expect(readHost(session.host.text)).toEqual(expected);
+        expect(nameIn(session.host.text, "Task_CheckOrder")).toBe("Verify order");
+    }, SYNC_WAIT);
+}
+
+function annotationWidthIn(text: string): number | undefined {
+    const width = /id="Note_Review_di"[\s\S]*?<(?:[\w-]+:)?Bounds[^>]*\swidth="([^"]+)"/.exec(
+        text,
+    )?.[1];
+    return width === undefined ? undefined : Number(width);
 }
 
 /** A plain drag of another shape, then a label edit, each as a person makes it after the gesture. */
@@ -246,6 +286,15 @@ function countIn(text: string, tagStart: string): number {
     return text.split(tagStart).length - 1;
 }
 
+const readFlows = (text: string) => ({ flows: countIn(text, "<bpmn:sequenceFlow ") });
+const readShipOrderMovedRight = (text: string) => ({
+    shipOrderMovedRight: (shapePositionIn(text, "Task_ShipOrder")?.x ?? 0) > 400,
+});
+const readAppended = (text: string) => ({
+    tasks: countIn(text, "<bpmn:task "),
+    flows: countIn(text, "<bpmn:sequenceFlow "),
+});
+
 describe("a gesture with no peer writing", () => {
     let session: GestureSession | undefined;
 
@@ -258,24 +307,19 @@ describe("a gesture with no peer writing", () => {
         {
             gesture: "connection drawn from the context pad",
             run: connectShipOrderToCheckOrder,
-            readHost: (text: string) => ({ flows: countIn(text, "<bpmn:sequenceFlow ") }),
+            readHost: readFlows,
             expected: { flows: 4 },
         },
         {
             gesture: "space tool drag",
             run: makeSpaceWithTheSpaceTool,
-            readHost: (text: string) => ({
-                shipOrderMovedRight: (shapePositionIn(text, "Task_ShipOrder")?.x ?? 0) > 400,
-            }),
+            readHost: readShipOrderMovedRight,
             expected: { shipOrderMovedRight: true },
         },
         {
             gesture: "task appended by dragging from the context pad",
             run: appendTaskByDraggingFromTheContextPad,
-            readHost: (text: string) => ({
-                tasks: countIn(text, "<bpmn:task "),
-                flows: countIn(text, "<bpmn:sequenceFlow "),
-            }),
+            readHost: readAppended,
             expected: { tasks: 1, flows: 4 },
         },
     ])("hands a $gesture to the host", async ({ run, readHost, expected }) => {
@@ -297,82 +341,68 @@ describe("a gesture a live-sync peer's change interrupts", () => {
         session = undefined;
     });
 
-    it.fails(
-        "a drag that crosses a peer's change leaves the editor syncing later edits",
-        async () => {
-            session = await GestureSession.open();
+    // The import ends the drag and the kernel starts it again on the re-imported shape.
+    it("carries a drag across a peer's change into the host and keeps syncing later edits", async () => {
+        session = await GestureSession.open();
+        const before = positionOf(session, "Task_ShipOrder");
 
-            await moveTask(session);
+        await moveTask(session);
 
-            await expectHealthyEditor(session);
-            await expectLaterEditsToReachTheHost(session);
-        },
-    );
+        await expectHealthyEditor(session);
+        await expectCarriedMove(session, "Task_ShipOrder", before);
+        await expectLaterEditsToReachTheHost(session);
+    });
 
-    it.fails(
-        "a drag that leaves the canvas while a peer's change lands leaves the editor syncing later edits",
-        async () => {
-            session = await GestureSession.open();
+    it("carries a drag that leaves the canvas while a peer's change lands into the host", async () => {
+        session = await GestureSession.open();
+        const before = positionOf(session, "Task_ShipOrder");
 
-            await moveTaskOutOfTheCanvasAndBack(session);
+        await moveTaskOutOfTheCanvasAndBack(session);
 
-            await expectHealthyEditor(session);
-            await expectLaterEditsToReachTheHost(session);
-        },
-    );
+        await expectHealthyEditor(session);
+        await expectCarriedMove(session, "Task_ShipOrder", before);
+        await expectLaterEditsToReachTheHost(session);
+    });
 
-    it.fails(
-        "a connection drawn across a peer's change leaves the editor syncing later edits",
-        async () => {
-            session = await GestureSession.open();
+    it("carries a connection drawn across a peer's change into the host", async () => {
+        session = await GestureSession.open();
 
-            await connectShipOrderToCheckOrder(session);
+        await connectShipOrderToCheckOrder(session);
 
-            await expectHealthyEditor(session);
-            await expectLaterEditsToReachTheHost(session);
-        },
-    );
+        await expectHealthyEditor(session);
+        await expectInHost(session, readFlows, { flows: 4 });
+        await expectLaterEditsToReachTheHost(session);
+    });
 
-    it.fails(
-        "a space tool drag that crosses a peer's change leaves the editor syncing later edits",
-        async () => {
-            session = await GestureSession.open();
+    it("carries a space tool drag across a peer's change into the host", async () => {
+        session = await GestureSession.open();
 
-            await makeSpaceWithTheSpaceTool(session);
+        await makeSpaceWithTheSpaceTool(session);
 
-            await expectHealthyEditor(session);
-            await expectLaterEditsToReachTheHost(session);
-        },
-    );
+        await expectHealthyEditor(session);
+        await expectInHost(session, readShipOrderMovedRight, { shipOrderMovedRight: true });
+        await expectLaterEditsToReachTheHost(session);
+    });
 
-    it.fails(
-        "a task appended by dragging across a peer's change leaves the editor syncing later edits",
-        async () => {
-            session = await GestureSession.open();
+    it("carries a task appended by dragging across a peer's change into the host", async () => {
+        session = await GestureSession.open();
 
-            await appendTaskByDraggingFromTheContextPad(session);
+        await appendTaskByDraggingFromTheContextPad(session);
 
-            await expectHealthyEditor(session);
-            await expectLaterEditsToReachTheHost(session);
-        },
-    );
+        await expectHealthyEditor(session);
+        await expectInHost(session, readAppended, { tasks: 1, flows: 4 });
+        await expectLaterEditsToReachTheHost(session);
+    });
 
-    it.fails(
-        "a task placed from the palette across a peer's change reaches the host or is not drawn",
-        async () => {
-            session = await GestureSession.open();
+    it("places a task from the palette across a peer's change in the host", async () => {
+        session = await GestureSession.open();
 
-            await placeTaskFromThePalette(session);
+        await placeTaskFromThePalette(session);
 
-            const drawnTasks = session.registry.filter((element) => element.type === "bpmn:Task");
-            await vi.waitFor(() => {
-                const drawnButNotInHost = drawnTasks
-                    .map((task) => task.id)
-                    .filter((id) => !session?.host.text.includes(`id="${id}"`));
-                expect(drawnButNotInHost).toEqual([]);
-            }, SYNC_WAIT);
-        },
-    );
+        const drawnTasks = session.registry.filter((element) => element.type === "bpmn:Task");
+        expect(drawnTasks).toHaveLength(1);
+        await expectInHost(session, (text) => text.includes(`id="${drawnTasks[0].id}"`), true);
+    });
 
     it("keeps syncing later edits after a task placed from the palette that crosses a peer's change", async () => {
         session = await GestureSession.open();
@@ -383,7 +413,6 @@ describe("a gesture a live-sync peer's change interrupts", () => {
         await expectLaterEditsToReachTheHost(session);
     });
 
-    // The resize throws from SnapContext on the removed shape; its it.fails below pins that.
     it("keeps syncing later edits after a resize of an annotation that crosses a peer's change", async () => {
         session = await GestureSession.open(ANNOTATED_XML);
 
@@ -392,18 +421,18 @@ describe("a gesture a live-sync peer's change interrupts", () => {
         await expectLaterEditsToReachTheHost(session);
     });
 
-    it.fails("resizes an annotation across a peer's change without a page error", async () => {
+    it("carries a resize of an annotation across a peer's change into the host without a page error", async () => {
         session = await GestureSession.open(ANNOTATED_XML);
 
         await resizeAnnotation(session);
 
         await expectHealthyEditor(session);
+        await expectInHost(session, (text) => (annotationWidthIn(text) ?? 0) > 100, true);
     });
 });
 
-// The re-import replaces every element while the drag still holds the removed ones. On release,
-// diagram-js runs elements.move only if the target under the pointer accepts the shape: a removed
-// shape has no parent, so that move throws and leaves the command stack running.
+// The import ends the held move and the kernel starts it again on the re-imported shape. On release,
+// diagram-js runs elements.move only if the target under the pointer accepts the shape.
 describe("a held move across a peer's re-import, decided by the drop target under the pointer", () => {
     let session: GestureSession | undefined;
 
@@ -412,9 +441,7 @@ describe("a held move across a peer's re-import, decided by the drop target unde
         session = undefined;
     });
 
-    // The held move itself is lost in all three; the editor stays healthy.
     it.each([
-        { target: "the moved shape's re-imported copy", release: OVER_ITS_OWN_SPOT },
         { target: "another shape, which refuses it", release: { dx: 130, dy: 0 } },
         { target: "nothing, outside the canvas", release: "outside the canvas" as const },
     ])("keeps syncing later edits after a held move released over $target", async ({ release }) => {
@@ -430,20 +457,23 @@ describe("a held move across a peer's re-import, decided by the drop target unde
         await expectLaterEditsToReachTheHost(session);
     });
 
-    it.fails.each([
+    it.each([
         { target: "empty canvas", move: { release: { dx: 20, dy: 150 } } },
+        {
+            target: "its own spot, where the canvas below takes it",
+            move: { release: OVER_ITS_OWN_SPOT },
+        },
         {
             target: "a sequence flow, which takes it as an insert",
             move: { release: { dx: 80, dy: 0 } },
         },
-        // Past its threshold only after the import, the drag marks the live copy (markers go by id),
-        // which then lets the canvas below it become the target.
         {
-            target: "its re-imported copy when the press became a drag only after the import",
+            target: "its own spot when the press became a drag only after the import",
             move: { nudge: undefined, release: OVER_ITS_OWN_SPOT },
         },
-    ])("keeps syncing later edits after a held move released over $target", async ({ move }) => {
+    ])("carries a held move released over $target into the host", async ({ move }) => {
         session = await GestureSession.open();
+        const before = positionOf(session, "Task_ShipOrder");
 
         await holdMoveAcrossPeerChange(session, {
             grab: "Task_ShipOrder",
@@ -452,12 +482,13 @@ describe("a held move across a peer's re-import, decided by the drop target unde
         });
 
         await expectHealthyEditor(session);
+        await expectCarriedMove(session, "Task_ShipOrder", before);
         await expectLaterEditsToReachTheHost(session);
     });
 
-    // A label drops onto any element (BpmnRules canDrop), so even a nudge throws.
-    it.fails("keeps syncing later edits after a held nudge of an external label", async () => {
+    it("carries a held nudge of an external label", async () => {
         session = await GestureSession.open();
+        const labelBefore = session.shape("EndEvent_OrderShipped_label").x;
 
         await holdMoveAcrossPeerChange(session, {
             grab: "EndEvent_OrderShipped_label",
@@ -466,6 +497,7 @@ describe("a held move across a peer's re-import, decided by the drop target unde
         });
 
         await expectHealthyEditor(session);
+        expect(session.shape("EndEvent_OrderShipped_label").x).toBeGreaterThan(labelBefore);
         await expectLaterEditsToReachTheHost(session);
     });
 });

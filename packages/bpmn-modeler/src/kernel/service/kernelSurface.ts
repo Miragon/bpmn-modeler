@@ -35,8 +35,10 @@ import type { RootElementManager, SelectionManager, ViewportManager } from "../p
 import type { DiagramTemplate } from "../port/kernelServices";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
+import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
 import { panelInputParticipant } from "./panelInputCarry";
+import { PendingPanelInput } from "./pendingPanelInput";
 import { createReporter, type SurfaceReporter } from "./reporting";
 import { SurfaceCore } from "./surfaceCore";
 import {
@@ -103,6 +105,11 @@ export class KernelSurface {
 
     private readonly reporter: SurfaceReporter;
 
+    private readonly pendingInput: PendingPanelInput;
+
+    // Resumes in this order: panel input, then the gesture.
+    private readonly carry: ImportCarry;
+
     private readonly reportedEngines = new Set<string>();
 
     // Replaced on every init(), so a destroy() or a second init() during the await is seen.
@@ -126,6 +133,11 @@ export class KernelSurface {
             Object.freeze([container, ...(options.extraRoots ?? [])]),
         );
         this.reporter = createReporter({ onWarning: options.onWarning, onError: options.onError });
+        this.pendingInput = new PendingPanelInput(this.core);
+        this.carry = new ImportCarry(
+            [panelInputParticipant(this.pendingInput), new GestureCarry(this.core)],
+            this.reporter,
+        );
     }
 
     /** Whether `init()` built the surface with a mode. */
@@ -198,7 +210,7 @@ export class KernelSurface {
         const eventBus = this.core.service<
             Parameters<typeof holdModeOnRoots>[1] & Parameters<ImportCarry["listen"]>[1]
         >("eventBus");
-        new ImportCarry([panelInputParticipant(this.core)], this.reporter).listen(store, eventBus);
+        this.carry.listen(store, eventBus);
         if (mode !== undefined) {
             holdModeOnRoots(store, eventBus, this.core.roots, mode);
             const onModeChanged = this.options.onModeChanged;
@@ -260,7 +272,12 @@ export class KernelSurface {
         return this.core.optionalService<T>(name);
     }
 
-    async loadDiagram(xml: string): Promise<ImportXMLResult> {
+    /** Replaces the document: input carried across the import is dropped. */
+    loadDiagram(xml: string): Promise<ImportXMLResult> {
+        return this.carry.discardAcross(() => this.importAndArm(xml));
+    }
+
+    private async importAndArm(xml: string): Promise<ImportXMLResult> {
         const result = await importDiagram(this.core.instance, xml);
         this.core.armInitialViewport();
         this.reportMissingEngineModdle(xml);
@@ -283,18 +300,21 @@ export class KernelSurface {
         }
     }
 
+    /** A revision of the same document: carried input resumes once the view is back. */
     reloadDiagram(xml: string): Promise<ImportXMLResult> {
-        return this.core.keepViewAcross(() => this.loadDiagram(xml));
+        return this.carry.carryAcross(() => this.core.keepViewAcross(() => this.importAndArm(xml)));
     }
 
-    async newDiagram(): Promise<ImportXMLResult> {
-        const instance = this.core.instance;
-        const template = this.core.optionalService<DiagramTemplate>(DIAGRAM_TEMPLATE);
-        const result = template
-            ? await importDiagram(instance, template.newDiagramXml())
-            : await instance.createDiagram!();
-        this.core.armInitialViewport();
-        return result;
+    newDiagram(): Promise<ImportXMLResult> {
+        return this.carry.discardAcross(async () => {
+            const instance = this.core.instance;
+            const template = this.core.optionalService<DiagramTemplate>(DIAGRAM_TEMPLATE);
+            const result = template
+                ? await importDiagram(instance, template.newDiagramXml())
+                : await instance.createDiagram!();
+            this.core.armInitialViewport();
+            return result;
+        });
     }
 
     async exportDiagram(): Promise<string> {
@@ -322,11 +342,11 @@ export class KernelSurface {
     }
 
     hasPendingInput(): boolean {
-        return this.core.hasPendingInput();
+        return this.pendingInput.hasPending();
     }
 
     flushPendingInput(): void {
-        this.core.flushPendingInput();
+        this.pendingInput.flush();
     }
 
     onCommandStackChanged(listener: () => void): Disposer {
