@@ -1,5 +1,8 @@
+/** The command stack calls that run a command. */
+export const COMMAND_STACK_CALLS = ["execute", "undo", "redo"] as const;
+
 /** The command stack call that threw while its command ran. */
-export type CommandStackCall = "execute" | "undo" | "redo";
+export type CommandStackCall = (typeof COMMAND_STACK_CALLS)[number];
 
 /** A command the kernel stopped because it threw while it ran. */
 export interface StoppedCommand {

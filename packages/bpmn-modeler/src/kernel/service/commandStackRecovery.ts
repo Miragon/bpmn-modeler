@@ -1,10 +1,12 @@
-import { type CommandStackCall, stoppedCommandWarning } from "../domain/stoppedCommand";
+import {
+    COMMAND_STACK_CALLS,
+    type CommandStackCall,
+    stoppedCommandWarning,
+} from "../domain/stoppedCommand";
 import type { SurfaceReporter } from "./reporting";
 import { resetOpenExecution } from "./upstreamInternals/commandStackInternals";
 
 type RecoverableCommandStack = Record<CommandStackCall, (...args: unknown[]) => unknown>;
-
-const CALLS: readonly CommandStackCall[] = ["execute", "undo", "redo"];
 
 function reasonOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -22,7 +24,7 @@ export function recoverFromFailedCommands(
 ): void {
     // Handlers run nested commands through the same three methods.
     let depth = 0;
-    for (const call of CALLS) {
+    for (const call of COMMAND_STACK_CALLS) {
         const run = commandStack[call].bind(commandStack);
         commandStack[call] = (...args: unknown[]): unknown => {
             depth++;
