@@ -28,7 +28,9 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
  *   local edit comes every 3 s on average.
  *
- * Each run logs one `PEER_SIM_RESULT {json}` line. A run takes its duration
+ * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
+ * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
+ * which the command above does not set. A run takes its duration
  * plus the boots and an import check per merged text: one 60 s run on the
  * small model took 66 s, a 20 s run on the 2000-node model 29 s (measured on
  * a loaded machine). 600 local edits, about 30 runs of 60 s, take about
