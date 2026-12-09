@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import type { BpmnWebviewHost } from "../port/hostChannel";
 import { EmulatedExtensionHost, type EmulatedExtensionHostOptions } from "./emulatedExtensionHost";
+import { interceptMethod } from "./interceptMethod";
 import { PageListenerScope } from "./pageListenerScope";
 import { SurfaceServices } from "./surfaceServices";
 
@@ -19,18 +20,15 @@ const UNHANDLED_PAGE_ERROR_PREFIXES = ["Unhandled error:", "Unhandled promise re
  * and host reachable for the rest of the test page.
  */
 function recordTranslatorSubscriptions(): { close(): void } {
-    const hadOwn = Object.hasOwn(i18n, "onChange");
-    const subscribe = i18n.onChange;
     const unsubscribes: Array<() => void> = [];
-    i18n.onChange = (listener) => {
+    const restore = interceptMethod(i18n, "onChange", (subscribe) => (listener) => {
         const unsubscribe = subscribe.call(i18n, listener);
         unsubscribes.push(unsubscribe);
         return unsubscribe;
-    };
+    });
     return {
         close() {
-            if (hadOwn) i18n.onChange = subscribe;
-            else Reflect.deleteProperty(i18n, "onChange");
+            restore();
             for (const unsubscribe of unsubscribes.splice(0)) unsubscribe();
         },
     };
