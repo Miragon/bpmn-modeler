@@ -411,6 +411,47 @@ describe.each(KINDS)("the text of recent revisions of an open $name document", (
         expect(textAt(opened, 0)).toBeUndefined();
     });
 
+    it("records an initialisation that resolves after an outside change at the snapshot's revision", async () => {
+        const opened = openEditor(kind, "");
+        const { editor, service } = opened;
+        const write = holdNext(editor, "writeContent");
+        const initializing = service.display(editor.id);
+        await write.reached;
+        editor.changeDocument(outsideChange(kind));
+        const outsideDisplay = service.display(editor.id, true);
+
+        write.release();
+        await Promise.all([initializing, outsideDisplay]);
+
+        expect(opened.host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(textAt(opened, 0)).toBe(editor.content);
+        expect(textAt(opened, 1)).toBe(outsideChange(kind));
+    });
+
+    it("keeps the loaded empty text when the host refuses the initialisation", async () => {
+        const opened = openEditor(kind, "");
+        opened.editor.refusesWrites = true;
+
+        await opened.service.display(opened.editor.id).catch(() => undefined);
+
+        expect(opened.editor.content).toBe("");
+        expect(textAt(opened, 0)).toBe("");
+    });
+
+    it("records nothing in a replacement for an initialisation of the session it replaced", async () => {
+        const opened = openEditor(kind, "");
+        const write = holdNext(opened.editor, "writeContent");
+        const initializing = opened.service.display(opened.editor.id);
+        await write.reached;
+        const reopened = opened.host.openEditor(kind.path, "");
+        opened.service.registerSession(reopened.id);
+
+        write.release();
+        await initializing.catch(() => undefined);
+
+        expect(textAt(opened, 0)).toBeUndefined();
+    });
+
     it("remembers a text at the revision a bridge seeds and advances", async () => {
         const opened = openEditor(kind, kind.model);
         const { host, editor, service } = opened;

@@ -144,6 +144,18 @@ describe("RevisionTextHistory", () => {
         expect(textsAt(history, [1, 3, 5])).toEqual(["a", undefined, "e"]);
     });
 
+    it("keeps its newest revision when a late write records at an older one it holds", () => {
+        const history = historyOf([
+            [1, "a"],
+            [5, "e"],
+            [1, "late write at 1"],
+        ]);
+
+        history.record(3, "never current here");
+
+        expect(textsAt(history, [1, 3, 5])).toEqual(["late write at 1", undefined, "e"]);
+    });
+
     describe("a closed revision", () => {
         it.each([
             { case: "it held a text", records: [[4, "page text"]] as const },
