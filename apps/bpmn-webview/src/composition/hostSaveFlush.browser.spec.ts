@@ -10,7 +10,7 @@ import {
     typeIntoPropertiesField,
 } from "../testing/editorGestures";
 import { peerRenames } from "../testing/peerChange";
-import { foreignSerialization, moveShape, renameElement } from "../testing/peerEdits";
+import { foreignSerialization, moveShape, nameIn, renameElement } from "../testing/peerEdits";
 import { pause, SYNC_WAIT } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -120,7 +120,7 @@ describe("the extension host's save flush", () => {
         );
     });
 
-    it("drops a flushed export whose reply reaches the host after a peer write", async () => {
+    it("merges a flushed export whose reply reaches the host after a peer write", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
         const { host } = webview;
         const peerText = renameElement(host.text, "Task_CheckOrder", "Verify order");
@@ -134,19 +134,22 @@ describe("the extension host's save flush", () => {
         host.peerWrite(peerText);
         const flush = await saved;
 
+        // The input's own sync went out with the reply, crossed the peer write too and was merged first.
+        expect(host.syncs).toMatchObject([{ outcome: "merged", documentRevision: 0 }]);
         expect(flush).toMatchObject({
             status: "flushed",
             decision: "writeExport",
-            outcome: "dropped",
+            outcome: "alreadyMerged",
             documentRevision: 0,
-            hostRevision: 1,
+            hostRevision: 2,
         });
-        // The input's own sync went out with the reply and crossed the peer write too.
-        expect(host.droppedWrites).toEqual([
-            { via: "sync", documentRevision: 0, content: flush?.content, hostText: peerText },
-            { via: "flush", documentRevision: 0, content: flush?.content, hostText: peerText },
-        ]);
-        expect(host.text).toBe(peerText);
+        expect(host.droppedWrites).toEqual([]);
+        expect(nameIn(host.text, "Task_CheckOrder")).toBe("Verify order");
+        expect(nameIn(host.text, "Task_ShipOrder")).toBe(TYPED_NAME);
+        await vi.waitFor(() => {
+            expect(labelText("Task_CheckOrder")).toBe("Verify order");
+            expect(labelText("Task_ShipOrder")).toBe(TYPED_NAME);
+        }, SYNC_WAIT);
     });
 
     it("answers clean once the peer's write is drawn and writes nothing", async () => {
