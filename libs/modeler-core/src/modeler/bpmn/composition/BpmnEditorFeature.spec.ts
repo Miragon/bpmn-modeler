@@ -16,6 +16,8 @@ import {
     BpmnlintResultsQuery,
     BpmnPluginsQuery,
     Command,
+    DocumentFlushedCommand,
+    FlushDocumentQuery,
     HiddenElementTemplatesQuery,
     GetBpmnModelerSettingCommand,
     GetPropertiesPanelStateCommand,
@@ -34,6 +36,7 @@ import { QuestionQueue } from "../../../kernel/service/QuestionQueue";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import { NOTICE_DELAY_MS } from "../../../editorSession/domain/droppedEditFold";
 import { DocumentFlushService } from "../../../editorSession/service/DocumentFlushService";
+import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
 import { MessageRoute } from "../../../editorSession/service/WebviewMessageRouter";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
 import {
@@ -1018,5 +1021,209 @@ describe("BpmnEditorFeature with workspace rule packages", () => {
 
         expect(host.actionNotifier.notices).toEqual([]);
         expect(results).toEqual([[]]);
+    });
+});
+
+describe("BpmnEditorFeature merging a page sync that crossed an outside change", () => {
+    const ORDER = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Order" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.22.0">
+  <bpmn:process id="Process_Order" isExecutable="true">
+    <bpmn:task id="Task_Check" name="Check order" />
+    <bpmn:task id="Task_Pack" name="Pack order" />
+    <bpmn:task id="Task_Ship" name="Ship order" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Order">
+    <bpmndi:BPMNPlane id="BPMNPlane_Order" bpmnElement="Process_Order">
+      <bpmndi:BPMNShape id="Task_Check_di" bpmnElement="Task_Check">
+        <dc:Bounds x="160" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Pack_di" bpmnElement="Task_Pack">
+        <dc:Bounds x="320" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Ship_di" bpmnElement="Task_Ship">
+        <dc:Bounds x="480" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+    const PATH = "/work/order.bpmn";
+    const renamed = (text: string, from: string, to: string) =>
+        text.replace(`name="${from}"`, `name="${to}"`);
+    const movedShip = (text: string) =>
+        text.replace('<dc:Bounds x="480" y="80"', '<dc:Bounds x="480" y="240"');
+    const PEER = renamed(ORDER, "Check order", "Verify order");
+
+    type Opened = Awaited<ReturnType<typeof openOrder>>;
+
+    async function settled(): Promise<void> {
+        if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(0);
+        else await settle();
+    }
+
+    async function openOrder(
+        rendering: BpmnEditorHostExtensions["rendering"] = "on-host-document-change",
+    ) {
+        const { host, feature } = createFeature("full", rendering);
+        const editor = await host.openSession(PATH, [...feature.participants], {
+            content: ORDER,
+            router: feature.router,
+        });
+        // The page asks for the file when it boots.
+        await feature.bpmnService.display(editor.id);
+        return { host, feature, editor };
+    }
+
+    async function outsideChange({ editor }: Opened, text: string): Promise<void> {
+        editor.changeDocument(text);
+        await settled();
+    }
+
+    const crossings: Array<{
+        path: string;
+        sync: (opened: Opened, peer: string, ours: string) => Promise<void>;
+    }> = [
+        {
+            path: "arrives stale",
+            sync: async (opened, peer, ours) => {
+                await outsideChange(opened, peer);
+                opened.editor.receive(new SyncDocumentCommand(ours, 0));
+                await settled();
+                await opened.host.store.waitForEditorQueue(opened.editor.id);
+            },
+        },
+        {
+            path: "goes stale in the editor queue",
+            sync: async (opened, peer, ours) => {
+                const { host, editor } = opened;
+                let release: () => void = () => undefined;
+                const blocker = new Promise<void>((resolve) => (release = resolve));
+                void host.store.runInEditorQueue(editor.id, () => blocker);
+                editor.receive(new SyncDocumentCommand(ours, 0));
+                expect(host.store.isHostDocumentRevisionCurrent(editor.id, 0)).toBe(true);
+                await outsideChange(opened, peer);
+                release();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+            },
+        },
+    ];
+
+    async function noticesAfter(opened: Opened): Promise<string[]> {
+        await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+        return opened.host.actionNotifier.notices.map((notice) => notice.message);
+    }
+
+    describe.each(crossings)("a sync that $path", ({ sync }) => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("writes an edit of another element merged, advances the revision and shows the merged text", async () => {
+            const opened = await openOrder();
+            const { host, editor } = opened;
+
+            await sync(opened, PEER, movedShip(ORDER));
+
+            expect(editor.content).toBe(movedShip(PEER));
+            expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+            expect(
+                editor
+                    .postedOfType<BpmnFileQuery>("BpmnFileQuery")
+                    .map(({ content, documentRevision }) => ({ content, documentRevision })),
+            ).toEqual([
+                { content: ORDER, documentRevision: 0 },
+                { content: PEER, documentRevision: 1 },
+                { content: movedShip(PEER), documentRevision: 2 },
+            ]);
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        it("keeps the peer's text where both changed one element, and names it to the user", async () => {
+            const opened = await openOrder();
+            const { host, editor } = opened;
+            const peer = renamed(ORDER, "Ship order", "Post order");
+
+            await sync(opened, peer, renamed(ORDER, "Ship order", "Send order"));
+
+            expect(editor.content).toBe(peer);
+            expect(await noticesAfter(opened)).toEqual([
+                `Your last edit of "Ship order" in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.`,
+            ]);
+            expect(host.notifier.logged("warning")).toEqual([
+                "order.bpmn: an edit from the editor's sync was not written: it was made against revision 0, and the document is at revision 1; it was not merged: it and the document's change touch the same lines, and the document's change was kept. It changed Task_Ship.",
+            ]);
+        });
+
+        it("keeps the peer's text where the merged text would not be a valid diagram, and tells the user", async () => {
+            const opened = await openOrder();
+            const { host, editor } = opened;
+            const flow =
+                '    <bpmn:sequenceFlow id="Flow_New" sourceRef="Task_Check" targetRef="Task_Pack" />\n';
+            const ours = ORDER.replace("  </bpmn:process>", `${flow}  </bpmn:process>`);
+            const peer = ORDER.replace(
+                '    <bpmn:task id="Task_Pack" name="Pack order" />\n',
+                "",
+            ).replace(/ {6}<bpmndi:BPMNShape id="Task_Pack_di"[\s\S]*?<\/bpmndi:BPMNShape>\n/, "");
+
+            await sync(opened, peer, ours);
+
+            expect(editor.content).toBe(peer);
+            expect(await noticesAfter(opened)).toEqual([
+                `Your last edit of Flow_New in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.`,
+            ]);
+            expect(host.notifier.logged("warning")).toEqual([
+                expect.stringContaining(
+                    "it was not merged: merged, it would not be a valid BPMN diagram",
+                ),
+            ]);
+        });
+    });
+
+    it("merges a save flush made against a replaced revision and confirms it", async () => {
+        const opened = await openOrder();
+        const { host, feature, editor } = opened;
+        const flushes = new DocumentFlushService(host.store, host.notifier);
+        const pendingEdits = new PendingEditsFlush(
+            host.store,
+            flushes,
+            host.notifier,
+            host.droppedEdits,
+        );
+        pendingEdits.serve(".bpmn", feature.bpmnService);
+        await outsideChange(opened, PEER);
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
+        const { token } = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
+        flushes.handleReply(
+            new DocumentFlushedCommand(token, movedShip(ORDER), "flushed", 0),
+            editor.id,
+        );
+
+        await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+        expect(editor.content).toBe(movedShip(PEER));
+    });
+
+    it("answers a stale sync stale on a host that owns the revision, though it holds the sync's base", async () => {
+        const opened = await openOrder("host-driven");
+        const { host, feature, editor } = opened;
+        editor.changeDocument(PEER);
+        host.store.setHostDocumentRevision(editor.id, 1);
+        await feature.bpmnService.display(editor.id);
+        const posted = editor.postedOfType("BpmnFileQuery").length;
+
+        editor.receive(new SyncDocumentCommand(movedShip(ORDER), 0));
+        await settled();
+        await host.store.waitForEditorQueue(editor.id);
+
+        expect(host.store.textAtRevision(editor.id, editor, 0)).toBe(ORDER);
+        expect(editor.content).toBe(PEER);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(posted);
     });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
+import { MergeRefusal } from "./documentWrite";
 import { DroppedEdit, DroppedEditCause, droppedPageEdit, HostLossCause } from "./droppedEdit";
 import {
     DROPPED_EDIT_NOTICE_ID,
@@ -222,6 +223,57 @@ describe("droppedEditNotice", () => {
         );
     });
 
+    it.each<[string, DroppedEdit, string]>([
+        [
+            "a named element",
+            {
+                cause: "staleRevision",
+                elements: [{ elementId: "Task_Ship", elementName: "Ship order" }],
+            },
+            `Your last edit of "Ship order" in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "an element without a name by its id",
+            { cause: "staleRevision", elements: [{ elementId: "Flow_1" }] },
+            `Your last edit of Flow_1 in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "two elements",
+            {
+                cause: "staleRevision",
+                elements: [
+                    { elementId: "Task_Ship", elementName: "Ship order" },
+                    { elementId: "Flow_1" },
+                ],
+            },
+            `Your last edit of "Ship order" and Flow_1 in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "no element where the merge names none",
+            { cause: "staleRevision", elements: [] },
+            `Your last edit in order.bpmn was discarded: ${STALE}.`,
+        ],
+    ])("names %s of a sync the merge refused", (_case, dropped, message) => {
+        expect(droppedEditNotice("order.bpmn", [dropped]).message).toBe(message);
+    });
+
+    it("names the elements of syncs the merge refused beside a page's loss", () => {
+        expect(
+            droppedEditNotice("order.bpmn", [
+                { cause: "staleRevision", elements: [{ elementId: "T1", elementName: "A" }] },
+                pageDrop({
+                    edit: "labelEdit",
+                    reason: "outsideChange",
+                    elementId: "T2",
+                    elementName: "B",
+                }),
+                { cause: "staleRevision", elements: [{ elementId: "T1", elementName: "A" }] },
+            ]).message,
+        ).toBe(
+            `Some of your recent edits in order.bpmn (on "A" and "B") were discarded: ${STALE}.`,
+        );
+    });
+
     it("is a warning with one Show Log action", () => {
         const notice = droppedEditNotice("order.bpmn", [drop("writeRefused")]);
 
@@ -266,6 +318,33 @@ describe("droppedEditLogLine", () => {
             droppedEditLogLine("order.bpmn", "staleRevision", { via: "sync", documentRevision: 2 }),
         ).toBe(
             "order.bpmn: an edit from the editor's sync was not written: it was made against revision 2, and the document changed since.",
+        );
+    });
+
+    it.each<[MergeRefusal, string]>([
+        ["noBase", "no text of that revision is kept to merge it with"],
+        [
+            "sameLines",
+            "it and the document's change touch the same lines, and the document's change was kept",
+        ],
+        ["lineBound", "one of the changes spans more than 1000 lines"],
+        ["invalidMerge", "merged, it would not be a valid BPMN diagram"],
+        ["unreadableDocument", "the document's current content is not a valid BPMN diagram"],
+        ["keptChanging", "the document kept changing while it was merged"],
+    ])("says why the merge refused a stale sync (%s)", (refusedMerge, why) => {
+        expect(
+            droppedEditLogLine("order.bpmn", "staleRevision", {
+                via: "sync",
+                documentRevision: 2,
+                hostRevision: 3,
+                refusedMerge,
+                editedElements: [
+                    { elementId: "Task_1", elementName: "Ship order" },
+                    { elementId: "Flow_1" },
+                ],
+            }),
+        ).toBe(
+            `order.bpmn: an edit from the editor's sync was not written: it was made against revision 2, and the document is at revision 3; it was not merged: ${why}. It changed Task_1, Flow_1.`,
         );
     });
 

@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
 import { DocumentWriteOutcome } from "../../../editorSession/domain/documentWrite";
+import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
+import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
 import { BpmnModelerService, BpmnModelerServiceOptions } from "./BpmnModelerService";
 import { EngineVersionStatusBarParticipant } from "./EngineVersionStatusBarParticipant";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
@@ -516,6 +518,22 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         expect(host.store.textAtRevision(reopened.id, replacement, 0)).toBe(C8_DOC);
     });
 
+    // The host owns the revision, and the core's own sync leaves it as it is.
+    it.fails("keeps a page edit synced while the version was picked", async () => {
+        const start = '<bpmn:startEvent id="StartEvent_1" />';
+        const named = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
+        const { service, host, editor } = createService(C8_DOC);
+        await service.display(editor.id);
+        const finishPick = holdNextChoice(host);
+
+        const changing = service.changeEngineVersion(editor.id);
+        await service.sync(editor.id, C8_DOC.replace(start, named), 0);
+        finishPick("8.5.0");
+        await changing;
+
+        expect(editor.content).toContain(named);
+    });
+
     it("stamps the picked version on a diagram tagged only by its namespace", async () => {
         const { service, host, editor } = createService(C7_NAMESPACE_ONLY_DOC, {
             c7EngineVersion: "7.22.0",
@@ -690,6 +708,160 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         expect(editor.content).toBe(C8_DOC);
         expect(replacement.content).toBe(C8_DOC);
         expect(engineVersionShown(host)).toBeUndefined();
+    });
+});
+
+describe("BpmnModelerService.changeEngineVersion where the core counts the revisions", () => {
+    const START = '<bpmn:startEvent id="StartEvent_1" />';
+    const NAMED_START = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
+    const merging: BpmnModelerServiceOptions = {
+        crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+    };
+
+    it("advances the revision past its write and takes the migrated text as its base", async () => {
+        const { service, host, editor } = createService(
+            C8_DOC,
+            { c8EngineVersion: "8.5.0" },
+            merging,
+        );
+        await service.display(editor.id);
+        const session = host.store.captureEditorSession(editor.id)!;
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(true);
+
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(host.store.textAtRevision(editor.id, session, 0)).toBe(C8_DOC);
+        expect(host.store.textAtRevision(editor.id, session, 1)).toBe(editor.content);
+        expect(
+            editor
+                .postedOfType<BpmnFileQuery>("BpmnFileQuery")
+                .map((query) => query.documentRevision),
+        ).toEqual([0, 1]);
+    });
+
+    it("keeps a page edit synced while the version was picked", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, merging);
+        await service.display(editor.id);
+        const finishPick = holdNextChoice(host);
+
+        const changing = service.changeEngineVersion(editor.id);
+        expect(await service.sync(editor.id, C8_DOC.replace(START, NAMED_START), 0)).toBe(
+            "applied",
+        );
+        finishPick("8.5.0");
+
+        expect(await changing).toBe(true);
+        expect(editor.content).toContain(NAMED_START);
+        expect(editor.content).toContain('modeler:executionPlatformVersion="8.5.0"');
+    });
+
+    it("merges a page edit made before the version write into the new version", async () => {
+        const { service, host, editor } = createService(
+            C8_DOC,
+            { c8EngineVersion: "8.5.0" },
+            merging,
+        );
+        await service.display(editor.id);
+        await service.changeEngineVersion(editor.id);
+
+        const outcome = await service.sync(editor.id, C8_DOC.replace(START, NAMED_START), 0);
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toContain(NAMED_START);
+        expect(editor.content).toContain('modeler:executionPlatformVersion="8.5.0"');
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+    });
+
+    it("migrates a peer's change that came in while the version was picked", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, merging);
+        await service.display(editor.id);
+        const finishPick = holdNextChoice(host);
+
+        const changing = service.changeEngineVersion(editor.id);
+        editor.content = C8_DOC.replace(START, NAMED_START);
+        await service.display(editor.id, true);
+        finishPick("8.5.0");
+
+        expect(await changing).toBe(true);
+        expect(host.notifier.infos).toEqual([]);
+        expect(editor.content).toContain(NAMED_START);
+        expect(editor.content).toContain('modeler:executionPlatformVersion="8.5.0"');
+    });
+
+    it("tells the user when the diagram became another engine's while the version was picked", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, merging);
+        const finishPick = holdNextChoice(host);
+
+        const changing = service.changeEngineVersion(editor.id);
+        editor.content = C7_DOC;
+        finishPick("8.5.0");
+
+        expect(await changing).toBe(false);
+        expect(host.notifier.infos).toEqual([VERSION_NOT_CHANGED]);
+        expect(editor.content).toBe(C7_DOC);
+    });
+
+    it("tells the user when the host refuses the version write", async () => {
+        const { service, host, editor } = createService(
+            C8_DOC,
+            { c8EngineVersion: "8.5.0" },
+            merging,
+        );
+        editor.refusesWrites = true;
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(false);
+        expect(host.notifier.infos).toEqual([VERSION_NOT_CHANGED]);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+    });
+
+    it("leaves the revision to an outside change that landed while the version was written", async () => {
+        const { service, host, editor } = createService(
+            C8_DOC,
+            { c8EngineVersion: "8.5.0" },
+            merging,
+        );
+        vi.spyOn(host.documents, "write").mockImplementationOnce(async (_editorId, content) => {
+            editor.content = content;
+            host.store.markHostDocumentUpdated(editor.id);
+            return "applied" as const;
+        });
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(false);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(host.notifier.infos).toEqual([]);
+    });
+
+    it("does nothing in a session that replaced the one the version was picked for", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, merging);
+        const finishPick = holdNextChoice(host);
+
+        const changing = service.changeEngineVersion(editor.id);
+        const reopened = host.openEditor(PATH, C8_DOC);
+        finishPick("8.5.0");
+
+        expect(await changing).toBe(false);
+        expect(reopened.content).toBe(C8_DOC);
+    });
+
+    it("leaves a diagram already at the picked version untouched", async () => {
+        const { service, host, editor } = createService(
+            C8_DOC,
+            { c8EngineVersion: "8.8.0" },
+            merging,
+        );
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(false);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+        expect(editor.content).toBe(C8_DOC);
+    });
+
+    it("informs and returns false for an untagged diagram", async () => {
+        const { service, host, editor } = createService(NO_PLATFORM_DOC, {}, merging);
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(false);
+        expect(host.notifier.infos).toEqual([
+            "This diagram has no execution platform, so there is no engine version to change.",
+        ]);
     });
 });
 

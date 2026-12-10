@@ -1,6 +1,12 @@
 import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
-import { DocumentSyncOutcome } from "../../../editorSession/domain/documentWrite";
+import {
+    DocumentSyncOutcome,
+    documentHoldsWrite,
+    mergedIntoDocument,
+    sameDocumentText,
+} from "../../../editorSession/domain/documentWrite";
+import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
@@ -24,6 +30,13 @@ export interface BpmnModelerServiceOptions {
     readonly hostElementIdReview?: boolean;
     /** `false`: the host offers no View / Design / Implement switch. Absent: it offers one. */
     readonly modeSwitch?: boolean;
+    /**
+     * Given where the core counts the document's revisions: a page edit that
+     * crossed an outside change is merged, and the engine version write
+     * advances the revision. Absent: the edit is dropped, and the version
+     * write leaves no base at its revision.
+     */
+    readonly crossingEdits?: CrossingEditDocumentRules;
 }
 
 /**
@@ -43,7 +56,7 @@ export class BpmnModelerService {
         private readonly settings: SettingsPort,
         private readonly options: BpmnModelerServiceOptions = {},
     ) {
-        this.documents = new EditorDocumentSync(editorStore, document);
+        this.documents = new EditorDocumentSync(editorStore, document, options.crossingEdits);
     }
 
     registerSession(editorId: string): void {
@@ -123,13 +136,74 @@ export class BpmnModelerService {
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
         try {
-            return await this.documents.sync(editorId, content, documentRevision);
+            const outcome = await this.documents.sync(editorId, content, documentRevision);
+            // The core's own write is an echo it does not render, so it pushes the merged text.
+            if (mergedIntoDocument(outcome)) await this.display(editorId);
+            return outcome;
         } catch (error) {
             return this.handleSyncError(error as Error);
         }
     }
 
     async changeEngineVersion(editorId: string): Promise<boolean> {
+        return this.options.crossingEdits
+            ? this.changeCurrentEngineVersion(editorId)
+            : this.changeEngineVersionBehindPage(editorId);
+    }
+
+    /**
+     * Migrates the text the document holds once the version is picked, in the
+     * editor queue, and advances the revision: a page edit made on the text
+     * before it is merged into the new version instead of written over it.
+     */
+    private async changeCurrentEngineVersion(editorId: string): Promise<boolean> {
+        try {
+            const session = this.editorStore.captureEditorSession(editorId);
+            const platform = new BpmnDocument(
+                this.documents.snapshot(editorId).content,
+            ).detectEngine();
+            if (!platform) {
+                this.notifier.showInfo(
+                    "This diagram has no execution platform, so there is no engine version to change.",
+                );
+                return false;
+            }
+            const newVersion = await this.picker.choose(engineVersionPrompt(platform));
+            if (newVersion === undefined || !session) return false;
+            const changed = await this.editorStore.runInEditorQueue(editorId, async () => {
+                if (!this.editorStore.isCurrentEditorSession(editorId, session)) return false;
+                const current = this.documents.snapshot(editorId);
+                const doc = new BpmnDocument(current.content);
+                if (doc.detectEngine() !== platform) {
+                    this.reportVersionNotChanged(editorId);
+                    return false;
+                }
+                const migration = doc.migratedTo(platform, newVersion);
+                if (migration.kind === "unchanged") return false;
+                const xml = migration.document.xml;
+                if (
+                    !documentHoldsWrite(await this.documents.write(editorId, xml, current.revision))
+                ) {
+                    this.reportVersionNotChanged(editorId);
+                    return false;
+                }
+                // An outside change during the write advanced the revision and re-renders.
+                if (
+                    !current.isCurrent() ||
+                    !sameDocumentText(this.documents.snapshot(editorId).content, xml)
+                ) {
+                    return false;
+                }
+                this.editorStore.markHostDocumentUpdated(editorId);
+                return this.display(editorId);
+            });
+            return changed ?? false;
+        } catch (error) {
+            return this.handleError(error as Error);
+        }
+    }
+
+    private async changeEngineVersionBehindPage(editorId: string): Promise<boolean> {
         try {
             const snapshot = this.documents.snapshot(editorId);
             const doc = new BpmnDocument(snapshot.content);

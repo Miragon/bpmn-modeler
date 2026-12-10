@@ -53,9 +53,14 @@ import {
     WebviewMessageRouter,
 } from "../../../editorSession/service/WebviewMessageRouter";
 import { renderParticipantFor } from "../../../editorSession/service/DocumentRenderParticipant";
-import { DocumentRendering } from "../../../editorSession/domain/documentRendering";
+import {
+    coreCountsRevisions,
+    DocumentRendering,
+} from "../../../editorSession/domain/documentRendering";
 import { DiagnosticsPort, ElementIdReviewPort, LintingPreferencePort } from "../port/bpmnPorts";
 import { NoopDiagnostics } from "../adapter/out/bpmnlint/NoopDiagnostics";
+import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
+import { BpmnCrossingEditRules } from "../service/BpmnCrossingEditRules";
 import {
     answerWithoutPluginsHandler,
     cleanupReportHandler,
@@ -203,6 +208,10 @@ export class BpmnEditorFeature {
             {
                 hostElementIdReview: ports.elementIdReview !== undefined,
                 modeSwitch: extensions.modeSwitch,
+                // A host that owns the revision keeps no exact text of each one to merge with.
+                crossingEdits: coreCountsRevisions(extensions.rendering)
+                    ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
+                    : undefined,
             },
         );
         const loadedTemplateDirs = new LoadedTemplateDirs();

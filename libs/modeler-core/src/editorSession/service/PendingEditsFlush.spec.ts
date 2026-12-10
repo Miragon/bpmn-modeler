@@ -315,6 +315,34 @@ describe("PendingEditsFlush", () => {
         expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toEqual([]);
     });
 
+    it.each<DocumentSyncOutcome>(["merged", "alreadyMerged"])(
+        "keeps the destructive lock for flushed content the document holds %s with an outside change",
+        async (outcome) => {
+            const editor = host.openEditor("/work/diagram.bpmn", "<peer/>");
+            pendingEdits.serve(".bpmn", { sync: async () => outcome });
+
+            const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
+            webviewReplies(editor, "flushed", "<ours/>", 0);
+
+            await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+            expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toEqual([]);
+        },
+    );
+
+    it("releases the destructive lock for flushed content the merge refused", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<peer/>");
+        pendingEdits.serve(".bpmn", {
+            sync: async () => ({ refusedMerge: "sameLines", editedElements: [] }),
+        });
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
+        const { token } = lastFlushQuery(editor);
+        webviewReplies(editor, "flushed", "<ours/>", 0);
+
+        await expect(flushing).resolves.toEqual({ status: "unavailable" });
+        expect(editor.posted.at(-1)).toEqual(new ReleaseDocumentFlushQuery(token));
+    });
+
     it("releases the destructive lock when the flushed content does not reach the document", async () => {
         const editor = host.openEditor("/work/diagram.bpmn", "<other/>");
         pendingEdits.serve(".bpmn", { sync: async () => "refused" });

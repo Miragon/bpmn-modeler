@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+
+import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
+import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
+import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
+
+const C7 = BpmnDocument.empty("c7", "7.22.0").xml;
+
+function withProcess(body: string, definitions = C7): string {
+    const start = '<bpmn:startEvent id="StartEvent_1" />';
+    return definitions.replace(start, `${start}\n${body}`);
+}
+
+const TASK_T = '<bpmn:task id="Task_T" name="T" />';
+const TASK_A = '<bpmn:task id="Task_A" name="A" />';
+const FLOW_TO_T = '<bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_T" />';
+
+describe("BpmnCrossingEditRules", () => {
+    const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
+
+    it("admits a merged diagram that parses cleanly", async () => {
+        const theirs = withProcess(`${TASK_A}\n${TASK_T}`);
+        const merged = withProcess(`${TASK_A}\n${TASK_T}\n${FLOW_TO_T}`);
+
+        expect(await rules.admitMerged(merged, { ours: merged, theirs })).toBe("admitted");
+    });
+
+    it("refuses a flow to a task a peer deleted meanwhile", async () => {
+        const ours = withProcess(`${TASK_A}\n${TASK_T}\n${FLOW_TO_T}`);
+        const theirs = withProcess(TASK_A);
+        const merged = withProcess(`${TASK_A}\n${FLOW_TO_T}`);
+
+        expect(await rules.admitMerged(merged, { ours, theirs })).toBe("invalidMerge");
+    });
+
+    it("admits a warning the document already had", async () => {
+        const theirs = withProcess(`${TASK_A}\n${FLOW_TO_T}`);
+        const merged = withProcess(`${TASK_A.replace('"A"', '"A2"')}\n${FLOW_TO_T}`);
+
+        expect(await rules.admitMerged(merged, { ours: merged, theirs })).toBe("admitted");
+    });
+
+    it("refuses a merge that changes the engine", async () => {
+        const theirs = withProcess(TASK_A);
+        const merged = withProcess(TASK_A, BpmnDocument.empty("c8", "8.8.0").xml);
+
+        expect(await rules.admitMerged(merged, { ours: merged, theirs })).toBe("invalidMerge");
+    });
+
+    it("says the document cannot be read when its own text does not parse", async () => {
+        const theirs = withProcess(TASK_A).slice(0, -40);
+        const merged = theirs.replace('"A"', '"A2"');
+
+        expect(await rules.admitMerged(merged, { ours: withProcess(TASK_A), theirs })).toBe(
+            "unreadableDocument",
+        );
+    });
+
+    it("names the elements an edit changed", () => {
+        const base = withProcess(TASK_A);
+
+        expect(rules.elementsEditedBetween(base, base.replace('name="A"', 'name="Check"'))).toEqual(
+            [{ elementId: "Task_A", elementName: "A" }],
+        );
+    });
+});

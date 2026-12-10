@@ -1,8 +1,13 @@
-import { ElementIdConventionOptions, LintResults } from "@miragon/bpmn-modeler-types";
+import {
+    DetectedEngine,
+    ElementIdConventionOptions,
+    LintResults,
+} from "@miragon/bpmn-modeler-types";
 
 import { BlockedRulePackage } from "../domain/rulePackageApproval";
 import { RefusedRuleModule } from "../domain/rulePackageRefusal";
 import type { ElementIdReviewView } from "../domain/elementIdReviewView";
+import type { BpmnTextParse } from "../domain/mergedBpmnAdmission";
 
 export interface LintRun {
     /** Findings keyed by rule name. */
@@ -84,4 +89,9 @@ export interface ElementIdReviewPort {
     focus(): void;
     /** The review is over: applied, discarded, or its editor closed. */
     close(): void;
+}
+
+/** Parses a BPMN text as an editor for `engine` does: with that engine's moddle descriptor, laxly. */
+export interface BpmnTextParserPort {
+    parse(text: string, engine: DetectedEngine): Promise<BpmnTextParse>;
 }

@@ -2,13 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import {
     DocumentSyncOutcome,
+    DocumentWriteOutcome,
+    documentHoldsMergedEdit,
     documentHoldsWrite,
     writeBaseRevision,
     writeChangedDocument,
 } from "./documentWrite";
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
-import { DroppedEdit, DroppedEditCause, droppedPageEdit, lostEditCause } from "./droppedEdit";
+import {
+    DroppedEdit,
+    DroppedEditCause,
+    droppedPageEdit,
+    droppedSyncEdit,
+    lostEditCause,
+} from "./droppedEdit";
 
 describe("lostEditCause", () => {
     it.each<[string, DocumentSyncOutcome, DroppedEditCause | undefined]>([
@@ -21,8 +29,36 @@ describe("lostEditCause", () => {
             "failed",
             undefined,
         ],
+        ["keeps an edit merged into the change that crossed it", "merged", undefined],
+        ["keeps an edit the document already held merged", "alreadyMerged", undefined],
+        [
+            "counts an edit the merge refused as made against a replaced revision",
+            { refusedMerge: "sameLines", editedElements: [] },
+            "staleRevision",
+        ],
     ])("%s", (_case, outcome, cause) => {
         expect(lostEditCause(outcome)).toBe(cause);
+    });
+});
+
+describe("droppedSyncEdit", () => {
+    it.each<[string, DocumentSyncOutcome, DroppedEdit | undefined]>([
+        ["drops a stale sync without naming an element", "stale", { cause: "staleRevision" }],
+        ["drops a refused write", "refused", { cause: "writeRefused" }],
+        ["keeps a merged sync", "merged", undefined],
+        [
+            "drops a sync the merge refused with the elements it changed",
+            {
+                refusedMerge: "sameLines",
+                editedElements: [{ elementId: "Task_1", elementName: "Ship order" }],
+            },
+            {
+                cause: "staleRevision",
+                elements: [{ elementId: "Task_1", elementName: "Ship order" }],
+            },
+        ],
+    ])("%s", (_case, outcome, dropped) => {
+        expect(droppedSyncEdit(outcome)).toEqual(dropped);
     });
 });
 
@@ -63,12 +99,11 @@ describe("droppedPageEdit", () => {
 });
 
 describe("documentWrite", () => {
-    it.each<[DocumentSyncOutcome, boolean, boolean]>([
+    it.each<[DocumentWriteOutcome, boolean, boolean]>([
         ["applied", true, true],
         ["unchanged", true, false],
         ["refused", false, false],
         ["stale", false, false],
-        ["failed", false, false],
     ])(
         "a %s write: the document holds it %s, it changed the document %s",
         (outcome, holds, changed) => {
@@ -76,6 +111,26 @@ describe("documentWrite", () => {
             expect(writeChangedDocument(outcome)).toBe(changed);
         },
     );
+
+    it("counts a write that threw as no change of the document", () => {
+        expect(writeChangedDocument("failed")).toBe(false);
+    });
+});
+
+describe("documentHoldsMergedEdit", () => {
+    it.each<[string, DocumentSyncOutcome, boolean]>([
+        ["holds an edit merged into the change that crossed it", "merged", true],
+        ["holds an edit it already held merged", "alreadyMerged", true],
+        ["does not count an applied write: the document holds its text", "applied", false],
+        ["does not hold a stale edit", "stale", false],
+        [
+            "does not hold an edit the merge refused",
+            { refusedMerge: "invalidMerge", editedElements: [] },
+            false,
+        ],
+    ])("%s", (_case, outcome, held) => {
+        expect(documentHoldsMergedEdit(outcome)).toBe(held);
+    });
 });
 
 describe("writeBaseRevision", () => {

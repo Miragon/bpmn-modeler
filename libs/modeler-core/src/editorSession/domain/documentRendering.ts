@@ -9,3 +9,12 @@
  *   would desync the revision.
  */
 export type DocumentRendering = "on-host-document-change" | "host-driven";
+
+/**
+ * Whether the core counts the document's revisions itself, so the text it
+ * keeps for each revision is exact and a page edit made against a replaced
+ * one can be merged.
+ */
+export function coreCountsRevisions(rendering: DocumentRendering): boolean {
+    return rendering === "on-host-document-change";
+}
