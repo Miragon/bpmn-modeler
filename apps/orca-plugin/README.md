@@ -57,6 +57,14 @@ A read-only tab, such as an agent transcript, opens in View mode. A file opened 
 
 How the plugin is built, tested and released is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or learn BPMN and DMN with your own processes in our [BPMN training](https://miragon.io/trainings/bpmn-training/).
+
+The modeler is built on [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).
+
 ## License
 
-[Apache License 2.0](../../LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)
+[Apache License 2.0](../../LICENSE).

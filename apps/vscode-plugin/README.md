@@ -60,6 +60,14 @@ Every command starts with **Miragon BPMN Modeler:**, and the [configuration page
 
 How to build, test and change the extension is in [CONTRIBUTING.md](https://github.com/Miragon/bpmn-modeler/blob/main/CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or learn BPMN and DMN with your own processes in our [BPMN training](https://miragon.io/trainings/bpmn-training/).
+
+The modeler is built on [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).
+
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/LICENSE).

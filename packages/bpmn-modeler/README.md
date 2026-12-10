@@ -49,8 +49,16 @@ const xml = await modeler.exportDiagram();
 
 How to build, test and change the package is in [CONTRIBUTING.md](https://github.com/Miragon/bpmn-modeler/blob/main/CONTRIBUTING.md).
 
+## Credits
+
+Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture.
+
+Looking for more? See [our other tools](https://miragon.io/tools/), or learn BPMN and DMN with your own processes in our [BPMN training](https://miragon.io/trainings/bpmn-training/).
+
+The package is built on [bpmn-js](https://github.com/bpmn-io/bpmn-js) by [bpmn.io](https://bpmn.io/).
+
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/LICENSE).
 
 The package bundles and depends on third-party software (bpmn-js, diagram-js and the bpmn.io ecosystem, bpmnlint and others); their licenses apply, and bpmn-js renders the bpmn.io watermark, which you must keep visible unless you hold a commercial [bpmn.io license](https://bpmn.io/license/). The `/design` subpath contains a modified fork of [bpmn-js-properties-panel](https://github.com/bpmn-io/bpmn-js-properties-panel) (MIT); see [THIRD_PARTY_NOTICES](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/THIRD_PARTY_NOTICES).
