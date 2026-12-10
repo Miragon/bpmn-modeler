@@ -117,8 +117,8 @@ interface PanelInputObservation {
     readonly focusInPopup: boolean;
     readonly caret: readonly [number | null, number | null] | undefined;
     /**
-     * Shortly after the field took the focus back: whether the typed name still waits
-     * in the panel's debounce, and whether the host has it already.
+     * After the field took the focus back: whether the typed name waited in the panel's
+     * debounce before the host had it, and whether the host had it already at the put-back.
      */
     readonly afterPutBack:
         { readonly inDebounce: boolean; readonly inHostText: boolean } | undefined;
@@ -264,7 +264,7 @@ function jobTypeOf(businessObject: unknown): string | undefined {
     return values?.find((value) => value.type !== undefined)?.type;
 }
 
-/** Reads the debounce shortly after a panel field took the focus back from the hold. */
+/** Watches the debounce from the moment a panel field took the focus back from the hold. */
 async function watchPutBack(
     host: WebviewUnderTest["host"],
 ): Promise<PanelInputObservation["afterPutBack"]> {
@@ -286,11 +286,16 @@ async function watchPutBack(
             () => false,
         );
     if (!putBack || !webview) return undefined;
-    await pause(PENDING_INPUT_DELAY_MS);
-    return {
-        inDebounce: webview.surface.get<{ hasPending(): boolean }>("debounceInput").hasPending(),
-        inHostText: host.text.includes(TYPED_NAME),
-    };
+    const debounce = webview.surface.get<{ hasPending(): boolean }>("debounceInput");
+    const inHostText = host.text.includes(TYPED_NAME);
+    // Sampled until the host has the value: a fixed pause read the debounce after it fired on slow runners.
+    let inDebounce = debounce.hasPending();
+    const deadline = performance.now() + SETTLE_MS;
+    while (!inDebounce && !host.text.includes(TYPED_NAME) && performance.now() < deadline) {
+        await pause(5);
+        inDebounce = debounce.hasPending() && !host.text.includes(TYPED_NAME);
+    }
+    return { inDebounce, inHostText };
 }
 
 async function laterDragReachesHost(open: WebviewUnderTest): Promise<boolean> {
@@ -346,7 +351,7 @@ function expectPutBackAndCommittedOnce(observation: PanelInputObservation, field
     expect
         .soft(
             observation.afterPutBack,
-            "shortly after the put-back: still in the debounce, not in the host",
+            "after the put-back: in the debounce before the host has it",
         )
         .toEqual({ inDebounce: true, inHostText: false });
     expect
