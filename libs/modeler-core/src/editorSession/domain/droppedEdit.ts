@@ -6,7 +6,7 @@ import { DocumentSyncOutcome } from "./documentWrite";
 export type WriteLossCause = "staleRevision" | "writeRefused";
 
 /** Why the page lost an edit before it could send it. */
-export type PageLossCause = "staleRevision" | "importFailed" | "commandFailed";
+type PageLossCause = "staleRevision" | "importFailed" | "commandFailed";
 
 /** Why an edit the page sent, or failed to export, did not reach the document. */
 export type HostLossCause = WriteLossCause | "exportFailed";
