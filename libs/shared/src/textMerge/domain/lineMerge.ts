@@ -332,7 +332,10 @@ export function lineMergeOf(
         options,
     );
     if (body.kind !== "merged") return body;
-    return { kind: "merged", hunks: [...closingLineBreakHunks(base, current, next), ...body.hunks] };
+    return {
+        kind: "merged",
+        hunks: [...closingLineBreakHunks(base, current, next), ...body.hunks],
+    };
 }
 
 /**

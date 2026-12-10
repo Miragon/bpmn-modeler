@@ -42,7 +42,9 @@ function numberedLines(count: number, label: (index: number) => string): string 
 }
 
 const LONG_BASE = numberedLines(2000, (index) => `line ${index}`);
-const LONG_EDIT = numberedLines(2000, (index) => (index < 501 ? `edited ${index}` : `line ${index}`));
+const LONG_EDIT = numberedLines(2000, (index) =>
+    index < 501 ? `edited ${index}` : `line ${index}`,
+);
 const LONG_OTHER = LONG_BASE.replace("line 1999", "other line 1999");
 
 describe("mergeCrossingEdit", () => {
@@ -56,7 +58,11 @@ describe("mergeCrossingEdit", () => {
             },
             {
                 kind: "merged",
-                text: renamed(renamed(BASE, "Check order", "Verify order"), "Ship order", "Send order"),
+                text: renamed(
+                    renamed(BASE, "Check order", "Verify order"),
+                    "Ship order",
+                    "Send order",
+                ),
             },
         ],
         [
@@ -96,7 +102,11 @@ describe("mergeCrossingEdit", () => {
             },
             {
                 kind: "merged",
-                text: renamed(renamed(BASE, "Check order", "Verify order"), "Ship order", "Send order"),
+                text: renamed(
+                    renamed(BASE, "Check order", "Verify order"),
+                    "Ship order",
+                    "Send order",
+                ),
             },
         ],
         [
