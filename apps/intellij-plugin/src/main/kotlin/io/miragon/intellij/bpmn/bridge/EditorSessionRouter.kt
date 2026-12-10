@@ -234,6 +234,11 @@ internal class EditorSessionRouter(
      * `JSON.stringify`, so the marker is a stable literal. A leading-`{` guard drops
      * obvious non-objects here; anything subtler that slips through is caught and
      * logged bridge-side (`server.ts`), never crashing the core.
+     *
+     * A sync made behind the Document is forwarded too, so the core tells the user
+     * the edit was lost. This check runs off the EDT and is not what keeps a stale
+     * text out of the Document: the core's revision check and [handleWrite]'s check
+     * on the EDT are.
      */
     fun forwardWebviewMessage(session: CoreSession, rawMessage: String) {
         val entry = sessions[session.editorId] ?: return
@@ -263,17 +268,26 @@ internal class EditorSessionRouter(
             return
         }
         val isSyncCommand = trimmed.contains(SYNC_COMMAND_MARKER)
-        if (isSyncCommand) {
-            if (hasPendingExternalUpdate(editorId)) return
-            val syncRevision = readTopLevelLong(trimmed, "documentRevision", deps.gson)
-            if ((syncRevision ?: 0L) < entry.documentRevision.get()) return
-        }
+        val syncArrival =
+            if (isSyncCommand) {
+                pageSyncArrival(readTopLevelLong(trimmed, "documentRevision", deps.gson), entry.documentRevision.get())
+            } else {
+                null
+            }
+        if (syncArrival == PageSyncArrival.UNVERSIONED_BEHIND_DOCUMENT) return
         // Capture page-flush replies and forced normal-sync fallbacks while
         // [recoverPageEdits] waits. Messages still reach the core below.
-        resolvePageFlush(editorId, trimmed, isSyncCommand)
+        if (syncArrival != PageSyncArrival.BEHIND_DOCUMENT) resolvePageFlush(editorId, trimmed, isSyncCommand)
         // Document syncs fire once per diagram edit and supersede each other — only
-        // the latest XML matters for write-back — so collapse queued ones.
-        val coalesceKey = if (isSyncCommand) "sync:$editorId" else null
+        // the latest XML matters for write-back — so collapse queued ones. A sync
+        // behind the Document goes only to be reported as lost: its own key keeps a
+        // current sync from removing it, and one per editor is enough for the notice.
+        val coalesceKey =
+            when (syncArrival) {
+                PageSyncArrival.CURRENT -> "sync:$editorId"
+                PageSyncArrival.BEHIND_DOCUMENT -> "behindSync:$editorId"
+                else -> null
+            }
         // Splice the raw message in as the `message` value rather than parse →
         // re-serialise. editorId goes through gson so it is correctly JSON-escaped.
         val params =

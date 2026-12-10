@@ -87,7 +87,9 @@ flowchart TD
   `dispose()` + a shutdown hook + `destroyForcibly` are belt-and-suspenders.
 - **Backpressure:** a single writer thread drains a bounded outbound queue that
   coalesces superseded document-sync frames per editor, so the EDT/JS threads
-  never block on bridge stdin.
+  never block on bridge stdin. A sync made before an outside change goes only so
+  the core can report it lost; it coalesces under its own key, so a current sync
+  never removes it and only the latest one per editor waits.
 
 ### Automatic linked form previews
 

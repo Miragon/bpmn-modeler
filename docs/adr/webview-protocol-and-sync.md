@@ -203,10 +203,11 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
 
 Costs: a host drop names no element; that needs the text the page edited, which the revision
 text history of #3005 brings. The page's own losses (input an import dropped, a command the kernel
-stopped) still reach only the log; they join this channel in a second step. IntelliJ drops a page sync
-at an older revision, or one sent while an outside change is pending, in Kotlin before the core
-sees it, and that drop shows no notice; a forwarded sync whose write Kotlin refuses for its
-revision does. Orca's documents have no
+stopped) still reach only the log; they join this channel in a second step.
+IntelliJ forwards a page sync made before an outside change instead of dropping it in Kotlin, so it
+shows the same notice ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
+only a sync without a revision, which no shipped page sends, is still dropped silently.
+Orca's documents have no
 revisions and its host plumbing owns the document, so it shows none. A drop seen by both the page
 and the host folds into one notice only within one window.
 

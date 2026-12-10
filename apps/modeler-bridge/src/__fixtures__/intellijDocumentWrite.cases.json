@@ -1,5 +1,5 @@
 {
-    "$comment": "A document/write to an open Document the host has counted `revision` outside edits for, each delivered to the core, and what the host replies and keeps. `session` addresses the editor's session, another session, or none. RpcEditorHandle.documents.contract.spec.ts runs these rows against intellijDocumentWrite, which both loopbacks answer writes with; EditorSessionRouterTest against EditorSessionRouter on a real Document.",
+    "$comment": "A document/write to an open Document the host has counted `revision` outside edits for, each delivered to the core unless `outsideEditInDebounce` holds the last one in the host's debounce, and what the host replies and keeps. `session` addresses the editor's session, another session, or none. RpcEditorHandle.documents.contract.spec.ts runs these rows against intellijDocumentWrite, which both loopbacks answer writes with; EditorSessionRouterTest against EditorSessionRouter on a real Document.",
     "cases": [
         {
             "name": "a write of new text is stored and reports a change",
@@ -50,6 +50,13 @@
         {
             "name": "a write at a revision before the latest outside edit is refused",
             "document": { "text": "<a/>\n", "revision": 1 },
+            "write": { "session": "own", "content": "<b/>\n", "expectedDocumentRevision": 0 },
+            "result": { "accepted": false, "changed": false, "staleRevision": true },
+            "text": "<a/>\n"
+        },
+        {
+            "name": "a write at the revision before an outside edit is refused before the host sends that edit to the core",
+            "document": { "text": "<a/>\n", "revision": 1, "outsideEditInDebounce": true },
             "write": { "session": "own", "content": "<b/>\n", "expectedDocumentRevision": 0 },
             "result": { "accepted": false, "changed": false, "staleRevision": true },
             "text": "<a/>\n"

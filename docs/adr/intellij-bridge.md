@@ -188,6 +188,20 @@ mutation.
   are rejected with `accepted: false` and `staleRevision: true`, which the bridge
   answers as `stale`, as the core's own revision check does. Registration re-seeds
   the revision so a restart cannot reset the protection.
+- Kotlin forwards a page sync made at a revision below the Document's instead of
+  dropping it, so the core shows the
+  [lost-edit notice](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+  The forward runs off the EDT and is no guard: the core answers `stale` when it
+  knows the newer revision, and otherwise writes at the sync's revision, which the
+  write check on the EDT refuses because the listener advances the revision before
+  the debounce starts. Such a sync never answers a page flush and has its own
+  coalesce key per editor, so a current sync cannot remove it. A sync without a
+  revision is still dropped once revision zero advances. Accepted costs: one
+  full-text frame per such sync, and one EDT hop while the outside change is in
+  its debounce; an outside stream faster than the 150 ms debounce sends no
+  `document/didChange`, so every diagram edit meanwhile is refused (one notice
+  per 30 s); while the bridge is down only the latest such sync per editor
+  waits, so the log names fewer of the lost edits.
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the

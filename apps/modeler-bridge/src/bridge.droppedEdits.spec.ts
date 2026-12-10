@@ -14,11 +14,13 @@ import { createBridge } from "./composition/bridge";
 
 const OPENED = '<definitions id="opened"/>';
 const EDITED = '<definitions id="edited"/>';
+const OUTSIDE = '<definitions id="outside"/>';
 
 interface Frame {
     readonly id?: number;
     readonly method?: string;
     readonly params?: {
+        readonly expectedDocumentRevision?: number;
         readonly tone?: string;
         readonly message?: string;
         readonly labels?: readonly string[];
@@ -45,7 +47,7 @@ async function openOrder() {
     );
     const pagePosts = (message: object) =>
         rpc.handleLine(hostNotification("webview/message", { editorId, message }));
-    return { rpc, frames, pagePosts };
+    return { rpc, frames, pagePosts, editorId };
 }
 
 const isNotice = (frame: Frame) => frame.method === "actionNotice/show";
@@ -89,6 +91,7 @@ describe("the bridge's notice for an edit that did not reach the document", () =
 
             await pagePosts({ type: "SyncDocumentCommand", content: EDITED, documentRevision: 0 });
             const write = await waitForFrame(frames, (frame) => frame.method === "document/write");
+            expect(write.params?.expectedDocumentRevision).toBe(0);
             await rpc.handleLine(hostReply(write.id, reply));
             const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
 
@@ -108,5 +111,25 @@ describe("the bridge's notice for an edit that did not reach the document", () =
         await rpc.handleLine(hostReply(notice.id, { chosen: 0 }));
 
         await waitForFrame(frames, (frame) => frame.method === "notifier/openConsole");
+    });
+});
+
+describe("a page sync IntelliJ forwards behind its Document", () => {
+    it("warns without a write for a sync made before an outside change the bridge knows", async () => {
+        const { rpc, frames, pagePosts, editorId } = await openOrder();
+
+        await rpc.handleLine(
+            hostNotification("document/didChange", { editorId, content: OUTSIDE, documentRevision: 1 }),
+        );
+        await pagePosts({ type: "SyncDocumentCommand", content: EDITED, documentRevision: 0 });
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+        expect(notice.params).toEqual({
+            tone: "warning",
+            message:
+                "Your last edit in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.",
+            labels: ["Show Log"],
+        });
+        expect(frames.some((frame) => frame.method === "document/write")).toBe(false);
     });
 });
