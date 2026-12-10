@@ -121,18 +121,28 @@ export interface DroppedPanelCall {
     readonly text?: string;
 }
 
+/** The field whose input goes back after an import, and what else it drops. */
+export interface HeldAcrossImport<D> {
+    readonly held?: HeldPanelField;
+    /** A field still waiting from an earlier import that a newly focused field replaced. */
+    readonly superseded?: HeldPanelField;
+    readonly others: readonly D[];
+}
+
 /**
  * Only the focused field's input can go back: the editor knows its text and caret.
  * Its last dropped call names the value; an entry can debounce twice, so earlier
- * calls of the same field are not dropped again.
+ * calls of the same field are not dropped again. The field focused now wins over
+ * one still waiting from an earlier import, which carries over when none is focused.
  */
 export function heldPanelField<D extends DroppedPanelCall>(
     focused: FocusedPanelField | undefined,
     dropped: readonly D[],
-): { readonly held?: HeldPanelField; readonly others: readonly D[] } {
+    earlier?: HeldPanelField,
+): HeldAcrossImport<D> {
     const elementId = focused?.elementId;
     if (!focused || elementId === undefined) {
-        return { others: dropped };
+        return { held: earlier, others: dropped };
     }
     const ofField = (call: D): boolean =>
         call.origin?.elementId === elementId && call.origin.fieldId === focused.fieldId;
@@ -152,7 +162,7 @@ export function heldPanelField<D extends DroppedPanelCall>(
             selection: focused.selection,
         },
     };
-    return { held, others: dropped.filter((call) => !ofField(call)) };
+    return { held, superseded: earlier, others: dropped.filter((call) => !ofField(call)) };
 }
 
 /** A dropped call that cannot go back into a field. */

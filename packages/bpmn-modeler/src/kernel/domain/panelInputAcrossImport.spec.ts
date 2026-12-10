@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    type FocusedPanelField,
+    type HeldPanelField,
     type HeldPanelInput,
+    heldPanelField,
     panelFocusAcrossImport,
     type PanelInputAcrossImport,
     panelInputAcrossImport,
@@ -142,6 +145,56 @@ describe("panelFocusAcrossImport", () => {
     ])("leaves the focus where it is when the field is $kind", (reimported) => {
         expect(panelFocusAcrossImport({ start: 0, end: 0 }, reimported)).toEqual({
             kind: "none",
+        });
+    });
+});
+
+describe("heldPanelField", () => {
+    const focused: FocusedPanelField = {
+        elementId: "Task_ShipOrder",
+        fieldId: "name",
+        text: "Dispatch order",
+        selection: { start: 8, end: 8 },
+        inPopup: false,
+    };
+    const typed = {
+        origin: { elementId: "Task_ShipOrder", fieldId: "name", startText: "Ship order" },
+        text: "Dispatch order",
+    };
+    const other = { origin: { elementId: "Task_1", fieldId: "priority" }, text: "5" };
+    const earlier: HeldPanelField = {
+        elementId: "Task_CheckOrder",
+        field: "documentation",
+        selection: { start: 0, end: 0 },
+        inPopup: false,
+    };
+
+    it("holds the focused field with its last dropped call and drops the other fields' calls", () => {
+        expect(heldPanelField(focused, [typed, other])).toEqual({
+            held: {
+                elementId: "Task_ShipOrder",
+                field: "name",
+                selection: { start: 8, end: 8 },
+                inPopup: false,
+                input: { ...HELD },
+            },
+            superseded: undefined,
+            others: [other],
+        });
+    });
+
+    it("lets the field focused now supersede one still waiting from an earlier import", () => {
+        expect(heldPanelField(focused, [typed], earlier)).toMatchObject({
+            held: { elementId: "Task_ShipOrder", field: "name" },
+            superseded: earlier,
+            others: [],
+        });
+    });
+
+    it("carries the earlier field over when no field has the focus", () => {
+        expect(heldPanelField(undefined, [other], earlier)).toEqual({
+            held: earlier,
+            others: [other],
         });
     });
 });

@@ -45,9 +45,7 @@ export class PanelInputCarry implements ImportCarryParticipant {
         // A newer import takes over a restore that still waits, so only one ever writes.
         const earlier = this.waiting?.takeOver();
         this.waiting = undefined;
-        const { held: focusedHeld, others } = heldPanelField(focused, dropped);
-        const held = focusedHeld ?? earlier;
-        const superseded = focusedHeld ? earlier : undefined;
+        const { held, superseded, others } = heldPanelField(focused, dropped, earlier);
         if (!held && others.length === 0) {
             return {};
         }
