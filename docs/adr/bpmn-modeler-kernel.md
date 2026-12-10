@@ -74,12 +74,14 @@ embedded font) beside the feature sheets, and an esbuild client needs file loade
 
 ### Kernel DI names
 
-**Six kernel DI names** are all a feature gets from the package: `surfaceMode` with
+**Seven kernel DI names** are all a feature gets from the package: `editingLock` (on a modeler
+base only, holding the surface read-only while the page cannot read its document;
+[The editing lock](editing-across-reimport.md#the-editing-lock)), `surfaceMode` with
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__` sees
 it), `bottomLeftCorner` (the canvas corner features add their islands to), `bottomRightCorner` (the
 view island features add view tools to, such as the minimap toggle), and the `debounceInput` and
-optional `diagramTemplate` slots. Only the kernel provides the first four; the two corners
+optional `diagramTemplate` slots. Only the kernel provides the first five; the two corners
 ([Canvas corners](canvas-corners.md)) are reserved and not exported, so only the package's own
 features use them for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change

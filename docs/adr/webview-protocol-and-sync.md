@@ -164,6 +164,41 @@ Platform-owned saves:
   `flushed` export racing a host update on its way to the page is written without a revision
   check; only a flush through the core's `PendingEditsFlush` would close that.
 
+### A document the page cannot read
+
+A host text the BPMN editor rejects (a peer's half-typed XML, conflict markers, a text without a
+diagram) makes the canvas read-only until the next text it can read, the last good one included.
+Only a rejection of the text enters this state: the kernel marks it with `code: "unreadableText"`
+(`unreadableText()` in `@miragon/bpmn-modeler-types`), so a failure of the editor itself never
+locks. The page's revision stays at the last import, and `WebviewDocumentSync` reports
+`becameUnreadable` and `becameReadable` once each (`HostDocumentReadability`, `libs/editor-chrome`).
+`ReadOnlyCanvas` locks every surface the page builds while unreadable, before it loads, through the
+kernel's `editingLock` ([Editing across a re-import](editing-across-reimport.md#the-editing-lock)).
+A flush answers `host-updated` meanwhile, so no host writes the page's export over the text.
+
+- **The banner.** A status box on the canvas (`mountReadOnlyBanner`), below the search pad, says
+  why: "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text
+  is valid again." It shows 800 ms after the rejection, or at once when an edit is refused, and
+  goes at once with the next readable text, so a typing peer does not make it flicker (design
+  guide §13.5). Its `role="alert"` node is inserted once per episode; a polite region that exists
+  from mount announces the return, only after the banner showed. It does not promise the last
+  valid version: a text without a diagram blanks the canvas until an import guard keeps it
+  ([#2988](https://github.com/Miragon/bpmn-modeler/issues/2988)).
+- **No notice on entry.** A peer's typing yields a stream of rejected texts, and the banner
+  already says it. Only what the user loses is reported: input the lock ends (`importFailed`)
+  and the first edit it refuses per episode (`refusedEdit`).
+- **The next cause.** `UnreadableCause` is the one place an emptied document
+  ([#3013](https://github.com/Miragon/bpmn-modeler/issues/3013)) or an import guard's rejection
+  adds a cause, with its own banner text.
+
+Rejected: keeping refused edits to apply to the next valid text, which rebases them on a text the
+page never showed; writing the editor's text over the peer's, which destroys the peer's work.
+Costs: a mode switch after a text without a diagram fails, because bpmn-js cannot export what that
+import left, and the page stays on its locked surface; typing in an open script tab is refused
+too, and the next readable import writes the document's script back into the tab over what was
+typed (`ScriptSourceWatcher`). Orca locks its canvas and shows the same banner from its own
+`syncDocument`; DMN and the template editor are unchanged.
+
 ### Telling the user about a lost edit
 
 The write port answers `applied`, `unchanged`, `refused` or `stale`, and `unchanged` only when the
@@ -207,8 +242,9 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   message carries both, so the line is logged once, by the page, and no host reads log text; a new
   command was rejected because it is two messages for one event and a route in every host's table.
   The loss has one home that the kernel's report extends and the protocol carries (`PageEditLoss`
-  in `@miragon/bpmn-modeler-types`); it pairs a stopped command only with `commandFailed`, so the
-  core's reader refuses a pair whose notice would contradict itself.
+  in `@miragon/bpmn-modeler-types`); it pairs a stopped command only with `commandFailed` and an
+  edit the read-only canvas refused (`refusedEdit`) only with `documentUnreadable`, so the core's
+  reader refuses a pair whose notice would contradict itself.
   The kernel names the element as the user saw it, before the import, else after it. The core maps
   an outside change to `staleRevision`, so a page loss and a host stale drop in one window read as
   one cause, and adds `importFailed` and `commandFailed`. One drop names its element (its name,
@@ -233,7 +269,8 @@ revisions and its host plumbing owns the document, so it shows none, and none fo
 losses either, though its BPMN canvas re-imports through the same carry and watching an agent write
 is where a loss while typing is most likely: it would need an in-frame notice widget, a fold of its
 own or a dependency on the core's pure entry, and its own silent export drops would belong in the
-same notice ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). A drop seen by
+same notice ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). Its read-only canvas
+says why in the banner alone: an edit it refuses is not reported. A drop seen by
 both the page and the host folds into one notice only within one window. A page loss that an open
 notice covers is named only in the log. An import that replaces the document (a blank host update
 goes through `newDiagram`) drops captured input without a report.
