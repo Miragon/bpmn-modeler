@@ -26,7 +26,7 @@ import {
     type ShapePosition,
     shapePositionIn,
 } from "../testing/peerEdits";
-import { settle, SYNC_WAIT } from "../testing/syncTiming";
+import { settle, SYNC_WAIT, untilSyncsSettle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -546,4 +546,21 @@ describe("a held move across a peer's re-import, decided by the drop target unde
             expect(session.host.loggedErrors).toEqual([]);
         },
     );
+
+    it("reports no loss for a press without a move on a task a peer removes", async () => {
+        session = await GestureSession.open(undefined, (text) =>
+            removeElement(text, "Task_ShipOrder"),
+        );
+
+        await holdMoveAcrossPeerChange(session, {
+            grab: "Task_ShipOrder",
+            release: { dx: 0, dy: 0 },
+        });
+
+        expect(
+            session.webview.surface.get<ElementRegistry>("elementRegistry").get("Task_ShipOrder"),
+        ).toBeUndefined();
+        await untilSyncsSettle(session.webview);
+        await expectHealthyEditor(session);
+    });
 });

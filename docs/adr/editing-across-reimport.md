@@ -109,7 +109,8 @@ gesture until holding the import back ([#3014](https://github.com/Miragon/bpmn-m
 works. When the element is gone or refuses the drag, the gesture ends with a `gesture` loss; so
 does a waypoint or segment drag on a connection whose waypoint count the peer changed, because the
 grabbed index also picks between a reconnect and a waypoint update. A drag no rule knows ends too.
-Pans and tools waiting for a press run on. Costs: a restarted
+A press that has not passed diagram-js's move threshold is carried the same way but reports no
+loss when it ends: it has moved nothing. Pans and tools waiting for a press run on. Costs: a restarted
 drag loses state beyond its start arguments; a waypoint drag ends even when the peer's added or
 removed waypoint was not the grabbed one; the participant reads `dragging.context()` (prefix,
 payload, start point) and the waypoints a waypoint tool keeps from the press, which diagram-js
