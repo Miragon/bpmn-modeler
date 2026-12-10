@@ -1,4 +1,5 @@
 import { lineChanges } from "@miragon/bpmn-modeler-shared";
+import { decodeXmlEntities } from "@miragon/bpmn-modeler-types/domain";
 
 import { EditedElement } from "../../../editorSession/domain/documentWrite";
 
@@ -48,24 +49,12 @@ function elementIdAt(lines: readonly string[], index: number): string | undefine
     return undefined;
 }
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-
-function unescapeXml(text: string): string {
-    return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, code: string) => {
-        if (code.startsWith("#x") || code.startsWith("#X")) {
-            return String.fromCodePoint(parseInt(code.slice(2), 16));
-        }
-        if (code.startsWith("#")) return String.fromCodePoint(Number(code.slice(1)));
-        return ENTITIES[code] ?? entity;
-    });
-}
-
 function nameOf(elementId: string, texts: readonly (readonly string[])[]): string | undefined {
     const ownId = ` id="${elementId}"`;
     for (const lines of texts) {
         const line = lines.find((candidate) => candidate.includes(ownId));
         const name = line && attribute(line, "name");
-        if (name !== undefined) return unescapeXml(name);
+        if (name !== undefined) return decodeXmlEntities(name);
     }
     return undefined;
 }

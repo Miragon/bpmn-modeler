@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     commentAndCdataRanges,
     containsCommentOrCdataClose,
+    decodeXmlEntities,
     isInsideRanges,
     matchesOutsideCommentsAndCdata,
 } from "./xmlMarkup";
@@ -169,5 +170,21 @@ describe("matchesOutsideCommentsAndCdata", () => {
         expect(matchesOutsideCommentsAndCdata(content, /id="B"/)).toBe(false);
 
         expect(Date.now() - startedAt).toBeLessThan(1000);
+    });
+});
+
+describe("decodeXmlEntities", () => {
+    it.each([
+        [
+            "the five named entities",
+            "&lt;a&gt; &amp; &quot;b&quot; &apos;c&apos;",
+            "<a> & \"b\" 'c'",
+        ],
+        ["decimal and hex references", "Gr&#252;n &#x2192; &#X41;", "Grün → A"],
+        ["an unknown entity as it is", "&nbsp;x", "&nbsp;x"],
+        ["an entity named like an object property as it is", "&constructor;", "&constructor;"],
+        ["a reference past the last code point as it is", "&#x110000;", "&#x110000;"],
+    ])("decodes %s", (_case, text, decoded) => {
+        expect(decodeXmlEntities(text)).toBe(decoded);
     });
 });
