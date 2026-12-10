@@ -108,8 +108,10 @@ edit to it (85 % of the losses measured on
   page at least as long without an import as the last one took (work after an import, such as a
   lint pass, is not counted). The first document opens no window.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows,
-  and an export a push overtook at the revision it was made against: both cross the push. VS Code
-  and the standalone app merge them ([Crossing edits](crossing-edits.md)); IntelliJ, DMN and Form drop
+  and an export a push overtook at the revision it was made against: both cross the push. On VS
+  Code and the standalone app the core merges a BPMN one by line in the editor queue, against the
+  last text of its revision, and the document's change wins a clash
+  ([Crossing edits](crossing-edits.md)). IntelliJ, DMN and Form drop
   them as stale, the import replaces the edit on the canvas, and the user gets the notice of
   [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit). While a peer types, a
   text waits most of each ~310 ms cycle (about two thirds at a push every 200 ms), and most local
@@ -233,7 +235,8 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   just under it split a burst in two.
 - **An open notice covers later drops for 30 s.** No window folds every burst within a second
   (a burst may straddle two windows), and on a host that does not merge a typing peer drops most
-  local edits, which would raise a notice about every second. Drops it covers are logged, and Show Log lists them. The 30 s cap
+  local edits, which would raise a notice about every second. Drops it covers are logged, and
+  Show Log lists them. The 30 s cap
   keeps a warning left in VS Code's notification centre, whose promise stays pending, from hiding
   later drops for good. The value is a judgment, not measured. IntelliJ caps it the same way: it
   answers only when the user picks the action or clears the notice from the Notifications tool
@@ -266,8 +269,9 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   counts from when the kernel decides the loss: a panel loss settles up to about 1 s after its
   import, once the panel drew the field again.
 
-Costs: a host drop names elements only for a refused merge. IntelliJ forwards a page sync made before an outside change instead of dropping it in Kotlin, so it
-shows the same notice ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
+Costs: a host drop names elements only for a refused merge. IntelliJ forwards a page sync made
+before an outside change instead of dropping it in Kotlin, so it shows the same notice
+([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
 a sync without a revision, which no shipped page sends, is still dropped silently, and so is a page
 sync while the bridge is down, unless a reliable frame waits ahead of it in Kotlin's outbound queue,
 or when that queue is full.
