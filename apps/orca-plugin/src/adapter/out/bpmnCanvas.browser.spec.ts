@@ -2,7 +2,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
-import { type BpmnCanvas, createBpmnCanvas } from "./bpmnCanvas";
+import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
+
+import { type BpmnCanvas, type BpmnCanvasOptions, createBpmnCanvas } from "./bpmnCanvas";
 
 const clipboardWrites = vi.hoisted((): string[] => []);
 vi.mock("./memoryClipboard", () => ({
@@ -109,14 +111,20 @@ const C8_SIGNAL_CATCH = definitions(
 
 const mounted: HTMLElement[] = [];
 
-function mountCanvas() {
+function mountCanvas(onSurfaceCreated?: BpmnCanvasOptions["onSurfaceCreated"]) {
     const container = document.createElement("div");
     container.style.cssText = "position:absolute;left:0;top:0;width:800px;height:600px";
     const panelParent = document.createElement("div");
     panelParent.style.cssText = "position:absolute;left:820px;top:0;width:320px";
     document.body.append(container, panelParent);
     mounted.push(container, panelParent);
-    const canvas = createBpmnCanvas({ container, panelParent, readOnly: false, theme: "light" });
+    const canvas = createBpmnCanvas({
+        container,
+        panelParent,
+        readOnly: false,
+        theme: "light",
+        onSurfaceCreated,
+    });
     return { container, panelParent, canvas };
 }
 
@@ -286,7 +294,7 @@ describe("Orca's Implement surface without the two features", () => {
 });
 
 describe("Orca's canvas on a text it cannot read", () => {
-    it("says the text was at fault, and locks every surface it builds", async () => {
+    it("says the text was at fault", async () => {
         const { canvas } = mountCanvas();
         await nextFrame();
         expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
@@ -295,5 +303,27 @@ describe("Orca's canvas on a text it cannot read", () => {
             kind: "unreadable",
             cause: "unreadableText",
         });
+    });
+
+    it("hands every surface it builds to the hook before it loads, so the hook can lock it", async () => {
+        const loadedTask: boolean[] = [];
+        const locks: ReturnType<typeof editingLockOf>[] = [];
+        const { canvas } = mountCanvas((surface) => {
+            const lock = editingLockOf(surface);
+            lock?.lock("documentUnreadable");
+            locks.push(lock);
+            loadedTask.push(
+                surface.getService<{ get(id: string): unknown }>("elementRegistry").get("Task_1") !==
+                    undefined,
+            );
+        });
+        await nextFrame();
+
+        expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
+        await nextFrame();
+        expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
+
+        expect(loadedTask).toEqual([false, false]);
+        expect(locks.map((lock) => lock?.isLocked())).toEqual([true, true]);
     });
 });
