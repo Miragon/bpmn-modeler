@@ -39,14 +39,16 @@ first ten warnings by their message. An accepted text is imported from the guard
 synchronous call `moddle.fromXML` answers `importXML` with it, so there is one parse and every
 import event and bpmn-js's error shaping stay; `importDefinitions` with the parsed definitions would
 lose `import.parse.*`. A text an `import.parse.start` listener rewrote is parsed again and is not
-guarded. The walk fills a missing `plane.bpmnElement`; that is undone so the import still logs its
-correction. Stage B's contract adapter gets the guard through the `DiagramTextGuard` port. Hosts
+guarded. The walk fills a missing `plane.bpmnElement` and adds each lane to its flow nodes'
+`lanes`; both are undone, so the import does them once and still logs its correction. The stand-in
+keeps the roots it adds by id, as the canvas does, so a root bpmn-js cannot set (a process with an
+empty or no id) or cannot draw (a root whose DI is a shape) is rejected too. Stage B's contract adapter gets the guard through the `DiagramTextGuard` port. Hosts
 ask `isReadableBy(surface, text)` from the unpublished editing entry before they believe a text's
 engine. Costs: the dry walk adds about 4.5 / 15 / 45 ms at 500 / 2000 / 5000 nodes in Chromium (the
 parse, 21 / 47 / 112 ms, only moved); both upstream assumptions are pinned by the upstream-shape
-test, and a broken one costs a second parse or an unchecked structure, reported once; a failure the
-stand-in cannot see (a throwing import listener, the real importer's `add` of a root) still clears
-the canvas and takes the path of a failed re-import below; `newDiagram` without a template imports
+test, and a broken one costs a second parse or an unchecked structure, reported once; agreement
+with bpmn-js is shown on fixed texts and on every cut at a tag's end, not proven; a failure the
+stand-in cannot see (a throwing import or root listener) still clears the canvas and takes the path of a failed re-import below; `newDiagram` without a template imports
 bpmn-js's own constant, unguarded. npm consumers no longer see `import.parse.start`,
 `import.parse.complete` or `import.done` with an error for a rejected text, and bpmn-js keeps its
 definitions.
@@ -221,8 +223,9 @@ specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
 `gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`), the panel library's
 `panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
 `editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock,
-`diagramXml.spec.ts` and `diagramTextGuard.browser.spec.ts` for the guard (it rejects exactly what
-bpmn-js's import rejects, on every surface, and a rejection leaves no trace), the gated
+`diagramXml.spec.ts`, `diagramTextGuard.spec.ts` and `diagramTextGuard.browser.spec.ts` for the
+guard (on every surface it agrees with bpmn-js's import on fixed texts and on each cut of four at a
+tag's end, and a rejection leaves no trace), the gated
 `importBlock.browser.spec.ts` for its cost, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
 and the webview's `peerChange*` browser specs.

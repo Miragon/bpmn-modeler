@@ -1,9 +1,12 @@
 import { importBpmnDiagram } from "bpmn-js/lib/import/Importer";
 
+import type { ParsingModdle } from "../../port/diagramTextGuard";
+
 /**
  * Typed adapter around two undocumented bpmn-js 18 behaviours the import guard
  * builds on: `importBpmnDiagram` reads only `bpmnImporter`, `eventBus` and
- * `canvas` from the diagram it draws into, and `importXML` parses through the
+ * `canvas` from the diagram it draws into and ends by finding its root by id,
+ * and `importXML` parses through the
  * `moddle` service in its first synchronous segment. A shape change falls back
  * to a correct but slower path, which the kernel reports; the upstream-shape
  * test pins both.
@@ -25,8 +28,30 @@ interface Plane {
     bpmnElement?: unknown;
 }
 
+interface FlowNode {
+    lanes?: unknown[];
+}
+
+interface LaneSet {
+    readonly lanes?: readonly {
+        readonly flowNodeRef?: readonly (FlowNode | undefined)[];
+        readonly childLaneSet?: LaneSet;
+    }[];
+}
+
+interface FlowElementsContainer {
+    readonly laneSets?: readonly LaneSet[];
+    readonly flowElements?: readonly FlowElementsContainer[];
+}
+
 interface Definitions {
+    readonly rootElements?: readonly FlowElementsContainer[];
     readonly diagrams?: readonly { readonly plane?: Plane }[];
+}
+
+interface ModdleElement {
+    readonly id?: string;
+    $instanceOf(type: string): boolean;
 }
 
 /** What bpmn-js's structural checks say of parsed definitions, run without a canvas. */
@@ -38,11 +63,44 @@ export type DryRun =
 
 const noop = (): undefined => undefined;
 
+/**
+ * Stands in for the services `importBpmnDiagram` reads. It keeps the roots it
+ * adds by id, as the canvas does, so the import's closing root lookup fails here
+ * when it would fail on the canvas: on a root whose id is missing, empty or taken.
+ */
 function standInDiagram(asked: string[]): { get(name: string): unknown } {
+    const roots = new Map<string, object>();
+    const addRoot = (id: string | undefined): object => {
+        const root = {};
+        if (!id) return root;
+        if (roots.has(id)) throw new Error(`element <${id}> already exists`);
+        roots.set(id, root);
+        return root;
+    };
     const services: Record<(typeof DRY_RUN_SERVICES)[number], unknown> = {
-        bpmnImporter: { add: () => ({}) },
+        bpmnImporter: {
+            add(semantic: ModdleElement, di: ModdleElement | undefined, parent?: object): object {
+                if (di?.$instanceOf("bpmndi:BPMNPlane")) {
+                    return addRoot(
+                        semantic.$instanceOf("bpmn:SubProcess")
+                            ? `${semantic.id}_plane`
+                            : semantic.id,
+                    );
+                }
+                // A root whose DI is no plane: bpmn-js draws it as a shape, and it has
+                // no shape for a process or a collaboration. Inside the walk, a child
+                // without a parent only adds a warning.
+                if (!parent) throw new Error(`no plane to draw ${semantic.id} on`);
+                return {};
+            },
+        },
         eventBus: { fire: noop },
-        canvas: { setRootElement: noop, findRoot: noop },
+        canvas: {
+            findRoot: (id: unknown) => (typeof id === "string" ? roots.get(id) : undefined),
+            setRootElement(root: unknown): void {
+                if (!root) throw new Error("rootElement required");
+            },
+        },
     };
     return {
         get(name: string): unknown {
@@ -62,16 +120,40 @@ function isStructuralRejection(error: unknown): error is Error & { warnings?: un
     return error instanceof Error && Object.getPrototypeOf(error) === Error.prototype;
 }
 
+/** How many lanes each flow node a lane names lists, before the walk wires the lanes in. */
+function laneCountsOf(definitions: Definitions | undefined): Map<FlowNode, number> {
+    const counts = new Map<FlowNode, number>();
+    const visitLaneSet = (laneSet: LaneSet | undefined): void => {
+        for (const lane of laneSet?.lanes ?? []) {
+            for (const flowNode of lane.flowNodeRef ?? []) {
+                if (flowNode && !counts.has(flowNode)) {
+                    counts.set(flowNode, flowNode.lanes?.length ?? 0);
+                }
+            }
+            visitLaneSet(lane.childLaneSet);
+        }
+    };
+    const visitContainer = (container: FlowElementsContainer): void => {
+        container.laneSets?.forEach(visitLaneSet);
+        container.flowElements?.forEach(visitContainer);
+    };
+    definitions?.rootElements?.forEach(visitContainer);
+    return counts;
+}
+
 /**
  * Walks `definitions` as bpmn-js's import would, drawing nothing. The walk
- * fills a missing `plane.bpmnElement`; that is undone, so the real import
- * still logs its correction.
+ * fills a missing `plane.bpmnElement` and adds each lane to its flow nodes'
+ * `lanes`; both are undone, so the real import does them once and still logs
+ * its correction.
  * @param asked Collects the service names the walk asked for.
  */
 export async function dryRunImport(definitions: unknown, asked: string[] = []): Promise<DryRun> {
-    const planes = ((definitions as Definitions | undefined)?.diagrams ?? [])
+    const parsed = definitions as Definitions | undefined;
+    const planes = (parsed?.diagrams ?? [])
         .map((diagram) => diagram.plane)
         .filter((plane): plane is Plane => !!plane && !plane.bpmnElement);
+    const laneCounts = laneCountsOf(parsed);
     try {
         await importBpmnDiagram(standInDiagram(asked) as never, definitions as never);
         return { kind: "drawable" };
@@ -82,11 +164,10 @@ export async function dryRunImport(definitions: unknown, asked: string[] = []): 
         return { kind: "unchecked", error };
     } finally {
         for (const plane of planes) plane.bpmnElement = undefined;
+        for (const [flowNode, count] of laneCounts) {
+            if (flowNode.lanes) flowNode.lanes.length = count;
+        }
     }
-}
-
-interface ParsingModdle {
-    fromXML(xml: string, ...rest: unknown[]): Promise<unknown>;
 }
 
 /** How the import read its text: from the guard's parse, by parsing a text a listener rewrote, or not through `moddle` at all. */
