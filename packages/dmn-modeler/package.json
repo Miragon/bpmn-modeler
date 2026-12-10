@@ -10,6 +10,10 @@
         "url": "git+https://github.com/Miragon/bpmn-modeler.git",
         "directory": "packages/dmn-modeler"
     },
+    "author": {
+        "name": "Miragon GmbH",
+        "url": "https://miragon.io/"
+    },
     "homepage": "https://github.com/Miragon/bpmn-modeler/tree/main/packages/dmn-modeler#readme",
     "bugs": {
         "url": "https://github.com/Miragon/bpmn-modeler/issues"
