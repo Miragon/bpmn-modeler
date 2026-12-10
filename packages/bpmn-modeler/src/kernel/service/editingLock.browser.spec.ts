@@ -567,7 +567,9 @@ describe("the editing lock on the C7 modeler's script editor buttons", () => {
                     linting: false,
                     capabilities: {
                         scripting: {
-                            openScriptEditor: (event: unknown) => opened.push(event),
+                            openScriptEditor: (event: unknown) => {
+                                opened.push(event);
+                            },
                             scriptSourceChanged: () => undefined,
                         },
                     },
