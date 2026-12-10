@@ -95,6 +95,7 @@
                 "libs/flow-navigation/**",
                 "libs/bpmn-layout/**",
                 "libs/element-ids/**",
+                "libs/modeler-core/src/modeler/bpmn/domain/crossingBpmnEdit.cases.json",
                 "yarn.lock"
             ],
             "typecheck": "typecheck",
