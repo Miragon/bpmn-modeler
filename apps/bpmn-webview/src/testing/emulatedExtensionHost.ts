@@ -1,5 +1,6 @@
 import {
     BpmnFileQuery,
+    type PageEditLoss,
     type PreviewCommandTable,
     type Query,
     routePreviewCommand,
@@ -133,6 +134,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     get loggedWarnings(): readonly string[] {
         return this.receivedCommands.flatMap((command) =>
             command.type === "LogWarningCommand" ? [command.message] : [],
+        );
+    }
+
+    /** Every edit the page reported lost, in order: what a host's notice is raised from. */
+    get lostEdits(): readonly PageEditLoss[] {
+        return this.receivedCommands.flatMap((command) =>
+            command.type === "LogWarningCommand" && command.lostEdit ? [command.lostEdit] : [],
         );
     }
 

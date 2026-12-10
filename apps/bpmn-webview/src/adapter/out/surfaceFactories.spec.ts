@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import type { ClipboardOptions, LintModule, ModelerCapabilities } from "@miragon/bpmn-modeler";
-import type { Command, Query } from "@miragon/bpmn-modeler-shared";
+import type { LostEditReport } from "@miragon/bpmn-modeler/unpublished";
+import type { Command, PageEditLoss, Query } from "@miragon/bpmn-modeler-shared";
 import type { BpmnModelerSetting } from "@miragon/bpmn-modeler-types";
 
 import type { Engine } from "@miragon/bpmn-modeler-types";
@@ -136,6 +137,7 @@ describe("createSurfaceFactories", () => {
             additionalModules: extraModules,
             plugins: [],
             onWarning: expect.any(Function),
+            onEditLost: expect.any(Function),
             ...lintOptions,
         });
         expect(designer.setFavouriteBpmnElements).not.toHaveBeenCalled();
@@ -274,6 +276,53 @@ describe("createSurfaceFactories", () => {
             expect.objectContaining({ type: "LogWarningCommand", message: "unknown element" }),
         ]);
         expect(onModelerModeChanged).toHaveBeenCalledExactlyOnceWith("design");
+    });
+
+    it.each(["design", "implement"] as const)(
+        "posts each edit the %s surface lost as one warning that carries the loss",
+        async (surface) => {
+            const handle = { setSettings: vi.fn(), setElementIdSettings: vi.fn() };
+            mocks.createModeler.mockResolvedValue(handle);
+            mocks.createDesigner.mockResolvedValue(handle);
+            const { posted, surfaces } = factoriesWith();
+            if (surface === "design") {
+                await surfaces.design!({ container, engine: undefined, theme: "light" });
+            } else {
+                await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+            }
+            const options = (surface === "design" ? mocks.createDesigner : mocks.createModeler).mock
+                .calls[0][1];
+
+            options.onEditLost({
+                warning: 'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
+                edit: "labelEdit",
+                reason: "outsideChange",
+                elementId: "Task_1",
+                elementName: "Check order",
+                text: "Ship it",
+            });
+
+            expect(JSON.parse(JSON.stringify(posted))).toEqual([
+                {
+                    type: "LogWarningCommand",
+                    message:
+                        'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
+                    lostEdit: {
+                        edit: "labelEdit",
+                        reason: "outsideChange",
+                        elementId: "Task_1",
+                        elementName: "Check order",
+                        text: "Ship it",
+                    },
+                },
+            ]);
+        },
+    );
+
+    it("carries the kernel's lost edit in the protocol's shape, both ways", () => {
+        expectTypeOf<PageEditLoss["edit"]>().toEqualTypeOf<LostEditReport["edit"]>();
+        expectTypeOf<PageEditLoss["reason"]>().toEqualTypeOf<LostEditReport["reason"]>();
+        expectTypeOf<PageEditLoss>().toEqualTypeOf<Omit<LostEditReport, "warning">>();
     });
 
     it("posts the modeler's template rejections as log lines before one notice", async () => {

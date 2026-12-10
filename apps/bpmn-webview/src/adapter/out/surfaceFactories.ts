@@ -7,6 +7,7 @@ import type {
 } from "@miragon/bpmn-modeler";
 import type { BpmnDesignerHandle, DesignerOptions } from "@miragon/bpmn-modeler/design";
 import type { SurfaceFactories } from "@miragon/bpmn-modeler/mode";
+import type { LostEditReport, SurfaceLossOptions } from "@miragon/bpmn-modeler/unpublished";
 import type {
     PluginAttempt,
     SurfacePluginOptions,
@@ -78,6 +79,9 @@ export function createSurfaceFactories(
     const pluginsLoaded = ports.plugins ?? Promise.resolve(NO_PLUGINS);
 
     const postWarning = (warning: string) => host.postMessage(new LogWarningCommand(warning));
+    // Not held with a build's warnings: a discarded build is gone before the user can edit it.
+    const postLostEdit = ({ warning, ...lostEdit }: LostEditReport) =>
+        host.postMessage(new LogWarningCommand(warning, undefined, { lostEdit }));
 
     function probe(): { open?: (surface: SurfaceHandle) => Promise<unknown> } {
         const diagram = ports.diagramToOpen?.();
@@ -114,7 +118,7 @@ export function createSurfaceFactories(
             ]);
             const settingsAtCreation = hostModelerState.settings;
             const buildDesigner = ({ plugins: addOns, onWarning }: PluginAttempt) => {
-                const options: DesignerOptions & SurfacePluginOptions = {
+                const options: DesignerOptions & SurfacePluginOptions & SurfaceLossOptions = {
                     theme,
                     favouriteBpmnElements: settingsAtCreation?.favouriteBpmnElements,
                     elementIdSettings: {
@@ -131,6 +135,7 @@ export function createSurfaceFactories(
                     additionalModules: extraModules,
                     plugins: addOns,
                     onWarning,
+                    onEditLost: postLostEdit,
                     ...linting,
                 };
                 return createDesigner(container, options);
@@ -162,7 +167,7 @@ export function createSurfaceFactories(
             // A tagged model keeps one instance across Design and Implement, so
             // its engine's plugins stay loaded in Design too.
             const buildModeler = ({ plugins: addOns, onWarning }: PluginAttempt) => {
-                const options: CreateModelerOptions & SurfacePluginOptions = {
+                const options: CreateModelerOptions & SurfacePluginOptions & SurfaceLossOptions = {
                     engine,
                     mode,
                     theme,
@@ -174,6 +179,7 @@ export function createSurfaceFactories(
                     capabilities,
                     ...linting,
                     onWarning,
+                    onEditLost: postLostEdit,
                     onElementTemplatesErrors: reportElementTemplateRejections,
                     // Redundant with the mode session's own "toggle" notification, which
                     // cannot reach the modeler's options bag; both write the same values.
