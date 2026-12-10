@@ -71,8 +71,9 @@ When the user edits the diagram in the webview:
 1. `commandStack.changed` fires in bpmn-js and reaches the webview through the handle's `onCommandStackChanged`
 2. Webview exports current XML, sends `SyncDocumentCommand` to extension host
 3. The editor's `WebviewMessageRouter` dispatches it to `syncDocumentHandler`, which calls `service.sync(editorId, content)`
-4. Service acquires echo-prevention guard, writes XML to document via `EditorSessionDocuments`
-5. `EditorSessionDocuments` delegates to the editor's `VsCodeEditorHandle`, which uses `WorkspaceEdit.replace()` to update the full document content
+4. Service acquires echo-prevention guard, writes XML to document via `EditorSessionDocuments`, which answers `stale` without a write when the sync was made against a replaced revision
+5. `EditorSessionDocuments` delegates to the editor's `VsCodeEditorHandle`, which uses `WorkspaceEdit.replace()` to update the full document content and answers `applied`, `unchanged` or `refused`
+6. The handler reports a `stale` or `refused` outcome to `DroppedEditNotices`, which logs it and shows one warning per editor for a burst of them (see `docs/adr/webview-protocol-and-sync.md`, "Telling the user about a lost edit")
 
 ### WorkspaceEdit.replace() Pattern
 
@@ -84,7 +85,7 @@ edit.replace(doc.uri, new Range(0, 0, doc.lineCount, 0), content);
 return workspace.applyEdit(edit);
 ```
 
-VS Code handles dirty tracking and undo/redo integration automatically. The `write()` method short-circuits if the new content equals the existing text (`doc.getText() === content`).
+VS Code handles dirty tracking and undo/redo integration automatically. The write short-circuits with `unchanged` if the new content equals the existing text.
 
 ## BPMN vs DMN Controller Differences
 

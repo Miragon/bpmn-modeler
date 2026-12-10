@@ -297,7 +297,7 @@ export function describeEditorHandleContract(
             ])(
                 "applies a write with $lineEndings line endings and reads it back",
                 async ({ content }) => {
-                    await expect(fixture.handle.writeContent(content)).resolves.toBe(true);
+                    await expect(fixture.handle.writeContent(content)).resolves.toBe("applied");
 
                     expect(normalizeLineEndings(fixture.handle.getContent())).toBe(
                         normalizeLineEndings(content),
@@ -316,25 +316,27 @@ export function describeEditorHandleContract(
                 expect(reportedBeforeResolving).toEqual([changeOfThisDocument(EDITED)]);
             });
 
-            // After a false the core reads the content back to tell a skipped write from a refused one.
+            // The core confirms an unchanged write without reading it back, and tells the user of a refused one.
             it.each([
                 {
                     write: "of the content it holds",
                     prepare: () => undefined,
                     content: DOCUMENT.content,
+                    result: "unchanged",
                 },
                 {
                     write: "the host refuses",
                     prepare: (host: EditorHandleContractFixture) => host.refuseWrites(),
                     content: EDITED,
+                    result: "refused",
                 },
             ])(
-                "answers a write $write with false, no change and the content it held",
-                async ({ prepare, content }) => {
+                "answers a write $write with $result, no change and the content it held",
+                async ({ prepare, content, result }) => {
                     prepare(fixture);
                     const changes = recordChanges();
 
-                    await expect(fixture.handle.writeContent(content)).resolves.toBe(false);
+                    await expect(fixture.handle.writeContent(content)).resolves.toBe(result);
 
                     expect(changes).toEqual([]);
                     expect(fixture.handle.getContent()).toBe(DOCUMENT.content);

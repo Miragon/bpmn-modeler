@@ -50,7 +50,11 @@ export function register(
         },
         {
             rendering: "on-host-document-change",
-            documentSync: { flushes: deps.flushSvc, pendingEdits: deps.pendingEdits },
+            documentSync: {
+                flushes: deps.flushSvc,
+                pendingEdits: deps.pendingEdits,
+                droppedEdits: deps.droppedEdits,
+            },
             propertiesPanelState: new PropertiesPanelStateRepository(
                 context,
                 "dmnPropertiesPanelVisible",
@@ -73,7 +77,7 @@ export function register(
         )
         .on("GetFormInputValuesCommand", getFormInputValuesHandler(formValues))
         .on("UpdateFormOutputValuesCommand", updateFormOutputValuesHandler(formValues))
-        .on("SyncDocumentCommand", syncDocumentHandler(formService))
+        .on("SyncDocumentCommand", syncDocumentHandler(formService, deps.droppedEdits))
         .on("DocumentFlushedCommand", documentFlushedHandler(deps.flushSvc));
     registerWebviewLogHandlers(formMessageRouter, deps.notifier, resolveSource);
     registerWebviewNotificationHandlers(formMessageRouter, deps.notifier);

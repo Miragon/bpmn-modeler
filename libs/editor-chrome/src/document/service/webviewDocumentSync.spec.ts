@@ -124,6 +124,19 @@ describe("WebviewDocumentSync", () => {
             expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
         });
 
+        // A host push used to cancel the pending sync, which lost the edit without a trace.
+        it("keeps an edit still scheduled when a host push is received", async () => {
+            const { sync, posted } = createSync();
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+
+            sync.scheduleSync();
+            expect(sync.receive(2)).toBe("update");
+            await endOfTask();
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+        });
+
         it("posts an export a host push overtook at the revision it was made against", async () => {
             const pendingExport = deferred<string>();
             const afterSync = vi.fn();

@@ -31,7 +31,12 @@ describe("DocumentSaveFlushController", () => {
         onWillSaveTextDocumentMock.mockReset();
         host = createTestHost();
         flushes = new DocumentFlushService(host.store, host.notifier);
-        const pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier);
+        const pendingEdits = new PendingEditsFlush(
+            host.store,
+            flushes,
+            host.notifier,
+            host.droppedEdits,
+        );
         pendingEdits.serve(".bpmn", {
             sync: (editorId, content) => host.documents.write(editorId, content),
         });

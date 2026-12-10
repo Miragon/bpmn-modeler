@@ -1,5 +1,6 @@
 import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
+import { DocumentSyncOutcome } from "../../../editorSession/domain/documentWrite";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
@@ -116,7 +117,11 @@ export class BpmnModelerService {
         return false;
     }
 
-    async sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    async sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
         try {
             return await this.documents.sync(editorId, content, documentRevision);
         } catch (error) {
@@ -197,8 +202,8 @@ export class BpmnModelerService {
         return false;
     }
 
-    private handleSyncError(error: Error): boolean {
+    private handleSyncError(error: Error): DocumentSyncOutcome {
         this.notifier.notifyError("A problem occurred while trying to sync the BPMN file.", error);
-        return false;
+        return "failed";
     }
 }

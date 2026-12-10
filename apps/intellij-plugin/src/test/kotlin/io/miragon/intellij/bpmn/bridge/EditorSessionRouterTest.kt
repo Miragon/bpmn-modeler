@@ -1464,6 +1464,10 @@ class EditorSessionRouterTest {
         val reply = parse(f.wired.fake.nextFrame())
         assertEquals(1, reply.get("id").asInt)
         assertFalse(reply.getAsJsonObject("result").get("accepted").asBoolean)
+        assertTrue(
+            reply.getAsJsonObject("result").get("staleRevision").asBoolean,
+            "the core reports the write as made against a replaced revision",
+        )
         assertEquals(EDITED_XML, f.bpmn.document.text)
 
         // The parked authoritative update still reaches the core.

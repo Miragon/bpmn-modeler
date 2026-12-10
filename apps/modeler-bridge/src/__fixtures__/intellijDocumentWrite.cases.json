@@ -51,14 +51,14 @@
             "name": "a write at a revision before the latest outside edit is refused",
             "document": { "text": "<a/>\n", "revision": 1 },
             "write": { "session": "own", "content": "<b/>\n", "expectedDocumentRevision": 0 },
-            "result": { "accepted": false, "changed": false },
+            "result": { "accepted": false, "changed": false, "staleRevision": true },
             "text": "<a/>\n"
         },
         {
             "name": "a write at a revision the host never counted is refused",
             "document": { "text": "<a/>\n", "revision": 0 },
             "write": { "session": "own", "content": "<b/>\n", "expectedDocumentRevision": 1 },
-            "result": { "accepted": false, "changed": false },
+            "result": { "accepted": false, "changed": false, "staleRevision": true },
             "text": "<a/>\n"
         },
         {

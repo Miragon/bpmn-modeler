@@ -21,6 +21,7 @@ import {
     GetPropertiesPanelStateCommand,
     LogWarningCommand,
     SetLintingEnabledCommand,
+    SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
 
 import { allowanceRowOf } from "../../../kernel/domain/allowance";
@@ -30,6 +31,7 @@ import { toWorkspacePath } from "../../../kernel/domain/workspacePath";
 import { ArtifactService } from "../../../kernel/service/ArtifactService";
 import { QuestionQueue } from "../../../kernel/service/QuestionQueue";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
+import { NOTICE_DELAY_MS } from "../../../editorSession/domain/droppedEditFold";
 import { DocumentFlushService } from "../../../editorSession/service/DocumentFlushService";
 import { MessageRoute } from "../../../editorSession/service/WebviewMessageRouter";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
@@ -211,6 +213,7 @@ function createFeature(
                   documentSync: {
                       flushes: new DocumentFlushService(host.store, host.notifier),
                       pendingEdits: { serve: (extension) => servedExtensions.push(extension) },
+                      droppedEdits: host.droppedEdits,
                   },
                   lintingPreference: host.lintingPreference,
                   propertiesPanelState: host.propertiesPanelState,
@@ -388,6 +391,31 @@ describe("BpmnEditorFeature", () => {
             ).toEqual([{ content: migratedXml, documentRevision: renderedRevision }]);
         },
     );
+
+    it("tells the user of a sync made against a revision an outside change replaced", async () => {
+        vi.useFakeTimers();
+        try {
+            const { host, feature } = createFeature("full", "on-host-document-change");
+            const editor = await host.openSession(DIAGRAM, [...feature.participants], {
+                content: C7_XML,
+                router: feature.router,
+            });
+            const outside = C7_XML.replace("7.22.0", "7.23.0");
+            editor.changeDocument(outside);
+
+            editor.receive(new SyncDocumentCommand(C7_XML.replace("7.22.0", "7.21.0"), 0));
+            await vi.advanceTimersByTimeAsync(0);
+            await host.store.waitForEditorQueue(editor.id);
+            await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+
+            expect(editor.content).toBe(outside);
+            expect(host.actionNotifier.notices.map((notice) => notice.message)).toEqual([
+                "Your last edit in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.",
+            ]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 
     it("reports no error when the editor closed between the core's write and its render", async () => {
         const { host, feature } = createFeature("full", "host-driven");

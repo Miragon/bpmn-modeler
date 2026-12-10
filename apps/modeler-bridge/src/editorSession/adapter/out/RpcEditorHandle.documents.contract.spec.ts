@@ -203,3 +203,18 @@ describe("intellijDocumentWrite answers the rows EditorSessionRouterTest runs", 
         expect(answer).toEqual({ result, text });
     });
 });
+
+describe("RpcEditorHandle over the IntelliJ host's Documents", () => {
+    it("answers stale for a write the host refuses at a revision its outside change replaced", async () => {
+        const host = new IntelliJDocuments();
+        const mirror = new DocumentMirror();
+        const meta = host.open("/work/order.bpmn", "<a/>\n");
+        mirror.register(meta, "<a/>\n");
+        const handle = new RpcEditorHandle(meta, mirror, host.rpc, new BridgeSettings(), "/plugin-cache");
+        // The host counts the change at once but tells the core only after its debounce.
+        host.edit(meta.editorId, "<outside/>\n");
+
+        await expect(handle.writeContent("<mine/>\n", 0)).resolves.toBe("stale");
+        expect(host.text(meta.editorId)).toBe("<outside/>\n");
+    });
+});

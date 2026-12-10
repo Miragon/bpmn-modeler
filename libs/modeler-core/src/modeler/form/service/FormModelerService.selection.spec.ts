@@ -30,7 +30,12 @@ const REFUSAL = "The form engine version could not be changed safely. Try again.
 async function createSelection(content = FORM, promptAnswers: Record<string, unknown> = ANSWERS) {
     const host = createTestHost({ promptAnswers });
     const flushes = new DocumentFlushService(host.store, host.notifier);
-    const pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier);
+    const pendingEdits = new PendingEditsFlush(
+        host.store,
+        flushes,
+        host.notifier,
+        host.droppedEdits,
+    );
     const textEdits = new JsonFormTextEdits();
     const service = new FormModelerService(host.store, host.documents, host.notifier, {
         picker: host.picker,
@@ -249,7 +254,7 @@ describe("Form platform and version selection", () => {
                 expect(host.picker.choose).toHaveBeenCalledTimes(step === "platform" ? 1 : 2),
             );
             const visualEdit = FORM.replace('"Original"', '"Debounced label"');
-            expect(await service.sync(editor.id, visualEdit, 0)).toBe(true);
+            expect(await service.sync(editor.id, visualEdit, 0)).toBe("applied");
             expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
             finishChoice(step === "platform" ? "c7" : "7");
             await replyToFlush(selection);
@@ -424,7 +429,7 @@ describe("Form platform and version selection", () => {
         const [reload] = editor.postedOfType<FormFileQuery>("FormFileQuery");
         expect(reload).toEqual(new FormFileQuery(expected, 1));
         expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toHaveLength(1);
-        expect(await service.sync(editor.id, FORM, 0)).toBe(false);
+        expect(await service.sync(editor.id, FORM, 0)).toBe("stale");
         expect(editor.content).toBe(expected);
     });
 

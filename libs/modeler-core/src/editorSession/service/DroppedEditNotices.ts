@@ -1,0 +1,122 @@
+import { uriDisplayName } from "../../kernel/domain/workspacePath";
+import { ActionNotifierPort, NotifierPort } from "../../kernel/port/hostPorts";
+import { DocumentSyncOutcome } from "../domain/documentWrite";
+import { DroppedEdit, lostEditCause } from "../domain/droppedEdit";
+import { DroppedEditFold, OpenedNotice } from "../domain/droppedEditFold";
+import {
+    droppedEditLogLine,
+    droppedEditNotice,
+    UnwrittenEditSource,
+} from "../domain/droppedEditNotice";
+import { EditorSessionStore } from "./EditorSessionStore";
+
+/** One write of the page's content the core passes to the document. */
+export interface WatchedWrite {
+    readonly content: string;
+    readonly documentRevision?: number;
+    readonly via: UnwrittenEditSource;
+}
+
+interface EditorDrops {
+    readonly fold: DroppedEditFold;
+    timer?: ReturnType<typeof setTimeout>;
+}
+
+/**
+ * Tells the user when an edit of the page does not reach the host's document:
+ * logs each drop and shows one warning per editor for a burst of them, with
+ * an action that opens the log. Reporting never waits for the notice and
+ * never throws, because it runs inside the editor's sync queue.
+ */
+export class DroppedEditNotices {
+    private readonly editors = new Map<string, EditorDrops>();
+    private disposed = false;
+
+    constructor(
+        private readonly store: EditorSessionStore,
+        private readonly notifier: NotifierPort,
+        private readonly actionNotifier: ActionNotifierPort,
+    ) {}
+
+    /**
+     * Captures the editor session now; the returned function reports the
+     * write's outcome. An outcome that lands after the session closed or was
+     * replaced reports nothing: the close or reload flush owns that edit.
+     */
+    watchWrite(editorId: string, write: WatchedWrite): (outcome: DocumentSyncOutcome) => void {
+        const session = this.store.captureEditorSession(editorId);
+        return (outcome) => {
+            try {
+                const cause = lostEditCause(outcome);
+                if (!cause || !session || !this.store.isCurrentEditorSession(editorId, session)) {
+                    return;
+                }
+                if (this.store.documentMatches(editorId, session, write.content)) return;
+                this.notifier.logWarning(
+                    droppedEditLogLine(uriDisplayName(editorId), cause, {
+                        ...write,
+                        hostRevision: this.store.currentHostDocumentRevision(editorId),
+                    }),
+                );
+                this.add(editorId, { cause });
+            } catch (error) {
+                this.logFailure(error);
+            }
+        };
+    }
+
+    /** The page could not export its edit; the page's own log line already says why. */
+    reportFailedExport(editorId: string): void {
+        this.add(editorId, { cause: "exportFailed" });
+    }
+
+    dispose(): void {
+        this.disposed = true;
+        for (const { timer } of this.editors.values()) clearTimeout(timer);
+        this.editors.clear();
+    }
+
+    private add(editorId: string, drop: DroppedEdit): void {
+        if (this.disposed) return;
+        let drops = this.editors.get(editorId);
+        if (!drops) {
+            drops = { fold: new DroppedEditFold() };
+            this.editors.set(editorId, drops);
+        }
+        const now = Date.now();
+        const admission = drops.fold.add(drop, now);
+        if (admission.kind === "openWindow") {
+            const editorDrops = drops;
+            editorDrops.timer = setTimeout(
+                () => this.show(editorId, editorDrops),
+                admission.dueAt - now,
+            );
+        }
+    }
+
+    private show(editorId: string, drops: EditorDrops): void {
+        drops.timer = undefined;
+        const opened = drops.fold.open(Date.now());
+        if (opened) void this.offer(editorId, drops, opened);
+    }
+
+    private async offer(editorId: string, drops: EditorDrops, opened: OpenedNotice): Promise<void> {
+        try {
+            const choice = await this.actionNotifier.offer(
+                droppedEditNotice(uriDisplayName(editorId), opened.drops),
+            );
+            if (choice === "showLog") this.notifier.openLoggingConsole();
+        } catch (error) {
+            this.logFailure(error);
+        } finally {
+            drops.fold.close(opened.noticeId);
+            if (drops.fold.isIdle() && this.editors.get(editorId) === drops) {
+                this.editors.delete(editorId);
+            }
+        }
+    }
+
+    private logFailure(error: unknown): void {
+        this.notifier.logError(error instanceof Error ? error : new Error(String(error)));
+    }
+}

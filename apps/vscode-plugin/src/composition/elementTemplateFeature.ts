@@ -18,6 +18,7 @@ export function register(
     const editor = new ElementTemplateEditorFeature({
         settings: deps.vsSettings,
         notifier: deps.notifier,
+        actionNotifier: deps.actionNotifier,
     });
     context.subscriptions.push(editor.store);
 

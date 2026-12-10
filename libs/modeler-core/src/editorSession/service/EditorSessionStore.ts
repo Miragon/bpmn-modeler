@@ -2,9 +2,9 @@ import { Command, LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 
 import { isHiddenEditorError } from "../../kernel/domain/errors";
 import { LoggerPort } from "../../kernel/port/hostPorts";
-import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandTarget } from "../domain/CommandTarget";
+import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
@@ -141,14 +141,14 @@ export class EditorSessionStore {
     /** Rejects webview writes based on an older host snapshot. */
     isHostDocumentRevisionCurrent(editorId: string, revision?: number): boolean {
         const current = this.currentHostDocumentRevision(editorId);
-        return revision === undefined ? current === 0 : revision === current;
+        return writeBaseRevision(revision) === current;
     }
 
     /** Records the newest full-document sync attempted by one exact session. */
     recordDocumentSync(editorId: string, session: object, content: string): void {
         const handle = this.editors.get(editorId);
         if (handle !== session) return;
-        if (sameDocumentContent(handle.getContent(), content)) {
+        if (sameDocumentText(handle.getContent(), content)) {
             this.latestDocumentSync.delete(handle);
         } else {
             this.latestDocumentSync.set(handle, content);
@@ -160,13 +160,13 @@ export class EditorSessionStore {
         const handle = this.editors.get(editorId);
         if (handle !== session) return false;
         const expected = this.latestDocumentSync.get(handle);
-        return expected === undefined || sameDocumentContent(handle.getContent(), expected);
+        return expected === undefined || sameDocumentText(handle.getContent(), expected);
     }
 
     /** EOL-insensitive content verification scoped to an exact editor session. */
     documentMatches(editorId: string, session: object, content: string): boolean {
         const handle = this.editors.get(editorId);
-        return handle === session && sameDocumentContent(handle.getContent(), content);
+        return handle === session && sameDocumentText(handle.getContent(), content);
     }
 
     /** The editor a command acts on; see {@link CommandTarget}. */
@@ -431,8 +431,4 @@ export class EditorSessionStore {
         if (editorId === undefined) return;
         this.activeEditorListeners.forEach((listener) => listener(editorId));
     }
-}
-
-function sameDocumentContent(actual: string, expected: string): boolean {
-    return normalizeLineEndings(actual) === normalizeLineEndings(expected);
 }

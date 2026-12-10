@@ -4,6 +4,7 @@ import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import {
     DocumentChangeEvent,
+    DocumentWriteOutcome,
     EditorHandle,
     EditorSubscription,
     minimalReplacement,
@@ -88,15 +89,18 @@ export class VsCodeEditorHandle implements EditorHandle {
      * or bubbles a confusing provider error. Reaching here with a read-only
      * document signals a missing viewer-mode branch upstream; fail loudly.
      *
-     * @returns `true` if the edit was applied, `false` if content was unchanged
-     * or VS Code did not apply the edit.
+     * @returns `unchanged` when the document already holds `content`,
+     * otherwise whether VS Code applied the edit.
      */
-    async writeContent(content: string, _expectedDocumentRevision?: number): Promise<boolean> {
+    async writeContent(
+        content: string,
+        _expectedDocumentRevision?: number,
+    ): Promise<DocumentWriteOutcome> {
         this.assertWritableFileSystem("write to", "editable");
 
         const replacement = minimalReplacement(this.document.getText(), content);
         if (!replacement) {
-            return false;
+            return "unchanged";
         }
 
         // Only the changed range, so a text editor open beside keeps its cursor.
@@ -109,7 +113,7 @@ export class VsCodeEditorHandle implements EditorHandle {
             ),
             replacement.text,
         );
-        return workspace.applyEdit(edit);
+        return (await workspace.applyEdit(edit)) ? "applied" : "refused";
     }
 
     async save(): Promise<boolean> {

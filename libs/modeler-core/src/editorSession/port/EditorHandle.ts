@@ -10,6 +10,7 @@
 
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
+import { DocumentWriteOutcome } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 
 /**
@@ -29,8 +30,13 @@ export interface EditorHandle {
     documentScheme(): string;
 
     getContent(): string;
-    /** @returns `true` if applied, `false` if content was unchanged or the host refused the edit. */
-    writeContent(content: string, expectedDocumentRevision?: number): Promise<boolean>;
+    /**
+     * @returns `unchanged` only when the document holds `content` afterwards
+     * without an edit; `stale` when the host refused it because the document
+     * moved past `expectedDocumentRevision`; `refused` for any other write the
+     * host did not apply.
+     */
+    writeContent(content: string, expectedDocumentRevision?: number): Promise<DocumentWriteOutcome>;
     /**
      * @returns `true` when the document is saved or had nothing to save; `false`
      * when the host could not save it.

@@ -5,6 +5,7 @@ import { LoggerPort } from "../../kernel/port/hostPorts";
 import { ModelerDocumentService } from "./EditorDocumentSync";
 import { EditorSessionStore } from "./EditorSessionStore";
 import { DocumentFlushService } from "./DocumentFlushService";
+import { DroppedEditNotices } from "./DroppedEditNotices";
 
 export type PendingEditsFlushResult =
     { status: "safe"; session: object } | { status: "unavailable" } | { status: "closed" };
@@ -33,6 +34,7 @@ export class PendingEditsFlush {
         private readonly editorStore: EditorSessionStore,
         private readonly flushes: DocumentFlushService,
         private readonly logger: LoggerPort,
+        private readonly droppedEdits: Pick<DroppedEditNotices, "watchWrite">,
     ) {}
 
     serve(extension: ModelerFileExtension, modeler: DocumentSyncer): void {
@@ -79,9 +81,14 @@ export class PendingEditsFlush {
                 return { status: "safe", session };
             }
 
-            await this.editorStore.runInEditorQueue(editorId, () =>
-                modeler.sync(editorId, decision.content, decision.documentRevision),
-            );
+            const report = this.droppedEdits.watchWrite(editorId, {
+                content: decision.content,
+                documentRevision: decision.documentRevision,
+                via: "save",
+            });
+            await this.editorStore.runInEditorQueue(editorId, async () => {
+                report(await modeler.sync(editorId, decision.content, decision.documentRevision));
+            });
             if (!this.editorStore.isCurrentEditorSession(editorId, session)) {
                 if (destructive) this.flushes.releaseFlush(editorId, session);
                 return { status: "closed" };

@@ -2,6 +2,7 @@ import { basename } from "path";
 
 import { ElementTemplateFileQuery } from "@miragon/bpmn-modeler-shared";
 
+import { DocumentSyncOutcome } from "../../../editorSession/domain/documentWrite";
 import { NotifierPort, SettingsPort } from "../../../kernel/port/hostPorts";
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
 import {
@@ -58,7 +59,11 @@ export class ElementTemplateEditorService implements ModelerDocumentService {
         }
     }
 
-    async sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    async sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
         try {
             return await this.documents.sync(editorId, content, documentRevision);
         } catch (error) {
@@ -66,7 +71,7 @@ export class ElementTemplateEditorService implements ModelerDocumentService {
                 "A problem occurred while trying to save the element template.",
                 error as Error,
             );
-            return false;
+            return "failed";
         }
     }
 }

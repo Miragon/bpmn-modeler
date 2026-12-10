@@ -1,6 +1,7 @@
-import { Command, SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
+import { Command, LogErrorCommand, SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
 
 import { LoggerPort } from "../../../kernel/port/hostPorts";
+import { DroppedEditNotices } from "../../service/DroppedEditNotices";
 import { ModelerDocumentService, RenderedDocumentService } from "../../service/EditorDocumentSync";
 import { MessageHandler } from "../../service/WebviewMessageRouter";
 
@@ -17,11 +18,29 @@ export function displayDocumentHandler(
     };
 }
 
-/** `SyncDocumentCommand` → persist the webview's content; ordering lives in {@link dispatchInDocumentOrder}. */
+/**
+ * `SyncDocumentCommand` → persist the webview's content, and tell the user
+ * when it did not reach the document; ordering lives in {@link dispatchInDocumentOrder}.
+ */
 export function syncDocumentHandler(
     service: ModelerDocumentService,
+    droppedEdits: Pick<DroppedEditNotices, "watchWrite">,
 ): MessageHandler<SyncDocumentCommand> {
     return async (sync, editorId) => {
-        await service.sync(editorId, sync.content, sync.documentRevision);
+        const report = droppedEdits.watchWrite(editorId, {
+            content: sync.content,
+            documentRevision: sync.documentRevision,
+            via: "sync",
+        });
+        report(await service.sync(editorId, sync.content, sync.documentRevision));
+    };
+}
+
+/** `LogErrorCommand` marked `documentSyncFailed` → tell the user the page's edit did not reach the document. */
+export function failedExportHandler(
+    droppedEdits: Pick<DroppedEditNotices, "reportFailedExport">,
+): MessageHandler<LogErrorCommand> {
+    return (message, editorId) => {
+        if (message.documentSyncFailed) droppedEdits.reportFailedExport(editorId);
     };
 }

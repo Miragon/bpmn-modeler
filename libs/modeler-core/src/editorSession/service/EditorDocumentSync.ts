@@ -1,4 +1,10 @@
 import { DocumentReadHistory } from "../domain/documentReadHistory";
+import {
+    DocumentSyncOutcome,
+    DocumentWriteOutcome,
+    documentHoldsWrite,
+    writeChangedDocument,
+} from "../domain/documentWrite";
 import { ModelerSession } from "../domain/session";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
@@ -20,7 +26,11 @@ export interface RenderedDocumentService {
 
 /** What the shared document handlers and render participant need from a modeler service. */
 export interface ModelerDocumentService extends RenderedDocumentService {
-    sync(editorId: string, content: string, documentRevision?: number): Promise<boolean>;
+    sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome>;
 }
 
 /**
@@ -125,12 +135,16 @@ export class EditorDocumentSync {
     }
 
     /**
-     * Applies a webview edit made against `documentRevision`; `false` when the
+     * Applies a webview edit made against `documentRevision`; `stale` when the
      * host changed the document since. A write failure propagates.
      */
-    async sync(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    async sync(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentWriteOutcome> {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
-            return false;
+            return "stale";
         }
         return this.write(editorId, content, documentRevision);
     }
@@ -139,14 +153,18 @@ export class EditorDocumentSync {
      * Guards the write so the document-change event it causes is recognised as
      * the core's own echo and not re-rendered.
      */
-    async write(editorId: string, content: string, documentRevision?: number): Promise<boolean> {
+    async write(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentWriteOutcome> {
         const guard = this.guards.get(editorId);
         guard?.acquireGuard(content);
         try {
-            const written = await this.document.write(editorId, content, documentRevision);
+            const outcome = await this.document.write(editorId, content, documentRevision);
             // A host that reports no change for the core's own write never reads it back.
-            if (written) this.histories.get(editorId)?.recordContent(content);
-            return written;
+            if (writeChangedDocument(outcome)) this.histories.get(editorId)?.recordContent(content);
+            return outcome;
         } finally {
             guard?.releaseGuard(content);
         }
@@ -162,7 +180,6 @@ export class EditorDocumentSync {
         content: string,
         documentRevision?: number,
     ): Promise<boolean> {
-        if (await this.write(editorId, content, documentRevision)) return true;
-        return this.store.hasEditor(editorId) && this.document.getContent(editorId) === content;
+        return documentHoldsWrite(await this.write(editorId, content, documentRevision));
     }
 }

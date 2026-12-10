@@ -3,6 +3,7 @@ import {
     ArtifactService,
     ContentRowMigration,
     DocumentFlushService,
+    DroppedEditNotices,
     EditorSessionDocuments,
     EditorSessionStore,
     LOCAL_HOST,
@@ -60,6 +61,7 @@ export interface BridgeSharedDeps {
     artifactSvc: ArtifactService;
     flushSvc: DocumentFlushService;
     pendingEdits: PendingEditsFlush;
+    droppedEdits: DroppedEditNotices;
     /** The one reader of installed packages and git files, for the plugins, the rule packages and the allowances. */
     installedPackages: NodeInstalledPackages;
     allowances: AllowanceLocator;
@@ -102,6 +104,8 @@ export function buildSharedDeps(
     const artifactSvc = new ArtifactService(nodeWorkspace, settings, notifier);
 
     const flushSvc = new DocumentFlushService(store, notifier);
+    const actionNotifier = new RpcActionNotifier(rpc);
+    const droppedEdits = new DroppedEditNotices(store, notifier, actionNotifier);
     const pluginApprovals = new RpcPluginApprovalStore(rpc);
     const installedPackages = new NodeInstalledPackages();
     // The bridge runs on the machine that holds the project files.
@@ -117,14 +121,15 @@ export function buildSharedDeps(
         nodeWorkspace,
         settings,
         picker,
-        actionNotifier: new RpcActionNotifier(rpc),
+        actionNotifier,
         pluginApprovals,
         templatePreferences: new RpcTemplatePreferenceStore(rpc),
         approvalQuestions: new QuestionQueue(),
         store,
         artifactSvc,
         flushSvc,
-        pendingEdits: new PendingEditsFlush(store, flushSvc, notifier),
+        pendingEdits: new PendingEditsFlush(store, flushSvc, notifier, droppedEdits),
+        droppedEdits,
         installedPackages,
         allowances,
         contentRows: new ContentRowMigration(pluginApprovals, allowances, notifier),

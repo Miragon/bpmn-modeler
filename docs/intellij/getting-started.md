@@ -27,6 +27,9 @@ and engine checks; a model without one opens in the Design mode. IntelliJ shows 
 use **New BPMN Model…** in the project view under **New**, then pick **Camunda 7**, **Camunda 8** or **Engine-neutral**
 (an untagged model that opens in the Design mode).
 
+If IntelliJ cannot write an edit of the diagram into the file, a warning names the file, and **Show Log** opens
+`idea.log` with the details.
+
 ## Open a decision
 
 Open a `.dmn` file to edit its decision requirements diagram, decision tables and literal expressions in the DMN

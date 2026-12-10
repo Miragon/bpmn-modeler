@@ -145,7 +145,7 @@ describe("VsCodeEditorHandle.writeContent", () => {
 
         const result = await handle.writeContent("<new/>");
 
-        expect(result).toBe(true);
+        expect(result).toBe("applied");
         expect(isWritableFileSystemMock).toHaveBeenCalledWith("bpm-live");
         expect(replaceMock).toHaveBeenCalledWith(
             document.uri,
@@ -163,25 +163,25 @@ describe("VsCodeEditorHandle.writeContent", () => {
         expect(isWritableFileSystemMock).not.toHaveBeenCalled();
     });
 
-    it("returns false without an edit when content is unchanged", async () => {
+    it("answers unchanged without an edit when content is unchanged", async () => {
         const document = makeDocument({ getText: () => "<same/>" });
         const handle = createHandle(makePanel(), document);
 
         const result = await handle.writeContent("<same/>");
 
-        expect(result).toBe(false);
+        expect(result).toBe("unchanged");
         expect(applyEditMock).not.toHaveBeenCalled();
     });
 
     // A side-by-side text editor keeps its cursor, and undo restores just this change.
-    it("replaces only the text that changed and returns the applyEdit result", async () => {
+    it("replaces only the text that changed and answers applied when VS Code applies it", async () => {
         applyEditMock.mockResolvedValue(true);
         const document = makeDocument({ getText: () => '{\n  "name": "Old"\n}' });
         const handle = createHandle(makePanel(), document);
 
         const result = await handle.writeContent('{\n  "name": "New"\n}');
 
-        expect(result).toBe(true);
+        expect(result).toBe("applied");
         expect(applyEditMock).toHaveBeenCalledTimes(1);
         expect(replaceMock).toHaveBeenCalledWith(
             document.uri,

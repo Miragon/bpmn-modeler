@@ -1,3 +1,4 @@
+import { DocumentWriteOutcome } from "../domain/documentWrite";
 import { EditorSessionStore } from "./EditorSessionStore";
 
 /**
@@ -23,16 +24,20 @@ export class EditorSessionDocuments {
     }
 
     /**
-     * @returns `true` if applied; `false` if the content was unchanged or the
-     * write was refused (a stale revision, a replaced session, a failed edit).
-     * Only {@link getContent} tells the two apart.
+     * @returns `stale` without asking the host when the core already knows a
+     * newer revision than `expectedDocumentRevision`; otherwise the host's
+     * `EditorHandle.writeContent` result.
      */
-    write(editorId: string, content: string, expectedDocumentRevision?: number): Promise<boolean> {
+    write(
+        editorId: string,
+        content: string,
+        expectedDocumentRevision?: number,
+    ): Promise<DocumentWriteOutcome> {
         if (
             expectedDocumentRevision !== undefined &&
             !this.editorStore.isHostDocumentRevisionCurrent(editorId, expectedDocumentRevision)
         ) {
-            return Promise.resolve(false);
+            return Promise.resolve("stale");
         }
         return this.editorStore
             .requireHandle(editorId)

@@ -2,10 +2,11 @@ import { basename } from "path";
 
 import { TemplateEditorCommand } from "@miragon/bpmn-modeler-shared";
 
-import { NotifierPort, SettingsPort } from "../../../kernel/port/hostPorts";
+import { ActionNotifierPort, NotifierPort, SettingsPort } from "../../../kernel/port/hostPorts";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    failedExportHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
 import { webviewLogHandler } from "../../../editorSession/adapter/in/webviewLogMessageHandlers";
@@ -13,6 +14,7 @@ import {
     documentFlushedHandler,
     DocumentFlushService,
 } from "../../../editorSession/service/DocumentFlushService";
+import { DroppedEditNotices } from "../../../editorSession/service/DroppedEditNotices";
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
@@ -27,6 +29,7 @@ import { TemplateEditorLanguageParticipant } from "../service/TemplateEditorLang
 export interface ElementTemplateEditorPorts {
     readonly settings: Pick<SettingsPort, "getLanguage">;
     readonly notifier: NotifierPort;
+    readonly actionNotifier: ActionNotifierPort;
 }
 
 /**
@@ -38,14 +41,16 @@ export interface ElementTemplateEditorPorts {
 export class ElementTemplateEditorFeature {
     readonly store = new EditorSessionStore(() => undefined);
     readonly pendingEdits: PendingEditsFlush;
+    readonly droppedEdits: DroppedEditNotices;
     readonly router: WebviewMessageRouter;
     readonly participants: readonly EditorSessionParticipant[];
 
-    constructor({ settings, notifier }: ElementTemplateEditorPorts) {
+    constructor({ settings, notifier, actionNotifier }: ElementTemplateEditorPorts) {
         const documents = new EditorSessionDocuments(this.store);
         const service = new ElementTemplateEditorService(this.store, documents, settings, notifier);
         const flushes = new DocumentFlushService(this.store, notifier);
-        this.pendingEdits = new PendingEditsFlush(this.store, flushes, notifier);
+        this.droppedEdits = new DroppedEditNotices(this.store, notifier, actionNotifier);
+        this.pendingEdits = new PendingEditsFlush(this.store, flushes, notifier, this.droppedEdits);
         this.pendingEdits.serve(".json", service);
 
         const logToHost = webviewLogHandler(notifier, (editorId) => {
@@ -60,12 +65,12 @@ export class ElementTemplateEditorFeature {
             GetElementTemplateFileCommand: [
                 displayDocumentHandler(service, notifier, "Element template editor is ready"),
             ],
-            SyncDocumentCommand: [syncDocumentHandler(service)],
+            SyncDocumentCommand: [syncDocumentHandler(service, this.droppedEdits)],
             DocumentFlushedCommand: [documentFlushedHandler(flushes)],
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost],
-            LogErrorCommand: [logToHost],
+            LogErrorCommand: [logToHost, failedExportHandler(this.droppedEdits)],
         };
         this.router = WebviewMessageRouter.fromTable(commands);
         this.participants = [
