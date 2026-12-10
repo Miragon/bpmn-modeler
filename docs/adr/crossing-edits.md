@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-10
+- Last reviewed: 2026-12-11
 
 ## Context
 
@@ -44,8 +44,11 @@ stale on arrival or went stale while it waited in the editor queue.
 - **Scope.** IntelliJ owns the revision, so the history's texts are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.
-  `BpmnCrossingEditRules.cases.spec.ts` and the browser specs' emulated host answer one case table
-  (`crossingBpmnEdit.cases.json`), so the crossing simulation measures the core's rule.
+  An editor that joins needs merge rules for its `EditorDocumentSync` and a push of the merged text
+  in its service's `sync`, as `BpmnModelerService.sync` does. `BpmnCrossingEditRules.cases.spec.ts`
+  and the browser specs' emulated host answer one case table (`crossingBpmnEdit.cases.json`), so
+  the crossing simulation measures the core's rule. The emulator's gate checks a fixed list of
+  references in place of moddle, so a row about another reference holds for the core only.
 
 Rejected: merging in the page, which lacks the host's history and may hold an older text than the
 one it would merge with; designIQ's Live Host rule that also refuses an insertion at another
@@ -55,7 +58,9 @@ cannot answer a sync in the editor queue without a question.
 
 Costs: the page imports twice, first the peer's text, which wipes the edit from the canvas, then
 the merged text, which brings it back, so the edit flickers away for one import cycle (median
-0.33 s on a small model, 1.25 s at 2000 nodes in the crossing simulation). The gate parses once
+0.33 s on a small model, 1.25 s at 2000 nodes in the crossing simulation). An edit of the same
+element made in that window crosses the core's own merged write: it loses to the user's earlier
+edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
 per merge in the editor queue, three times when the merged text warns: a merge takes 19 ms at
 500 nodes and 67 ms at 2000 (39 and 167 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
 2026-12-10), and later syncs wait that long. On a 4-node model with four people about a fifth of
