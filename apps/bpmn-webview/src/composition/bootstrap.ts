@@ -182,7 +182,11 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     const panelStateResolver = createResolver<PropertiesPanelStateQuery>();
     const pluginsResolver = createResolver<BpmnPluginsQuery>();
 
-    const elementIdReview = createHostElementIdReview(editorHost, getSurface);
+    const elementIdReview = createHostElementIdReview(
+        editorHost,
+        getSurface,
+        () => editingLockOf(getSurface())?.isLocked() ?? false,
+    );
 
     const surfaceRequests = createSurfaceRequests(editorHost, getSurface, {
         loadElementIdConvention,

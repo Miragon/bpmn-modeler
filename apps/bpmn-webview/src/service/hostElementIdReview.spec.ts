@@ -35,14 +35,19 @@ function setUp() {
         renameElementIds: vi.fn(() => 2),
     };
     let surface: object = editable;
+    let readOnly = false;
     const review = createHostElementIdReview(
         { postMessage: (message) => posted.push(message) },
         () => surface as SurfaceHandle,
+        () => readOnly,
     );
     return {
         posted,
         editable,
         review,
+        lockEditing: () => {
+            readOnly = true;
+        },
         switchToViewer: () => {
             surface = { exportDiagram: vi.fn() };
         },
@@ -100,6 +105,20 @@ describe("createHostElementIdReview", () => {
         expect(editable.renameElementIds).toHaveBeenCalledWith(["Process_1"]);
         expect(posted.at(-1)).toEqual(new ElementIdsAppliedCommand());
         expect(posted).toHaveLength(2);
+    });
+
+    it("keeps the review open while the canvas is read-only, as the lock refused the rename", () => {
+        const { posted, editable, review, lockEditing } = setUp();
+        review.handlers.ElementIdProposalsQuery(new ElementIdProposalsQuery(null));
+        lockEditing();
+
+        review.handlers.ApplyElementIdsQuery(new ApplyElementIdsQuery(["Process_1"]));
+
+        expect(editable.renameElementIds).toHaveBeenCalledWith(["Process_1"]);
+        expect(posted).toEqual([
+            new ElementIdProposalsCommand("listed", [row]),
+            new ElementIdProposalsCommand("listed", [row]),
+        ]);
     });
 
     it("keeps listing when the rename fails, so the review stays current", () => {

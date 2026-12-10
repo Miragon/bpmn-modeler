@@ -31,6 +31,7 @@ const UNSUPPORTED = new ElementIdProposalsCommand("unsupported", []);
 export function createHostElementIdReview(
     host: HostChannel,
     getSurface: () => SurfaceHandle,
+    isReadOnly: () => boolean = () => false,
 ): HostElementIdReview {
     let open = false;
     // The host's last set, for this page's own refreshes; `undefined` lets the package decide.
@@ -63,10 +64,16 @@ export function createHostElementIdReview(
                 // Closed first: the rename's own change must not list the rows again.
                 open = false;
                 try {
+                    // A read-only canvas refuses the rename and reports it, so the review stays.
                     surface.renameElementIds(query.unchecked);
                 } catch (error) {
                     open = true;
                     throw error;
+                }
+                if (isReadOnly()) {
+                    open = true;
+                    list();
+                    return;
                 }
                 host.postMessage(new ElementIdsAppliedCommand());
             },
