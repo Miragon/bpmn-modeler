@@ -231,7 +231,9 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         await pointer.release({ x: start.x + 40, y: start.y + 80 });
 
         expect({ x: locked.element("Task_1").x, y: locked.element("Task_1").y }).toEqual(before);
-        expect(locked.refusals()).toHaveLength(1);
+        expect(locked.refusals()).toEqual([
+            expect.objectContaining({ elementId: "Task_1", elementName: "A" }),
+        ]);
     });
 
     it("refuses an undo of a step it holds, and stays silent on an undo of nothing", async () => {
@@ -297,6 +299,24 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         expect(locked.taskName()).toBe("Renamed by a peer");
         expect(locked.lock.isLocked()).toBe(true);
         expect(locked.refusals()).toHaveLength(1);
+    });
+
+    it("lets an add-on's command run in the import of a valid text", async () => {
+        const locked = await lockedSession();
+        const eventBus = locked.service<{ on(event: string, listener: () => void): void }>(
+            "eventBus",
+        );
+        let ranOnImport = false;
+        eventBus.on("import.done", () => {
+            if (ranOnImport) return;
+            ranOnImport = true;
+            locked.rename("Named by an add-on");
+        });
+
+        await locked.surface.reloadDiagram(RENAMED_XML);
+
+        expect(locked.taskName()).toBe("Named by an add-on");
+        expect(locked.refusals()).toEqual([]);
     });
 
     it("edits again once released", async () => {

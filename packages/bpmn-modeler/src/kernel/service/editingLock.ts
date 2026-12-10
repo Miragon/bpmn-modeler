@@ -147,7 +147,7 @@ interface GuardServices {
 interface Dragging {
     context(): {
         readonly prefix: string;
-        readonly data?: { context?: { shape?: LockedElement } };
+        readonly data?: { shape?: LockedElement; context?: { shape?: LockedElement } };
     } | null;
 }
 
@@ -224,7 +224,7 @@ export class EditingGuard {
             const context = this.services.optionalService<Dragging>("dragging")?.context();
             return this.veto(
                 !dragAllowedWhileLocked(context?.prefix ?? ""),
-                context?.data?.context?.shape,
+                context?.data?.shape ?? context?.data?.context?.shape,
             );
         }) as Listener);
         const commandStack = this.services.optionalService<GuardedCommandStack>("commandStack");
