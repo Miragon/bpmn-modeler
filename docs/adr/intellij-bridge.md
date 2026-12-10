@@ -194,14 +194,19 @@ mutation.
   The forward runs off the EDT and is no guard: the core answers `stale` when it
   knows the newer revision, and otherwise writes at the sync's revision, which the
   write check on the EDT refuses because the listener advances the revision before
-  the debounce starts. Such a sync never answers a page flush and has its own
-  coalesce key per editor, so a current sync cannot remove it. A sync without a
-  revision is still dropped once revision zero advances. Accepted costs: one
-  full-text frame per such sync, and one EDT hop while the outside change is in
-  its debounce; an outside stream faster than the 150 ms debounce sends no
-  `document/didChange`, so every diagram edit meanwhile is refused (one notice
-  per 30 s); while the bridge is down only the latest such sync per editor
-  waits, so the log names fewer of the lost edits.
+  the debounce starts. A page flush may capture such a sync like any other; the
+  flush's own revision check refuses its text. It has its own coalesce key per
+  editor, so a current sync cannot remove it. A sync without a revision is still
+  dropped once revision zero advances. Accepted costs: one full-text frame per
+  such sync, and one EDT hop while the outside change is in its debounce; an
+  outside stream faster than the 150 ms debounce sends no `document/didChange`,
+  so every diagram edit meanwhile is refused (one notice per 30 s); the core's
+  ordered dispatch records a sync refused in the debounce as the latest one, so
+  a `PendingEditsFlush` that waits for sent syncs answers `unavailable` until the
+  next current sync (no wired IntelliJ caller reads that status today). The
+  syncs are best-effort frames: while the bridge is down, one waits only behind
+  a reliable frame retried at the queue head, and then only the latest per
+  editor; otherwise, or when the queue is full, it is dropped with no notice.
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the

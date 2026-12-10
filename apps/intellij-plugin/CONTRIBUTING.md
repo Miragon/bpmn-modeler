@@ -89,7 +89,8 @@ flowchart TD
   coalesces superseded document-sync frames per editor, so the EDT/JS threads
   never block on bridge stdin. A sync made before an outside change goes only so
   the core can report it lost; it coalesces under its own key, so a current sync
-  never removes it and only the latest one per editor waits.
+  never removes it. Syncs are best-effort: while the bridge is down they wait
+  only behind a reliable frame retried at the queue head, and otherwise drop.
 
 ### Automatic linked form previews
 

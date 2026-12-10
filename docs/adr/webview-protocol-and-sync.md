@@ -206,7 +206,9 @@ text history of #3005 brings. The page's own losses (input an import dropped, a 
 stopped) still reach only the log; they join this channel in a second step.
 IntelliJ forwards a page sync made before an outside change instead of dropping it in Kotlin, so it
 shows the same notice ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
-only a sync without a revision, which no shipped page sends, is still dropped silently.
+a sync without a revision, which no shipped page sends, is still dropped silently, and so is a page
+sync while the bridge is down, unless a reliable frame waits ahead of it in Kotlin's outbound queue,
+or when that queue is full.
 Orca's documents have no
 revisions and its host plumbing owns the document, so it shows none. A drop seen by both the page
 and the host folds into one notice only within one window.

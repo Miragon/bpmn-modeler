@@ -26,4 +26,23 @@ class PageSyncArrivalTest {
     ) {
         assertEquals(expected, pageSyncArrival(syncRevision, documentRevision).name)
     }
+
+    @ParameterizedTest(name = "{0}: forwarded {1}, coalesce lane {2}")
+    @CsvSource(
+        nullValues = ["none"],
+        value = [
+            "CURRENT,                     true,  sync",
+            "BEHIND_DOCUMENT,             true,  behindSync",
+            "UNVERSIONED_BEHIND_DOCUMENT, false, none",
+        ],
+    )
+    fun `says how the router forwards each arrival`(
+        arrival: String,
+        forwarded: Boolean,
+        coalesceLane: String?,
+    ) {
+        val policy = PageSyncArrival.valueOf(arrival)
+        assertEquals(forwarded, policy.forwarded)
+        assertEquals(coalesceLane, policy.coalesceLane)
+    }
 }

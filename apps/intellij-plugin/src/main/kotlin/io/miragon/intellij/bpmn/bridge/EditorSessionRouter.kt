@@ -274,20 +274,13 @@ internal class EditorSessionRouter(
             } else {
                 null
             }
-        if (syncArrival == PageSyncArrival.UNVERSIONED_BEHIND_DOCUMENT) return
+        if (syncArrival?.forwarded == false) return
         // Capture page-flush replies and forced normal-sync fallbacks while
         // [recoverPageEdits] waits. Messages still reach the core below.
-        if (syncArrival != PageSyncArrival.BEHIND_DOCUMENT) resolvePageFlush(editorId, trimmed, isSyncCommand)
+        resolvePageFlush(editorId, trimmed, isSyncCommand)
         // Document syncs fire once per diagram edit and supersede each other — only
-        // the latest XML matters for write-back — so collapse queued ones. A sync
-        // behind the Document goes only to be reported as lost: its own key keeps a
-        // current sync from removing it, and one per editor is enough for the notice.
-        val coalesceKey =
-            when (syncArrival) {
-                PageSyncArrival.CURRENT -> "sync:$editorId"
-                PageSyncArrival.BEHIND_DOCUMENT -> "behindSync:$editorId"
-                else -> null
-            }
+        // the latest XML matters for write-back — so collapse queued ones.
+        val coalesceKey = syncArrival?.coalesceLane?.let { "$it:$editorId" }
         // Splice the raw message in as the `message` value rather than parse →
         // re-serialise. editorId goes through gson so it is correctly JSON-escaped.
         val params =

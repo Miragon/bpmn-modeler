@@ -4,7 +4,7 @@ import { DocumentWriteParams, DocumentWriteResult } from "../protocol/domain/edi
 export interface IntellijDocument {
     readonly sessionId?: number;
     readonly text: string;
-    /** The outside edits the host counted and sent to the core. */
+    /** The outside edits the host counted. A loopback has no debounce, so each counts as sent to the core. */
     readonly documentRevision: number;
 }
 
