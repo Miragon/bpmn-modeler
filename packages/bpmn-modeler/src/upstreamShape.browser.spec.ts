@@ -165,7 +165,6 @@ describe("resetOpenExecution (diagram-js CommandStack shape pin)", () => {
                 preExecute(): void {
                     commandStack.execute("test.throwNested", { shape: startEvent });
                 }
-                execute(): void {}
             },
         );
         expect(() => commandStack.execute("test.outer", { shape: task() })).toThrow("thrown");
