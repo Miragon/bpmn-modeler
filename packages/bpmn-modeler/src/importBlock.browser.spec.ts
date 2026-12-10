@@ -13,7 +13,7 @@ import { mountWithPanel, removeMounts } from "./testing/surfaceMount";
  * measurement:
  *
  *   VITE_IMPORT_BLOCK=1 corepack yarn workspace @miragon/bpmn-modeler \
- *     vitest run --project bpmn-modeler-browser src/importBlock.browser.spec.ts
+ *     vitest run --project bpmn-modeler-browser --silent=false src/importBlock.browser.spec.ts
  */
 
 const ENABLED = import.meta.env.VITE_IMPORT_BLOCK === "1";

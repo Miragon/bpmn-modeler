@@ -189,24 +189,24 @@ A flush answers `host-updated` meanwhile, so no host writes the page's export ov
   is valid again." It shows 800 ms after the rejection, or at once when an edit is refused, and
   goes at once with the next readable text, so a typing peer does not make it flicker (design
   guide §13.5). Its `role="alert"` node is inserted once per episode; a polite region that exists
-  from mount announces the return, only after the banner showed. It does not promise the last
-  valid version: a text without a diagram blanks the canvas until an import guard keeps it
-  ([#2988](https://github.com/Miragon/bpmn-modeler/issues/2988)).
+  from mount announces the return, only after the banner showed. The kernel's import guard keeps
+  the last diagram ([Editing across a re-import](editing-across-reimport.md#the-import-guard)).
 - **No notice on entry.** A peer's typing yields a stream of rejected texts, and the banner
-  already says it. Only what the user loses is reported: input the lock ends (`importFailed`)
-  and the first edit each surface's lock refuses (`refusedEdit`). A mode switch builds a new
+  already says it. Only what the user loses is reported: panel input or a drag the lock ends
+  (`importFailed`), the first edit each surface's lock refuses and every refused label commit,
+  with its text (`refusedEdit`). A mode switch builds a new
   surface with a new lock, so its first refused edit is reported again.
-- **The next cause.** `UnreadableCause` is the one place an emptied document
-  ([#3013](https://github.com/Miragon/bpmn-modeler/issues/3013)) or an import guard's rejection
-  adds a cause, with its own banner text.
+- **The next cause.** A guard rejection is `unreadableText` too. `UnreadableCause` is where an
+  emptied document ([#3013](https://github.com/Miragon/bpmn-modeler/issues/3013)) adds a cause.
+- **An engine only from a readable text.** The webview and Orca switch engines only for a text the
+  live editor accepts (`engineSwitchFor`, `isReadableBy`); any other is imported and rejected.
 
 Rejected: keeping refused edits to apply to the next valid text, which rebases them on a text the
 page never showed; writing the editor's text over the peer's, which destroys the peer's work.
-Costs: a mode switch after a text without a diagram fails, because bpmn-js cannot export what that
-import left, and the page stays on its locked surface; typing in an open script tab is refused
-too, and the next readable import writes the document's script back into the tab over what was
-typed (`ScriptSourceWatcher`). Orca locks its canvas and shows the same banner from its own
-`syncDocument`; DMN and the template editor are unchanged.
+Costs: typing in an open script tab is refused too, and the next readable import writes the
+document's script back into the tab over what was typed (`ScriptSourceWatcher`). Orca locks its
+canvas and shows the same banner from its own `syncDocument`. DMN blanks its canvas on a rejected
+text (dmn-js clears its view before it parses) and has no lock; the template editor never rejects.
 
 ### Telling the user about a lost edit
 

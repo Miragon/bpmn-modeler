@@ -20,10 +20,36 @@ modes and session around it are in [BPMN modeler](bpmn-modeler.md); the host's d
 A re-import on the same instance, after a text editor, Git or an agent changed the
 file, goes through `reloadDiagram(xml)`, which all three handles declare. `SurfaceView.keepAcross`
 is the one home of the rule: it captures plane, viewbox and selection, loads, and applies them
-again, also when the import throws after it cleared the canvas. A parse failure before the clear
-leaves the view alone: moving it would complete an open label editor into the old diagram. Before the first load it keeps
+again, also when the import throws after it cleared the canvas. A failure before the clear leaves
+the view alone: moving it would complete an open label editor into the old diagram. Before the first load it keeps
 nothing, so the initial fit runs. The IDE webview and the Orca plugin call it instead of capturing
 the view themselves.
+
+### The import guard
+
+bpmn-js clears the canvas before its structural checks throw ("no diagram to display", "no process
+or collaboration"), so a text with nothing to draw blanked the diagram, emptied the undo history and
+left an implicit root no export accepts. Every kernel import (`loadDiagram`, `reloadDiagram`,
+`newDiagram` with a template) therefore runs `importDiagram` (`diagramXml.ts`), which first asks the
+import guard: it parses the text with the instance's own `moddle` and runs bpmn-js's
+`importBpmnDiagram` on a stand-in diagram that draws nothing. A rejected text throws
+`unreadableText` before anything reaches bpmn-js: no import event, no clear, no viewbox move; the
+diagram, selection, undo history and an open label editor stay. The message names the stage and the
+first ten warnings by their message. An accepted text is imported from the guard's parse: for one
+synchronous call `moddle.fromXML` answers `importXML` with it, so there is one parse and every
+import event and bpmn-js's error shaping stay; `importDefinitions` with the parsed definitions would
+lose `import.parse.*`. A text an `import.parse.start` listener rewrote is parsed again and is not
+guarded. The walk fills a missing `plane.bpmnElement`; that is undone so the import still logs its
+correction. Stage B's contract adapter gets the guard through the `DiagramTextGuard` port. Hosts
+ask `isReadableBy(surface, text)` from the unpublished editing entry before they believe a text's
+engine. Costs: the dry walk adds about 4.5 / 15 / 45 ms at 500 / 2000 / 5000 nodes in Chromium (the
+parse, 21 / 47 / 112 ms, only moved); both upstream assumptions are pinned by the upstream-shape
+test, and a broken one costs a second parse or an unchecked structure, reported once; a failure the
+stand-in cannot see (a throwing import listener, the real importer's `add` of a root) still clears
+the canvas and takes the path of a failed re-import below; `newDiagram` without a template imports
+bpmn-js's own constant, unguarded. npm consumers no longer see `import.parse.start`,
+`import.parse.complete` or `import.done` with an error for a rejected text, and bpmn-js keeps its
+definitions.
 
 ### Input across a re-import
 
@@ -135,9 +161,17 @@ diagram-js-direct-editing (`_active` for the element and start text, `_textbox.c
 through the kernel's `upstreamInternals/` adapter and pinned by the upstream-shape test, a second
 reach to `_textbox` beside the clipboard's; tool shortcuts (`h`, `l`, `s`, `c`) can still take a key
 meant for a dropped editor, since the canvas gets the focus back; each re-import closes and reopens
-the contenteditable, so an IME composition and the editor's own undo are lost. A parse failure
-happens before the clear and resumes nothing; the editing lock the page then applies ends the
-editor and reports its text as `importFailed`.
+the contenteditable, so an IME composition and the editor's own undo are lost. A text the import
+guard rejects never clears, so the editor stays open and editable under the editing lock. It ends in
+one of four ways: the next readable text re-imports and the carry reopens it (its resume runs inside
+the import, which the `directEditing.activate` veto lets through); the user commits it (Enter, a
+press, a drag, a viewbox or selection change), which the lock refuses and reports with the typed
+text even after an earlier refusal of the same lock, in the log line always and in the notice when
+it is the only drop of the window; Escape cancels it unreported; or the editor is torn down (tab
+close, mode switch, engine reload) and the text is lost without a notice, as when unlocked. A commit
+of the text it opened with, which diagram-js sends when only an external label's bounds changed, is
+refused without a report. Ending the editor at the lock lost the text of every keystroke a typing
+peer broke; freezing it would swallow keys silently.
 
 ### A command that throws
 
@@ -166,8 +200,10 @@ holds, the kernel refuses what the user starts, through the veto events diagram-
 `drag.start` of every drag but hand and lasso), and every `execute`, an `undo` or `redo` only when
 there is one, outside its own load: an add-on's command in the import of a valid text still runs.
 Copy, selection, zoom, hand, lasso, find and export stay. The context pad stays closed without a
-report, because selecting opens it. At the lock, held input ends and is reported as `importFailed`;
-the first refused edit per lock is reported as `refusedEdit`, naming its element. Format and
+report, because selecting opens it. At the lock, panel input and a held drag end and are reported as
+`importFailed`, since the panel turns read-only and a release would edit; an open label editor stays
+(see above). The first refused edit per lock is reported as `refusedEdit`, naming its element; a
+refused label commit always is, with its text. Format and
 cleanup, its report included, refuse first with `DOCUMENT_UNREADABLE`, which the core words for the
 user, instead of reporting a run the lock then refused, and the page's alignment to the origin skips. `@bpmn-io/diagram-js-canvas-lock` was
 rejected: it blocks hand, lasso, copy, selection and find, lets programmatic commands through and
@@ -184,6 +220,9 @@ panel DOM and the CodeMirror lookup the panel input put-back reads. The rules ar
 specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
 `gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`), the panel library's
 `panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
-`editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock, the
+`editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock,
+`diagramXml.spec.ts` and `diagramTextGuard.browser.spec.ts` for the guard (it rejects exactly what
+bpmn-js's import rejects, on every surface, and a rejection leaves no trace), the gated
+`importBlock.browser.spec.ts` for its cost, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
 and the webview's `peerChange*` browser specs.

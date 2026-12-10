@@ -39,7 +39,8 @@ Light and dark follow Orca's theme, and the language follows Orca's. The canvas 
 
 - **Live while your agent writes.** An agent's change to the file shows up at once. If it writes while you have
   unsaved edits, Orca asks whether to reload or keep yours. While the agent's text is not a valid BPMN diagram, the
-  diagram is read-only and a banner says why; editing comes back with the next valid text.
+  diagram stays as it was, read-only, and a banner says why; editing comes back with the next valid text. A label you
+  are typing stays open; if you finish it while the diagram is read-only, it is not applied.
 - **Undo and save as usual.** The editor keeps its own undo history; a save also takes the value you are still typing
   into the properties panel or a table cell.
 - **The mode follows the file.** There is no mode switch: a process that names its Camunda execution platform opens
