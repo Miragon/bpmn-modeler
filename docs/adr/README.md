@@ -12,6 +12,7 @@ preserves earlier decisions and their evolution.
 | --- | --- |
 | [Architecture and hosts](architecture-and-hosts.md) | Package boundaries, core contexts, the host/core split (core-built text, features built once, listings, focus), shared host caches |
 | [Webview protocol and sync](webview-protocol-and-sync.md) | The host/webview seam: private protocol and closed command lists, document sync and the flush reply table, webview bundle and CSP |
+| [Crossing edits](crossing-edits.md) | A page edit made against a replaced revision: where the host merges it, its base, the gate, the conflict rule and the hosts that keep dropping |
 | [Role folders](role-folders.md) | Hexagonal role folders, the rules that read them, domain imports and placement |
 | [Workspace layouts](workspace-layouts.md) | Workspace kinds and where each sort of workspace puts its role folders: feature libraries, the types library, the modeler package |
 | [IntelliJ bridge](intellij-bridge.md) | Bun binary, stdio JSON-RPC and protocol contract, process lifecycle and recovery, document causation, host-replicated state |
