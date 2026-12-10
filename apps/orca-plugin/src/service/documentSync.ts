@@ -53,9 +53,7 @@ export function syncDocument(
                 : outcome.kind === "unreadable"
                   ? readability.textRejected(outcome.cause)
                   : undefined;
-        if (change?.kind === "becameUnreadable" || change?.kind === "becameReadable") {
-            onReadabilityChanged?.(change);
-        }
+        if (change) onReadabilityChanged?.(change);
     }
 
     async function push(): Promise<void> {

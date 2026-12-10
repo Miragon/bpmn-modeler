@@ -27,8 +27,8 @@ describe("HostDocumentReadability", () => {
         readability.textImported();
         readability.textRejected("unreadableText");
 
-        expect(readability.textRejected("unreadableText")).toEqual({ kind: "stillUnreadable" });
-        expect(readability.textRejected("unreadableText")).toEqual({ kind: "stillUnreadable" });
+        expect(readability.textRejected("unreadableText")).toBeUndefined();
+        expect(readability.textRejected("unreadableText")).toBeUndefined();
     });
 
     it("becomes readable with the next imported text", () => {
@@ -42,7 +42,7 @@ describe("HostDocumentReadability", () => {
     it("changes nothing on an imported text while readable", () => {
         const readability = new HostDocumentReadability();
 
-        expect(readability.textImported()).toEqual({ kind: "unchanged" });
+        expect(readability.textImported()).toBeUndefined();
     });
 });
 

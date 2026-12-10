@@ -207,9 +207,7 @@ export class WebviewDocumentSync implements FlushSource {
     }
 
     private followReadability(change: ReadabilityChange | undefined): void {
-        if (change && change.kind !== "unchanged" && change.kind !== "stillUnreadable") {
-            this.onReadabilityChanged?.(change);
-        }
+        if (change) this.onReadabilityChanged?.(change);
     }
 
     private async sendChanges(): Promise<void> {

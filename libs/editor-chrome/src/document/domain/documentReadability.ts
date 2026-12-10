@@ -5,9 +5,7 @@ export type UnreadableCause = "unreadableText";
 
 export type ReadabilityChange =
     | { readonly kind: "becameUnreadable"; readonly cause: UnreadableCause }
-    | { readonly kind: "stillUnreadable" }
-    | { readonly kind: "becameReadable" }
-    | { readonly kind: "unchanged" };
+    | { readonly kind: "becameReadable" };
 
 /**
  * Whether the page can read its host document. Imports are serialised and
@@ -21,17 +19,19 @@ export class HostDocumentReadability {
         return this.unreadable !== undefined;
     }
 
-    textRejected(cause: UnreadableCause): ReadabilityChange {
+    /** `undefined` when the page could not read the text before either. */
+    textRejected(cause: UnreadableCause): ReadabilityChange | undefined {
         if (this.unreadable !== undefined) {
-            return { kind: "stillUnreadable" };
+            return undefined;
         }
         this.unreadable = cause;
         return { kind: "becameUnreadable", cause };
     }
 
-    textImported(): ReadabilityChange {
+    /** `undefined` when the page could read the text before too. */
+    textImported(): ReadabilityChange | undefined {
         if (this.unreadable === undefined) {
-            return { kind: "unchanged" };
+            return undefined;
         }
         this.unreadable = undefined;
         return { kind: "becameReadable" };
