@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
-import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
+import { BpmnDocument } from "../../../../../kernel/domain/BpmnDocument";
+import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
 
 const C7 = BpmnDocument.empty("c7", "7.22.0").xml;

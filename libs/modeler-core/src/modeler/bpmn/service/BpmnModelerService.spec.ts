@@ -4,7 +4,7 @@ import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-model
 
 import { DocumentWriteOutcome } from "../../../editorSession/domain/documentWrite";
 import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
-import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
+import { BpmnCrossingEditRules } from "../adapter/out/crossingEdit/BpmnCrossingEditRules";
 import { BpmnModelerService, BpmnModelerServiceOptions } from "./BpmnModelerService";
 import { EngineVersionStatusBarParticipant } from "./EngineVersionStatusBarParticipant";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";

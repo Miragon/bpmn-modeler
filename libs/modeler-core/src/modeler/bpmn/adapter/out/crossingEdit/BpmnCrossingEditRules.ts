@@ -1,13 +1,13 @@
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
-import { EditedElement } from "../../../editorSession/domain/documentWrite";
+import { EditedElement } from "../../../../../editorSession/domain/documentWrite";
 import {
     CrossingEditDocumentRules,
     MergedTextVerdict,
-} from "../../../editorSession/port/CrossingEditDocumentRules";
-import { bpmnElementsEditedBetween } from "../domain/editedBpmnElements";
-import { mergedBpmnVerdict, mergeKeepsEngine, parsedCleanly } from "../domain/mergedBpmnAdmission";
-import { BpmnTextParserPort } from "../port/bpmnPorts";
+} from "../../../../../editorSession/port/CrossingEditDocumentRules";
+import { bpmnElementsEditedBetween } from "../../../domain/editedBpmnElements";
+import { mergedBpmnVerdict, mergeKeepsEngine, parsedCleanly } from "../../../domain/mergedBpmnAdmission";
+import { BpmnTextParserPort } from "../../../port/bpmnPorts";
 
 /**
  * A merged BPMN text must keep the diagram's engine and parse with the

@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
     generateLargeC7Model,
     largeModelPresets,
-} from "../../../../../../scripts/perf/largeBpmnModel.mjs";
-import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
-import { createTestHost } from "../../../testing";
-import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
+} from "../../../../../../../../scripts/perf/largeBpmnModel.mjs";
+import { EditorDocumentSync } from "../../../../../editorSession/service/EditorDocumentSync";
+import { createTestHost } from "../../../../../testing";
+import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
 
 /**
@@ -16,7 +16,7 @@ import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
  * `MERGE_COST {json}` line. From the repository root:
  *
  *   MERGE_COST=1 corepack yarn vitest run --project modeler-core --silent=false \
- *     libs/modeler-core/src/modeler/bpmn/service/BpmnCrossingEditRules.cost.spec.ts
+ *     libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules.cost.spec.ts
  */
 
 const WARM_RUNS = 9;

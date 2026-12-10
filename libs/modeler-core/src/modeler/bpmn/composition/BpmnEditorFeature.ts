@@ -60,7 +60,7 @@ import {
 import { DiagnosticsPort, ElementIdReviewPort, LintingPreferencePort } from "../port/bpmnPorts";
 import { NoopDiagnostics } from "../adapter/out/bpmnlint/NoopDiagnostics";
 import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
-import { BpmnCrossingEditRules } from "../service/BpmnCrossingEditRules";
+import { BpmnCrossingEditRules } from "../adapter/out/crossingEdit/BpmnCrossingEditRules";
 import {
     answerWithoutPluginsHandler,
     cleanupReportHandler,

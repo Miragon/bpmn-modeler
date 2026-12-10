@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
-import { createTestHost } from "../../../testing";
-import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
+import { EditorDocumentSync } from "../../../../../editorSession/service/EditorDocumentSync";
+import { createTestHost } from "../../../../../testing";
+import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
 
 interface CrossingCase {
@@ -18,7 +18,7 @@ interface CrossingCase {
 }
 
 const TABLE = JSON.parse(
-    readFileSync(resolve(__dirname, "../domain/crossingBpmnEdit.cases.json"), "utf8"),
+    readFileSync(resolve(__dirname, "../../../domain/crossingBpmnEdit.cases.json"), "utf8"),
 ) as { readonly document: readonly string[]; readonly cases: readonly CrossingCase[] };
 
 const documentOf = (process: readonly string[]): string =>
