@@ -67,6 +67,9 @@ skip links and reject entries that leave the destination, so the earlier
 
 - The `tar` override crosses node-gyp's declared major range, so file/stream
   extraction options and electron-builder's extraction path are tested.
+- The override stays on tar 7. Tar 8 replaced the stream and callback API that
+  node-gyp and electron-builder call, so the advisories fixed only in 8 stay open
+  until those callers move to it.
 - [Dependency security tests](../../apps/standalone/scripts/dependency-security.test.mjs)
   run in CI for shell-operator rejection, tar decompression limits, VSIX
   extraction, extension identity, and Theia's extractors skipping links and
