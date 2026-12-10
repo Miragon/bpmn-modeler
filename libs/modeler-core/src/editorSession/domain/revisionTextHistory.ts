@@ -23,8 +23,9 @@ function sizeOf(entry: RevisionEntry | undefined): number {
 }
 
 /**
- * The last text a document held at each recent revision, so a page edit made
- * against an older revision can find the text it was made on. Revisions only
+ * The last text a document held at each recent revision, or the last page edit
+ * merged against it, so a page edit made against an older revision can find
+ * the text it was made on. Revisions only
  * grow, so one never held below the newest was forgotten or never current, and
  * is not taken back. The newest revision is always kept, however long its text.
  * Texts are kept as given, line endings included: a merge normalizes both of
