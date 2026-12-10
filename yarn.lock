@@ -17813,7 +17813,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"proxy-addr@npm:2.0.8":
+"proxy-addr@npm:^2.0.8, proxy-addr@npm:~2.0.7":
   version: 2.0.8
   resolution: "proxy-addr@npm:2.0.8"
   dependencies:
