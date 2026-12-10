@@ -653,8 +653,8 @@ describe("a peer's change while input waits in the properties panel's debounce",
             };
         }
 
-        it("runs no canvas shortcut for a key pressed right after the import, while input waited", async () => {
-            const opened = await bootWithTaskSelected();
+        /** Types the name, lets a peer change another task and resolves when the panel redraws. */
+        async function typedThenImported(opened: WebviewUnderTest): Promise<void> {
             await typeIntoPropertiesField("name", TYPED_NAME);
             await pause(PENDING_INPUT_DELAY_MS);
             const imported = nextImportDone(opened);
@@ -662,13 +662,61 @@ describe("a peer's change while input waits in the properties panel's debounce",
                 renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
             );
             await imported;
-            await pause(40);
+        }
 
+        function focusHeld(): boolean {
+            return !!document.activeElement?.classList.contains("miragon-panel-input-hold");
+        }
+
+        it("runs no canvas shortcut for a key pressed while the panel redraws, while input waited", async () => {
+            const opened = await bootWithTaskSelected();
+            await typedThenImported(opened);
+
+            expect(focusHeld()).toBe(true);
             await userEvent.keyboard("{Backspace}");
             await pause(SETTLE_MS);
 
             expect(taskKept(opened)).toEqual({ onCanvas: true, inHostText: true });
             expect(opened.host.loggedErrors).toEqual([]);
+        });
+
+        it("adds a key typed while the panel redraws to the name that goes back", async () => {
+            const opened = await bootWithTaskSelected();
+            await typedThenImported(opened);
+
+            expect(focusHeld()).toBe(true);
+            await userEvent.keyboard("X");
+            await pause(SETTLE_MS);
+
+            expect(opened.host.text).toContain(`name="${TYPED_NAME}X"`);
+        });
+
+        // A checkbox takes the focus on click, and its value is no typed text.
+        it("keeps saving after a peer's change while the process's Executable checkbox has the focus", async () => {
+            const opened = await WebviewUnderTest.boot(bootstrap, { xml: C7_ORDER_PROCESS_XML });
+            webview = opened;
+            const checkbox = requireElement<HTMLInputElement>(
+                "#js-properties-panel-mount #bio-properties-panel-isExecutable",
+            );
+            const groupHeader = checkbox
+                .closest(".bio-properties-panel-group")
+                ?.querySelector(".bio-properties-panel-group-header");
+            if (groupHeader && !groupHeader.classList.contains("open")) {
+                await userEvent.click(groupHeader);
+            }
+            await userEvent.click(checkbox);
+            await pause(SETTLED_INPUT_DELAY_MS);
+            expect(document.activeElement?.id).toBe("bio-properties-panel-isExecutable");
+
+            opened.host.peerWrite(
+                renameElement(opened.host.text, "Task_CheckOrder", "Verify order"),
+            );
+            await pause(SETTLE_MS);
+            const flushed = await opened.host.saveFlush();
+
+            expect(opened.unhandledPageErrors()).toEqual([]);
+            expect(flushed?.status).toBe("clean");
+            expect(focusHeld()).toBe(false);
         });
 
         it("gives a focused name field with nothing waiting its focus back, so a key edits the name, not the canvas", async () => {

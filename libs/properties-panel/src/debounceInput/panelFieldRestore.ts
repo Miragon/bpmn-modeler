@@ -128,7 +128,10 @@ export class PanelFieldRestore implements InputFieldRestore {
             : { kind: "absent" };
     }
 
-    async openPopup(target: InputFieldTarget, signal: { readonly aborted: boolean }): Promise<boolean> {
+    async openPopup(
+        target: InputFieldTarget,
+        signal: { readonly aborted: boolean },
+    ): Promise<boolean> {
         const button = entryOf(target.fieldId)?.querySelector<HTMLElement>(
             ".bio-properties-panel-open-feel-popup",
         );

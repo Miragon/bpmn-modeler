@@ -435,6 +435,66 @@ describe("putting dropped panel input back", () => {
         view.destroy();
     });
 
+    function drawInputEntry(fieldId: string, type: string, value: string): HTMLInputElement {
+        const entry = document.createElement("div");
+        entry.dataset.entryId = fieldId;
+        const input = document.createElement("input");
+        input.type = type;
+        input.id = `bio-properties-panel-${fieldId}`;
+        input.value = value;
+        entry.append(input);
+        panelRoot().replaceChildren(entry);
+        eventBus.fire("propertiesPanel.updated", { element: { id: "Task_1" } });
+        vi.advanceTimersByTime(0);
+        return input;
+    }
+
+    it.each(["checkbox", "radio"])(
+        "neither names nor holds a focused %s, whose value is no typed text",
+        (type) => {
+            drawInputEntry("isExecutable", type, "on").focus();
+
+            expect(debounceInput.focusedField()).toBeUndefined();
+            debounceInput.cancel();
+            expect(holder()).toBeNull();
+        },
+    );
+
+    it("reads a field drawn again as a checkbox as absent and writes nothing into it", () => {
+        const before = drawInputEntry("isExecutable", "text", "on");
+        before.focus();
+        debounceInput.cancel();
+        const target = { elementId: "Task_1", fieldId: "isExecutable" };
+        drawInputEntry("isExecutable", "checkbox", "on");
+
+        expect(debounceInput.readField(target)).toEqual({ kind: "absent" });
+        expect(
+            debounceInput.writeField(target, {
+                text: "on",
+                selection: { start: 2, end: 2 },
+                inPopup: false,
+            }),
+        ).toBe(false);
+    });
+
+    it("writes a number field's value back without the selection a number input lacks", () => {
+        const before = drawInputEntry("retries", "number", "3");
+        before.focus();
+        debounceInput.cancel();
+        const target = { elementId: "Task_1", fieldId: "retries" };
+        const after = drawInputEntry("retries", "number", "3");
+
+        expect(
+            debounceInput.writeField(target, {
+                text: "35",
+                selection: { start: 2, end: 2 },
+                inPopup: false,
+            }),
+        ).toBe(true);
+        expect(after.value).toBe("35");
+        expect(document.activeElement).toBe(after);
+    });
+
     it("drops the hold when the modeler is destroyed", () => {
         typedThenReimported();
 

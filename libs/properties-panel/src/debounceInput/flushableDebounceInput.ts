@@ -7,6 +7,7 @@ import {
 import { blurPanelFieldWithoutCommit } from "./panelFieldBlurGuard";
 import { PanelFieldRestore } from "./panelFieldRestore";
 import { PanelFieldStartTexts } from "./panelFieldStartText";
+import { panelEditableOf } from "./panelFieldText";
 import { PanelFocusHold } from "./panelFocusHold";
 import { type PanelEventBus, PanelInputOrigins, panelInputText } from "./panelInputDescription";
 
@@ -31,9 +32,11 @@ function debounceInputFactory(eventBus: PanelEventBus): FlushableDebounceInput &
         cancel: () => {
             const dropped = cancel();
             restore.cancelled();
+            // Only a text field comes back to take the held keys; a checkbox does not.
+            const textField = panelEditableOf(document.activeElement) !== undefined;
             // Also with nothing dropped: an applied value with an edge space differs from
             // its trimmed blur commit.
-            if (blurPanelFieldWithoutCommit()) {
+            if (blurPanelFieldWithoutCommit() && textField) {
                 hold.hold();
             }
             return dropped;

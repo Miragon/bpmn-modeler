@@ -6,13 +6,20 @@ export const PANEL_FIELD_CONTAINERS = ".bio-properties-panel, .bio-properties-pa
 /** A field the panel or its pop-up draws: a text input, a text area or a CodeMirror editor's content. */
 export type PanelEditable = HTMLInputElement | HTMLTextAreaElement | HTMLElement;
 
-/** The panel or pop-up field `node` is or sits in. */
+// A checkbox's or radio's value is fixed, not typed.
+const TYPED_INPUT_TYPES = new Set(["text", "search", "url", "tel", "email", "password", "number"]);
+
+function takesTypedText(editable: PanelEditable): boolean {
+    return !(editable instanceof HTMLInputElement) || TYPED_INPUT_TYPES.has(editable.type);
+}
+
+/** The panel or pop-up field `node` is or sits in; none for a field that takes no typed text. */
 export function panelEditableOf(node: EventTarget | null): PanelEditable | undefined {
     if (!(node instanceof HTMLElement) || !node.closest(PANEL_FIELD_CONTAINERS)) {
         return undefined;
     }
     if (node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement) {
-        return node;
+        return takesTypedText(node) ? node : undefined;
     }
     return node.closest<HTMLElement>(".cm-content") ?? undefined;
 }
@@ -36,7 +43,7 @@ export function isFieldReady(editable: PanelEditable): boolean {
 /** Whether the field takes input. */
 export function isFieldWritable(editable: PanelEditable): boolean {
     if (isTextControl(editable)) {
-        return !editable.disabled && !editable.readOnly;
+        return takesTypedText(editable) && !editable.disabled && !editable.readOnly;
     }
     const view = codeMirrorOf(editable);
     return (
@@ -77,7 +84,10 @@ export function writeFieldText(
             editable.value = text;
             editable.dispatchEvent(new Event("input", { bubbles: true }));
         }
-        editable.setSelectionRange(selection.start, selection.end);
+        // A number or email input has no selection, and setting one throws.
+        if (editable.selectionStart !== null) {
+            editable.setSelectionRange(selection.start, selection.end);
+        }
         return;
     }
     const view = codeMirrorOf(editable);

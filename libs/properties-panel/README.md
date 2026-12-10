@@ -64,8 +64,9 @@ own `setMode` moves only the panel, while `getMode()`, `data-bpmn-mode` and lint
   `debounceInput` service and 600 ms delay as upstream, plus `hasPending()` and `flush()`, so a host can
   save a value the user just typed, and `cancel()`, which the BPMN kernel calls before an import: it
   drops the waiting input with the element, entry, text and start text of each value, and takes the
-  focus out of a focused panel field without the field's blur commit, into a hidden holder that keeps
-  diagram shortcuts from the keys typed meanwhile. The put-back members (`focusedField()`,
+  focus out of a focused panel field without the field's blur commit; a text field's focus goes into a
+  hidden holder that keeps diagram shortcuts from the keys typed meanwhile. A checkbox or radio is no
+  text field: it is never held or written back. The put-back members (`focusedField()`,
   `readField()`, `openPopup()`, `writeField()`) let the kernel write the input back into the redrawn
   field, reopen its text or FEEL pop-up, and insert the held keys at the caret. A field's start text
   is its text before the first key of the waiting input; they read `[data-entry-id]`, the
