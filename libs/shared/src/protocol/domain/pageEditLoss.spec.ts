@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
+
 import { LogWarningCommand } from "./messages";
-import { type PageEditLoss, readPageEditLoss } from "./pageEditLoss";
+import { readPageEditLoss } from "./pageEditLoss";
 
 const LABEL_LOSS: PageEditLoss = {
     edit: "labelEdit",
@@ -31,6 +33,16 @@ describe("readPageEditLoss", () => {
         },
         { name: "an unknown edit", value: { ...LABEL_LOSS, edit: "paste" }, loss: undefined },
         { name: "an unknown reason", value: { ...LABEL_LOSS, reason: "peer" }, loss: undefined },
+        {
+            name: "a command that an outside change replaced, which no command is",
+            value: { edit: "command", reason: "outsideChange" },
+            loss: undefined,
+        },
+        {
+            name: "input that failed as a command, which no input does",
+            value: { ...LABEL_LOSS, reason: "commandFailed" },
+            loss: undefined,
+        },
         { name: "no edit", value: { reason: "outsideChange" }, loss: undefined },
         { name: "no object", value: "labelEdit", loss: undefined },
         { name: "null", value: null, loss: undefined },

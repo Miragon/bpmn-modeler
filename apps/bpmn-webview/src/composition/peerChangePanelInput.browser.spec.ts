@@ -4,7 +4,7 @@ import type EventBus from "diagram-js/lib/core/EventBus";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
-import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 

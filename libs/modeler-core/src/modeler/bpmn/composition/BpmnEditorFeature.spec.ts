@@ -20,10 +20,10 @@ import {
     GetBpmnModelerSettingCommand,
     GetPropertiesPanelStateCommand,
     LogWarningCommand,
-    type PageEditLoss,
     SetLintingEnabledCommand,
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { allowanceRowOf } from "../../../kernel/domain/allowance";
 import { RULE_PACKAGE_CONTENT_HASH_PREFIX } from "../../../kernel/domain/approvalRowKind";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { DroppedEdit, DroppedEditCause, droppedPageEdit } from "./droppedEdit";
 import {

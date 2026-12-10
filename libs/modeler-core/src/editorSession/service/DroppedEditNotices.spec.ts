@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     DocumentFlushedCommand,

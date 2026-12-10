@@ -6,7 +6,7 @@ import {
     writeBaseRevision,
     writeChangedDocument,
 } from "./documentWrite";
-import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { DroppedEdit, DroppedEditCause, droppedPageEdit, lostEditCause } from "./droppedEdit";
 

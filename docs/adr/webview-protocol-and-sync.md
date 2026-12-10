@@ -206,6 +206,9 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   reason, element id and name, dropped text), as a failed export marks its `LogErrorCommand`. One
   message carries both, so the line is logged once, by the page, and no host reads log text; a new
   command was rejected because it is two messages for one event and a route in every host's table.
+  The loss has one home that the kernel's report extends and the protocol carries (`PageEditLoss`
+  in `@miragon/bpmn-modeler-types`); it pairs a stopped command only with `commandFailed`, so the
+  core's reader refuses a pair whose notice would contradict itself.
   The kernel names the element as the user saw it, before the import, else after it. The core maps
   an outside change to `staleRevision`, so a page loss and a host stale drop in one window read as
   one cause, and adds `importFailed` and `commandFailed`. One drop names its element (its name,

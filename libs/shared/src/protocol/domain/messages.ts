@@ -1,4 +1,4 @@
-import type { PageEditLoss } from "./pageEditLoss";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * Base message abstractions for the VS Code extension ↔ webview communication protocol.

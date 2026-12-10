@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ClipboardOptions, LintModule, ModelerCapabilities } from "@miragon/bpmn-modeler";
 import type { SurfaceFactories } from "@miragon/bpmn-modeler/mode";
 import type { LostEditReport } from "@miragon/bpmn-modeler/unpublished";
 import type { PluginReportSinks } from "@miragon/bpmn-modeler/unpublished-plugins";
-import type { Command, PageEditLoss, Query } from "@miragon/bpmn-modeler-shared";
+import type { Command, Query } from "@miragon/bpmn-modeler-shared";
 import type { BpmnModelerSetting } from "@miragon/bpmn-modeler-types";
 
 import type { Engine } from "@miragon/bpmn-modeler-types";
@@ -328,12 +328,6 @@ describe("createSurfaceFactories", () => {
             ]);
         },
     );
-
-    it("carries the kernel's lost edit in the protocol's shape, both ways", () => {
-        expectTypeOf<PageEditLoss["edit"]>().toEqualTypeOf<LostEditReport["edit"]>();
-        expectTypeOf<PageEditLoss["reason"]>().toEqualTypeOf<LostEditReport["reason"]>();
-        expectTypeOf<PageEditLoss>().toEqualTypeOf<Omit<LostEditReport, "warning">>();
-    });
 
     it("posts the modeler's template rejections as log lines before one notice", async () => {
         mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });

@@ -1,20 +1,13 @@
+import type { LostInput, PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
+
 import { type LocalInputLoss, localInputLossWarning } from "./localInputLoss";
 import { type StoppedCommand, stoppedCommandWarning } from "./stoppedCommand";
 
-/** Why an edit of the user's was lost: an outside change replaced it, the re-import failed, or it threw. */
-type LostEditReason = "outsideChange" | "importFailed" | "commandFailed";
-
 /** An edit of the user's that never reached the diagram, or was stopped while it ran. */
-export interface LostEditReport {
+export type LostEditReport = PageEditLoss & {
     /** The line `onWarning` gets for the same loss. */
     readonly warning: string;
-    readonly edit: LocalInputLoss["kind"] | "command";
-    readonly reason: LostEditReason;
-    readonly elementId?: string;
-    readonly elementName?: string;
-    /** What the user typed, where the edit was text. */
-    readonly text?: string;
-}
+};
 
 const LOST_INPUT_REASON = {
     imported: "outsideChange",
@@ -22,7 +15,7 @@ const LOST_INPUT_REASON = {
     changed: "outsideChange",
     unknownDrag: "outsideChange",
     failed: "importFailed",
-} as const satisfies Record<LocalInputLoss["reason"], LostEditReason>;
+} as const satisfies Record<LocalInputLoss["reason"], LostInput["reason"]>;
 
 /** A name as a report shows it: trimmed; a blank one names nothing. */
 export function shownName(value: unknown): string | undefined {

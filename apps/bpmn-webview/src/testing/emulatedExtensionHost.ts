@@ -1,13 +1,12 @@
 import {
     BpmnFileQuery,
     LanguageQuery,
-    type PageEditLoss,
     type PreviewCommandTable,
     type Query,
     routePreviewCommand,
     type SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
-import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types";
+import { detectEngineWithNamespaceFallback, type PageEditLoss } from "@miragon/bpmn-modeler-types";
 
 import { DiffPreview } from "../adapter/out/browserPreview/diffPreview";
 import {
