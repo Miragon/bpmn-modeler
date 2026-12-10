@@ -58,12 +58,13 @@ that tree. Release routing and publishing are in
 
 ### Dependency security overrides
 
-Two advisories in Theia's and node-gyp's tree are addressed with root resolutions
-instead of waiting for upstream: `shell-quote` and `tar` are pinned to fixed
-versions. Theia 1.77 replaced the unmaintained `decompress` with its own extractors
-(the CLI's `extract-archive` and `@theia/filesystem`'s `ArchiveExtractorImpl`), which
-skip links and reject entries that leave the destination, so the earlier
-`@xhmikosr/decompress` patch is gone.
+An advisory in node-gyp's tree is addressed with a root resolution instead of
+waiting for upstream: `tar` is pinned to a fixed version. `shell-quote` needs none,
+since npm-run-all's `^1.6.1` already resolves a fixed release. Theia 1.77 replaced
+the unmaintained `decompress` with its own extractors (the CLI's `extract-archive`
+and `@theia/filesystem`'s `ArchiveExtractorImpl`), which skip links and reject
+entries that leave the destination, so the earlier `@xhmikosr/decompress` patch is
+gone.
 
 - The `tar` override crosses node-gyp's declared major range, so file/stream
   extraction options and electron-builder's extraction path are tested.
