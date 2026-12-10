@@ -7,6 +7,11 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import { serializeAsync } from "@miragon/bpmn-modeler-types";
 
+import {
+    HostDocumentReadability,
+    type ReadabilityChange,
+    unreadableCauseOf,
+} from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
@@ -19,6 +24,11 @@ export interface WebviewDocumentSyncOptions {
     readonly flushLock: InertLock;
     /** Whether the modeler finished bootstrapping, for the flush protocol. */
     readonly isReady: () => boolean;
+    /**
+     * Hears when the document becomes unreadable or readable again, before the
+     * import's caller does. Without it, no readability is tracked.
+     */
+    readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
 }
 
 type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand;
@@ -39,6 +49,8 @@ export class WebviewDocumentSync implements FlushSource {
     private disposed = false;
     private latestDocument: { readonly content: string | undefined } | undefined;
     private runningImport: Promise<void> | undefined;
+    private readonly readability: HostDocumentReadability | undefined;
+    private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
 
     private readonly serializedOperation = serializeAsync(
         async (operation: () => Promise<void>): Promise<void> => operation(),
@@ -59,11 +71,13 @@ export class WebviewDocumentSync implements FlushSource {
 
     constructor(
         private readonly host: DocumentSyncChannel,
-        { surface, flushLock, isReady }: WebviewDocumentSyncOptions,
+        { surface, flushLock, isReady, onReadabilityChanged }: WebviewDocumentSyncOptions,
     ) {
         this.surface = surface;
         this.flushLock = flushLock;
         this.isReady = isReady;
+        this.onReadabilityChanged = onReadabilityChanged;
+        this.readability = onReadabilityChanged ? new HostDocumentReadability() : undefined;
     }
 
     /** Records a host push; an edit already sent stays sent, and the host decides on its revision. */
@@ -126,8 +140,9 @@ export class WebviewDocumentSync implements FlushSource {
         return this.outbound.isPending() || (this.surface.hasPendingInput?.() ?? false);
     }
 
+    /** Also while the document cannot be read: the host's text wins until the page reads one. */
     hasPendingHostUpdate(): boolean {
-        return this.hostImports.isPending();
+        return this.hostImports.isPending() || (this.readability?.isUnreadable ?? false);
     }
 
     isEditedSinceHostImport(): boolean {
@@ -177,12 +192,23 @@ export class WebviewDocumentSync implements FlushSource {
             await this.surface.importDocument(content);
             this.latestDocument = { content };
             this.revisions.markImported(documentRevision);
+            this.followReadability(this.readability?.textImported());
+        } catch (error) {
+            const cause = unreadableCauseOf(error);
+            if (cause) this.followReadability(this.readability?.textRejected(cause));
+            throw error;
         } finally {
             this.runningImport = undefined;
             ended();
             // An edit the import itself made, such as cell input a cleared table
             // applied, goes out now, at the revision just imported.
             this.outbound.resumeAfterImport();
+        }
+    }
+
+    private followReadability(change: ReadabilityChange | undefined): void {
+        if (change && change.kind !== "unchanged" && change.kind !== "stillUnreadable") {
+            this.onReadabilityChanged?.(change);
         }
     }
 

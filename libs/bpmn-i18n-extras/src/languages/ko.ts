@@ -643,6 +643,9 @@ const dictionary: Record<string, string> = {
     "Fit to view": "화면에 맞추기",
     "View DRD: {name}": "DRD 보기: {name}",
     "Simulate the decisions": "결정 시뮬레이션",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "이 파일은 현재 유효한 BPMN 다이어그램이 아닙니다. 텍스트가 다시 유효해질 때까지 다이어그램은 읽기 전용입니다.",
+    "The diagram can be edited again.": "다이어그램을 다시 편집할 수 있습니다.",
 };
 
 export default dictionary;

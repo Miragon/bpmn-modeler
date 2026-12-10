@@ -6,19 +6,20 @@ and prune the overlay against it.
 
 ## Files
 
-| File | What it is |
-| --- | --- |
-| `harvest-drain.js` | Browser driver for the BPMN editor: palette, context pad, menus, linting and the properties panel across many Camunda 7 elements. |
-| `harvest-drain-dmn.js` | Browser driver for every dmn-js view: DRD, decision table, literal and boxed expressions. |
-| `harvest-drain-template-editor.js` | Browser driver for the element template editor page; its header lists the page states to run it on. |
-| `harvested.json`, `harvested-dmn.json`, `harvested-template-editor.json` | The recorded keys of each driver. |
-| `harvested-merge.json` | The keys of the merge view's texts, recorded by `apps/bpmn-webview/src/domain/mergeTextsTranslated.spec.ts`, which asks each merge text once. No browser driver opens a merge pane. |
-| `harvested-diff.json`, `harvested-dmn-diff.json` | The keys of the BPMN and DMN diff panes' texts, recorded by `apps/bpmn-webview/src/domain/diffTextsHarvest.spec.ts` and `apps/dmn-webview/src/domain/diffTextsHarvest.spec.ts`: the shared diff views' `DIFF_VIEW_KEYS` from `@miragon/bpmn-modeler-types` plus the pane's own constants. No browser driver opens a diff pane. |
-| `harvested-modeler-features.json` | The keys of the modeler package's features no browser driver reaches, recorded by `packages/bpmn-modeler/src/featureTextsHarvest.spec.ts`: the mode strip (mounted with a recording translator), the popup-menu annotations of the Design, C7 and C8 surfaces, and the `*_KEYS` constants of the element template chooser, the append menu, the ID-from-name links, the definition search and the model navigation context pad. |
-| `harvested-form-preview.json` | The keys of the linked form preview, recorded by `apps/bpmn-webview/src/domain/formPreviewTextsHarvest.spec.ts` from `FORM_PREVIEW_KEYS`. |
-| `harvested-new-model-offer.json` | The keys of the offer an empty BPMN file shows after its platform prompt was dismissed, recorded by `apps/bpmn-webview/src/domain/newModelOfferTextsHarvest.spec.ts` from `NEW_MODEL_OFFER_KEYS`. |
-| `record-harvest.mjs` | Adds a driver's drained keys to its record and rewrites it in the shape `harvestRecord.spec.ts` checks, keeping the record's note. |
-| `build-overlay.mjs` | Prunes every registered overlay dictionary against the union of the harvests and the shared library. Keeps a key only when the shared library lacks it and a harvest recorded it, plus the `SOURCE_ONLY` allowlist for strings no driver can reach. |
+| File                                                                     | What it is                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `harvest-drain.js`                                                       | Browser driver for the BPMN editor: palette, context pad, menus, linting and the properties panel across many Camunda 7 elements.                                                                                                                                                                                                                                                                                               |
+| `harvest-drain-dmn.js`                                                   | Browser driver for every dmn-js view: DRD, decision table, literal and boxed expressions.                                                                                                                                                                                                                                                                                                                                       |
+| `harvest-drain-template-editor.js`                                       | Browser driver for the element template editor page; its header lists the page states to run it on.                                                                                                                                                                                                                                                                                                                             |
+| `harvested.json`, `harvested-dmn.json`, `harvested-template-editor.json` | The recorded keys of each driver.                                                                                                                                                                                                                                                                                                                                                                                               |
+| `harvested-merge.json`                                                   | The keys of the merge view's texts, recorded by `apps/bpmn-webview/src/domain/mergeTextsTranslated.spec.ts`, which asks each merge text once. No browser driver opens a merge pane.                                                                                                                                                                                                                                             |
+| `harvested-diff.json`, `harvested-dmn-diff.json`                         | The keys of the BPMN and DMN diff panes' texts, recorded by `apps/bpmn-webview/src/domain/diffTextsHarvest.spec.ts` and `apps/dmn-webview/src/domain/diffTextsHarvest.spec.ts`: the shared diff views' `DIFF_VIEW_KEYS` from `@miragon/bpmn-modeler-types` plus the pane's own constants. No browser driver opens a diff pane.                                                                                                  |
+| `harvested-modeler-features.json`                                        | The keys of the modeler package's features no browser driver reaches, recorded by `packages/bpmn-modeler/src/featureTextsHarvest.spec.ts`: the mode strip (mounted with a recording translator), the popup-menu annotations of the Design, C7 and C8 surfaces, and the `*_KEYS` constants of the element template chooser, the append menu, the ID-from-name links, the definition search and the model navigation context pad. |
+| `harvested-form-preview.json`                                            | The keys of the linked form preview, recorded by `apps/bpmn-webview/src/domain/formPreviewTextsHarvest.spec.ts` from `FORM_PREVIEW_KEYS`.                                                                                                                                                                                                                                                                                       |
+| `harvested-new-model-offer.json`                                         | The keys of the offer an empty BPMN file shows after its platform prompt was dismissed, recorded by `apps/bpmn-webview/src/domain/newModelOfferTextsHarvest.spec.ts` from `NEW_MODEL_OFFER_KEYS`.                                                                                                                                                                                                                               |
+| `harvested-read-only-banner.json`                                        | The keys of the banner a canvas shows while its document cannot be read, recorded by `apps/bpmn-webview/src/domain/readOnlyBannerTextsHarvest.spec.ts` from `READ_ONLY_BANNER_KEYS` (`@miragon/bpmn-modeler-editor-chrome`).                                                                                                                                                                                                    |
+| `record-harvest.mjs`                                                     | Adds a driver's drained keys to its record and rewrites it in the shape `harvestRecord.spec.ts` checks, keeping the record's note.                                                                                                                                                                                                                                                                                              |
+| `build-overlay.mjs`                                                      | Prunes every registered overlay dictionary against the union of the harvests and the shared library. Keeps a key only when the shared library lacks it and a harvest recorded it, plus the `SOURCE_ONLY` allowlist for strings no driver can reach.                                                                                                                                                                             |
 
 The builder and the guard specs compare keys exactly, as the translator looks them up: a requested `time`
 needs its own entry beside a shared `Time`. They share one copy of each rule in `src/`: the list of harvest
@@ -46,31 +47,31 @@ production builds leave it out.
    `harvested-template-editor.json`). It keeps the record's note and the keys it already holds, so for the
    template editor run it once per page state.
    The records written by specs have no driver: rewrite `harvested-merge.json`, `harvested-diff.json`,
-   `harvested-dmn-diff.json`, `harvested-modeler-features.json`, `harvested-form-preview.json` or `harvested-new-model-offer.json` after
+   `harvested-dmn-diff.json`, `harvested-modeler-features.json`, `harvested-form-preview.json`, `harvested-new-model-offer.json` or `harvested-read-only-banner.json` after
    changing one of their texts, since CI fails until they are current. A key the shared diff views start
    translating fails modeler-browser's `diffViewKeys.spec.ts` until `DIFF_VIEW_KEYS` lists it. Any other
    new text goes into its feature's texts constant, which its `*_KEYS` list reads; a text passed to
    `translate()` inline reaches no record, and lint fails it in the features these specs record (`eslint.config.cjs`).
 
-   Each of these records' `note` names its spec and the command that rewrites it, in this form:
+    Each of these records' `note` names its spec and the command that rewrites it, in this form:
 
-   ```bash
-   corepack yarn vitest run --project <project> <spec> -u
-   ```
+    ```bash
+    corepack yarn vitest run --project <project> <spec> -u
+    ```
 
 4. Prune, first as a dry run:
 
-   ```bash
-   bun libs/bpmn-i18n-extras/tools/build-overlay.mjs
-   bun libs/bpmn-i18n-extras/tools/build-overlay.mjs --write
-   ```
+    ```bash
+    bun libs/bpmn-i18n-extras/tools/build-overlay.mjs
+    bun libs/bpmn-i18n-extras/tools/build-overlay.mjs --write
+    ```
 
 5. Verify and format the rewritten `src/languages/*.ts`:
 
-   ```bash
-   corepack yarn vitest run --project bpmn-i18n-extras
-   corepack yarn format --loglevel warn
-   ```
+    ```bash
+    corepack yarn vitest run --project bpmn-i18n-extras
+    corepack yarn format --loglevel warn
+    ```
 
 What is left are the `SOURCE_ONLY` strings and the harvested strings the shared library lacks, most of
 them from the element template editor. Once the shared library covers a key, `overlayScope.spec.ts` flags

@@ -5,8 +5,9 @@ import {
     type DetectedEngine,
     type ModeSession,
     type SurfaceFactories,
+    type SurfaceHandle,
 } from "@miragon/bpmn-modeler/mode";
-import type { HostThemeKind } from "@miragon/bpmn-modeler-editor-chrome";
+import { type HostThemeKind, unreadableCauseOf } from "@miragon/bpmn-modeler-editor-chrome";
 import { detectEngine, isBlankDocument } from "@miragon/bpmn-modeler-types";
 
 import type { ModelCanvas } from "../../port/modelCanvas";
@@ -17,6 +18,8 @@ export interface BpmnCanvasOptions {
     panelParent: HTMLElement;
     readOnly: boolean;
     theme: HostThemeKind;
+    /** Runs for every surface the canvas builds, before it loads. */
+    onSurfaceCreated?(surface: SurfaceHandle): void;
 }
 
 export interface BpmnCanvas extends ModelCanvas {
@@ -90,6 +93,7 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
             engine,
             surfaces,
             theme,
+            onSurfaceCreated: (surface) => options.onSurfaceCreated?.(surface),
         });
         const liveSession = session;
         liveSession.onContentChanged(() => editListeners.forEach((listener) => listener()));
@@ -112,10 +116,11 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
         async importText(text) {
             try {
                 await show(text);
-                return true;
+                return { kind: "imported" };
             } catch (error) {
                 console.warn("Unable to open the BPMN diagram", error);
-                return false;
+                const cause = unreadableCauseOf(error);
+                return cause ? { kind: "unreadable", cause } : { kind: "failed" };
             }
         },
         exportText: () => session!.getHandle().exportDiagram(),

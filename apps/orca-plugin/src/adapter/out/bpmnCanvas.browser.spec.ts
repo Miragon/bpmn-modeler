@@ -138,7 +138,7 @@ function nextFrame(): Promise<void> {
 
 async function openTemplated(xml: string, id = "Task_1") {
     const mount = mountCanvas();
-    expect(await mount.canvas.importText(xml)).toBe(true);
+    expect(await mount.canvas.importText(xml)).toEqual({ kind: "imported" });
     await userEvent.click(elementGraphics(mount.container, id));
     return mount;
 }
@@ -268,8 +268,8 @@ describe("Orca's Implement surface without the two features", () => {
     it("keeps every canvas call Orca makes working", async () => {
         const { canvas } = mountCanvas();
 
-        expect(await canvas.importText(C7_TEMPLATED)).toBe(true);
-        expect(await canvas.importText(C7_TEMPLATED.replace("Send mail", "Send letter"))).toBe(true);
+        expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
+        expect(await canvas.importText(C7_TEMPLATED.replace("Send mail", "Send letter"))).toEqual({ kind: "imported" });
         canvas.setTheme("dark");
         await canvas.applyPendingInput();
         canvas.focusCanvas();
@@ -277,10 +277,23 @@ describe("Orca's Implement surface without the two features", () => {
         expect(await canvas.exportText()).toContain('name="Send letter"');
 
         await nextFrame();
-        expect(await canvas.importText(C8_TEMPLATED)).toBe(true);
+        expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
         expect(await canvas.exportText()).toContain('zeebe:modelerTemplate="io.example.rest"');
         await nextFrame();
-        expect(await canvas.importText("")).toBe(true);
+        expect(await canvas.importText("")).toEqual({ kind: "imported" });
         expect(await canvas.exportText()).toContain("<bpmn:process");
+    });
+});
+
+describe("Orca's canvas on a text it cannot read", () => {
+    it("says the text was at fault, and locks every surface it builds", async () => {
+        const { canvas } = mountCanvas();
+        await nextFrame();
+        expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
+
+        expect(await canvas.importText(C7_TEMPLATED.replace("</bpmn:definitions>", ""))).toEqual({
+            kind: "unreadable",
+            cause: "unreadableText",
+        });
     });
 });
