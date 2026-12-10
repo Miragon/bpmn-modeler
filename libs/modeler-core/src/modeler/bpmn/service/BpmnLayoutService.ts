@@ -21,6 +21,12 @@ const REFUSAL_MESSAGES: Record<LayoutErrorCode, string> = {
     APPLY_FAILED: "The new layout could not be applied, so the diagram is unchanged.",
 };
 
+/** The cleanup refusals the user can act on; any other failure gets the general text. */
+const CLEANUP_REFUSALS: Partial<Record<LayoutErrorCode, string>> = {
+    DOCUMENT_UNREADABLE:
+        "The diagram is read-only while the file's content cannot be read, so it cannot be cleaned up.",
+};
+
 const NOTHING_TO_CLEAN = "Nothing to clean up — the diagram carries no leftovers.";
 
 // The code crosses the webview boundary as JSON, so a webview built against a
@@ -86,14 +92,19 @@ export class BpmnLayoutService {
      * to apply — which recomputes rather than acting on `outcome.items`.
      */
     async reportCleanup(message: CleanupReportCommand, editorId: string): Promise<void> {
-        const { status, items, message: detail } = message.outcome;
+        const { status, items, message: detail, code } = message.outcome;
 
         if (status === "failed") {
             if (detail) this.notifier.logError(`Cleanup failed: ${detail}`);
+            const refusal =
+                code && Object.prototype.hasOwnProperty.call(CLEANUP_REFUSALS, code)
+                    ? CLEANUP_REFUSALS[code]
+                    : undefined;
             this.notifier.showError(
-                message.applied
-                    ? "The leftovers could not be removed, so the diagram is unchanged."
-                    : "The diagram could not be checked for leftovers.",
+                refusal ??
+                    (message.applied
+                        ? "The leftovers could not be removed, so the diagram is unchanged."
+                        : "The diagram could not be checked for leftovers."),
             );
             return;
         }

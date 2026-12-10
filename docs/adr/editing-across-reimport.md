@@ -168,8 +168,8 @@ there is one, outside its own load: an add-on's command in the import of a valid
 Copy, selection, zoom, hand, lasso, find and export stay. The context pad stays closed without a
 report, because selecting opens it. At the lock, held input ends and is reported as `importFailed`;
 the first refused edit per lock is reported as `refusedEdit`, naming its element. Format and
-cleanup refuse first (`DOCUMENT_UNREADABLE`, a failed cleanup) instead of reporting a run the lock
-then refused, and the page's alignment to the origin skips. `@bpmn-io/diagram-js-canvas-lock` was
+cleanup, its report included, refuse first with `DOCUMENT_UNREADABLE`, which the core words for the
+user, instead of reporting a run the lock then refused, and the page's alignment to the origin skips. `@bpmn-io/diagram-js-canvas-lock` was
 rejected: it blocks hand, lasso, copy, selection and find, lets programmatic commands through and
 fades the canvas with opacity. Cost: the veto events and action names are upstream vocabulary; an
 editor action the kernel does not know is refused, and a spec fails until it is classified.

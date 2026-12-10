@@ -70,4 +70,6 @@ export interface CleanupOutcome {
     readonly items: CleanupItem[];
     /** Present only on `failed`; for the log, not for the user. */
     readonly message?: string;
+    /** Present on a `failed` refusal whose reason the user can act on. */
+    readonly code?: LayoutErrorCode;
 }

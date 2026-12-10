@@ -26,10 +26,15 @@ function failedFormat(code?: LayoutErrorCode, detail?: string): DiagramFormatted
 
 function cleanupReport(
     status: CleanupStatus,
-    options: { items?: CleanupItem[]; applied?: boolean; detail?: string } = {},
+    options: {
+        items?: CleanupItem[];
+        applied?: boolean;
+        detail?: string;
+        code?: LayoutErrorCode;
+    } = {},
 ): CleanupReportCommand {
-    const { items = [], applied = false, detail } = options;
-    return new CleanupReportCommand({ status, items, message: detail }, applied);
+    const { items = [], applied = false, detail, code } = options;
+    return new CleanupReportCommand({ status, items, message: detail, code }, applied);
 }
 
 const leftovers: CleanupItem[] = [
@@ -163,6 +168,35 @@ describe("BpmnLayoutService.reportCleanup", () => {
         expect(notifier.infos).toEqual([]);
         expect(picker.prompts).toEqual([]);
         expect(editor.posted).toEqual([]);
+    });
+
+    it.each([false, true])(
+        "says why a read-only diagram cannot be cleaned up (applied=%s)",
+        async (applied) => {
+            const { service, notifier, picker, editor } = createService();
+
+            await service.reportCleanup(
+                cleanupReport("failed", { applied, code: "DOCUMENT_UNREADABLE" }),
+                editor.id,
+            );
+
+            expect(notifier.errors).toEqual([
+                "The diagram is read-only while the file's content cannot be read, so it cannot be cleaned up.",
+            ]);
+            expect(picker.prompts).toEqual([]);
+            expect(editor.posted).toEqual([]);
+        },
+    );
+
+    it("falls back to the general failure for a code it has no words for", async () => {
+        const { service, notifier, editor } = createService();
+
+        await service.reportCleanup(
+            cleanupReport("failed", { code: "toString" as never }),
+            editor.id,
+        );
+
+        expect(notifier.errors).toEqual(["The diagram could not be checked for leftovers."]);
     });
 
     it("logs nothing for a failure that carries no detail", async () => {

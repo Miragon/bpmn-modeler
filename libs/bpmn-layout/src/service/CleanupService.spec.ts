@@ -55,22 +55,19 @@ function build(knownIds: string[] = [], { editingLocked = false } = {}) {
 }
 
 describe("CleanupService", () => {
-    it("removes nothing while the editing lock holds, and says why", () => {
-        const { service, commandStack } = build([], { editingLocked: true });
+    it.each(["inspect", "apply"] as const)(
+        "refuses to %s while the editing lock holds, and says why",
+        (step) => {
+            const { service, commandStack } = build([], { editingLocked: true });
 
-        expect(service.apply()).toEqual({
-            status: "failed",
-            items: [],
-            message: "the diagram is read-only while the document's text cannot be read",
-        });
-        expect(commandStack.execute).not.toHaveBeenCalled();
-    });
-
-    it("still reports findings while the editing lock holds", () => {
-        const { service } = build([], { editingLocked: true });
-
-        expect(service.inspect().status).toBe("reported");
-    });
+            expect(service[step]()).toEqual({
+                status: "failed",
+                items: [],
+                code: "DOCUMENT_UNREADABLE",
+            });
+            expect(commandStack.execute).not.toHaveBeenCalled();
+        },
+    );
 
     it("reports findings without changing anything", () => {
         const { service, commandStack } = build();

@@ -5,6 +5,7 @@ import {
     type EditingLockService,
 } from "@miragon/bpmn-modeler-types";
 
+import { analyzeCleanability } from "../domain/preflight";
 import {
     findCleanupCandidates,
     indexModelElements,
@@ -25,8 +26,6 @@ interface BpmnJsLike {
 interface InjectorLike {
     get<T>(name: string, strict: false): T | null;
 }
-
-const LOCKED_MESSAGE = "the diagram is read-only while the document's text cannot be read";
 
 /**
  * Finds and — on explicit confirmation — removes diagram garbage.
@@ -52,25 +51,37 @@ export class CleanupService {
     ) {}
 
     inspect(): CleanupOutcome {
-        return this.guard("reported", () => findCleanupCandidates(this.definitions()));
+        return (
+            this.refusal() ??
+            this.guard("reported", () => findCleanupCandidates(this.definitions()))
+        );
     }
 
     apply(): CleanupOutcome {
         // The lock would refuse the command, and the outcome would claim a removal.
-        if (this.injector?.get<EditingLockService>(EDITING_LOCK_SERVICE, false)?.isLocked()) {
-            return { status: "failed", items: [], message: LOCKED_MESSAGE };
-        }
-        return this.guard("applied", () => {
-            const definitions = this.definitions();
-            const items = findCleanupCandidates(definitions);
-            if (items.length === 0) return [];
+        return (
+            this.refusal() ??
+            this.guard("applied", () => {
+                const definitions = this.definitions();
+                const items = findCleanupCandidates(definitions);
+                if (items.length === 0) return [];
 
-            const actions = this.resolve(definitions, planCleanupActions(definitions));
-            if (actions.length === 0) return [];
+                const actions = this.resolve(definitions, planCleanupActions(definitions));
+                if (actions.length === 0) return [];
 
-            this.commandStack.execute(CLEANUP_COMMAND, { actions });
-            return items;
+                this.commandStack.execute(CLEANUP_COMMAND, { actions });
+                return items;
+            })
+        );
+    }
+
+    private refusal(): CleanupOutcome | undefined {
+        const code = analyzeCleanability({
+            editingLocked: Boolean(
+                this.injector?.get<EditingLockService>(EDITING_LOCK_SERVICE, false)?.isLocked(),
+            ),
         });
+        return code ? { status: "failed", items: [], code } : undefined;
     }
 
     private guard(status: "reported" | "applied", run: () => CleanupItem[]): CleanupOutcome {

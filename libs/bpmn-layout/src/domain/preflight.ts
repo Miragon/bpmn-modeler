@@ -28,3 +28,14 @@ export function analyzeLayoutability(model: PreflightModel): LayoutErrorCode | u
     if (model.elementCount === 0) return "EMPTY_DIAGRAM";
     return undefined;
 }
+
+/**
+ * Decides whether a cleanup may look for leftovers. An empty diagram may still
+ * carry some, so only the lock refuses; refusing the report too keeps the user
+ * from confirming a removal the lock would refuse.
+ */
+export function analyzeCleanability(
+    model: Pick<PreflightModel, "editingLocked">,
+): LayoutErrorCode | undefined {
+    return model.editingLocked ? "DOCUMENT_UNREADABLE" : undefined;
+}

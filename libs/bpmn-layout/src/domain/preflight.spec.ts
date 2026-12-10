@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analyzeLayoutability } from "./preflight";
+import { analyzeCleanability, analyzeLayoutability } from "./preflight";
 import type { PreflightModel } from "./preflight";
 
 function model(over: Partial<PreflightModel> = {}): PreflightModel {
@@ -34,5 +34,15 @@ describe("analyzeLayoutability", () => {
         expect(analyzeLayoutability(model({ editable: false, elementCount: 0 }))).toBe(
             "UNSUPPORTED_SURFACE",
         );
+    });
+});
+
+describe("analyzeCleanability", () => {
+    it("refuses while the document's text cannot be read", () => {
+        expect(analyzeCleanability({ editingLocked: true })).toBe("DOCUMENT_UNREADABLE");
+    });
+
+    it("allows a cleanup otherwise, of an empty diagram too", () => {
+        expect(analyzeCleanability({ editingLocked: false })).toBeUndefined();
     });
 });
