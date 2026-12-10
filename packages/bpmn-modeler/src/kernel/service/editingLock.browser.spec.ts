@@ -11,7 +11,11 @@ import { userEvent } from "vitest/browser";
 import { createDesigner } from "../../composition/createDesigner";
 import { createModeler } from "../../composition/createModeler";
 import { createViewer } from "../../composition/createViewer";
-import { FAR_FROM_ORIGIN_XML, TASK_GATEWAY_SCRIPT_XML } from "../../__fixtures__/bpmnXml";
+import {
+    C7_SCRIPTS_XML,
+    FAR_FROM_ORIGIN_XML,
+    TASK_GATEWAY_SCRIPT_XML,
+} from "../../__fixtures__/bpmnXml";
 import {
     mountCanvas,
     mountWithPanel,
@@ -487,6 +491,116 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         const actions = Object.keys(session.service<EditorActions>("editorActions")._actions);
 
         expect(actions.filter((action) => !classifiesEditorAction(action))).toEqual([]);
+    });
+});
+
+const TEMPLATE_ENGINES = [
+    {
+        engine: "c7",
+        schema: "https://unpkg.com/@camunda/element-templates-json-schema/resources/schema.json",
+    },
+    {
+        engine: "c8",
+        schema: "https://unpkg.com/@camunda/zeebe-element-templates-json-schema/resources/schema.json",
+    },
+] as const;
+
+/** Whether a pointer at the control's centre reaches it, which an inert control never does. */
+function reachable(control: HTMLElement): boolean {
+    control.scrollIntoView({ block: "center", inline: "center" });
+    const box = control.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit !== null && control.contains(hit);
+}
+
+describe.each(TEMPLATE_ENGINES)(
+    "the editing lock on the $engine modeler's template group header",
+    ({ engine, schema }) => {
+        it("leaves its template actions out of reach while it holds, and the section toggle usable", async () => {
+            const template = {
+                $schema: schema,
+                id: "com.example.audit",
+                name: "Audit task",
+                appliesTo: ["bpmn:Task"],
+                properties: [],
+            };
+            session = await new Session().open((container, panel, onEditLost) =>
+                createModeler(container, {
+                    engine,
+                    propertiesPanel: { parent: panel },
+                    linting: false,
+                    elementTemplates: [template],
+                    onEditLost,
+                } as Parameters<typeof createModeler>[1]),
+            );
+            const selectButton = () =>
+                document.querySelector<HTMLElement>(
+                    ".bio-properties-panel-container .bio-properties-panel-select-template-button",
+                );
+            session.lock.lock("documentUnreadable");
+            session.select("Task_1");
+
+            await vi.waitFor(() => expect(selectButton()).not.toBeNull());
+            expect(reachable(selectButton()!)).toBe(false);
+            const toggles = [
+                ...document.querySelectorAll<HTMLElement>(
+                    ".bio-properties-panel-container .bio-properties-panel-group-header-buttons .bio-properties-panel-arrow",
+                ),
+            ];
+            expect(toggles.length).toBeGreaterThan(0);
+            expect(toggles.filter((toggle) => toggle.closest("[inert]") !== null)).toEqual([]);
+
+            session.lock.unlock();
+            await vi.waitFor(() => expect(reachable(selectButton()!)).toBe(true));
+        });
+    },
+);
+
+describe("the editing lock on the C7 modeler's script editor buttons", () => {
+    it("disables them while it holds and opens no script, and enables them once released", async () => {
+        const opened: unknown[] = [];
+        session = await new Session().open(
+            (container, panel, onEditLost) =>
+                createModeler(container, {
+                    engine: "c7",
+                    propertiesPanel: { parent: panel },
+                    linting: false,
+                    capabilities: {
+                        scripting: {
+                            openScriptEditor: (event: unknown) => opened.push(event),
+                            scriptSourceChanged: () => undefined,
+                        },
+                    },
+                    onEditLost,
+                } as Parameters<typeof createModeler>[1]),
+            C7_SCRIPTS_XML,
+        );
+        const headerButton = () =>
+            document.querySelector<HTMLButtonElement>(
+                '[data-group-id="group-CamundaPlatform__Script"] .script-editor-button',
+            );
+        const rowButton = () =>
+            document.querySelector<HTMLButtonElement>(
+                '[data-entry-id="Task_Listeners-executionListener-0"] .script-editor-button',
+            );
+        session.lock.lock("documentUnreadable");
+
+        session.select("ScriptTask_1");
+        await vi.waitFor(() => expect(headerButton()).not.toBeNull());
+        expect(headerButton()!.disabled).toBe(true);
+        headerButton()!.click();
+        session.select("Task_Listeners");
+        await vi.waitFor(() => expect(rowButton()).not.toBeNull());
+        expect(rowButton()!.disabled).toBe(true);
+        rowButton()!.click();
+        expect(opened).toEqual([]);
+        expect(session.refusals()).toEqual([]);
+
+        session.lock.unlock();
+        session.select("ScriptTask_1");
+        await vi.waitFor(() => expect(headerButton()?.disabled).toBe(false));
+        headerButton()!.click();
+        expect(opened).toHaveLength(1);
     });
 });
 

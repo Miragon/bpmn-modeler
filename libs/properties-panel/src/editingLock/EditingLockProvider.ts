@@ -9,7 +9,7 @@ import {
     readRemountablePanel,
     type RemountablePanel,
 } from "../upstreamInternals/panelRendererInternals";
-import { type InertableGroup, makeEntriesInert } from "./inertEntries";
+import { type InertableGroup, makeEntriesInert, makeHeaderActionsInert } from "./inertWhileLocked";
 
 /** The DI value a panel sets whose entries do not pass `disabled` on to their fields. */
 export const PANEL_ENTRIES_IGNORE_DISABLED = "propertiesPanelEntriesIgnoreDisabled";
@@ -35,9 +35,9 @@ const EDITING_LOCK_PRIORITY = 5;
 
 /**
  * Makes the panel readonly while the kernel's editing lock holds. Its entries
- * are drawn disabled; on a panel whose entries ignore `disabled` (the C7 and C8
- * modelers' upstream one) each entry is inert as well, while group headers stay
- * usable. A change of the lock remounts the panel with the user's layout and
+ * are drawn disabled and its group header actions inert, all but the section
+ * toggles; on a panel whose entries ignore `disabled` (the C7 and C8 modelers'
+ * upstream one) each entry is inert as well. A change of the lock remounts the panel with the user's layout and
  * selection, which also drops the text of a field whose pending input the lock ended.
  */
 export class EditingLockProvider {
@@ -75,7 +75,7 @@ export class EditingLockProvider {
             if (!this.lock?.isLocked()) {
                 return groups;
             }
-            applyReadonly(groups);
+            makeHeaderActionsInert(applyReadonly(groups));
             return this.entriesIgnoreDisabled ? makeEntriesInert(groups) : groups;
         };
     }

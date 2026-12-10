@@ -36,9 +36,11 @@ disabling would break keyboard access and selection.
 - While the kernel's editing lock holds, `EditingLockProvider` (priority 5, after the mode filter)
   applies the same readonly transform. The C7 and C8 modelers' upstream panel declares that its
   entries ignore `disabled`, so there each entry's own root is made `inert` as well, not wrapped,
-  since a wrapper would make every entry a last child and change upstream's spacing; group and
-  list item headers stay outside it, so sections still open and close. CSS gives those inputs the
-  disabled look. Each lock change remounts the panel with the user's layout and selection, because
+  since a wrapper would make every entry a last child and change upstream's spacing. A group
+  header's actions (the template group's Select and Applied menu) are inert on every panel, as
+  no header action reads `disabled`, but not its section toggle, so sections still open and
+  close; list item headers stay usable as well. The inline-scripting "Open script in editor"
+  buttons are disabled. CSS gives those inputs the disabled look. Each lock change remounts the panel with the user's layout and selection, because
   the FEEL and JSON fields read `disabled` only when they mount. Cost: on C7 and C8 a locked value
   cannot be selected or copied and screen readers skip the entries, while the fork's disabled
   fields stay in the accessibility tree; the panel looks disabled at once, while the palette's
