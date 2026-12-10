@@ -1,4 +1,4 @@
-import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * What became of one core write: `stale` when it was made against a replaced

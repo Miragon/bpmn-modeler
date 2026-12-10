@@ -20,7 +20,7 @@ inside, and `src/architecture.spec.ts` checks which folder imports which
 | Folder        | Holds                                                                                                             | Imports               |
 | ------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------- |
 | `engine/`     | the engines, their detection and namespaces, the execution-platform attributes, the engine versions               | no folder             |
-| `documents/`  | a blank document, the empty DMN diagram, the XML comment and CDATA scan                                           | no folder             |
+| `documents/`  | a blank document, the empty DMN diagram, the XML comment and CDATA scan, line endings                             | no folder             |
 | `geometry/`   | the polyline walk, canvas size, the format and cleanup results                                                    | no folder             |
 | `lint/`       | lint reports and the bpmnlint config                                                                              | no folder             |
 | `merge/`      | the merge vocabulary, the build notes and their readers, Git's conflict markers                                   | no folder             |
