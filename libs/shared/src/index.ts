@@ -33,3 +33,8 @@ export {
     patchText,
     withoutClosingLineBreaks,
 } from "./textMerge/domain/lineMerge";
+export {
+    type CrossingEditMerge,
+    type CrossingEditSides,
+    mergeCrossingEdit,
+} from "./textMerge/domain/crossingEdit";

@@ -26,7 +26,7 @@ interface LineHunk {
     readonly lines: readonly string[];
 }
 
-interface MergeLinesOptions {
+export interface MergeLinesOptions {
     /** A change both made alike goes in once instead of conflicting. */
     readonly sameOnce?: boolean;
     /** An insertion at the edge of a change the other made conflicts, as in git. */
@@ -233,25 +233,34 @@ export function lineChanges(prev: string, next: string): LineChange[] | undefine
     }));
 }
 
+/** A line merge's hunks, or why it has none. */
+export type LineMergeOutcome =
+    | { readonly kind: "merged"; readonly hunks: Hunk[] }
+    /** Both changed the same lines, or both the first line. */
+    | { readonly kind: "sameLines" }
+    /** A side changed more than the diff's bound of line edits. */
+    | { readonly kind: "lineBound" };
+
+const SAME_LINES: LineMergeOutcome = { kind: "sameLines" };
+
 /**
  * designIQ's `mergeLines`, on texts without their closing line breaks: the
  * changes `base` → `next` placed into `current`, as hunks against `current`,
- * last first; undefined for a change of the same lines, or of the first line
- * by both. The local edit merges whole or not at all.
+ * last first. The local edit merges whole or not at all.
  */
 function mergeLines(
     base: string,
     current: string,
     next: string,
     options: MergeLinesOptions,
-): Hunk[] | undefined {
+): LineMergeOutcome {
     const idsOf = lineIds();
     const currentLines = linesOf(current);
     const nextLines = linesOf(next);
     const baseIds = idsOf(linesOf(base));
     const arrived = lineHunks(baseIds, idsOf(currentLines), currentLines);
     const local = lineHunks(baseIds, idsOf(nextLines), nextLines);
-    if (!arrived || !local) return undefined;
+    if (!arrived || !local) return { kind: "lineBound" };
 
     const lineAt = [0];
     for (const line of currentLines) lineAt.push(lineAt[lineAt.length - 1] + line.length);
@@ -272,12 +281,12 @@ function mergeLines(
         (insert.start === change.start || insert.start === change.end);
     for (const hunk of local) {
         if (options.sameOnce && arrived.some((other) => same(hunk, other))) continue;
-        if (arrived.some((other) => clash(hunk, other))) return undefined;
+        if (arrived.some((other) => clash(hunk, other))) return SAME_LINES;
         if (
             options.edgesClash &&
             arrived.some((other) => atEdge(hunk, other) || atEdge(other, hunk))
         ) {
-            return undefined;
+            return SAME_LINES;
         }
         for (; before < arrived.length && arrived[before].end <= hunk.start; before++) {
             const other = arrived[before];
@@ -291,7 +300,7 @@ function mergeLines(
             insert: hunk.lines.join(""),
         });
     }
-    return hunks.reverse();
+    return { kind: "merged", hunks: hunks.reverse() };
 }
 
 /** The closing line breaks follow `next` only where `current` left them as `base` had them. */
@@ -308,7 +317,26 @@ export function closingLineBreakHunks(base: string, current: string, next: strin
 /**
  * The local edit `base` → `next` merged line by line into `current`, `base`
  * with the changes that arrived meanwhile: hunks against `current` to apply
- * with {@link patchText}, or undefined for a conflict or a diff past
+ * with {@link patchText}, or why it does not merge.
+ */
+export function lineMergeOf(
+    base: string,
+    current: string,
+    next: string,
+    options: MergeLinesOptions = {},
+): LineMergeOutcome {
+    const body = mergeLines(
+        withoutClosingLineBreaks(base),
+        withoutClosingLineBreaks(current),
+        withoutClosingLineBreaks(next),
+        options,
+    );
+    if (body.kind !== "merged") return body;
+    return { kind: "merged", hunks: [...closingLineBreakHunks(base, current, next), ...body.hunks] };
+}
+
+/**
+ * {@link lineMergeOf}'s hunks, or undefined for a conflict or a diff past
  * 1000 line edits on either side.
  */
 export function mergeTextsByLine(
@@ -317,11 +345,6 @@ export function mergeTextsByLine(
     next: string,
     options: MergeLinesOptions = {},
 ): Hunk[] | undefined {
-    const body = mergeLines(
-        withoutClosingLineBreaks(base),
-        withoutClosingLineBreaks(current),
-        withoutClosingLineBreaks(next),
-        options,
-    );
-    return body && [...closingLineBreakHunks(base, current, next), ...body];
+    const outcome = lineMergeOf(base, current, next, options);
+    return outcome.kind === "merged" ? outcome.hunks : undefined;
 }

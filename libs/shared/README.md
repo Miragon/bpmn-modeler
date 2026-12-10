@@ -25,7 +25,7 @@ the entry stays pure ([protocol folders](../../docs/adr/workspace-layouts.md#pro
 | `protocol/domain/` | `messages.ts` (the `Query` and `Command` bases, sync and log messages), `modeler.ts`, the feature protocols (`addOnsView.ts`, `dmnDiffMessages.ts`, `mergePaneMessages.ts`) and `protocolMessageMap.ts` |
 | `surfaces/domain/` | each surface's command list, `webviewSurfaces.ts`, the preview command table and its shared reasons, the attributes a host writes into a page's shell |
 | `flush/domain/` | the flush queries and reply rules (`documentFlush.ts`), `HostDocumentRevisions` |
-| `textMerge/domain/` | `mergeTextsByLine`, designIQ's three-way line merge of a document text (MIT, attributed in the file), and `patchText`, which applies its `Hunk`s. Exported only for the crossing simulation, which rebuilds designIQ's other two merges and describes its cases: `diffHunks`, `closingLineBreakHunks`, `withoutClosingLineBreaks` and `lineChanges` |
+| `textMerge/domain/` | `mergeTextsByLine`, designIQ's three-way line merge of a document text (MIT, attributed in the file), and `patchText`, which applies its `Hunk`s. `mergeCrossingEdit`, the merge of a page edit that crossed a change of the document, which the core and the emulated extension host both apply. Exported only for the crossing simulation, which rebuilds designIQ's other two merges and describes its cases: `diffHunks`, `closingLineBreakHunks`, `withoutClosingLineBreaks` and `lineChanges` |
 | `theme/domain/` | `brandModeOf` |
 | `deployment/domain/` | `deploymentTargets.schema.json`, which the VS Code and IntelliJ builds copy |
 
