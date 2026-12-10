@@ -154,7 +154,7 @@ export class BpmnModelerService {
                 return false;
             }
             if (
-                !(await this.documents.writeAndConfirm(
+                !(await this.documents.writeBehindPage(
                     editorId,
                     migration.document.xml,
                     snapshot.revision,

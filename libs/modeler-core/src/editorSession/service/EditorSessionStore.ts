@@ -6,6 +6,7 @@ import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandTarget } from "../domain/CommandTarget";
 import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
+import { RevisionTextHistory } from "../domain/revisionTextHistory";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
 
@@ -35,6 +36,7 @@ export class EditorSessionStore {
     private readonly editorQueues: Map<EditorHandle, Promise<void>> = new Map();
     private readonly latestDocumentSync: Map<EditorHandle, string> = new Map();
     private readonly hostDocumentRevisions: Map<EditorHandle, number> = new Map();
+    private readonly revisionTexts: Map<EditorHandle, RevisionTextHistory> = new Map();
 
     private readonly commandTarget = new CommandTarget();
     private readonly statusSlots = new StatusSlotOwnership();
@@ -60,14 +62,14 @@ export class EditorSessionStore {
         // current and leaves the open count and the command target alone.
         this.editors.set(handle.id, handle);
         if (replaced && replaced !== handle) {
-            this.editorQueues.delete(replaced);
-            this.latestDocumentSync.delete(replaced);
-            this.hostDocumentRevisions.delete(replaced);
+            this.forgetSessionState(replaced);
             // Retire the exact old session before the replacement's participants
             // register URI-keyed services and subscriptions.
             replaced.dispose();
         }
         if (!this.hostDocumentRevisions.has(handle)) this.hostDocumentRevisions.set(handle, 0);
+        if (!this.revisionTexts.has(handle))
+            this.revisionTexts.set(handle, new RevisionTextHistory());
         this.announceActiveEditor(this.commandTarget.open(handle.id, handle.isActive()));
         this.onOpenCountChanged(this.editors.size);
     }
@@ -161,6 +163,24 @@ export class EditorSessionStore {
         if (handle !== session) return false;
         const expected = this.latestDocumentSync.get(handle);
         return expected === undefined || sameDocumentText(handle.getContent(), expected);
+    }
+
+    /** Remembers `text` as the last the document of this exact session held at `revision`. */
+    recordRevisionText(editorId: string, session: object, revision: number, text: string): void {
+        this.revisionTextsOf(editorId, session)?.record(revision, text);
+    }
+
+    /** A write the page did not produce changed the document at `revision`: no text there is a base. */
+    closeRevisionText(editorId: string, session: object, revision: number): void {
+        this.revisionTextsOf(editorId, session)?.close(revision);
+    }
+
+    /**
+     * The last text this exact session's document held at `revision`, the base
+     * of a page edit made at it; `undefined` once forgotten or closed.
+     */
+    textAtRevision(editorId: string, session: object, revision: number): string | undefined {
+        return this.revisionTextsOf(editorId, session)?.textAt(revision);
     }
 
     /** EOL-insensitive content verification scoped to an exact editor session. */
@@ -410,6 +430,7 @@ export class EditorSessionStore {
         this.editorQueues.clear();
         this.latestDocumentSync.clear();
         this.hostDocumentRevisions.clear();
+        this.revisionTexts.clear();
     }
 
     private disposeEditor(editorId: string, expected?: EditorHandle): boolean {
@@ -417,14 +438,25 @@ export class EditorSessionStore {
         if (!handle || (expected && handle !== expected)) return false;
         handle.dispose();
         this.editors.delete(editorId);
-        this.editorQueues.delete(handle);
-        this.latestDocumentSync.delete(handle);
-        this.hostDocumentRevisions.delete(handle);
+        this.forgetSessionState(handle);
 
         this.onOpenCountChanged(this.editors.size);
 
         this.announceActiveEditor(this.commandTarget.close(editorId, [...this.editors.keys()]));
         return true;
+    }
+
+    private forgetSessionState(handle: EditorHandle): void {
+        this.editorQueues.delete(handle);
+        this.latestDocumentSync.delete(handle);
+        this.hostDocumentRevisions.delete(handle);
+        this.revisionTexts.delete(handle);
+    }
+
+    // Never creates a history: a late record after dispose() would keep one that nothing frees.
+    private revisionTextsOf(editorId: string, session: object): RevisionTextHistory | undefined {
+        const handle = this.editors.get(editorId);
+        return handle === session ? this.revisionTexts.get(handle) : undefined;
     }
 
     private announceActiveEditor(editorId: string | undefined): void {

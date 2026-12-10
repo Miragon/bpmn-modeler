@@ -18,6 +18,8 @@ interface ModelerKind {
     readonly path: string;
     readonly model: string;
     readonly restoredModel: string;
+    /** A model a peer or another editor wrote. */
+    readonly changedModel: string;
     readonly fileQuery: (BpmnFileQuery | DmnFileQuery | FormFileQuery)["type"];
     create(host: TestHost): ModelerDocumentService;
 }
@@ -28,6 +30,7 @@ const KINDS: ModelerKind[] = [
         path: "/work/diagram.bpmn",
         model: BpmnDocument.empty("c8", "8.8.0").xml,
         restoredModel: BpmnDocument.empty("c7", "7.22.0").xml,
+        changedModel: BpmnDocument.empty("c8", "8.7.0").xml,
         fileQuery: "BpmnFileQuery",
         create: (host) =>
             new BpmnModelerService(
@@ -45,6 +48,8 @@ const KINDS: ModelerKind[] = [
         model: '<?xml version="1.0"?><definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="d"/>',
         restoredModel:
             '<?xml version="1.0"?><definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="restored"/>',
+        changedModel:
+            '<?xml version="1.0"?><definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="changed"/>',
         fileQuery: "DmnFileQuery",
         create: (host) => new DmnModelerService(host.store, host.documents, host.notifier),
     },
@@ -53,6 +58,7 @@ const KINDS: ModelerKind[] = [
         path: "/work/request.form",
         model: '{"components":[],"type":"default","id":"Form_Request"}',
         restoredModel: '{"components":[],"type":"default","id":"Form_Restored"}',
+        changedModel: '{"components":[],"type":"default","id":"Form_Changed"}',
         fileQuery: "FormFileQuery",
         create: (host) => {
             const pendingEdits = new PendingEditsFlush(
@@ -292,5 +298,190 @@ describe("an empty BPMN file at open", () => {
         expect(fileContents(editor, KINDS[0])).toEqual([peerModel]);
         expect(editor.content).toBe(peerModel);
         expect(host.notifier.errors).toEqual([]);
+    });
+});
+
+function textAt(opened: ReturnType<typeof openEditor>, revision: number): string | undefined {
+    const { host, editor } = opened;
+    const session = host.store.captureEditorSession(editor.id)!;
+    return host.store.textAtRevision(editor.id, session, revision);
+}
+
+const pageEdit = (kind: ModelerKind) => kind.restoredModel;
+const outsideChange = (kind: ModelerKind) => kind.changedModel;
+
+describe.each(KINDS)("the text of recent revisions of an open $name document", (kind) => {
+    describe.each(HOSTS)("on $name", (documentHost) => {
+        it("remembers the loaded text at revision 0", async () => {
+            const opened = openEditorOn(documentHost, kind, kind.model);
+
+            await opened.settled(opened.service.display(opened.editor.id));
+
+            expect(textAt(opened, 0)).toBe(kind.model);
+        });
+
+        it("remembers an outside change at its revision and keeps the older revision's text", async () => {
+            const opened = openEditorOn(documentHost, kind, kind.model);
+            await opened.settled(opened.service.display(opened.editor.id));
+
+            await opened.changeFromOutside(outsideChange(kind));
+
+            expect(textAt(opened, 0)).toBe(kind.model);
+            expect(textAt(opened, 1)).toBe(outsideChange(kind));
+        });
+
+        it("replaces the text at a revision with an accepted page sync, and its echo adds no revision", async () => {
+            const opened = openEditorOn(documentHost, kind, kind.model);
+            await opened.settled(opened.service.display(opened.editor.id));
+
+            const outcome = await opened.settled(
+                opened.service.sync(opened.editor.id, pageEdit(kind), 0),
+            );
+
+            expect(outcome).toBe("applied");
+            expect(textAt(opened, 0)).toBe(pageEdit(kind));
+            expect(textAt(opened, 1)).toBeUndefined();
+            expect(opened.host.store.currentHostDocumentRevision(opened.editor.id)).toBe(0);
+        });
+
+        it("keeps nothing of a sync answered stale", async () => {
+            const opened = openEditorOn(documentHost, kind, kind.model);
+            await opened.settled(opened.service.display(opened.editor.id));
+            await opened.changeFromOutside(outsideChange(kind));
+
+            const outcome = await opened.settled(
+                opened.service.sync(opened.editor.id, pageEdit(kind), 0),
+            );
+
+            expect(outcome).toBe("stale");
+            expect(textAt(opened, 0)).toBe(kind.model);
+            expect(textAt(opened, 1)).toBe(outsideChange(kind));
+        });
+
+        it("records a write that resolves after an outside change at the revision it was made against", async () => {
+            const opened = openEditorOn(documentHost, kind, kind.model);
+            await opened.settled(opened.service.display(opened.editor.id));
+            const write = holdNext(opened.editor, "writeContent");
+            const syncing = opened.service.sync(opened.editor.id, pageEdit(kind), 0);
+            await write.reached;
+
+            await opened.changeFromOutside(outsideChange(kind));
+            write.release();
+            await opened.settled(syncing);
+
+            expect(textAt(opened, 0)).toBe(pageEdit(kind));
+            expect(textAt(opened, 1)).toBe(outsideChange(kind));
+        });
+
+        it("remembers the model it initialised an empty file with at the snapshot's revision", async () => {
+            const opened = openEditorOn(documentHost, kind, "");
+
+            await opened.settled(opened.service.display(opened.editor.id));
+
+            expect(opened.editor.content.trim()).not.toBe("");
+            expect(withLf(textAt(opened, 0)!)).toBe(withLf(opened.editor.content));
+        });
+    });
+
+    it.each([{ outcome: "refused" as const }, { outcome: "stale" as const }])(
+        "keeps nothing of a page sync the host answers $outcome",
+        async ({ outcome }) => {
+            const opened = openEditor(kind, kind.model);
+            await opened.service.display(opened.editor.id);
+            opened.editor.writeContent = async () => outcome;
+
+            expect(await opened.service.sync(opened.editor.id, pageEdit(kind), 0)).toBe(outcome);
+
+            expect(textAt(opened, 0)).toBe(kind.model);
+        },
+    );
+
+    it("records nothing in a replacement for a write of the session it replaced", async () => {
+        const opened = openEditor(kind, kind.model);
+        await opened.service.display(opened.editor.id);
+        const write = holdNext(opened.editor, "writeContent");
+        const syncing = opened.service.sync(opened.editor.id, pageEdit(kind), 0);
+        await write.reached;
+        const reopened = opened.host.openEditor(kind.path, kind.model);
+        opened.service.registerSession(reopened.id);
+
+        write.release();
+        await syncing;
+
+        expect(textAt(opened, 0)).toBeUndefined();
+    });
+
+    it("records an initialisation that resolves after an outside change at the snapshot's revision", async () => {
+        const opened = openEditor(kind, "");
+        const { editor, service } = opened;
+        const write = holdNext(editor, "writeContent");
+        const initializing = service.display(editor.id);
+        await write.reached;
+        editor.changeDocument(outsideChange(kind));
+        const outsideDisplay = service.display(editor.id, true);
+
+        write.release();
+        await Promise.all([initializing, outsideDisplay]);
+
+        expect(opened.host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(textAt(opened, 0)).toBe(editor.content);
+        expect(textAt(opened, 1)).toBe(outsideChange(kind));
+    });
+
+    it("keeps the loaded empty text when the host refuses the initialisation", async () => {
+        const opened = openEditor(kind, "");
+        opened.editor.refusesWrites = true;
+
+        await opened.service.display(opened.editor.id).catch(() => undefined);
+
+        expect(opened.editor.content).toBe("");
+        expect(textAt(opened, 0)).toBe("");
+    });
+
+    it("records nothing in a replacement for an initialisation of the session it replaced", async () => {
+        const opened = openEditor(kind, "");
+        const write = holdNext(opened.editor, "writeContent");
+        const initializing = opened.service.display(opened.editor.id);
+        await write.reached;
+        const reopened = opened.host.openEditor(kind.path, "");
+        opened.service.registerSession(reopened.id);
+
+        write.release();
+        await initializing.catch(() => undefined);
+
+        expect(textAt(opened, 0)).toBeUndefined();
+    });
+
+    it("remembers a text at the revision a bridge seeds and advances", async () => {
+        const opened = openEditor(kind, kind.model);
+        const { host, editor, service } = opened;
+        host.store.setHostDocumentRevision(editor.id, 5);
+        await service.display(editor.id);
+
+        editor.content = outsideChange(kind);
+        host.store.setHostDocumentRevision(editor.id, 9);
+        await service.display(editor.id, false);
+
+        expect([5, 6, 9].map((revision) => textAt(opened, revision))).toEqual([
+            kind.model,
+            undefined,
+            outsideChange(kind),
+        ]);
+    });
+
+    it("answers a stale sync stale, writes nothing and posts nothing although it holds its base", async () => {
+        const opened = openEditor(kind, kind.model);
+        const { editor, service } = opened;
+        await service.display(editor.id);
+        editor.changeDocument(outsideChange(kind));
+        await service.display(editor.id, true);
+        const posted = [...editor.posted];
+
+        const outcome = await service.sync(editor.id, pageEdit(kind), 0);
+
+        expect(textAt(opened, 0)).toBe(kind.model);
+        expect(outcome).toBe("stale");
+        expect(editor.content).toBe(outsideChange(kind));
+        expect(editor.posted).toEqual(posted);
     });
 });
