@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getDirectEditingContent } from "@miragon/bpmn-modeler-clipboard";
 import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
+import { readRemountablePanel } from "@miragon/bpmn-modeler-properties-panel/upstreamInternals/panelRendererInternals";
 
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
 import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
@@ -330,5 +331,40 @@ describe("the properties panel's field and pop-up shape (panel input put-back pi
         } finally {
             surface.destroy();
         }
+    });
+});
+
+describe("readRemountablePanel (bpmn-js-properties-panel renderer shape pin)", () => {
+    it("remounts the panel with the layout it was given", async () => {
+        const { container, panel } = mountWithPanel();
+        const surface = await createModeler(container, {
+            engine: "c8",
+            propertiesPanel: { parent: panel },
+            linting: false,
+        });
+        try {
+            await surface.loadDiagram(XML);
+            const renderer = readRemountablePanel(surface.getService("propertiesPanel"));
+            const general = () =>
+                panel.querySelector(
+                    '[data-group-id="group-general"] .bio-properties-panel-group-header',
+                );
+
+            renderer.keepLayout({ open: true, groups: { general: { open: false } } });
+            renderer.remount(
+                surface.getService<{ get(id: string): unknown }>("elementRegistry").get("Task_1"),
+            );
+            await vi.waitFor(() => expect(general()).not.toBeNull());
+            expect(general()!.classList).not.toContain("open");
+
+            renderer.unmount();
+            expect(general()).toBeNull();
+        } finally {
+            surface.destroy();
+        }
+    });
+
+    it("throws when the renderer lacks its private members", () => {
+        expect(() => readRemountablePanel({ _render: () => undefined })).toThrow(/_destroy/);
     });
 });

@@ -1,5 +1,6 @@
 import { BpmnPropertiesPanelModule } from "bpmn-js-properties-panel";
 import { FlushableDebounceInputModule } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
+import { PANEL_ENTRIES_IGNORE_DISABLED } from "@miragon/bpmn-modeler-properties-panel/editingLock/EditingLockProvider";
 
 /**
  * The upstream panel the engine providers render in. The flushable
@@ -8,4 +9,5 @@ import { FlushableDebounceInputModule } from "@miragon/bpmn-modeler-properties-p
  */
 export const UpstreamPropertiesPanelModule = {
     __depends__: [BpmnPropertiesPanelModule, FlushableDebounceInputModule],
+    [PANEL_ENTRIES_IGNORE_DISABLED]: ["value", true],
 };

@@ -35,6 +35,7 @@ interface CommandStack {
 
 interface EditorActions {
     trigger(action: string, opts?: object): unknown;
+    register(action: string, listener: () => void): void;
     _actions: Record<string, unknown>;
 }
 
@@ -216,6 +217,20 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         expect(locked.refusals()).toHaveLength(1);
     });
 
+    it("refuses an editor action that never reaches the command stack", async () => {
+        const locked = await lockedSession();
+        const editorActions = locked.service<EditorActions>("editorActions");
+        let ran = false;
+        editorActions.register("toolOfAnAddOn", () => {
+            ran = true;
+        });
+
+        editorActions.trigger("toolOfAnAddOn");
+
+        expect(ran).toBe(false);
+        expect(locked.refusals()).toHaveLength(1);
+    });
+
     it("refuses a move of an element, but a press that only selects passes silently", async () => {
         const locked = await lockedSession();
         const start = locked.centerOf("Task_1");
@@ -349,13 +364,19 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         await settleObserver();
 
         expect(locked.panelFields().length).toBeGreaterThan(0);
-        // The upstream panel's fields ignore `disabled`, so its body is inert instead.
+        // The upstream panel's fields ignore `disabled`, so its entries are inert instead.
         expect(
             locked
                 .panelFields()
                 .filter((field) => !field.disabled && field.closest("[inert]") === null)
                 .map((field) => field.name || field.id),
         ).toEqual([]);
+        const closedGroup = document.querySelector<HTMLElement>(
+            ".bio-properties-panel-group-header:not(.open)",
+        )!;
+        expect(closedGroup.closest("[inert]")).toBeNull();
+        await userEvent.click(closedGroup);
+        expect(closedGroup.classList).toContain("open");
 
         locked.lock.unlock();
         await settleObserver();

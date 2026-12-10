@@ -76,7 +76,11 @@ async function loadDefinitions(xml: string) {
  */
 export async function createPanelServices(
     xml: string,
-    { readonly = false, editingLock }: { readonly?: boolean; editingLock?: unknown } = {},
+    {
+        readonly = false,
+        editingLock,
+        extraServices = {},
+    }: { readonly?: boolean; editingLock?: unknown; extraServices?: Record<string, unknown> } = {},
 ) {
     const { moddle, definitions, elementsById } = await loadDefinitions(xml);
     const eventBus = new EventBus();
@@ -120,6 +124,7 @@ export async function createPanelServices(
         translate: (text: string) => text,
         debounceInput: (callback: unknown) => callback,
         ...(editingLock === undefined ? {} : { editingLock }),
+        ...extraServices,
     };
 
     const injector = {
@@ -186,9 +191,9 @@ export function createRenderer(
 export async function renderPanel(
     xml: string,
     elementId: string,
-    { readonly = false, editingLock }: { readonly?: boolean; editingLock?: unknown } = {},
+    options: Parameters<typeof createPanelServices>[1] = {},
 ) {
-    const services = await createPanelServices(xml, { readonly, editingLock });
+    const services = await createPanelServices(xml, options);
     const { eventBus, commandStack, shapeOf } = services;
 
     // Attached to the document because ReferenceSelect looks its focus target up globally.

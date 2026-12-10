@@ -3,7 +3,7 @@ import { EDITING_LOCK_CHANGED } from "@miragon/bpmn-modeler-types/domain";
 import { describe, expect, it } from "vitest";
 
 import { BPMN_NAMESPACES, renderPanel } from "../__fixtures__/panelHarness";
-import { EditingLockProvider } from "./EditingLockProvider";
+import { EditingLockProvider, PANEL_ENTRIES_IGNORE_DISABLED } from "./EditingLockProvider";
 
 const XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions ${BPMN_NAMESPACES} id="Definitions_1">
@@ -12,9 +12,12 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmn:process>
 </bpmn:definitions>`;
 
-async function lockablePanel({ locked = false } = {}) {
+async function lockablePanel({ locked = false, entriesIgnoreDisabled = false } = {}) {
     const lock = { locked, isLocked: () => lock.locked };
-    const panel = await renderPanel(XML, "Process_1", { editingLock: lock });
+    const panel = await renderPanel(XML, "Process_1", {
+        editingLock: lock,
+        extraServices: entriesIgnoreDisabled ? { [PANEL_ENTRIES_IGNORE_DISABLED]: true } : {},
+    });
     await act(() => {
         new EditingLockProvider(panel.renderer, panel.eventBus, panel.injector);
         panel.eventBus.fire("propertiesPanel.providersChanged");
@@ -28,12 +31,15 @@ async function lockablePanel({ locked = false } = {}) {
         lock.locked = value;
         await act(() => panel.eventBus.fire(EDITING_LOCK_CHANGED, { locked: value }));
     };
-    return { panel, fields, setLocked };
+    const headers = () => [
+        ...panel.host.querySelectorAll<HTMLElement>(".bio-properties-panel-group-header"),
+    ];
+    return { panel, fields, headers, setLocked };
 }
 
 describe("EditingLockProvider", () => {
     it("draws every entry disabled once the lock is taken, as new fields", async () => {
-        const { fields, setLocked } = await lockablePanel();
+        const { panel, fields, setLocked } = await lockablePanel();
         const before = fields();
         expect(before.some((field) => !field.disabled)).toBe(true);
 
@@ -42,20 +48,41 @@ describe("EditingLockProvider", () => {
         const after = fields();
         expect(after.length).toBeGreaterThan(0);
         expect(after.filter((field) => !field.disabled)).toEqual([]);
-        expect(after.every((field) => field.closest("[inert]") !== null)).toBe(true);
+        // Disabled fields stay readable, so nothing in the panel is inert.
+        expect(panel.host.querySelector("[inert]")).toBeNull();
         // Remounted: a field that reads its readonly state only when it mounts follows too.
         expect(after.some((field) => before.includes(field))).toBe(false);
     });
 
-    it("draws the entries editable again once the lock is released", async () => {
-        const { fields, setLocked } = await lockablePanel({ locked: true });
-        expect(fields().filter((field) => !field.disabled)).toEqual([]);
+    it("makes the entries inert, and no group header, on a panel whose entries ignore `disabled`", async () => {
+        const { panel, fields, headers, setLocked } = await lockablePanel({
+            entriesIgnoreDisabled: true,
+        });
 
-        await setLocked(false);
+        await setLocked(true);
 
-        expect(fields().some((field) => !field.disabled)).toBe(true);
-        expect(fields().some((field) => field.closest("[inert]") !== null)).toBe(false);
+        expect(fields().length).toBeGreaterThan(0);
+        expect(fields().filter((field) => field.closest("[inert]") === null)).toEqual([]);
+        expect(headers().length).toBeGreaterThan(0);
+        expect(headers().filter((header) => header.closest("[inert]") !== null)).toEqual([]);
+        expect(panel.renderer._container.closest("[inert]")).toBeNull();
     });
+
+    it.each([false, true])(
+        "draws the entries editable again once the lock is released (entries ignore `disabled`: %s)",
+        async (entriesIgnoreDisabled) => {
+            const { fields, setLocked } = await lockablePanel({
+                locked: true,
+                entriesIgnoreDisabled,
+            });
+            expect(fields().filter((field) => !field.disabled)).toEqual([]);
+
+            await setLocked(false);
+
+            expect(fields().some((field) => !field.disabled)).toBe(true);
+            expect(fields().some((field) => field.closest("[inert]") !== null)).toBe(false);
+        },
+    );
 
     it("keeps the layout the user left the panel in across the remount", async () => {
         const { panel, setLocked } = await lockablePanel();

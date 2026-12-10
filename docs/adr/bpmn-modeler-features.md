@@ -34,12 +34,15 @@ disabling would break keyboard access and selection.
   keeps neutral and registered host-custom groups and removes engine entries. Camunda providers
   replace the timer and multi-instance groups wholesale, so those are omitted in tagged Design.
 - While the kernel's editing lock holds, `EditingLockProvider` (priority 5, after the mode filter)
-  applies the same readonly transform, and makes the panel body `inert`, because the C7 and C8
-  modelers draw with the upstream renderer, whose entries ignore `disabled`; CSS gives inert inputs
-  the disabled look. Each lock change remounts the panel with the user's layout and selection,
-  because the FEEL and JSON fields read `disabled` only when they mount. Cost: the panel looks
-  disabled at once, while the palette's disabled look waits for the banner (800 ms), since the
-  remount cannot be delayed without leaving fields enabled.
+  applies the same readonly transform. The C7 and C8 modelers' upstream panel declares that its
+  entries ignore `disabled`, so there each entry is drawn inside an `inert` box as well; group and
+  list item headers stay outside it, so sections still open and close. CSS gives those inputs the
+  disabled look. Each lock change remounts the panel with the user's layout and selection, because
+  the FEEL and JSON fields read `disabled` only when they mount. Cost: on C7 and C8 a locked value
+  cannot be selected or copied and screen readers skip the entries, while the fork's disabled
+  fields stay in the accessibility tree; the panel looks disabled at once, while the palette's
+  disabled look waits for the banner (800 ms), since the remount cannot be delayed without leaving
+  fields enabled.
 - Baseline is bpmn-js-properties-panel 5.65.0; engine group IDs and upstream assumptions need
   rechecking on dependency updates. Forked TSX uses the panel's vendored Preact and production JSX
   runtime. Preserve fork headers, `LICENSE-upstream`, package attribution and the shipped
