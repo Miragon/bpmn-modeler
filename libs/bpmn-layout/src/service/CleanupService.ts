@@ -1,4 +1,9 @@
-import type { CleanupItem, CleanupOutcome } from "@miragon/bpmn-modeler-types";
+import {
+    type CleanupItem,
+    type CleanupOutcome,
+    EDITING_LOCK_SERVICE,
+    type EditingLockService,
+} from "@miragon/bpmn-modeler-types";
 
 import {
     findCleanupCandidates,
@@ -17,6 +22,12 @@ interface BpmnJsLike {
     getDefinitions(): unknown;
 }
 
+interface InjectorLike {
+    get<T>(name: string, strict: false): T | null;
+}
+
+const LOCKED_MESSAGE = "the diagram is read-only while the document's text cannot be read";
+
 /**
  * Finds and — on explicit confirmation — removes diagram garbage.
  *
@@ -31,12 +42,13 @@ interface BpmnJsLike {
  * an analysis that never ran.
  */
 export class CleanupService {
-    static $inject = ["elementRegistry", "commandStack", "bpmnjs"];
+    static $inject = ["elementRegistry", "commandStack", "bpmnjs", "injector"];
 
     constructor(
         private readonly elementRegistry: ElementRegistryLike,
         private readonly commandStack: CommandStackLike,
         private readonly bpmnjs: BpmnJsLike,
+        private readonly injector?: InjectorLike,
     ) {}
 
     inspect(): CleanupOutcome {
@@ -44,6 +56,10 @@ export class CleanupService {
     }
 
     apply(): CleanupOutcome {
+        // The lock would refuse the command, and the outcome would claim a removal.
+        if (this.injector?.get<EditingLockService>(EDITING_LOCK_SERVICE, false)?.isLocked()) {
+            return { status: "failed", items: [], message: LOCKED_MESSAGE };
+        }
         return this.guard("applied", () => {
             const definitions = this.definitions();
             const items = findCleanupCandidates(definitions);

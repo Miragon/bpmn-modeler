@@ -22,6 +22,9 @@ export function readPageEditLoss(value: unknown): PageEditLoss | undefined {
     if (edit === "command" && reason === "commandFailed") {
         return { edit, reason, ...detail };
     }
+    if (edit === "refusedEdit" && reason === "documentUnreadable") {
+        return { edit, reason, ...detail };
+    }
     if (isOneOf(LOST_INPUT_EDITS, edit) && isOneOf(LOST_INPUT_REASONS, reason)) {
         return { edit, reason, ...detail };
     }

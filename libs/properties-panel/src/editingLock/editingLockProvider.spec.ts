@@ -1,0 +1,79 @@
+import { act } from "@bpmn-io/properties-panel/preact/test-utils";
+import { EDITING_LOCK_CHANGED } from "@miragon/bpmn-modeler-types/domain";
+import { describe, expect, it } from "vitest";
+
+import { BPMN_NAMESPACES, renderPanel } from "../__fixtures__/panelHarness";
+import { EditingLockProvider } from "./EditingLockProvider";
+
+const XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions ${BPMN_NAMESPACES} id="Definitions_1">
+  <bpmn:process id="Process_1" name="Orders">
+    <bpmn:task id="Task_1" name="Check order" />
+  </bpmn:process>
+</bpmn:definitions>`;
+
+async function lockablePanel({ locked = false } = {}) {
+    const lock = { locked, isLocked: () => lock.locked };
+    const panel = await renderPanel(XML, "Process_1", { editingLock: lock });
+    await act(() => {
+        new EditingLockProvider(panel.renderer, panel.eventBus, panel.injector);
+        panel.eventBus.fire("propertiesPanel.providersChanged");
+    });
+    const fields = () => [
+        ...panel.host.querySelectorAll<HTMLInputElement>(
+            ".bio-properties-panel-input, input, textarea",
+        ),
+    ];
+    const setLocked = async (value: boolean) => {
+        lock.locked = value;
+        await act(() => panel.eventBus.fire(EDITING_LOCK_CHANGED, { locked: value }));
+    };
+    return { panel, fields, setLocked };
+}
+
+describe("EditingLockProvider", () => {
+    it("draws every entry disabled once the lock is taken, as new fields", async () => {
+        const { fields, setLocked } = await lockablePanel();
+        const before = fields();
+        expect(before.some((field) => !field.disabled)).toBe(true);
+
+        await setLocked(true);
+
+        const after = fields();
+        expect(after.length).toBeGreaterThan(0);
+        expect(after.filter((field) => !field.disabled)).toEqual([]);
+        expect(after.every((field) => field.closest("[inert]") !== null)).toBe(true);
+        // Remounted: a field that reads its readonly state only when it mounts follows too.
+        expect(after.some((field) => before.includes(field))).toBe(false);
+    });
+
+    it("draws the entries editable again once the lock is released", async () => {
+        const { fields, setLocked } = await lockablePanel({ locked: true });
+        expect(fields().filter((field) => !field.disabled)).toEqual([]);
+
+        await setLocked(false);
+
+        expect(fields().some((field) => !field.disabled)).toBe(true);
+        expect(fields().some((field) => field.closest("[inert]") !== null)).toBe(false);
+    });
+
+    it("keeps the layout the user left the panel in across the remount", async () => {
+        const { panel, setLocked } = await lockablePanel();
+        const layout = { open: true, groups: { general: { open: false } } };
+        panel.eventBus.fire("propertiesPanel.layoutChanged", { layout });
+
+        await setLocked(true);
+
+        expect(panel.renderer._layoutConfig).toEqual(layout);
+    });
+
+    it("changes nothing on a surface without the lock", async () => {
+        const panel = await renderPanel(XML, "Process_1");
+        const provider = new EditingLockProvider(panel.renderer, panel.eventBus, panel.injector);
+        const groups = [{ id: "general", entries: [{ id: "name" }] }];
+
+        expect(provider.getGroups({})(groups)).toEqual([
+            { id: "general", entries: [{ id: "name" }] },
+        ]);
+    });
+});

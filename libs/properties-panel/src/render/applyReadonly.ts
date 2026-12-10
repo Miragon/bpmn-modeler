@@ -24,7 +24,7 @@ interface ReadonlyListItem {
     [key: string]: unknown;
 }
 
-interface ReadonlyGroup {
+export interface ReadonlyGroup {
     entries?: ReadonlyEntry[];
     items?: ReadonlyListItem[];
     add?: unknown;

@@ -93,6 +93,7 @@ searchPad=type(SearchPad)
 bpmnSearch=type(BpmnSearchProvider) init[bpmnSearch]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 surfaceMode=factory(surfaceMode)
+editingLock=factory(editingLock)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
 bottomLeftCorner=factory(createBottomLeftCorner) init[bottomLeftCorner]
@@ -182,6 +183,7 @@ bpmnLayoutCommands=type(LayoutCommandInitializer) bpmnLayouter=type(Layouter) bp
 elementIdCommands=type(ElementIdCommands) elementIds=type(ElementIdsService) followNameBehavior=type(FollowNameBehavior) idFromNamePropertiesProvider=type(IdFromNamePropertiesProvider) init[elementIdCommands, followNameBehavior, idFromNamePropertiesProvider]
 propertiesPanelRoot=value(HTMLDivElement#3)
 propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter]
+propertiesPanelEditingLock=type(EditingLockProvider) init[propertiesPanelEditingLock]
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 transactionBoundaries=type(TransactionBoundaries) init[transactionBoundaries]
@@ -304,6 +306,7 @@ drilldownCentering: type(DrilldownCentering)
 drilldownFit: type(DrilldownFit)
 drilldownOverlayBehavior: type(DrilldownOverlayBehavior)
 dropOnFlowBehavior: type(DropOnFlowBehavior)
+editingLock: factory(editingLock)
 editorActions: type(BpmnEditorActions) @editorActions ×2 over type(EditorActions) @editorActions
 elementColors: type(ElementColors)
 elementFactory: type(ElementFactory) @bpmnFactory ×2 over type(ElementFactory) @canvas
@@ -411,6 +414,7 @@ popupMenuModeFilter: type(PopupMenuModeFilter)
 previewSupport: type(PreviewSupport)
 processBehavior: type(ProcessBehavior)
 propertiesPanel: type(BpmnPropertiesPanelRenderer)
+propertiesPanelEditingLock: type(EditingLockProvider)
 propertiesPanelModeFilter: type(ModeFilterProvider)
 propertiesPanelRoot: value(HTMLDivElement#3)
 removeElementBehavior: type(RemoveElementBehavior)
@@ -751,6 +755,7 @@ elementIdCommands
 followNameBehavior @elementIdCommands
 idFromNamePropertiesProvider @elementIdCommands
 propertiesPanelModeFilter
+propertiesPanelEditingLock
 customPropertiesGroups
 drilldownFit
 transactionBoundaries

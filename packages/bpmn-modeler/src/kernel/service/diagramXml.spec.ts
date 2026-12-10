@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { NoModelerError } from "@miragon/bpmn-modeler-types";
+import { isUnreadableText, NoModelerError } from "@miragon/bpmn-modeler-types";
 
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
 
@@ -22,6 +22,7 @@ describe("importDiagram", () => {
         expect(rejection).toBeInstanceOf(Error);
         expect((rejection as Error).message).toBe("bad w1");
         expect((rejection as Error).cause).toBe(failure);
+        expect(isUnreadableText(rejection)).toBe(true);
     });
 
     it("wraps a failure whose warnings are empty", async () => {
@@ -38,6 +39,7 @@ describe("importDiagram", () => {
         const importXML = vi.fn().mockRejectedValue(failure);
 
         await expect(importDiagram({ importXML }, "<x/>")).rejects.toBe(failure);
+        expect(isUnreadableText(failure)).toBe(false);
     });
 });
 

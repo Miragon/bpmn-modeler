@@ -6,6 +6,7 @@
         ".": "./src/index.ts",
         "./customGroups/CustomGroupsRegistry": "./src/customGroups/CustomGroupsRegistry.ts",
         "./debounceInput/flushableDebounceInput": "./src/debounceInput/flushableDebounceInput.ts",
+        "./editingLock/EditingLockProvider": "./src/editingLock/EditingLockProvider.ts",
         "./modeFilter/ModeFilterProvider": "./src/modeFilter/ModeFilterProvider.ts",
         "./properties-panel.css": "./src/properties-panel.css",
         "./provider/index": "./src/provider/index.ts",

@@ -36,20 +36,42 @@ function model(): { definitions: ModdleNode; orphanDi: ModdleNode; ghost: Moddle
     return { definitions, orphanDi, ghost };
 }
 
-function build(knownIds: string[] = []) {
+function build(knownIds: string[] = [], { editingLocked = false } = {}) {
     const { definitions, orphanDi, ghost } = model();
     const commandStack = { execute: vi.fn() };
     const elements = new Map(knownIds.map((id) => [id, { id }]));
     const bpmnjs = { getDefinitions: vi.fn(() => definitions) };
+    const injector = {
+        get: <T>(name: string) =>
+            (name === "editingLock" ? { isLocked: () => editingLocked } : null) as T | null,
+    };
     const service = new CleanupService(
         { get: (id: string) => elements.get(id) },
         commandStack,
         bpmnjs,
+        injector,
     );
     return { service, commandStack, bpmnjs, definitions, orphanDi, ghost };
 }
 
 describe("CleanupService", () => {
+    it("removes nothing while the editing lock holds, and says why", () => {
+        const { service, commandStack } = build([], { editingLocked: true });
+
+        expect(service.apply()).toEqual({
+            status: "failed",
+            items: [],
+            message: "the diagram is read-only while the document's text cannot be read",
+        });
+        expect(commandStack.execute).not.toHaveBeenCalled();
+    });
+
+    it("still reports findings while the editing lock holds", () => {
+        const { service } = build([], { editingLocked: true });
+
+        expect(service.inspect().status).toBe("reported");
+    });
+
     it("reports findings without changing anything", () => {
         const { service, commandStack } = build();
 

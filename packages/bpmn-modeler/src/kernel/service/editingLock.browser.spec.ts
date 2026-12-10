@@ -1,0 +1,384 @@
+import "../../styles/default.css";
+import "../../styles/themes.css";
+
+import type Canvas from "diagram-js/lib/core/Canvas";
+import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
+import type { Shape } from "diagram-js/lib/model/Types";
+import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
+
+import { createDesigner } from "../../composition/createDesigner";
+import { createModeler } from "../../composition/createModeler";
+import { createViewer } from "../../composition/createViewer";
+import { FAR_FROM_ORIGIN_XML, TASK_GATEWAY_SCRIPT_XML } from "../../__fixtures__/bpmnXml";
+import {
+    mountCanvas,
+    mountWithPanel,
+    removeMounts,
+    settleObserver,
+} from "../../testing/surfaceMount";
+import { classifiesEditorAction } from "../domain/editingLock";
+import type { LostEditReport } from "../domain/lostEdit";
+import { editingLockOf, type EditingLockAccessor } from "./editingLock";
+
+interface Point {
+    readonly x: number;
+    readonly y: number;
+}
+
+interface CommandStack {
+    canUndo(): boolean;
+    undo(): void;
+    redo(): void;
+    execute(command: string, context: object): void;
+}
+
+interface EditorActions {
+    trigger(action: string, opts?: object): unknown;
+    _actions: Record<string, unknown>;
+}
+
+interface Surface {
+    getService<T>(name: string): T;
+    loadDiagram(xml: string): Promise<unknown>;
+    reloadDiagram(xml: string): Promise<unknown>;
+    destroy(): void;
+}
+
+const RENAMED_XML = TASK_GATEWAY_SCRIPT_XML.replace('name="A"', 'name="Renamed by a peer"');
+
+const pointer = {
+    press: (at: Point) => userEvent.pointer([{ coords: at, keys: "[MouseLeft>]" }]),
+    moveTo: (to: Point) => userEvent.pointer([{ coords: to }]),
+    release: (at: Point) => userEvent.pointer([{ coords: at, keys: "[/MouseLeft]" }]),
+};
+
+type SurfaceFactory = (
+    container: HTMLElement,
+    panel: HTMLElement,
+    onEditLost: (report: LostEditReport) => void,
+) => Promise<Surface>;
+
+const EDITABLE_SURFACES: readonly { name: string; create: SurfaceFactory }[] = [
+    {
+        name: "the C7 modeler",
+        create: (container, panel, onEditLost) =>
+            createModeler(container, {
+                engine: "c7",
+                propertiesPanel: { parent: panel },
+                linting: false,
+                onEditLost,
+            } as Parameters<typeof createModeler>[1]),
+    },
+    {
+        name: "the C8 modeler",
+        create: (container, panel, onEditLost) =>
+            createModeler(container, {
+                engine: "c8",
+                propertiesPanel: { parent: panel },
+                linting: false,
+                onEditLost,
+            } as Parameters<typeof createModeler>[1]),
+    },
+    {
+        name: "the designer",
+        create: (container, panel, onEditLost) =>
+            createDesigner(container, {
+                propertiesPanel: { parent: panel },
+                onEditLost,
+            } as Parameters<typeof createDesigner>[1]),
+    },
+];
+
+class Session {
+    readonly lost: LostEditReport[] = [];
+
+    surface!: Surface;
+
+    lock!: EditingLockAccessor;
+
+    async open(create: SurfaceFactory, xml = TASK_GATEWAY_SCRIPT_XML): Promise<this> {
+        const { container, panel } = mountWithPanel(500, 400);
+        panel.style.cssText = "position:absolute;top:420px;width:500px";
+        this.surface = await create(container, panel, (report) => this.lost.push(report));
+        await this.surface.loadDiagram(xml);
+        await settleObserver();
+        this.service<Canvas>("canvas").viewbox({ x: 0, y: 0, width: 500, height: 400 });
+        this.lock = editingLockOf(this.surface)!;
+        return this;
+    }
+
+    service<S>(name: string): S {
+        return this.surface.getService<S>(name);
+    }
+
+    element(id: string): Shape {
+        return this.service<ElementRegistry>("elementRegistry").get(id) as Shape;
+    }
+
+    taskName(): string | undefined {
+        return this.element("Task_1").businessObject.name;
+    }
+
+    commandStack(): CommandStack {
+        return this.service<CommandStack>("commandStack");
+    }
+
+    rename(name: string): void {
+        this.service<{ updateLabel(element: Shape, text: string): void }>("modeling").updateLabel(
+            this.element("Task_1"),
+            name,
+        );
+    }
+
+    select(id: string): void {
+        this.service<{ select(element: Shape): void }>("selection").select(this.element(id));
+    }
+
+    page(diagram: Point): Point {
+        const canvas = this.service<Canvas>("canvas");
+        const viewbox = canvas.viewbox();
+        const box = canvas.getContainer().getBoundingClientRect();
+        return {
+            x: box.left + (diagram.x - viewbox.x) * viewbox.scale,
+            y: box.top + (diagram.y - viewbox.y) * viewbox.scale,
+        };
+    }
+
+    centerOf(id: string): Point {
+        const shape = this.element(id);
+        return this.page({ x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 });
+    }
+
+    refusals(): LostEditReport[] {
+        return this.lost.filter((report) => report.edit === "refusedEdit");
+    }
+
+    panelFields(): HTMLInputElement[] {
+        return [
+            ...document.querySelectorAll<HTMLInputElement>(
+                ".bio-properties-panel-container input, .bio-properties-panel-container textarea",
+            ),
+        ];
+    }
+}
+
+let session: Session | undefined;
+
+afterEach(() => {
+    session?.surface.destroy();
+    session = undefined;
+    removeMounts();
+});
+
+describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
+    async function lockedSession(): Promise<Session> {
+        session = await new Session().open(create);
+        session.lock.lock("documentUnreadable");
+        return session;
+    }
+
+    it("runs no command a caller executes, and reports the first refusal of the lock only", async () => {
+        const locked = await lockedSession();
+        let refused = 0;
+        locked.lock.onRefused(() => refused++);
+
+        locked.rename("Changed while locked");
+        locked.rename("Changed again");
+
+        expect(locked.taskName()).toBe("A");
+        expect(refused).toBe(2);
+        expect(locked.refusals()).toEqual([
+            expect.objectContaining({
+                edit: "refusedEdit",
+                reason: "documentUnreadable",
+                elementId: "Task_1",
+                elementName: "A",
+            }),
+        ]);
+    });
+
+    it("refuses the user's entry points to an edit", async () => {
+        const locked = await lockedSession();
+        locked.select("Task_1");
+        const editorActions = locked.service<EditorActions>("editorActions");
+
+        editorActions.trigger("removeSelection");
+        const opened = locked
+            .service<{ activate(element: Shape): boolean }>("directEditing")
+            .activate(locked.element("Task_1"));
+
+        expect(locked.element("Task_1")).toBeDefined();
+        expect(opened).toBe(false);
+        expect(document.querySelector(".djs-direct-editing-parent")?.checkVisibility()).not.toBe(
+            true,
+        );
+        expect(locked.refusals()).toHaveLength(1);
+    });
+
+    it("refuses a move of an element, but a press that only selects passes silently", async () => {
+        const locked = await lockedSession();
+        const start = locked.centerOf("Task_1");
+        const before = { x: locked.element("Task_1").x, y: locked.element("Task_1").y };
+
+        await pointer.press(start);
+        await pointer.release(start);
+        expect(locked.refusals()).toEqual([]);
+
+        await pointer.press(start);
+        await pointer.moveTo({ x: start.x + 20, y: start.y + 40 });
+        await pointer.moveTo({ x: start.x + 40, y: start.y + 80 });
+        await pointer.release({ x: start.x + 40, y: start.y + 80 });
+
+        expect({ x: locked.element("Task_1").x, y: locked.element("Task_1").y }).toEqual(before);
+        expect(locked.refusals()).toHaveLength(1);
+    });
+
+    it("refuses an undo of a step it holds, and stays silent on an undo of nothing", async () => {
+        session = await new Session().open(create);
+        session.lock.lock("documentUnreadable");
+        session.commandStack().undo();
+        expect(session.refusals()).toEqual([]);
+
+        session.lock.unlock();
+        session.rename("Edited");
+        session.lock.lock("documentUnreadable");
+        session.commandStack().undo();
+
+        expect(session.taskName()).toBe("Edited");
+        expect(session.refusals()).toHaveLength(1);
+    });
+
+    it("keeps selection, the context pad closed, copy, zoom and the hand tool working", async () => {
+        const locked = await lockedSession();
+        const editorActions = locked.service<EditorActions>("editorActions");
+
+        const copied: unknown[] = [];
+        locked
+            .service<{ on(event: string, listener: (event: { tree: object }) => void): void }>(
+                "eventBus",
+            )
+            .on("copyPaste.elementsCopied", (event) => copied.push(...Object.values(event.tree)));
+        locked.select("Task_1");
+        editorActions.trigger("copy");
+        editorActions.trigger("stepZoom", { value: 1 });
+        editorActions.trigger("handTool");
+        editorActions.trigger("selectElements");
+
+        expect(copied).not.toHaveLength(0);
+        expect(locked.service<{ isOpen(): boolean }>("contextPad").isOpen()).toBe(false);
+        expect(locked.refusals()).toEqual([]);
+    });
+
+    it("ends an open label editor when the lock is taken and reports it", async () => {
+        session = await new Session().open(create);
+        session
+            .service<{ activate(element: Shape): boolean }>("directEditing")
+            .activate(session.element("Task_1"));
+        const content = document.querySelector<HTMLElement>(".djs-direct-editing-content")!;
+        content.focus();
+        await userEvent.fill(content, "Typed");
+
+        session.lock.lock("documentUnreadable");
+
+        expect(session.service<{ isActive(): boolean }>("directEditing").isActive()).toBe(false);
+        expect(session.taskName()).toBe("A");
+        expect(session.lost).toEqual([
+            expect.objectContaining({ edit: "labelEdit", reason: "importFailed", text: "Typed" }),
+        ]);
+    });
+
+    it("holds across the import of a valid text, which runs its own commands", async () => {
+        const locked = await lockedSession();
+
+        await locked.surface.reloadDiagram(RENAMED_XML);
+        locked.rename("After the import");
+
+        expect(locked.taskName()).toBe("Renamed by a peer");
+        expect(locked.lock.isLocked()).toBe(true);
+        expect(locked.refusals()).toHaveLength(1);
+    });
+
+    it("edits again once released", async () => {
+        const locked = await lockedSession();
+
+        locked.lock.unlock();
+        locked.rename("Released");
+
+        expect(locked.taskName()).toBe("Released");
+        expect(locked.refusals()).toEqual([]);
+    });
+
+    it("marks every palette entry but the hand and the lasso disabled while it holds", async () => {
+        const locked = await lockedSession();
+        const entries = [...document.querySelectorAll<HTMLElement>(".djs-palette .entry")];
+        const disabled = (action: string) =>
+            entries.find((entry) => entry.dataset.action === action)?.getAttribute("aria-disabled");
+
+        expect(disabled("hand-tool")).toBeNull();
+        expect(disabled("lasso-tool")).toBeNull();
+        expect(disabled("create.task")).toBe("true");
+
+        locked.lock.unlock();
+        expect(disabled("create.task")).toBeNull();
+    });
+
+    it("draws the properties panel readonly while it holds", async () => {
+        const locked = await lockedSession();
+        locked.select("Task_1");
+        await settleObserver();
+
+        expect(locked.panelFields().length).toBeGreaterThan(0);
+        // The upstream panel's fields ignore `disabled`, so its body is inert instead.
+        expect(
+            locked
+                .panelFields()
+                .filter((field) => !field.disabled && field.closest("[inert]") === null)
+                .map((field) => field.name || field.id),
+        ).toEqual([]);
+
+        locked.lock.unlock();
+        await settleObserver();
+        expect(
+            locked
+                .panelFields()
+                .some((field) => !field.disabled && field.closest("[inert]") === null),
+        ).toBe(true);
+    });
+
+    it("decides every editor action the surface registers", async () => {
+        session = await new Session().open(create);
+        const actions = Object.keys(session.service<EditorActions>("editorActions")._actions);
+
+        expect(actions.filter((action) => !classifiesEditorAction(action))).toEqual([]);
+    });
+});
+
+describe("the editing lock on the modeler's own alignment", () => {
+    it("aligns nothing while the lock holds, and reports no refusal", async () => {
+        session = await new Session().open(EDITABLE_SURFACES[0]!.create, FAR_FROM_ORIGIN_XML);
+        const modeler = session.surface as Surface & {
+            setSettings(settings: object): void;
+            alignElementsToOrigin(): void;
+        };
+        modeler.setSettings({ alignToOrigin: true });
+        session.lock.lock("documentUnreadable");
+        const canUndoBefore = session.commandStack().canUndo();
+
+        modeler.alignElementsToOrigin();
+
+        expect(session.commandStack().canUndo()).toBe(canUndoBefore);
+        expect(session.refusals()).toEqual([]);
+    });
+});
+
+describe("the editing lock on the viewer", () => {
+    it("is not there, since the viewer edits nothing", async () => {
+        const viewer = await createViewer(mountCanvas(400, 300), {});
+        try {
+            expect(editingLockOf(viewer)).toBeUndefined();
+        } finally {
+            viewer.destroy();
+        }
+    });
+});

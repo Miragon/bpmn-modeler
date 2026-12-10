@@ -1,6 +1,7 @@
 // Deep imports: the library's root entry brings the forked panel, whose
 // `propertiesPanel` would replace the engine feature's.
 import { CustomGroupsModule } from "@miragon/bpmn-modeler-properties-panel/customGroups/CustomGroupsRegistry";
+import { EditingLockPanelModule } from "@miragon/bpmn-modeler-properties-panel/editingLock/EditingLockProvider";
 import { ModeFilterModule } from "@miragon/bpmn-modeler-properties-panel/modeFilter/ModeFilterProvider";
 import type { EditableSurfaceMode } from "@miragon/bpmn-modeler-types/domain";
 
@@ -16,8 +17,9 @@ export interface PropertiesPanelFeatureOptions {
 }
 
 /**
- * @experimental What every panel shares: where it renders, the mode filter and
- * the custom groups. The panel itself comes from the engine feature.
+ * @experimental What every panel shares: where it renders, the mode filter, the
+ * readonly state of the editing lock and the custom groups. The panel itself
+ * comes from the engine feature.
  */
 export function propertiesPanel({
     parent,
@@ -30,6 +32,7 @@ export function propertiesPanel({
             // Script controls look their panel up here, never in a sibling surface's.
             { propertiesPanelRoot: ["value", parent] },
             ModeFilterModule,
+            EditingLockPanelModule,
             CustomGroupsModule,
         ],
         config: { propertiesPanel: { parent, feelPopupContainer }, propertiesPanelMode: mode },

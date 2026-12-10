@@ -13,6 +13,8 @@ import { EditorSessionStore } from "../../../editorSession/service/EditorSession
 /** What each refusal means, in words a user can act on. */
 const REFUSAL_MESSAGES: Record<LayoutErrorCode, string> = {
     UNSUPPORTED_SURFACE: "This diagram is read-only, so it cannot be formatted.",
+    DOCUMENT_UNREADABLE:
+        "The diagram is read-only while the file's content cannot be read, so it cannot be formatted.",
     EMPTY_DIAGRAM: "There is nothing to format yet.",
     ENGINE_FAILED: "The diagram could not be formatted.",
     DIAGRAM_CHANGED: "The diagram changed while it was being formatted. Try again.",

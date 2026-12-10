@@ -23,5 +23,11 @@ export interface StoppedEdit extends LostEditDetail {
     readonly reason: "commandFailed";
 }
 
+/** An edit the canvas refused while it is read-only because the document cannot be read. */
+export interface RefusedEdit extends LostEditDetail {
+    readonly edit: "refusedEdit";
+    readonly reason: "documentUnreadable";
+}
+
 /** An edit of the user's that the page lost before it reached its document. */
-export type PageEditLoss = LostInput | StoppedEdit;
+export type PageEditLoss = LostInput | StoppedEdit | RefusedEdit;

@@ -10,3 +10,5 @@ export { canvasBasics, editingTools, engineBasics } from "./composition/presets/
 export { templateUnlinking } from "./templateUnlinking/adapter/in/templateUnlinkingFeature";
 export type { LostEditReport } from "./kernel/domain/lostEdit";
 export type { SurfaceLossOptions } from "./kernel/port/surfaceLossOptions";
+export { editingLockOf } from "./kernel/service/editingLock";
+export type { EditingLockAccessor } from "./kernel/service/editingLock";

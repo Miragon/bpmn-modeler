@@ -43,6 +43,26 @@ describe("readPageEditLoss", () => {
             value: { ...LABEL_LOSS, reason: "commandFailed" },
             loss: undefined,
         },
+        {
+            name: "an edit the read-only canvas refused",
+            value: { edit: "refusedEdit", reason: "documentUnreadable", elementId: "Task_1" },
+            loss: { edit: "refusedEdit", reason: "documentUnreadable", elementId: "Task_1" },
+        },
+        {
+            name: "a refused edit that failed as a command, which no refusal does",
+            value: { edit: "refusedEdit", reason: "commandFailed" },
+            loss: undefined,
+        },
+        {
+            name: "a command refused as unreadable, which only a refused edit is",
+            value: { edit: "command", reason: "documentUnreadable" },
+            loss: undefined,
+        },
+        {
+            name: "input refused as unreadable, which only a refused edit is",
+            value: { ...LABEL_LOSS, reason: "documentUnreadable" },
+            loss: undefined,
+        },
         { name: "no edit", value: { reason: "outsideChange" }, loss: undefined },
         { name: "no object", value: "labelEdit", loss: undefined },
         { name: "null", value: null, loss: undefined },

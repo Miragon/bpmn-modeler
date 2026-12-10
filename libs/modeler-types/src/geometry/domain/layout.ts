@@ -15,6 +15,8 @@
  */
 export type LayoutErrorCode =
     | "UNSUPPORTED_SURFACE"
+    /** The document's text cannot be read, so the surface is read-only until it can. */
+    | "DOCUMENT_UNREADABLE"
     | "EMPTY_DIAGRAM"
     | "ENGINE_FAILED"
     /** The diagram was edited, reloaded or closed while the layout was computing. */

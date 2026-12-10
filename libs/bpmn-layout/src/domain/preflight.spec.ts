@@ -4,7 +4,7 @@ import { analyzeLayoutability } from "./preflight";
 import type { PreflightModel } from "./preflight";
 
 function model(over: Partial<PreflightModel> = {}): PreflightModel {
-    return { editable: true, elementCount: 5, ...over };
+    return { editable: true, editingLocked: false, elementCount: 5, ...over };
 }
 
 describe("analyzeLayoutability", () => {
@@ -14,6 +14,16 @@ describe("analyzeLayoutability", () => {
 
     it("refuses a read-only surface", () => {
         expect(analyzeLayoutability(model({ editable: false }))).toBe("UNSUPPORTED_SURFACE");
+    });
+
+    it("refuses a surface whose document cannot be read, which is read-only for now", () => {
+        expect(analyzeLayoutability(model({ editingLocked: true }))).toBe("DOCUMENT_UNREADABLE");
+    });
+
+    it("names the viewer before the lock: the viewer never formats", () => {
+        expect(analyzeLayoutability(model({ editable: false, editingLocked: true }))).toBe(
+            "UNSUPPORTED_SURFACE",
+        );
     });
 
     it("refuses an empty diagram", () => {

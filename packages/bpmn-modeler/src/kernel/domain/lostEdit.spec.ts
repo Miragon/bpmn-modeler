@@ -5,9 +5,11 @@ import {
     lostElementOf,
     lostInputReport,
     type LostEditReport,
+    refusedEditReport,
     shownName,
     stoppedCommandReport,
 } from "./lostEdit";
+import { refusedEditWarning } from "./editingLock";
 import { stoppedCommandWarning } from "./stoppedCommand";
 
 describe("shownName", () => {
@@ -193,6 +195,31 @@ describe("stoppedCommandReport", () => {
             warning: stoppedCommandWarning(stopped),
             edit: "command",
             reason: "commandFailed",
+        });
+    });
+});
+
+describe("refusedEditReport", () => {
+    it("reports an edit the lock refused on a named element", () => {
+        expect(
+            refusedEditReport("documentUnreadable", {
+                elementId: "Task_1",
+                elementName: "Check order",
+            }),
+        ).toEqual({
+            warning: refusedEditWarning("documentUnreadable"),
+            edit: "refusedEdit",
+            reason: "documentUnreadable",
+            elementId: "Task_1",
+            elementName: "Check order",
+        });
+    });
+
+    it("reports a refused edit whose element is not known", () => {
+        expect(refusedEditReport("documentUnreadable", {})).toEqual({
+            warning: refusedEditWarning("documentUnreadable"),
+            edit: "refusedEdit",
+            reason: "documentUnreadable",
         });
     });
 });
