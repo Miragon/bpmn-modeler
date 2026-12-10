@@ -62,10 +62,7 @@ export class EditorSessionStore {
         // current and leaves the open count and the command target alone.
         this.editors.set(handle.id, handle);
         if (replaced && replaced !== handle) {
-            this.editorQueues.delete(replaced);
-            this.latestDocumentSync.delete(replaced);
-            this.hostDocumentRevisions.delete(replaced);
-            this.revisionTexts.delete(replaced);
+            this.forgetSessionState(replaced);
             // Retire the exact old session before the replacement's participants
             // register URI-keyed services and subscriptions.
             replaced.dispose();
@@ -441,15 +438,19 @@ export class EditorSessionStore {
         if (!handle || (expected && handle !== expected)) return false;
         handle.dispose();
         this.editors.delete(editorId);
-        this.editorQueues.delete(handle);
-        this.latestDocumentSync.delete(handle);
-        this.hostDocumentRevisions.delete(handle);
-        this.revisionTexts.delete(handle);
+        this.forgetSessionState(handle);
 
         this.onOpenCountChanged(this.editors.size);
 
         this.announceActiveEditor(this.commandTarget.close(editorId, [...this.editors.keys()]));
         return true;
+    }
+
+    private forgetSessionState(handle: EditorHandle): void {
+        this.editorQueues.delete(handle);
+        this.latestDocumentSync.delete(handle);
+        this.hostDocumentRevisions.delete(handle);
+        this.revisionTexts.delete(handle);
     }
 
     // Never creates a history: a late record after dispose() would keep one that nothing frees.

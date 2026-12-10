@@ -79,7 +79,7 @@ export class FormEngineSelectionService {
                     )
                         return refuse();
                     if (
-                        !(await this.documents.writeAndConfirm(
+                        !(await this.documents.writeBehindPage(
                             editorId,
                             content,
                             baseline.revision,
