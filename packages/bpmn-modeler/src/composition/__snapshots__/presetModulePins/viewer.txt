@@ -22,6 +22,7 @@ keyboard=type(Keyboard) keyboardBindings=type(KeyboardBindings) init[keyboard, k
 keyboardMove=type(KeyboardMove) init[keyboardMove]
 moveCanvas=type(MoveCanvas) init[moveCanvas]
 zoomScroll=type(ZoomScroll) init[zoomScroll]
+diagramTextGuard=factory(diagramTextGuard)
 surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
 hoverTooltip=type(HoverTooltip) init[hoverTooltip]
@@ -76,6 +77,7 @@ coloredScopes: type(ColoredScopes)
 config: value(Object)
 contextPads: type(ContextPads)
 defaultRenderer: type(DefaultRenderer)
+diagramTextGuard: factory(diagramTextGuard)
 drilldownBreadcrumbs: type(DrilldownBreadcrumbs)
 drilldownCentering: type(DrilldownCentering)
 drilldownOverlayBehavior: type(DrilldownOverlayBehavior)

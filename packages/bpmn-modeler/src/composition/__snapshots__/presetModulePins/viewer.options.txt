@@ -2,7 +2,7 @@
 
 ## propertiesPanel
 modules:
-+ surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after zoomScroll)
++ surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after diagramTextGuard)
 - surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
 + init[fn CommandInitializer] (after simulationRun)
 + debounceInput=factory(debounceInputFactory) init[debounceInput] (after fn CommandInitializer)
@@ -67,7 +67,7 @@ providers:
 
 ## propertiesPanel, capabilities.modelNavigation and additionalModules at once
 modules:
-+ surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after zoomScroll)
++ surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction] (after diagramTextGuard)
 - surfaceRoots=value([HTMLDivElement#2]) init[fn watchConstruction]
 + init[fn CommandInitializer] (after simulationRun)
 + debounceInput=factory(debounceInputFactory) init[debounceInput] (after fn CommandInitializer)

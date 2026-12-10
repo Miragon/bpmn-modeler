@@ -9,6 +9,7 @@ import {
 } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnFeature } from "../domain/bpmnFeature";
+import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
 import {
     DIAGRAM_TEMPLATE,
     SURFACE_MODE_CHANGED,
@@ -192,7 +193,8 @@ describe("KernelSurface construction", () => {
         const modules = lastConstructed().options.additionalModules;
         expect(Object.keys(modules[0])).toEqual([SURFACE_MODE_SERVICE]);
         expect(Object.keys(modules[1])).toEqual([EDITING_LOCK_SERVICE]);
-        expect(Object.keys(modules[2])).toContain(SURFACE_ROOTS);
+        expect(Object.keys(modules[2])).toEqual([DIAGRAM_TEXT_GUARD]);
+        expect(Object.keys(modules[3])).toContain(SURFACE_ROOTS);
         expect(order).toEqual(["default", "feature", "plugin"]);
     });
 

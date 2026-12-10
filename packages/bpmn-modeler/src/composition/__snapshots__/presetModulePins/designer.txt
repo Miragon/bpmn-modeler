@@ -93,6 +93,7 @@ searchPad=type(SearchPad)
 bpmnSearch=type(BpmnSearchProvider) init[bpmnSearch]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 editingLock=factory(editingLock)
+diagramTextGuard=factory(diagramTextGuard)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
 bottomLeftCorner=factory(createBottomLeftCorner) init[bottomLeftCorner]
@@ -245,6 +246,7 @@ defaultRenderer: type(DefaultRenderer)
 deleteLaneBehavior: type(DeleteLaneBehavior)
 deleteSelectionBehavior: type(DeleteSelectionBehavior)
 detachEventBehavior: type(DetachEventBehavior)
+diagramTextGuard: factory(diagramTextGuard)
 directEditing: type(DirectEditing)
 disableModeling: type(DisableModeling)
 distributeElements: type(DistributeElements)
