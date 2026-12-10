@@ -5,9 +5,9 @@ import type {
     SaveXMLOptions,
     SaveXMLResult,
 } from "bpmn-js/lib/BaseViewer";
-import { unreadableText } from "@miragon/bpmn-modeler-types/domain";
+import { formatErrors, unreadableText } from "@miragon/bpmn-modeler-types/domain";
 
-import { describeImportWarnings } from "../domain/diagramTextVerdict";
+import type { ParsingModdle } from "../port/diagramTextGuard";
 import { KernelDiagramTextGuard } from "./diagramTextGuard";
 import { importWithParsedText, UpstreamShapeError } from "./upstreamInternals/importInternals";
 
@@ -62,10 +62,6 @@ export function createDiagramImport(reportError: (error: unknown) => void): Impo
     };
 }
 
-interface ParsingModdle {
-    fromXML(xml: string, type: string): Promise<unknown>;
-}
-
 function onceEach(report: (error: unknown) => void): (key: string, error: unknown) => void {
     const reported = new Set<string>();
     return (key, error) => {
@@ -83,10 +79,7 @@ function toImportError(error: unknown): unknown {
         return error;
     }
     const importError = error as ImportXMLError;
-    return unreadableText(
-        `${importError.message}${describeImportWarnings(importError.warnings)}`,
-        error,
-    );
+    return unreadableText(`${importError.message}${formatErrors(importError.warnings)}`, error);
 }
 
 export async function exportFormattedXml(exporter: DiagramXmlExporter): Promise<string> {

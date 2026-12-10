@@ -22,16 +22,6 @@ const STAGE_LINE: Record<RejectionStage, string> = {
     nothingToDraw: "The text has no diagram the editor can draw",
 };
 
-// A text with no process yields one warning per shape, thousands on a large model.
-const SHOWN_WARNINGS = 10;
-
-/** bpmn-js's import warnings for a log line: the first ten by their message, then how many more. */
-export function describeImportWarnings(warnings: readonly unknown[]): string {
-    const shown = formatErrors(warnings.slice(0, SHOWN_WARNINGS));
-    const more = warnings.length - SHOWN_WARNINGS;
-    return more > 0 ? `${shown}\n- and ${more} more` : shown;
-}
-
 export function rejectedText(
     stage: RejectionStage,
     upstreamMessage: string,
@@ -42,7 +32,7 @@ export function rejectedText(
         kind: "rejected",
         stage,
         error: unreadableText(
-            `${STAGE_LINE[stage]}: ${upstreamMessage}${describeImportWarnings(warnings)}`,
+            `${STAGE_LINE[stage]}: ${upstreamMessage}${formatErrors(warnings)}`,
             cause,
         ),
     };

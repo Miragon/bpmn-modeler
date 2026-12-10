@@ -119,7 +119,7 @@ const LOST_EDIT_SUBJECT: Record<
         `Your input${text ? ` "${text}"` : ""}${element ? ` for ${element}` : ""}`,
     gesture: (_text, element) => `Your drag${element ? ` of ${element}` : ""}`,
     command: (_text, element) => `An edit${element ? ` of ${element}` : ""}`,
-    // Only a refused label carries its typed text.
+    // A RefusedEdit carries text only for a label.
     refusedEdit: (text, element) =>
         text
             ? `Your label "${text}"${element ? ` for ${element}` : ""}`

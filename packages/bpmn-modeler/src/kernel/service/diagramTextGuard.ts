@@ -1,10 +1,6 @@
 import { type DiagramTextVerdict, rejectedText } from "../domain/diagramTextVerdict";
-import type { DiagramTextGuard, ParsedDiagram } from "../port/diagramTextGuard";
+import type { DiagramTextGuard, ParsedDiagram, ParsingModdle } from "../port/diagramTextGuard";
 import { dryRunImport } from "./upstreamInternals/importInternals";
-
-interface ParsingModdle {
-    fromXML(xml: string, type: string): Promise<unknown>;
-}
 
 interface ParseResult {
     readonly rootElement?: unknown;

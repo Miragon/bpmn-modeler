@@ -1,11 +1,9 @@
 import { isBlankDocument } from "@miragon/bpmn-modeler-types/domain";
 
+import type { ParsingModdle } from "../port/diagramTextGuard";
+
 interface ModdleSurface {
     getService<T>(name: string): T;
-}
-
-interface ParsingModdle {
-    fromXML(xml: string, type: string): Promise<unknown>;
 }
 
 const ignoreUncheckedStructure = (): void => undefined;
