@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+import type { LostEditReport } from "../../kernel/domain/lostEdit";
 import { openWithPluginsOrWithout, type PluginAttempt } from "./openWithPlugins";
 
 const ACME: BpmnFeature = { id: "acme", modules: [{ acme: ["value", 1] }] };
@@ -21,9 +22,20 @@ interface Script {
     readonly outcomes: readonly ("ok" | "build" | "open")[];
     readonly probe?: boolean;
     readonly features?: readonly BpmnFeature[];
+    /** Builds whose surface reports a stopped command while it opens the diagram, by number. */
+    readonly losingEditsOnOpen?: readonly number[];
 }
 
-function scripted({ outcomes, probe = true, features = [ACME] }: Script) {
+function stoppedCommandIn(build: number): LostEditReport {
+    return {
+        warning: `stopped command in build ${build}`,
+        edit: "command",
+        reason: "commandFailed",
+        elementId: "StartEvent_1",
+    };
+}
+
+function scripted({ outcomes, probe = true, features = [ACME], losingEditsOnOpen = [] }: Script) {
     const log: string[] = [];
     const built: FakeSurface[] = [];
     const errors: Error[] = [];
@@ -48,6 +60,9 @@ function scripted({ outcomes, probe = true, features = [ACME] }: Script) {
             open: async (surface: FakeSurface) => {
                 const index = built.indexOf(surface);
                 log.push(`open ${index + 1}`);
+                if (losingEditsOnOpen.includes(index + 1)) {
+                    surface.attempt.onEditLost(stoppedCommandIn(index + 1));
+                }
                 if (outcomeOf(index) === "open") {
                     const error = new Error(`open ${index + 1} broke`);
                     errors.push(error);
@@ -58,6 +73,7 @@ function scripted({ outcomes, probe = true, features = [ACME] }: Script) {
     };
     const report = {
         onWarning: (message: string) => log.push(`report: ${message}`),
+        onEditLost: (lost: LostEditReport) => log.push(`lost edit: ${lost.warning}`),
         onFallback: (error: unknown) => log.push(`fallback: ${(error as Error).message}`),
     };
     const plugins = { featuresFor: () => [...features] };
@@ -169,5 +185,55 @@ describe("openWithPluginsOrWithout", () => {
         run.built[1]?.attempt.onWarning("late from the kept surface");
 
         expect(run.log.slice(reported)).toEqual(["report: late from the kept surface"]);
+    });
+
+    it("passes a lost edit straight on when no plugin applies", async () => {
+        const run = scripted({ outcomes: ["ok"], features: [] });
+        await run.open();
+
+        run.built[0]?.attempt.onEditLost(stoppedCommandIn(1));
+
+        expect(run.log.at(-1)).toBe("lost edit: stopped command in build 1");
+    });
+
+    it("holds the kept surface's lost edits with its warnings until it is kept", async () => {
+        const run = scripted({ outcomes: ["ok"], losingEditsOnOpen: [1] });
+
+        await run.open();
+
+        expect(run.log).toEqual([
+            "build 1 with plugins",
+            "open 1",
+            "report: warning from build 1",
+            "lost edit: stopped command in build 1",
+        ]);
+    });
+
+    it("passes a discarded plugin build's lost edits on as their warning line only", async () => {
+        const run = scripted({ outcomes: ["open", "ok"], losingEditsOnOpen: [1] });
+
+        await run.open();
+
+        expect(run.log).toEqual([
+            "build 1 with plugins",
+            "open 1",
+            "build 2",
+            "open 2",
+            "report: warning from build 1",
+            "report: stopped command in build 1",
+            "report: warning from build 2",
+            "fallback: open 1 broke",
+        ]);
+    });
+
+    it("drops what a discarded build loses later, and passes the kept surface's later lost edits on", async () => {
+        const run = scripted({ outcomes: ["open", "ok"] });
+        await run.open();
+        const reported = run.log.length;
+
+        run.built[0]?.attempt.onEditLost(stoppedCommandIn(1));
+        run.built[1]?.attempt.onEditLost(stoppedCommandIn(2));
+
+        expect(run.log.slice(reported)).toEqual(["lost edit: stopped command in build 2"]);
     });
 });

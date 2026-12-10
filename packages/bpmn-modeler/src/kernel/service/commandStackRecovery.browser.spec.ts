@@ -6,7 +6,9 @@ import type { Shape } from "diagram-js/lib/model/Types";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { createModeler } from "../../composition/createModeler";
-import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
+import type { BpmnModelerHandle, CreateModelerOptions } from "../../modeler/port/publicApi";
+import type { LostEditReport } from "../domain/lostEdit";
+import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { TASK_GATEWAY_SCRIPT_XML } from "../../__fixtures__/bpmnXml";
 import { mountWithPanel, removeMounts, settleObserver } from "../../testing/surfaceMount";
 
@@ -62,18 +64,22 @@ class FailingMoveHandler {
 class Session {
     readonly warnings: string[] = [];
 
+    readonly lost: LostEditReport[] = [];
+
     modeler!: BpmnModelerHandle;
 
     changes = 0;
 
-    async open(): Promise<this> {
+    async open({ lostEditSink = false } = {}): Promise<this> {
         const { container, panel } = mountWithPanel();
-        this.modeler = await createModeler(container, {
+        const options: CreateModelerOptions & SurfaceLossOptions = {
             engine: "c7",
             propertiesPanel: { parent: panel },
             linting: false,
             onWarning: (message) => this.warnings.push(message),
-        });
+            onEditLost: lostEditSink ? (report) => this.lost.push(report) : undefined,
+        };
+        this.modeler = await createModeler(container, options);
         await this.modeler.loadDiagram(TASK_GATEWAY_SCRIPT_XML);
         this.service<CommandStack>("commandStack").registerHandler(
             "test.failingMove",
@@ -196,6 +202,29 @@ describe("a command that throws while it runs", () => {
         expect(session.warnings).toHaveLength(1);
         expect(session.warnings[0]).toMatch(/^Stopped the "shape\.move" command after it failed: /);
         await session.expectLaterEditSyncs();
+    });
+
+    it("hands a stopped command to the in-repo lost-edit sink with the element it ran on", async () => {
+        session.modeler.destroy();
+        removeMounts();
+        session = await new Session().open({ lostEditSink: true });
+        FailingMoveHandler.failIn = "postExecute";
+
+        expect(() => session.runFailingMove()).toThrow("failed in postExecute");
+
+        expect({ lost: session.lost, warnings: session.warnings }).toEqual({
+            lost: [
+                {
+                    warning:
+                        'Stopped the "test.failingMove" command after it failed: failed in postExecute. What it changed before the failure stays in the diagram and is saved with the next edit',
+                    edit: "command",
+                    reason: "commandFailed",
+                    elementId: "Task_1",
+                    elementName: "A",
+                },
+            ],
+            warnings: [],
+        });
     });
 
     it("says nothing when the command finished before a listener threw", async () => {

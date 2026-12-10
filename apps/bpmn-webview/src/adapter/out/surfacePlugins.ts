@@ -6,7 +6,10 @@ import {
     pluginLoadReport,
     pluginsUnansweredReport,
 } from "@miragon/bpmn-modeler-types";
-import type { PluginOpening } from "@miragon/bpmn-modeler/unpublished-plugins";
+import type {
+    PluginOpening,
+    PluginReportSinks,
+} from "@miragon/bpmn-modeler/unpublished-plugins";
 import { type BpmnPluginAsset, LogWarningCommand, ShowInfoCommand } from "@miragon/bpmn-modeler-shared";
 
 import type { HostChannel } from "../../port/hostChannel";
@@ -16,18 +19,18 @@ export interface SurfacePlugins {
     /**
      * Builds through `opening` with the plugins for `engine`, and without them
      * when they break the construction or the diagram `opening.open` opens.
-     * `onWarning` takes the kept surface's warnings.
+     * `sinks` take the kept surface's warnings and lost edits.
      */
     open<Surface extends { destroy(): void }>(
         engine: Engine | undefined,
         opening: PluginOpening<Surface>,
-        onWarning: (message: string) => void,
+        sinks: PluginReportSinks,
     ): Promise<Surface>;
 }
 
 // Not imported from the loader's alias: a value import would pull its lazy chunk into the main bundle.
 export const NO_PLUGINS: SurfacePlugins = {
-    open: (_engine, opening, onWarning) => opening.build({ plugins: [], onWarning }),
+    open: (_engine, opening, sinks) => opening.build({ plugins: [], ...sinks }),
 };
 
 /**
@@ -49,10 +52,10 @@ export async function loadSurfacePlugins(
         const loaded = await loadPluginFeatures(assets);
         reportToHost(host, pluginLoadReport(loaded));
         return {
-            open: async (engine, opening, onWarning) => {
+            open: async (engine, opening, sinks) => {
                 // Every build probes: a switch carries edits an earlier probe never opened.
                 const opened = await openWithPluginsOrWithout(loaded, engine, opening, {
-                    onWarning,
+                    ...sinks,
                     onFallback: (error) => reportToHost(host, pluginConstructionFailureReport(error)),
                 });
                 return opened.surface;

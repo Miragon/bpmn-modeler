@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     setLanguage: vi.fn(),
-    createSurface: vi.fn(),
+    buildSurface: vi.fn(),
     over: vi.fn(),
     calls: [] as string[],
     impls: {} as Record<string, () => void>,
@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@miragon/bpmn-modeler-i18n", () => ({ i18n: { setLanguage: mocks.setLanguage } }));
 vi.mock("bpmn-js/lib/Modeler", () => ({ default: class Modeler {} }));
-vi.mock("../createSurface", () => ({ createSurface: mocks.createSurface }));
+vi.mock("../createSurface", () => ({ buildSurface: mocks.buildSurface }));
 vi.mock("./bpmnModeler", () => ({ bpmnModelerOver: mocks.over }));
 
 import Modeler from "bpmn-js/lib/Modeler";
@@ -54,7 +54,7 @@ function createModeler(container: HTMLElement, opts: never) {
 function arrange(entries: unknown[] = [Promise.resolve(engineFeature), callerFeature]) {
     const modeler = fakeModeler();
     features = entries as FeatureEntry[];
-    mocks.createSurface.mockResolvedValue(SURFACE);
+    mocks.buildSurface.mockResolvedValue(SURFACE);
     mocks.over.mockResolvedValue(modeler);
     mocks.setLanguage.mockImplementation(() => mocks.calls.push("setLanguage"));
     return modeler;
@@ -73,7 +73,16 @@ describe("createModelerFrom", () => {
 
         await createModeler(document.createElement("main"), options({ plugins: [addOn] }));
 
-        expect(mocks.createSurface.mock.calls[0]?.[1]).toMatchObject({ plugins: [addOn] });
+        expect(mocks.buildSurface.mock.calls[0]?.[1]).toMatchObject({ plugins: [addOn] });
+    });
+
+    it("hands an in-repo caller's lost-edit sink to the kernel", async () => {
+        arrange();
+        const onEditLost = vi.fn();
+
+        await createModeler(document.createElement("main"), options({ onEditLost }));
+
+        expect(mocks.buildSurface.mock.calls[0]?.[1]).toMatchObject({ onEditLost });
     });
 
     it("builds the surface from the resolved features and the options", async () => {
@@ -93,7 +102,7 @@ describe("createModelerFrom", () => {
 
         await createModeler(container, opts);
 
-        expect(mocks.createSurface).toHaveBeenCalledWith(container, {
+        expect(mocks.buildSurface).toHaveBeenCalledWith(container, {
             base: Modeler,
             features: [engineFeature, callerFeature],
             mode: "design",
@@ -115,7 +124,7 @@ describe("createModelerFrom", () => {
 
         await createModeler(document.createElement("main"), options());
 
-        expect(mocks.createSurface.mock.calls[0][1]).toMatchObject({ mode: "implement" });
+        expect(mocks.buildSurface.mock.calls[0][1]).toMatchObject({ mode: "implement" });
     });
 
     it("applies templates, settings and locale in that order and returns the modeler", async () => {
@@ -146,7 +155,7 @@ describe("createModelerFrom", () => {
         await expect(createModeler(document.createElement("main"), options())).rejects.toBe(
             chunkError,
         );
-        expect(mocks.createSurface).not.toHaveBeenCalled();
+        expect(mocks.buildSurface).not.toHaveBeenCalled();
     });
 
     it("rejects a moddle prefix that two keys carry, as moddle does", async () => {
@@ -159,7 +168,7 @@ describe("createModelerFrom", () => {
         await expect(createModeler(document.createElement("main"), options())).rejects.toThrow(
             "package with prefix <camunda> already defined",
         );
-        expect(mocks.createSurface).not.toHaveBeenCalled();
+        expect(mocks.buildSurface).not.toHaveBeenCalled();
     });
 
     it.each(["setElementTemplates", "setSettings"])(

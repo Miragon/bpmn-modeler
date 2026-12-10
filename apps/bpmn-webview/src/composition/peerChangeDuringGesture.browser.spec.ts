@@ -18,9 +18,15 @@ import {
     selectElement,
     typeIntoLabelEditor,
 } from "../testing/editorGestures";
-import { peerRenames } from "../testing/peerChange";
-import { nameIn, type ShapePosition, shapePositionIn } from "../testing/peerEdits";
-import { settle, SYNC_WAIT } from "../testing/syncTiming";
+import { peerWrites } from "../testing/peerChange";
+import {
+    nameIn,
+    removeElement,
+    renameElement,
+    type ShapePosition,
+    shapePositionIn,
+} from "../testing/peerEdits";
+import { settle, SYNC_WAIT, untilSyncsSettle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -37,20 +43,25 @@ const ANNOTATED_XML = C7_ORDER_PROCESS_XML.replace(
     </bpmndi:BPMNPlane>`,
 );
 
+type PeerChange = (text: string) => string | Promise<string>;
+
+const RENAME_CHECK_ORDER: PeerChange = (text) =>
+    renameElement(text, "Task_CheckOrder", "Verify order");
+
 /** The live webview with what a gesture needs: page coordinates of shapes and the peer. */
 class GestureSession {
     private constructor(
         readonly webview: WebviewUnderTest,
-        private readonly peerWritesMidGesture: boolean,
+        private readonly peerChange: PeerChange | undefined,
     ) {}
 
-    static async open(xml?: string): Promise<GestureSession> {
-        return new GestureSession(await WebviewUnderTest.boot(bootstrap, { xml }), true);
+    static async open(xml?: string, peerChange = RENAME_CHECK_ORDER): Promise<GestureSession> {
+        return new GestureSession(await WebviewUnderTest.boot(bootstrap, { xml }), peerChange);
     }
 
     /** A control: the same gestures with no peer writing halfway through. */
     static async openWithoutPeer(): Promise<GestureSession> {
-        return new GestureSession(await WebviewUnderTest.boot(bootstrap), false);
+        return new GestureSession(await WebviewUnderTest.boot(bootstrap), undefined);
     }
 
     close(): void {
@@ -78,10 +89,10 @@ class GestureSession {
         return this.toPage({ x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 });
     }
 
-    /** Halfway through a gesture the peer renames Task_CheckOrder. */
+    /** Halfway through a gesture the peer writes its change; by default it renames Task_CheckOrder. */
     async midGesture(): Promise<void> {
-        if (this.peerWritesMidGesture) {
-            await peerRenames(this.webview, "Task_CheckOrder", "Verify order");
+        if (this.peerChange) {
+            await peerWrites(this.webview, await this.peerChange(this.webview.host.text));
         }
     }
 
@@ -213,11 +224,12 @@ async function holdMoveAcrossPeerChange(session: GestureSession, move: HeldMove)
 const NUDGE_SHIP_ORDER = { dx: 20, dy: 0 };
 const OVER_ITS_OWN_SPOT = { dx: 40, dy: 0 };
 
-/** No error reached the output channel, diagram-js runs no command and no drag is left. */
+/** No error reached the output channel or a loss the page, diagram-js runs no command and no drag is left. */
 async function expectHealthyEditor(session: GestureSession): Promise<void> {
     // A page error reaches the host in a later task.
     await settle();
     expect(session.host.loggedErrors).toEqual([]);
+    expect(session.host.lostEdits).toEqual([]);
     expect(session.commandsStillRunning()).toBe(0);
     expect(document.querySelector(".djs-drag-group, .djs-dragger")).toBeNull();
     expect(document.querySelector(".djs-dragging, .djs-drag-active")).toBeNull();
@@ -499,5 +511,56 @@ describe("a held move across a peer's re-import, decided by the drop target unde
         await expectHealthyEditor(session);
         expect(session.shape("EndEvent_OrderShipped_label").x).toBeGreaterThan(labelBefore);
         await expectLaterEditsToReachTheHost(session);
+    });
+
+    it.each([
+        {
+            what: "a task",
+            grab: "Task_ShipOrder",
+            removed: "Task_ShipOrder",
+            lost: { elementId: "Task_ShipOrder", elementName: "Ship order" },
+        },
+        {
+            what: "an external label",
+            grab: "EndEvent_OrderShipped_label",
+            removed: "EndEvent_OrderShipped",
+            // A drag holds the label's registry id; the name is its element's.
+            lost: { elementId: "EndEvent_OrderShipped_label", elementName: "Order shipped" },
+        },
+    ])(
+        "ends a held move of $what whose element a peer removes and reports one loss that names it",
+        async ({ grab, removed, lost }) => {
+            session = await GestureSession.open(undefined, (text) => removeElement(text, removed));
+
+            await holdMoveAcrossPeerChange(session, {
+                grab,
+                nudge: { dx: 10, dy: 0 },
+                release: { dx: 14, dy: 0 },
+            });
+
+            await vi.waitFor(() => expect(session!.host.lostEdits).toHaveLength(1), SYNC_WAIT);
+            await settle();
+            expect(session.host.lostEdits).toEqual([
+                { edit: "gesture", reason: "outsideChange", ...lost },
+            ]);
+            expect(session.host.loggedErrors).toEqual([]);
+        },
+    );
+
+    it("reports no loss for a press without a move on a task a peer removes", async () => {
+        session = await GestureSession.open(undefined, (text) =>
+            removeElement(text, "Task_ShipOrder"),
+        );
+
+        await holdMoveAcrossPeerChange(session, {
+            grab: "Task_ShipOrder",
+            release: { dx: 0, dy: 0 },
+        });
+
+        expect(
+            session.webview.surface.get<ElementRegistry>("elementRegistry").get("Task_ShipOrder"),
+        ).toBeUndefined();
+        await untilSyncsSettle(session.webview);
+        await expectHealthyEditor(session);
     });
 });

@@ -21,6 +21,7 @@ import type {
 } from "../port/bpmnSurface";
 import type { CoreViewerServices } from "../../viewer/port/publicApi";
 import type { BpmnSurfaceHandle, PendingInputHandle } from "../port/surfaceHandle";
+import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { KernelSurface, type KernelSurfaceOptions } from "./kernelSurface";
 import { surfaceHandleOf } from "./kernelSurfaceHandle";
 import { SurfaceView } from "./viewState";
@@ -658,10 +659,11 @@ describe("KernelSurface handle", () => {
 
     it("takes every surface option the port declares, so a new one cannot be dropped unread", () => {
         expectTypeOf<KernelSurfaceOptions>().branded.toEqualTypeOf<
-            Omit<ModalSurfaceOptions, "base" | "mode" | "handleGlobalEscape"> & {
-                readonly base: unknown;
-                readonly mode?: EditableSurfaceMode;
-            }
+            Omit<ModalSurfaceOptions, "base" | "mode" | "handleGlobalEscape"> &
+                SurfaceLossOptions & {
+                    readonly base: unknown;
+                    readonly mode?: EditableSurfaceMode;
+                }
         >();
     });
 

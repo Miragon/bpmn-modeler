@@ -1,11 +1,12 @@
 import {
     BpmnFileQuery,
+    LanguageQuery,
     type PreviewCommandTable,
     type Query,
     routePreviewCommand,
     type SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
-import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types";
+import { detectEngineWithNamespaceFallback, type PageEditLoss } from "@miragon/bpmn-modeler-types";
 
 import { DiffPreview } from "../adapter/out/browserPreview/diffPreview";
 import {
@@ -136,6 +137,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         );
     }
 
+    /** Every edit the page reported lost, in order: what a host's notice is raised from. */
+    get lostEdits(): readonly PageEditLoss[] {
+        return this.receivedCommands.flatMap((command) =>
+            command.type === "LogWarningCommand" && command.lostEdit ? [command.lostEdit] : [],
+        );
+    }
+
     /** Every save's flush, in order. */
     get flushes(): readonly DocumentFlushRecord[] {
         return this.saves.records;
@@ -172,6 +180,11 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         if (!this.document.applyOutsideChange(text)) return;
         this.display();
         this.designIq?.documentChanged();
+    }
+
+    /** The user switching the editor's language, which the page re-translates by a re-import. */
+    changeLanguage(locale: string): void {
+        this.sendToWebview(new LanguageQuery(locale));
     }
 
     /**

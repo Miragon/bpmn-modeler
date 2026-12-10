@@ -7,8 +7,10 @@ import type {
 } from "@miragon/bpmn-modeler";
 import type { BpmnDesignerHandle, DesignerOptions } from "@miragon/bpmn-modeler/design";
 import type { SurfaceFactories } from "@miragon/bpmn-modeler/mode";
+import type { LostEditReport, SurfaceLossOptions } from "@miragon/bpmn-modeler/unpublished";
 import type {
     PluginAttempt,
+    PluginReportSinks,
     SurfacePluginOptions,
 } from "@miragon/bpmn-modeler/unpublished-plugins";
 import { LogWarningCommand, ShowInfoCommand } from "@miragon/bpmn-modeler-shared";
@@ -77,7 +79,11 @@ export function createSurfaceFactories(
 
     const pluginsLoaded = ports.plugins ?? Promise.resolve(NO_PLUGINS);
 
-    const postWarning = (warning: string) => host.postMessage(new LogWarningCommand(warning));
+    const toHost: PluginReportSinks = {
+        onWarning: (warning) => host.postMessage(new LogWarningCommand(warning)),
+        onEditLost: ({ warning, ...lostEdit }: LostEditReport) =>
+            host.postMessage(new LogWarningCommand(warning, undefined, { lostEdit })),
+    };
 
     function probe(): { open?: (surface: SurfaceHandle) => Promise<unknown> } {
         const diagram = ports.diagramToOpen?.();
@@ -113,8 +119,8 @@ export function createSurfaceFactories(
                 loadElementIdConvention(conventionAtCreation),
             ]);
             const settingsAtCreation = hostModelerState.settings;
-            const buildDesigner = ({ plugins: addOns, onWarning }: PluginAttempt) => {
-                const options: DesignerOptions & SurfacePluginOptions = {
+            const buildDesigner = ({ plugins: addOns, onWarning, onEditLost }: PluginAttempt) => {
+                const options: DesignerOptions & SurfacePluginOptions & SurfaceLossOptions = {
                     theme,
                     favouriteBpmnElements: settingsAtCreation?.favouriteBpmnElements,
                     elementIdSettings: {
@@ -131,6 +137,7 @@ export function createSurfaceFactories(
                     additionalModules: extraModules,
                     plugins: addOns,
                     onWarning,
+                    onEditLost,
                     ...linting,
                 };
                 return createDesigner(container, options);
@@ -138,7 +145,7 @@ export function createSurfaceFactories(
             const designer = await plugins.open<BpmnDesignerHandle>(
                 undefined,
                 { build: buildDesigner, ...probe() },
-                postWarning,
+                toHost,
             );
             // A push during the async init only reached the previous surface.
             hostModelerState.applyDesignerSettingsPushedSince(settingsAtCreation, designer);
@@ -161,8 +168,8 @@ export function createSurfaceFactories(
             const settingsAtCreation = hostModelerState.settings;
             // A tagged model keeps one instance across Design and Implement, so
             // its engine's plugins stay loaded in Design too.
-            const buildModeler = ({ plugins: addOns, onWarning }: PluginAttempt) => {
-                const options: CreateModelerOptions & SurfacePluginOptions = {
+            const buildModeler = ({ plugins: addOns, onWarning, onEditLost }: PluginAttempt) => {
+                const options: CreateModelerOptions & SurfacePluginOptions & SurfaceLossOptions = {
                     engine,
                     mode,
                     theme,
@@ -174,6 +181,7 @@ export function createSurfaceFactories(
                     capabilities,
                     ...linting,
                     onWarning,
+                    onEditLost,
                     onElementTemplatesErrors: reportElementTemplateRejections,
                     // Redundant with the mode session's own "toggle" notification, which
                     // cannot reach the modeler's options bag; both write the same values.
@@ -185,7 +193,7 @@ export function createSurfaceFactories(
             const modeler = await plugins.open<BpmnModelerHandle>(
                 engine,
                 { build: buildModeler, ...probe() },
-                postWarning,
+                toHost,
             );
             modeler.setElementIdSettings({ convention, openReview: ports.openElementIdReview });
             // A push during the async init only reached the previous surface.

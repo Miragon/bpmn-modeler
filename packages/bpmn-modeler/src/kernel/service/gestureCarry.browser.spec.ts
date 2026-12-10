@@ -378,7 +378,9 @@ describe("a drag across a re-import of the same document", () => {
 
     it("ends a drag no rule knows and says so", async () => {
         session = await new Session().open();
-        session.dragging().init(new MouseEvent("mousedown"), "plugin.drag", { data: {} });
+        session
+            .dragging()
+            .init(new MouseEvent("mousedown"), "plugin.drag", { data: {}, autoActivate: true });
 
         await session.modeler.reloadDiagram(RENAMED_XML);
 
@@ -393,13 +395,56 @@ describe("a drag across a re-import of the same document", () => {
         session.service<EventBus>("eventBus").once("import.render.complete", () => {
             throw new Error("import failed after drawing");
         });
-        session.dragging().init(new MouseEvent("mousedown"), "plugin.drag", { data: {} });
+        session
+            .dragging()
+            .init(new MouseEvent("mousedown"), "plugin.drag", { data: {}, autoActivate: true });
 
         await expect(session.modeler.reloadDiagram(RENAMED_XML)).rejects.toThrow(
             "import failed after drawing",
         );
 
         expect(session.warnings).toEqual(['Ended your "plugin.drag" drag: the re-import failed']);
+        session.expectNoDragLeft();
+    });
+
+    it("ends a press whose shape the re-import removed without a warning: it moved nothing", async () => {
+        session = await new Session().open();
+        const start = session.centerOf("EndEvent_1");
+
+        await pointer.press(start);
+        expect(session.dragging().context()).toMatchObject({ prefix: "shape.move" });
+        await session.modeler.reloadDiagram(WITHOUT_END_EVENT_XML);
+        await pointer.release(start);
+
+        expect(session.element("EndEvent_1")).toBeUndefined();
+        expect(session.warnings).toEqual([]);
+        session.expectNoDragLeft();
+    });
+
+    it("ends a press on a re-import that fails after drawing without a warning", async () => {
+        session = await new Session().open();
+        const start = session.centerOf("Task_1");
+        session.service<EventBus>("eventBus").once("import.render.complete", () => {
+            throw new Error("import failed after drawing");
+        });
+
+        await pointer.press(start);
+        await expect(session.modeler.reloadDiagram(RENAMED_XML)).rejects.toThrow(
+            "import failed after drawing",
+        );
+        await pointer.release(start);
+
+        expect(session.warnings).toEqual([]);
+        session.expectNoDragLeft();
+    });
+
+    it("ends a press of a drag no rule knows without a warning", async () => {
+        session = await new Session().open();
+        session.dragging().init(new MouseEvent("mousedown"), "plugin.drag", { data: {} });
+
+        await session.modeler.reloadDiagram(RENAMED_XML);
+
+        expect(session.warnings).toEqual([]);
         session.expectNoDragLeft();
     });
 

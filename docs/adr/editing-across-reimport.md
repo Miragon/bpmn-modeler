@@ -34,7 +34,17 @@ is the last synchronous point before the importer draws; a cancel in the page's 
 would leave the async parse in between and reach neither Orca nor npm embedders. Only
 `reloadDiagram` resumes, once, after the view restore, in the same order (panel input, gesture,
 label editor), and tells each resume whether the import failed; what a resume cannot put back is a
-`LocalInputLoss`, one warning line from one builder. After a re-import that failed after the clear
+`LocalInputLoss`, one warning line from one builder.
+
+Each loss, and each command the kernel stops below, goes to the reporter as a lost-edit report: its
+kind, reason, element id and name and the dropped text. The in-repo `onEditLost` sink gets it
+instead of `onWarning`, which otherwise gets the same line; the BPMN page sends it to its host,
+which shows the notice ([Telling the user about a lost edit](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit)).
+The carry reads the shown names at every clear, before the participants capture, because
+cancelling panel input leaves its value in the element; a loss names its element as it was then,
+else as the import drew it. A drag holds a registry id (an external label's is `<id>_label`), so
+the names are kept by registry and business object id. The cost is one registry scan per import,
+not measured. After a re-import that failed after the clear
 no participant puts input back: the diagram is half drawn, so a restarted drag or a reopened editor
 would edit elements the next import replaces again; each participant only reports its loss, with
 the failed import as the reason (`restoresInputAfter`). `loadDiagram`, `newDiagram` and a direct
@@ -81,9 +91,7 @@ keeps only typed characters, so Backspace, Delete or an arrow key pressed during
 only text fields are held, so a focused checkbox loses the focus as before; input of a
 second field typed within the debounce is dropped; under imports slower than the 600 ms debounce
 a restored edit can go out while a throttled import waits, and the host drops it as stale until
-[#3005](https://github.com/Miragon/bpmn-modeler/issues/3005); the user sees only a log line
-(`onWarning`, else `console.warn`) until
-[#3006](https://github.com/Miragon/bpmn-modeler/issues/3006); a `debounceInput` slot without
+[#3005](https://github.com/Miragon/bpmn-modeler/issues/3005); a `debounceInput` slot without
 `cancel` keeps the break, and one without the put-back members drops the input.
 
 ### Gestures across a re-import
@@ -101,7 +109,8 @@ gesture until holding the import back ([#3014](https://github.com/Miragon/bpmn-m
 works. When the element is gone or refuses the drag, the gesture ends with a `gesture` loss; so
 does a waypoint or segment drag on a connection whose waypoint count the peer changed, because the
 grabbed index also picks between a reconnect and a waypoint update. A drag no rule knows ends too.
-Pans and tools waiting for a press run on. Costs: a restarted
+A press that has not passed diagram-js's move threshold is carried the same way but reports no
+loss when it ends: it has moved nothing. Pans and tools waiting for a press run on. Costs: a restarted
 drag loses state beyond its start arguments; a waypoint drag ends even when the peer's added or
 removed waypoint was not the grabbed one; the participant reads `dragging.context()` (prefix,
 payload, start point) and the waypoints a waypoint tool keeps from the press, which diagram-js
@@ -136,8 +145,8 @@ diagram-js's `CommandStack` empties its current execution only when
 bug) leaves it open, and from then on no edit fires `commandStack.changed`: nothing is redrawn or
 saved, and the next outside change replaces those edits. The kernel wraps the three calls on every
 editable surface; when the outermost one throws with an execution open, it empties the actions and
-dirty elements and the trigger, warns (`onWarning`, until
-[#3006](https://github.com/Miragon/bpmn-modeler/issues/3006) shows a notice) and rethrows, so a
+dirty elements and the trigger, reports the lost edit with the element its outermost action's
+context names, and rethrows, so a
 caller does not go on as if the command ran. A reset at the next import would come too late: it
 replaces the edits made in between. The reset fires neither `elements.changed` nor
 `commandStack.changed`, so half a command is never saved on purpose. Costs: what the command

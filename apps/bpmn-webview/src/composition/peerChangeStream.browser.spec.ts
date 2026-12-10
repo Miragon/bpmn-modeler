@@ -1,7 +1,7 @@
 import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { labelText } from "../testing/editorGestures";
+import { labelText, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
 import { renameElement } from "../testing/peerEdits";
 import { pause, settle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -51,6 +51,36 @@ describe("a stream of outside changes", () => {
         expect((peerNameShownAt ?? Infinity) - streamStartedAt).toBeLessThan(1000);
         expect(importsDoneAt.length).toBeGreaterThanOrEqual(4);
         expect(importsDoneAt.length).toBeLessThan(pushes);
+        expect(webview.unhandledPageErrors()).toEqual([]);
+    });
+
+    it("reports one loss for the name typed into the panel while a stream renames its element", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+        const { host } = webview;
+        await selectElement(RENAMED);
+        await typeIntoPropertiesField("name", "Approve order");
+        const streamStartedAt = performance.now();
+        let pushes = 0;
+
+        while (performance.now() - streamStartedAt < STREAM_MS) {
+            host.peerWrite(renameElement(host.text, RENAMED, `Verify order ${pushes}`));
+            pushes += 1;
+            await pause(PUSH_INTERVAL_MS);
+        }
+        const lastName = `Verify order ${pushes - 1}`;
+        await vi.waitFor(() => expect(labelText(RENAMED)).toBe(lastName), { timeout: 2000 });
+        await settle();
+
+        // The user typed once: later pushes find nothing of theirs to drop.
+        expect(host.lostEdits).toEqual([
+            {
+                edit: "panelInput",
+                reason: "outsideChange",
+                elementId: RENAMED,
+                elementName: "Check order",
+                text: "Approve order",
+            },
+        ]);
         expect(webview.unhandledPageErrors()).toEqual([]);
     });
 });

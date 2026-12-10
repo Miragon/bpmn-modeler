@@ -1,4 +1,4 @@
-import type { LocalInputLoss } from "./localInputLoss";
+import { FAILED, goneReason, quoted } from "./lossWording";
 import { clampedRange, type TextRange } from "./textRange";
 
 /** What an open label editor held when an import cleared the diagram. */
@@ -11,6 +11,15 @@ export interface HeldLabelEdit {
     readonly caret?: TextRange;
 }
 
+/** Text typed into a label editor that the import closed and could not reopen. */
+export interface LabelEditLoss {
+    readonly kind: "labelEdit";
+    readonly elementId: string;
+    readonly text: string;
+    /** The element is gone, a peer changed its label, or the re-import failed. */
+    readonly reason: "gone" | "changed" | "failed";
+}
+
 /** What the re-imported diagram holds for the edited element. */
 export type ReimportedLabel =
     | { readonly kind: "found"; readonly label: string }
@@ -19,7 +28,7 @@ export type ReimportedLabel =
 
 export type LabelEditAcrossImport =
     | { readonly kind: "reopen"; readonly text: string; readonly caret: TextRange }
-    | { readonly kind: "drop"; readonly loss?: LocalInputLoss };
+    | { readonly kind: "drop"; readonly loss?: LabelEditLoss };
 
 /**
  * The peer wins on the same element: a label it changed, or an element it removed,
@@ -54,4 +63,15 @@ export function labelEditAcrossImport(
             reason: reimported.kind === "found" ? "changed" : reimported.kind,
         },
     };
+}
+
+const LABEL_EDIT_REASONS = {
+    gone: goneReason,
+    changed: () => "the re-imported diagram changed that label",
+    failed: () => FAILED,
+} as const satisfies Record<LabelEditLoss["reason"], (elementId: string) => string>;
+
+/** The line a host logs for a dropped label edit. */
+export function labelEditWarning({ elementId, text, reason }: LabelEditLoss): string {
+    return `Dropped ${quoted(text)} typed into the label of ${elementId}: ${LABEL_EDIT_REASONS[reason](elementId)}`;
 }

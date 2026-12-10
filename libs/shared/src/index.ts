@@ -3,6 +3,7 @@ export * from "./surfaces/domain/previewCommandTable";
 export * from "./surfaces/domain/previewIgnoreReasons";
 export * from "./protocol/domain/webviewLogText";
 export * from "./protocol/domain/messages";
+export * from "./protocol/domain/pageEditLoss";
 export * from "./flush/domain/documentFlush";
 export * from "./flush/domain/hostDocumentRevisions";
 export * from "./protocol/domain/modeler";

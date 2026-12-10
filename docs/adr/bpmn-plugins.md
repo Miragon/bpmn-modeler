@@ -70,9 +70,11 @@ Each layer owns one part, so every host and npm consumer takes only what it need
   it. When either fails, it builds without them and reports the plugins only once that surface
   opened the diagram. A diagram that fails without them too is the document's fault, so the
   plugins stay and nothing is blamed. The decision is pure (`plugins/domain/pluginOpening.ts`) and
-  ends within four builds. Each build's warnings, such as the merge's drops, are held until a
-  surface is kept: then the kept build's go out, on a fallback after the failed plugin build's,
-  which may say why the plugins failed. `console.warn` still prints them at once. A render error inside an element
+  ends within four builds. Each build's warnings, such as the merge's drops, and its lost edits
+  are held until a surface is kept: then the kept build's go out, on a fallback after the failed
+  plugin build's, which may say why the plugins failed. A failed build's lost edit, such as a
+  command an add-on runs on import that throws, goes out as its warning line only: its diagram is
+  gone, so no notice tells the user of it. `console.warn` still prints them at once. A render error inside an element
   is an import warning, not a failure, so it stays uncovered, like a plugin that throws after the
   first import ([#2270](https://github.com/Miragon/bpmn-modeler/issues/2270)).
 - The opening costs one extra import per build. The IDE webview probes every build into Design

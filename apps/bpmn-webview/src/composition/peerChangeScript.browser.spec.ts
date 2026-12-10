@@ -126,6 +126,7 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(
                 opened.host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
             ).toEqual([]);
+            expect(opened.host.lostEdits).toEqual([]);
             expect(focused).toBe(document.querySelector(input.restoredInto));
             expect((focused as HTMLTextAreaElement | null)?.value).toBe(input.typedScript);
         });

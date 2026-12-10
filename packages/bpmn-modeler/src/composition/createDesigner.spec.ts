@@ -9,14 +9,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     setLanguage: vi.fn(),
-    createSurface: vi.fn(),
+    buildSurface: vi.fn(),
     designerFeatures: vi.fn(),
     over: vi.fn(),
 }));
 
 vi.mock("@miragon/bpmn-modeler-i18n", () => ({ i18n: { setLanguage: mocks.setLanguage } }));
 vi.mock("bpmn-js/lib/Modeler", () => ({ default: class Modeler {} }));
-vi.mock("./createSurface", () => ({ createSurface: mocks.createSurface }));
+vi.mock("./createSurface", () => ({ buildSurface: mocks.buildSurface }));
 vi.mock("./presets/designerFeatures", () => ({ designerFeatures: mocks.designerFeatures }));
 vi.mock("./presets/bpmnDesigner", () => ({ bpmnDesignerOver: mocks.over }));
 
@@ -37,7 +37,7 @@ function options(extra: Partial<DesignerOptions> = {}): DesignerOptions {
 function arrange(features: BpmnFeature[] = FEATURES) {
     const designer = { destroy: vi.fn() };
     mocks.designerFeatures.mockReturnValue(features);
-    mocks.createSurface.mockResolvedValue(SURFACE);
+    mocks.buildSurface.mockResolvedValue(SURFACE);
     mocks.over.mockResolvedValue(designer);
     return designer;
 }
@@ -59,18 +59,20 @@ describe("createDesigner", () => {
         await expect(returned).rejects.toThrow("no properties panel");
     });
 
-    it("hands an in-repo caller's add-ons and warning sink to the kernel", async () => {
+    it("hands an in-repo caller's add-ons, warning sink and lost-edit sink to the kernel", async () => {
         arrange();
         const addOn = { id: "acme", modules: [] };
         const onWarning = vi.fn();
         const opts: DesignerOptions & SurfacePluginOptions = options();
-        Object.assign(opts, { plugins: [addOn], onWarning });
+        const onEditLost = vi.fn();
+        Object.assign(opts, { plugins: [addOn], onWarning, onEditLost });
 
         await createDesigner(document.createElement("main"), opts);
 
-        expect(mocks.createSurface.mock.calls[0]?.[1]).toMatchObject({
+        expect(mocks.buildSurface.mock.calls[0]?.[1]).toMatchObject({
             plugins: [addOn],
             onWarning,
+            onEditLost,
         });
     });
 
@@ -83,7 +85,7 @@ describe("createDesigner", () => {
         await createDesigner(container, opts);
 
         expect(mocks.designerFeatures).toHaveBeenCalledWith(container, opts, [templateIcons()]);
-        expect(mocks.createSurface).toHaveBeenCalledWith(container, {
+        expect(mocks.buildSurface).toHaveBeenCalledWith(container, {
             base: Modeler,
             features: FEATURES,
             extraRoots: [opts.propertiesPanel.parent],
@@ -125,13 +127,13 @@ describe("createDesigner", () => {
         await expect(createDesigner(document.createElement("main"), options())).rejects.toThrow(
             "package with prefix <acme> already defined",
         );
-        expect(mocks.createSurface).not.toHaveBeenCalled();
+        expect(mocks.buildSurface).not.toHaveBeenCalled();
     });
 
     it("rejects with the surface's own error when it fails to build", async () => {
         arrange();
         const error = new Error("construction boom");
-        mocks.createSurface.mockRejectedValue(error);
+        mocks.buildSurface.mockRejectedValue(error);
 
         await expect(createDesigner(document.createElement("main"), options())).rejects.toBe(error);
         expect(mocks.over).not.toHaveBeenCalled();

@@ -8,7 +8,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { createModeler } from "../../composition/createModeler";
-import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
+import type { BpmnModelerHandle, CreateModelerOptions } from "../../modeler/port/publicApi";
+import type { LostEditReport } from "../domain/lostEdit";
+import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { TASK_GATEWAY_SCRIPT_XML } from "../../__fixtures__/bpmnXml";
 import { mountWithPanel, removeMounts, settleObserver } from "../../testing/surfaceMount";
 
@@ -233,6 +235,54 @@ describe("an open label editor across reloadDiagram", () => {
                 'Dropped "Approve order" typed into the label of Task_1: the re-imported diagram no longer has Task_1',
             ],
         });
+    });
+});
+
+describe("a label editor's lost text with the in-repo lost-edit sink", () => {
+    it("hands the dropped label to the sink with the name the element had before the peer renamed it", async () => {
+        const warnings: string[] = [];
+        const lost: LostEditReport[] = [];
+        const { container, panel } = mountWithPanel(500, 400);
+        const options: CreateModelerOptions & SurfaceLossOptions = {
+            engine: "c7",
+            propertiesPanel: { parent: panel },
+            linting: false,
+            onWarning: (message) => warnings.push(message),
+            onEditLost: (report) => lost.push(report),
+        };
+        const modeler = await createModeler(container, options);
+        try {
+            await modeler.loadDiagram(TASK_GATEWAY_SCRIPT_XML);
+            await settleObserver();
+            const directEditing = modeler.getService<{ activate(element: Shape): boolean }>(
+                "directEditing",
+            );
+            directEditing.activate(
+                modeler.getService<ElementRegistry>("elementRegistry").get("Task_1") as Shape,
+            );
+            const content = editorContent()!;
+            content.focus();
+            await userEvent.fill(content, "Approve order");
+
+            await modeler.reloadDiagram(TASK_RENAMED_XML);
+
+            expect({ lost, warnings }).toEqual({
+                lost: [
+                    {
+                        warning:
+                            'Dropped "Approve order" typed into the label of Task_1: the re-imported diagram changed that label',
+                        edit: "labelEdit",
+                        reason: "outsideChange",
+                        elementId: "Task_1",
+                        elementName: "A",
+                        text: "Approve order",
+                    },
+                ],
+                warnings: [],
+            });
+        } finally {
+            modeler.destroy();
+        }
     });
 });
 
