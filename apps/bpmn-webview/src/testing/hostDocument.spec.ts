@@ -59,7 +59,7 @@ describe("the emulated host document", () => {
         expect(document.isDirty).toBe(true);
     });
 
-    it("keeps every text it held and the last one of each revision", () => {
+    it("keeps every text it held and, as each revision's base, the last text written or tried at it, merged or not", () => {
         const document = new HostDocument("opened");
 
         document.applyWebviewSync("edited", 0);

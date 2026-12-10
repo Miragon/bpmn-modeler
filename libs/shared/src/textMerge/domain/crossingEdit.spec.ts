@@ -94,7 +94,7 @@ describe("mergeCrossingEdit", () => {
             { kind: "lineBound" },
         ],
         [
-            "merges an edit made on Windows line breaks into a document with Unix ones",
+            "merges a page edit with Unix line breaks into a document with Windows ones and writes Unix ones",
             {
                 base: BASE.replace(/\n/g, "\r\n"),
                 ours: renamed(BASE, "Ship order", "Send order"),
