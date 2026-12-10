@@ -222,10 +222,13 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   import, once the panel drew the field again.
 
 Costs: a host drop names no element; that needs the text the page edited, which the revision
-text history of #3005 brings. IntelliJ drops a page sync
-at an older revision, or one sent while an outside change is pending, in Kotlin before the core
-sees it, and that drop shows no notice; a forwarded sync whose write Kotlin refuses for its
-revision does. Orca's documents have no
+text history of #3005 brings.
+IntelliJ forwards a page sync made before an outside change instead of dropping it in Kotlin, so it
+shows the same notice ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
+a sync without a revision, which no shipped page sends, is still dropped silently, and so is a page
+sync while the bridge is down, unless a reliable frame waits ahead of it in Kotlin's outbound queue,
+or when that queue is full.
+Orca's documents have no
 revisions and its host plumbing owns the document, so it shows none, and none for the page's
 losses either, though its BPMN canvas re-imports through the same carry and watching an agent write
 is where a loss while typing is most likely: it would need an in-frame notice widget, a fold of its

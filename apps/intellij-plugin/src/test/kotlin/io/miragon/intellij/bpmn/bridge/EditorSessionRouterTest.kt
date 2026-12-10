@@ -297,9 +297,11 @@ class EditorSessionRouterTest {
         val revision = document.get("revision").asInt
         val f = setUpRouter(if (revision == 0) document.get("text").asString else INITIAL_XML)
         f.attachEditorEcho()
+        val lastEditInDebounce = document.get("outsideEditInDebounce")?.asBoolean == true
         repeat(revision) { edit ->
             val editedText = if (edit == revision - 1) document.get("text").asString else "<edit id=\"$edit\"/>\n"
             WriteCommandAction.runWriteCommandAction(f.session.project) { f.bpmn.document.setText(editedText) }
+            if (lastEditInDebounce && edit == revision - 1) return@repeat
             f.scheduler.runPending()
             PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
             assertEquals("document/didChange", parse(f.wired.fake.nextFrame()).get("method").asString)
@@ -460,19 +462,29 @@ class EditorSessionRouterTest {
     }
 
     @Test
-    fun `a sync is dropped while an external host update is pending`() {
+    fun `a sync sent while an external edit is debounced reaches the core, which cannot write it`() {
         val f = setUpRouter(INITIAL_XML)
-        f.router.notifyDocumentChanged(f.session) { EDITED_XML }
+        f.attachEditorEcho()
+        WriteCommandAction.runWriteCommandAction(f.session.project) { f.bpmn.document.setText(EDITED_XML) }
 
-        f.router.forwardWebviewMessage(f.session, syncCommand("<stale/>", 0))
+        f.router.forwardWebviewMessage(f.session, syncCommand(SECOND_EDIT_XML, 0))
 
-        f.wired.fake.expectNoFrame()
+        val forwarded = parse(f.wired.fake.nextFrame())
+        assertEquals("webview/message", forwarded.get("method").asString)
+        assertEquals(SECOND_EDIT_XML, forwarded.getAsJsonObject("params").getAsJsonObject("message").get("content").asString)
+        // The core has not heard of the outside edit, so it writes the sync at revision 0.
+        f.dispatchCoreWrite(SECOND_EDIT_XML, expectedDocumentRevision = 0)
+        val result = parse(f.wired.fake.nextFrame()).getAsJsonObject("result")
+        assertFalse(result.get("accepted").asBoolean)
+        assertTrue(result.get("staleRevision").asBoolean)
+        assertEquals(EDITED_XML, f.bpmn.document.text, "the outside edit stays in the Document")
     }
 
     @Test
-    fun `a sync older than the latest delivered host revision is dropped`() {
+    fun `a sync older than the latest delivered host revision reaches the core, which cannot write it`() {
         val f = setUpRouter(INITIAL_XML)
-        f.router.notifyDocumentChanged(f.session) { EDITED_XML }
+        f.attachEditorEcho()
+        WriteCommandAction.runWriteCommandAction(f.session.project) { f.bpmn.document.setText(EDITED_XML) }
         f.scheduler.runPending()
         PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
         parse(f.wired.fake.nextFrame()) // drain document/didChange
@@ -492,9 +504,45 @@ class EditorSessionRouterTest {
                 ).asJsonObject
         f.wired.handlers.dispatch("editor/postMessage", query, null)
 
-        f.router.forwardWebviewMessage(f.session, syncCommand("<stale/>", 0))
+        f.router.forwardWebviewMessage(f.session, syncCommand(SECOND_EDIT_XML, 0))
+
+        assertEquals("webview/message", parse(f.wired.fake.nextFrame()).get("method").asString)
+        f.dispatchCoreWrite(SECOND_EDIT_XML, expectedDocumentRevision = 0)
+        val result = parse(f.wired.fake.nextFrame()).getAsJsonObject("result")
+        assertFalse(result.get("accepted").asBoolean)
+        assertTrue(result.get("staleRevision").asBoolean)
+        assertEquals(EDITED_XML, f.bpmn.document.text)
+    }
+
+    @Test
+    fun `a sync without a revision after an external edit is dropped`() {
+        val f = setUpRouter(INITIAL_XML)
+        f.router.notifyDocumentChanged(f.session) { EDITED_XML }
+
+        f.router.forwardWebviewMessage(f.session, syncCommand("<legacy/>"))
 
         f.wired.fake.expectNoFrame()
+    }
+
+    @Test
+    fun `a save keeps an outside edit when the page answers with a sync made before it`() {
+        val f = setUpRouter(INITIAL_XML)
+        lateinit var page: FakePage
+        page =
+            f.openPageShowing(EDITED_XML, editedSinceRender = false) { _ ->
+                f.router.forwardWebviewMessage(page.session, syncCommand(EDITED_XML, 0))
+                f.router.forwardWebviewMessage(page.session, unavailableFlushReply(page.flushQueries.last().get("token").asLong))
+            }
+        f.attachEditorEcho(page.session)
+        WriteCommandAction.runWriteCommandAction(f.session.project) { f.bpmn.document.setText(SECOND_EDIT_XML) }
+        f.scheduler.runPending()
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+        f.deliverRenderedFile(page, SECOND_EDIT_XML, documentRevision = 1)
+
+        FileDocumentManager.getInstance().saveAllDocuments()
+
+        assertEquals(1, page.flushQueries.size, "the save asked the page")
+        assertEquals(SECOND_EDIT_XML, f.bpmn.document.text, "the sync predates the outside edit")
     }
 
     @Test
@@ -1430,6 +1478,36 @@ class EditorSessionRouterTest {
                 second.getAsJsonObject("params").getAsJsonObject("message").get("content").asString,
                 "only the latest SyncDocumentCommand survives",
             )
+            fake.expectNoFrame()
+        } finally {
+            channel.close()
+            fake.close()
+            Files.deleteIfExists(bpmn.nioPath)
+        }
+    }
+
+    @Test
+    fun `a current sync does not remove a queued sync behind the Document, a later one behind replaces it`() {
+        val project = projectFixture.get()
+        val bpmn = createBpmnFile(tempDirFixture.get(), "behind.bpmn", INITIAL_XML)
+        val handlers = RpcHandlerRegistry()
+        val channel = RpcChannel { method, params, requestId -> handlers.dispatch(method, params, requestId) }
+        val fake = FakeProcess()
+        val router = EditorSessionRouter(bridgeDeps(project, channel, handlers), NO_REPLICATED_STATE, DeterministicScheduler())
+        router.register()
+        val session = CoreSession(bpmn.file.url, bpmn.file, project) {}
+        router.registerSession(session)
+        try {
+            router.notifyDocumentChanged(session) { EDITED_XML }
+            router.forwardWebviewMessage(session, syncCommand("<one/>", 0))
+            router.forwardWebviewMessage(session, syncCommand("<current/>", 1))
+            router.forwardWebviewMessage(session, syncCommand("<two/>", 0))
+
+            channel.attach(fake.outputStream, fake.inputStream)
+
+            assertEquals("session/register", parse(fake.nextFrame()).get("method").asString)
+            val contents = List(2) { parse(fake.nextFrame()).getAsJsonObject("params").getAsJsonObject("message").get("content").asString }
+            assertEquals(listOf("<current/>", "<two/>"), contents)
             fake.expectNoFrame()
         } finally {
             channel.close()

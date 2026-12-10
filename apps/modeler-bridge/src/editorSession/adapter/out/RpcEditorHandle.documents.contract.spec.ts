@@ -27,7 +27,12 @@ interface Frame {
 
 interface DocumentWriteCase {
     readonly name: string;
-    readonly document: { readonly text: string; readonly revision: number };
+    readonly document: {
+        readonly text: string;
+        readonly revision: number;
+        // Only the host has a debounce; the loopback answers the row as a delivered edit.
+        readonly outsideEditInDebounce?: boolean;
+    };
     readonly write: {
         readonly session: "own" | "other" | "none";
         readonly content: string;
