@@ -93,6 +93,7 @@ searchPad=type(SearchPad)
 bpmnSearch=type(BpmnSearchProvider) init[bpmnSearch]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 surfaceMode=factory(surfaceMode)
+editingLock=factory(editingLock)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
 bottomLeftCorner=factory(createBottomLeftCorner) init[bottomLeftCorner]
@@ -106,7 +107,7 @@ debounceInput=factory(debounceInput)
 feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer]
 propertiesPanel=type(BpmnPropertiesPanelRenderer) init[propertiesPanel]
 debounceInput=factory(debounceInputFactory) init[debounceInput]
-depends[propertiesPanel, debounceInput]
+propertiesPanelEntriesIgnoreDisabled=value(true)
 bpmnPropertiesProvider=type(BpmnPropertiesProvider) init[bpmnPropertiesProvider]
 callActivityVariablesPropagationBehavior=type(CallActivityVariablesPropagationBehavior) cleanUpAdHocSubProcessBehavior=type(CleanUpAdHocSubProcessBehavior) cleanUpBusinessRuleTaskBehavior=type(CleanUpBusinessRuleTaskBehavior) cleanUpJobPriorityDefinitionBehavior=type(CleanUpJobPriorityDefinitionBehavior) cleanUpConditionalEventBehavior=type(CleanUpConditionalEventBehavior) cleanUpEndEventBehavior=type(CleanUpEndEventBehavior) cleanUpExecutionListenersBehavior=type(CleanUpExecutionListenersBehavior) cleanUpMessageRefBehavior=type(CleanUpMessageRefBehavior) cleanUpTaskListenersBehavior=type(CleanUpTaskListenersBehavior) cleanUpSubscriptionBehavior=type(CleanUpSubscriptionBehavior) cleanUpTimerExpressionBehavior=type(CleanUpTimerExpressionBehavior) copyPasteBehavior=type(ZeebeModdleExtension) createZeebeBusinessRuleTaskBehavior=type(CreateZeebeBusinessRuleTaskBehavior) createZeebeCallActivityBehavior=type(CreateZeebeCallActivityBehavior) createZeebeScriptTaskBehavior=type(CreateZeebeScriptTaskBehavior) createZeebeUserTaskBehavior=type(CreateZeebeUserTaskBehavior) deleteParticipantBehaviour=type(DeleteParticipantBehaviour) formsBehavior=type(FormsBehavior) removeAssignmentDefinitionBehavior=type(RemoveAssignmentDefinitionBehavior) removeTaskScheduleBehavior=type(RemoveTaskScheduleBehavior) versionTagBehavior=type(VersionTagBehavior) init[callActivityVariablesPropagationBehavior, cleanUpAdHocSubProcessBehavior, cleanUpBusinessRuleTaskBehavior, cleanUpJobPriorityDefinitionBehavior, cleanUpConditionalEventBehavior, cleanUpEndEventBehavior, cleanUpExecutionListenersBehavior, cleanUpMessageRefBehavior, cleanUpTaskListenersBehavior, cleanUpSubscriptionBehavior, cleanUpTimerExpressionBehavior, copyPasteBehavior, createZeebeBusinessRuleTaskBehavior, createZeebeCallActivityBehavior, createZeebeScriptTaskBehavior, createZeebeUserTaskBehavior, deleteParticipantBehaviour, formsBehavior, removeAssignmentDefinitionBehavior, removeTaskScheduleBehavior, versionTagBehavior]
 zeebePropertiesProvider=type(ZeebePropertiesProvider) init[zeebePropertiesProvider]
@@ -169,6 +170,7 @@ bpmnLayoutCommands=type(LayoutCommandInitializer) bpmnLayouter=type(Layouter) bp
 elementIdCommands=type(ElementIdCommands) elementIds=type(ElementIdsService) followNameBehavior=type(FollowNameBehavior) idFromNamePropertiesProvider=type(IdFromNamePropertiesProvider) init[elementIdCommands, followNameBehavior, idFromNamePropertiesProvider]
 propertiesPanelRoot=value(HTMLDivElement#3)
 propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter]
+propertiesPanelEditingLock=type(EditingLockProvider) init[propertiesPanelEditingLock]
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 bridgedClipboard=type(BridgedClipboard) init[bridgedClipboard]
@@ -304,6 +306,7 @@ drilldownCentering: type(DrilldownCentering)
 drilldownFit: type(DrilldownFit)
 drilldownOverlayBehavior: type(DrilldownOverlayBehavior)
 dropOnFlowBehavior: type(DropOnFlowBehavior)
+editingLock: factory(editingLock)
 editorActions: type(BpmnEditorActions) @editorActions ×2 over type(EditorActions) @editorActions
 elementClipboardBridge: value(Object: clipboard bridge)
 elementColors: type(ElementColors)
@@ -407,6 +410,8 @@ popupMenuAnnotations: factory(popupMenuAnnotationsFactory)
 previewSupport: type(PreviewSupport)
 processBehavior: type(ProcessBehavior)
 propertiesPanel: type(BpmnPropertiesPanelRenderer)
+propertiesPanelEditingLock: type(EditingLockProvider)
+propertiesPanelEntriesIgnoreDisabled: value(true)
 propertiesPanelModeFilter: type(ModeFilterProvider)
 propertiesPanelRoot: value(HTMLDivElement#3)
 removeAssignmentDefinitionBehavior: type(RemoveAssignmentDefinitionBehavior)
@@ -741,6 +746,7 @@ elementIdCommands
 followNameBehavior @elementIdCommands
 idFromNamePropertiesProvider @elementIdCommands
 propertiesPanelModeFilter
+propertiesPanelEditingLock
 customPropertiesGroups
 drilldownFit
 bridgedClipboard

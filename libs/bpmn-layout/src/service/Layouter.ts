@@ -1,4 +1,8 @@
-import { DisposableStore } from "@miragon/bpmn-modeler-types";
+import {
+    DisposableStore,
+    EDITING_LOCK_SERVICE,
+    type EditingLockService,
+} from "@miragon/bpmn-modeler-types";
 
 import type { DiagramSnapshot, ElementSnapshot } from "../domain/geometry";
 import { LAYOUT_APPLY_COMMAND, LAYOUT_FORMATTED_EVENT } from "../domain/layoutNames";
@@ -217,6 +221,9 @@ export class Layouter {
         return {
             editable: Boolean(
                 this.injector.get("modeling", false) && this.injector.get("commandStack", false),
+            ),
+            editingLocked: Boolean(
+                this.injector.get<EditingLockService>(EDITING_LOCK_SERVICE, false)?.isLocked(),
             ),
             // Plane roots have no parent; they are containers, not content.
             elementCount: this.elementRegistry

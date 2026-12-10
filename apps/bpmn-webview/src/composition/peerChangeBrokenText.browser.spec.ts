@@ -136,9 +136,8 @@ describe("a peer's broken intermediate text in the host document", () => {
             expect(canUndo(webview)).toBe(true);
         });
 
-        // The view restore after the failed import moves the viewbox, which completes
-        // an open label editor: its commit syncs at the stale revision.
-        it.fails("writes nothing back after a rejected text", async () => {
+        // The canvas turns read-only, which ends the open label editor and reports its text.
+        it("writes nothing back after a rejected text", async () => {
             webview = await WebviewUnderTest.boot(bootstrap);
             const validText = await makeOneSyncedEdit(webview);
             await typeIntoLabelEditor("Task_CheckOrder", "Review order");
@@ -151,6 +150,15 @@ describe("a peer's broken intermediate text in the host document", () => {
 
             expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
             expect(webview.host.text).toBe(brokenText);
+            expect(webview.host.lostEdits).toEqual([
+                {
+                    edit: "labelEdit",
+                    reason: "importFailed",
+                    elementId: "Task_CheckOrder",
+                    elementName: "Check order",
+                    text: "Review order",
+                },
+            ]);
         });
     });
 

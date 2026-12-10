@@ -16,6 +16,7 @@ import type { DiagramTemplate } from "../port/kernelServices";
 import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
+import { createEditingLockModule, EditingGuard } from "./editingLock";
 import { ElementNames } from "./elementNames";
 import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
@@ -64,6 +65,8 @@ export class KernelSurface {
 
     private readonly wiring: InstanceWiring;
 
+    private readonly editing: EditingGuard;
+
     private readonly missingEngineModdle: MissingEngineModdleReport;
 
     // Replaced on every init(), so a destroy() or a second init() during the await is seen.
@@ -102,6 +105,7 @@ export class KernelSurface {
             new ElementNames(this.core),
         );
         this.wiring = new InstanceWiring(this.core, this.carry, this.reporter, options);
+        this.editing = new EditingGuard(this.core, this.carry, this.reporter);
         this.missingEngineModdle = new MissingEngineModdleReport(
             this.core,
             this.reporter,
@@ -155,6 +159,7 @@ export class KernelSurface {
         const mode = this.modeOn(kind);
         const kernelModules = [
             ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
+            ...(kind === "modeler" ? [createEditingLockModule()] : []),
             this.core.rootsModule(),
         ];
         const merged = mergeSurfaceFeatures(
@@ -177,6 +182,8 @@ export class KernelSurface {
         this.kind = kind;
         this.modal = mode !== undefined;
         this.wiring.wire(store, mode);
+        // After the wiring, so its guard wraps the command stack outside the recovery.
+        this.editing.wire(store, this.core.roots);
     }
 
     private modeOn(kind: SurfaceBaseKind): EditableSurfaceMode | undefined {
@@ -207,7 +214,9 @@ export class KernelSurface {
 
     /** Replaces the document: input carried across the import is dropped. */
     loadDiagram(xml: string): Promise<ImportXMLResult> {
-        return this.carry.discardAcross(() => this.importAndArm(xml));
+        return this.editing.duringImport(() =>
+            this.carry.discardAcross(() => this.importAndArm(xml)),
+        );
     }
 
     private async importAndArm(xml: string): Promise<ImportXMLResult> {
@@ -219,19 +228,23 @@ export class KernelSurface {
 
     /** A revision of the same document: carried input resumes once the view is back. */
     reloadDiagram(xml: string): Promise<ImportXMLResult> {
-        return this.carry.carryAcross(() => this.core.keepViewAcross(() => this.importAndArm(xml)));
+        return this.editing.duringImport(() =>
+            this.carry.carryAcross(() => this.core.keepViewAcross(() => this.importAndArm(xml))),
+        );
     }
 
     newDiagram(): Promise<ImportXMLResult> {
-        return this.carry.discardAcross(async () => {
-            const instance = this.core.instance;
-            const template = this.core.optionalService<DiagramTemplate>(DIAGRAM_TEMPLATE);
-            const result = template
-                ? await importDiagram(instance, template.newDiagramXml())
-                : await instance.createDiagram!();
-            this.core.armInitialViewport();
-            return result;
-        });
+        return this.editing.duringImport(() =>
+            this.carry.discardAcross(async () => {
+                const instance = this.core.instance;
+                const template = this.core.optionalService<DiagramTemplate>(DIAGRAM_TEMPLATE);
+                const result = template
+                    ? await importDiagram(instance, template.newDiagramXml())
+                    : await instance.createDiagram!();
+                this.core.armInitialViewport();
+                return result;
+            }),
+        );
     }
 
     async exportDiagram(): Promise<string> {

@@ -720,6 +720,21 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         ).toEqual([]);
     });
 
+    it("the in-repo editing-lock entry never reaches a composition", () => {
+        // The BPMN page imports it statically; a preset it reaches would land in the page's first chunk.
+        const ENTRY = "unpublishedEditing.ts";
+        requireMatches(
+            ENTRY,
+            packageSources.filter(({ path }) => path === ENTRY),
+        );
+        expect(
+            [...reachedFrom([ENTRY], valueImport)].filter((path) =>
+                path.startsWith("composition/"),
+            ),
+            `${ENTRY} must not reach composition/: the page's first chunk would carry the presets`,
+        ).toEqual([]);
+    });
+
     it("the mode-session subpath value-imports only the injectable set (#1447)", () => {
         // `@miragon/bpmn-modeler/mode` orchestrates the surfaces the consumer
         // injects, so its own graph must stay free of bpmn-js / Camunda code: a
@@ -759,7 +774,7 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
         // silently no-op'ing. Only those adapter modules may name the private
         // members, and they sit in an `upstreamInternals/` folder. The vendored
         // properties-panel fork is out of scope — it uses `this._x` on its own
-        // ported classes pervasively — except our own `modeFilter/` code.
+        // ported classes pervasively — except our own `modeFilter/` and `editingLock/` code.
         const ADAPTER_FOLDER = "upstreamInternals";
         const isAdapter = ({ path }: SourceFile): boolean =>
             path.split("/").includes(ADAPTER_FOLDER);
@@ -776,7 +791,8 @@ describe("bpmn-modeler import direction", TREE_PARSE, () => {
             if (isAdapter(file)) return false;
             if (
                 path.includes("properties-panel/src/") &&
-                !path.includes("properties-panel/src/modeFilter/")
+                !path.includes("properties-panel/src/modeFilter/") &&
+                !path.includes("properties-panel/src/editingLock/")
             ) {
                 return false;
             }

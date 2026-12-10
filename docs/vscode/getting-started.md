@@ -28,6 +28,8 @@ file, and **Show Log** opens the output channel with each edit that was not writ
 typing, or a shape you were dragging, that the file's change replaced shows the warning too, as does an edit that
 failed. For one such edit the warning names the element and what you typed; edits lost within a second share one
 warning. While a warning is open, edits lost in the next 30 seconds raise no new one, and **Show Log** lists them.
+While the file's text is not a valid BPMN diagram, for example halfway through an edit in the text editor, the diagram
+is read-only and a banner says why; editing comes back with the next valid text.
 
 ## First steps
 

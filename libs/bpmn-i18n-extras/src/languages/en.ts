@@ -645,6 +645,9 @@ const dictionary: Record<string, string> = {
     "Fit to view": "Fit to view",
     "View DRD: {name}": "View DRD: {name}",
     "Simulate the decisions": "Simulate the decisions",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.",
+    "The diagram can be edited again.": "The diagram can be edited again.",
 };
 
 export default dictionary;

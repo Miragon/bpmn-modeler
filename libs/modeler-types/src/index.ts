@@ -23,6 +23,7 @@ export * from "./elements/domain/elementTemplateProperties";
 export * from "./elements/domain/elementTemplateTexts";
 export * from "./surface/domain/surfaceMode";
 export * from "./surface/domain/pageEditLoss";
+export * from "./surface/domain/editingLock";
 export * from "./lint/domain/lint";
 export * from "./surface/domain/settings";
 export * from "./elements/domain/elementIds";

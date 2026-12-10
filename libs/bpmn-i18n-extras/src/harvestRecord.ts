@@ -11,6 +11,7 @@ export const HARVEST_FILES = [
     "harvested-modeler-features.json",
     "harvested-form-preview.json",
     "harvested-new-model-offer.json",
+    "harvested-read-only-banner.json",
 ] as const;
 
 /** A record in `tools/` that `readHarvestedKeys` reads. */

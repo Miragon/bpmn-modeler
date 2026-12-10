@@ -5,6 +5,7 @@ import type {
     SaveXMLOptions,
     SaveXMLResult,
 } from "bpmn-js/lib/BaseViewer";
+import { unreadableText } from "@miragon/bpmn-modeler-types/domain";
 
 interface DiagramXmlImporter {
     importXML(xml: string): Promise<ImportXMLResult>;
@@ -20,8 +21,9 @@ interface DiagramSvgExporter {
 
 /**
  * Imports `xml`, folding bpmn-js's parser warnings into the rejection message
- * (the original failure stays reachable as `cause`). Any other failure, such as
- * `NoModelerError`, is rethrown unchanged.
+ * (the original failure stays reachable as `cause`) and marking it as a text
+ * the editor cannot read. Any other failure, such as `NoModelerError`, is
+ * rethrown unchanged.
  */
 export async function importDiagram(
     importer: DiagramXmlImporter,
@@ -40,7 +42,7 @@ function toImportError(error: unknown): unknown {
         return error;
     }
     const importError = error as ImportXMLError;
-    return new Error(`${importError.message} ${importError.warnings}`, { cause: error });
+    return unreadableText(`${importError.message} ${importError.warnings}`, error);
 }
 
 export async function exportFormattedXml(exporter: DiagramXmlExporter): Promise<string> {

@@ -71,6 +71,14 @@ const WORDING: Record<DroppedEditCause, CauseWording> = {
         },
         notOnlyTheUsers: true,
     },
+    // The host applies edits through the page too, such as element ids or a script sent back.
+    documentUnreadable: {
+        outcome: { one: "was not applied", several: "were not applied" },
+        reason: same(
+            "the editor cannot read the file's current content, so the diagram is read-only until it can",
+        ),
+        notOnlyTheUsers: true,
+    },
 };
 
 function sentence(subject: string, outcome: string, reason: string | undefined): string {
@@ -140,6 +148,7 @@ const LOST_EDIT_SUBJECT: Record<
         `Your input${text ? ` "${text}"` : ""}${element ? ` for ${element}` : ""}`,
     gesture: (_text, element) => `Your drag${element ? ` of ${element}` : ""}`,
     command: (_text, element) => `An edit${element ? ` of ${element}` : ""}`,
+    refusedEdit: (_text, element) => `An edit${element ? ` of ${element}` : ""}`,
 };
 
 const LOST_EDIT_OUTCOME: Record<PageDroppedEdit["lost"]["edit"], string> = {
@@ -147,6 +156,7 @@ const LOST_EDIT_OUTCOME: Record<PageDroppedEdit["lost"]["edit"], string> = {
     panelInput: DISCARDED.one,
     gesture: "was ended",
     command: WORDING.commandFailed.outcome.one,
+    refusedEdit: WORDING.documentUnreadable.outcome.one,
 };
 
 function lostEditSentence(fileName: string, { cause, lost }: PageDroppedEdit): string {

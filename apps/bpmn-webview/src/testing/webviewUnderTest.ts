@@ -42,6 +42,8 @@ export interface BootWebviewOptions extends EmulatedExtensionHostOptions {
     readonly xml?: string;
     /** A large model takes longer to draw; raise the test's timeout with it. */
     readonly readyTimeoutMs?: number;
+    /** For a document the page cannot read: ready once the canvas is mounted, with no shape drawn. */
+    readonly drawsNothing?: boolean;
 }
 
 /**
@@ -80,7 +82,10 @@ export class WebviewUnderTest {
         const webview = new WebviewUnderTest(start, options);
         WebviewUnderTest.live = webview;
         try {
-            await webview.waitUntilReady(options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS);
+            await webview.waitUntilReady(
+                options.readyTimeoutMs ?? DEFAULT_READY_TIMEOUT_MS,
+                options.drawsNothing ?? false,
+            );
             if (webview.disposed) throw new Error("The webview was disposed while it booted");
             webview.ready = true;
         } catch (error) {
@@ -99,11 +104,15 @@ export class WebviewUnderTest {
     }
 
     /** Shapes are drawn and the panel host no longer reports the surface busy. */
-    private async waitUntilReady(timeoutMs: number): Promise<void> {
+    private async waitUntilReady(timeoutMs: number, drawsNothing: boolean): Promise<void> {
         await vi.waitFor(
             () => {
                 // The next webview's DOM would otherwise pass for this one's.
                 if (this.disposed) return;
+                if (drawsNothing) {
+                    if (!document.querySelector("#js-canvas")) throw new Error("No canvas yet");
+                    return;
+                }
                 const panelHost = document.querySelector("#js-properties-panel");
                 if (panelHost?.getAttribute("aria-busy") !== "false") {
                     throw new Error("The surface is still busy");

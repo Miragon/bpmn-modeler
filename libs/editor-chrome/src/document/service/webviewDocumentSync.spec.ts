@@ -7,11 +7,15 @@ import {
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
 
+import type { ReadabilityChange } from "../domain/documentReadability";
 import { IMPORT_THROTTLE_MIN_MS } from "../domain/importThrottle";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { WebviewDocumentSync } from "./webviewDocumentSync";
 
-function createSync(surface: Partial<DocumentSyncSurface> = {}) {
+function createSync(
+    surface: Partial<DocumentSyncSurface> = {},
+    onReadabilityChanged?: (change: ReadabilityChange) => void,
+) {
     const posted: unknown[] = [];
     const flushLock = { acquire: vi.fn(), release: vi.fn() };
     let ready = true;
@@ -25,6 +29,7 @@ function createSync(surface: Partial<DocumentSyncSurface> = {}) {
             },
             flushLock,
             isReady: () => ready,
+            onReadabilityChanged,
         },
     );
     return {
@@ -654,6 +659,91 @@ describe("WebviewDocumentSync", () => {
 });
 
 // Type-level spec: the `typecheck` script fails when an expectation breaks.
+describe("WebviewDocumentSync's readability", () => {
+    const rejected = Object.assign(new Error("unclosed tag"), { code: "unreadableText" });
+
+    function importing(texts: Record<string, Error | undefined>) {
+        return vi.fn(async (content: string | undefined) => {
+            const failure = texts[content ?? ""];
+            if (failure) throw failure;
+        });
+    }
+
+    it("says once that the document became unreadable, and again when a text imports", async () => {
+        const changes: ReadabilityChange[] = [];
+        const { sync } = createSync(
+            { importDocument: importing({ "<broken/>": rejected }) },
+            (change) => changes.push(change),
+        );
+        await sync.importNow("<valid/>", 1);
+
+        for (const revision of [2, 3, 4]) {
+            await sync.importNow("<broken/>", revision).catch(() => undefined);
+        }
+        await sync.importNow("<valid/>", 5);
+
+        expect(changes).toEqual([
+            { kind: "becameUnreadable", cause: "unreadableText" },
+            { kind: "becameReadable" },
+        ]);
+        expect(sync.documentRevision()).toBe(5);
+    });
+
+    it("rethrows the rejection, so the boot and the router still report it", async () => {
+        const { sync } = createSync(
+            { importDocument: importing({ "<broken/>": rejected }) },
+            () => {},
+        );
+
+        await expect(sync.importNow("<broken/>", 1)).rejects.toBe(rejected);
+    });
+
+    it("tells the listener before the import's caller hears of the rejection", async () => {
+        const order: string[] = [];
+        const { sync } = createSync({ importDocument: importing({ "<broken/>": rejected }) }, () =>
+            order.push("listener"),
+        );
+
+        await sync.importNow("<broken/>", 1).catch(() => order.push("caller"));
+
+        expect(order).toEqual(["listener", "caller"]);
+    });
+
+    it("counts a failure of the editor itself as no unreadable text", async () => {
+        const changes: ReadabilityChange[] = [];
+        const { sync } = createSync(
+            { importDocument: importing({ "<host/>": new Error("Modeler is not initialized!") }) },
+            (change) => changes.push(change),
+        );
+
+        await sync.importNow("<host/>", 1).catch(() => undefined);
+
+        expect(changes).toEqual([]);
+        expect(sync.hasPendingHostUpdate()).toBe(false);
+    });
+
+    it("keeps the host's text in a flush while the document cannot be read", async () => {
+        const { sync } = createSync(
+            { importDocument: importing({ "<broken/>": rejected }) },
+            () => {},
+        );
+        await sync.importNow("<valid/>", 1);
+        await sync.importNow("<broken/>", 2).catch(() => undefined);
+
+        expect(sync.hasPendingHostUpdate()).toBe(true);
+        await sync.importNow("<valid/>", 3);
+        expect(sync.hasPendingHostUpdate()).toBe(false);
+    });
+
+    it("tracks nothing for a page that asked for no readability", async () => {
+        const { sync } = createSync({ importDocument: importing({ "<broken/>": rejected }) });
+
+        await sync.importNow("<broken/>", 1).catch(() => undefined);
+
+        expect(sync.hasPendingHostUpdate()).toBe(false);
+    });
+});
+
 describe("WebviewDocumentSync's host channel", () => {
     type DocumentSyncChannel = ConstructorParameters<typeof WebviewDocumentSync>[0];
 

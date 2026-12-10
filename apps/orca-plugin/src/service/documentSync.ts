@@ -1,5 +1,15 @@
+import {
+    HostDocumentReadability,
+    type ReadabilityChange,
+} from "@miragon/bpmn-modeler-editor-chrome";
+
 import type { DocumentSession } from "../port/documentSession";
-import type { ModelCanvas } from "../port/modelCanvas";
+import type { CanvasImport, ModelCanvas } from "../port/modelCanvas";
+
+export interface DocumentSyncOptions {
+    /** Hears when Orca's text becomes unreadable or readable again. */
+    readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
+}
 
 export interface DocumentSync {
     /** Settles once the tab's first text was shown or refused. */
@@ -14,7 +24,12 @@ export interface DocumentSync {
  * time, and an edit's export is only sent while no newer import replaced what
  * it was exported from.
  */
-export function syncDocument(session: DocumentSession, canvas: ModelCanvas): DocumentSync {
+export function syncDocument(
+    session: DocumentSession,
+    canvas: ModelCanvas,
+    { onReadabilityChanged }: DocumentSyncOptions = {},
+): DocumentSync {
+    const readability = new HostDocumentReadability();
     let importCount = 0;
     let canWrite = false;
     let imports = Promise.resolve();
@@ -24,9 +39,21 @@ export function syncDocument(session: DocumentSession, canvas: ModelCanvas): Doc
     function show(text: string): Promise<void> {
         imports = imports.then(async () => {
             importCount += 1;
-            canWrite = (await canvas.importText(text)) && !session.readOnly;
+            const outcome = await canvas.importText(text);
+            canWrite = outcome.kind === "imported" && !session.readOnly;
+            followReadability(outcome);
         });
         return imports;
+    }
+
+    function followReadability(outcome: CanvasImport): void {
+        const change =
+            outcome.kind === "imported"
+                ? readability.textImported()
+                : outcome.kind === "unreadable"
+                  ? readability.textRejected(outcome.cause)
+                  : undefined;
+        if (change) onReadabilityChanged?.(change);
     }
 
     async function push(): Promise<void> {

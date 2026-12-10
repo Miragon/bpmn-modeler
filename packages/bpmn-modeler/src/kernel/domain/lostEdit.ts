@@ -1,5 +1,10 @@
-import type { LostInput, PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
+import type {
+    EditingLockReason,
+    LostInput,
+    PageEditLoss,
+} from "@miragon/bpmn-modeler-types/domain";
 
+import { refusedEditWarning } from "./editingLock";
 import { type LocalInputLoss, localInputLossWarning } from "./localInputLoss";
 import { type StoppedCommand, stoppedCommandWarning } from "./stoppedCommand";
 
@@ -57,6 +62,20 @@ export function stoppedCommandReport(
         warning: stoppedCommandWarning(stopped),
         edit: "command",
         reason: "commandFailed",
+        elementId: element.elementId,
+        elementName: element.elementName,
+    });
+}
+
+/** The report of the first edit a lock refused. */
+export function refusedEditReport(
+    reason: EditingLockReason,
+    element: { readonly elementId?: string; readonly elementName?: string },
+): LostEditReport {
+    return withKnown({
+        warning: refusedEditWarning(reason),
+        edit: "refusedEdit",
+        reason,
         elementId: element.elementId,
         elementName: element.elementName,
     });

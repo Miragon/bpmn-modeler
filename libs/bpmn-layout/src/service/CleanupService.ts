@@ -1,5 +1,11 @@
-import type { CleanupItem, CleanupOutcome } from "@miragon/bpmn-modeler-types";
+import {
+    type CleanupItem,
+    type CleanupOutcome,
+    EDITING_LOCK_SERVICE,
+    type EditingLockService,
+} from "@miragon/bpmn-modeler-types";
 
+import { analyzeCleanability } from "../domain/preflight";
 import {
     findCleanupCandidates,
     indexModelElements,
@@ -17,6 +23,10 @@ interface BpmnJsLike {
     getDefinitions(): unknown;
 }
 
+interface InjectorLike {
+    get<T>(name: string, strict: false): T | null;
+}
+
 /**
  * Finds and — on explicit confirmation — removes diagram garbage.
  *
@@ -31,30 +41,47 @@ interface BpmnJsLike {
  * an analysis that never ran.
  */
 export class CleanupService {
-    static $inject = ["elementRegistry", "commandStack", "bpmnjs"];
+    static $inject = ["elementRegistry", "commandStack", "bpmnjs", "injector"];
 
     constructor(
         private readonly elementRegistry: ElementRegistryLike,
         private readonly commandStack: CommandStackLike,
         private readonly bpmnjs: BpmnJsLike,
+        private readonly injector?: InjectorLike,
     ) {}
 
     inspect(): CleanupOutcome {
-        return this.guard("reported", () => findCleanupCandidates(this.definitions()));
+        return (
+            this.refusal() ??
+            this.guard("reported", () => findCleanupCandidates(this.definitions()))
+        );
     }
 
     apply(): CleanupOutcome {
-        return this.guard("applied", () => {
-            const definitions = this.definitions();
-            const items = findCleanupCandidates(definitions);
-            if (items.length === 0) return [];
+        // The lock would refuse the command, and the outcome would claim a removal.
+        return (
+            this.refusal() ??
+            this.guard("applied", () => {
+                const definitions = this.definitions();
+                const items = findCleanupCandidates(definitions);
+                if (items.length === 0) return [];
 
-            const actions = this.resolve(definitions, planCleanupActions(definitions));
-            if (actions.length === 0) return [];
+                const actions = this.resolve(definitions, planCleanupActions(definitions));
+                if (actions.length === 0) return [];
 
-            this.commandStack.execute(CLEANUP_COMMAND, { actions });
-            return items;
+                this.commandStack.execute(CLEANUP_COMMAND, { actions });
+                return items;
+            })
+        );
+    }
+
+    private refusal(): CleanupOutcome | undefined {
+        const code = analyzeCleanability({
+            editingLocked: Boolean(
+                this.injector?.get<EditingLockService>(EDITING_LOCK_SERVICE, false)?.isLocked(),
+            ),
         });
+        return code ? { status: "failed", items: [], code } : undefined;
     }
 
     private guard(status: "reported" | "applied", run: () => CleanupItem[]): CleanupOutcome {

@@ -401,3 +401,36 @@ describe("ImportCarry naming a lost edit's element", () => {
         ]);
     });
 });
+
+describe("ImportCarry when the editor ends the held input", () => {
+    it("takes every input out and reports what each could not keep, as after a failed re-import", () => {
+        const log: string[] = [];
+        const { carry, lost } = carrying(
+            [carrier(log, "panel input", [PANEL_INPUT_LOST]), carrier(log, "gesture", [MOVE_LOST])],
+            new DiagramNames({ Task_1: "Check order" }),
+        );
+
+        carry.endHeldInput();
+
+        expect(log).toEqual([
+            "panel input captured",
+            "gesture captured",
+            "panel input resumed after failed",
+            "gesture resumed after failed",
+        ]);
+        expect(lost.map((report) => [report.edit, report.elementName])).toEqual([
+            ["panelInput", "Check order"],
+            ["gesture", "Check order"],
+        ]);
+    });
+
+    it("reports nothing when no input is held", () => {
+        const log: string[] = [];
+        const { carry, lost } = carrying([participant(log, "label")]);
+
+        carry.endHeldInput();
+
+        expect(log).toEqual(["label"]);
+        expect(lost).toEqual([]);
+    });
+});

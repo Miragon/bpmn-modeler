@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { EDITING_LOCK_CHANGED, EDITING_LOCK_SERVICE } from "@miragon/bpmn-modeler-types";
+
 import type { Element as BpmnElement } from "../../domain/bpmnTypes";
 import { ScriptEditorButtons } from "./scriptEditorButtons";
 
@@ -44,20 +46,30 @@ function panelRoot(markup = "", id?: string): HTMLElement {
     return root;
 }
 
-function build(panelRootElement: HTMLElement | null, selected: BpmnElement[] = []) {
+function build(
+    panelRootElement: HTMLElement | null,
+    selected: BpmnElement[] = [],
+    editingLock?: { isLocked(): boolean },
+) {
     const listeners = new Map<string, () => void>();
     const eventBus = {
         on: (event: string, callback: () => void) => listeners.set(event, callback),
     };
     const selection = { get: () => selected };
     const opener = { openScriptTask: vi.fn(() => true), openListener: vi.fn(() => true) };
-    const injector = {
-        get: (name: string) => (name === "propertiesPanelRoot" ? panelRootElement : undefined),
+    const services: Record<string, unknown> = {
+        propertiesPanelRoot: panelRootElement,
+        [EDITING_LOCK_SERVICE]: editingLock,
     };
+    const injector = { get: (name: string) => services[name] as never };
 
     new ScriptEditorButtons(eventBus, selection, opener as never, injector);
 
-    return { opener, destroyDiagram: () => listeners.get("diagram.destroy")?.() };
+    return {
+        opener,
+        destroyDiagram: () => listeners.get("diagram.destroy")?.(),
+        lockChanged: () => listeners.get(EDITING_LOCK_CHANGED)?.(),
+    };
 }
 
 function editorButtonsIn(container: ParentNode): HTMLButtonElement[] {
@@ -118,6 +130,27 @@ describe("ScriptEditorButtons", () => {
             editorButtonsIn(root)[0].click();
 
             expect(opener.openScriptTask).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("while the editing lock holds", () => {
+        it("draws every button disabled, opens nothing, and enables them once released", async () => {
+            const lock = { locked: true, isLocked: () => lock.locked };
+            const root = panelRoot(SCRIPT_GROUP);
+            const scriptTask = { id: "Task_1", businessObject: { $type: "bpmn:ScriptTask" } };
+            const { opener, lockChanged } = build(root, [scriptTask], lock);
+            root.insertAdjacentHTML("beforeend", listenerRow("Task_1-executionListener-0"));
+            await flushMutations();
+
+            for (const button of editorButtonsIn(root)) button.click();
+            expect(editorButtonsIn(root).map((button) => button.disabled)).toEqual([true, true]);
+            expect(opener.openScriptTask).not.toHaveBeenCalled();
+            expect(opener.openListener).not.toHaveBeenCalled();
+
+            lock.locked = false;
+            lockChanged();
+
+            expect(editorButtonsIn(root).map((button) => button.disabled)).toEqual([false, false]);
         });
     });
 

@@ -7,16 +7,12 @@
  * installed shape.
  */
 
+import { type CommandElement, commandContextElement } from "../../domain/commandContext";
+
 interface CurrentExecutionShape {
     actions?: unknown;
     dirty?: unknown;
     trigger?: unknown;
-}
-
-/** A diagram element, as a command's context holds it. */
-interface CommandElement {
-    readonly id: string;
-    readonly businessObject?: unknown;
 }
 
 /** The execution a failed call left open, as it was before the reset. */
@@ -49,33 +45,6 @@ function currentExecution(commandStack: unknown): CurrentExecutionShape & {
     return execution as ReturnType<typeof currentExecution>;
 }
 
-function asElement(value: unknown): CommandElement | undefined {
-    return typeof value === "object" &&
-        value !== null &&
-        typeof (value as { id?: unknown }).id === "string"
-        ? (value as CommandElement)
-        : undefined;
-}
-
-function firstOf(value: unknown): unknown {
-    return Array.isArray(value) ? value[0] : undefined;
-}
-
-// The context keys bpmn-js's and diagram-js's handlers name their element by.
-function contextElement(context: unknown): CommandElement | undefined {
-    if (typeof context !== "object" || context === null) {
-        return undefined;
-    }
-    const { element, shape, connection, elements, shapes } = context as Record<string, unknown>;
-    return (
-        asElement(element) ??
-        asElement(shape) ??
-        asElement(connection) ??
-        asElement(firstOf(elements)) ??
-        asElement(firstOf(shapes))
-    );
-}
-
 /**
  * Empties the execution a throwing call left open, as diagram-js's own end of a
  * call does, without firing `elements.changed` or `commandStack.changed`.
@@ -94,7 +63,7 @@ export function resetOpenExecution(commandStack: unknown): AbortedExecution | un
             "each action in `commandStack._currentExecution.actions` to name its command",
         );
     }
-    const element = contextElement(execution.actions[0].context);
+    const element = commandContextElement(execution.actions[0].context);
     execution.actions.length = 0;
     execution.dirty.length = 0;
     execution.trigger = null;

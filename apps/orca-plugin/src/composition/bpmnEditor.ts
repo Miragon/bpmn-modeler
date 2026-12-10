@@ -4,11 +4,18 @@ import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../../../../packages/bpmn-modeler/src/styles/diff.css";
 import "../../../../packages/bpmn-modeler/src/styles/themesWithoutElementTemplates.css";
+import "../../../../libs/editor-chrome/src/document/adapter/in/readOnlyBanner.css";
 import "./orcaEditor.css";
 
 import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 import { extras } from "@miragon/bpmn-modeler-i18n-extras";
-import { applyPageThemeScope, installZoomKeyGuard } from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    applyPageThemeScope,
+    installZoomKeyGuard,
+    mountReadOnlyBanner,
+    ReadOnlyCanvas,
+} from "@miragon/bpmn-modeler-editor-chrome";
+import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
 
 import { type BpmnCanvas, createBpmnCanvas } from "../adapter/out/bpmnCanvas";
 import {
@@ -34,16 +41,29 @@ export async function startBpmnEditor(root: HTMLElement): Promise<DocumentSync> 
         isCanvasFocused: () => shortcuts.target?.isCanvasFocused() ?? false,
     });
 
+    const readOnlyCanvas = new ReadOnlyCanvas(
+        mountReadOnlyBanner(layout.canvas, (text) => i18n.translate(text)),
+    );
     const canvas = createBpmnCanvas({
         container: layout.canvas,
         panelParent: layout.panelMount,
         readOnly: session.readOnly,
         theme: currentOrcaTheme(),
+        onSurfaceCreated: (surface) => readOnlyCanvas.applyTo(editingLockOf(surface)),
     });
     followOrcaTheme((theme) => {
         applyPageThemeScope("data-bpmn-theme", theme);
         canvas.setTheme(theme);
     });
     shortcuts.target = canvas;
-    return syncDocument(session, canvas);
+    const sync = syncDocument(session, canvas, {
+        onReadabilityChanged: (change) => readOnlyCanvas.follow(change),
+    });
+    return {
+        ...sync,
+        disconnect: () => {
+            readOnlyCanvas.dispose();
+            sync.disconnect();
+        },
+    };
 }

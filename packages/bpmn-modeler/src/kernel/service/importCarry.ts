@@ -95,6 +95,12 @@ export class ImportCarry {
         }
     }
 
+    /** Ends the input the user holds, as a failed re-import would, and reports each loss. */
+    endHeldInput(): void {
+        this.captureAll();
+        this.resumeAll("failed");
+    }
+
     private captureAll(): void {
         this.carried = NOTHING_CARRIED;
         // Before the captures: cancelling panel input leaves its value in the element.

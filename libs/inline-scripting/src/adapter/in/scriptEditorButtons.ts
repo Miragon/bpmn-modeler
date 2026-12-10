@@ -1,4 +1,9 @@
-import { DisposableStore } from "@miragon/bpmn-modeler-types";
+import {
+    DisposableStore,
+    EDITING_LOCK_CHANGED,
+    EDITING_LOCK_SERVICE,
+    type EditingLockService,
+} from "@miragon/bpmn-modeler-types";
 
 import type { Element as BpmnElement } from "../../domain/bpmnTypes";
 import { EDITOR_ICON_SVG } from "./editorIcon";
@@ -20,6 +25,9 @@ import { PANEL_LISTENER_TYPES, type PanelListenerType } from "../../domain/scrip
  * container and runs the injection scan on every DOM mutation. The scan is
  * idempotent — already-processed elements are tagged with
  * `data-script-btn-injected="true"` so subsequent passes are no-ops.
+ *
+ * While the kernel's editing lock holds, every button is disabled: the
+ * panel is read-only then, and a listener's conversion would be refused.
  *
  * Click handlers delegate to {@link ScriptEditorOpener}, which fires the
  * unified open-editor event the webview entry point forwards to the
@@ -71,16 +79,21 @@ export class ScriptEditorButtons {
     // page each watch their own panel.
     private readonly panelRoot: Element | null;
 
+    private readonly editingLock: EditingLockService | null;
+
     static $inject = ["eventBus", "selection", "scriptEditorOpener", "injector"];
 
     constructor(
         private readonly eventBus: EventBus,
         private readonly selection: Selection,
         private readonly opener: ScriptEditorOpener,
-        injector: { get(name: string, strict: false): HTMLElement | null | undefined },
+        injector: { get(name: string, strict: false): unknown },
     ) {
-        this.panelRoot = injector.get("propertiesPanelRoot", false) ?? null;
+        this.panelRoot = (injector.get("propertiesPanelRoot", false) as Element | null) ?? null;
+        this.editingLock =
+            (injector.get(EDITING_LOCK_SERVICE, false) as EditingLockService | null) ?? null;
         this.startObserving();
+        this.eventBus.on(EDITING_LOCK_CHANGED, () => this.followEditingLock());
         this.eventBus.on("diagram.destroy", () => this.store.dispose());
     }
 
@@ -184,7 +197,20 @@ export class ScriptEditorButtons {
         button.title = "Open script in editor";
         button.className = className;
         button.innerHTML = EDITOR_ICON_SVG;
+        button.disabled = this.isLocked();
         return button;
+    }
+
+    private isLocked(): boolean {
+        return this.editingLock?.isLocked() === true;
+    }
+
+    private followEditingLock(): void {
+        const buttons =
+            this.panelRoot?.querySelectorAll<HTMLButtonElement>(".script-editor-button");
+        for (const button of buttons ?? []) {
+            button.disabled = this.isLocked();
+        }
     }
 
     /**

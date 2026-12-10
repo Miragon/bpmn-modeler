@@ -673,6 +673,9 @@ const dictionary: Record<string, string> = {
     "Fit to view": "Ajustar a la vista",
     "View DRD: {name}": "Ver DRD: {name}",
     "Simulate the decisions": "Simular las decisiones",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "Este archivo no es un diagrama BPMN válido en este momento. El diagrama es de solo lectura hasta que el texto vuelva a ser válido.",
+    "The diagram can be edited again.": "El diagrama se puede volver a editar.",
 };
 
 export default dictionary;

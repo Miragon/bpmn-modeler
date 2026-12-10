@@ -23,5 +23,19 @@ export interface StoppedEdit extends LostEditDetail {
     readonly reason: "commandFailed";
 }
 
+/** An edit the canvas refused while it is read-only because the document cannot be read. */
+export interface RefusedEdit extends LostEditDetail {
+    readonly edit: "refusedEdit";
+    readonly reason: "documentUnreadable";
+}
+
 /** An edit of the user's that the page lost before it reached its document. */
-export type PageEditLoss = LostInput | StoppedEdit;
+export type PageEditLoss = LostInput | StoppedEdit | RefusedEdit;
+
+type FixedPairLoss = Exclude<PageEditLoss, LostInput>;
+
+/** The one reason each loss that is not lost input carries, by its edit. */
+export const FIXED_LOSS_REASONS = {
+    command: "commandFailed",
+    refusedEdit: "documentUnreadable",
+} as const satisfies { readonly [Loss in FixedPairLoss as Loss["edit"]]: Loss["reason"] };

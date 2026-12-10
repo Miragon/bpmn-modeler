@@ -8,10 +8,26 @@ vi.mock("./initialViewport", async (importOriginal) => ({
     armInitialViewportPolicy: () => () => undefined,
 }));
 
+function fakeEventBus() {
+    const listeners = new Map<string, Set<() => void>>();
+    return {
+        on: (event: string, _priority: number, listener: () => void) => {
+            const forEvent = listeners.get(event) ?? new Set();
+            forEvent.add(listener);
+            listeners.set(event, forEvent);
+        },
+        off: (event: string, listener: () => void) => listeners.get(event)?.delete(listener),
+        fire: (event: string) => listeners.get(event)?.forEach((listener) => listener()),
+        listening: (event: string) => listeners.get(event)?.size ?? 0,
+    };
+}
+
 function surfaceView() {
+    const eventBus = fakeEventBus();
     const view = new SurfaceView(((name: string) => {
         // The initial fit is mocked out; it only needs a canvas to hand over.
         if (name === "canvas") return {};
+        if (name === "eventBus") return eventBus;
         throw new Error("services are faked per manager");
     }) as unknown as CoreServiceAccessor);
     const getViewport = vi
@@ -30,6 +46,7 @@ function surfaceView() {
         .mockImplementation(() => {});
     return {
         view,
+        eventBus,
         getViewport,
         setViewport,
         getRootElementId,
@@ -116,10 +133,25 @@ describe("SurfaceView across a re-import", () => {
         expect(setViewport).not.toHaveBeenCalled();
     });
 
-    it("puts the view back when the re-import fails after it reset the canvas", async () => {
-        const { view, setViewport } = surfaceView();
+    it("puts the view back when the re-import fails after it cleared the canvas", async () => {
+        const { view, eventBus, setViewport } = surfaceView();
         view.diagramLoaded();
         const failure = new Error("broken document");
+
+        await expect(
+            view.keepAcross(async () => {
+                eventBus.fire("diagram.clear");
+                throw failure;
+            }),
+        ).rejects.toBe(failure);
+
+        expect(setViewport).toHaveBeenCalledOnce();
+    });
+
+    it("leaves the view alone when the re-import fails before it cleared the canvas", async () => {
+        const { view, eventBus, setViewport, selectElementsByIds } = surfaceView();
+        view.diagramLoaded();
+        const failure = new Error("unclosed tag");
 
         await expect(
             view.keepAcross(async () => {
@@ -127,7 +159,9 @@ describe("SurfaceView across a re-import", () => {
             }),
         ).rejects.toBe(failure);
 
-        expect(setViewport).toHaveBeenCalledOnce();
+        expect(setViewport).not.toHaveBeenCalled();
+        expect(selectElementsByIds).not.toHaveBeenCalled();
+        expect(eventBus.listening("diagram.clear")).toBe(0);
     });
 
     it("restores nothing on a surface destroyed during the re-import", async () => {

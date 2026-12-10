@@ -15,6 +15,8 @@
  */
 export type LayoutErrorCode =
     | "UNSUPPORTED_SURFACE"
+    /** The document's text cannot be read, so the surface is read-only until it can. */
+    | "DOCUMENT_UNREADABLE"
     | "EMPTY_DIAGRAM"
     | "ENGINE_FAILED"
     /** The diagram was edited, reloaded or closed while the layout was computing. */
@@ -68,4 +70,6 @@ export interface CleanupOutcome {
     readonly items: CleanupItem[];
     /** Present only on `failed`; for the log, not for the user. */
     readonly message?: string;
+    /** Present on a `failed` refusal whose reason the user can act on. */
+    readonly code?: LayoutErrorCode;
 }

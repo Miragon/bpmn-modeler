@@ -15,6 +15,8 @@ import {
     installHostEditorActions,
     installZoomKeyGuard,
     mountEditorCanvas,
+    mountReadOnlyBanner,
+    ReadOnlyCanvas,
     resolveHostThemeKind,
     type WebviewStateHost,
 } from "@miragon/bpmn-modeler-editor-chrome";
@@ -32,6 +34,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import type { BpmnViewerMode, LintRunEvent } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
+import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
 import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";
@@ -60,6 +63,7 @@ import { modeEntry } from "../domain/modeEntry";
 import { prefetchSurfaceModules } from "../adapter/out/surfaceModules";
 import type { WebviewState } from "../port/webviewState";
 import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
+import "../../../../libs/editor-chrome/src/document/adapter/in/readOnlyBanner.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../../../../packages/bpmn-modeler/src/styles/mode.css";
 
@@ -134,7 +138,13 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     const stopZoomKeyGuard = installZoomKeyGuard();
     window.addEventListener("pagehide", stopZoomKeyGuard, { once: true });
     const hostModelerState = new HostModelerState();
-    const modeController = createModeController(editorHost, { hostModelerState, pageInertLocks });
+    const readOnlyCanvas = new ReadOnlyCanvas();
+    window.addEventListener("pagehide", () => readOnlyCanvas.dispose(), { once: true });
+    const modeController = createModeController(editorHost, {
+        hostModelerState,
+        pageInertLocks,
+        onSurfaceCreated: (surface) => readOnlyCanvas.applyTo(editingLockOf(surface)),
+    });
     const { getSurface, focusCanvas } = modeController;
     const startupFocus = createStartupCanvasFocus(focusCanvas);
 
@@ -172,7 +182,11 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     const panelStateResolver = createResolver<PropertiesPanelStateQuery>();
     const pluginsResolver = createResolver<BpmnPluginsQuery>();
 
-    const elementIdReview = createHostElementIdReview(editorHost, getSurface);
+    const elementIdReview = createHostElementIdReview(
+        editorHost,
+        getSurface,
+        () => editingLockOf(getSurface())?.isLocked() ?? false,
+    );
 
     const surfaceRequests = createSurfaceRequests(editorHost, getSurface, {
         loadElementIdConvention,
@@ -198,6 +212,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         },
         translator,
         pageInertLocks,
+        onReadabilityChanged: (change) => readOnlyCanvas.follow(change),
     });
 
     let offer: NewModelOffer | undefined;
@@ -328,6 +343,9 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
                 getSurface().getService<{ isFocused(): boolean }>("canvas").isFocused(),
         });
         if (!chrome) return;
+        readOnlyCanvas.attachBanner(
+            mountReadOnlyBanner(chrome.canvas, (text) => i18n.translate(text)),
+        );
 
         // The engine may be undefined here — an untagged (engine-neutral) model
         // is first-class now and opens in Design. The mode session vets the

@@ -8,3 +8,12 @@ export type ImportOutcome = "imported" | "failed";
 export function restoresInputAfter(outcome: ImportOutcome): boolean {
     return outcome === "imported";
 }
+
+/**
+ * The view goes back after a re-import that drew, or one that failed after it
+ * cleared the canvas. One that failed before the clear changed nothing, and a
+ * restore would complete an open label editor into the old diagram.
+ */
+export function restoresViewAfter(outcome: ImportOutcome, cleared: boolean): boolean {
+    return outcome === "imported" || cleared;
+}

@@ -5,9 +5,23 @@ export * from "./host/adapter/in/zoomKeyGuard";
 export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
 export { IMPORT_THROTTLE_MIN_MS } from "./document/domain/importThrottle";
+export {
+    HostDocumentReadability,
+    READ_ONLY_BANNER_DELAY_MS,
+    READ_ONLY_BANNER_KEYS,
+    unreadableCauseOf,
+} from "./document/domain/documentReadability";
+export type {
+    ReadabilityChange,
+    ReadOnlyBannerTexts,
+    UnreadableCause,
+} from "./document/domain/documentReadability";
+export * from "./document/port/readOnlyCanvas";
+export * from "./document/adapter/in/readOnlyBanner";
 export * from "./document/port/documentSyncSurface";
 export * from "./document/service/flushResponder";
 export * from "./document/service/inertLock";
+export * from "./document/service/readOnlyCanvas";
 export * from "./document/service/webviewDocumentSync";
 export * from "./panel/domain/panelVisibility";
 export * from "./panel/domain/propertiesPanelUiState";

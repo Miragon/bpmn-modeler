@@ -2,6 +2,7 @@ import {
     createResolver,
     type InertLock,
     type InertLockGroup,
+    type ReadabilityChange,
     WebviewDocumentSync,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
@@ -26,6 +27,8 @@ interface BpmnDocumentSessionPorts {
     readonly page: BpmnPageLifecycle;
     readonly translator: Translator;
     readonly pageInertLocks: InertLockGroup;
+    /** Hears when the host's text becomes unreadable or readable again. */
+    readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
 }
 
 interface DocumentSessionHandlers {
@@ -73,7 +76,13 @@ export class BpmnDocumentSession {
 
     constructor(
         private readonly host: HostChannel,
-        { surface, page, translator, pageInertLocks }: BpmnDocumentSessionPorts,
+        {
+            surface,
+            page,
+            translator,
+            pageInertLocks,
+            onReadabilityChanged,
+        }: BpmnDocumentSessionPorts,
     ) {
         this.surface = surface;
         this.page = page;
@@ -82,6 +91,7 @@ export class BpmnDocumentSession {
             surface,
             flushLock: pageInertLocks.createLock(),
             isReady: () => this.initialized,
+            onReadabilityChanged,
         });
         this.engineReloadLock = pageInertLocks.createLock();
     }

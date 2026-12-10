@@ -6,7 +6,7 @@ import { DocumentSyncOutcome, EditedElement, isRefusedMerge, RefusedMerge } from
 export type WriteLossCause = "staleRevision" | "writeRefused";
 
 /** Why the page lost an edit before it could send it. */
-type PageLossCause = "staleRevision" | "importFailed" | "commandFailed";
+type PageLossCause = "staleRevision" | "importFailed" | "commandFailed" | "documentUnreadable";
 
 /** Why an edit the page sent, or failed to export, did not reach the document. */
 export type HostLossCause = WriteLossCause | "exportFailed";
@@ -68,6 +68,7 @@ const PAGE_LOSS_CAUSE: Record<PageEditLoss["reason"], PageLossCause> = {
     outsideChange: "staleRevision",
     importFailed: "importFailed",
     commandFailed: "commandFailed",
+    documentUnreadable: "documentUnreadable",
 };
 
 /** The drop for an edit the page reported lost. */
