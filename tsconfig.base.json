@@ -31,6 +31,9 @@
             "@miragon/bpmn-modeler/kernel": ["./packages/bpmn-modeler/src/kernel.ts"],
             "@miragon/bpmn-modeler/features/*": ["./packages/bpmn-modeler/src/features/*"],
             "@miragon/bpmn-modeler/unpublished": ["./packages/bpmn-modeler/src/unpublished.ts"],
+            "@miragon/bpmn-modeler/unpublished-editing": [
+                "./packages/bpmn-modeler/src/unpublishedEditing.ts"
+            ],
             "@miragon/bpmn-modeler/unpublished-plugins": [
                 "./packages/bpmn-modeler/src/unpublishedPlugins.ts"
             ],

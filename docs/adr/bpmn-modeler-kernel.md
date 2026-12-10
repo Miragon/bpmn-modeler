@@ -282,7 +282,10 @@ The presets' `onEditLost` option is held back the same way (`SurfaceLossOptions`
 text for its host's notice, and the conflict rules of
 [#3005](https://github.com/Miragon/bpmn-modeler/issues/3005) may still change what a loss carries.
 The presets reach the kernel through the internal `buildSurface`, which takes it, so the published
-`createSurface` options stay as they are; npm embedders get the same lines through `onWarning`.
+`createSurface` options stay as they are; npm embedders get the same lines through `onWarning`. The
+editing lock's accessor, `editingLockOf`, comes through a third path,
+`@miragon/bpmn-modeler/unpublished-editing`: the BPMN page imports it statically, and from
+`unpublished.ts` that import would pull the presets into the page's first chunk.
 
 The cost: two import paths npm users do not have, which a contributor could take for published ones.
 In Orca, a templated element shows its engine's raw fields instead of "Template not found", and can

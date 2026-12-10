@@ -34,7 +34,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import type { BpmnViewerMode, LintRunEvent } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
-import { editingLockOf } from "@miragon/bpmn-modeler/unpublished";
+import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
 import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";

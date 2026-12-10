@@ -67,6 +67,19 @@ describe("EditingLockProvider", () => {
         expect(panel.renderer._layoutConfig).toEqual(layout);
     });
 
+    // The renderer detaches its container at the destroy; what stays drawn in it is the question.
+    it.each([
+        { name: "unmounts a panel it remounted", remount: true, drawn: false },
+        { name: "leaves a panel it never remounted to the renderer", remount: false, drawn: true },
+    ])("$name when the diagram is destroyed", async ({ remount, drawn }) => {
+        const { panel, setLocked } = await lockablePanel();
+        if (remount) await setLocked(true);
+
+        await act(() => panel.eventBus.fire("diagram.destroy"));
+
+        expect(panel.renderer._container.querySelector("input, textarea") !== null).toBe(drawn);
+    });
+
     it("changes nothing on a surface without the lock", async () => {
         const panel = await renderPanel(XML, "Process_1");
         const provider = new EditingLockProvider(panel.renderer, panel.eventBus, panel.injector);

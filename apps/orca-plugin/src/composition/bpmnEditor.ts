@@ -15,7 +15,7 @@ import {
     mountReadOnlyBanner,
     ReadOnlyCanvas,
 } from "@miragon/bpmn-modeler-editor-chrome";
-import { editingLockOf } from "@miragon/bpmn-modeler/unpublished";
+import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
 
 import { type BpmnCanvas, createBpmnCanvas } from "../adapter/out/bpmnCanvas";
 import {

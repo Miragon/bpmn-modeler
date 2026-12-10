@@ -50,6 +50,9 @@ beforeAll(async () => {
     await import("@miragon/bpmn-modeler/unpublished-plugins");
 });
 
+// The fake surfaces have no injector; the read-only canvas has its own browser spec.
+vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({ editingLockOf: () => undefined }));
+
 vi.mock("../adapter/out/surfaceModules", () => ({
     loadModelerModule: vi.fn(async () => ({ createModeler: mocks.createModeler })),
     loadViewerModule: vi.fn(async () => ({ createViewer: mocks.createViewer })),

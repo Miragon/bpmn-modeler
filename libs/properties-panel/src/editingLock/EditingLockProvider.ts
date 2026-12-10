@@ -43,6 +43,8 @@ export class EditingLockProvider {
 
     private readonly lock: EditingLockService | null;
 
+    private remounted = false;
+
     constructor(
         private readonly propertiesPanel: LockablePanel,
         eventBus: LockPanelEventBus,
@@ -57,8 +59,11 @@ export class EditingLockProvider {
             propertiesPanel._layoutConfig = event.layout;
         });
         eventBus.on(EDITING_LOCK_CHANGED, () => this.remount());
-        // An effect still pending from a remount would read the destroyed canvas.
-        eventBus.on("diagram.destroy", () => propertiesPanel._destroy());
+        // An effect still pending from a remount would read the destroyed canvas. Only then:
+        // unmounting a panel that never remounted lets its effects reach a destroyed context pad.
+        eventBus.on("diagram.destroy", () => {
+            if (this.remounted) propertiesPanel._destroy();
+        });
     }
 
     getGroups(_element: unknown) {
@@ -67,6 +72,7 @@ export class EditingLockProvider {
     }
 
     private remount(): void {
+        this.remounted = true;
         const selection = this.injector.get("selection", false) as Selection | null;
         const selected = selection?.get() ?? [];
         this.propertiesPanel._container.toggleAttribute("inert", Boolean(this.lock?.isLocked()));
