@@ -1,10 +1,25 @@
-import { shownElementName } from "../domain/lostEdit";
+import { getLabel } from "bpmn-js/lib/util/LabelUtil";
+
+import { shownName } from "../domain/lostEdit";
 import type { ShownElementNames } from "./importCarry";
 import type { LiveServices } from "./surfaceCore";
 
 interface RegisteredElement {
     readonly id: string;
-    readonly businessObject?: { readonly id?: unknown };
+    readonly businessObject?: unknown;
+}
+
+/** The name an element shows: its label as bpmn-js reads it, else a name it draws no label for, such as a process's. */
+export function shownNameOf(element: RegisteredElement | undefined): string | undefined {
+    if (!element) return undefined;
+    return (
+        shownName(getLabel(element as unknown as Parameters<typeof getLabel>[0])) ??
+        shownName((element.businessObject as { name?: unknown } | undefined)?.name)
+    );
+}
+
+function businessObjectIdOf(element: RegisteredElement): unknown {
+    return (element.businessObject as { id?: unknown } | undefined)?.id;
 }
 
 interface ElementRegistry {
@@ -23,10 +38,10 @@ export class ElementNames implements ShownElementNames {
     snapshot(): ReadonlyMap<string, string> {
         const names = new Map<string, string>();
         for (const element of this.registry()?.getAll() ?? []) {
-            const name = shownElementName(element.businessObject);
+            const name = shownNameOf(element);
             if (name === undefined) continue;
             names.set(element.id, name);
-            const businessObjectId = element.businessObject?.id;
+            const businessObjectId = businessObjectIdOf(element);
             if (typeof businessObjectId === "string") names.set(businessObjectId, name);
         }
         return names;
@@ -37,8 +52,8 @@ export class ElementNames implements ShownElementNames {
         if (!registry) return undefined;
         const element =
             registry.get(elementId) ??
-            registry.getAll().find((candidate) => candidate.businessObject?.id === elementId);
-        return shownElementName(element?.businessObject);
+            registry.getAll().find((candidate) => businessObjectIdOf(candidate) === elementId);
+        return shownNameOf(element);
     }
 
     private registry(): ElementRegistry | undefined {

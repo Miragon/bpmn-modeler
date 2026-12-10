@@ -1,5 +1,6 @@
 import { lostElementOf, stoppedCommandReport } from "../domain/lostEdit";
 import { COMMAND_STACK_CALLS, type CommandStackCall } from "../domain/stoppedCommand";
+import { shownNameOf } from "./elementNames";
 import type { SurfaceReporter } from "./reporting";
 import { resetOpenExecution } from "./upstreamInternals/commandStackInternals";
 
@@ -52,7 +53,7 @@ function stop(
             reporter.reportLostEdit(
                 stoppedCommandReport(
                     { call, command: aborted.command, reason: reasonOf(error) },
-                    lostElementOf(aborted.element),
+                    lostElementOf(aborted.element, shownNameOf(aborted.element)),
                 ),
             );
         }

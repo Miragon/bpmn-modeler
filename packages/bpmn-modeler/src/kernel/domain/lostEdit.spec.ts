@@ -5,33 +5,21 @@ import {
     lostElementOf,
     lostInputReport,
     type LostEditReport,
-    shownElementName,
+    shownName,
     stoppedCommandReport,
 } from "./lostEdit";
 import { stoppedCommandWarning } from "./stoppedCommand";
 
-describe("shownElementName", () => {
-    it.each<{ name: string; businessObject: unknown; shown: string | undefined }>([
-        { name: "a name", businessObject: { name: "Check order" }, shown: "Check order" },
-        {
-            name: "a name with spaces around it",
-            businessObject: { name: "  Ship  " },
-            shown: "Ship",
-        },
-        {
-            name: "an annotation's text",
-            businessObject: { text: "Ask the warehouse" },
-            shown: "Ask the warehouse",
-        },
-        { name: "a name before a text", businessObject: { name: "A", text: "B" }, shown: "A" },
-        { name: "an empty name", businessObject: { name: "" }, shown: undefined },
-        { name: "a blank name and a text", businessObject: { name: "  ", text: "B" }, shown: "B" },
-        { name: "a name that is no string", businessObject: { name: 42 }, shown: undefined },
-        { name: "no business object", businessObject: undefined, shown: undefined },
-        { name: "a null business object", businessObject: null, shown: undefined },
-        { name: "no object", businessObject: "Task_1", shown: undefined },
-    ])("reads $name", ({ businessObject, shown }) => {
-        expect(shownElementName(businessObject)).toBe(shown);
+describe("shownName", () => {
+    it.each<{ name: string; value: unknown; shown: string | undefined }>([
+        { name: "a name", value: "Check order", shown: "Check order" },
+        { name: "a name with spaces around it", value: "  Ship  ", shown: "Ship" },
+        { name: "an empty name", value: "", shown: undefined },
+        { name: "a blank name", value: "  ", shown: undefined },
+        { name: "a name that is no string", value: 42, shown: undefined },
+        { name: "no name", value: undefined, shown: undefined },
+    ])("reads $name", ({ value, shown }) => {
+        expect(shownName(value)).toBe(shown);
     });
 });
 
@@ -210,15 +198,22 @@ describe("stoppedCommandReport", () => {
 });
 
 describe("lostElementOf", () => {
-    it.each<{ name: string; element: Parameters<typeof lostElementOf>[0]; lost: object }>([
+    it.each<{
+        name: string;
+        element: Parameters<typeof lostElementOf>[0];
+        elementName?: string;
+        lost: object;
+    }>([
         {
             name: "a shape by its business object's id and name",
-            element: { id: "Task_1", businessObject: { id: "Task_1", name: "Check order" } },
+            element: { id: "Task_1", businessObject: { id: "Task_1" } },
+            elementName: "Check order",
             lost: { elementId: "Task_1", elementName: "Check order" },
         },
         {
             name: "an external label by its element's id",
-            element: { id: "Task_1_label", businessObject: { id: "Task_1", name: "Check order" } },
+            element: { id: "Task_1_label", businessObject: { id: "Task_1" } },
+            elementName: "Check order",
             lost: { elementId: "Task_1", elementName: "Check order" },
         },
         {
@@ -231,9 +226,9 @@ describe("lostElementOf", () => {
             element: { id: "root" },
             lost: { elementId: "root" },
         },
-        { name: "no element", element: undefined, lost: {} },
-    ])("names $name", ({ element, lost }) => {
+        { name: "no element", element: undefined, elementName: "Check order", lost: {} },
+    ])("names $name", ({ element, elementName, lost }) => {
         // Strict: a key left undefined would reach the host as a present key.
-        expect(lostElementOf(element)).toStrictEqual(lost);
+        expect(lostElementOf(element, elementName)).toStrictEqual(lost);
     });
 });

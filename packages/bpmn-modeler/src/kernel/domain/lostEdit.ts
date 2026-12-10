@@ -24,18 +24,10 @@ const LOST_INPUT_REASON = {
     failed: "importFailed",
 } as const satisfies Record<LocalInputLoss["reason"], LostEditReason>;
 
-function shownText(value: unknown): string | undefined {
+/** A name as a report shows it: trimmed; a blank one names nothing. */
+export function shownName(value: unknown): string | undefined {
     const text = typeof value === "string" ? value.trim() : "";
     return text === "" ? undefined : text;
-}
-
-/** The label an element shows: its name, or a text annotation's text. */
-export function shownElementName(businessObject: unknown): string | undefined {
-    if (typeof businessObject !== "object" || businessObject === null) {
-        return undefined;
-    }
-    const { name, text } = businessObject as { name?: unknown; text?: unknown };
-    return shownText(name) ?? shownText(text);
 }
 
 /** Leaves out what is not known, so the report crosses a JSON channel unchanged. */
@@ -80,12 +72,12 @@ export function stoppedCommandReport(
 /** The element a command ran on, by its business object's id: an external label's is its element's. */
 export function lostElementOf(
     element: { readonly id: string; readonly businessObject?: unknown } | undefined,
+    elementName: string | undefined,
 ): { readonly elementId?: string; readonly elementName?: string } {
     if (!element) {
         return {};
     }
     const businessObjectId = (element.businessObject as { id?: unknown } | undefined)?.id;
-    const elementName = shownElementName(element.businessObject);
     return {
         elementId: typeof businessObjectId === "string" ? businessObjectId : element.id,
         ...(elementName === undefined ? {} : { elementName }),
