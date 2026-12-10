@@ -1,3 +1,8 @@
+import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
+
+/** As `MergedTextVerdict` in libs/modeler-core names it. */
+export type MergedBpmnVerdict = "admitted" | "invalidMerge" | "unreadableDocument";
+
 const REFERENCE_ATTRIBUTES = [
     "bpmnElement",
     "sourceRef",
@@ -5,20 +10,40 @@ const REFERENCE_ATTRIBUTES = [
     "attachedToRef",
     "default",
     "processRef",
+    "messageRef",
+    "errorRef",
+    "signalRef",
+    "escalationRef",
+    "dataObjectRef",
+    "dataStoreRef",
 ] as const;
 
+const REFERENCE_ELEMENTS = new Set([
+    "incoming",
+    "outgoing",
+    "flowNodeRef",
+    "sourceRef",
+    "targetRef",
+]);
+
 /**
- * The emulator's stand-in for the core's moddle gate (`mergedBpmnVerdict`),
- * which refuses a merged text that does not parse or warns where neither side
- * did. bpmn-moddle warns for a duplicate id and an unresolved reference, so
- * these and a parse error refuse here; a warning both sides already had does
- * not count.
+ * The emulator's stand-in for the core's gate (`BpmnCrossingEditRules`): a
+ * merge that changes the engine is refused, then one that does not parse or
+ * holds a fault neither side had. bpmn-moddle warns for a duplicate id and an
+ * unresolved reference; this checks the references above, as attributes and
+ * as element text, and no other.
  */
-export function admitsMergedBpmn(merged: string, ours: string, theirs: string): boolean {
+export function admitMergedBpmn(merged: string, ours: string, theirs: string): MergedBpmnVerdict {
+    if (detectEngineWithNamespaceFallback(merged) !== detectEngineWithNamespaceFallback(theirs)) {
+        return "invalidMerge";
+    }
     const mergedFaults = faultsOf(merged);
-    if (mergedFaults === undefined) return false;
-    const heldFaults = new Set([...(faultsOf(ours) ?? []), ...(faultsOf(theirs) ?? [])]);
-    return mergedFaults.every((fault) => heldFaults.has(fault));
+    if (mergedFaults?.length === 0) return "admitted";
+    const theirsFaults = faultsOf(theirs);
+    if (theirsFaults === undefined) return "unreadableDocument";
+    if (mergedFaults === undefined) return "invalidMerge";
+    const heldFaults = new Set([...(faultsOf(ours) ?? []), ...theirsFaults]);
+    return mergedFaults.every((fault) => heldFaults.has(fault)) ? "admitted" : "invalidMerge";
 }
 
 function faultsOf(text: string): string[] | undefined {
@@ -33,12 +58,15 @@ function faultsOf(text: string): string[] | undefined {
         if (ids.has(id)) faults.push(`duplicate id ${id}`);
         ids.add(id);
     }
+    const unresolved = (reference: string, target: string | null) => {
+        if (target !== null && !ids.has(target)) faults.push(`unresolved ${reference} ${target}`);
+    };
     for (const element of elements) {
         for (const attribute of REFERENCE_ATTRIBUTES) {
-            const target = element.getAttribute(attribute);
-            if (target !== null && !ids.has(target)) {
-                faults.push(`unresolved ${attribute} ${target}`);
-            }
+            unresolved(attribute, element.getAttribute(attribute));
+        }
+        if (REFERENCE_ELEMENTS.has(element.localName) && element.children.length === 0) {
+            unresolved(element.localName, element.textContent?.trim() ?? null);
         }
     }
     return faults;

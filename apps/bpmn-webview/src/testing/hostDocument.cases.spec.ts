@@ -5,8 +5,11 @@ import { describe, expect, it } from "vitest";
 
 import { HostDocument } from "./hostDocument";
 
+type Side = "base" | "theirs" | "ours" | "merged";
+
 interface CrossingCase {
     readonly name: string;
+    readonly platforms?: Partial<Record<Side, string>>;
     readonly base: readonly string[];
     readonly theirs: readonly string[];
     readonly ours: readonly string[];
@@ -23,29 +26,35 @@ const TABLE = JSON.parse(
         ),
         "utf8",
     ),
-) as { readonly document: readonly string[]; readonly cases: readonly CrossingCase[] };
+) as {
+    readonly platform: string;
+    readonly document: readonly string[];
+    readonly cases: readonly CrossingCase[];
+};
 
-const documentOf = (process: readonly string[]): string =>
+const documentOf = (row: CrossingCase, side: Side, process: readonly string[]): string =>
     TABLE.document
         .flatMap((line) => (line === "PROCESS" ? process.map((entry) => `    ${entry}`) : [line]))
-        .join("\n");
+        .join("\n")
+        .replace("PLATFORM", row.platforms?.[side] ?? TABLE.platform);
 
 describe("the emulated host's merge of a BPMN edit that crossed a document change", () => {
-    it.each(TABLE.cases)("$name", ({ base, theirs, ours, expected }) => {
-        const document = new HostDocument(documentOf(base));
-        document.applyOutsideChange(documentOf(theirs));
+    it.each(TABLE.cases)("$name", (row) => {
+        const { base, theirs, ours, expected } = row;
+        const document = new HostDocument(documentOf(row, "base", base));
+        document.applyOutsideChange(documentOf(row, "theirs", theirs));
 
-        const written = document.receiveWebviewWrite(documentOf(ours), 0);
+        const written = document.receiveWebviewWrite(documentOf(row, "ours", ours), 0);
 
         if (expected === "alreadyMerged") {
             expect(written).toEqual({ outcome: "alreadyMerged" });
-            expect(document.text).toBe(documentOf(theirs));
+            expect(document.text).toBe(documentOf(row, "theirs", theirs));
         } else if ("merged" in expected) {
             expect(written).toEqual({ outcome: "merged" });
-            expect(document.text).toBe(documentOf(expected.merged));
+            expect(document.text).toBe(documentOf(row, "merged", expected.merged));
         } else {
             expect(written).toMatchObject({ outcome: "dropped", reason: expected.refused });
-            expect(document.text).toBe(documentOf(theirs));
+            expect(document.text).toBe(documentOf(row, "theirs", theirs));
         }
     });
 });

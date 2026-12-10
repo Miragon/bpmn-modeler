@@ -6,7 +6,7 @@ const LINES = "<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n";
 const PEER = LINES.replace("<b/>", '<b name="peer"/>');
 const OURS = LINES.replace("<d/>", '<d name="ours"/>');
 const BOTH = PEER.replace("<d/>", '<d name="ours"/>');
-const admitsAll: HostDocumentOptions = { admitsMerged: () => true };
+const admitsAll: HostDocumentOptions = { admitMerged: () => "admitted" };
 
 describe("the emulated host document", () => {
     it("accepts a webview sync made against the current revision without advancing it", () => {
@@ -116,7 +116,7 @@ describe("the emulated host document", () => {
     });
 
     it("drops a merge its gate refuses", () => {
-        const document = new HostDocument(LINES, { admitsMerged: () => false });
+        const document = new HostDocument(LINES, { admitMerged: () => "invalidMerge" });
         document.applyOutsideChange(PEER);
 
         expect(document.receiveWebviewWrite(OURS, 0)).toMatchObject({

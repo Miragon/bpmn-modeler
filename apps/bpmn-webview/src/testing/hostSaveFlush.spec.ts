@@ -73,7 +73,7 @@ describe("the emulated host's save flush", () => {
 
     it("merges an export made against an older revision with the change that crossed it", async () => {
         const merging = new HostDocument("<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n", {
-            admitsMerged: () => true,
+            admitMerged: () => "admitted",
         });
         const roundTrip: FlushRoundTrip = new FlushRoundTrip((query) => {
             const ours = merging.textAt(0)!.replace("<d/>", "<d ours/>");

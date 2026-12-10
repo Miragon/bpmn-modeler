@@ -1,11 +1,15 @@
 import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
 
-import { admitsMergedBpmn } from "./mergedTextGate";
+import { admitMergedBpmn, type MergedBpmnVerdict } from "./mergedTextGate";
 
 export type DocumentSyncOutcome = "accepted" | "merged" | "alreadyMerged" | "dropped";
 
-/** Why the host dropped a webview write, as `MergeRefusal` in libs/modeler-core names it. */
-export type DropReason = "stale" | "noBase" | "sameLines" | "lineBound" | "invalidMerge";
+/**
+ * Why the host dropped a webview write, as `MergeRefusal` in libs/modeler-core
+ * names it. Its `keptChanging` cannot happen here: a write applies at once.
+ */
+export type DropReason =
+    "stale" | "noBase" | "sameLines" | "lineBound" | Exclude<MergedBpmnVerdict, "admitted">;
 
 export type WebviewWriteResult =
     | { readonly outcome: Exclude<DocumentSyncOutcome, "dropped"> }
@@ -28,7 +32,7 @@ export type CrossingEdits = "merge" | "drop";
 
 export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
-    readonly admitsMerged?: (merged: string, ours: string, theirs: string) => boolean;
+    readonly admitMerged?: (merged: string, ours: string, theirs: string) => MergedBpmnVerdict;
 }
 
 // RevisionTextHistory.ts in libs/modeler-core.
@@ -50,13 +54,13 @@ export class HostDocument {
     private readonly versions: HostTextVersion[];
     private readonly revisionTexts = new Map<number, string>();
     private readonly crossingEdits: CrossingEdits;
-    private readonly admitsMerged: NonNullable<HostDocumentOptions["admitsMerged"]>;
+    private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
 
     constructor(text: string, options: HostDocumentOptions = {}) {
         this.currentText = text;
         this.versions = [{ revision: 0, text, cause: "opened" }];
         this.crossingEdits = options.crossingEdits ?? "merge";
-        this.admitsMerged = options.admitsMerged ?? admitsMergedBpmn;
+        this.admitMerged = options.admitMerged ?? admitMergedBpmn;
         this.rememberText(0, text);
     }
 
@@ -147,9 +151,8 @@ export class HostDocument {
         const merge = mergeCrossingEdit({ base, ours, theirs });
         if (merge.kind === "alreadyMerged") return { outcome: "alreadyMerged" };
         if (merge.kind !== "merged") return { outcome: "dropped", reason: merge.kind, base };
-        if (!this.admitsMerged(merge.text, ours, theirs)) {
-            return { outcome: "dropped", reason: "invalidMerge", base };
-        }
+        const verdict = this.admitMerged(merge.text, ours, theirs);
+        if (verdict !== "admitted") return { outcome: "dropped", reason: verdict, base };
         this.currentRevision += 1;
         this.change(merge.text, "mergedWrite");
         this.rememberText(this.currentRevision, merge.text);

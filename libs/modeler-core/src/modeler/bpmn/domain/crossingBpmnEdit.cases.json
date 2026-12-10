@@ -1,8 +1,9 @@
 {
-    "description": "A page edit that crossed a document change, as process lines. Each implementation puts them, indented by four spaces, in place of the PROCESS line of document and answers the merge's outcome. The core's merge (CrossingEditMerge with BpmnCrossingEditRules) and the browser specs' emulated host (apps/bpmn-webview/src/testing/hostDocument.ts) are held to these rows.",
+    "description": "A page edit that crossed a document change, as process lines. Each implementation puts them, indented by four spaces, in place of the PROCESS line of document, puts platform, or the row's platforms entry for that side, in place of PLATFORM, and answers the merge's outcome. The core's merge (CrossingEditMerge with BpmnCrossingEditRules) and the browser specs' emulated host (apps/bpmn-webview/src/testing/hostDocument.ts) are held to these rows.",
+    "platform": "modeler:executionPlatform=\"Camunda Platform\" modeler:executionPlatformVersion=\"7.22.0\"",
     "document": [
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" modeler:executionPlatform=\"Camunda Platform\" modeler:executionPlatformVersion=\"7.22.0\">",
+        "<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" PLATFORM>",
         "  <bpmn:process id=\"Process_1\" isExecutable=\"true\">",
         "PROCESS",
         "  </bpmn:process>",
@@ -182,6 +183,76 @@
                     "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"Gone\" />",
                     "<bpmn:task id=\"C\" name=\"Post\" />"
                 ]
+            }
+        },
+        {
+            "name": "refuses a merge that leaves an incoming reference to a flow the document deleted",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"B\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\">",
+                "  <bpmn:incoming>F</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:task id=\"C\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"B\" />"
+            ],
+            "expected": {
+                "refused": "invalidMerge"
+            }
+        },
+        {
+            "name": "refuses a merge that changes the diagram's engine",
+            "platforms": {
+                "ours": "modeler:executionPlatform=\"Camunda Cloud\" modeler:executionPlatformVersion=\"8.6.0\""
+            },
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Post\" />"
+            ],
+            "expected": {
+                "refused": "invalidMerge"
+            }
+        },
+        {
+            "name": "refuses a merge into a document that does not parse",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\">",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Post\" />"
+            ],
+            "expected": {
+                "refused": "unreadableDocument"
             }
         }
     ]
