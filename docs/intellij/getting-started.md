@@ -29,7 +29,9 @@ use **New BPMN Model…** in the project view under **New**, then pick **Camunda
 
 If IntelliJ cannot write an edit of the diagram into the file, a warning names the file, and **Show Log** opens
 `idea.log` with the details. A label or property you were typing, or a shape you were dragging, that a change of the
-file replaced shows the warning too, as does an edit that failed; the warning names the element and what you typed.
+file replaced shows the warning too, as does an edit that failed. For one such edit the warning names the element and
+what you typed; edits lost within a second share one warning. While a warning is open, edits lost in the next 30
+seconds raise no new one, and **Show Log** lists them.
 
 ## Open a decision
 
