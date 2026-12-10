@@ -1,9 +1,9 @@
 import {
     type CarriedDragPrefix,
     followShape,
+    type LostElement,
     waypointGrabCarries,
 } from "../domain/dragAcrossImport";
-import type { LostElement } from "../domain/localInputLoss";
 
 interface Point {
     readonly x: number;
