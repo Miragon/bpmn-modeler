@@ -344,22 +344,107 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         expect(locked.refusals()).toEqual([]);
     });
 
-    it("ends an open label editor when the lock is taken and reports it", async () => {
-        session = await new Session().open(create);
-        session
-            .service<{ activate(element: Shape): boolean }>("directEditing")
-            .activate(session.element("Task_1"));
+    async function typeIntoOpenEditor(
+        open: Session,
+        id: string,
+        text: string,
+    ): Promise<HTMLElement> {
+        open.service<{ activate(element: Shape): boolean }>("directEditing").activate(
+            open.element(id),
+        );
         const content = document.querySelector<HTMLElement>(".djs-direct-editing-content")!;
         content.focus();
-        await userEvent.fill(content, "Typed");
+        await userEvent.fill(content, text);
+        return content;
+    }
+
+    function labelEditorActive(open: Session): boolean {
+        return open.service<{ isActive(): boolean }>("directEditing").isActive();
+    }
+
+    it("keeps an open label editor and its text when the lock is taken", async () => {
+        session = await new Session().open(create);
+        const content = await typeIntoOpenEditor(session, "Task_1", "Typed");
 
         session.lock.lock("documentUnreadable");
+        await userEvent.keyboard("!");
 
-        expect(session.service<{ isActive(): boolean }>("directEditing").isActive()).toBe(false);
+        expect(labelEditorActive(session)).toBe(true);
+        expect(document.activeElement).toBe(content);
+        expect(content.textContent).toBe("Typed!");
         expect(session.taskName()).toBe("A");
-        expect(session.lost).toEqual([
-            expect.objectContaining({ edit: "labelEdit", reason: "importFailed", text: "Typed" }),
+        expect(session.lost).toEqual([]);
+    });
+
+    it("refuses the commit of a label editor kept under the lock and reports its text", async () => {
+        session = await new Session().open(create);
+        await typeIntoOpenEditor(session, "Task_1", "Typed");
+        session.lock.lock("documentUnreadable");
+
+        await userEvent.keyboard("{Enter}");
+
+        expect(labelEditorActive(session)).toBe(false);
+        expect(session.taskName()).toBe("A");
+        expect(session.refusals()).toEqual([
+            expect.objectContaining({
+                edit: "refusedEdit",
+                reason: "documentUnreadable",
+                elementId: "Task_1",
+                elementName: "A",
+                text: "Typed",
+            }),
         ]);
+    });
+
+    it("reports a refused label commit even after an earlier refusal of the lock", async () => {
+        session = await new Session().open(create);
+        await typeIntoOpenEditor(session, "Task_1", "Typed");
+        session.lock.lock("documentUnreadable");
+        session.commandStack().execute("element.updateProperties", {
+            element: session.element("Gateway_1"),
+            properties: { name: "Refused first" },
+        });
+
+        session.service<{ complete(): void }>("directEditing").complete();
+
+        expect(session.refusals().map((report) => report.text)).toEqual([undefined, "Typed"]);
+    });
+
+    it("cancels a label editor kept under the lock on Escape without a report", async () => {
+        session = await new Session().open(create);
+        await typeIntoOpenEditor(session, "Task_1", "Typed");
+        session.lock.lock("documentUnreadable");
+
+        await userEvent.keyboard("{Escape}");
+
+        expect(labelEditorActive(session)).toBe(false);
+        expect(session.lost).toEqual([]);
+    });
+
+    it("reports nothing for a label editor kept under the lock that ends with its text unchanged", async () => {
+        session = await new Session().open(create, NAMED_END_EVENT_XML);
+        session
+            .service<{ activate(element: Shape): boolean }>("directEditing")
+            .activate(session.element("EndEvent_1_label"));
+        session.lock.lock("documentUnreadable");
+
+        // What DirectEditing#complete sends when only the label's bounds changed.
+        session
+            .service<{ updateLabel(element: Shape, text: string, bounds: object): void }>(
+                "modeling",
+            )
+            .updateLabel(session.element("EndEvent_1_label"), "Done", {
+                x: 0,
+                y: 0,
+                width: 90,
+                height: 20,
+            });
+        await userEvent.click(document.querySelector(".djs-container svg")!, {
+            position: { x: 5, y: 5 },
+        });
+
+        expect(labelEditorActive(session)).toBe(false);
+        expect(session.lost).toEqual([]);
     });
 
     it("holds across the import of a valid text, which runs its own commands", async () => {

@@ -13,6 +13,11 @@ import { readRemountablePanel } from "@miragon/bpmn-modeler-properties-panel/ups
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
 import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
+import {
+    DRY_RUN_SERVICES,
+    dryRunImport,
+    importWithParsedText,
+} from "./kernel/service/upstreamInternals/importInternals";
 import { createModeler } from "./composition/createModeler";
 import { mountCanvas, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
@@ -259,6 +264,39 @@ describe("saveXML (bpmn-js export contract pin)", () => {
 
         await expect(modeler!.saveXML({ format: true })).rejects.toBe(failure);
         consoleError.mockRestore();
+    });
+});
+
+describe("importInternals (bpmn-js import shape pin)", () => {
+    interface Moddle {
+        fromXML(xml: string, type: string): Promise<{ rootElement: unknown }>;
+    }
+
+    it("lets importXML take its parse from the moddle service at once", async () => {
+        const moddle = modeler!.get<Moddle>("moddle");
+        const parsed = await moddle.fromXML(XML, "bpmn:Definitions");
+        const parse = vi.spyOn(moddle, "fromXML");
+
+        const { parse: how } = await importWithParsedText(
+            moddle,
+            (xml) => modeler!.importXML(xml),
+            XML,
+            parsed,
+        );
+
+        expect(how).toBe("handedOver");
+        expect(parse).not.toHaveBeenCalled();
+        expect(modeler!.getDefinitions()).toBe(parsed.rootElement);
+    });
+
+    it("draws with importBpmnDiagram asking only the services the dry run stands in for", async () => {
+        const { rootElement } = await modeler!
+            .get<Moddle>("moddle")
+            .fromXML(XML, "bpmn:Definitions");
+        const asked: string[] = [];
+
+        await expect(dryRunImport(rootElement, asked)).resolves.toEqual({ kind: "drawable" });
+        expect([...new Set(asked)].sort()).toEqual([...DRY_RUN_SERVICES].sort());
     });
 });
 

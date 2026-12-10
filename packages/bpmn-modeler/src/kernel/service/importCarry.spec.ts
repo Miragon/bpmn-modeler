@@ -424,6 +424,26 @@ describe("ImportCarry when the editor ends the held input", () => {
         ]);
     });
 
+    it("leaves input kept while locked open, and still carries it across the next import", async () => {
+        const log: string[] = [];
+        const label = { ...carrier(log, "label"), keptWhileLocked: true };
+        const { carry, eventBus } = carrying([carrier(log, "gesture", [MOVE_LOST]), label]);
+
+        carry.endHeldInput();
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+        });
+
+        expect(log).toEqual([
+            "gesture captured",
+            "gesture resumed after failed",
+            "gesture captured",
+            "label captured",
+            "gesture resumed after imported",
+            "label resumed after imported",
+        ]);
+    });
+
     it("reports nothing when no input is held", () => {
         const log: string[] = [];
         const { carry, lost } = carrying([participant(log, "label")]);

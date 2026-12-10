@@ -39,6 +39,7 @@ function makeSurface(overrides: Partial<SurfaceFake> = {}): SurfaceFake {
         flushPendingInput: vi.fn(),
         refreshDiagram: vi.fn(async () => {}),
         centerOnElement: vi.fn(),
+        canRead: vi.fn(async (_content: string | undefined) => true),
         ...overrides,
     };
 }
@@ -591,6 +592,77 @@ describe("BpmnDocumentSession", () => {
             expect(context.page.reloadPage).toHaveBeenCalledOnce();
             expect(context.surface.importDocument).not.toHaveBeenCalledWith("<c8 />");
             expect(document.body.inert).toBe(true);
+        });
+    });
+
+    describe("a text whose engine differs", () => {
+        it("imports, and does not reload for, a push of another engine the editor cannot read", async () => {
+            const context = setup();
+            await openSession(context);
+            context.surface.canRead.mockResolvedValue(false);
+
+            await pushHostFile(context.session, hostFile("<cut c8", 2, "c8"));
+
+            expect(context.surface.canRead).toHaveBeenCalledWith("<cut c8");
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<cut c8");
+            expect(context.page.reloadPage).not.toHaveBeenCalled();
+            expect(context.session.isReloadingForEngine).toBe(false);
+        });
+
+        it("treats a text that names no engine and cannot be read as a rejected text", async () => {
+            const context = setup();
+            await openSession(context);
+            context.surface.canRead.mockResolvedValue(false);
+            context.surface.importDocument.mockRejectedValueOnce(new Error("cut in the start tag"));
+
+            const rejection = context.session
+                .receiveHostFile(hostFile("<bpmn:definitions", 2, undefined))
+                .catch((error: unknown) => error);
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+
+            expect(await rejection).toEqual(new Error("cut in the start tag"));
+            expect(context.page.reloadPage).not.toHaveBeenCalled();
+            expect(context.session.isReady()).toBe(true);
+        });
+
+        it("asks nothing for a push of the same engine", async () => {
+            const context = setup();
+            await openSession(context);
+
+            await pushHostFile(context.session, hostFile("<same />", 2));
+
+            expect(context.surface.canRead).not.toHaveBeenCalled();
+        });
+
+        it("lets a newer push overtake a slow readability check", async () => {
+            const context = setup();
+            await openSession(context);
+            const check = deferred<boolean>();
+            context.surface.canRead.mockImplementationOnce(() => check.promise);
+
+            const slow = context.session.receiveHostFile(hostFile("<c8 />", 2, "c8"));
+            await pushHostFile(context.session, hostFile("<newer c7 />", 3));
+            check.resolve(true);
+            await slow;
+
+            expect(context.page.reloadPage).not.toHaveBeenCalled();
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<newer c7 />");
+        });
+
+        it("boot: imports, and does not reload for, a newest file of another engine the editor cannot read", async () => {
+            const context = setup();
+            context.surface.canRead.mockResolvedValue(false);
+            context.surface.importDocument
+                .mockImplementationOnce(async () => {})
+                .mockRejectedValueOnce(new Error("cut in the start tag"));
+            void context.session.receiveHostFile(hostFile("<c7 />", 1));
+            const first = await context.session.waitForInitialHostFile();
+            await context.session.receiveHostFile(hostFile("<cut c8", 2, "c8"));
+
+            await expect(context.session.openInitialDocument(first)).resolves.toBe(true);
+
+            expect(context.page.reloadPage).not.toHaveBeenCalled();
+            expect(context.surface.importDocument.mock.calls).toEqual([["<cut c8"]]);
         });
     });
 
@@ -1299,6 +1371,9 @@ describe("BpmnDocumentSession", () => {
             const draining = context.session.drainPendingActions();
             await vi.advanceTimersByTimeAsync(0);
             const reloading = context.session.receiveHostFile(hostFile("<c8 />", 3, "c8"));
+            // The reload lands once the editor said it can read the text.
+            await vi.advanceTimersByTimeAsync(0);
+            expect(context.session.isReloadingForEngine).toBe(true);
             await context.session.applyLanguage("de");
             await context.session.focusElement("Task_1");
             pushImport.resolve();

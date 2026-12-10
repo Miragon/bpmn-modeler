@@ -12,7 +12,9 @@ export function restoresInputAfter(outcome: ImportOutcome): boolean {
 /**
  * The view goes back after a re-import that drew, or one that failed after it
  * cleared the canvas. One that failed before the clear changed nothing, and a
- * restore would complete an open label editor into the old diagram.
+ * restore would complete an open label editor into the old diagram. The import
+ * guard rejects a text before any clear; this covers the failures it cannot
+ * see, such as an import listener that throws.
  */
 export function restoresViewAfter(outcome: ImportOutcome, cleared: boolean): boolean {
     return outcome === "imported" || cleared;

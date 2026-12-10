@@ -1,0 +1,53 @@
+import { type DiagramTextVerdict, rejectedText } from "../domain/diagramTextVerdict";
+import type { DiagramTextGuard, ParsedDiagram } from "../port/diagramTextGuard";
+import { dryRunImport } from "./upstreamInternals/importInternals";
+
+interface ParsingModdle {
+    fromXML(xml: string, type: string): Promise<unknown>;
+}
+
+interface ParseResult {
+    readonly rootElement?: unknown;
+    readonly warnings?: unknown[];
+}
+
+function warningsOf(value: unknown): unknown[] {
+    const warnings = (value as { warnings?: unknown } | null)?.warnings;
+    return Array.isArray(warnings) ? warnings : [];
+}
+
+function messageOf(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The import guard: parses a text with the instance's own moddle and runs
+ * bpmn-js's structural checks on it, so a text bpmn-js would reject only after
+ * it cleared the canvas is rejected before.
+ */
+export class KernelDiagramTextGuard implements DiagramTextGuard {
+    /** @param onUnchecked Hears a dry run that broke; the text is then accepted unchecked. */
+    constructor(
+        private readonly moddle: ParsingModdle,
+        private readonly onUnchecked: (error: unknown) => void,
+    ) {}
+
+    async inspect(xml: string): Promise<DiagramTextVerdict<ParsedDiagram>> {
+        let parsed: ParseResult;
+        try {
+            parsed = (await this.moddle.fromXML(xml, "bpmn:Definitions")) as ParseResult;
+        } catch (error) {
+            return rejectedText("notWellFormed", messageOf(error), warningsOf(error), error);
+        }
+        const dryRun = await dryRunImport(parsed.rootElement);
+        if (dryRun.kind === "nothingToDraw") {
+            const warnings = [...warningsOf(parsed), ...dryRun.warnings];
+            const cause = Object.assign(dryRun.error, { warnings });
+            return rejectedText("nothingToDraw", dryRun.error.message, warnings, cause);
+        }
+        if (dryRun.kind === "unchecked") {
+            this.onUnchecked(dryRun.error);
+        }
+        return { kind: "accepted", xml, parsed: parsed as unknown as ParsedDiagram };
+    }
+}

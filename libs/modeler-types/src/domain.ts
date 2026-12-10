@@ -4,6 +4,7 @@
  * must stay pure imports this entry instead of the root barrel.
  */
 export * from "./engine/domain/engine";
+export * from "./engine/domain/engineSwitch";
 export * from "./engine/domain/engineVersions";
 export * from "./engine/domain/executionPlatformAttributes";
 export * from "./engine/domain/historyTimeToLive";

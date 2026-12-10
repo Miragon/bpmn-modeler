@@ -1,6 +1,7 @@
 import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
+import { isReadableBy } from "@miragon/bpmn-modeler/unpublished-editing";
 
 import type { SurfaceHandle } from "../../port/surface";
 import type { BpmnDocumentSurface } from "../../port/documentSessionPorts";
@@ -74,5 +75,6 @@ export function createSurfaceDocument(
             await getSurface().reloadDiagram(xml);
         },
         centerOnElement: (elementId) => getSurface().viewport.centerOnElement(elementId),
+        canRead: (content) => isReadableBy(getSurface(), content),
     };
 }

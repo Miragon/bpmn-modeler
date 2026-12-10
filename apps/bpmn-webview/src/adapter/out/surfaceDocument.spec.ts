@@ -1,3 +1,4 @@
+import { BpmnModdle } from "bpmn-moddle";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -235,5 +236,43 @@ describe("createSurfaceDocument", () => {
         surfaceDocument.centerOnElement("Task_1");
 
         expect(surface.viewport.centerOnElement).toHaveBeenCalledExactlyOnceWith("Task_1");
+    });
+});
+
+describe("createSurfaceDocument canRead", () => {
+    const VALID = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" />
+  <bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1" /></bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+    function surfaceWithModdle() {
+        const moddle = BpmnModdle();
+        return { ...viewerSurface(), getService: vi.fn(() => moddle) };
+    }
+
+    it.each([
+        { name: "a text the live surface can import", content: VALID, readable: true },
+        { name: "a text cut inside its start tag", content: VALID.slice(0, 60), readable: false },
+        { name: "a text without a diagram", content: VALID.replace(/<bpmndi:BPMNDiagram.*Diagram>/, ""), readable: false },
+        { name: "a blank text, which the session opens as a new diagram", content: "  ", readable: true },
+    ])("reads $name as readable: $readable", async ({ content, readable }) => {
+        const surface = surfaceWithModdle();
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(content)).resolves.toBe(
+            readable,
+        );
+        expect(surface.reloadDiagram).not.toHaveBeenCalled();
+    });
+
+    it("reads a text as readable when the surface cannot be asked, as before the check", async () => {
+        const surface = {
+            ...viewerSurface(),
+            getService: vi.fn(() => {
+                throw new Error("Modeler is not initialized!");
+            }),
+        };
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(true);
     });
 });

@@ -74,6 +74,23 @@ describe("refuseEdit", () => {
 
         expect(refuseEdit(relocked).report).toBe(true);
     });
+
+    it("reports a refusal that drops typed text even after the first", () => {
+        const reported = refuseEdit(LOCKED).state;
+
+        expect(refuseEdit(reported, true)).toEqual({
+            state: reported,
+            refused: true,
+            report: true,
+        });
+    });
+
+    it("counts a first refusal that drops typed text as the lock's report", () => {
+        const first = refuseEdit(LOCKED, true);
+
+        expect(first.report).toBe(true);
+        expect(refuseEdit(first.state).report).toBe(false);
+    });
 });
 
 describe("editorActionWhileLocked", () => {
@@ -175,6 +192,12 @@ describe("refusedEditWarning", () => {
     it("says why the edit was refused", () => {
         expect(refusedEditWarning("documentUnreadable")).toBe(
             "Refused an edit: the document cannot be read, and the diagram is read-only until it can",
+        );
+    });
+
+    it("names the typed text of a refused label", () => {
+        expect(refusedEditWarning("documentUnreadable", "Review order")).toBe(
+            'Refused "Review order" typed into a label: the document cannot be read, and the diagram is read-only until it can',
         );
     });
 });

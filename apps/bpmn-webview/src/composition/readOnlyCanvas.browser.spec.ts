@@ -344,24 +344,26 @@ describe("a canvas whose host text cannot be read", () => {
         expect(announcer()?.textContent).toBe("");
     });
 
-    it("ends the label editor and reports what was typed, then reports the next refusal", async () => {
+    it("keeps the label editor under the lock and reports its text once a drag commits it", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
         await typeIntoLabelEditor("Task_CheckOrder", "Review order");
 
         await writeUnreadable(webview, cutInsideATag(webview.host.text));
+        expect(webview.host.lostEdits).toEqual([]);
         await dragElement("Task_ShipOrder", { dx: 0, dy: 120 });
         await pause(SYNC_QUIET_MS);
 
+        // The press commits the label first, so the refused move is the lock's second refusal.
         expect(webview.host.lostEdits).toEqual([
             {
-                edit: "labelEdit",
-                reason: "importFailed",
+                edit: "refusedEdit",
+                reason: "documentUnreadable",
                 elementId: "Task_CheckOrder",
                 elementName: "Check order",
                 text: "Review order",
             },
-            REFUSED_MOVE,
         ]);
+        expect(webview.host.syncs).toEqual([]);
     });
 
     it("builds the next surface of a mode switch read-only, until a readable text arrives (a)", async () => {
@@ -386,20 +388,20 @@ describe("a canvas whose host text cannot be read", () => {
         expect(isLocked(webview)).toBe(false);
     });
 
-    // The switch carries the surface's export over, and bpmn-js cannot export
-    // the definitions a text without a diagram left behind: the switch fails.
-    it("stays read-only on a mode switch that fails after a text without a diagram arrived (b)", async () => {
+    // The rejected text never reached bpmn-js, so the switch carries the kept diagram over.
+    it("keeps the diagram, read-only, across a mode switch after a text without a diagram (b)", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
         await writeUnreadable(webview, withoutDiagram(webview.host.text));
         const unreadable = webview.host.text;
         await vi.waitFor(() => expect(banner()).not.toBeNull(), BANNER_WAIT);
 
-        await userEvent.click(document.querySelector<HTMLElement>('[data-mode="view"]')!);
-        await vi.waitFor(() => {
-            expect(switchFailures(webview!)).toBe(1);
-            expect(panelHost()?.getAttribute("aria-busy")).toBe("false");
-        }, SURFACE_WAIT);
+        await selectMode("view");
+        await selectMode("implement");
 
+        expect(switchFailures(webview)).toBe(0);
+        expect(
+            document.querySelector('#js-canvas [data-element-id="Task_CheckOrder"]'),
+        ).not.toBeNull();
         expect(isLocked(webview)).toBe(true);
         expect(webview.host.syncs).toEqual([]);
         expect(webview.host.text).toBe(unreadable);

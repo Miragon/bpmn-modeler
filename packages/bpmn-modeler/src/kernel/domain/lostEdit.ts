@@ -67,17 +67,19 @@ export function stoppedCommandReport(
     });
 }
 
-/** The report of the first edit a lock refused. */
+/** The report of an edit a lock refused: its first one, or a label commit with the text it drops. */
 export function refusedEditReport(
     reason: EditingLockReason,
     element: { readonly elementId?: string; readonly elementName?: string },
+    typedText?: string,
 ): LostEditReport {
     return withKnown({
-        warning: refusedEditWarning(reason),
+        warning: refusedEditWarning(reason, typedText),
         edit: "refusedEdit",
         reason,
         elementId: element.elementId,
         elementName: element.elementName,
+        text: typedText,
     });
 }
 

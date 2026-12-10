@@ -30,3 +30,40 @@ export function commandContextElement(context: unknown): CommandElement | undefi
         asElement(firstOf(shapes))
     );
 }
+
+/** What a refused command would drop of the user's typing. */
+export type RefusedTyping =
+    | { readonly kind: "noTyping" }
+    /** A label commit of the text it opened with, as diagram-js sends for a resized label. */
+    | { readonly kind: "unchangedLabel" }
+    /** `text` is `undefined` when the user cleared the label. */
+    | { readonly kind: "typedLabel"; readonly text: string | undefined };
+
+const UPDATE_LABEL = "element.updateLabel";
+
+/**
+ * @param currentLabel The label the element shows before the command.
+ * @param labelEditorOpen Whether the label editor is open, so the label is its commit
+ *   rather than a rename by code.
+ */
+export function typingRefusedBy(
+    command: unknown,
+    context: unknown,
+    currentLabel: string | undefined,
+    labelEditorOpen: boolean,
+): RefusedTyping {
+    if (
+        !labelEditorOpen ||
+        command !== UPDATE_LABEL ||
+        typeof context !== "object" ||
+        context === null
+    ) {
+        return { kind: "noTyping" };
+    }
+    const { newLabel } = context as { newLabel?: unknown };
+    const typed = typeof newLabel === "string" ? newLabel : "";
+    if (typed === (currentLabel ?? "")) {
+        return { kind: "unchangedLabel" };
+    }
+    return { kind: "typedLabel", text: typed === "" ? undefined : typed };
+}

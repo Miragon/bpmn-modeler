@@ -7,6 +7,8 @@ export interface BpmnDocumentSurface extends DocumentSyncSurface {
     flushPendingInput(): void;
     refreshDiagram(): Promise<void>;
     centerOnElement(elementId: string): void;
+    /** Whether the live surface would import `content`; asked before a text's engine is believed. */
+    canRead(content: string | undefined): Promise<boolean>;
 }
 
 /** The page teardown an engine change runs before the reload replaces the page. */
