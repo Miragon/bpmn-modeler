@@ -1,23 +1,16 @@
-import {
-    type BpmnModdleFactory,
-    type ExecutionEngine,
-    loadBpmnModdle,
-    loadExecutionPackage,
-} from "@miragon/bpmn-modeler-diff";
-import type { DetectedEngine, Engine } from "@miragon/bpmn-modeler-types";
+import { type BpmnModdleFactory, loadBpmnModdle, loadExecutionPackage } from "@miragon/bpmn-modeler-diff";
+import { type DetectedEngine, ENGINE_NAMESPACE } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnTextParse } from "../../../domain/mergedBpmnAdmission";
 import type { BpmnTextParserPort } from "../../../port/bpmnPorts";
 
 type BpmnModdle = ReturnType<BpmnModdleFactory>;
 
-// The descriptor the webview's modeler loads for each engine; a diagram without one gets none.
-const EXECUTION_PACKAGE: Record<Engine, ExecutionEngine> = { c7: "camunda", c8: "zeebe" };
-
 async function createModdle(engine: DetectedEngine): Promise<BpmnModdle> {
     const createBpmnModdle = await loadBpmnModdle();
+    // As the webview's modeler: a diagram without an engine gets no descriptor.
     if (!engine) return createBpmnModdle();
-    const { prefix, descriptor } = await loadExecutionPackage(EXECUTION_PACKAGE[engine]);
+    const { prefix, descriptor } = await loadExecutionPackage(ENGINE_NAMESPACE[engine].prefix);
     return createBpmnModdle({ [prefix]: descriptor });
 }
 

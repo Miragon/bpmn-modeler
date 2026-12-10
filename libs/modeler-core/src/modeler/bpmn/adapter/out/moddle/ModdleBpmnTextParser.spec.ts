@@ -41,15 +41,39 @@ describe("ModdleBpmnTextParser", () => {
         });
     });
 
+    const extension = (element: string) =>
+        `<bpmn:userTask id="U"><bpmn:extensionElements>${element}</bpmn:extensionElements></bpmn:userTask>`;
+
+    it.each([
+        ["Camunda 7", "c7" as const, "7.22.0", "camunda"],
+        ["Camunda 8", "c8" as const, "8.8.0", "zeebe"],
+    ])(
+        "reads %s extensions with its engine's descriptor",
+        async (_engine, engine, version, prefix) => {
+            const xml = diagram(
+                extension(`<${prefix}:unknownThing />`),
+                BpmnDocument.empty(engine, version).xml,
+            );
+
+            const withDescriptor = await parser.parse(xml, engine);
+            const withoutDescriptor = await parser.parse(xml, undefined);
+
+            expect(withDescriptor.kind === "parsed" && withDescriptor.warnings).toEqual([
+                expect.stringContaining(`unknown type <${prefix}:UnknownThing>`),
+            ]);
+            expect(withoutDescriptor).toEqual({ kind: "parsed", warnings: [] });
+        },
+    );
+
     it.each([
         ["Camunda 7", "c7" as const, "7.22.0", '<bpmn:userTask id="U" camunda:assignee="me" />'],
         [
             "Camunda 8",
             "c8" as const,
             "8.8.0",
-            '<bpmn:userTask id="U"><bpmn:extensionElements><zeebe:assignmentDefinition assignee="me" /></bpmn:extensionElements></bpmn:userTask>',
+            extension('<zeebe:assignmentDefinition assignee="me" />'),
         ],
-    ])("reads %s attributes with its engine's descriptor", async (_engine, engine, version, body) => {
+    ])("parses %s attributes without warnings", async (_engine, engine, version, body) => {
         const xml = diagram(body, BpmnDocument.empty(engine, version).xml);
 
         expect(await parser.parse(xml, engine)).toEqual({ kind: "parsed", warnings: [] });
