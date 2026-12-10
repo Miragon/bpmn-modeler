@@ -120,25 +120,44 @@ function isStructuralRejection(error: unknown): error is Error & { warnings?: un
     return error instanceof Error && Object.getPrototypeOf(error) === Error.prototype;
 }
 
+function* laneSetsIn(container: FlowElementsContainer): Generator<LaneSet> {
+    yield* container.laneSets ?? [];
+    for (const child of container.flowElements ?? []) yield* laneSetsIn(child);
+}
+
+function* flowNodesIn(laneSet: LaneSet | undefined): Generator<FlowNode | undefined> {
+    for (const lane of laneSet?.lanes ?? []) {
+        yield* lane.flowNodeRef ?? [];
+        yield* flowNodesIn(lane.childLaneSet);
+    }
+}
+
 /** How many lanes each flow node a lane names lists, before the walk wires the lanes in. */
 function laneCountsOf(definitions: Definitions | undefined): Map<FlowNode, number> {
     const counts = new Map<FlowNode, number>();
-    const visitLaneSet = (laneSet: LaneSet | undefined): void => {
-        for (const lane of laneSet?.lanes ?? []) {
-            for (const flowNode of lane.flowNodeRef ?? []) {
-                if (flowNode && !counts.has(flowNode)) {
-                    counts.set(flowNode, flowNode.lanes?.length ?? 0);
-                }
-            }
-            visitLaneSet(lane.childLaneSet);
+    for (const laneSet of (definitions?.rootElements ?? []).flatMap((root) => [
+        ...laneSetsIn(root),
+    ])) {
+        for (const flowNode of flowNodesIn(laneSet)) {
+            if (flowNode && !counts.has(flowNode))
+                counts.set(flowNode, flowNode.lanes?.length ?? 0);
+        }
+    }
+    return counts;
+}
+
+/** Notes what bpmn-js's walk fills in `definitions`, and returns its undo. */
+function walkFillsOf(definitions: Definitions | undefined): () => void {
+    const planes = (definitions?.diagrams ?? [])
+        .map((diagram) => diagram.plane)
+        .filter((plane): plane is Plane => !!plane && !plane.bpmnElement);
+    const laneCounts = laneCountsOf(definitions);
+    return () => {
+        for (const plane of planes) plane.bpmnElement = undefined;
+        for (const [flowNode, count] of laneCounts) {
+            if (flowNode.lanes) flowNode.lanes.length = count;
         }
     };
-    const visitContainer = (container: FlowElementsContainer): void => {
-        container.laneSets?.forEach(visitLaneSet);
-        container.flowElements?.forEach(visitContainer);
-    };
-    definitions?.rootElements?.forEach(visitContainer);
-    return counts;
 }
 
 /**
@@ -149,11 +168,7 @@ function laneCountsOf(definitions: Definitions | undefined): Map<FlowNode, numbe
  * @param asked Collects the service names the walk asked for.
  */
 export async function dryRunImport(definitions: unknown, asked: string[] = []): Promise<DryRun> {
-    const parsed = definitions as Definitions | undefined;
-    const planes = (parsed?.diagrams ?? [])
-        .map((diagram) => diagram.plane)
-        .filter((plane): plane is Plane => !!plane && !plane.bpmnElement);
-    const laneCounts = laneCountsOf(parsed);
+    const undoWalkFills = walkFillsOf(definitions as Definitions | undefined);
     try {
         await importBpmnDiagram(standInDiagram(asked) as never, definitions as never);
         return { kind: "drawable" };
@@ -163,10 +178,7 @@ export async function dryRunImport(definitions: unknown, asked: string[] = []): 
         }
         return { kind: "unchecked", error };
     } finally {
-        for (const plane of planes) plane.bpmnElement = undefined;
-        for (const [flowNode, count] of laneCounts) {
-            if (flowNode.lanes) flowNode.lanes.length = count;
-        }
+        undoWalkFills();
     }
 }
 
