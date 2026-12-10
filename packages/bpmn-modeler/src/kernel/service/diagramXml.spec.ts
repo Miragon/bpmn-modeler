@@ -3,9 +3,15 @@ import { isUnreadableText, NoModelerError } from "@miragon/bpmn-modeler-types";
 
 import { BpmnModdle } from "bpmn-moddle";
 import type { ImportXMLResult } from "bpmn-js/lib/BaseViewer";
+import { importBpmnDiagram } from "bpmn-js/lib/import/Importer";
 
 import { createDiagramImport, exportFormattedXml, exportSvg } from "./diagramXml";
 import { UpstreamShapeError } from "./upstreamInternals/importInternals";
+
+vi.mock(import("bpmn-js/lib/import/Importer"), async (importOriginal) => {
+    const upstream = await importOriginal();
+    return { importBpmnDiagram: vi.fn(upstream.importBpmnDiagram) };
+});
 
 const VALID = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
@@ -102,6 +108,26 @@ describe("createDiagramImport", () => {
         await importDiagram(importer, VALID);
         await importDiagram(importer, VALID);
 
+        expect(reportError).toHaveBeenCalledTimes(1);
+        expect(reportError.mock.calls[0][0]).toBeInstanceOf(UpstreamShapeError);
+    });
+
+    it("imports a text whose dry run broke and reports it once", async () => {
+        const askForAnotherService: typeof importBpmnDiagram = async (diagram) => {
+            diagram.get("elementRegistry");
+            return { warnings: [] };
+        };
+        vi.mocked(importBpmnDiagram)
+            .mockImplementationOnce(askForAnotherService)
+            .mockImplementationOnce(askForAnotherService);
+        const { importer } = fakeImporter();
+        const reportError = vi.fn();
+        const importDiagram = createDiagramImport(reportError);
+
+        await importDiagram(importer, VALID);
+        await importDiagram(importer, VALID);
+
+        expect(importer.importXML).toHaveBeenCalledTimes(2);
         expect(reportError).toHaveBeenCalledTimes(1);
         expect(reportError.mock.calls[0][0]).toBeInstanceOf(UpstreamShapeError);
     });
