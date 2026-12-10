@@ -51,7 +51,11 @@ beforeAll(async () => {
 });
 
 // The fake surfaces have no injector; the read-only canvas has its own browser spec.
-vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({ editingLockOf: () => undefined }));
+// The fake texts stand for readable ones, so a text of another engine reloads the page.
+vi.mock("@miragon/bpmn-modeler/unpublished-editing", () => ({
+    editingLockOf: () => undefined,
+    isReadableBy: async () => true,
+}));
 
 vi.mock("../adapter/out/surfaceModules", () => ({
     loadModelerModule: vi.fn(async () => ({ createModeler: mocks.createModeler })),

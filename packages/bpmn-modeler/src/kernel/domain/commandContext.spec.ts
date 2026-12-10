@@ -88,6 +88,13 @@ describe("typingRefusedBy", () => {
             typing: { kind: "typedLabel", text: "Ship" },
         },
         {
+            name: "a label commit with a null context",
+            command: "element.updateLabel",
+            context: null,
+            current: "Check order",
+            typing: { kind: "noTyping" },
+        },
+        {
             name: "a label commit without a context",
             command: "element.updateLabel",
             context: undefined,
