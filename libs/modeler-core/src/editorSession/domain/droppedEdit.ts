@@ -8,11 +8,14 @@ export type WriteLossCause = "staleRevision" | "writeRefused";
 /** Why the page lost an edit before it could send it. */
 export type PageLossCause = "staleRevision" | "importFailed" | "commandFailed";
 
-export type DroppedEditCause = WriteLossCause | "exportFailed" | PageLossCause;
+/** Why an edit the page sent, or failed to export, did not reach the document. */
+export type HostLossCause = WriteLossCause | "exportFailed";
+
+export type DroppedEditCause = HostLossCause | PageLossCause;
 
 /** One edit of the page that did not reach the host's document. */
 export type DroppedEdit =
-    { readonly cause: DroppedEditCause; readonly lost?: undefined } | PageDroppedEdit;
+    { readonly cause: HostLossCause; readonly lost?: undefined } | PageDroppedEdit;
 
 /** An edit the page lost and reported with what it knows of it. */
 export interface PageDroppedEdit {

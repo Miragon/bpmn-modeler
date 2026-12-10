@@ -3,8 +3,8 @@ import { writeBaseRevision } from "./documentWrite";
 import {
     DroppedEditCause,
     DroppedEdits,
+    HostLossCause,
     PageDroppedEdit,
-    PageLossCause,
     WriteLossCause,
 } from "./droppedEdit";
 
@@ -22,33 +22,68 @@ export interface UnwrittenEditDetail {
     readonly hostRevision?: number;
 }
 
+interface ForOneAndSeveral {
+    readonly one: string;
+    readonly several: string;
+}
+
+function same(text: string): ForOneAndSeveral {
+    return { one: text, several: text };
+}
+
+const DISCARDED: ForOneAndSeveral = { one: "was discarded", several: "were discarded" };
+
+interface CauseWording {
+    /** What became of the edits. */
+    readonly outcome: ForOneAndSeveral;
+    /** Why, where the outcome does not say it. */
+    readonly reason?: ForOneAndSeveral;
+    /** Not "your": the editor and add-ons run commands through the same stack. */
+    readonly notOnlyTheUsers?: true;
+}
+
 // A stale revision never says who changed the file: the user's own text
 // editor, an undo, format-on-save or Git cause one as often as a peer.
-const ONE_EDIT: Record<DroppedEditCause, (fileName: string) => string> = {
-    staleRevision: (fileName) =>
-        `Your last edit in ${fileName} was discarded: the file changed at the same time, and the editor now shows the file's content.`,
-    writeRefused: (fileName) => `Your last edit in ${fileName} could not be written to the file.`,
-    exportFailed: (fileName) =>
-        `Your last edit in ${fileName} could not be written to the file: the editor could not export it.`,
-    importFailed: (fileName) =>
-        `Your last edit in ${fileName} was discarded: the editor could not show the file's new content.`,
-    // Not "your": the editor and add-ons run commands through the same stack.
-    commandFailed: (fileName) =>
-        `An edit in ${fileName} failed and was stopped: what it changed before it failed stays in the diagram.`,
+const WORDING: Record<DroppedEditCause, CauseWording> = {
+    staleRevision: {
+        outcome: DISCARDED,
+        reason: same(
+            "the file changed at the same time, and the editor now shows the file's content",
+        ),
+    },
+    writeRefused: { outcome: same("could not be written to the file") },
+    exportFailed: {
+        outcome: same("could not be written to the file"),
+        reason: same("the editor could not export it"),
+    },
+    importFailed: {
+        outcome: DISCARDED,
+        reason: same("the editor could not show the file's new content"),
+    },
+    commandFailed: {
+        outcome: { one: "failed and was stopped", several: "failed and were stopped" },
+        reason: {
+            one: "what it changed before it failed stays in the diagram",
+            several: "what they changed before they failed stays in the diagram",
+        },
+        notOnlyTheUsers: true,
+    },
 };
 
-const SEVERAL_EDITS: Record<DroppedEditCause, (fileName: string) => string> = {
-    staleRevision: (fileName) =>
-        `Some of your recent edits in ${fileName} were discarded: the file changed at the same time, and the editor now shows the file's content.`,
-    writeRefused: (fileName) =>
-        `Some of your recent edits in ${fileName} could not be written to the file.`,
-    exportFailed: (fileName) =>
-        `Some of your recent edits in ${fileName} could not be written to the file: the editor could not export it.`,
-    importFailed: (fileName) =>
-        `Some of your recent edits in ${fileName} were discarded: the editor could not show the file's new content.`,
-    commandFailed: (fileName) =>
-        `Some edits in ${fileName} failed and were stopped: what they changed before they failed stays in the diagram.`,
-};
+function sentence(subject: string, outcome: string, reason: string | undefined): string {
+    return `${subject} ${outcome}${reason ? `: ${reason}` : ""}.`;
+}
+
+function oneEdit(fileName: string, cause: HostLossCause): string {
+    const { outcome, reason } = WORDING[cause];
+    return sentence(`Your last edit in ${fileName}`, outcome.one, reason?.one);
+}
+
+function severalEdits(file: string, cause: DroppedEditCause): string {
+    const { outcome, reason, notOnlyTheUsers } = WORDING[cause];
+    const edits = notOnlyTheUsers ? "Some edits" : "Some of your recent edits";
+    return sentence(`${edits} in ${file}`, outcome.several, reason?.several);
+}
 
 // A notice is read at a glance, so a name or a text is cut far shorter than in the log.
 const MAX_SHOWN_LENGTH = 40;
@@ -78,22 +113,20 @@ const LOST_EDIT_SUBJECT: Record<
     command: (_text, element) => `An edit${element ? ` of ${element}` : ""}`,
 };
 
-const LOST_EDIT_VERB: Record<PageDroppedEdit["lost"]["edit"], string> = {
-    labelEdit: "was discarded",
-    panelInput: "was discarded",
+const LOST_EDIT_OUTCOME: Record<PageDroppedEdit["lost"]["edit"], string> = {
+    labelEdit: DISCARDED.one,
+    panelInput: DISCARDED.one,
     gesture: "was ended",
-    command: "failed and was stopped",
-};
-
-const LOST_EDIT_REASON: Record<PageLossCause, string> = {
-    staleRevision: "the file changed at the same time, and the editor now shows the file's content",
-    importFailed: "the editor could not show the file's new content",
-    commandFailed: "what it changed before it failed stays in the diagram",
+    command: WORDING.commandFailed.outcome.one,
 };
 
 function lostEditSentence(fileName: string, { cause, lost }: PageDroppedEdit): string {
     const subject = LOST_EDIT_SUBJECT[lost.edit](shown(lost.text), elementLabel(lost));
-    return `${subject} in ${fileName} ${LOST_EDIT_VERB[lost.edit]}: ${LOST_EDIT_REASON[cause]}.`;
+    return sentence(
+        `${subject} in ${fileName}`,
+        LOST_EDIT_OUTCOME[lost.edit],
+        WORDING[cause].reason?.one,
+    );
 }
 
 /** The file, with the elements the drops name: `order.bpmn (on "A", "B" and 2 more)`. */
@@ -131,9 +164,9 @@ export function droppedEditNotice(
     if (drops.some((drop) => drop.cause !== cause)) {
         message = `Some of your recent edits in ${fileName} did not reach the file. The log lists them.`;
     } else if (drops.length === 1) {
-        message = first.lost ? lostEditSentence(fileName, first) : ONE_EDIT[cause](fileName);
+        message = first.lost ? lostEditSentence(fileName, first) : oneEdit(fileName, first.cause);
     } else {
-        message = SEVERAL_EDITS[cause](fileWithElements(fileName, drops));
+        message = severalEdits(fileWithElements(fileName, drops), cause);
     }
     return {
         id: DROPPED_EDIT_NOTICE_ID,

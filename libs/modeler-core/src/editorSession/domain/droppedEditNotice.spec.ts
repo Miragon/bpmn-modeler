@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
-import { DroppedEdit, DroppedEditCause, droppedPageEdit } from "./droppedEdit";
+import { DroppedEdit, DroppedEditCause, droppedPageEdit, HostLossCause } from "./droppedEdit";
 import {
     DROPPED_EDIT_NOTICE_ID,
     droppedEditLogLine,
@@ -10,12 +10,12 @@ import {
     SHOW_LOG_LABEL,
 } from "./droppedEditNotice";
 
-const drop = (cause: DroppedEditCause): DroppedEdit => ({ cause });
+const drop = (cause: HostLossCause): DroppedEdit => ({ cause });
 const pageDrop = (loss: PageEditLoss): DroppedEdit => droppedPageEdit(loss);
 const STALE = "the file changed at the same time, and the editor now shows the file's content";
 
 describe("droppedEditNotice", () => {
-    it.each<[DroppedEditCause, string]>([
+    it.each<[HostLossCause, string]>([
         [
             "staleRevision",
             "Your last edit in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.",
@@ -25,41 +25,39 @@ describe("droppedEditNotice", () => {
             "exportFailed",
             "Your last edit in order.bpmn could not be written to the file: the editor could not export it.",
         ],
-        [
-            "importFailed",
-            "Your last edit in order.bpmn was discarded: the editor could not show the file's new content.",
-        ],
-        [
-            "commandFailed",
-            "An edit in order.bpmn failed and was stopped: what it changed before it failed stays in the diagram.",
-        ],
     ])("names the file and the reason of a single %s drop", (cause, message) => {
         expect(droppedEditNotice("order.bpmn", [drop(cause)]).message).toBe(message);
     });
 
-    it.each<[DroppedEditCause, string]>([
+    // A page reports its own causes only with the edit it lost; these name no element.
+    it.each<[DroppedEditCause, DroppedEdit, string]>([
         [
             "staleRevision",
+            drop("staleRevision"),
             "Some of your recent edits in order.bpmn were discarded: the file changed at the same time, and the editor now shows the file's content.",
         ],
         [
             "writeRefused",
+            drop("writeRefused"),
             "Some of your recent edits in order.bpmn could not be written to the file.",
         ],
         [
             "exportFailed",
+            drop("exportFailed"),
             "Some of your recent edits in order.bpmn could not be written to the file: the editor could not export it.",
         ],
         [
             "importFailed",
+            pageDrop({ edit: "gesture", reason: "importFailed" }),
             "Some of your recent edits in order.bpmn were discarded: the editor could not show the file's new content.",
         ],
         [
             "commandFailed",
+            pageDrop({ edit: "command", reason: "commandFailed" }),
             "Some edits in order.bpmn failed and were stopped: what they changed before they failed stays in the diagram.",
         ],
-    ])("speaks of edits, without a count, for several %s drops", (cause, message) => {
-        expect(droppedEditNotice("order.bpmn", [drop(cause), drop(cause)]).message).toBe(message);
+    ])("speaks of edits, without a count, for several %s drops", (_cause, dropped, message) => {
+        expect(droppedEditNotice("order.bpmn", [dropped, dropped]).message).toBe(message);
     });
 
     it("points to the log once any drop of the window has another cause", () => {
