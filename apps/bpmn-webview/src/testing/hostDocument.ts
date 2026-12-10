@@ -1,4 +1,4 @@
-import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
+import { CROSSING_EDIT_BASE_LIMITS, mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
 
 import { admitMergedBpmn, type MergedBpmnVerdict } from "./mergedTextGate";
 
@@ -34,10 +34,6 @@ export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
     readonly admitMerged?: (merged: string, ours: string, theirs: string) => MergedBpmnVerdict;
 }
-
-// RevisionTextHistory.ts in libs/modeler-core.
-const MAX_REMEMBERED_REVISIONS = 16;
-const MAX_REMEMBERED_CHARACTERS = 8 * 1024 * 1024;
 
 /**
  * The extension host's copy of an open BPMN document and its causation
@@ -191,8 +187,8 @@ export class HostDocument {
         let characters = 0;
         for (const text of this.revisionTexts.values()) characters += text.length;
         return (
-            this.revisionTexts.size <= MAX_REMEMBERED_REVISIONS &&
-            characters <= MAX_REMEMBERED_CHARACTERS
+            this.revisionTexts.size <= CROSSING_EDIT_BASE_LIMITS.maxRevisions &&
+            characters <= CROSSING_EDIT_BASE_LIMITS.maxCharacters
         );
     }
 }

@@ -1,19 +1,11 @@
-const MAX_REMEMBERED_REVISIONS = 16;
-/**
- * In UTF-16 code units: about 8 MiB of one-byte text, twice that otherwise. All
- * 16 revisions of a 500-node model fit; a 2000-node model keeps about seven.
- */
-const MAX_REMEMBERED_CHARACTERS = 8 * 1024 * 1024;
+import { CROSSING_EDIT_BASE_LIMITS } from "@miragon/bpmn-modeler-shared";
 
 export interface RevisionTextLimits {
     readonly maxRevisions: number;
     readonly maxCharacters: number;
 }
 
-const DEFAULT_LIMITS: RevisionTextLimits = {
-    maxRevisions: MAX_REMEMBERED_REVISIONS,
-    maxCharacters: MAX_REMEMBERED_CHARACTERS,
-};
+const DEFAULT_LIMITS: RevisionTextLimits = CROSSING_EDIT_BASE_LIMITS;
 
 const CLOSED = Symbol("closed");
 type RevisionEntry = string | typeof CLOSED;
