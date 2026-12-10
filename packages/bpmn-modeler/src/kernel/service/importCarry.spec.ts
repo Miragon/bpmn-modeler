@@ -28,12 +28,9 @@ function recordingReporter() {
 
 /** The names a diagram shows, which a test changes as a re-import would. */
 class DiagramNames implements ShownElementNames {
-    snapshots = 0;
-
     constructor(public names: Record<string, string>) {}
 
     snapshot(): ReadonlyMap<string, string> {
-        this.snapshots++;
         return new Map(Object.entries(this.names));
     }
 
@@ -358,14 +355,24 @@ describe("ImportCarry naming a lost edit's element", () => {
         expect(lost.map((report) => report.elementName)).toEqual(["Check order"]);
     });
 
-    it("reads no names when no participant captured input", async () => {
+    it("reads the names before a participant's capture changes them", async () => {
         const names = new DiagramNames({ Task_1: "Check order" });
-        const { eventBus, carry } = carrying([participant([], "panel input")], names);
+        const { eventBus, carry, lost } = carrying(
+            [
+                {
+                    capture: (): CapturedInput => {
+                        names.names = { Task_1: "Ship it" };
+                        return { resume: () => [LABEL_LOST] };
+                    },
+                },
+            ],
+            names,
+        );
 
         await carry.carryAcross(async () => {
             eventBus.fire("diagram.clear");
         });
 
-        expect(names.snapshots).toBe(0);
+        expect(lost.map((report) => report.elementName)).toEqual(["Check order"]);
     });
 });

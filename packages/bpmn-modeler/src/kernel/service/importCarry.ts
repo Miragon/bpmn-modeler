@@ -97,6 +97,8 @@ export class ImportCarry {
 
     private captureAll(): void {
         this.carried = NOTHING_CARRIED;
+        // Before the captures: cancelling panel input leaves its value in the element.
+        const namesBefore = this.namesBeforeClear();
         const resumes: Resume[] = [];
         for (const participant of this.participants) {
             // A throw here would abort BaseViewer#clear and with it the import.
@@ -110,7 +112,7 @@ export class ImportCarry {
             }
         }
         if (resumes.length > 0) {
-            this.carried = { resumes, namesBefore: this.namesBeforeClear() };
+            this.carried = { resumes, namesBefore };
         }
     }
 
