@@ -29,6 +29,7 @@ export {
     diffHunks,
     type Hunk,
     lineChanges,
+    MAX_LINE_EDITS,
     mergeTextsByLine,
     patchText,
     withoutClosingLineBreaks,

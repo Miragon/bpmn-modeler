@@ -1,3 +1,5 @@
+import { MAX_LINE_EDITS } from "@miragon/bpmn-modeler-shared";
+
 import { ActionNotice } from "../../kernel/domain/actionNotice";
 import { EditedElement, MergeRefusal, writeBaseRevision } from "./documentWrite";
 import {
@@ -213,7 +215,7 @@ const MERGE_REFUSAL_LOG: Record<MergeRefusal, string> = {
     noBase: "no text of that revision is kept to merge it with",
     sameLines:
         "it and the document's change touch the same lines, and the document's change was kept",
-    lineBound: "one of the changes spans more than 1000 lines",
+    lineBound: `one of the changes takes more than ${MAX_LINE_EDITS} line edits`,
     invalidMerge: "merged, it would not be a valid BPMN diagram",
     unreadableDocument: "the document's current content is not a valid BPMN diagram",
     keptChanging: "the document kept changing while it was merged",

@@ -34,7 +34,7 @@ export interface MergeLinesOptions {
 }
 
 // designIQ's bound: a larger diff gives up rather than stall the caller.
-const MAX_LINE_EDITS = 1000;
+export const MAX_LINE_EDITS = 1000;
 
 function closingBreaksAt(text: string): number {
     let end = text.length;
@@ -340,7 +340,7 @@ export function lineMergeOf(
 
 /**
  * {@link lineMergeOf}'s hunks, or undefined for a conflict or a diff past
- * 1000 line edits on either side.
+ * {@link MAX_LINE_EDITS} line edits on either side.
  */
 export function mergeTextsByLine(
     base: string,
