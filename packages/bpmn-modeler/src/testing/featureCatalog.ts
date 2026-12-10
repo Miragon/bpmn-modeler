@@ -56,6 +56,8 @@ function stubService(): unknown {
     const noOp = (): undefined => undefined;
     return new Proxy(noOp, {
         get: (_target, key) => (key === "then" ? undefined : noOp),
+        // It answers every member, so it has every member too.
+        has: (_target, key) => key !== "then",
     });
 }
 

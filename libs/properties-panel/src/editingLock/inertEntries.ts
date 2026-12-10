@@ -13,7 +13,7 @@ export interface InertableGroup {
     [key: string]: unknown;
 }
 
-export const LOCKED_ENTRY_CLASS = "bio-properties-panel-locked-entry";
+const LOCKED_ENTRY_CLASS = "bio-properties-panel-locked-entry";
 
 // One wrapper per component, so a re-render keeps the entry mounted.
 const inertWrappers = new WeakMap<EntryComponent, EntryComponent>();
