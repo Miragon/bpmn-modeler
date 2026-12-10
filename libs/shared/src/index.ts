@@ -38,5 +38,6 @@ export {
     CROSSING_EDIT_BASE_LIMITS,
     type CrossingEditMerge,
     type CrossingEditSides,
+    type CrossingEditVerdict,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";

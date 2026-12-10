@@ -1,7 +1,5 @@
+import type { CrossingEditVerdict } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
-
-/** As `MergedTextVerdict` in libs/modeler-core names it. */
-export type MergedBpmnVerdict = "admitted" | "invalidMerge" | "unreadableDocument";
 
 const REFERENCE_ATTRIBUTES = [
     "bpmnElement",
@@ -33,7 +31,7 @@ const REFERENCE_ELEMENTS = new Set([
  * unresolved reference; this checks the references above, as attributes and
  * as element text, and no other.
  */
-export function admitMergedBpmn(merged: string, ours: string, theirs: string): MergedBpmnVerdict {
+export function admitMergedBpmn(merged: string, ours: string, theirs: string): CrossingEditVerdict {
     if (detectEngineWithNamespaceFallback(merged) !== detectEngineWithNamespaceFallback(theirs)) {
         return "invalidMerge";
     }

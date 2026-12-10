@@ -1,3 +1,4 @@
+import type { CrossingEditVerdict } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
 /** What a BPMN parser made of a text: rejected, or parsed with its warnings' messages. */
@@ -10,8 +11,6 @@ export interface MergedBpmnParses {
     readonly theirs: BpmnTextParse;
     readonly ours: BpmnTextParse;
 }
-
-export type MergedBpmnVerdict = "admitted" | "invalidMerge" | "unreadableDocument";
 
 /** An engine change is not an edit an instance takes, so a merge that makes one is refused. */
 export function mergeKeepsEngine(merged: string, theirs: string): boolean {
@@ -44,7 +43,7 @@ function warningsOf(parse: BpmnTextParse): readonly string[] {
  * a dangling reference or a duplicate id only warns, and bpmn-js then leaves
  * the element out, so a merged text may carry no warning that neither side had.
  */
-export function mergedBpmnVerdict({ merged, theirs, ours }: MergedBpmnParses): MergedBpmnVerdict {
+export function mergedBpmnVerdict({ merged, theirs, ours }: MergedBpmnParses): CrossingEditVerdict {
     if (theirs.kind === "rejected") return "unreadableDocument";
     if (merged.kind === "rejected") return "invalidMerge";
     const theirsCounts = counted(theirs.warnings);

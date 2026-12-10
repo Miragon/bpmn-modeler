@@ -1,9 +1,9 @@
+import type { CrossingEditVerdict } from "@miragon/bpmn-modeler-shared";
 import { describe, expect, it } from "vitest";
 
 import {
     BpmnTextParse,
     MergedBpmnParses,
-    MergedBpmnVerdict,
     mergedBpmnVerdict,
     mergeKeepsEngine,
     parsedCleanly,
@@ -43,7 +43,7 @@ describe("parsedCleanly", () => {
 });
 
 describe("mergedBpmnVerdict", () => {
-    it.each<[string, MergedBpmnParses, MergedBpmnVerdict]>([
+    it.each<[string, MergedBpmnParses, CrossingEditVerdict]>([
         [
             "admits a merged text whose warnings a side already had",
             {

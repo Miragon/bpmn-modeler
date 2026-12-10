@@ -1,6 +1,10 @@
-import { CROSSING_EDIT_BASE_LIMITS, mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
+import {
+    CROSSING_EDIT_BASE_LIMITS,
+    type CrossingEditVerdict,
+    mergeCrossingEdit,
+} from "@miragon/bpmn-modeler-shared";
 
-import { admitMergedBpmn, type MergedBpmnVerdict } from "./mergedTextGate";
+import { admitMergedBpmn } from "./mergedTextGate";
 
 export type DocumentSyncOutcome = "accepted" | "merged" | "alreadyMerged" | "dropped";
 
@@ -9,7 +13,7 @@ export type DocumentSyncOutcome = "accepted" | "merged" | "alreadyMerged" | "dro
  * names it. Its `keptChanging` cannot happen here: a write applies at once.
  */
 export type DropReason =
-    "stale" | "noBase" | "sameLines" | "lineBound" | Exclude<MergedBpmnVerdict, "admitted">;
+    "stale" | "noBase" | "sameLines" | "lineBound" | Exclude<CrossingEditVerdict, "admitted">;
 
 export type WebviewWriteResult =
     | { readonly outcome: Exclude<DocumentSyncOutcome, "dropped"> }
@@ -32,7 +36,7 @@ export type CrossingEdits = "merge" | "drop";
 
 export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
-    readonly admitMerged?: (merged: string, ours: string, theirs: string) => MergedBpmnVerdict;
+    readonly admitMerged?: (merged: string, ours: string, theirs: string) => CrossingEditVerdict;
 }
 
 /**
