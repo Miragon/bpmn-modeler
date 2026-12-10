@@ -23,6 +23,7 @@ import {
     SetLintingEnabledCommand,
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { allowanceRowOf } from "../../../kernel/domain/allowance";
 import { RULE_PACKAGE_CONTENT_HASH_PREFIX } from "../../../kernel/domain/approvalRowKind";
@@ -415,6 +416,85 @@ describe("BpmnEditorFeature", () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    describe("an edit the page lost", () => {
+        const RENAME_WARNING =
+            'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label';
+        const STOPPED_WARNING =
+            'Stopped the "shape.move" command after it failed: no parent. What it changed before the failure stays in the diagram and is saved with the next edit';
+
+        /** The page's warning as it arrives: IntelliJ's path is JSON, so no class instance reaches the core. */
+        function onTheWire(message: string, lostEdit?: unknown): LogWarningCommand {
+            return JSON.parse(
+                JSON.stringify(
+                    new LogWarningCommand(message, undefined, {
+                        lostEdit: lostEdit as PageEditLoss | undefined,
+                    }),
+                ),
+            ) as LogWarningCommand;
+        }
+
+        async function noticesFor(message: LogWarningCommand) {
+            vi.useFakeTimers();
+            try {
+                const { host, feature } = createFeature("full", "on-host-document-change");
+                const editor = await host.openSession(DIAGRAM, [...feature.participants], {
+                    content: C7_XML,
+                    router: feature.router,
+                });
+                editor.receive(message);
+                await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+                return {
+                    notices: host.actionNotifier.notices.map((notice) => notice.message),
+                    logged: host.notifier.logged("warning"),
+                };
+            } finally {
+                vi.useRealTimers();
+            }
+        }
+
+        it("tells the user of a label the page lost to an outside rename, naming the element", async () => {
+            const { notices, logged } = await noticesFor(
+                onTheWire(RENAME_WARNING, {
+                    edit: "labelEdit",
+                    reason: "outsideChange",
+                    elementId: "Task_1",
+                    elementName: "Check order",
+                    text: "Ship it",
+                }),
+            );
+
+            expect(notices).toEqual([
+                `Your label "Ship it" for "Check order" in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.`,
+            ]);
+            expect(logged.filter((line) => line.includes(RENAME_WARNING))).toHaveLength(1);
+        });
+
+        it("tells the user of a command the page stopped", async () => {
+            const { notices } = await noticesFor(
+                onTheWire(STOPPED_WARNING, {
+                    edit: "command",
+                    reason: "commandFailed",
+                    elementId: "Task_1",
+                    elementName: undefined,
+                }),
+            );
+
+            expect(notices).toEqual([
+                "An edit of Task_1 in order.bpmn failed and was stopped: what it changed before it failed stays in the diagram.",
+            ]);
+        });
+
+        it.each([
+            ["a warning without a lost edit", onTheWire("Element template rejected: bad")],
+            ["a lost edit it cannot read", onTheWire(RENAME_WARNING, { edit: "paste" })],
+        ])("shows no notice for %s", async (_case, message) => {
+            const { notices, logged } = await noticesFor(message);
+
+            expect(notices).toEqual([]);
+            expect(logged).toHaveLength(1);
+        });
     });
 
     it("reports no error when the editor closed between the core's write and its render", async () => {

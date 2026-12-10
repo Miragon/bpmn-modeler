@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     DocumentFlushedCommand,
@@ -385,5 +386,76 @@ describe("DroppedEditNotices", () => {
         await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
 
         expect(host.actionNotifier.notices).toEqual([]);
+    });
+});
+
+describe("DroppedEditNotices for an edit the page lost", () => {
+    const RENAMED_LABEL: PageEditLoss = {
+        edit: "labelEdit",
+        reason: "outsideChange",
+        elementId: "Decision_1",
+        elementName: "Check order",
+        text: "Ship it",
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it("shows one notice within 1 s that names the element and the text, and logs nothing itself", async () => {
+        const { host, droppedEdits } = createEditorHost();
+
+        droppedEdits.reportPageLoss(DECISION, RENAMED_LABEL);
+        await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS - 1);
+        expect(host.actionNotifier.notices).toEqual([]);
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(noticeMessages(host)).toEqual([
+            `Your label "Ship it" for "Check order" in decision.dmn was discarded: the file changed at the same time, and the editor now shows the file's content.`,
+        ]);
+        expect(host.notifier.logged("warning")).toEqual([]);
+    });
+
+    it("shows one notice for a stream of 20 losses 200 ms apart, and no second one within 30 s", async () => {
+        const { host, droppedEdits } = createEditorHost();
+        host.actionNotifier.holdNextNotice();
+
+        for (let loss = 0; loss < 20; loss++) {
+            droppedEdits.reportPageLoss(DECISION, RENAMED_LABEL);
+            await vi.advanceTimersByTimeAsync(200);
+        }
+        await vi.advanceTimersByTimeAsync(NOTICE_REOPEN_AFTER_MS - 20 * 200 - 1);
+
+        expect(host.actionNotifier.notices).toHaveLength(1);
+    });
+
+    it("folds 5 losses within a second into one notice that names their elements", async () => {
+        const { host, droppedEdits } = createEditorHost();
+
+        for (const elementName of ["A", "B", "C", "D", "E"]) {
+            droppedEdits.reportPageLoss(DECISION, { ...RENAMED_LABEL, elementName });
+            await vi.advanceTimersByTimeAsync(150);
+        }
+        await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+
+        expect(noticeMessages(host)).toEqual([
+            `Some of your recent edits in decision.dmn (on "A", "B", "C" and 2 more) were discarded: the file changed at the same time, and the editor now shows the file's content.`,
+        ]);
+    });
+
+    it("adds a loss while a notice is open to that notice's cover", async () => {
+        const { host, droppedEdits } = createEditorHost();
+        host.actionNotifier.holdNextNotice();
+        droppedEdits.reportPageLoss(DECISION, RENAMED_LABEL);
+        await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+
+        droppedEdits.reportPageLoss(DECISION, { edit: "command", reason: "commandFailed" });
+        await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
+
+        expect(host.actionNotifier.notices).toHaveLength(1);
     });
 });

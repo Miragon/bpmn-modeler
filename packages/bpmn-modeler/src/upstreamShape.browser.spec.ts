@@ -130,6 +130,66 @@ describe("resetOpenExecution (diagram-js CommandStack shape pin)", () => {
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
+    function registerThrowing(commandStack: CommandStack, command: string): void {
+        commandStack.registerHandler(
+            command,
+            class {
+                execute(): never {
+                    throw new Error("thrown");
+                }
+            },
+        );
+    }
+
+    function startEventAndFlow(): { startEvent: unknown; flow: unknown } {
+        const modeling = modeler!.get<{
+            createShape(attrs: object, position: object, parent: unknown): unknown;
+            connect(source: unknown, target: unknown): unknown;
+        }>("modeling");
+        const root = modeler!.get<{ getRootElement(): unknown }>("canvas").getRootElement();
+        const startEvent = modeling.createShape(
+            { type: "bpmn:StartEvent" },
+            { x: 100, y: 240 },
+            root,
+        );
+        return { startEvent, flow: modeling.connect(startEvent, task()) };
+    }
+
+    it("names the element the outermost action's context holds, not the nested command's that threw", () => {
+        const commandStack = modeler!.get<CommandStack>("commandStack");
+        const { startEvent } = startEventAndFlow();
+        registerThrowing(commandStack, "test.throwNested");
+        commandStack.registerHandler(
+            "test.outer",
+            class {
+                preExecute(): void {
+                    commandStack.execute("test.throwNested", { shape: startEvent });
+                }
+            },
+        );
+        expect(() => commandStack.execute("test.outer", { shape: task() })).toThrow("thrown");
+
+        expect(resetOpenExecution(commandStack)).toEqual({
+            command: "test.throwNested",
+            element: task(),
+        });
+    });
+
+    it.each<[string, (elements: { task: unknown; flow: unknown }) => object, "task" | "flow"]>([
+        ["element", ({ task }) => ({ element: task }), "task"],
+        ["shape", ({ task }) => ({ shape: task }), "task"],
+        ["connection", ({ flow }) => ({ connection: flow }), "flow"],
+        ["elements", ({ task, flow }) => ({ elements: [task, flow] }), "task"],
+        ["shapes", ({ task, flow }) => ({ shapes: [task, flow] }), "task"],
+    ])("names the element a context holds under %s", (_key, contextOf, named) => {
+        const commandStack = modeler!.get<CommandStack>("commandStack");
+        const elements = { task: task(), flow: startEventAndFlow().flow };
+        registerThrowing(commandStack, "test.throw");
+        expect(() => commandStack.execute("test.throw", contextOf(elements))).toThrow("thrown");
+
+        expect(resetOpenExecution(commandStack)?.element).toBe(elements[named]);
+    });
+
     it.each([
         ["no current execution", {}],
         ["no actions", { _currentExecution: { dirty: [] } }],

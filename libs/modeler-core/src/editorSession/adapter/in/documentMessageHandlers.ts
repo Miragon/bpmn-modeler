@@ -1,4 +1,10 @@
-import { Command, LogErrorCommand, SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    Command,
+    LogErrorCommand,
+    LogWarningCommand,
+    readPageEditLoss,
+    SyncDocumentCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { LoggerPort } from "../../../kernel/port/hostPorts";
 import { DroppedEditNotices } from "../../service/DroppedEditNotices";
@@ -42,5 +48,15 @@ export function failedExportHandler(
 ): MessageHandler<LogErrorCommand> {
     return (message, editorId) => {
         if (message.documentSyncFailed) droppedEdits.reportFailedExport(editorId);
+    };
+}
+
+/** `LogWarningCommand` that carries a `lostEdit` → tell the user the page lost an edit. */
+export function pageEditLossHandler(
+    droppedEdits: Pick<DroppedEditNotices, "reportPageLoss">,
+): MessageHandler<LogWarningCommand> {
+    return (message, editorId) => {
+        const loss = readPageEditLoss(message.lostEdit);
+        if (loss) droppedEdits.reportPageLoss(editorId, loss);
     };
 }

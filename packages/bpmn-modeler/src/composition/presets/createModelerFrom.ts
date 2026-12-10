@@ -3,9 +3,10 @@ import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 
 import { normalizeMode } from "../../kernel/domain/surfaceMode";
 import type { FeatureEntry } from "../../kernel/port/bpmnSurface";
+import type { SurfaceLossOptions } from "../../kernel/port/surfaceLossOptions";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
 import type { CreateModelerOptions } from "../../modeler/port/publicApi";
-import { createSurface } from "../createSurface";
+import { buildSurface } from "../createSurface";
 import { requireOneKeyPerModdlePrefix } from "../moddlePrefixUnderTwoKeys";
 import { type BpmnModeler, bpmnModelerOver } from "./bpmnModeler";
 import type { SurfacePluginOptions } from "./surfacePluginOptions";
@@ -13,7 +14,7 @@ import type { SurfacePluginOptions } from "./surfacePluginOptions";
 /** A `BpmnModeler` over `featureEntries`, with the options applied as `createModeler` applies them. */
 export async function createModelerFrom(
     container: HTMLElement,
-    options: CreateModelerOptions & SurfacePluginOptions,
+    options: CreateModelerOptions & SurfacePluginOptions & SurfaceLossOptions,
     featureEntries: readonly FeatureEntry[],
 ): Promise<BpmnModeler> {
     // Awaited here, so a failed engine chunk rejects with its own error, not the kernel's wrapper.
@@ -21,7 +22,7 @@ export async function createModelerFrom(
     // The kernel would keep the later package where moddle rejects the caller's pair, and the
     // published plugin fallback relies on that throw.
     requireOneKeyPerModdlePrefix(features);
-    const surface = await createSurface(container, {
+    const surface = await buildSurface(container, {
         base: Modeler,
         features,
         plugins: options.plugins,
@@ -33,6 +34,7 @@ export async function createModelerFrom(
         reportMissingEngineModdle: false,
         handleGlobalEscape: options.handleGlobalEscape,
         onWarning: options.onWarning,
+        onEditLost: options.onEditLost,
         onError: options.onError,
         onModeChanged: options.onModeChanged,
     });

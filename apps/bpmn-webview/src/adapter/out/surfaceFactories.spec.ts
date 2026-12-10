@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ClipboardOptions, LintModule, ModelerCapabilities } from "@miragon/bpmn-modeler";
+import type { SurfaceFactories } from "@miragon/bpmn-modeler/mode";
+import type { LostEditReport } from "@miragon/bpmn-modeler/unpublished";
+import type { PluginReportSinks } from "@miragon/bpmn-modeler/unpublished-plugins";
 import type { Command, Query } from "@miragon/bpmn-modeler-shared";
 import type { BpmnModelerSetting } from "@miragon/bpmn-modeler-types";
 
@@ -136,6 +139,7 @@ describe("createSurfaceFactories", () => {
             additionalModules: extraModules,
             plugins: [],
             onWarning: expect.any(Function),
+            onEditLost: expect.any(Function),
             ...lintOptions,
         });
         expect(designer.setFavouriteBpmnElements).not.toHaveBeenCalled();
@@ -276,6 +280,55 @@ describe("createSurfaceFactories", () => {
         expect(onModelerModeChanged).toHaveBeenCalledExactlyOnceWith("design");
     });
 
+    it.each([
+        {
+            surface: "design",
+            build: (surfaces: SurfaceFactories) =>
+                surfaces.design!({ container, engine: undefined, theme: "light" }),
+            created: () => mocks.createDesigner,
+        },
+        {
+            surface: "implement",
+            build: (surfaces: SurfaceFactories) =>
+                surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" }),
+            created: () => mocks.createModeler,
+        },
+    ])(
+        "posts each edit the $surface surface lost as one warning that carries the loss",
+        async ({ build, created }) => {
+            const handle = { setSettings: vi.fn(), setElementIdSettings: vi.fn() };
+            mocks.createModeler.mockResolvedValue(handle);
+            mocks.createDesigner.mockResolvedValue(handle);
+            const { posted, surfaces } = factoriesWith();
+            await build(surfaces);
+            const options = created().mock.calls[0][1];
+
+            options.onEditLost({
+                warning: 'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
+                edit: "labelEdit",
+                reason: "outsideChange",
+                elementId: "Task_1",
+                elementName: "Check order",
+                text: "Ship it",
+            });
+
+            expect(JSON.parse(JSON.stringify(posted))).toEqual([
+                {
+                    type: "LogWarningCommand",
+                    message:
+                        'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
+                    lostEdit: {
+                        edit: "labelEdit",
+                        reason: "outsideChange",
+                        elementId: "Task_1",
+                        elementName: "Check order",
+                        text: "Ship it",
+                    },
+                },
+            ]);
+        },
+    );
+
     it("posts the modeler's template rejections as log lines before one notice", async () => {
         mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
         const { posted, surfaces } = factoriesWith();
@@ -329,12 +382,12 @@ describe("createSurfaceFactories", () => {
         const builtEngines: (Engine | undefined)[] = [];
         const probes: unknown[] = [];
         const plugins: SurfacePlugins = {
-            open: (engine, opening, onWarning) => {
+            open: (engine, opening, sinks) => {
                 builtEngines.push(engine);
                 if (opening.open) {
                     probes.push(opening.open);
                 }
-                return opening.build({ plugins: engine ? [neutral, platform] : [neutral], onWarning });
+                return opening.build({ plugins: engine ? [neutral, platform] : [neutral], ...sinks });
             },
         };
 
@@ -394,6 +447,61 @@ describe("createSurfaceFactories", () => {
             expect(probes).toHaveLength(1);
             expect(reloadDiagram).toHaveBeenCalledExactlyOnceWith("<definitions />");
         });
+
+        it.each([
+            {
+                surface: "design",
+                build: (surfaces: SurfaceFactories) =>
+                    surfaces.design!({ container, engine: undefined, theme: "light" }),
+                created: () => mocks.createDesigner,
+            },
+            {
+                surface: "implement",
+                build: (surfaces: SurfaceFactories) =>
+                    surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" }),
+                created: () => mocks.createModeler,
+            },
+        ])(
+            "hands the $surface surface's lost edits to its plugin attempt, which holds them until the surface is kept",
+            async ({ build, created }) => {
+                const handle = { setSettings: vi.fn(), setElementIdSettings: vi.fn() };
+                mocks.createModeler.mockResolvedValue(handle);
+                mocks.createDesigner.mockResolvedValue(handle);
+                const held: LostEditReport[] = [];
+                let keptSinks: PluginReportSinks | undefined;
+                const holding: SurfacePlugins = {
+                    open: (_engine, opening, sinks) => {
+                        keptSinks = sinks;
+                        return opening.build({
+                            plugins: [],
+                            onWarning: vi.fn(),
+                            onEditLost: (lost) => held.push(lost),
+                        });
+                    },
+                };
+                const { posted, surfaces } = factoriesWith(undefined, Promise.resolve(holding));
+                await build(surfaces);
+                const lost: LostEditReport = {
+                    warning: "Stopped acme.fix after it failed: broke",
+                    edit: "command",
+                    reason: "commandFailed",
+                    elementId: "StartEvent_1",
+                };
+
+                created().mock.calls[0][1].onEditLost(lost);
+                expect(held).toEqual([lost]);
+                expect(posted).toEqual([]);
+
+                keptSinks?.onEditLost(lost);
+                expect(JSON.parse(JSON.stringify(posted))).toEqual([
+                    {
+                        type: "LogWarningCommand",
+                        message: lost.warning,
+                        lostEdit: { edit: "command", reason: "commandFailed", elementId: "StartEvent_1" },
+                    },
+                ]);
+            },
+        );
 
         it("builds an editable surface only once the plugins have loaded", async () => {
             mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });

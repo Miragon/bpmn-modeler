@@ -1,3 +1,5 @@
+import { changedReason, FAILED, goneReason } from "./lossWording";
+
 /** The drag diagram-js runs, by its event prefix. */
 export interface DragDescriptor {
     readonly prefix: string;
@@ -69,7 +71,7 @@ export function holdsExistingElements({ prefix, hasSource }: DragDescriptor): bo
 }
 
 /** The words a warning names a carried drag with, or `undefined` for a drag no rule knows. */
-export function carriedDragWords(prefix: string): string | undefined {
+function carriedDragWords(prefix: string): string | undefined {
     return carried(prefix)?.words;
 }
 
@@ -93,4 +95,55 @@ export function followShape(point: Point, before: Partial<Point>, after: Partial
         x: point.x + (after.x ?? 0) - (before.x ?? 0),
         y: point.y + (after.y ?? 0) - (before.y ?? 0),
     };
+}
+
+/** A drag the import ended. */
+export type GestureLoss = LostElementGesture | FailedImportGesture | UnknownGesture;
+
+interface EndedGesture {
+    readonly kind: "gesture";
+    /** The drag's diagram-js event prefix. */
+    readonly drag: string;
+}
+
+/** A drag's element that is gone or can no longer take the drag. */
+export interface LostElement {
+    readonly elementId: string;
+    readonly reason: "gone" | "changed";
+}
+
+interface LostElementGesture extends EndedGesture, LostElement {}
+
+interface FailedImportGesture extends EndedGesture {
+    readonly reason: "failed";
+    readonly elementId?: string;
+}
+
+/** No rule knows the drag, so it is not known which element it held. */
+interface UnknownGesture extends EndedGesture {
+    readonly reason: "unknownDrag";
+    readonly elementId?: never;
+}
+
+function gestureReason(loss: GestureLoss): string {
+    switch (loss.reason) {
+        case "gone":
+            return goneReason(loss.elementId);
+        case "changed":
+            return changedReason(loss.elementId);
+        case "failed":
+            return FAILED;
+        case "unknownDrag":
+            return "the diagram was re-imported while it ran";
+    }
+}
+
+/** The line a host logs for a drag the import ended. */
+export function gestureWarning(loss: GestureLoss): string {
+    const { drag, elementId } = loss;
+    const gesture =
+        elementId === undefined
+            ? `"${drag}" drag`
+            : `${carriedDragWords(drag) ?? `"${drag}" drag of`} ${elementId}`;
+    return `Ended your ${gesture}: ${gestureReason(loss)}`;
 }

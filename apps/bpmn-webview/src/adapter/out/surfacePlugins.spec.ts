@@ -73,6 +73,8 @@ function scriptedOpening(outcomes: readonly ("ok" | "build" | "open")[]) {
 
 const types = (posted: (Command | Query)[]) => posted.map((message) => message.type);
 
+const noSinks = () => ({ onWarning: vi.fn(), onEditLost: vi.fn() });
+
 describe("loadSurfacePlugins", () => {
     afterEach(() => {
         vi.clearAllMocks();
@@ -81,15 +83,22 @@ describe("loadSurfacePlugins", () => {
     it("builds without plugins, unprobed, and never runs the loader when the host sends none", async () => {
         const { host, posted } = recordingHost();
         const run = scriptedOpening(["ok"]);
-        const onWarning = vi.fn();
+        const sinks = { onWarning: vi.fn(), onEditLost: vi.fn() };
+        const lost = {
+            warning: "Stopped acme.fix after it failed: broke",
+            edit: "command",
+            reason: "commandFailed",
+        } as const;
 
         const plugins = await loadSurfacePlugins([], host);
-        await plugins.open("c7", run.opening, onWarning);
+        await plugins.open("c7", run.opening, sinks);
         run.attempts[0]?.onWarning("live");
+        run.attempts[0]?.onEditLost(lost);
 
         expect(run.attempts.map(({ plugins }) => plugins)).toEqual([[]]);
         expect(run.opened).toEqual([]);
-        expect(onWarning).toHaveBeenCalledExactlyOnceWith("live");
+        expect(sinks.onWarning).toHaveBeenCalledExactlyOnceWith("live");
+        expect(sinks.onEditLost).toHaveBeenCalledExactlyOnceWith(lost);
         expect(mocks.loadPluginFeatures).not.toHaveBeenCalled();
         expect(posted).toEqual([]);
     });
@@ -124,7 +133,7 @@ describe("loadSurfacePlugins", () => {
         const run = scriptedOpening(outcomes);
         const plugins = await loadSurfacePlugins([asset], host);
 
-        const surface = await plugins.open("c7", run.opening, vi.fn());
+        const surface = await plugins.open("c7", run.opening, noSinks());
 
         expect(run.attempts.map(({ plugins }) => plugins)).toEqual([[ACME], []]);
         expect(surface).toBe(run.surfaces.at(-1));
@@ -137,7 +146,7 @@ describe("loadSurfacePlugins", () => {
         const run = scriptedOpening(["open", "open", "ok"]);
         const plugins = await loadSurfacePlugins([asset], host);
 
-        const surface = await plugins.open("c7", run.opening, vi.fn());
+        const surface = await plugins.open("c7", run.opening, noSinks());
 
         expect(run.attempts.map(({ plugins }) => plugins)).toEqual([[ACME], [], [ACME]]);
         expect(surface).toBe(run.surfaces[2]);
@@ -151,8 +160,8 @@ describe("loadSurfacePlugins", () => {
         const first = scriptedOpening(["ok"]);
         const again = scriptedOpening(["ok"]);
 
-        await plugins.open("c7", first.opening, vi.fn());
-        await plugins.open("c7", again.opening, vi.fn());
+        await plugins.open("c7", first.opening, noSinks());
+        await plugins.open("c7", again.opening, noSinks());
 
         expect([first.opened.length, again.opened.length]).toEqual([1, 1]);
     });
@@ -163,7 +172,7 @@ describe("pluginsWithoutHostAnswer", () => {
         const { host, posted } = recordingHost();
         const run = scriptedOpening(["ok"]);
 
-        await pluginsWithoutHostAnswer(host).open("c7", run.opening, vi.fn());
+        await pluginsWithoutHostAnswer(host).open("c7", run.opening, noSinks());
 
         expect(run.attempts.map(({ plugins }) => plugins)).toEqual([[]]);
         expect(types(posted)).toEqual(["LogWarningCommand"]);

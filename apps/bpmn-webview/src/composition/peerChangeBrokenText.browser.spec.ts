@@ -187,6 +187,15 @@ describe("a peer's broken intermediate text in the host document", () => {
             expect(webview.host.loggedWarnings).toContain(
                 'Dropped "Review order" typed into the label of Task_CheckOrder: the re-import failed',
             );
+            expect(webview.host.lostEdits).toEqual([
+                {
+                    edit: "labelEdit",
+                    reason: "importFailed",
+                    elementId: "Task_CheckOrder",
+                    elementName: "Check order",
+                    text: "Review order",
+                },
+            ]);
         });
 
         it("ends a held move and says the re-import failed", async () => {
@@ -209,6 +218,14 @@ describe("a peer's broken intermediate text in the host document", () => {
             expect(
                 webview.host.loggedWarnings.filter((line) => line.startsWith("Ended your")),
             ).toEqual(["Ended your move of Task_CheckOrder: the re-import failed"]);
+            expect(webview.host.lostEdits).toEqual([
+                {
+                    edit: "gesture",
+                    reason: "importFailed",
+                    elementId: "Task_CheckOrder",
+                    elementName: "Check order",
+                },
+            ]);
             expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
         });
     });

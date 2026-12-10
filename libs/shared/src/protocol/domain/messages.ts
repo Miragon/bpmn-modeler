@@ -1,3 +1,5 @@
+import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
+
 /**
  * Base message abstractions for the VS Code extension ↔ webview communication protocol.
  *
@@ -152,8 +154,14 @@ export class LogInfoCommand extends LogMessageCommand<"LogInfoCommand"> {
 }
 
 export class LogWarningCommand extends LogMessageCommand<"LogWarningCommand"> {
-    constructor(log: string, stack?: string) {
+    /** Set when the warning reports an edit the page lost, so a host need not match the log text. */
+    public readonly lostEdit?: PageEditLoss;
+
+    constructor(log: string, stack?: string, options: { readonly lostEdit?: PageEditLoss } = {}) {
         super("LogWarningCommand", log, stack);
+        if (options.lostEdit) {
+            this.lostEdit = options.lostEdit;
+        }
     }
 }
 

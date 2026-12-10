@@ -1,6 +1,19 @@
 import type { ImportOutcome } from "./importOutcome";
-import type { LocalInputLoss } from "./localInputLoss";
+import { FAILED, goneReason, quoted } from "./lossWording";
 import { clampedRange, type TextRange } from "./textRange";
+
+/** Panel input an import dropped. */
+export interface PanelInputLoss {
+    readonly kind: "panelInput";
+    readonly elementId?: string;
+    readonly field?: string;
+    readonly text?: string;
+    /**
+     * It could not be put back, the re-import failed, the element is gone, or a
+     * peer changed that field.
+     */
+    readonly reason: ImportOutcome | "gone" | "changed";
+}
 
 /** Input waiting in a focused panel field when an import cleared the diagram. */
 export interface HeldPanelInput {
@@ -26,7 +39,7 @@ export type ReimportedPanelField =
 
 export type PanelInputAcrossImport =
     | { readonly kind: "putBack"; readonly text: string; readonly selection: TextRange }
-    | { readonly kind: "drop"; readonly loss?: LocalInputLoss };
+    | { readonly kind: "drop"; readonly loss?: PanelInputLoss };
 
 function dropped(
     held: HeldPanelInput,
@@ -169,7 +182,7 @@ export function heldPanelField<D extends DroppedPanelCall>(
 export function droppedPanelCallLoss(
     call: DroppedPanelCall,
     outcome: ImportOutcome,
-): LocalInputLoss {
+): PanelInputLoss {
     return {
         kind: "panelInput",
         elementId: call.origin?.elementId,
@@ -177,4 +190,19 @@ export function droppedPanelCallLoss(
         text: call.text,
         reason: outcome,
     };
+}
+
+const PANEL_INPUT_REASONS = {
+    imported: () => "the diagram was re-imported before it was applied",
+    failed: () => FAILED,
+    gone: goneReason,
+    changed: () => "the re-imported diagram changed that field",
+} as const satisfies Record<PanelInputLoss["reason"], (elementId: string) => string>;
+
+/** The line a host logs for dropped panel input. */
+export function panelInputWarning({ elementId, field, text, reason }: PanelInputLoss): string {
+    const target = field === undefined ? "the properties panel" : `the ${field} field`;
+    const of = elementId === undefined ? "" : ` of ${elementId}`;
+    const why = PANEL_INPUT_REASONS[reason](elementId ?? "the element");
+    return `Dropped ${quoted(text) ?? "input"} typed into ${target}${of}: ${why}`;
 }
