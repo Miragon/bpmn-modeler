@@ -39,8 +39,9 @@ no participant puts input back: the diagram is half drawn, so a restarted drag o
 would edit elements the next import replaces again; each participant only reports its loss, with
 the failed import as the reason (`restoresInputAfter`). `loadDiagram`, `newDiagram` and a direct
 `importXML` drop what was captured unsaid: they replace the document, so no edit to a revision of
-it was lost. A participant that throws, in capture or resume, is reported and does not abort the
-import. The page's document sync holds back an edit made while a host import runs, a resume's
+it was lost. A participant that throws, in capture or resume or in a resume's later put-back, is
+reported and does not abort the import; a put-back that throws no longer counts as pending
+input. The page's document sync holds back an edit made while a host import runs, a resume's
 included, and sends it once the import ended, at the revision imported. Properties-panel input
 still waiting in its debounce is the first participant and is dropped before the import, not
 applied: it was typed against the revision the import replaces, and applied inside the import it
@@ -63,9 +64,10 @@ text before the first key of the waiting input, which the panel records (with no
 field shows the document's value; a field with a validation error keeps the start of its earlier
 input). A field that changed, an element that is gone or a field the element no longer shows drops
 the input with a `LocalInputLoss`; so do input of fields without the focus, a user who clicked,
-moved the focus or typed new input meanwhile, and a field not drawn in about a second of counted
-ticks. The panel announces a redraw before it renders it, so a field counts as drawn only after
-its update and a task later, and never the field the cancel left. While the input is on its way
+moved the focus or typed new input meanwhile, a field not drawn in about a second of counted
+ticks, and a flush that comes before the panel drew it. The panel announces a redraw before it
+renders it, so a field counts as drawn only after its update and a task later, and never the field
+the cancel left. While the input is on its way
 back the surface reports pending input, and a newer import takes it over, so only one restore ever
 writes. The resume returns a promise of its losses, which `ImportCarry` reports when it settles,
 without holding up the later participants. The panel library, which knows its fields, reads and
@@ -74,7 +76,9 @@ writes them through the slot's put-back members; the kernel reads no call argume
 Costs: document listeners for the start texts; the put-back reads the panel's public DOM and
 CodeMirror's `findFromDOM` (see [Dependencies](dependencies.md#private-upstream-apis)), so a
 renamed class drops the input as before; a reopened pop-up comes back at its default size and
-place; the holder swallows the keys typed after a dropped input until the user clicks; input of a
+place; the holder swallows the keys typed after a dropped input until the user clicks, and it
+keeps only typed characters, so Backspace, Delete or an arrow key pressed during the hold is lost;
+only text fields are held, so a focused checkbox loses the focus as before; input of a
 second field typed within the debounce is dropped; under imports slower than the 600 ms debounce
 a restored edit can go out while a throttled import waits, and the host drops it as stale until
 [#3005](https://github.com/Miragon/bpmn-modeler/issues/3005); the user sees only a log line
