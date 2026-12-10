@@ -153,7 +153,9 @@ export class ImportCarry {
         for (const loss of losses) {
             const id = loss.elementId;
             const names =
-                id === undefined ? {} : { before: namesBefore.get(id), after: this.names.nameOf(id) };
+                id === undefined
+                    ? {}
+                    : { before: namesBefore.get(id), after: this.names.nameOf(id) };
             this.reporter.reportLostEdit(lostInputReport(loss, names));
         }
     }

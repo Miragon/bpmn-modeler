@@ -389,7 +389,13 @@ function expectTypedNameDropped(
         .soft(observation.droppedInputWarnings, "dropped input the host logged")
         .toEqual([droppedWarning]);
     expect.soft(observation.lostEdits, "losses the page reported").toEqual([
-        { edit: "panelInput", reason: "outsideChange", elementId, elementName, text: TYPED_NAME },
+        {
+            edit: "panelInput",
+            reason: "outsideChange",
+            elementId,
+            elementName,
+            text: TYPED_NAME,
+        },
     ]);
 }
 

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import type { ClipboardOptions, LintModule, ModelerCapabilities } from "@miragon/bpmn-modeler";
+import type { SurfaceFactories } from "@miragon/bpmn-modeler/mode";
 import type { LostEditReport } from "@miragon/bpmn-modeler/unpublished";
 import type { Command, PageEditLoss, Query } from "@miragon/bpmn-modeler-shared";
 import type { BpmnModelerSetting } from "@miragon/bpmn-modeler-types";
@@ -278,20 +279,28 @@ describe("createSurfaceFactories", () => {
         expect(onModelerModeChanged).toHaveBeenCalledExactlyOnceWith("design");
     });
 
-    it.each(["design", "implement"] as const)(
-        "posts each edit the %s surface lost as one warning that carries the loss",
-        async (surface) => {
+    it.each([
+        {
+            surface: "design",
+            build: (surfaces: SurfaceFactories) =>
+                surfaces.design!({ container, engine: undefined, theme: "light" }),
+            created: () => mocks.createDesigner,
+        },
+        {
+            surface: "implement",
+            build: (surfaces: SurfaceFactories) =>
+                surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" }),
+            created: () => mocks.createModeler,
+        },
+    ])(
+        "posts each edit the $surface surface lost as one warning that carries the loss",
+        async ({ build, created }) => {
             const handle = { setSettings: vi.fn(), setElementIdSettings: vi.fn() };
             mocks.createModeler.mockResolvedValue(handle);
             mocks.createDesigner.mockResolvedValue(handle);
             const { posted, surfaces } = factoriesWith();
-            if (surface === "design") {
-                await surfaces.design!({ container, engine: undefined, theme: "light" });
-            } else {
-                await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
-            }
-            const options = (surface === "design" ? mocks.createDesigner : mocks.createModeler).mock
-                .calls[0][1];
+            await build(surfaces);
+            const options = created().mock.calls[0][1];
 
             options.onEditLost({
                 warning: 'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',

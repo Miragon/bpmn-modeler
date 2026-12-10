@@ -11,7 +11,8 @@ export type PageLossCause = "staleRevision" | "importFailed" | "commandFailed";
 export type DroppedEditCause = WriteLossCause | "exportFailed" | PageLossCause;
 
 /** One edit of the page that did not reach the host's document. */
-export type DroppedEdit = { readonly cause: DroppedEditCause; readonly lost?: undefined } | PageDroppedEdit;
+export type DroppedEdit =
+    { readonly cause: DroppedEditCause; readonly lost?: undefined } | PageDroppedEdit;
 
 /** An edit the page lost and reported with what it knows of it. */
 export interface PageDroppedEdit {

@@ -180,7 +180,9 @@ describe("droppedEditNotice", () => {
                     text: "Approve",
                 }),
             ]).message,
-        ).toBe(`Some of your recent edits in order.bpmn (on "Check order") were discarded: ${STALE}.`);
+        ).toBe(
+            `Some of your recent edits in order.bpmn (on "Check order") were discarded: ${STALE}.`,
+        );
     });
 
     it("points to the log for a command that threw beside a refused write", () => {

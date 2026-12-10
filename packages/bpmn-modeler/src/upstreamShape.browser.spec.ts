@@ -142,7 +142,10 @@ describe("resetOpenExecution (diagram-js CommandStack shape pin)", () => {
         );
         expect(() => commandStack.execute("test.throw", { shape: task() })).toThrow("thrown");
 
-        expect(resetOpenExecution(commandStack)).toEqual({ command: "test.throw", element: task() });
+        expect(resetOpenExecution(commandStack)).toEqual({
+            command: "test.throw",
+            element: task(),
+        });
     });
 
     it.each([

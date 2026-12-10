@@ -4,7 +4,8 @@ import type { LostEditReport } from "../domain/lostEdit";
 import { createReporter } from "./reporting";
 
 const REPORT: LostEditReport = {
-    warning: 'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
+    warning:
+        'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
     edit: "labelEdit",
     reason: "outsideChange",
     elementId: "Task_1",

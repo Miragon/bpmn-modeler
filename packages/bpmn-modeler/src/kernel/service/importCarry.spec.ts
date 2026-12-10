@@ -63,10 +63,7 @@ function carrier(log: string[], name: string, lostOnResume: LocalInputLoss[] = [
     } satisfies ImportCarryParticipant;
 }
 
-function carrying(
-    participants: readonly ImportCarryParticipant[],
-    names = new DiagramNames({}),
-) {
+function carrying(participants: readonly ImportCarryParticipant[], names = new DiagramNames({})) {
     const eventBus = new EventBus();
     const store = new DisposableStore();
     const { reporter, lost, errors } = recordingReporter();
@@ -316,7 +313,11 @@ describe("ImportCarry naming a lost edit's element", () => {
         });
 
         expect(lost).toEqual([
-            expect.objectContaining({ elementId: "Task_1", elementName: "Check order", text: "Ship it" }),
+            expect.objectContaining({
+                elementId: "Task_1",
+                elementName: "Check order",
+                text: "Ship it",
+            }),
         ]);
     });
 
