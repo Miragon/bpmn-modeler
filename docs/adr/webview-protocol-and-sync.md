@@ -111,21 +111,28 @@ edit to it (85 % of the losses measured on
   and an export a push overtook at the revision it was made against. Until the host merges a
   crossing edit ([#3005](https://github.com/Miragon/bpmn-modeler/issues/3005)) it drops both as
   stale, the import replaces the edit on the canvas, and the user gets the notice of the next
-  section. While a peer types, a text
-  waits most of each ~310 ms cycle (about two thirds at a push every 200 ms), and most local
-  edits made then are dropped. A save
-  during a stream that never pauses keeps the host's document (`host-updated`).
+  section. While a peer types, a text waits most of each ~310 ms cycle (about two thirds at a push
+  every 200 ms), and most local edits made then are dropped. A save during a stream that never
+  pauses keeps the host's document (`host-updated`).
+- **Revision text history.** The core keeps, per editor session, the last text of each of its last
+  16 revisions (at most 8 Mi characters, the newest always kept), so the merge of #3005 finds the
+  text a stale edit was made on: the core's read, then each page sync, save flush or empty-file
+  initialization the document holds at that revision. Echoes, writes answered `stale` or `refused`
+  and `latestDocumentSync` (it holds refused syncs too) never enter. A core write the page did not
+  produce (engine version, Form engine) closes its revision, as edits there were made on the text
+  before it; a sync at a closed or forgotten revision is dropped as today. Only VS Code and the
+  standalone app will read it; IntelliJ feeds it too. Cost: one entry while editing alone,
+  about 4 MiB (500 nodes) or 7 MiB (2000) per editor after outside changes.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
-document (panel input in its debounce, a sync a running import holds back) and writes them
-through the modeler service for the file type. VS Code
-runs it on every save and both deploys of the open diagram run it on both hosts. Input
-waiting in an editor's debounce counts, so BPMN/DMN panels and form-js inputs use the
-flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a BPMN mode
-switch that rebuilds the surface applies it before export, and so does the BPMN language
-refresh, which re-imports the page's own export: an import drops BPMN panel input instead
-([Input across a re-import](editing-across-reimport.md#input-across-a-re-import)). Where the platform
-owns the save, the host flushes itself.
+document (panel input in its debounce, a sync a running import holds back) and writes them through
+the modeler service for the file type. VS Code runs it on every save and both deploys of the open
+diagram run it on both hosts. Input waiting in an editor's debounce counts, so BPMN/DMN panels and
+form-js inputs use the flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a
+BPMN mode switch that rebuilds the surface applies it before export, and so does the BPMN language
+refresh, which re-imports the page's own export: an import drops BPMN panel input instead ([Input
+across a re-import](editing-across-reimport.md#input-across-a-re-import)). Where the platform owns
+the save, the host flushes itself.
 
 Every host reads a page's flush reply, and decides what to write from it, with one table:
 `parseFlushReply` and `decideFlushWrite` in `libs/shared` (`documentFlush.ts`), whose rows are
@@ -148,15 +155,14 @@ how they act on the decision.
 
 Platform-owned saves:
 
-- *IntelliJ* announces a save with `beforeAllDocumentsSaving` on the EDT before it reads
-  unsaved Documents, and the core's flush would end in a `document/write` that waits for
-  that EDT. The Kotlin host therefore asks every open page for a non-destructive flush,
-  waits at most 250 ms for a project's replies and writes each export whose revision still
-  matches into its Document. It numbers flushes down from -1 and the core up from 1: the
-  page answers both on one channel and every reply also reaches the core, so neither may
-  take the other's reply or release its lock. Accepted residuals: a sync posted before the
-  host asked, whose core write has not reached the EDT, lands after the save; a save of one
-  Document (`saveDocument`) does not flush.
+- *IntelliJ* announces a save with `beforeAllDocumentsSaving` on the EDT before it reads unsaved
+  Documents, and the core's flush would end in a `document/write` that waits for that EDT. The
+  Kotlin host therefore asks every open page for a non-destructive flush, waits at most 250 ms for a
+  project's replies and writes each export whose revision still matches into its Document. It
+  numbers flushes down from -1 and the core up from 1: the page answers both on one channel and
+  every reply also reaches the core, so neither may take the other's reply or release its lock.
+  Accepted residuals: a sync posted before the host asked, whose core write has not reached the EDT,
+  lands after the save; a save of one Document (`saveDocument`) does not flush.
 - *Standalone (Theia)* flushes the page into Theia's text model itself, past the core, with a
   non-destructive flush, before shutdown or before a diagram moves into or out of a secondary
   window, which reloads the webview. It proceeds on `unavailable`: it saw no sync to recover,
@@ -221,8 +227,7 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   counts from when the kernel decides the loss: a panel loss settles up to about 1 s after its
   import, once the panel drew the field again.
 
-Costs: a host drop names no element; that needs the text the page edited, which the revision
-text history of #3005 brings.
+Costs: a host drop names no element yet; the revision text history holds the text the page edited.
 IntelliJ forwards a page sync made before an outside change instead of dropping it in Kotlin, so it
 shows the same notice ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
 a sync without a revision, which no shipped page sends, is still dropped silently, and so is a page
@@ -240,34 +245,30 @@ goes through `newDiagram`) drops captured input without a report.
 
 ### Bundle and CSP
 
-The BPMN webview ships one `index.js`, one `index.css` (CSS code
-splitting is off because host shells link a single stylesheet) and lazy `chunks/**` relative
-to the entry (`base: "./"`), so every host serves the whole directory. The DMN and add-ons
-bundles build the same way, because IntelliJ's one loopback server serves each below its own
-prefix (`/dmn/`, `/add-ons/`, and `/deployment/`): a root-absolute URL, a font or a lazy chunk,
-would resolve in the BPMN bundle and fail. The deployment bundle is one script and one
-stylesheet, with nothing to resolve.
+The BPMN webview ships one `index.js`, one `index.css` (CSS code splitting is off because host
+shells link a single stylesheet) and lazy `chunks/**` relative to the entry (`base: "./"`), so every
+host serves the whole directory. The DMN and add-ons bundles build the same way, because IntelliJ's
+one loopback server serves each below its own prefix (`/dmn/`, `/add-ons/`, and `/deployment/`): a
+root-absolute URL, a font or a lazy chunk, would resolve in the BPMN bundle and fail. The deployment
+bundle is one script and one stylesheet, with nothing to resolve.
 
 A webview page's first load and each of its dynamic imports fetch at most ten files at once
 (`WEBVIEW_FILES_AT_ONCE`, which the merge-view smoke test checks too); `webviewImportBudget`
-(`vite.shared.ts`) fails the build above that, counting an import that several chains reach
-from the one that loaded the least of it, and two chunk groups put the small helpers and the
-parsers every surface loads into one chunk each. VS Code 1.130 and later serves at most 32
-resource loads at a time for all webviews of one view type, and a webview closed while it loads
-keeps its loads' slots until a 30 s timeout. The merge view's two panes fetched 16 files each, so
-closing one while it loaded left the next BPMN webview blank for 30 s
-([#2535](https://github.com/Miragon/bpmn-modeler/issues/2535)). Ten leaves room for both panes
-and an editor. Cost: about 20 KB more in the first load, a group to extend when a surface grows
-past the limit, and webviews closed one after another while they load can still use up the
-slots until VS Code frees them
-([microsoft/vscode#349058](https://github.com/microsoft/vscode/issues/349058)).
+(`vite.shared.ts`) fails the build above that, counting an import that several chains reach from the
+one that loaded the least of it, and two chunk groups put the small helpers and the parsers every
+surface loads into one chunk each. VS Code 1.130 and later serves at most 32 resource loads at a
+time for all webviews of one view type, and a webview closed while it loads keeps its loads' slots
+until a 30 s timeout. The merge view's two panes fetched 16 files each, so closing one while it
+loaded left the next BPMN webview blank for 30 s
+([#2535](https://github.com/Miragon/bpmn-modeler/issues/2535)). Ten leaves room for both panes and
+an editor. Cost: about 20 KB more in the first load, a group to extend when a surface grows past the
+limit, and webviews closed one after another while they load can still use up the slots until VS
+Code frees them ([microsoft/vscode#349058](https://github.com/microsoft/vscode/issues/349058)).
 
-A build that does not define `process.env.NODE_ENV` as `development`, the fact the preview's
-gate reads, drops the browser preview host, and `noFixturesInProductionBundle`
-(`vite.shared.ts`) fails it when a chunk still renders code of a `__fixtures__` module.
-Tree-shaking had dropped the hosts but kept about 3 KB of the BPMN entry and 2 KB of the
-template editor: fixture values built at module level that Rolldown could not prove free of
-side effects ([#2604](https://github.com/Miragon/bpmn-modeler/issues/2604)). Cost: preview
+A build that does not define `process.env.NODE_ENV` as `development`, the fact the preview's gate
+reads, drops the browser preview host, and `noFixturesInProductionBundle` (`vite.shared.ts`) fails
+it when a chunk still renders code of a `__fixtures__` module: tree-shaking kept fixture values
+built at module level ([#2604](https://github.com/Miragon/bpmn-modeler/issues/2604)). Cost: preview
 data lives in `__fixtures__` and builds its values inside functions.
 
 Every webview a host embeds spreads both guards from `webviewBuildGuards` (`vite.shared.ts`)
@@ -279,9 +280,8 @@ Every BPMN, DMN, form, deployment and add-ons shell sends a CSP with `default-sr
 injected markup cannot run script with the host message channel; each allows only what its
 bundle needs:
 
-- `script-src`: the entry by nonce in VS Code, `'self'` in IntelliJ; VS Code BPMN/DMN shells
-  also list `webview.cspSource` because modulepreload links carry no nonce. No
-  `'unsafe-eval'`.
+- `script-src`: the entry by nonce in VS Code, `'self'` in IntelliJ; VS Code BPMN/DMN shells also
+  list `webview.cspSource` because modulepreload links carry no nonce. No `'unsafe-eval'`.
 - `style-src 'unsafe-inline'` in every editor and deployment shell: diagram-js, the properties
   panel and CodeMirror set style attributes and inject `<style>` without a nonce. The add-ons
   shells have only their linked stylesheet and allow `style-src` and `font-src` from the bundle
