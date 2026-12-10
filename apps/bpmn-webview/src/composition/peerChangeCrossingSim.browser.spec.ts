@@ -304,6 +304,14 @@ function usedHeapMB(): number | undefined {
     return memory && Math.round(memory.usedJSHeapSize / 2 ** 20);
 }
 
+/**
+ * The last text the document held at `revision`, from its whole history: the
+ * host's own `textAt` forgets as the core does, which the analysis must not.
+ */
+function lastHeldText(host: EmulatedExtensionHost, revision: number): string | undefined {
+    return host.history.findLast((version) => version.revision === revision)?.text;
+}
+
 function heldAt(host: EmulatedExtensionHost, revision: number, text: string): boolean {
     return host.history.some((version) => version.revision === revision && version.text === text);
 }
@@ -512,7 +520,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         wiped: wiped.map((edit) => edit.n),
                         base:
                             wiped.length && !HOST_MERGES
-                                ? host.textAt(representedRevision)
+                                ? lastHeldText(host, representedRevision)
                                 : undefined,
                         baseRevision: representedRevision,
                         incoming: event.xml,
@@ -678,7 +686,8 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         dropped !== undefined ||
                         lostTexts.some((loss) => loss.includes(edit.marker));
                     const base =
-                        dropped && (dropped.base ?? host.textAt(dropped.documentRevision ?? 0));
+                        dropped &&
+                        (dropped.base ?? lastHeldText(host, dropped.documentRevision ?? 0));
                     if (!dropped || !base) return { edit, visible, element: "unclassified" };
                     const basePeerMarkers = new Set(markersIn(base, "P"));
                     const crossingElements = written
@@ -765,7 +774,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 }
                 for (const write of host.droppedWrites) {
                     // Without the merge, no later write of the page lands at a revision it dropped at.
-                    const base = write.base ?? host.textAt(write.documentRevision ?? 0);
+                    const base = write.base ?? lastHeldText(host, write.documentRevision ?? 0);
                     if (!base) continue;
                     const localMarkers = markersIn(write.content, "L").filter(
                         (m) => !base.includes(m),
