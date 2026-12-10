@@ -6,6 +6,7 @@ import {
     GetFormPreviewCommand,
     GetFormReferenceStatusCommand,
     LogErrorCommand,
+    LogWarningCommand,
     MessageOfType,
     NavigateToImplementationCommand,
     NavigateToReferencedModelCommand,
@@ -32,6 +33,7 @@ import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSe
 import {
     displayDocumentHandler,
     failedExportHandler,
+    pageEditLossHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
 import { propertiesPanelRoutes } from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
@@ -263,7 +265,7 @@ export class BpmnEditorFeature {
             ...this.documentSyncRoutes(extensions.documentSync),
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
-            LogWarningCommand: [logToHost],
+            LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],
             LogErrorCommand: [logToHost, ...this.failedExportHandlers(extensions.documentSync)],
             ShowInfoCommand: [showInfoHandler(ports.notifier)],
             RequestFocusCommand: [requestFocusHandler(ports.store)],
@@ -369,6 +371,13 @@ export class BpmnEditorFeature {
         documentSync: ModelerDocumentSync | undefined,
     ): MessageHandler<LogErrorCommand>[] {
         return documentSync ? [failedExportHandler(documentSync.droppedEdits)] : [];
+    }
+
+    /** Only the BPMN page reports the edits it lost, and only where the core owns the document. */
+    private pageEditLossHandlers(
+        documentSync: ModelerDocumentSync | undefined,
+    ): MessageHandler<LogWarningCommand>[] {
+        return documentSync ? [pageEditLossHandler(documentSync.droppedEdits)] : [];
     }
 
     private documentSyncRoutes(

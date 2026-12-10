@@ -96,6 +96,31 @@ describe("the bridge's notice for an edit that did not reach the document", () =
         },
     );
 
+    it("asks IntelliJ to show a warning naming the element for a label the page lost", async () => {
+        const { frames, pagePosts } = await openOrder();
+
+        await pagePosts({
+            type: "LogWarningCommand",
+            message:
+                'Dropped "Ship it" typed into the label of Task_1: the re-imported diagram changed that label',
+            lostEdit: {
+                edit: "labelEdit",
+                reason: "outsideChange",
+                elementId: "Task_1",
+                elementName: "Check order",
+                text: "Ship it",
+            },
+        });
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+        expect(notice.params).toEqual({
+            tone: "warning",
+            message:
+                'Your label "Ship it" for "Check order" in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file\'s content.',
+            labels: ["Show Log"],
+        });
+    });
+
     it("asks IntelliJ to open its log when the user picks Show Log", async () => {
         const { rpc, frames, pagePosts } = await openOrder();
 

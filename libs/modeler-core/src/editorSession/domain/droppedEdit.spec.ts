@@ -6,7 +6,9 @@ import {
     writeBaseRevision,
     writeChangedDocument,
 } from "./documentWrite";
-import { DroppedEditCause, lostEditCause } from "./droppedEdit";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
+
+import { DroppedEdit, DroppedEditCause, droppedPageEdit, lostEditCause } from "./droppedEdit";
 
 describe("lostEditCause", () => {
     it.each<[string, DocumentSyncOutcome, DroppedEditCause | undefined]>([
@@ -21,6 +23,42 @@ describe("lostEditCause", () => {
         ],
     ])("%s", (_case, outcome, cause) => {
         expect(lostEditCause(outcome)).toBe(cause);
+    });
+});
+
+describe("droppedPageEdit", () => {
+    it.each<[string, PageEditLoss, DroppedEdit]>([
+        [
+            "reads a label an outside change replaced as made against a replaced revision",
+            {
+                edit: "labelEdit",
+                reason: "outsideChange",
+                elementId: "Task_1",
+                elementName: "Check order",
+                text: "Ship it",
+            },
+            {
+                cause: "staleRevision",
+                lost: {
+                    edit: "labelEdit",
+                    elementId: "Task_1",
+                    elementName: "Check order",
+                    text: "Ship it",
+                },
+            },
+        ],
+        [
+            "keeps a drag a failed re-import ended apart",
+            { edit: "gesture", reason: "importFailed", elementId: "Task_1" },
+            { cause: "importFailed", lost: { edit: "gesture", elementId: "Task_1" } },
+        ],
+        [
+            "keeps a command that threw apart",
+            { edit: "command", reason: "commandFailed" },
+            { cause: "commandFailed", lost: { edit: "command" } },
+        ],
+    ])("%s", (_case, loss, dropped) => {
+        expect(droppedPageEdit(loss)).toEqual(dropped);
     });
 });
 

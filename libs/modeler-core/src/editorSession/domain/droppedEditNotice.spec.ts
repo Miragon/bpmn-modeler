@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { DroppedEdit, DroppedEditCause } from "./droppedEdit";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
+
+import { DroppedEdit, DroppedEditCause, droppedPageEdit } from "./droppedEdit";
 import {
     DROPPED_EDIT_NOTICE_ID,
     droppedEditLogLine,
@@ -9,6 +11,8 @@ import {
 } from "./droppedEditNotice";
 
 const drop = (cause: DroppedEditCause): DroppedEdit => ({ cause });
+const pageDrop = (loss: PageEditLoss): DroppedEdit => droppedPageEdit(loss);
+const STALE = "the file changed at the same time, and the editor now shows the file's content";
 
 describe("droppedEditNotice", () => {
     it.each<[DroppedEditCause, string]>([
@@ -20,6 +24,14 @@ describe("droppedEditNotice", () => {
         [
             "exportFailed",
             "Your last edit in order.bpmn could not be written to the file: the editor could not export it.",
+        ],
+        [
+            "importFailed",
+            "Your last edit in order.bpmn was discarded: the editor could not show the file's new content.",
+        ],
+        [
+            "commandFailed",
+            "An edit in order.bpmn failed and was stopped: what it changed before it failed stays in the diagram.",
         ],
     ])("names the file and the reason of a single %s drop", (cause, message) => {
         expect(droppedEditNotice("order.bpmn", [drop(cause)]).message).toBe(message);
@@ -37,6 +49,14 @@ describe("droppedEditNotice", () => {
         [
             "exportFailed",
             "Some of your recent edits in order.bpmn could not be written to the file: the editor could not export it.",
+        ],
+        [
+            "importFailed",
+            "Some of your recent edits in order.bpmn were discarded: the editor could not show the file's new content.",
+        ],
+        [
+            "commandFailed",
+            "Some edits in order.bpmn failed and were stopped: what they changed before they failed stays in the diagram.",
         ],
     ])("speaks of edits, without a count, for several %s drops", (cause, message) => {
         expect(droppedEditNotice("order.bpmn", [drop(cause), drop(cause)]).message).toBe(message);
@@ -57,6 +77,118 @@ describe("droppedEditNotice", () => {
     it("points to the log for mixed causes", () => {
         expect(
             droppedEditNotice("order.bpmn", [drop("staleRevision"), drop("writeRefused")]).message,
+        ).toBe(
+            "Some of your recent edits in order.bpmn did not reach the file. The log lists them.",
+        );
+    });
+
+    it("names the element and the text of a label a peer's rename replaced", () => {
+        expect(
+            droppedEditNotice("order.bpmn", [
+                pageDrop({
+                    edit: "labelEdit",
+                    reason: "outsideChange",
+                    elementId: "Task_1",
+                    elementName: "Check order",
+                    text: "Ship it",
+                }),
+            ]).message,
+        ).toBe(`Your label "Ship it" for "Check order" in order.bpmn was discarded: ${STALE}.`);
+    });
+
+    it.each<[string, PageEditLoss, string]>([
+        [
+            "panel input of an unnamed element by its id",
+            { edit: "panelInput", reason: "outsideChange", elementId: "Flow_1", text: "x > 1" },
+            `Your input "x > 1" for Flow_1 in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "panel input that is no text",
+            { edit: "panelInput", reason: "outsideChange", elementId: "Task_1", elementName: "A" },
+            `Your input for "A" in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "an empty label",
+            { edit: "labelEdit", reason: "outsideChange", elementId: "Task_1", text: "" },
+            `Your label for Task_1 in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "a drag of a removed element",
+            { edit: "gesture", reason: "outsideChange", elementId: "Task_1", elementName: "A" },
+            `Your drag of "A" in order.bpmn was ended: ${STALE}.`,
+        ],
+        [
+            "a drag of no known element",
+            { edit: "gesture", reason: "outsideChange" },
+            `Your drag in order.bpmn was ended: ${STALE}.`,
+        ],
+        [
+            "a label a failed re-import dropped",
+            { edit: "labelEdit", reason: "importFailed", elementId: "Task_1", text: "Ship it" },
+            `Your label "Ship it" for Task_1 in order.bpmn was discarded: the editor could not show the file's new content.`,
+        ],
+        [
+            "a command that threw on a named element",
+            { edit: "command", reason: "commandFailed", elementId: "Task_1", elementName: "A" },
+            `An edit of "A" in order.bpmn failed and was stopped: what it changed before it failed stays in the diagram.`,
+        ],
+        [
+            "a command that threw on no known element",
+            { edit: "command", reason: "commandFailed" },
+            `An edit in order.bpmn failed and was stopped: what it changed before it failed stays in the diagram.`,
+        ],
+        [
+            "a long text and name on one line, clipped",
+            {
+                edit: "labelEdit",
+                reason: "outsideChange",
+                elementName: `Check   the ${"o".repeat(40)}`,
+                text: `Ship\n  it ${"x".repeat(40)}`,
+            },
+            `Your label "Ship it ${"x".repeat(31)}…" for "Check the ${"o".repeat(29)}…" in order.bpmn was discarded: ${STALE}.`,
+        ],
+    ])("names %s", (_case, loss, message) => {
+        expect(droppedEditNotice("order.bpmn", [pageDrop(loss)]).message).toBe(message);
+    });
+
+    it("names the elements of several drops, at most three", () => {
+        const renamed = (elementName: string): DroppedEdit =>
+            pageDrop({ edit: "labelEdit", reason: "outsideChange", elementName, text: "x" });
+
+        expect(droppedEditNotice("order.bpmn", [renamed("A"), renamed("A")]).message).toBe(
+            `Some of your recent edits in order.bpmn (on "A") were discarded: ${STALE}.`,
+        );
+        expect(
+            droppedEditNotice(
+                "order.bpmn",
+                ["A", "B", "C", "D", "E"].map((name) => renamed(name)) as [DroppedEdit],
+            ).message,
+        ).toBe(
+            `Some of your recent edits in order.bpmn (on "A", "B", "C" and 2 more) were discarded: ${STALE}.`,
+        );
+    });
+
+    it("reads a page's loss and the host's stale drop in one window as one cause, naming the element", () => {
+        expect(
+            droppedEditNotice("order.bpmn", [
+                drop("staleRevision"),
+                pageDrop({
+                    edit: "panelInput",
+                    reason: "outsideChange",
+                    elementId: "Task_1",
+                    elementName: "Check order",
+                    text: "Approve",
+                }),
+            ]).message,
+        ).toBe(`Some of your recent edits in order.bpmn (on "Check order") were discarded: ${STALE}.`);
+    });
+
+    it("points to the log for a command that threw beside a refused write", () => {
+        expect(
+            droppedEditNotice("order.bpmn", [
+                pageDrop({ edit: "command", reason: "commandFailed" }),
+                drop("writeRefused"),
+            ]).message,
         ).toBe(
             "Some of your recent edits in order.bpmn did not reach the file. The log lists them.",
         );

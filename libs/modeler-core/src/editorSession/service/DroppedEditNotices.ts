@@ -1,7 +1,9 @@
+import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
+
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { ActionNotifierPort, NotifierPort } from "../../kernel/port/hostPorts";
 import { DocumentSyncOutcome } from "../domain/documentWrite";
-import { DroppedEdit, lostEditCause } from "../domain/droppedEdit";
+import { DroppedEdit, droppedPageEdit, lostEditCause } from "../domain/droppedEdit";
 import { DroppedEditFold, OpenedNotice } from "../domain/droppedEditFold";
 import {
     droppedEditLogLine,
@@ -68,6 +70,11 @@ export class DroppedEditNotices {
     /** The page could not export its edit; the page's own log line already says why. */
     reportFailedExport(editorId: string): void {
         this.add(editorId, { cause: "exportFailed" });
+    }
+
+    /** The page lost an edit before it reached the host; the page's own log line already says why. */
+    reportPageLoss(editorId: string, loss: PageEditLoss): void {
+        this.add(editorId, droppedPageEdit(loss));
     }
 
     dispose(): void {
