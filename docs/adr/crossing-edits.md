@@ -54,8 +54,11 @@ more edits; the element-wise merge of [Merge](merge.md), which asks the user abo
 cannot answer a sync in the editor queue without a question.
 
 Costs: the page imports twice, first the peer's text, which wipes the edit from the canvas, then
-the merged text, which brings it back, so the edit flickers away for one import cycle. The gate
-parses once per merge in the editor queue, three times when the merged text warns, which on a
-2000-node model holds later syncs for a fraction of a second. A line merge can join two edits that
+the merged text, which brings it back, so the edit flickers away for one import cycle (median
+0.33 s on a small model, 1.25 s at 2000 nodes in the crossing simulation). The gate parses once
+per merge in the editor queue, three times when the merged text warns: a merge takes 19 ms at
+500 nodes and 67 ms at 2000 (39 and 167 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
+2026-12-10), and later syncs wait that long. On a 4-node model with four people about a fifth of
+the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
 are each valid but do not fit together (a shape the peer moved and a waypoint the user dragged to
 its old place); only the moddle warnings are checked.
