@@ -1,12 +1,11 @@
 import { isBlankDocument } from "@miragon/bpmn-modeler-types/domain";
 
-import type { ParsingModdle } from "../port/diagramTextGuard";
+import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
+import type { DiagramTextGuard } from "../port/diagramTextGuard";
 
-interface ModdleSurface {
+interface GuardSurface {
     getService<T>(name: string): T;
 }
-
-const ignoreUncheckedStructure = (): void => undefined;
 
 /**
  * @internal Whether `surface` would import `text`, asked without touching its
@@ -14,19 +13,16 @@ const ignoreUncheckedStructure = (): void => undefined;
  * count as readable, so the caller goes on as it did before the guard.
  */
 export async function isReadableBy(
-    surface: ModdleSurface,
+    surface: GuardSurface,
     text: string | undefined,
 ): Promise<boolean> {
     if (isBlankDocument(text)) {
         return true;
     }
     try {
-        // Loaded on demand: the page's first chunk imports this file statically.
-        const { KernelDiagramTextGuard } = await import("./diagramTextGuard");
-        const guard = new KernelDiagramTextGuard(
-            surface.getService<ParsingModdle>("moddle"),
-            ignoreUncheckedStructure,
-        );
+        // Through the instance: importing the guard here would split it, with bpmn-js's importer,
+        // into a chunk of its own that every surface fetches.
+        const guard = surface.getService<DiagramTextGuard>(DIAGRAM_TEXT_GUARD);
         return (await guard.inspect(text ?? "")).kind === "accepted";
     } catch {
         return true;

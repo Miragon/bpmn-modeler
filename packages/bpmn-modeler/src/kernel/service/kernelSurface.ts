@@ -21,6 +21,7 @@ import {
     exportSvg,
     type ImportDiagram,
 } from "./diagramXml";
+import { createDiagramTextGuardModule } from "./diagramTextGuard";
 import { createEditingLockModule, EditingGuard } from "./editingLock";
 import { ElementNames } from "./elementNames";
 import { GestureCarry } from "./gestureCarry";
@@ -169,6 +170,7 @@ export class KernelSurface {
         const kernelModules = [
             ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
             ...(kind === "modeler" ? [createEditingLockModule()] : []),
+            createDiagramTextGuardModule(),
             this.core.rootsModule(),
         ];
         const merged = mergeSurfaceFeatures(

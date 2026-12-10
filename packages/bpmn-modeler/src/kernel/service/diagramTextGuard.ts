@@ -1,3 +1,4 @@
+import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
 import { type DiagramTextVerdict, rejectedText } from "../domain/diagramTextVerdict";
 import type { DiagramTextGuard, ParsedDiagram, ParsingModdle } from "../port/diagramTextGuard";
 import { dryRunImport } from "./upstreamInternals/importInternals";
@@ -46,4 +47,15 @@ export class KernelDiagramTextGuard implements DiagramTextGuard {
         }
         return { kind: "accepted", xml, parsed: parsed as unknown as ParsedDiagram };
     }
+}
+
+const ignoreUncheckedStructure = (): void => undefined;
+
+/** The guard hosts ask through `isReadableBy`. */
+export function createDiagramTextGuardModule() {
+    function diagramTextGuard(moddle: ParsingModdle): DiagramTextGuard {
+        return new KernelDiagramTextGuard(moddle, ignoreUncheckedStructure);
+    }
+    diagramTextGuard.$inject = ["moddle"];
+    return { [DIAGRAM_TEXT_GUARD]: ["factory", diagramTextGuard] };
 }

@@ -21,7 +21,10 @@ import {
     removeMounts,
     settleObserver,
 } from "../../testing/surfaceMount";
+import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
+import type { DiagramTextGuard } from "../port/diagramTextGuard";
 import { KernelDiagramTextGuard } from "./diagramTextGuard";
+import { isReadableBy } from "./diagramTextReadability";
 
 /**
  * The import guard on every real surface: on the texts below it rejects what
@@ -281,6 +284,18 @@ describe.each(SURFACES)("the import guard on $name", ({ create, editable }) => {
 
         expect(upstream instanceof Error).toBe(!readable);
         expect(verdict).toMatchObject(readable ? { kind: "accepted", xml } : { kind: "rejected" });
+    });
+
+    it("answers isReadableBy with the surface's own guard", async () => {
+        const surface = await open(create);
+        const inspect = vi.spyOn(
+            surface.getService<DiagramTextGuard>(DIAGRAM_TEXT_GUARD),
+            "inspect",
+        );
+
+        await expect(isReadableBy(surface, VALID)).resolves.toBe(true);
+        await expect(isReadableBy(surface, "<not-bpmn/>")).resolves.toBe(false);
+        expect(inspect).toHaveBeenCalledTimes(2);
     });
 
     it("leaves a flow node in its lane once, as bpmn-js's import does", async () => {
