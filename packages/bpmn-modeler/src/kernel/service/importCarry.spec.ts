@@ -376,4 +376,28 @@ describe("ImportCarry naming a lost edit's element", () => {
 
         expect(lost.map((report) => report.elementName)).toEqual(["Check order"]);
     });
+
+    it("captures and reports when the names before the clear cannot be read, naming the element as the import drew it", async () => {
+        const failure = new Error("names broke");
+        const names = new DiagramNames({});
+        names.snapshot = () => {
+            throw failure;
+        };
+        const log: string[] = [];
+        const { eventBus, carry, lost, errors } = carrying(
+            [carrier(log, "label", [LABEL_LOST])],
+            names,
+        );
+
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+            names.names = { Task_1: "Verify order" };
+        });
+
+        expect(log).toEqual(["label captured", "label resumed after imported"]);
+        expect(errors).toEqual([failure]);
+        expect(lost).toEqual([
+            expect.objectContaining({ elementId: "Task_1", elementName: "Verify order" }),
+        ]);
+    });
 });
