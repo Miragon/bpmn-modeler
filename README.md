@@ -81,4 +81,4 @@ How to build, test and change the project is in [CONTRIBUTING.md](CONTRIBUTING.m
 
 ## License
 
-[Apache License 2.0](LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)

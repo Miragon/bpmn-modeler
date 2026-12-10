@@ -51,6 +51,6 @@ How to build, test and change the package is in [CONTRIBUTING.md](https://github
 
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/dmn-modeler/LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/dmn-modeler/LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)
 
 The package depends on third-party software (dmn-js, diagram-js, dmn-js-properties-panel and the bpmn.io ecosystem); their licenses apply, and dmn-js renders the bpmn.io watermark, which you must keep visible unless you hold a commercial [bpmn.io license](https://bpmn.io/license/).

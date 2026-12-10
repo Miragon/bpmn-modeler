@@ -62,4 +62,4 @@ How to build, test and change the extension is in [CONTRIBUTING.md](https://gith
 
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)

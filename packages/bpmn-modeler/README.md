@@ -51,6 +51,6 @@ How to build, test and change the package is in [CONTRIBUTING.md](https://github
 
 ## License
 
-[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)
 
 The package bundles and depends on third-party software (bpmn-js, diagram-js and the bpmn.io ecosystem, bpmnlint and others); their licenses apply, and bpmn-js renders the bpmn.io watermark, which you must keep visible unless you hold a commercial [bpmn.io license](https://bpmn.io/license/). The `/design` subpath contains a modified fork of [bpmn-js-properties-panel](https://github.com/bpmn-io/bpmn-js-properties-panel) (MIT); see [THIRD_PARTY_NOTICES](https://github.com/Miragon/bpmn-modeler/blob/main/packages/bpmn-modeler/THIRD_PARTY_NOTICES).

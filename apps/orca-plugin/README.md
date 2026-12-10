@@ -59,4 +59,4 @@ How the plugin is built, tested and released is in [CONTRIBUTING.md](CONTRIBUTIN
 
 ## License
 
-[Apache License 2.0](../../LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](../../LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)

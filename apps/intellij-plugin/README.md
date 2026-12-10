@@ -55,4 +55,4 @@ How to build, run and test the plugin is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[Apache License 2.0](../../LICENSE). Made by [Miragon](https://www.miragon.io).
+[Apache License 2.0](../../LICENSE). Made by [Miragon](https://miragon.io/) · [More tools](https://miragon.io/tools/) · [BPMN training](https://miragon.io/trainings/bpmn-training/)
