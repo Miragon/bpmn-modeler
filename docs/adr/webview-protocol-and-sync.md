@@ -118,11 +118,13 @@ edit to it (85 % of the losses measured on
   16 revisions (at most 8 Mi characters, the newest always kept), so the merge of #3005 finds the
   text a stale edit was made on: the core's read, then each page sync, save flush or empty-file
   initialization the document holds at that revision. Echoes, writes answered `stale` or `refused`
-  and `latestDocumentSync` (it holds refused syncs too) never enter. A core write the page did not
-  produce (engine version, Form engine) closes its revision, as edits there were made on the text
-  before it; a sync at a closed or forgotten revision is dropped as today. Only VS Code and the
-  standalone app will read it; IntelliJ feeds it too. Cost: one entry while editing alone,
-  about 4 MiB (500 nodes) or 7 MiB (2000) per editor after outside changes.
+  and `latestDocumentSync` (it holds refused syncs too) never enter. A core write while the page
+  may still show the text before it at that revision (engine version, Form engine) closes the
+  revision, as an edit there may be made on the older text; a sync at a closed or forgotten
+  revision is dropped as today. The BPMN engine version write keeps its revision, so even edits
+  made on the new text have no base until the next outside change; Form advances it. Only VS Code
+  and the standalone app will read it; IntelliJ feeds it too. Cost: one entry while editing alone,
+  about 4.3 MiB (500 nodes) or 7.6 MiB (2000) per editor after outside changes.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through
