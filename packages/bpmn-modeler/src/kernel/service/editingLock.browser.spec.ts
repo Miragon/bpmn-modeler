@@ -199,6 +199,19 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         ]);
     });
 
+    it("names the element of a refused call whose context lists its elements", async () => {
+        const locked = await lockedSession();
+
+        locked
+            .service<{ removeElements(elements: Shape[]): void }>("modeling")
+            .removeElements([locked.element("Task_1")]);
+
+        expect(locked.element("Task_1")).toBeDefined();
+        expect(locked.refusals()).toEqual([
+            expect.objectContaining({ elementId: "Task_1", elementName: "A" }),
+        ]);
+    });
+
     it("refuses the user's entry points to an edit", async () => {
         const locked = await lockedSession();
         locked.select("Task_1");

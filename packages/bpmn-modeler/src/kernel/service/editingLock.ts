@@ -8,6 +8,8 @@ import {
 } from "@miragon/bpmn-modeler-types/domain";
 import type { DisposableStore, Disposer } from "@miragon/bpmn-modeler-types";
 
+import { commandContextElement } from "../domain/commandContext";
+import { type DragData, heldElementOf } from "../domain/dragAcrossImport";
 import {
     dragAllowedWhileLocked,
     EDITABLE,
@@ -147,7 +149,7 @@ interface GuardServices {
 interface Dragging {
     context(): {
         readonly prefix: string;
-        readonly data?: { shape?: LockedElement; context?: { shape?: LockedElement } };
+        readonly data?: DragData;
     } | null;
 }
 
@@ -224,7 +226,7 @@ export class EditingGuard {
             const context = this.services.optionalService<Dragging>("dragging")?.context();
             return this.veto(
                 !dragAllowedWhileLocked(context?.prefix ?? ""),
-                context?.data?.shape ?? context?.data?.context?.shape,
+                context?.data && (heldElementOf(context.prefix, context.data) as LockedElement),
             );
         }) as Listener);
         const commandStack = this.services.optionalService<GuardedCommandStack>("commandStack");
@@ -274,7 +276,7 @@ export class EditingGuard {
                 if (depth === 0 && this.blocks()) {
                     const step = STEP_TO_TAKE[call];
                     if (!step || commandStack[step]()) {
-                        this.refuse(elementOfCommand(args[1]));
+                        this.refuse(commandContextElement(args[1]));
                     }
                     return undefined;
                 }
@@ -319,12 +321,4 @@ export class EditingGuard {
             }
         }
     }
-}
-
-function elementOfCommand(context: unknown): LockedElement | undefined {
-    if (typeof context !== "object" || context === null) {
-        return undefined;
-    }
-    const { element, shape, connection } = context as Record<string, LockedElement | undefined>;
-    return element ?? shape ?? connection;
 }
