@@ -433,6 +433,20 @@ describe("Form platform and version selection", () => {
         expect(editor.content).toBe(expected);
     });
 
+    it("leaves no base at the revision it wrote, and remembers its text at the next one", async () => {
+        const selection = await createSelection();
+        const { service, editor, host } = selection;
+        const session = host.store.captureEditorSession(editor.id)!;
+        await service.display(editor.id);
+
+        const changing = service.changeEngineVersion(editor.id);
+        await replyToFlush(selection);
+        expect(await changing).toBe(true);
+
+        expect(host.store.textAtRevision(editor.id, session, 0)).toBeUndefined();
+        expect(host.store.textAtRevision(editor.id, session, 1)).toBe(editor.content);
+    });
+
     it.each([
         [{}, 1],
         [{ formExecutionPlatform: "c7" }, 2],

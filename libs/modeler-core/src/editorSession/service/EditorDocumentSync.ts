@@ -3,6 +3,7 @@ import {
     DocumentSyncOutcome,
     DocumentWriteOutcome,
     documentHoldsWrite,
+    writeBaseRevision,
     writeChangedDocument,
 } from "../domain/documentWrite";
 import { ModelerSession } from "../domain/session";
@@ -71,7 +72,9 @@ export class EditorDocumentSync {
         this.histories.get(editorId)?.recordContent(content);
         if (this.guards.get(editorId)?.isGuarded(content)) return undefined;
         if (hostUpdated) this.store.markHostDocumentUpdated(editorId);
-        return this.snapshot(editorId);
+        const snapshot = this.snapshot(editorId);
+        this.rememberText(editorId, this.store.captureEditorSession(editorId), snapshot);
+        return snapshot;
     }
 
     snapshot(editorId: string): DocumentSnapshot {
@@ -118,8 +121,14 @@ export class EditorDocumentSync {
                 throw error;
             }
             if (!snapshot.isCurrent()) return undefined;
-            const written = await this.writeAndConfirm(editorId, content, snapshot.revision);
-            if (written) this.histories.get(editorId)?.recordInitialization(content);
+            const session = this.store.captureEditorSession(editorId);
+            const written = documentHoldsWrite(
+                await this.write(editorId, content, snapshot.revision),
+            );
+            if (written) {
+                this.histories.get(editorId)?.recordInitialization(content);
+                this.rememberText(editorId, session, { content, revision: snapshot.revision });
+            }
             if (!snapshot.isCurrent()) return undefined;
             if (!written) {
                 throw new Error("The empty document could not be initialized.");
@@ -146,7 +155,15 @@ export class EditorDocumentSync {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
             return "stale";
         }
-        return this.write(editorId, content, documentRevision);
+        const session = this.store.captureEditorSession(editorId);
+        const outcome = await this.write(editorId, content, documentRevision);
+        if (documentHoldsWrite(outcome)) {
+            this.rememberText(editorId, session, {
+                content,
+                revision: writeBaseRevision(documentRevision),
+            });
+        }
+        return outcome;
     }
 
     /**
@@ -171,15 +188,30 @@ export class EditorDocumentSync {
     }
 
     /**
-     * Writes like {@link write}, but resolves whether the document holds
-     * `content` afterwards: a write the host skipped because the content was
-     * already there counts as written, a refused one does not.
+     * Writes content the page did not produce, like {@link write}, and resolves
+     * whether the document holds it afterwards: a write the host skipped because
+     * the content was already there counts as written, a refused one does not.
+     * A held write leaves no base at its revision, because a page edit made at
+     * that revision was made on the text before it.
      */
     async writeAndConfirm(
         editorId: string,
         content: string,
         documentRevision?: number,
     ): Promise<boolean> {
-        return documentHoldsWrite(await this.write(editorId, content, documentRevision));
+        const session = this.store.captureEditorSession(editorId);
+        const written = documentHoldsWrite(await this.write(editorId, content, documentRevision));
+        if (written && session) {
+            this.store.closeRevisionText(editorId, session, writeBaseRevision(documentRevision));
+        }
+        return written;
+    }
+
+    private rememberText(
+        editorId: string,
+        session: object | undefined,
+        { content, revision }: Pick<DocumentSnapshot, "content" | "revision">,
+    ): void {
+        if (session) this.store.recordRevisionText(editorId, session, revision, content);
     }
 }

@@ -458,6 +458,29 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(1);
     });
 
+    it("leaves no base at the revision it wrote, not even after its display reads the version back", async () => {
+        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
+        await service.display(editor.id);
+        const session = host.store.captureEditorSession(editor.id)!;
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(true);
+
+        expect(editor.content).toContain('modeler:executionPlatformVersion="8.5.0"');
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+        expect(host.store.textAtRevision(editor.id, session, 0)).toBeUndefined();
+    });
+
+    it("keeps the base at its revision when the host refuses the version write", async () => {
+        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
+        await service.display(editor.id);
+        const session = host.store.captureEditorSession(editor.id)!;
+        editor.refusesWrites = true;
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(false);
+
+        expect(host.store.textAtRevision(editor.id, session, 0)).toBe(C8_DOC);
+    });
+
     it("stamps the picked version on a diagram tagged only by its namespace", async () => {
         const { service, host, editor } = createService(C7_NAMESPACE_ONLY_DOC, {
             c7EngineVersion: "7.22.0",
