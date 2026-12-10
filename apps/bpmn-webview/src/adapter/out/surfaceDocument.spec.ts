@@ -1,4 +1,3 @@
-import { BpmnModdle } from "bpmn-moddle";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -240,29 +239,32 @@ describe("createSurfaceDocument", () => {
 });
 
 describe("createSurfaceDocument canRead", () => {
-    const VALID = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
-  <bpmn:process id="Process_1" />
-  <bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1" /></bpmndi:BPMNDiagram>
-</bpmn:definitions>`;
+    const VALID = "<bpmn:definitions />";
 
-    function surfaceWithModdle() {
-        const moddle = BpmnModdle();
-        return { ...viewerSurface(), getService: vi.fn(() => moddle) };
+    /** A surface whose own import guard gives `verdict` for every text. */
+    function surfaceWithGuard(verdict: "accepted" | "rejected") {
+        const guard = { inspect: vi.fn(async () => ({ kind: verdict })) };
+        return { surface: { ...viewerSurface(), getService: vi.fn(() => guard) }, guard };
     }
 
     it.each([
-        { name: "a text the live surface can import", content: VALID, readable: true },
-        { name: "a text cut inside its start tag", content: VALID.slice(0, 60), readable: false },
-        { name: "a text without a diagram", content: VALID.replace(/<bpmndi:BPMNDiagram.*Diagram>/, ""), readable: false },
-        { name: "a blank text, which the session opens as a new diagram", content: "  ", readable: true },
-    ])("reads $name as readable: $readable", async ({ content, readable }) => {
-        const surface = surfaceWithModdle();
+        { verdict: "accepted", readable: true },
+        { verdict: "rejected", readable: false },
+    ] as const)("reads a text its guard $verdict as readable: $readable", async ({ verdict, readable }) => {
+        const { surface, guard } = surfaceWithGuard(verdict);
 
-        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(content)).resolves.toBe(
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(
             readable,
         );
+        expect(guard.inspect).toHaveBeenCalledExactlyOnceWith(VALID);
         expect(surface.reloadDiagram).not.toHaveBeenCalled();
+    });
+
+    it("reads a blank text as readable without asking, since the session opens it as a new diagram", async () => {
+        const { surface, guard } = surfaceWithGuard("rejected");
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead("  ")).resolves.toBe(true);
+        expect(guard.inspect).not.toHaveBeenCalled();
     });
 
     it("reads a text as readable when the surface cannot be asked, as before the check", async () => {
