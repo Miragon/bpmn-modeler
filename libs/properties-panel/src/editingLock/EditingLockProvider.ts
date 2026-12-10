@@ -10,12 +10,15 @@ import {
     type RemountablePanel,
 } from "../upstreamInternals/panelRendererInternals";
 import { type InertableGroup, makeEntriesInert, makeHeaderActionsInert } from "./inertWhileLocked";
+import { PanelViewMemory } from "./panelViewMemory";
+import { restorePanelViewState } from "./panelViewState";
 
 /** The DI value a panel sets whose entries do not pass `disabled` on to their fields. */
 export const PANEL_ENTRIES_IGNORE_DISABLED = "propertiesPanelEntriesIgnoreDisabled";
 
 interface LockPanelEventBus {
     on(event: string, listener: (event: { layout?: unknown }) => void): void;
+    on(event: string, priority: number, listener: (event: { error?: unknown }) => void): void;
 }
 
 interface LockPanelInjector {
@@ -41,8 +44,9 @@ const EDITING_LOCK_PRIORITY = 5;
  * Makes the panel readonly while the kernel's editing lock holds. Its entries
  * are drawn disabled and its group header actions inert, all but the section
  * toggles; on a panel whose entries ignore `disabled` (the C7 and C8 modelers'
- * upstream one) each entry is inert as well. A change of the lock remounts the panel with the user's layout and
- * selection, which also drops the text of a field whose pending input the lock ended.
+ * upstream one) each entry is inert as well. A change of the lock remounts the
+ * panel with the user's layout, selection, open list items and focus, which also
+ * drops the text of a field whose pending input the lock ended.
  */
 export class EditingLockProvider {
     static $inject = ["propertiesPanel", "eventBus", "injector"];
@@ -66,7 +70,8 @@ export class EditingLockProvider {
         propertiesPanel.registerProvider(EDITING_LOCK_PRIORITY, this);
         const panel = readRemountablePanel(propertiesPanel);
         eventBus.on("propertiesPanel.layoutChanged", (event) => panel.keepLayout(event.layout));
-        eventBus.on(EDITING_LOCK_CHANGED, () => this.remount(panel));
+        const views = new PanelViewMemory(eventBus, panel.container);
+        eventBus.on(EDITING_LOCK_CHANGED, () => this.remount(panel, views));
         // An effect still pending from a remount would read the destroyed canvas. Only then:
         // unmounting a panel that never remounted lets its effects reach a destroyed context pad.
         eventBus.on("diagram.destroy", () => {
@@ -84,15 +89,17 @@ export class EditingLockProvider {
         };
     }
 
-    private remount(panel: RemountablePanel): void {
+    private remount(panel: RemountablePanel, views: PanelViewMemory): void {
         this.remounted = true;
         const selection = this.injector.get("selection", false) as Selection | null;
         // The renderer draws a label's element, as its own selection update does.
         const selected = (selection?.get() ?? []).map((element) => element.labelTarget ?? element);
+        const view = views.takeViewBeforeLockChange();
         try {
             panel.remount(
                 selected.length === 0 ? undefined : selected.length === 1 ? selected[0] : selected,
             );
+            restorePanelViewState(panel.container, view);
         } catch (error) {
             // Thrown on, it would stop the lock's banner and palette listeners after this one.
             console.error("Unable to draw the properties panel for the editing lock", error);

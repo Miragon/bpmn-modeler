@@ -14,6 +14,7 @@ import { createViewer } from "../../composition/createViewer";
 import {
     C7_SCRIPTS_XML,
     FAR_FROM_ORIGIN_XML,
+    tagAsCamunda8,
     TASK_GATEWAY_SCRIPT_XML,
 } from "../../__fixtures__/bpmnXml";
 import {
@@ -57,6 +58,27 @@ const NAMED_END_EVENT_XML = TASK_GATEWAY_SCRIPT_XML.replace(
     '<bpmn:endEvent id="EndEvent_1">',
     '<bpmn:endEvent id="EndEvent_1" name="Done">',
 );
+
+const C8_INPUTS_XML = tagAsCamunda8(`<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:serviceTask id="ServiceTask_1" name="Ship">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="ship" />
+        <zeebe:ioMapping>
+          <zeebe:input source="=order" target="order" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="ServiceTask_1_di" bpmnElement="ServiceTask_1">
+        <dc:Bounds x="100" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`);
 
 const pointer = {
     press: (at: Point) => userEvent.pointer([{ coords: at, keys: "[MouseLeft>]" }]),
@@ -513,6 +535,42 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
         expect(createTaskDisabled()).toBeNull();
     });
 
+    it("moves the focus from a panel field to its section toggle when it holds, and keeps it there once released", async () => {
+        session = await new Session().open(create);
+        session.select("Task_1");
+        const group = '.bio-properties-panel-container [data-group-id="group-general"]';
+        const toggle = () =>
+            document.querySelector<HTMLElement>(
+                `${group} > .bio-properties-panel-group-header .bio-properties-panel-arrow`,
+            );
+        const header = await vi.waitFor(() => {
+            const found = document.querySelector<HTMLElement>(
+                `${group} > .bio-properties-panel-group-header`,
+            );
+            expect(found).not.toBeNull();
+            return found!;
+        });
+        if (!header.classList.contains("open")) await userEvent.click(header);
+        const nameField = await vi.waitFor(() => {
+            const field = document.querySelector<HTMLInputElement>(
+                `${group} #bio-properties-panel-name`,
+            );
+            expect(field?.checkVisibility()).toBe(true);
+            return field!;
+        });
+        nameField.focus();
+        expect(document.activeElement).toBe(nameField);
+
+        session.lock.lock("documentUnreadable");
+        expect(session.editableFields()).toEqual([]);
+        expect(nameField.isConnected).toBe(false);
+        expect(document.activeElement).toBe(toggle());
+
+        session.lock.unlock();
+        expect(session.editableFields()).not.toEqual([]);
+        expect(document.activeElement).toBe(toggle());
+    });
+
     it("decides every editor action the surface registers", async () => {
         session = await new Session().open(create);
         const actions = Object.keys(session.service<EditorActions>("editorActions")._actions);
@@ -580,6 +638,77 @@ describe.each(TEMPLATE_ENGINES)(
             session.lock.unlock();
             await vi.waitFor(() => expect(reachable(selectButton()!)).toBe(true));
         });
+    },
+);
+
+const LIST_ENGINES = [
+    { engine: "c7", xml: C7_SCRIPTS_XML, elementId: "Task_Listeners" },
+    { engine: "c8", xml: C8_INPUTS_XML, elementId: "ServiceTask_1" },
+] as const;
+
+describe.each(LIST_ENGINES)(
+    "the editing lock on the $engine modeler's list items",
+    ({ engine, xml, elementId }) => {
+        it.each([
+            { cause: "taken", failedImportFirst: false },
+            { cause: "taken after an import failed", failedImportFirst: true },
+        ])(
+            "keeps an open list item open, and its focused toggle focused, when it is $cause and once released",
+            async ({ failedImportFirst }) => {
+                session = await new Session().open(
+                    (container, panel, onEditLost) =>
+                        createModeler(container, {
+                            engine,
+                            propertiesPanel: { parent: panel },
+                            linting: false,
+                            onEditLost,
+                        } as Parameters<typeof createModeler>[1]),
+                    xml,
+                );
+                session.select(elementId);
+                const itemSelector =
+                    ".bio-properties-panel-container .bio-properties-panel-list-item > [data-entry-id]";
+                const firstItem = await vi.waitFor(() => {
+                    const found = document.querySelector<HTMLElement>(itemSelector);
+                    expect(found).not.toBeNull();
+                    return found!;
+                });
+                const itemId = firstItem.dataset.entryId!;
+                const listHeader = firstItem
+                    .closest("[data-group-id]")!
+                    .querySelector<HTMLElement>(":scope > .bio-properties-panel-group-header")!;
+                if (!listHeader.classList.contains("open")) await userEvent.click(listHeader);
+                const item = () =>
+                    document.querySelector<HTMLElement>(
+                        `.bio-properties-panel-container [data-entry-id="${itemId}"]`,
+                    )!;
+                const itemToggle = () =>
+                    item().querySelector<HTMLElement>(
+                        ":scope > .bio-properties-panel-collapsible-entry-header > .bio-properties-panel-arrow",
+                    )!;
+                await userEvent.click(itemToggle());
+                await vi.waitFor(() => expect(item().classList).toContain("open"));
+                itemToggle().focus();
+                const openHeight = item().getBoundingClientRect().height;
+                if (failedImportFirst) {
+                    await expect(
+                        session.surface.reloadDiagram(xml.slice(0, 400)),
+                    ).rejects.toThrow();
+                }
+
+                session.lock.lock("documentUnreadable");
+                expect(session.editableFields()).toEqual([]);
+                await vi.waitFor(() => expect(item().classList).toContain("open"));
+                expect(item().getBoundingClientRect().height).toBe(openHeight);
+                expect(document.activeElement).toBe(itemToggle());
+
+                session.lock.unlock();
+                expect(session.editableFields()).not.toEqual([]);
+                await vi.waitFor(() => expect(item().classList).toContain("open"));
+                expect(item().getBoundingClientRect().height).toBe(openHeight);
+                expect(document.activeElement).toBe(itemToggle());
+            },
+        );
     },
 );
 

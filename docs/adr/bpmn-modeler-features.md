@@ -40,12 +40,18 @@ disabling would break keyboard access and selection.
   header's actions (the template group's Select and Applied menu) are inert on every panel, as
   no header action reads `disabled`, but not its section toggle, so sections still open and
   close; list item headers stay usable as well. The inline-scripting "Open script in editor"
-  buttons are disabled. CSS gives those inputs the disabled look. Each lock change remounts the panel with the user's layout and selection, because
-  the FEEL and JSON fields read `disabled` only when they mount. Cost: on C7 and C8 a locked value
-  cannot be selected or copied and screen readers skip the entries, while the fork's disabled
-  fields stay in the accessibility tree; the panel looks disabled at once, while the palette's
-  disabled look waits for the banner (800 ms), since the remount cannot be delayed without leaving
-  fields enabled.
+  buttons are disabled. CSS gives those inputs the disabled look. Each lock change remounts the
+  panel, because the FEEL and JSON fields read `disabled` only when they mount. The remount keeps
+  the user's layout, selection (a label's element for a label), open list items and focus; a
+  field the lock makes unreachable hands the focus to its list item's or section's toggle. A
+  failed import first redraws the upstream panel on the root, so the view from before that import
+  is the one brought back. List items keep their open state only in component state, so they are
+  reopened by clicking their headers, read from upstream's class names. Cost: on C7 and C8 a
+  locked value cannot be selected or copied and screen readers skip the entries, while the fork's
+  disabled fields stay in the accessibility tree; the panel looks disabled at once, while the
+  palette's disabled look waits for the banner (800 ms), since the remount cannot be delayed
+  without leaving fields enabled. The valid text that ends the lock is a re-import, which closes
+  list items and leaves the focus on the canvas, as every re-import does.
 - Baseline is bpmn-js-properties-panel 5.65.0; engine group IDs and upstream assumptions need
   rechecking on dependency updates. Forked TSX uses the panel's vendored Preact and production JSX
   runtime. Preserve fork headers, `LICENSE-upstream`, package attribution and the shipped

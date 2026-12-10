@@ -13,6 +13,8 @@ import { render } from "@bpmn-io/properties-panel/preact";
 
 /** A properties panel that can be drawn again from scratch. */
 export interface RemountablePanel {
+    /** The element the panel is drawn in. */
+    readonly container: HTMLElement;
     /** The layout the next mount opens with. */
     keepLayout(layout: unknown): void;
     remount(element: unknown): void;
@@ -46,10 +48,11 @@ export function readRemountablePanel(renderer: unknown): RemountablePanel {
     if (!("_layoutConfig" in panel)) {
         throw shapeChanged("`propertiesPanel._layoutConfig` to be an own field");
     }
-    if (!(container instanceof Element)) {
+    if (!(container instanceof HTMLElement)) {
         throw shapeChanged("`propertiesPanel._container` to be an element");
     }
     return {
+        container,
         keepLayout: (layout) => {
             panel._layoutConfig = layout;
         },

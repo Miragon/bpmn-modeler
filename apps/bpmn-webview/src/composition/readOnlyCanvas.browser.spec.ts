@@ -31,6 +31,14 @@ const REFUSED_MOVE = {
     elementName: "Ship order",
 };
 
+const WITH_LISTENER_XML = C7_ORDER_PROCESS_XML.replace(
+    '<bpmn:userTask id="Task_CheckOrder" name="Check order">',
+    `<bpmn:userTask id="Task_CheckOrder" name="Check order">
+      <bpmn:extensionElements>
+        <camunda:executionListener class="com.example.Audit" event="start" />
+      </bpmn:extensionElements>`,
+);
+
 const cutInsideATag = (valid: string, cutAfter = "Task_Sh") =>
     valid.slice(0, valid.indexOf("<bpmn:serviceTask") + `<bpmn:serviceTask id="${cutAfter}`.length);
 
@@ -280,6 +288,43 @@ describe("a canvas whose host text cannot be read", () => {
         expect(webview.host.loggedErrors.slice(errorsBefore)).toEqual([
             expect.not.stringContaining("Cannot read properties"),
         ]);
+    });
+
+    // Not across the valid text that ends it: like every re-import, that one closes the items.
+    it("keeps an open list item open, and its focused toggle focused, when it turns read-only", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap, { xml: WITH_LISTENER_XML });
+        await clickElement("Task_CheckOrder");
+        const firstItem = await vi.waitFor(() => {
+            const found = document.querySelector<HTMLElement>(
+                "#js-properties-panel-mount .bio-properties-panel-list-item > [data-entry-id]",
+            );
+            expect(found).not.toBeNull();
+            return found!;
+        }, SYNC_WAIT);
+        const itemId = firstItem.dataset.entryId!;
+        const listHeader = firstItem
+            .closest("[data-group-id]")!
+            .querySelector<HTMLElement>(":scope > .bio-properties-panel-group-header")!;
+        if (!listHeader.classList.contains("open")) await userEvent.click(listHeader);
+        const item = () =>
+            document.querySelector<HTMLElement>(
+                `#js-properties-panel-mount [data-entry-id="${itemId}"]`,
+            );
+        const itemToggle = () =>
+            item()?.querySelector<HTMLElement>(
+                ":scope > .bio-properties-panel-collapsible-entry-header > .bio-properties-panel-arrow",
+            );
+        await userEvent.click(itemToggle()!);
+        await vi.waitFor(() => expect(item()?.classList).toContain("open"));
+        itemToggle()!.focus();
+
+        await writeUnreadable(webview, cutInsideATag(webview.host.text));
+
+        await vi.waitFor(() => {
+            expect(isLocked(webview!)).toBe(true);
+            expect(item()?.classList).toContain("open");
+        }, SYNC_WAIT);
+        expect(document.activeElement).toBe(itemToggle());
     });
 
     it("announces no return for a text that turned valid before the banner showed", async () => {
