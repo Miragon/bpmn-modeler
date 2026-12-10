@@ -20,6 +20,7 @@ import { bootstrap } from "./bootstrap";
 const REJECTION_WAIT = { timeout: 2000, interval: 20 };
 const BANNER_WAIT = { timeout: READ_ONLY_BANNER_DELAY_MS + 1500, interval: 20 };
 const SURFACE_WAIT = { timeout: 10_000, interval: 20 };
+const REFUSAL_BANNER_WAIT = { timeout: 150, interval: 10 };
 
 const BANNER_TEXT =
     "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.";
@@ -89,10 +90,19 @@ async function selectMode(mode: string): Promise<void> {
     }, SYNC_WAIT);
     await userEvent.click(tab);
     await vi.waitFor(() => {
-        const panelHost = document.querySelector("#js-properties-panel");
-        expect(panelHost?.getAttribute("data-surface-mode")).toBe(mode);
-        expect(panelHost?.getAttribute("aria-busy")).toBe("false");
+        expect(panelHost()?.getAttribute("data-surface-mode")).toBe(mode);
+        expect(panelHost()?.getAttribute("aria-busy")).toBe("false");
     }, SURFACE_WAIT);
+}
+
+function panelHost(): HTMLElement | null {
+    return document.querySelector<HTMLElement>("#js-properties-panel");
+}
+
+function switchFailures(webview: WebviewUnderTest): number {
+    return webview.host.loggedErrors.filter((message) =>
+        message.startsWith("Unable to switch mode"),
+    ).length;
 }
 
 function isLocked(webview: WebviewUnderTest): boolean {
@@ -146,12 +156,11 @@ describe("a canvas whose host text cannot be read", () => {
         const yBefore = shipOrderY(webview);
         await writeUnreadable(webview, cutInsideATag(webview.host.text));
         const syncsBefore = webview.host.syncs.length;
+        expect(banner()).toBeNull();
 
         await dragElement("Task_ShipOrder", { dx: 0, dy: 120 });
-        await vi.waitFor(() => expect(banner()).not.toBeNull(), {
-            timeout: READ_ONLY_BANNER_DELAY_MS,
-            interval: 20,
-        });
+        // Well inside the banner's delay, so only the refusal can have shown it.
+        await vi.waitFor(() => expect(banner()).not.toBeNull(), REFUSAL_BANNER_WAIT);
         await dragElement("Task_ShipOrder", { dx: 0, dy: 120 });
         await pause(SYNC_QUIET_MS);
 
@@ -231,9 +240,12 @@ describe("a canvas whose host text cannot be read", () => {
         webview.host.peerWrite(cutInsideATag(validText));
         webview.host.peerWrite(validText);
 
-        await vi.waitFor(() => expect(webview!.host.revision).toBeGreaterThan(1), SYNC_WAIT);
-        await pause(READ_ONLY_BANNER_DELAY_MS + 200);
+        await vi.waitFor(() => {
+            expect(rejections(webview!)).toBe(1);
+            expect(isLocked(webview!)).toBe(false);
+        }, SYNC_WAIT);
 
+        // The return cancels the banner's timer, so nothing can show after it.
         expect(alerts.count()).toBe(0);
         expect(announcer()?.textContent).toBe("");
     });
@@ -282,30 +294,17 @@ describe("a canvas whose host text cannot be read", () => {
 
     // The switch carries the surface's export over, and bpmn-js cannot export
     // the definitions a text without a diagram left behind: the switch fails.
-    it.each([
-        {
-            name: "after a text without a diagram arrived (b)",
-            boot: async () => {
-                const booted = await WebviewUnderTest.boot(bootstrap);
-                await writeUnreadable(booted, withoutDiagram(booted.host.text));
-                return booted;
-            },
-        },
-        {
-            name: "on a page whose first text was unreadable",
-            boot: () =>
-                WebviewUnderTest.boot(bootstrap, {
-                    xml: withoutDiagram(C7_ORDER_PROCESS_XML),
-                    drawsNothing: true,
-                }),
-        },
-    ])("stays read-only on a mode switch that fails $name", async ({ boot }) => {
-        webview = await boot();
+    it("stays read-only on a mode switch that fails after a text without a diagram arrived (b)", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+        await writeUnreadable(webview, withoutDiagram(webview.host.text));
         const unreadable = webview.host.text;
         await vi.waitFor(() => expect(banner()).not.toBeNull(), BANNER_WAIT);
 
         await userEvent.click(document.querySelector<HTMLElement>('[data-mode="view"]')!);
-        await pause(SYNC_QUIET_MS);
+        await vi.waitFor(() => {
+            expect(switchFailures(webview!)).toBe(1);
+            expect(panelHost()?.getAttribute("aria-busy")).toBe("false");
+        }, SURFACE_WAIT);
 
         expect(isLocked(webview)).toBe(true);
         expect(webview.host.syncs).toEqual([]);
@@ -315,5 +314,30 @@ describe("a canvas whose host text cannot be read", () => {
         webview.host.peerWrite(C7_ORDER_PROCESS_XML);
         await vi.waitFor(() => expect(banner()).toBeNull(), SYNC_WAIT);
         expect(isLocked(webview)).toBe(false);
+    });
+
+    it("keeps the mode tabs closed and the canvas read-only on a page whose first text was unreadable, until a readable text arrives", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap, {
+            xml: withoutDiagram(C7_ORDER_PROCESS_XML),
+            drawsNothing: true,
+        });
+        const unreadable = webview.host.text;
+        await vi.waitFor(() => expect(banner()).not.toBeNull(), BANNER_WAIT);
+        expect(panelHost()?.getAttribute("aria-busy")).toBe("true");
+
+        await userEvent.click(document.querySelector<HTMLElement>('[data-mode="view"]')!);
+
+        expect(isLocked(webview)).toBe(true);
+        expect(webview.host.syncs).toEqual([]);
+        expect(webview.host.text).toBe(unreadable);
+
+        webview.host.peerWrite(C7_ORDER_PROCESS_XML);
+        await vi.waitFor(() => {
+            expect(banner()).toBeNull();
+            expect(panelHost()?.getAttribute("aria-busy")).toBe("false");
+        }, SURFACE_WAIT);
+        expect(isLocked(webview)).toBe(false);
+        expect(panelHost()?.getAttribute("data-surface-mode")).toBe("implement");
+        expect(switchFailures(webview)).toBe(0);
     });
 });

@@ -77,10 +77,12 @@ describe("ReadOnlyCanvas", () => {
         canvas.applyTo(surface.target);
         canvas.follow(BECAME_UNREADABLE);
 
+        vi.advanceTimersByTime(1);
         surface.refuse();
+        expect(banner.log).toEqual(["show This file isn't"]);
+
         surface.refuse();
         vi.advanceTimersByTime(READ_ONLY_BANNER_DELAY_MS);
-
         expect(banner.log).toEqual(["show This file isn't"]);
     });
 
