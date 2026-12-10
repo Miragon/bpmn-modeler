@@ -186,7 +186,8 @@ A flush answers `host-updated` meanwhile, so no host writes the page's export ov
   ([#2988](https://github.com/Miragon/bpmn-modeler/issues/2988)).
 - **No notice on entry.** A peer's typing yields a stream of rejected texts, and the banner
   already says it. Only what the user loses is reported: input the lock ends (`importFailed`)
-  and the first edit it refuses per episode (`refusedEdit`).
+  and the first edit each surface's lock refuses (`refusedEdit`). A mode switch builds a new
+  surface with a new lock, so its first refused edit is reported again.
 - **The next cause.** `UnreadableCause` is the one place an emptied document
   ([#3013](https://github.com/Miragon/bpmn-modeler/issues/3013)) or an import guard's rejection
   adds a cause, with its own banner text.

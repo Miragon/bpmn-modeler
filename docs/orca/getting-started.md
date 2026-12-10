@@ -38,7 +38,8 @@ Light and dark follow Orca's theme, and the language follows Orca's. The canvas 
 ![A DMN decision table in Orca, with the decision simulation at its bottom left](/shots/orca-dmn-decision-table.png)
 
 - **Live while your agent writes.** An agent's change to the file shows up at once. If it writes while you have
-  unsaved edits, Orca asks whether to reload or keep yours.
+  unsaved edits, Orca asks whether to reload or keep yours. While the agent's text is not a valid BPMN diagram, the
+  diagram is read-only and a banner says why; editing comes back with the next valid text.
 - **Undo and save as usual.** The editor keeps its own undo history; a save also takes the value you are still typing
   into the properties panel or a table cell.
 - **The mode follows the file.** There is no mode switch: a process that names its Camunda execution platform opens
