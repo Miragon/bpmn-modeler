@@ -119,7 +119,11 @@ describe("a page sync IntelliJ forwards behind its Document", () => {
         const { rpc, frames, pagePosts, editorId } = await openOrder();
 
         await rpc.handleLine(
-            hostNotification("document/didChange", { editorId, content: OUTSIDE, documentRevision: 1 }),
+            hostNotification("document/didChange", {
+                editorId,
+                content: OUTSIDE,
+                documentRevision: 1,
+            }),
         );
         await pagePosts({ type: "SyncDocumentCommand", content: EDITED, documentRevision: 0 });
         const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
