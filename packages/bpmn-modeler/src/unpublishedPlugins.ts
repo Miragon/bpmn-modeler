@@ -11,4 +11,5 @@ export type {
     PluginOpened,
     PluginOpening,
     PluginOpeningReport,
+    PluginReportSinks,
 } from "./plugins/service/openWithPlugins";

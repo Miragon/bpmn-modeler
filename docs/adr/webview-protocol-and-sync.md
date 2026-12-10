@@ -211,7 +211,9 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   one cause, and adds `importFailed` and `commandFailed`. One drop names its element (its name,
   else its id) and the text, clipped to 40 characters; several name up to three elements. A
   stopped command reads "An edit", not "your": the page's own alignment, add-ons and templates run
-  commands through the same stack. Only `BpmnEditorFeature` routes the field; a DMN or template
+  commands through the same stack. A surface build's lost edits are held with its warnings until
+  the build is kept, so a plugin build the page discards raises no notice
+  ([add-ons](bpmn-plugins.md#ownership)). Only `BpmnEditorFeature` routes the field; a DMN or template
   page that starts setting it needs its feature to route `pageEditLossHandler` too. "Within 1 s"
   counts from when the kernel decides the loss: a panel loss settles up to about 1 s after its
   import, once the panel drew the field again.
