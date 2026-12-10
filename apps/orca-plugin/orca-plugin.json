@@ -7,7 +7,7 @@
   "description": "Experimental. Open .bpmn and .dmn files as diagrams: view, simulate and lightly model BPMN processes and DMN decisions, and see an agent's changes to the file as they happen. No deployment, code links or Form editor yet.",
   "author": {
     "name": "Miragon GmbH",
-    "url": "https://www.miragon.io"
+    "url": "https://miragon.io/"
   },
   "repository": "https://github.com/Miragon/bpmn-modeler",
   "homepage": "https://miragon.github.io/bpmn-modeler/",
