@@ -66,6 +66,92 @@ describe("EditorSessionStore", () => {
         expect(store.currentHostDocumentRevision(handle.id)).toBe(4);
     });
 
+    describe("the text of recent revisions", () => {
+        function open() {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            store.register(handle);
+            const session = store.captureEditorSession(A_ID)!;
+            return { store, handle, session };
+        }
+
+        it("remembers a revision's text for the exact session only", () => {
+            const { store, session } = open();
+            const otherSession = new FakeEditorHandle(A_PATH);
+
+            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordRevisionText(A_ID, otherSession, 1, "not this session's");
+
+            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
+            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
+            expect(store.textAtRevision(A_ID, otherSession, 0)).toBeUndefined();
+            expect(store.textAtRevision("file:///repo/unknown.bpmn", session, 0)).toBeUndefined();
+        });
+
+        it("closes a revision for the exact session only", () => {
+            const { store, session } = open();
+            store.recordRevisionText(A_ID, session, 0, "loaded");
+
+            store.closeRevisionText(A_ID, new FakeEditorHandle(A_PATH), 0);
+            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
+
+            store.closeRevisionText(A_ID, session, 0);
+            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+        });
+
+        it("keeps a session's texts when the same session registers again", () => {
+            const { store, handle, session } = open();
+            store.recordRevisionText(A_ID, session, 0, "loaded");
+
+            store.register(handle);
+
+            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
+        });
+
+        it("starts a same-id replacement with no texts and ignores a record from the replaced session", () => {
+            const { store, session: replaced } = open();
+            store.recordRevisionText(A_ID, replaced, 0, "replaced session's text");
+            const replacement = new FakeEditorHandle(A_PATH);
+            store.register(replacement);
+
+            store.recordRevisionText(A_ID, replaced, 1, "late write of the replaced session");
+
+            expect(store.textAtRevision(A_ID, replacement, 0)).toBeUndefined();
+            expect(store.textAtRevision(A_ID, replacement, 1)).toBeUndefined();
+        });
+
+        it("forgets a replaced session's texts", () => {
+            const { store, handle: replaced, session } = open();
+            store.recordRevisionText(A_ID, session, 0, "replaced session's text");
+            store.register(new FakeEditorHandle(A_PATH));
+
+            store.register(replaced);
+
+            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+        });
+
+        it("forgets a session's texts when it is unregistered", () => {
+            const { store, handle, session } = open();
+            store.recordRevisionText(A_ID, session, 0, "loaded");
+
+            store.unregister(A_ID, session);
+            store.register(handle);
+
+            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+        });
+
+        it("forgets every session's texts when the store is disposed, and keeps none recorded after", () => {
+            const { store, session } = open();
+            store.recordRevisionText(A_ID, session, 0, "loaded");
+
+            store.dispose();
+            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+
+            store.recordRevisionText(A_ID, session, 1, "after the store was disposed");
+            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
+        });
+    });
+
     it("unregisters only the exact same-id session", () => {
         const store = new EditorSessionStore(vi.fn());
         const original = new FakeEditorHandle(A_PATH);

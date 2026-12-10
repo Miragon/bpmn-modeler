@@ -207,6 +207,12 @@ mutation.
   syncs are best-effort frames: while the bridge is down, one waits only behind
   a reliable frame retried at the queue head, and then only the latest per
   editor; otherwise, or when the queue is full, it is dropped with no notice.
+- The core's revision text history
+  ([webview protocol](webview-protocol-and-sync.md#document-sync-and-flush)) is fed at Kotlin's
+  revisions but not read here in Stage A, because it is only approximate: a page flush the host
+  writes itself bypasses it, a reseed sets a revision without a read, Migrate All's render at the
+  unchanged revision records the migrated text as that revision's base, and the core's revision
+  trails Kotlin's during the 150 ms debounce. A merge here needs those closed first.
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the

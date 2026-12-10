@@ -458,6 +458,64 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(1);
     });
 
+    it("leaves no base at the revision it wrote, not even after its display reads the version back", async () => {
+        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
+        await service.display(editor.id);
+        const session = host.store.captureEditorSession(editor.id)!;
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(true);
+
+        expect(editor.content).toContain('modeler:executionPlatformVersion="8.5.0"');
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+        expect(host.store.textAtRevision(editor.id, session, 0)).toBeUndefined();
+    });
+
+    it("keeps the base at its revision when the host refuses the version write", async () => {
+        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
+        await service.display(editor.id);
+        const session = host.store.captureEditorSession(editor.id)!;
+        editor.refusesWrites = true;
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(false);
+
+        expect(host.store.textAtRevision(editor.id, session, 0)).toBe(C8_DOC);
+    });
+
+    it("closes the revision it wrote at, not a peer's newer one, when the write resolves after a peer change", async () => {
+        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
+        await service.display(editor.id);
+        const session = host.store.captureEditorSession(editor.id)!;
+        const finishWrite = holdNextWrite(host);
+        const changing = service.changeEngineVersion(editor.id);
+        await vi.waitFor(() => expect(host.documents.write).toHaveBeenCalled());
+        editor.changeDocument(C7_DOC);
+        await service.display(editor.id, true);
+
+        finishWrite(true);
+        await changing;
+
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(host.store.textAtRevision(editor.id, session, 0)).toBeUndefined();
+        expect(host.store.textAtRevision(editor.id, session, 1)).toBe(C7_DOC);
+    });
+
+    it("closes nothing in a replacement for a version write of the session it replaced", async () => {
+        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
+        await service.display(editor.id);
+        const finishWrite = holdNextWrite(host);
+        const changing = service.changeEngineVersion(editor.id);
+        await vi.waitFor(() => expect(host.documents.write).toHaveBeenCalled());
+        const reopened = host.openEditor(PATH, C8_DOC);
+        service.registerSession(reopened.id);
+        await service.display(reopened.id);
+        const replacement = host.store.captureEditorSession(reopened.id)!;
+
+        finishWrite(true);
+        await changing;
+
+        expect(host.store.textAtRevision(reopened.id, replacement, 0)).toBe(C8_DOC);
+    });
+
     it("stamps the picked version on a diagram tagged only by its namespace", async () => {
         const { service, host, editor } = createService(C7_NAMESPACE_ONLY_DOC, {
             c7EngineVersion: "7.22.0",
