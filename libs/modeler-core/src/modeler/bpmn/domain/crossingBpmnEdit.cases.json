@@ -1,0 +1,188 @@
+{
+    "description": "A page edit that crossed a document change, as process lines. Each implementation puts them, indented by four spaces, in place of the PROCESS line of document and answers the merge's outcome. The core's merge (CrossingEditMerge with BpmnCrossingEditRules) and the browser specs' emulated host (apps/bpmn-webview/src/testing/hostDocument.ts) are held to these rows.",
+    "document": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+        "<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:camunda=\"http://camunda.org/schema/1.0/bpmn\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" modeler:executionPlatform=\"Camunda Platform\" modeler:executionPlatformVersion=\"7.22.0\">",
+        "  <bpmn:process id=\"Process_1\" isExecutable=\"true\">",
+        "PROCESS",
+        "  </bpmn:process>",
+        "</bpmn:definitions>",
+        ""
+    ],
+    "cases": [
+        {
+            "name": "merges renames of two elements",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Post\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"A\" name=\"Verify\" />",
+                    "<bpmn:task id=\"B\" name=\"Pack\" />",
+                    "<bpmn:task id=\"C\" name=\"Post\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges an added element with a rename elsewhere",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"B\" targetRef=\"C\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"A\" name=\"Verify\" />",
+                    "<bpmn:task id=\"B\" name=\"Pack\" />",
+                    "<bpmn:task id=\"C\" name=\"Ship\" />",
+                    "<bpmn:sequenceFlow id=\"F\" sourceRef=\"B\" targetRef=\"C\" />"
+                ]
+            }
+        },
+        {
+            "name": "keeps the document's change where both changed the same line",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Wrap\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Box\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
+            "name": "writes nothing for an edit the document already holds",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Wrap\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Wrap\" />"
+            ],
+            "expected": "alreadyMerged"
+        },
+        {
+            "name": "writes nothing for an edit that left its revision's text as it was",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />"
+            ],
+            "expected": "alreadyMerged"
+        },
+        {
+            "name": "refuses a merge whose flow points at an element the document deleted",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"B\" />"
+            ],
+            "expected": {
+                "refused": "invalidMerge"
+            }
+        },
+        {
+            "name": "refuses a merge that holds one id twice",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"X\" name=\"Pay\" />",
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />",
+                "<bpmn:task id=\"X\" name=\"Bill\" />"
+            ],
+            "expected": {
+                "refused": "invalidMerge"
+            }
+        },
+        {
+            "name": "merges an edit next to a reference both sides already left unresolved",
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"Gone\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\" />",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"Gone\" />",
+                "<bpmn:task id=\"C\" name=\"Ship\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"Gone\" />",
+                "<bpmn:task id=\"C\" name=\"Post\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"A\" name=\"Verify\" />",
+                    "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"Gone\" />",
+                    "<bpmn:task id=\"C\" name=\"Post\" />"
+                ]
+            }
+        }
+    ]
+}

@@ -1,28 +1,63 @@
-export type DocumentSyncOutcome = "accepted" | "dropped";
+import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
+
+import { admitsMergedBpmn } from "./mergedTextGate";
+
+export type DocumentSyncOutcome = "accepted" | "merged" | "alreadyMerged" | "dropped";
+
+/** Why the host dropped a webview write, as `MergeRefusal` in libs/modeler-core names it. */
+export type DropReason = "stale" | "noBase" | "sameLines" | "lineBound" | "invalidMerge";
+
+export type WebviewWriteResult =
+    | { readonly outcome: Exclude<DocumentSyncOutcome, "dropped"> }
+    | {
+          readonly outcome: "dropped";
+          readonly reason: DropReason;
+          /** The text the write was merged against, when the host kept one. */
+          readonly base: string | undefined;
+      };
 
 /** One text the host document held, and the revision it held it at. */
 export interface HostTextVersion {
     readonly revision: number;
     readonly text: string;
-    readonly cause: "opened" | "outsideChange" | "webviewWrite";
+    readonly cause: "opened" | "outsideChange" | "webviewWrite" | "mergedWrite";
 }
+
+/** `merge` as VS Code and the standalone app do, `drop` as before the merge and as IntelliJ does. */
+export type CrossingEdits = "merge" | "drop";
+
+export interface HostDocumentOptions {
+    readonly crossingEdits?: CrossingEdits;
+    readonly admitsMerged?: (merged: string, ours: string, theirs: string) => boolean;
+}
+
+// RevisionTextHistory.ts in libs/modeler-core.
+const MAX_REMEMBERED_REVISIONS = 16;
+const MAX_REMEMBERED_CHARACTERS = 8 * 1024 * 1024;
 
 /**
  * The extension host's copy of an open BPMN document and its causation
- * revision, with the rules of `EditorSessionStore`, `EditorDocumentSync` and
- * `orderedDocumentDispatch` in libs/modeler-core. A write applies at once:
- * there is no editor queue and no async write window, so a peer's change that
- * lands while the core awaits its own write cannot be played here.
+ * revision, with the rules of `EditorSessionStore`, `EditorDocumentSync`,
+ * `CrossingEditMerge` and `orderedDocumentDispatch` in libs/modeler-core. A
+ * write applies at once: there is no editor queue and no async write window, so
+ * a peer's change that lands while the core awaits its own write or its merge
+ * gate cannot be played here.
  */
 export class HostDocument {
     private currentText: string;
     private currentRevision = 0;
     private dirty = false;
     private readonly versions: HostTextVersion[];
+    private readonly revisionTexts = new Map<number, string>();
+    private readonly crossingEdits: CrossingEdits;
+    private readonly admitsMerged: NonNullable<HostDocumentOptions["admitsMerged"]>;
 
-    constructor(text: string) {
+    constructor(text: string, options: HostDocumentOptions = {}) {
         this.currentText = text;
         this.versions = [{ revision: 0, text, cause: "opened" }];
+        this.crossingEdits = options.crossingEdits ?? "merge";
+        this.admitsMerged = options.admitsMerged ?? admitsMergedBpmn;
+        this.rememberText(0, text);
     }
 
     get text(): string {
@@ -43,11 +78,14 @@ export class HostDocument {
         return this.versions;
     }
 
-    /** The text `revision` started with: the opened file or the outside change that began it. */
-    textAt(revision: number): string {
-        const start = this.versions.find((version) => version.revision === revision);
-        if (!start) throw new RangeError(`The document never reached revision ${revision}`);
-        return start.text;
+    /**
+     * The last text the core keeps for `revision`, which a page edit made at it
+     * is merged against; `undefined` once forgotten. After a merge attempt it
+     * is the attempted edit's own text, so the page's next edit at that
+     * revision is merged as its own change only.
+     */
+    textAt(revision: number): string | undefined {
+        return this.revisionTexts.get(revision);
     }
 
     /** EditorSessionStore.ts:142: a sync without a revision is current only before the first outside change. */
@@ -57,16 +95,35 @@ export class HostDocument {
             : documentRevision === this.currentRevision;
     }
 
-    /**
-     * A webview edit made against `documentRevision`. An accepted one leaves the
-     * revision alone: the echo guard in `EditorDocumentSync.read` keeps the
-     * host's own write from counting as an outside change.
-     */
     applyWebviewSync(content: string, documentRevision: number | undefined): DocumentSyncOutcome {
-        if (!this.isRevisionCurrent(documentRevision)) return "dropped";
-        // VsCodeEditorHandle.writeContent applies no edit for an unchanged text, so it stays clean.
-        this.change(content, "webviewWrite");
-        return "accepted";
+        return this.receiveWebviewWrite(content, documentRevision).outcome;
+    }
+
+    /**
+     * A webview edit made against `documentRevision`. A current one leaves the
+     * revision alone: the echo guard in `EditorDocumentSync.read` keeps the
+     * host's own write from counting as an outside change. A stale one is
+     * merged with the change that crossed it, which advances the revision.
+     */
+    receiveWebviewWrite(content: string, documentRevision: number | undefined): WebviewWriteResult {
+        if (this.isRevisionCurrent(documentRevision)) {
+            // VsCodeEditorHandle.writeContent applies no edit for an unchanged text, so it stays clean.
+            this.change(content, "webviewWrite");
+            this.rememberText(this.currentRevision, content);
+            return { outcome: "accepted" };
+        }
+        if (this.crossingEdits === "drop") {
+            return { outcome: "dropped", reason: "stale", base: undefined };
+        }
+        // writeBaseRevision: a sync without a revision was made on the opened text.
+        const revision = documentRevision ?? 0;
+        const base = this.textAt(revision);
+        if (base === undefined) return { outcome: "dropped", reason: "noBase", base };
+        try {
+            return this.merge(base, content);
+        } finally {
+            this.overwriteText(revision, content);
+        }
     }
 
     /**
@@ -77,6 +134,7 @@ export class HostDocument {
         if (text === this.currentText) return false;
         this.currentRevision += 1;
         this.change(text, "outsideChange");
+        this.rememberText(this.currentRevision, text);
         return true;
     }
 
@@ -84,10 +142,54 @@ export class HostDocument {
         this.dirty = false;
     }
 
+    private merge(base: string, ours: string): WebviewWriteResult {
+        const theirs = this.currentText;
+        const merge = mergeCrossingEdit({ base, ours, theirs });
+        if (merge.kind === "alreadyMerged") return { outcome: "alreadyMerged" };
+        if (merge.kind !== "merged") return { outcome: "dropped", reason: merge.kind, base };
+        if (!this.admitsMerged(merge.text, ours, theirs)) {
+            return { outcome: "dropped", reason: "invalidMerge", base };
+        }
+        this.currentRevision += 1;
+        this.change(merge.text, "mergedWrite");
+        this.rememberText(this.currentRevision, merge.text);
+        return { outcome: "merged" };
+    }
+
     private change(text: string, cause: HostTextVersion["cause"]): void {
         if (text === this.currentText) return;
         this.currentText = text;
         this.dirty = true;
         this.versions.push({ revision: this.currentRevision, text, cause });
+    }
+
+    private rememberText(revision: number, text: string): void {
+        if (!this.revisionTexts.has(revision)) {
+            const newest = [...this.revisionTexts.keys()].at(-1);
+            if (newest !== undefined && revision < newest) return;
+        }
+        this.revisionTexts.set(revision, text);
+        this.forgetOldest();
+    }
+
+    private overwriteText(revision: number, text: string): void {
+        if (this.revisionTexts.has(revision)) this.revisionTexts.set(revision, text);
+        this.forgetOldest();
+    }
+
+    private forgetOldest(): void {
+        for (const revision of this.revisionTexts.keys()) {
+            if (this.revisionTexts.size <= 1 || this.withinLimits()) return;
+            this.revisionTexts.delete(revision);
+        }
+    }
+
+    private withinLimits(): boolean {
+        let characters = 0;
+        for (const text of this.revisionTexts.values()) characters += text.length;
+        return (
+            this.revisionTexts.size <= MAX_REMEMBERED_REVISIONS &&
+            characters <= MAX_REMEMBERED_CHARACTERS
+        );
     }
 }

@@ -27,6 +27,9 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
  *   local edit comes every 3 s on average.
+ * - VITE_PEER_SIM_MERGE: `0` has the host drop a write made against a replaced
+ *   revision, as before the host merged it and as IntelliJ still does. When
+ *   the host merges, only the writes it dropped are merged offline.
  *
  * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
@@ -43,6 +46,7 @@ const SEEDS = String(import.meta.env.VITE_PEER_SIM_SEEDS ?? "1,2,3,4,5")
     .split(",")
     .map(Number);
 const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
+const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
 
 // VS Code's webview postMessage hop to the extension host and back is a few
 // ms on an idle machine; 20 ms each way is a conservative stand-in.
@@ -300,8 +304,8 @@ function usedHeapMB(): number | undefined {
     return memory && Math.round(memory.usedJSHeapSize / 2 ** 20);
 }
 
-function lastTextAt(host: EmulatedExtensionHost, revision: number): string | undefined {
-    return [...host.history].reverse().find((version) => version.revision === revision)?.text;
+function heldAt(host: EmulatedExtensionHost, revision: number, text: string): boolean {
+    return host.history.some((version) => version.revision === revision && version.text === text);
 }
 
 function tryMerges(
@@ -408,6 +412,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     designIqSaves: true,
                     latency: LATENCY,
                     readyTimeoutMs,
+                    crossingEdits: HOST_MERGES ? "merge" : "drop",
                 });
                 const { host, surface } = webview;
                 await sim.pause(500);
@@ -484,8 +489,9 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     const revision =
                         [...receipts]
                             .reverse()
-                            .find((receipt) => host.textAt(receipt.revision) === event.xml)
+                            .find((receipt) => heldAt(host, receipt.revision, event.xml))
                             ?.revision ?? -1;
+                    // Where the host merges, it restores a wiped edit itself; no offline merge is needed.
                     const wiped = localEdits.filter(
                         (edit) =>
                             edit.madeAt !== undefined &&
@@ -494,16 +500,20 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                             !event.xml.includes(edit.marker),
                     );
                     // saveXML serializes synchronously; at parse start the old definitions are still live.
-                    const ours = wiped.length
-                        ? saver.saveXML({ format: true }).then(({ xml }) => xml ?? "")
-                        : undefined;
+                    const ours =
+                        wiped.length && !HOST_MERGES
+                            ? saver.saveXML({ format: true }).then(({ xml }) => xml ?? "")
+                            : undefined;
                     for (const edit of wiped) edit.wipedByImport = imports.length;
                     imports.push({
                         startedAt,
                         revision,
                         receiptAt: receipts.at(-1)?.at,
                         wiped: wiped.map((edit) => edit.n),
-                        base: wiped.length ? lastTextAt(host, representedRevision) : undefined,
+                        base:
+                            wiped.length && !HOST_MERGES
+                                ? host.textAt(representedRevision)
+                                : undefined,
                         baseRevision: representedRevision,
                         incoming: event.xml,
                         ours,
@@ -586,14 +596,18 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 const toRun = (at: number) => at - startedAt;
                 const acceptedWrites = [
                     ...host.syncs
-                        .filter((sync) => sync.outcome === "accepted")
+                        .filter((sync) => sync.outcome === "accepted" || sync.outcome === "merged")
                         .map((sync) => ({
                             at: toRun(sync.at),
                             content: sync.content,
                             via: "sync",
                         })),
                     ...host.flushes
-                        .filter((flush) => flush.outcome === "accepted" && flush.content)
+                        .filter(
+                            (flush) =>
+                                (flush.outcome === "accepted" || flush.outcome === "merged") &&
+                                flush.content,
+                        )
                         .map((flush) => ({
                             at: toRun(flush.at),
                             content: flush.content ?? "",
@@ -651,6 +665,53 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     };
                 });
 
+                // The core tells the user of every write it drops whose text the document lacks
+                // (DroppedEditNotices.watchWrite); the page of a label the import changed.
+                const lostTexts = host.lostEdits.map((loss) => JSON.stringify(loss));
+                const losses = lost.map((edit) => {
+                    const dropped = host.droppedWrites.find(
+                        (write) =>
+                            write.content.includes(edit.marker) &&
+                            !(write.base ?? "").includes(edit.marker),
+                    );
+                    const visible =
+                        dropped !== undefined ||
+                        lostTexts.some((loss) => loss.includes(edit.marker));
+                    const base =
+                        dropped && (dropped.base ?? host.textAt(dropped.documentRevision ?? 0));
+                    if (!dropped || !base) return { edit, visible, element: "unclassified" };
+                    const basePeerMarkers = new Set(markersIn(base, "P"));
+                    const crossingElements = written
+                        .filter(
+                            (write) =>
+                                dropped.hostText.includes(write.marker) &&
+                                !basePeerMarkers.has(write.marker),
+                        )
+                        .map((write) => write.elementId);
+                    return {
+                        edit,
+                        visible,
+                        element: crossingElements.includes(edit.elementId) ? "same" : "different",
+                    };
+                });
+                const countBy = <T>(items: readonly T[], key: (item: T) => string) =>
+                    Object.fromEntries(
+                        [...new Set(items.map(key))].map((value) => [
+                            value,
+                            items.filter((item) => key(item) === value).length,
+                        ]),
+                    );
+                const restoreMs = localEdits.flatMap((edit) => {
+                    if (edit.wipedByImport === undefined || !finalText.includes(edit.marker)) {
+                        return [];
+                    }
+                    const wipe = imports[edit.wipedByImport];
+                    const restore = imports
+                        .slice(edit.wipedByImport + 1)
+                        .find((record) => record.incoming.includes(edit.marker));
+                    return restore?.doneAt === undefined ? [] : [restore.doneAt - wipe.startedAt];
+                });
+
                 const importDurations = imports
                     .filter((record) => record.doneAt !== undefined)
                     .map((record) => (record.doneAt ?? 0) - record.startedAt);
@@ -662,7 +723,9 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
 
                 // --- merges, offline ---
                 const mergeCases: MergeCase[] = [];
-                for (const record of imports.filter((candidate) => candidate.wiped.length > 0)) {
+                for (const record of imports.filter(
+                    (candidate) => candidate.wiped.length > 0 && !HOST_MERGES,
+                )) {
                     const ours = (await record.ours) ?? "";
                     const wipedEdits = localEdits.filter((edit) => record.wiped.includes(edit.n));
                     const localMarkers = wipedEdits.map((edit) => edit.marker);
@@ -701,8 +764,8 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     });
                 }
                 for (const write of host.droppedWrites) {
-                    const revision = write.documentRevision ?? 0;
-                    const base = lastTextAt(host, revision);
+                    // Without the merge, no later write of the page lands at a revision it dropped at.
+                    const base = write.base ?? host.textAt(write.documentRevision ?? 0);
                     if (!base) continue;
                     const localMarkers = markersIn(write.content, "L").filter(
                         (m) => !base.includes(m),
@@ -717,7 +780,6 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     const peerElements = written
                         .filter((candidate) => peerMarkers.includes(candidate.marker))
                         .map((candidate) => candidate.elementId);
-                    const textAtStart = host.textAt(revision);
                     mergeCases.push({
                         source: write.via === "sync" ? "droppedSync" : "droppedFlush",
                         localMarkers,
@@ -732,8 +794,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                             localMarkers,
                             peerMarkers,
                         ),
-                        note:
-                            textAtStart === base ? undefined : "base differs from textAt(revision)",
+                        note: write.reason,
                     });
                 }
 
@@ -846,10 +907,25 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         postOnly: predicted(meanAccept),
                         preAndPost: predicted(meanAccept + meanPre),
                     },
-                    syncs: {
-                        accepted: host.syncs.filter((sync) => sync.outcome === "accepted").length,
-                        dropped: host.syncs.filter((sync) => sync.outcome === "dropped").length,
+                    hostMerges: HOST_MERGES,
+                    lostByElement: {
+                        different: losses.filter((loss) => loss.element === "different").length,
+                        same: losses.filter((loss) => loss.element === "same").length,
+                        unclassified: losses.filter((loss) => loss.element === "unclassified")
+                            .length,
                     },
+                    invisibleLosses: losses
+                        .filter((loss) => !loss.visible)
+                        .map((loss) => loss.edit.marker),
+                    dropReasons: countBy(
+                        host.droppedWrites,
+                        (write) => `${write.via}/${write.reason}`,
+                    ),
+                    noBase: host.droppedWrites.filter((write) => write.reason === "noBase").length,
+                    restoredAfterWipe: restoreMs.length,
+                    wipedThenLost: lost.filter((edit) => edit.wipedByImport !== undefined).length,
+                    restoreMs: stats(restoreMs),
+                    syncs: countBy(host.syncs, (sync) => sync.outcome),
                     flushes: Object.fromEntries(
                         [
                             ...new Set(
