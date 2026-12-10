@@ -200,15 +200,35 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   no count, because one edit can be dropped twice (its sync and its save flush); a stale revision
   never names a peer, because the user's own text editor, an undo, format-on-save or Git cause one
   as often. IntelliJ's Show Log opens `idea.log` at its end, where the bridge's log lines go.
+- **The page's own losses.** The BPMN page reports a label being typed, panel input or a held drag
+  that an import of an outside change replaced or a failed re-import ended, and a command the
+  kernel stopped because it threw, on its `LogWarningCommand` with a `lostEdit` field (kind,
+  reason, element id and name, dropped text), as a failed export marks its `LogErrorCommand`. One
+  message carries both, so the line is logged once, by the page, and no host reads log text; a new
+  command was rejected because it is two messages for one event and a route in every host's table.
+  The kernel names the element as the user saw it, before the import, else after it. The core maps
+  an outside change to `staleRevision`, so a page loss and a host stale drop in one window read as
+  one cause, and adds `importFailed` and `commandFailed`. One drop names its element (its name,
+  else its id) and the text, clipped to 40 characters; several name up to three elements. A
+  stopped command reads "An edit", not "your": the page's own alignment, add-ons and templates run
+  commands through the same stack. Only `BpmnEditorFeature` routes the field; a DMN or template
+  page that starts setting it needs its feature to route `pageEditLossHandler` too. "Within 1 s"
+  counts from when the kernel decides the loss: a panel loss settles up to about 1 s after its
+  import, once the panel drew the field again.
 
 Costs: a host drop names no element; that needs the text the page edited, which the revision
-text history of #3005 brings. The page's own losses (input an import dropped, a command the kernel
-stopped) still reach only the log; they join this channel in a second step. IntelliJ drops a page sync
+text history of #3005 brings. IntelliJ drops a page sync
 at an older revision, or one sent while an outside change is pending, in Kotlin before the core
 sees it, and that drop shows no notice; a forwarded sync whose write Kotlin refuses for its
 revision does. Orca's documents have no
-revisions and its host plumbing owns the document, so it shows none. A drop seen by both the page
-and the host folds into one notice only within one window.
+revisions and its host plumbing owns the document, so it shows none, and none for the page's
+losses either, though its BPMN canvas re-imports through the same carry and watching an agent write
+is where a loss while typing is most likely: it would need an in-frame notice widget, a fold of its
+own or a dependency on the core's pure entry, and its own silent export drops would belong in the
+same notice ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). A drop seen by
+both the page and the host folds into one notice only within one window. A page loss that an open
+notice covers is named only in the log. An import that replaces the document (a blank host update
+goes through `newDiagram`) drops captured input without a report.
 
 ### Bundle and CSP
 

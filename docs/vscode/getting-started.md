@@ -24,7 +24,9 @@ To start from scratch, run **New BPMN Model**, **New DMN Model** or **New Form**
 
 The file can stay open in a text editor beside the visual editor. If the file changes in the very moment you edit the
 diagram, for example through that text editor, an undo or another tool, the file's change wins: a warning names the
-file, and **Show Log** opens the output channel with each edit that was not written.
+file, and **Show Log** opens the output channel with each edit that was not written. A label or property you were
+typing, or a shape you were dragging, that the file's change replaced shows the warning too, as does an edit that
+failed; the warning names the element and what you typed.
 
 ## First steps
 

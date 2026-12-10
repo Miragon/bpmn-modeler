@@ -275,6 +275,13 @@ pin harness to Orca's spec the same way. Both paths stay now that `/features/*` 
 Orca's lists are temporary until it loads the shared webview (#2366), and publishing for it would
 freeze an API around them (#2217).
 
+The presets' `onEditLost` option is held back the same way (`SurfaceLossOptions` on
+`@miragon/bpmn-modeler/unpublished`, type only): the BPMN page needs a lost edit's element and
+text for its host's notice, and the conflict rules of
+[#3005](https://github.com/Miragon/bpmn-modeler/issues/3005) may still change what a loss carries.
+The presets reach the kernel through the internal `buildSurface`, which takes it, so the published
+`createSurface` options stay as they are; npm embedders get the same lines through `onWarning`.
+
 The cost: two import paths npm users do not have, which a contributor could take for published ones.
 In Orca, a templated element shows its engine's raw fields instead of "Template not found", and can
 no longer be unlinked from the panel. `templateUnlinking` copies only the library's replace rule,

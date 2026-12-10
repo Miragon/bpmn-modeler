@@ -28,7 +28,8 @@ use **New BPMN Model…** in the project view under **New**, then pick **Camunda
 (an untagged model that opens in the Design mode).
 
 If IntelliJ cannot write an edit of the diagram into the file, a warning names the file, and **Show Log** opens
-`idea.log` with the details.
+`idea.log` with the details. A label or property you were typing, or a shape you were dragging, that a change of the
+file replaced shows the warning too, as does an edit that failed; the warning names the element and what you typed.
 
 ## Open a decision
 
