@@ -37,10 +37,10 @@ export async function createDmnCanvas(options: DmnCanvasOptions): Promise<DmnCan
         async importText(text) {
             try {
                 await modeler.loadDiagram(isBlankDocument(text) ? EMPTY_DMN_DIAGRAM : text);
-                return true;
+                return { kind: "imported" };
             } catch (error) {
                 console.warn("Unable to open the DMN diagram", error);
-                return false;
+                return { kind: "failed" };
             }
         },
         exportText: () => modeler.exportDiagram(),

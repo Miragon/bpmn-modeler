@@ -124,6 +124,30 @@ describe("the bridge's notice for an edit that did not reach the document", () =
         });
     });
 
+    it("asks IntelliJ to show a warning for an edit the read-only canvas refused", async () => {
+        const { frames, pagePosts } = await openOrder();
+
+        await pagePosts({
+            type: "LogWarningCommand",
+            message:
+                "Refused an edit: the document cannot be read, and the diagram is read-only until it can",
+            lostEdit: {
+                edit: "refusedEdit",
+                reason: "documentUnreadable",
+                elementId: "Task_1",
+                elementName: "Ship order",
+            },
+        });
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+        expect(notice.params).toEqual({
+            tone: "warning",
+            message:
+                'An edit of "Ship order" in order.bpmn was not applied: the editor cannot read the file\'s current content, so the diagram is read-only until it can.',
+            labels: ["Show Log"],
+        });
+    });
+
     it("asks IntelliJ to open its log when the user picks Show Log", async () => {
         const { rpc, frames, pagePosts } = await openOrder();
 

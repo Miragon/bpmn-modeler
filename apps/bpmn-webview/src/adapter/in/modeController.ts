@@ -29,6 +29,8 @@ import type { SurfaceBinder, SurfaceBinding } from "./surfaceBinding";
 interface ModeControllerPorts {
     hostModelerState: Pick<HostModelerState, "restoreOpenScripts">;
     pageInertLocks: InertLockGroup;
+    /** Runs for every surface the session builds, the initial one included, before it loads. */
+    onSurfaceCreated?(surface: SurfaceHandle): void;
 }
 
 interface ModeTabsMount {
@@ -82,7 +84,7 @@ export interface ModeController {
  */
 export function createModeController(
     host: HostChannel,
-    { hostModelerState, pageInertLocks }: ModeControllerPorts,
+    { hostModelerState, pageInertLocks, onSurfaceCreated }: ModeControllerPorts,
 ): ModeController {
     const switchLock = pageInertLocks.createLock();
     // start() assigns these; setTheme alone guards against an earlier call.
@@ -138,6 +140,7 @@ export function createModeController(
             contrast,
             onSurfaceCreated: (handle) => {
                 surface = handle as SurfaceHandle;
+                onSurfaceCreated?.(surface);
                 // The initial surface binds after its import; a recreate/fallback
                 // binds here, before the mode session loads the carried XML.
                 if (session.isReady()) {

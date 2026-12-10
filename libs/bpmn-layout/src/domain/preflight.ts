@@ -7,6 +7,8 @@ import type { LayoutErrorCode } from "@miragon/bpmn-modeler-types/domain";
 export interface PreflightModel {
     /** False on the read-only viewer, which has neither `modeling` nor `commandStack`. */
     editable: boolean;
+    /** True while the editing lock holds because the document's text cannot be read. */
+    editingLocked: boolean;
     /** BPMN elements across every plane, excluding labels and plane roots. */
     elementCount: number;
 }
@@ -22,6 +24,18 @@ export interface PreflightModel {
  */
 export function analyzeLayoutability(model: PreflightModel): LayoutErrorCode | undefined {
     if (!model.editable) return "UNSUPPORTED_SURFACE";
+    if (model.editingLocked) return "DOCUMENT_UNREADABLE";
     if (model.elementCount === 0) return "EMPTY_DIAGRAM";
     return undefined;
+}
+
+/**
+ * Decides whether a cleanup may look for leftovers. An empty diagram may still
+ * carry some, so only the lock refuses; refusing the report too keeps the user
+ * from confirming a removal the lock would refuse.
+ */
+export function analyzeCleanability(
+    model: Pick<PreflightModel, "editingLocked">,
+): LayoutErrorCode | undefined {
+    return model.editingLocked ? "DOCUMENT_UNREADABLE" : undefined;
 }

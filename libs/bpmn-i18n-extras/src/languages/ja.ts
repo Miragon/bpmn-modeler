@@ -655,6 +655,9 @@ const dictionary: Record<string, string> = {
     "Fit to view": "画面に合わせる",
     "View DRD: {name}": "DRD を表示: {name}",
     "Simulate the decisions": "決定をシミュレート",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "このファイルは現在、有効な BPMN ダイアグラムではありません。テキストが再び有効になるまで、ダイアグラムは読み取り専用です。",
+    "The diagram can be edited again.": "ダイアグラムを再び編集できます。",
 };
 
 export default dictionary;

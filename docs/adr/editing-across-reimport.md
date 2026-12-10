@@ -20,7 +20,8 @@ modes and session around it are in [BPMN modeler](bpmn-modeler.md); the host's d
 A re-import on the same instance, after a text editor, Git or an agent changed the
 file, goes through `reloadDiagram(xml)`, which all three handles declare. `SurfaceView.keepAcross`
 is the one home of the rule: it captures plane, viewbox and selection, loads, and applies them
-again, also when the import throws after it reset the canvas. Before the first load it keeps
+again, also when the import throws after it cleared the canvas. A parse failure before the clear
+leaves the view alone: moving it would complete an open label editor into the old diagram. Before the first load it keeps
 nothing, so the initial fit runs. The IDE webview and the Orca plugin call it instead of capturing
 the view themselves.
 
@@ -134,9 +135,9 @@ diagram-js-direct-editing (`_active` for the element and start text, `_textbox.c
 through the kernel's `upstreamInternals/` adapter and pinned by the upstream-shape test, a second
 reach to `_textbox` beside the clipboard's; tool shortcuts (`h`, `l`, `s`, `c`) can still take a key
 meant for a dropped editor, since the canvas gets the focus back; each re-import closes and reopens
-the contenteditable, so an IME composition and the editor's own undo are lost; a parse failure
-happens before the clear, so the view restore still commits the editor
-([#2988](https://github.com/Miragon/bpmn-modeler/issues/2988)).
+the contenteditable, so an IME composition and the editor's own undo are lost. A parse failure
+happens before the clear and resumes nothing; the editing lock the page then applies ends the
+editor and reports its text as `importFailed`.
 
 ### A command that throws
 
@@ -155,6 +156,24 @@ file with the next edit's export; an action it completed before the throw stays 
 the wrap reads `_currentExecution` through the kernel's `upstreamInternals/` adapter, pinned by the
 upstream-shape test.
 
+### The editing lock
+
+The kernel's seventh DI name, `editingLock`, holds a modeler surface read-only while the page
+cannot read its document ([A document the page cannot read](webview-protocol-and-sync.md#a-document-the-page-cannot-read)).
+The page locks and unlocks it through `editingLockOf(surface)`; the viewer has none. While it
+holds, the kernel refuses what the user starts, through the veto events diagram-js already fires
+(`editorActions` it does not classify as a view, `popupMenu.open`, `directEditing.activate`,
+`drag.start` of every drag but hand and lasso), and every `execute`, an `undo` or `redo` only when
+there is one, outside its own load: an add-on's command in the import of a valid text still runs.
+Copy, selection, zoom, hand, lasso, find and export stay. The context pad stays closed without a
+report, because selecting opens it. At the lock, held input ends and is reported as `importFailed`;
+the first refused edit per lock is reported as `refusedEdit`, naming its element. Format and
+cleanup, its report included, refuse first with `DOCUMENT_UNREADABLE`, which the core words for the
+user, instead of reporting a run the lock then refused, and the page's alignment to the origin skips. `@bpmn-io/diagram-js-canvas-lock` was
+rejected: it blocks hand, lasso, copy, selection and find, lets programmatic commands through and
+fades the canvas with opacity. Cost: the veto events and action names are upstream vocabulary; an
+editor action the kernel does not know is refused, and a spec fails until it is classified.
+
 ## Consequences and enforcement
 
 The label participant and the command-stack wrap read private upstream members, pinned by the
@@ -164,6 +183,7 @@ panel DOM and the CodeMirror lookup the panel input put-back reads. The rules ar
 `viewState.spec.ts` and `viewState.browser.spec.ts` (the view kept across a re-import), the kernel
 specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
 `gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`), the panel library's
-`panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap, the
+`panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
+`editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
 and the webview's `peerChange*` browser specs.

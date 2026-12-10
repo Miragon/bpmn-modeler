@@ -1,7 +1,11 @@
 import EventBus from "diagram-js/lib/core/EventBus";
 import { Injector, type ModuleDeclaration } from "didi";
 import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
-import { createFlushableDebounceInput, NoModelerError } from "@miragon/bpmn-modeler-types";
+import {
+    createFlushableDebounceInput,
+    EDITING_LOCK_SERVICE,
+    NoModelerError,
+} from "@miragon/bpmn-modeler-types";
 
 import type { BpmnFeature } from "../domain/bpmnFeature";
 import {
@@ -166,7 +170,8 @@ describe("KernelSurface construction", () => {
 
         const modules = lastConstructed().options.additionalModules;
         expect(Object.keys(modules[0])).toEqual([SURFACE_MODE_SERVICE]);
-        expect(Object.keys(modules[1])).toContain(SURFACE_ROOTS);
+        expect(Object.keys(modules[1])).toEqual([EDITING_LOCK_SERVICE]);
+        expect(Object.keys(modules[2])).toContain(SURFACE_ROOTS);
         expect(order).toEqual(["default", "feature", "plugin"]);
     });
 

@@ -36,20 +36,39 @@ function model(): { definitions: ModdleNode; orphanDi: ModdleNode; ghost: Moddle
     return { definitions, orphanDi, ghost };
 }
 
-function build(knownIds: string[] = []) {
+function build(knownIds: string[] = [], { editingLocked = false } = {}) {
     const { definitions, orphanDi, ghost } = model();
     const commandStack = { execute: vi.fn() };
     const elements = new Map(knownIds.map((id) => [id, { id }]));
     const bpmnjs = { getDefinitions: vi.fn(() => definitions) };
+    const injector = {
+        get: <T>(name: string) =>
+            (name === "editingLock" ? { isLocked: () => editingLocked } : null) as T | null,
+    };
     const service = new CleanupService(
         { get: (id: string) => elements.get(id) },
         commandStack,
         bpmnjs,
+        injector,
     );
     return { service, commandStack, bpmnjs, definitions, orphanDi, ghost };
 }
 
 describe("CleanupService", () => {
+    it.each(["inspect", "apply"] as const)(
+        "refuses to %s while the editing lock holds, and says why",
+        (step) => {
+            const { service, commandStack } = build([], { editingLocked: true });
+
+            expect(service[step]()).toEqual({
+                status: "failed",
+                items: [],
+                code: "DOCUMENT_UNREADABLE",
+            });
+            expect(commandStack.execute).not.toHaveBeenCalled();
+        },
+    );
+
     it("reports findings without changing anything", () => {
         const { service, commandStack } = build();
 

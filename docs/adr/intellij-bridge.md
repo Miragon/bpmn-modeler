@@ -219,6 +219,10 @@ mutation.
   [lost-edit notice](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
   Accepted cost: Change Engine Version blames a failed edit on a change made while the
   user picked a version.
+- The read-only canvas of a document the page cannot read needs nothing in Kotlin: the page
+  sends no sync while it is locked, and a refused edit reaches the core on the page's
+  `LogWarningCommand`, which the bridge already routes to the
+  [lost-edit notice](webview-protocol-and-sync.md#a-document-the-page-cannot-read).
 - A host-owned `sessionId` distinguishes successive editors for one URI and both
   peers reject mismatched identities, stale disposal included. A missing session
   id addresses the current session and a legacy webview write without a

@@ -13,6 +13,8 @@ import {
 const drop = (cause: HostLossCause): DroppedEdit => ({ cause });
 const pageDrop = (loss: PageEditLoss): DroppedEdit => droppedPageEdit(loss);
 const STALE = "the file changed at the same time, and the editor now shows the file's content";
+const UNREADABLE =
+    "the editor cannot read the file's current content, so the diagram is read-only until it can";
 
 describe("droppedEditNotice", () => {
     it.each<[HostLossCause, string]>([
@@ -55,6 +57,11 @@ describe("droppedEditNotice", () => {
             "commandFailed",
             pageDrop({ edit: "command", reason: "commandFailed" }),
             "Some edits in order.bpmn failed and were stopped: what they changed before they failed stays in the diagram.",
+        ],
+        [
+            "documentUnreadable",
+            pageDrop({ edit: "refusedEdit", reason: "documentUnreadable" }),
+            `Some edits in order.bpmn were not applied: ${UNREADABLE}.`,
         ],
     ])("speaks of edits, without a count, for several %s drops", (_cause, dropped, message) => {
         expect(droppedEditNotice("order.bpmn", [dropped, dropped]).message).toBe(message);
@@ -136,6 +143,21 @@ describe("droppedEditNotice", () => {
             `An edit in order.bpmn failed and was stopped: what it changed before it failed stays in the diagram.`,
         ],
         [
+            "an edit the read-only canvas refused",
+            { edit: "refusedEdit", reason: "documentUnreadable" },
+            `An edit in order.bpmn was not applied: ${UNREADABLE}.`,
+        ],
+        [
+            "an edit of a named element the read-only canvas refused",
+            {
+                edit: "refusedEdit",
+                reason: "documentUnreadable",
+                elementId: "Task_1",
+                elementName: "A",
+            },
+            `An edit of "A" in order.bpmn was not applied: ${UNREADABLE}.`,
+        ],
+        [
             "a label of no known element",
             { edit: "labelEdit", reason: "outsideChange", text: "Ship it" },
             `Your label "Ship it" in order.bpmn was discarded: ${STALE}.`,
@@ -208,6 +230,17 @@ describe("droppedEditNotice", () => {
             ]).message,
         ).toBe(
             `Some of your recent edits in order.bpmn (on "Check order") were discarded: ${STALE}.`,
+        );
+    });
+
+    it("points to the log for a label the read-only lock ended beside an edit it refused", () => {
+        expect(
+            droppedEditNotice("order.bpmn", [
+                pageDrop({ edit: "labelEdit", reason: "importFailed", text: "Ship it" }),
+                pageDrop({ edit: "refusedEdit", reason: "documentUnreadable" }),
+            ]).message,
+        ).toBe(
+            "Some of your recent edits in order.bpmn did not reach the file. The log lists them.",
         );
     });
 

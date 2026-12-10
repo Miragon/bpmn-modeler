@@ -5,7 +5,9 @@
  * neutral look. The instance attribute in front wins over the packages' mapping whatever the load
  * order.
  */
-:is([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-parent.djs-parent {
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(.bjs-container, .dmn-drd-container)
+    .djs-parent.djs-parent {
     --popup-border-color: var(--modeler-line);
     --popup-scrollbar-thumb-color: var(--modeler-line);
     --popup-search-focus-background-color: var(--modeler-hover);
@@ -18,7 +20,9 @@
     --palette-tooltip-shortcut-background-color: var(--modeler-canvas);
 }
 
-:is([data-bpmn-theme], [data-dmn-theme]) :is(.bjs-container, .dmn-drd-container) .djs-hover-tooltip.djs-hover-tooltip {
+:is([data-bpmn-theme], [data-dmn-theme])
+    :is(.bjs-container, .dmn-drd-container)
+    .djs-hover-tooltip.djs-hover-tooltip {
     border-color: var(--modeler-line);
 }
 

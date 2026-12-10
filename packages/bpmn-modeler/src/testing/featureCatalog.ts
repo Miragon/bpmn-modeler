@@ -52,10 +52,13 @@ export interface FeatureRow {
 }
 
 // Answers every member with a no-op, so a stub stands in for any service's calls at construction.
-function stubService(): unknown {
+function stubService(members: Readonly<Record<string, unknown>> = {}): unknown {
     const noOp = (): undefined => undefined;
     return new Proxy(noOp, {
-        get: (_target, key) => (key === "then" ? undefined : noOp),
+        get: (_target, key) =>
+            key === "then" ? undefined : ((members as Record<PropertyKey, unknown>)[key] ?? noOp),
+        // It answers every member, so it has every member too.
+        has: (_target, key) => key !== "then",
     });
 }
 
@@ -64,12 +67,20 @@ const ELEMENT_STUBS: Readonly<Record<string, (mount: SurfaceMount) => HTMLElemen
     propertiesPanelRoot: ({ panel }) => panel,
 };
 
+// Members of a stubbed service that a feature reads as DOM nodes.
+const ELEMENT_MEMBERS: Readonly<Record<string, () => Record<string, HTMLElement>>> = {
+    propertiesPanel: () => ({ _container: document.createElement("div") }),
+};
+
 /** Stands in for every name `feature` declares in `requires`, and for nothing else. */
 export function stubsFor({ id, requires = [] }: BpmnFeature, mount: SurfaceMount): BpmnFeature {
     return {
         id: `stubs for ${id}`,
         modules: requires.map((name) => ({
-            [name]: ["value", ELEMENT_STUBS[name]?.(mount) ?? stubService()],
+            [name]: [
+                "value",
+                ELEMENT_STUBS[name]?.(mount) ?? stubService(ELEMENT_MEMBERS[name]?.()),
+            ],
         })),
     };
 }

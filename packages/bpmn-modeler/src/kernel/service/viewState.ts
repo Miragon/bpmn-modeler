@@ -1,5 +1,6 @@
 import { MutableDisposable } from "@miragon/bpmn-modeler-types";
 
+import { restoresViewAfter } from "../domain/importOutcome";
 import type { ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
 import type { CoreServiceAccessor } from "../port/coreServices";
@@ -7,6 +8,14 @@ import { armInitialViewportPolicy } from "./initialViewport";
 import { CanvasRootElementManager } from "./rootElement";
 import { ElementSelectionManager } from "./selection";
 import { CanvasViewportManager } from "./viewport";
+
+interface ClearEventBus {
+    on(event: "diagram.clear", priority: number, listener: () => void): void;
+    off(event: "diagram.clear", listener: () => void): void;
+}
+
+// Any priority hears the clear; above Canvas#_clear at 500, as the input capture.
+const CLEAR_PRIORITY = 1500;
 
 /**
  * Owns where the user looks on one bpmn-js instance across the load → initial
@@ -61,12 +70,24 @@ export class SurfaceView {
      * they still exist. The first import has nothing to keep and fits instead.
      */
     async keepAcross<R>(reimport: () => Promise<R>): Promise<R> {
-        const snapshot = this.shown ? this.capture() : undefined;
+        if (!this.shown) {
+            return reimport();
+        }
+        const snapshot = this.capture();
+        const eventBus: ClearEventBus = this.getService("eventBus");
+        let cleared = false;
+        const noteClear = (): void => {
+            cleared = true;
+        };
+        eventBus.on("diagram.clear", CLEAR_PRIORITY, noteClear);
+        let imported = false;
         try {
-            return await reimport();
+            const result = await reimport();
+            imported = true;
+            return result;
         } finally {
-            // A failed import may already have reset the canvas to the top-level plane.
-            if (snapshot && !this.disposed) {
+            eventBus.off("diagram.clear", noteClear);
+            if (!this.disposed && restoresViewAfter(imported ? "imported" : "failed", cleared)) {
                 this.apply(snapshot);
             }
         }

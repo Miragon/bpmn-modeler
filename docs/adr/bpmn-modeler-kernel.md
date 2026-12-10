@@ -74,12 +74,14 @@ embedded font) beside the feature sheets, and an esbuild client needs file loade
 
 ### Kernel DI names
 
-**Six kernel DI names** are all a feature gets from the package: `surfaceMode` with
+**Seven kernel DI names** are all a feature gets from the package: `editingLock` (on a modeler
+base only, holding the surface read-only while the page cannot read its document;
+[The editing lock](editing-across-reimport.md#the-editing-lock)), `surfaceMode` with
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__` sees
 it), `bottomLeftCorner` (the canvas corner features add their islands to), `bottomRightCorner` (the
 view island features add view tools to, such as the minimap toggle), and the `debounceInput` and
-optional `diagramTemplate` slots. Only the kernel provides the first four; the two corners
+optional `diagramTemplate` slots. Only the kernel provides the first five; the two corners
 ([Canvas corners](canvas-corners.md)) are reserved and not exported, so only the package's own
 features use them for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
@@ -280,7 +282,10 @@ The presets' `onEditLost` option is held back the same way (`SurfaceLossOptions`
 text for its host's notice, and the conflict rules of
 [#3005](https://github.com/Miragon/bpmn-modeler/issues/3005) may still change what a loss carries.
 The presets reach the kernel through the internal `buildSurface`, which takes it, so the published
-`createSurface` options stay as they are; npm embedders get the same lines through `onWarning`.
+`createSurface` options stay as they are; npm embedders get the same lines through `onWarning`. The
+editing lock's accessor, `editingLockOf`, comes through a third path,
+`@miragon/bpmn-modeler/unpublished-editing`: the BPMN page imports it statically, and from
+`unpublished.ts` that import would pull the presets into the page's first chunk.
 
 The cost: two import paths npm users do not have, which a contributor could take for published ones.
 In Orca, a templated element shows its engine's raw fields instead of "Template not found", and can

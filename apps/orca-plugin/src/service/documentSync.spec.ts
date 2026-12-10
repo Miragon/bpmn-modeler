@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { ReadabilityChange } from "@miragon/bpmn-modeler-editor-chrome";
+
 import type { DocumentSession } from "../port/documentSession";
-import type { ModelCanvas } from "../port/modelCanvas";
+import type { CanvasImport, ModelCanvas } from "../port/modelCanvas";
 import { syncDocument } from "./documentSync";
 
 class FakeSession implements DocumentSession {
@@ -55,16 +57,18 @@ class FakeCanvas implements ModelCanvas {
     readonly imported: string[] = [];
     shown = "";
     refuses = (text: string) => text.includes("broken");
+    fails = (text: string) => text.includes("crash");
     pendingInput: string | undefined;
     private editListener: (() => void) | undefined;
     private heldExport: ((text: string) => void) | undefined;
     holdExports = false;
 
-    async importText(text: string): Promise<boolean> {
+    async importText(text: string): Promise<CanvasImport> {
         this.imported.push(text);
-        if (this.refuses(text)) return false;
+        if (this.refuses(text)) return { kind: "unreadable", cause: "unreadableText" };
+        if (this.fails(text)) return { kind: "failed" };
         this.shown = text;
-        return true;
+        return { kind: "imported" };
     }
 
     exportText(): Promise<string> {
@@ -174,6 +178,40 @@ describe("syncDocument", () => {
         canvas.edit("d");
         await settled();
         expect(session.changes).toEqual(["exported d"]);
+    });
+
+    it("writes nothing after an import the editor failed", async () => {
+        const session = new FakeSession("a");
+        const canvas = new FakeCanvas();
+        const sync = syncDocument(session, canvas);
+        await sync.ready;
+        session.replace("crash");
+        await sync.imported();
+        canvas.edit("b");
+        await settled();
+        expect(session.changes).toEqual([]);
+    });
+
+    it("says once that the text cannot be read, and again once a text imports", async () => {
+        const session = new FakeSession("a");
+        const canvas = new FakeCanvas();
+        const changes: ReadabilityChange[] = [];
+        const sync = syncDocument(session, canvas, {
+            onReadabilityChanged: (change) => changes.push(change),
+        });
+        await sync.ready;
+        session.replace("broken 1");
+        session.replace("broken 2");
+        session.replace("crash");
+        await sync.imported();
+        expect(changes).toEqual([{ kind: "becameUnreadable", cause: "unreadableText" }]);
+
+        session.replace("a");
+        await sync.imported();
+        expect(changes).toEqual([
+            { kind: "becameUnreadable", cause: "unreadableText" },
+            { kind: "becameReadable" },
+        ]);
     });
 
     it("sends input the panel still holds back before Orca saves", async () => {

@@ -1,6 +1,7 @@
 import {
     type CarriedDragPrefix,
     followShape,
+    heldElementOf,
     type LostElement,
     waypointGrabCarries,
 } from "../domain/dragAcrossImport";
@@ -140,19 +141,6 @@ function onLiveConnection(
     });
 }
 
-// Where each drag's own tool keeps the element it acts on.
-const HELD_ELEMENT: Readonly<Record<CarriedDragPrefix, (data: DragContext["data"]) => unknown>> = {
-    "shape.move": (data) => data.shape,
-    "connect": (data) => data.context?.start,
-    "resize": (data) => data.context?.shape,
-    "bendpoint.move": (data) => data.context?.connection,
-    "connectionSegment.move": (data) => data.context?.connection,
-    "spaceTool": () => undefined,
-    // Only an append has one, its source.
-    "create": (data) => data.context?.source,
-    "global-connect": () => undefined,
-};
-
 type RestartReader = (
     context: DragContext,
     pointer: MouseEvent | undefined,
@@ -240,7 +228,7 @@ export function holdDrag(
     selectedIds: readonly string[],
 ): HeldDrag {
     const pointer = pointerOf(context.payload.originalEvent);
-    const held = HELD_ELEMENT[context.prefix](context.data) as DiagramElement | undefined;
+    const held = heldElementOf(context.prefix, context.data) as DiagramElement | undefined;
     return {
         prefix: context.prefix,
         elementId: held?.id,

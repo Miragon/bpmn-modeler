@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { analyzeLayoutability } from "./preflight";
+import { analyzeCleanability, analyzeLayoutability } from "./preflight";
 import type { PreflightModel } from "./preflight";
 
 function model(over: Partial<PreflightModel> = {}): PreflightModel {
-    return { editable: true, elementCount: 5, ...over };
+    return { editable: true, editingLocked: false, elementCount: 5, ...over };
 }
 
 describe("analyzeLayoutability", () => {
@@ -16,6 +16,16 @@ describe("analyzeLayoutability", () => {
         expect(analyzeLayoutability(model({ editable: false }))).toBe("UNSUPPORTED_SURFACE");
     });
 
+    it("refuses a surface whose document cannot be read, which is read-only for now", () => {
+        expect(analyzeLayoutability(model({ editingLocked: true }))).toBe("DOCUMENT_UNREADABLE");
+    });
+
+    it("names the viewer before the lock: the viewer never formats", () => {
+        expect(analyzeLayoutability(model({ editable: false, editingLocked: true }))).toBe(
+            "UNSUPPORTED_SURFACE",
+        );
+    });
+
     it("refuses an empty diagram", () => {
         expect(analyzeLayoutability(model({ elementCount: 0 }))).toBe("EMPTY_DIAGRAM");
     });
@@ -24,5 +34,15 @@ describe("analyzeLayoutability", () => {
         expect(analyzeLayoutability(model({ editable: false, elementCount: 0 }))).toBe(
             "UNSUPPORTED_SURFACE",
         );
+    });
+});
+
+describe("analyzeCleanability", () => {
+    it("refuses while the document's text cannot be read", () => {
+        expect(analyzeCleanability({ editingLocked: true })).toBe("DOCUMENT_UNREADABLE");
+    });
+
+    it("allows a cleanup otherwise, of an empty diagram too", () => {
+        expect(analyzeCleanability({ editingLocked: false })).toBeUndefined();
     });
 });

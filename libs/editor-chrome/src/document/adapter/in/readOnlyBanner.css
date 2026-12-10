@@ -1,0 +1,63 @@
+/* The status box of a canvas that cannot be edited while its document cannot be read. */
+.read-only-host {
+    /* Centres the box over the canvas alone, never over the properties panel beside it. */
+    position: relative;
+}
+
+.read-only-banner {
+    position: absolute;
+    /* Below bpmn-js's search pad at 20px, which stays usable while read-only. */
+    top: 64px;
+    left: 50%;
+    z-index: 10;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(560px, 100% - 24px);
+    padding: 12px 16px;
+    border: 1px solid var(--modeler-danger);
+    border-left-width: 4px;
+    border-radius: var(--modeler-radius-md);
+    background: var(--modeler-danger-surface);
+    box-shadow: var(--modeler-shadow-2);
+    color: var(--modeler-text);
+    font-size: 13px;
+    line-height: 1.5;
+    transform: translateX(-50%);
+}
+
+.read-only-banner-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--modeler-danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .read-only-banner {
+        animation: read-only-banner-in 250ms ease-out;
+    }
+}
+
+@keyframes read-only-banner-in {
+    from {
+        transform: translate(-50%, -4px);
+    }
+}
+
+.read-only-announcer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* The palette's entries that edit, once the banner shows; the lock already refuses them. */
+[data-read-only-shown] .djs-palette .entry[aria-disabled="true"] {
+    color: var(--modeler-text-subtle);
+    cursor: not-allowed;
+    filter: grayscale(1);
+}

@@ -57,6 +57,11 @@ describe("droppedPageEdit", () => {
             { edit: "command", reason: "commandFailed" },
             { cause: "commandFailed", lost: { edit: "command" } },
         ],
+        [
+            "keeps an edit the read-only canvas refused apart",
+            { edit: "refusedEdit", reason: "documentUnreadable" },
+            { cause: "documentUnreadable", lost: { edit: "refusedEdit" } },
+        ],
     ])("%s", (_case, loss, dropped) => {
         expect(droppedPageEdit(loss)).toEqual(dropped);
     });

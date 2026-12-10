@@ -49,6 +49,30 @@ function isCarried(prefix: string): prefix is CarriedDragPrefix {
     return Object.hasOwn(CARRIED, prefix);
 }
 
+/** What a drag's tool keeps on `dragging.context().data`. */
+export interface DragData {
+    readonly shape?: unknown;
+    readonly context?: Readonly<Record<string, unknown>>;
+}
+
+// Where each drag's own tool keeps the element it acts on.
+const HELD_ELEMENT: Readonly<Record<CarriedDragPrefix, (data: DragData) => unknown>> = {
+    "shape.move": (data) => data.shape,
+    "connect": (data) => data.context?.start,
+    "resize": (data) => data.context?.shape,
+    "bendpoint.move": (data) => data.context?.connection,
+    "connectionSegment.move": (data) => data.context?.connection,
+    "spaceTool": () => undefined,
+    // Only an append has one, its source.
+    "create": (data) => data.context?.source,
+    "global-connect": () => undefined,
+};
+
+/** The element the drag acts on; a drag no rule knows names its shape, if it has one. */
+export function heldElementOf(prefix: string, data: DragData): unknown {
+    return isCarried(prefix) ? HELD_ELEMENT[prefix](data) : (data.shape ?? data.context?.shape);
+}
+
 function carried(prefix: string): CarriedDrag | undefined {
     return isCarried(prefix) ? CARRIED[prefix] : undefined;
 }

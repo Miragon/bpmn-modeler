@@ -23,6 +23,7 @@ function build(options: {
     elements?: FakeElement[];
     rootType?: string;
     editable?: boolean;
+    editingLocked?: boolean;
     engine?: Partial<LayoutEngine>;
     xml?: string | undefined;
     saveXmlRejects?: boolean;
@@ -53,9 +54,15 @@ function build(options: {
     };
     const emit = (event: string) => (listeners.get(event) ?? []).forEach((listener) => listener());
     const editable = options.editable ?? true;
+    const editingLock = { isLocked: () => options.editingLocked ?? false };
 
     const layouter = new Layouter(
-        { get: () => (editable ? {} : null) } as never,
+        {
+            get: (name: string) => {
+                if (name === "editingLock") return editable ? editingLock : null;
+                return editable ? {} : null;
+            },
+        } as never,
         { getAll: () => [root, ...parented] } as never,
         commandStack as never,
         eventBus as never,
@@ -165,6 +172,16 @@ describe("Layouter.format", () => {
             await expect(layouter.format()).resolves.toMatchObject({
                 status: "failed",
                 code: "UNSUPPORTED_SURFACE",
+            });
+            expect(commandStack.execute).not.toHaveBeenCalled();
+        });
+
+        it("refuses a surface whose document cannot be read, rather than report a format the lock refused", async () => {
+            const { layouter, commandStack } = build({ editingLocked: true });
+
+            await expect(layouter.format()).resolves.toMatchObject({
+                status: "failed",
+                code: "DOCUMENT_UNREADABLE",
             });
             expect(commandStack.execute).not.toHaveBeenCalled();
         });

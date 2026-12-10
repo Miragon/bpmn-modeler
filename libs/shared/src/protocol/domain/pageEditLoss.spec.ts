@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
+import { FIXED_LOSS_REASONS, type PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { LogWarningCommand } from "./messages";
 import { readPageEditLoss } from "./pageEditLoss";
@@ -43,6 +43,31 @@ describe("readPageEditLoss", () => {
             value: { ...LABEL_LOSS, reason: "commandFailed" },
             loss: undefined,
         },
+        {
+            name: "an edit the read-only canvas refused",
+            value: { edit: "refusedEdit", reason: "documentUnreadable", elementId: "Task_1" },
+            loss: { edit: "refusedEdit", reason: "documentUnreadable", elementId: "Task_1" },
+        },
+        {
+            name: "a refused edit that failed as a command, which no refusal does",
+            value: { edit: "refusedEdit", reason: "commandFailed" },
+            loss: undefined,
+        },
+        {
+            name: "a command refused as unreadable, which only a refused edit is",
+            value: { edit: "command", reason: "documentUnreadable" },
+            loss: undefined,
+        },
+        {
+            name: "input refused as unreadable, which only a refused edit is",
+            value: { ...LABEL_LOSS, reason: "documentUnreadable" },
+            loss: undefined,
+        },
+        {
+            name: "an edit named after an object member",
+            value: { edit: "toString", reason: "commandFailed" },
+            loss: undefined,
+        },
         { name: "no edit", value: { reason: "outsideChange" }, loss: undefined },
         { name: "no object", value: "labelEdit", loss: undefined },
         { name: "null", value: null, loss: undefined },
@@ -52,6 +77,10 @@ describe("readPageEditLoss", () => {
 
         expect(read).toEqual(loss);
         if (read) expect(Object.values(read)).not.toContain(undefined);
+    });
+
+    it.each(Object.entries(FIXED_LOSS_REASONS))("reads every %s loss", (edit, reason) => {
+        expect(readPageEditLoss({ edit, reason })).toEqual({ edit, reason });
     });
 });
 

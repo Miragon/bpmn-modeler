@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     dragAcrossImport,
     followShape,
+    heldElementOf,
     holdsExistingElements,
     waypointGrabCarries,
 } from "./dragAcrossImport";
@@ -87,5 +88,32 @@ describe("followShape", () => {
 
     it("reads a missing coordinate as zero", () => {
         expect(followShape({ x: 100, y: 50 }, {}, { x: 5, y: 7 })).toEqual({ x: 105, y: 57 });
+    });
+});
+
+describe("heldElementOf", () => {
+    const task = { id: "Task_1" };
+    const flow = { id: "Flow_1" };
+
+    it.each([
+        { prefix: "shape.move", data: { shape: task }, held: task },
+        { prefix: "connect", data: { context: { start: task } }, held: task },
+        { prefix: "resize", data: { context: { shape: task } }, held: task },
+        { prefix: "bendpoint.move", data: { context: { connection: flow } }, held: flow },
+        { prefix: "connectionSegment.move", data: { context: { connection: flow } }, held: flow },
+        { prefix: "create", data: { shape: flow, context: { source: task } }, held: task },
+        { prefix: "create", data: { shape: flow, context: {} }, held: undefined },
+        { prefix: "spaceTool", data: { shape: task }, held: undefined },
+        { prefix: "global-connect", data: { shape: task }, held: undefined },
+    ])("reads the $prefix drag's element where its tool keeps it", ({ prefix, data, held }) => {
+        expect(heldElementOf(prefix, data)).toBe(held);
+    });
+
+    it.each([
+        { name: "its shape", data: { shape: task }, held: task },
+        { name: "its context's shape", data: { context: { shape: task } }, held: task },
+        { name: "none", data: {}, held: undefined },
+    ])("names $name for a drag no rule knows", ({ data, held }) => {
+        expect(heldElementOf("label.move", data)).toBe(held);
     });
 });

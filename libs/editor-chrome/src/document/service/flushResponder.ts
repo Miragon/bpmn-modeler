@@ -13,7 +13,11 @@ export interface FlushSource {
      * or input the source tracks waits to reach the document.
      */
     hasPendingSync(): boolean;
-    /** Whether host-authoritative content waits for its throttled import or is being imported. */
+    /**
+     * Whether host-authoritative content waits for its throttled import or is
+     * being imported, or the page cannot read the host's text: the page then
+     * never writes over it.
+     */
     hasPendingHostUpdate(): boolean;
     /** Whether the modeler was edited since it last imported a host document, synced or not. */
     isEditedSinceHostImport(): boolean;

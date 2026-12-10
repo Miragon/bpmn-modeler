@@ -36,6 +36,7 @@ import { transactionBoundariesOf } from "../../transactionBoundaries/service/tra
 import type { ModalSurface } from "../../kernel/port/bpmnSurface";
 import type { LintAccessor } from "../../bpmnlint/service/lintAccessor";
 import { wireContentSaved } from "../../kernel/service/contentSaved";
+import { editingLockOf } from "../../kernel/service/editingLock";
 import { createReporter, type SurfaceReporter } from "../../kernel/service/reporting";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
 import type {
@@ -361,9 +362,9 @@ export class BpmnModeler {
         return elementIdsOf(this.surface)?.rename(unchecked) ?? 0;
     }
 
-    /** @internal */
+    /** @internal A no-op while the editing lock holds: the page's own step is no refused edit. */
     alignElementsToOrigin(): void {
-        if (this.settings.alignToOrigin) {
+        if (this.settings.alignToOrigin && !editingLockOf(this.surface)?.isLocked()) {
             alignToOriginOf(this.surface)?.align();
         }
     }

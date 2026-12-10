@@ -599,6 +599,9 @@ const dictionary: Record<string, string> = {
     "Fit to view": "符合檢視",
     "View DRD: {name}": "檢視 DRD：{name}",
     "Simulate the decisions": "模擬決策",
+    "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
+        "此檔案目前不是有效的 BPMN 圖。在文字重新有效之前，該圖為唯讀。",
+    "The diagram can be edited again.": "該圖可以再次編輯。",
 };
 
 export default dictionary;
