@@ -1,8 +1,5 @@
-import {
-    COMMAND_STACK_CALLS,
-    type CommandStackCall,
-    stoppedCommandWarning,
-} from "../domain/stoppedCommand";
+import { lostElementOf, stoppedCommandReport } from "../domain/lostEdit";
+import { COMMAND_STACK_CALLS, type CommandStackCall } from "../domain/stoppedCommand";
 import type { SurfaceReporter } from "./reporting";
 import { resetOpenExecution } from "./upstreamInternals/commandStackInternals";
 
@@ -16,7 +13,8 @@ function reasonOf(error: unknown): string {
  * A command that throws while it runs leaves diagram-js's current execution
  * open, and from then on no edit fires `commandStack.changed`: nothing is redrawn
  * or saved. When the outermost `execute`, `undo` or `redo` throws, this ends the
- * open execution, warns, and rethrows, so the caller does not go on as if it ran.
+ * open execution, reports the lost edit, and rethrows, so the caller does not go
+ * on as if it ran.
  */
 export function recoverFromFailedCommands(
     commandStack: RecoverableCommandStack,
@@ -51,8 +49,11 @@ function stop(
     try {
         const aborted = resetOpenExecution(commandStack);
         if (aborted) {
-            reporter.warn(
-                stoppedCommandWarning({ call, command: aborted.command, reason: reasonOf(error) }),
+            reporter.reportLostEdit(
+                stoppedCommandReport(
+                    { call, command: aborted.command, reason: reasonOf(error) },
+                    lostElementOf(aborted.element),
+                ),
             );
         }
     } catch (shapeError) {

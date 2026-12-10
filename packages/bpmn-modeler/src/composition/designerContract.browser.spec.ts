@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClipboardBridge } from "@miragon/bpmn-modeler-clipboard";
 
+import type { DesignerOptions } from "../design/port/publicApi";
+import type { LostEditReport } from "../kernel/domain/lostEdit";
+import type { SurfaceLossOptions } from "../kernel/port/surfaceLossOptions";
 import { createDesigner } from "./createDesigner";
 import type { BpmnDesigner } from "./presets/bpmnDesigner";
 import { START_EVENT_XML } from "../__fixtures__/bpmnXml";
@@ -143,5 +146,34 @@ describe("createDesigner (runtime contract)", () => {
         tracker.restore();
         expect(added).toBeGreaterThan(0);
         expect(removed).toBe(added);
+    });
+
+    it("hands a command that throws to the in-repo lost-edit sink", async () => {
+        const { container, panel } = mountWithPanel();
+        const lost: LostEditReport[] = [];
+        const options: DesignerOptions & SurfaceLossOptions = {
+            propertiesPanel: { parent: panel },
+            onEditLost: (report) => lost.push(report),
+        };
+        designer = await createDesigner(container, options);
+        await designer.loadDiagram(START_EVENT_XML);
+        const commandStack = designer.getService<{
+            registerHandler(command: string, handler: new () => object): void;
+            execute(command: string, context: object): void;
+        }>("commandStack");
+        commandStack.registerHandler(
+            "test.throw",
+            class {
+                execute(): never {
+                    throw new Error("thrown");
+                }
+            },
+        );
+
+        expect(() => commandStack.execute("test.throw", {})).toThrow("thrown");
+
+        expect(lost.map(({ edit, reason }) => ({ edit, reason }))).toEqual([
+            { edit: "command", reason: "commandFailed" },
+        ]);
     });
 });

@@ -13,8 +13,10 @@ import type { ViewState } from "../domain/viewState";
 import type { FeatureEntry } from "../port/bpmnSurface";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
 import type { DiagramTemplate } from "../port/kernelServices";
+import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
 import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
+import { ElementNames } from "./elementNames";
 import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
 import { InstanceWiring } from "./instanceWiring";
@@ -29,7 +31,7 @@ import { mergeSurfaceFeatures } from "./surfaceFeatures";
 import { createSurfaceModeModule, type KernelSurfaceMode } from "./surfaceMode";
 
 /** What `createSurface` hands the kernel; the base is a constructor or a lazy loader of one. */
-export interface KernelSurfaceOptions {
+export interface KernelSurfaceOptions extends SurfaceLossOptions {
     readonly base: unknown;
     readonly features: readonly FeatureEntry[];
     readonly plugins?: readonly FeatureEntry[];
@@ -84,7 +86,11 @@ export class KernelSurface {
             container,
             Object.freeze([container, ...(options.extraRoots ?? [])]),
         );
-        this.reporter = createReporter({ onWarning: options.onWarning, onError: options.onError });
+        this.reporter = createReporter({
+            onWarning: options.onWarning,
+            onError: options.onError,
+            onEditLost: options.onEditLost,
+        });
         this.pendingInput = new PendingPanelInput(this.core);
         this.carry = new ImportCarry(
             [
@@ -93,6 +99,7 @@ export class KernelSurface {
                 new LabelEditorCarry(this.core),
             ],
             this.reporter,
+            new ElementNames(this.core),
         );
         this.wiring = new InstanceWiring(this.core, this.carry, this.reporter, options);
         this.missingEngineModdle = new MissingEngineModdleReport(

@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { DisposableStore } from "@miragon/bpmn-modeler-types";
 
 import type { LocalInputLoss } from "../domain/localInputLoss";
-import { type CapturedInput, ImportCarry, type ImportCarryParticipant } from "./importCarry";
+import type { LostEditReport } from "../domain/lostEdit";
+import {
+    type CapturedInput,
+    ImportCarry,
+    type ImportCarryParticipant,
+    type ShownElementNames,
+} from "./importCarry";
 import type { SurfaceReporter } from "./reporting";
 
 // diagram-js's own listeners on `diagram.clear`: Selection's reset and Canvas#_clear.
@@ -11,13 +17,29 @@ const SELECTION_RESET_PRIORITY = 1000;
 const CANVAS_CLEAR_PRIORITY = 500;
 
 function recordingReporter() {
-    const warnings: string[] = [];
+    const lost: LostEditReport[] = [];
     const errors: unknown[] = [];
-    const reporter: SurfaceReporter = {
-        warn: (message) => warnings.push(message),
+    const reporter: Pick<SurfaceReporter, "reportLostEdit" | "reportError"> = {
+        reportLostEdit: (report) => lost.push(report),
         reportError: (error) => errors.push(error),
     };
-    return { reporter, warnings, errors };
+    return { reporter, lost, errors };
+}
+
+/** The names a diagram shows, which a test changes as a re-import would. */
+class DiagramNames implements ShownElementNames {
+    snapshots = 0;
+
+    constructor(public names: Record<string, string>) {}
+
+    snapshot(): ReadonlyMap<string, string> {
+        this.snapshots++;
+        return new Map(Object.entries(this.names));
+    }
+
+    nameOf(elementId: string): string | undefined {
+        return this.names[elementId];
+    }
 }
 
 function participant(log: string[], name: string) {
@@ -44,13 +66,17 @@ function carrier(log: string[], name: string, lostOnResume: LocalInputLoss[] = [
     } satisfies ImportCarryParticipant;
 }
 
-function carrying(participants: readonly ImportCarryParticipant[]) {
+function carrying(
+    participants: readonly ImportCarryParticipant[],
+    names = new DiagramNames({}),
+) {
     const eventBus = new EventBus();
     const store = new DisposableStore();
-    const { reporter, warnings, errors } = recordingReporter();
-    const carry = new ImportCarry(participants, reporter);
+    const { reporter, lost, errors } = recordingReporter();
+    const carry = new ImportCarry(participants, reporter, names);
     carry.listen(store, eventBus);
-    return { eventBus, store, warnings, errors, carry };
+    const warnings = (): string[] => lost.map((report) => report.warning);
+    return { eventBus, store, lost, warnings, errors, carry, names };
 }
 
 const MOVE_LOST: LocalInputLoss = {
@@ -145,7 +171,7 @@ describe("ImportCarry across an import", () => {
             eventBus.fire("diagram.clear");
         });
 
-        expect(warnings).toEqual([
+        expect(warnings()).toEqual([
             'Dropped "Approve" typed into the name field of Task_1: the diagram was re-imported before it was applied',
             "Ended your move of Task_1: the re-imported diagram no longer has Task_1",
         ]);
@@ -160,11 +186,11 @@ describe("ImportCarry across an import", () => {
         await carry.carryAcross(async () => {
             eventBus.fire("diagram.clear");
         });
-        expect(warnings).toEqual([]);
+        expect(warnings()).toEqual([]);
         settle([PANEL_INPUT_LOST]);
         await Promise.resolve();
 
-        expect(warnings).toEqual([
+        expect(warnings()).toEqual([
             'Dropped "Approve" typed into the name field of Task_1: the diagram was re-imported before it was applied',
         ]);
     });
@@ -244,7 +270,7 @@ describe("ImportCarry across an import", () => {
         await carry.carryAcross(async () => {});
 
         expect(log).toEqual(["panel captured"]);
-        expect(warnings).toEqual([]);
+        expect(warnings()).toEqual([]);
     });
 
     it("resumes nothing a clear outside the entry points captured", async () => {
@@ -272,5 +298,74 @@ describe("ImportCarry across an import", () => {
         await carry.carryAcross(async () => {});
 
         expect(log).toEqual(["gesture captured", "gesture resumed after imported"]);
+    });
+});
+
+describe("ImportCarry naming a lost edit's element", () => {
+    const LABEL_LOST: LocalInputLoss = {
+        kind: "labelEdit",
+        elementId: "Task_1",
+        text: "Ship it",
+        reason: "changed",
+    };
+
+    it("names the element as it was before the import, though the import renamed it", async () => {
+        const names = new DiagramNames({ Task_1: "Check order" });
+        const { eventBus, carry, lost } = carrying([carrier([], "label", [LABEL_LOST])], names);
+
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+            names.names = { Task_1: "Verify order" };
+        });
+
+        expect(lost).toEqual([
+            expect.objectContaining({ elementId: "Task_1", elementName: "Check order", text: "Ship it" }),
+        ]);
+    });
+
+    it("names the element as the import drew it when it had no name before", async () => {
+        const names = new DiagramNames({});
+        const { eventBus, carry, lost } = carrying([carrier([], "label", [LABEL_LOST])], names);
+
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+            names.names = { Task_1: "Verify order" };
+        });
+
+        expect(lost.map((report) => report.elementName)).toEqual(["Verify order"]);
+    });
+
+    it("names a late loss as its own import's diagram had it, after a newer import", async () => {
+        let settle: (losses: readonly LocalInputLoss[]) => void = () => {};
+        const names = new DiagramNames({ Task_1: "Check order" });
+        const { eventBus, carry, lost } = carrying(
+            [{ capture: () => ({ resume: () => new Promise((resolve) => (settle = resolve)) }) }],
+            names,
+        );
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+            names.names = { Task_1: "Verify order" };
+        });
+        const settleFirst = settle;
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+            names.names = { Task_1: "Approve order" };
+        });
+
+        settleFirst([LABEL_LOST]);
+        await Promise.resolve();
+
+        expect(lost.map((report) => report.elementName)).toEqual(["Check order"]);
+    });
+
+    it("reads no names when no participant captured input", async () => {
+        const names = new DiagramNames({ Task_1: "Check order" });
+        const { eventBus, carry } = carrying([participant([], "panel input")], names);
+
+        await carry.carryAcross(async () => {
+            eventBus.fire("diagram.clear");
+        });
+
+        expect(names.snapshots).toBe(0);
     });
 });

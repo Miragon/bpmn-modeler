@@ -1,7 +1,8 @@
 import type { DisposableStore } from "@miragon/bpmn-modeler-types";
 
 import type { ImportOutcome } from "../domain/importOutcome";
-import { type LocalInputLoss, localInputLossWarning } from "../domain/localInputLoss";
+import type { LocalInputLoss } from "../domain/localInputLoss";
+import { lostInputReport } from "../domain/lostEdit";
 import type { SurfaceReporter } from "./reporting";
 
 /** What a participant took out of the editor before an import cleared it. */
@@ -24,6 +25,22 @@ export interface ImportCarryParticipant {
     capture(): CapturedInput;
 }
 
+/** The names the diagram shows, by registry and business object id. */
+export interface ShownElementNames {
+    snapshot(): ReadonlyMap<string, string>;
+    nameOf(elementId: string): string | undefined;
+}
+
+type Resume = (outcome: ImportOutcome) => ResumedInput;
+
+interface CarriedInput {
+    readonly resumes: readonly Resume[];
+    /** The names the cleared diagram showed, which the user saw while they edited. */
+    readonly namesBefore: ReadonlyMap<string, string>;
+}
+
+const NOTHING_CARRIED: CarriedInput = { resumes: [], namesBefore: new Map() };
+
 interface ClearEventBus {
     on(event: "diagram.clear", priority: number, listener: () => void): void;
     off(event: "diagram.clear", listener: () => void): void;
@@ -41,11 +58,12 @@ const CAPTURE_PRIORITY = 2000;
  */
 export class ImportCarry {
     // The resumes of the import in flight, in the participants' order.
-    private carried: ((outcome: ImportOutcome) => ResumedInput)[] = [];
+    private carried = NOTHING_CARRIED;
 
     constructor(
         private readonly participants: readonly ImportCarryParticipant[],
-        private readonly reporter: SurfaceReporter,
+        private readonly reporter: Pick<SurfaceReporter, "reportLostEdit" | "reportError">,
+        private readonly names: ShownElementNames,
     ) {}
 
     /** Captures on every clear of `eventBus` until `store` is disposed. */
@@ -57,7 +75,7 @@ export class ImportCarry {
 
     /** Runs a re-import of the same document and resumes what its clear captured, once. */
     async carryAcross<R>(reimport: () => Promise<R>): Promise<R> {
-        this.carried = [];
+        this.carried = NOTHING_CARRIED;
         let outcome: ImportOutcome = "failed";
         try {
             const result = await reimport();
@@ -73,39 +91,52 @@ export class ImportCarry {
         try {
             return await reimport();
         } finally {
-            this.carried = [];
+            this.carried = NOTHING_CARRIED;
         }
     }
 
     private captureAll(): void {
-        this.carried = [];
+        this.carried = NOTHING_CARRIED;
+        const resumes: Resume[] = [];
         for (const participant of this.participants) {
             // A throw here would abort BaseViewer#clear and with it the import.
             try {
                 const captured = participant.capture();
                 if (captured.resume) {
-                    this.carried.push(captured.resume.bind(captured));
+                    resumes.push(captured.resume.bind(captured));
                 }
             } catch (error) {
                 this.reporter.reportError(error);
             }
         }
+        if (resumes.length > 0) {
+            this.carried = { resumes, namesBefore: this.namesBeforeClear() };
+        }
+    }
+
+    private namesBeforeClear(): ReadonlyMap<string, string> {
+        try {
+            return this.names.snapshot();
+        } catch (error) {
+            this.reporter.reportError(error);
+            return NOTHING_CARRIED.namesBefore;
+        }
     }
 
     private resumeAll(outcome: ImportOutcome): void {
-        const resumes = this.carried;
-        this.carried = [];
+        const { resumes, namesBefore } = this.carried;
+        this.carried = NOTHING_CARRIED;
         for (const resume of resumes) {
             try {
                 const losses = resume(outcome);
                 // Not awaited: the later participants and the caller go on meanwhile.
                 if (losses instanceof Promise) {
                     losses.then(
-                        (later) => this.report(later),
+                        (later) => this.report(later, namesBefore),
                         (error: unknown) => this.reporter.reportError(error),
                     );
                 } else {
-                    this.report(losses);
+                    this.report(losses, namesBefore);
                 }
             } catch (error) {
                 this.reporter.reportError(error);
@@ -113,9 +144,15 @@ export class ImportCarry {
         }
     }
 
-    private report(losses: readonly LocalInputLoss[]): void {
+    private report(
+        losses: readonly LocalInputLoss[],
+        namesBefore: ReadonlyMap<string, string>,
+    ): void {
         for (const loss of losses) {
-            this.reporter.warn(localInputLossWarning(loss));
+            const id = loss.elementId;
+            const names =
+                id === undefined ? {} : { before: namesBefore.get(id), after: this.names.nameOf(id) };
+            this.reporter.reportLostEdit(lostInputReport(loss, names));
         }
     }
 }

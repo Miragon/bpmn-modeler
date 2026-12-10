@@ -130,6 +130,21 @@ describe("resetOpenExecution (diagram-js CommandStack shape pin)", () => {
         expect(changed).toHaveBeenCalledTimes(1);
     });
 
+    it("names the element the outermost action's context holds", () => {
+        const commandStack = modeler!.get<CommandStack>("commandStack");
+        commandStack.registerHandler(
+            "test.throw",
+            class {
+                execute(): never {
+                    throw new Error("thrown");
+                }
+            },
+        );
+        expect(() => commandStack.execute("test.throw", { shape: task() })).toThrow("thrown");
+
+        expect(resetOpenExecution(commandStack)).toEqual({ command: "test.throw", element: task() });
+    });
+
     it.each([
         ["no current execution", {}],
         ["no actions", { _currentExecution: { dirty: [] } }],

@@ -8,3 +8,5 @@ export { designerFeatures } from "./composition/presets/designerFeatures";
 export { viewerFeatures } from "./composition/presets/viewerFeatures";
 export { canvasBasics, editingTools, engineBasics } from "./composition/presets/editingSegments";
 export { templateUnlinking } from "./templateUnlinking/adapter/in/templateUnlinkingFeature";
+export type { LostEditReport } from "./kernel/domain/lostEdit";
+export type { SurfaceLossOptions } from "./kernel/port/surfaceLossOptions";

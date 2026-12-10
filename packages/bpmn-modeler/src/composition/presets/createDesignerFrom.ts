@@ -3,8 +3,9 @@ import { i18n, type SupportedLocale } from "@miragon/bpmn-modeler-i18n";
 
 import type { DesignerOptions } from "../../design/port/publicApi";
 import type { BpmnFeature } from "../../kernel/domain/bpmnFeature";
+import type { SurfaceLossOptions } from "../../kernel/port/surfaceLossOptions";
 import { initOrTeardown } from "../../kernel/service/surfaceLifecycle";
-import { createSurface } from "../createSurface";
+import { buildSurface } from "../createSurface";
 import { requireOneKeyPerModdlePrefix } from "../moddlePrefixUnderTwoKeys";
 import { type BpmnDesigner, bpmnDesignerOver } from "./bpmnDesigner";
 import type { SurfacePluginOptions } from "./surfacePluginOptions";
@@ -15,11 +16,11 @@ import type { SurfacePluginOptions } from "./surfacePluginOptions";
  */
 export async function createDesignerFrom(
     container: HTMLElement,
-    options: DesignerOptions & SurfacePluginOptions,
+    options: DesignerOptions & SurfacePluginOptions & SurfaceLossOptions,
     features: readonly BpmnFeature[],
 ): Promise<BpmnDesigner> {
     requireOneKeyPerModdlePrefix(features);
-    const surface = await createSurface(container, {
+    const surface = await buildSurface(container, {
         base: Modeler,
         features,
         plugins: options.plugins,
@@ -29,6 +30,7 @@ export async function createDesignerFrom(
         // The designer carries no engine on purpose.
         reportMissingEngineModdle: false,
         onWarning: options.onWarning,
+        onEditLost: options.onEditLost,
         onError: options.onError,
     });
     const designer = await bpmnDesignerOver(surface, options);
