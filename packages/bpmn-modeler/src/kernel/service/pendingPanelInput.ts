@@ -13,7 +13,13 @@ export interface WaitingPanelInput {
     finishNow(): void;
 }
 
-const RESTORE_MEMBERS = ["focusedField", "readField", "openPopup", "writeField"] as const;
+// Keyed by the interface, so a member added to it fails compilation here.
+const RESTORE_MEMBERS = Object.keys({
+    focusedField: true,
+    readField: true,
+    openPopup: true,
+    writeField: true,
+} satisfies Record<keyof InputFieldRestore, true>) as (keyof InputFieldRestore)[];
 
 /**
  * The properties-panel input still waiting in the `debounceInput` slot, or on its
@@ -39,8 +45,11 @@ export class PendingPanelInput {
     flush(): void {
         const slot = this.slot();
         if (slot) {
-            this.restoring?.finishNow();
-            slot.flush();
+            try {
+                this.restoring?.finishNow();
+            } finally {
+                slot.flush();
+            }
         }
     }
 

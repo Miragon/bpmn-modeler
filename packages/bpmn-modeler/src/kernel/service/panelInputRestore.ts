@@ -47,6 +47,8 @@ export class PanelInputRestore implements WaitingPanelInput {
 
     private resolveDone: (losses: readonly LocalInputLoss[]) => void = () => {};
 
+    private rejectDone: (error: unknown) => void = () => {};
+
     private readonly abort = new AbortController();
 
     private settled = false;
@@ -56,22 +58,30 @@ export class PanelInputRestore implements WaitingPanelInput {
         private readonly pending: PendingPanelInput,
         private readonly services: LiveServices,
     ) {
-        this.done = new Promise((resolve) => {
+        this.done = new Promise((resolve, reject) => {
             this.resolveDone = resolve;
+            this.rejectDone = reject;
         });
     }
 
-    /** Starts the wait; a flush meanwhile puts the input back at once. */
+    /**
+     * Starts the wait; a flush meanwhile puts the input back at once. A slot that
+     * throws rejects the promise, so it is reported and no longer counts as pending.
+     */
     start(): Promise<readonly LocalInputLoss[]> {
         this.pending.holdBack(this);
-        void this.waitForField();
+        this.waitForField().catch((error: unknown) => this.fail(error));
         return this.done;
     }
 
     finishNow(): void {
         if (!this.settled) {
             this.abort.abort();
-            this.finishWith(this.read(), true);
+            try {
+                this.finishWith(this.read(), true);
+            } catch (error) {
+                this.fail(error);
+            }
         }
     }
 
@@ -141,7 +151,7 @@ export class PanelInputRestore implements WaitingPanelInput {
     // A flush cannot wait for the pop-up, so it writes into the field.
     private putBack(text: string | undefined, selection: TextRange, now: boolean): void {
         if (this.held.inPopup && !now) {
-            void this.putBackIntoPopup(text, selection);
+            this.putBackIntoPopup(text, selection).catch((error: unknown) => this.fail(error));
         } else {
             this.write(text, selection, false);
         }
@@ -169,11 +179,24 @@ export class PanelInputRestore implements WaitingPanelInput {
     }
 
     private settle(losses: readonly LocalInputLoss[]): void {
+        if (this.end()) {
+            this.resolveDone(losses);
+        }
+    }
+
+    private fail(error: unknown): void {
+        this.abort.abort();
+        if (this.end()) {
+            this.rejectDone(error);
+        }
+    }
+
+    private end(): boolean {
         if (this.settled) {
-            return;
+            return false;
         }
         this.settled = true;
         this.pending.release(this);
-        this.resolveDone(losses);
+        return true;
     }
 }

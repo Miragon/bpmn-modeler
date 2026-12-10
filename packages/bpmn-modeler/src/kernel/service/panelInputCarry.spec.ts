@@ -417,6 +417,61 @@ describe("PanelInputCarry", () => {
         expect(losses).toEqual([lost("imported")]);
     });
 
+    describe("a slot that throws after the import", () => {
+        const failure = new Error("panel read failed");
+
+        function rejectionOf(resumed: unknown): Promise<unknown> {
+            return Promise.resolve(resumed).then(
+                () => "resolved",
+                (error: unknown) => error,
+            );
+        }
+
+        it("rejects the resume with the error and holds back no pending input", async () => {
+            const panel = new FakePanel();
+            panel.reading = { kind: "waiting" };
+            const { carry, pending } = surfaceWith(panel);
+            const rejection = rejectionOf(carry.capture().resume?.("imported"));
+            panel.readField = () => {
+                throw failure;
+            };
+
+            await vi.advanceTimersByTimeAsync(FIELD_POLL_MS * 2);
+
+            expect(await rejection).toBe(failure);
+            expect(pending.hasPending()).toBe(false);
+        });
+
+        it("still flushes the slot when the put-back a flush starts throws", async () => {
+            const panel = new FakePanel();
+            panel.reading = { kind: "waiting" };
+            const { carry, pending } = surfaceWith(panel);
+            const rejection = rejectionOf(carry.capture().resume?.("imported"));
+            panel.reading = { kind: "found", text: "Ship order" };
+            panel.writeField = () => {
+                throw failure;
+            };
+
+            expect(() => pending.flush()).not.toThrow();
+
+            expect(panel.flushes).toEqual(["nothing"]);
+            expect(await rejection).toBe(failure);
+            expect(pending.hasPending()).toBe(false);
+        });
+
+        it("rejects the resume when reopening the pop-up fails", async () => {
+            const panel = new FakePanel();
+            panel.focused = { ...FOCUSED, inPopup: true };
+            panel.openPopup = () => Promise.reject(failure);
+            const { carry, pending } = surfaceWith(panel);
+
+            const rejection = rejectionOf(carry.capture().resume?.("imported"));
+
+            expect(await rejection).toBe(failure);
+            expect(pending.hasPending()).toBe(false);
+        });
+    });
+
     it("writes nothing after the surface was destroyed", async () => {
         const panel = new FakePanel();
         panel.reading = { kind: "waiting" };
