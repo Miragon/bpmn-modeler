@@ -831,6 +831,35 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
         expect(host.notifier.infos).toEqual([]);
     });
 
+    it("leaves the revision alone when the document holds another text after the version write", async () => {
+        const { service, host, editor } = createService(
+            C8_DOC,
+            { c8EngineVersion: "8.5.0" },
+            merging,
+        );
+        vi.spyOn(host.documents, "write").mockImplementationOnce(async () => {
+            editor.content = C8_DOC.replace(START, NAMED_START);
+            return "applied" as const;
+        });
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(false);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+    });
+
+    it("stays quiet when the editor closes while the version is picked", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, merging);
+        const finishPick = holdNextChoice(host);
+
+        const changing = service.changeEngineVersion(editor.id);
+        host.store.unregister(editor.id, editor);
+        finishPick("8.5.0");
+
+        expect(await changing).toBe(false);
+        expect(host.notifier.errors).toEqual([]);
+        expect(host.notifier.infos).toEqual([]);
+        expect(editor.content).toBe(C8_DOC);
+    });
+
     it("does nothing in a session that replaced the one the version was picked for", async () => {
         const { service, host, editor } = createService(C8_DOC, {}, merging);
         const finishPick = holdNextChoice(host);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
 import { DocumentSyncOutcome, EditedElement } from "../domain/documentWrite";
@@ -259,6 +259,20 @@ describe("merging a page sync that crossed an outside change", () => {
 
         expect(await merging).toBe("merged");
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+    });
+
+    it("leaves the revision alone when the document holds another text after the merged write", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        const writeContent = editor.writeContent.bind(editor);
+        vi.spyOn(editor, "writeContent").mockImplementationOnce(async (content) => {
+            const outcome = await writeContent(content);
+            editor.content = OPENED;
+            return outcome;
+        });
+
+        expect(await sync.sync(editor.id, OURS, 0)).toBe("merged");
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
     });
 
     it("reports a merged write the host refused", async () => {

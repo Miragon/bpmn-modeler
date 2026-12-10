@@ -50,7 +50,9 @@ export class BpmnEngineVersionChange {
             if (this.write === "behindPage") {
                 return await this.writeBehindPage(editorId, snapshot, doc, platform, newVersion);
             }
-            if (!session) return false;
+            if (!session || !this.editorStore.isCurrentEditorSession(editorId, session)) {
+                return false;
+            }
             const changed = await this.editorStore.runInEditorQueue(editorId, () =>
                 this.writeCurrentText(editorId, session, platform, newVersion),
             );
