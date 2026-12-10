@@ -138,6 +138,26 @@ describe("droppedEditNotice", () => {
             `An edit in order.bpmn failed and was stopped: what it changed before it failed stays in the diagram.`,
         ],
         [
+            "a label of no known element",
+            { edit: "labelEdit", reason: "outsideChange", text: "Ship it" },
+            `Your label "Ship it" in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "panel input of no known element",
+            { edit: "panelInput", reason: "outsideChange", text: "Approve" },
+            `Your input "Approve" in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
+            "a name with spaces around it, trimmed, and one of 40 characters, kept whole",
+            {
+                edit: "labelEdit",
+                reason: "outsideChange",
+                elementName: "  Check order  ",
+                text: "y".repeat(40),
+            },
+            `Your label "${"y".repeat(40)}" for "Check order" in order.bpmn was discarded: ${STALE}.`,
+        ],
+        [
             "a long text and name on one line, clipped",
             {
                 edit: "labelEdit",
@@ -157,6 +177,14 @@ describe("droppedEditNotice", () => {
 
         expect(droppedEditNotice("order.bpmn", [renamed("A"), renamed("A")]).message).toBe(
             `Some of your recent edits in order.bpmn (on "A") were discarded: ${STALE}.`,
+        );
+        expect(droppedEditNotice("order.bpmn", [renamed("A"), renamed("B")]).message).toBe(
+            `Some of your recent edits in order.bpmn (on "A" and "B") were discarded: ${STALE}.`,
+        );
+        expect(
+            droppedEditNotice("order.bpmn", [renamed("A"), renamed("B"), renamed("C")]).message,
+        ).toBe(
+            `Some of your recent edits in order.bpmn (on "A", "B" and "C") were discarded: ${STALE}.`,
         );
         expect(
             droppedEditNotice(
@@ -230,6 +258,14 @@ describe("droppedEditLogLine", () => {
                 documentRevision: 2,
                 hostRevision: 2,
             }),
+        ).toBe(
+            "order.bpmn: an edit from the editor's sync was not written: it was made against revision 2, and the document changed since.",
+        );
+    });
+
+    it("names no newer revision when the host's revision is not known", () => {
+        expect(
+            droppedEditLogLine("order.bpmn", "staleRevision", { via: "sync", documentRevision: 2 }),
         ).toBe(
             "order.bpmn: an edit from the editor's sync was not written: it was made against revision 2, and the document changed since.",
         );

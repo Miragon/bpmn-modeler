@@ -28,6 +28,7 @@ describe("shownElementName", () => {
         { name: "a blank name and a text", businessObject: { name: "  ", text: "B" }, shown: "B" },
         { name: "a name that is no string", businessObject: { name: 42 }, shown: undefined },
         { name: "no business object", businessObject: undefined, shown: undefined },
+        { name: "a null business object", businessObject: null, shown: undefined },
         { name: "no object", businessObject: "Task_1", shown: undefined },
     ])("reads $name", ({ businessObject, shown }) => {
         expect(shownElementName(businessObject)).toBe(shown);
@@ -232,6 +233,7 @@ describe("lostElementOf", () => {
         },
         { name: "no element", element: undefined, lost: {} },
     ])("names $name", ({ element, lost }) => {
-        expect(lostElementOf(element)).toEqual(lost);
+        // Strict: a key left undefined would reach the host as a present key.
+        expect(lostElementOf(element)).toStrictEqual(lost);
     });
 });
