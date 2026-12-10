@@ -26,8 +26,12 @@ interface ProviderRegistry {
     registerProvider(priority: number, provider: unknown): void;
 }
 
+interface SelectedElement {
+    readonly labelTarget?: unknown;
+}
+
 interface Selection {
-    get(): unknown[];
+    get(): SelectedElement[];
 }
 
 // Below the mode filter's 10, so it runs last and covers every group it kept.
@@ -83,10 +87,16 @@ export class EditingLockProvider {
     private remount(panel: RemountablePanel): void {
         this.remounted = true;
         const selection = this.injector.get("selection", false) as Selection | null;
-        const selected = selection?.get() ?? [];
-        panel.remount(
-            selected.length === 0 ? undefined : selected.length === 1 ? selected[0] : selected,
-        );
+        // The renderer draws a label's element, as its own selection update does.
+        const selected = (selection?.get() ?? []).map((element) => element.labelTarget ?? element);
+        try {
+            panel.remount(
+                selected.length === 0 ? undefined : selected.length === 1 ? selected[0] : selected,
+            );
+        } catch (error) {
+            // Thrown on, it would stop the lock's banner and palette listeners after this one.
+            console.error("Unable to draw the properties panel for the editing lock", error);
+        }
     }
 }
 

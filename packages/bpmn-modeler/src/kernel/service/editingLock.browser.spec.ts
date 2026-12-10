@@ -53,6 +53,11 @@ interface Surface {
 
 const RENAMED_XML = TASK_GATEWAY_SCRIPT_XML.replace('name="A"', 'name="Renamed by a peer"');
 
+const NAMED_END_EVENT_XML = TASK_GATEWAY_SCRIPT_XML.replace(
+    '<bpmn:endEvent id="EndEvent_1">',
+    '<bpmn:endEvent id="EndEvent_1" name="Done">',
+);
+
 const pointer = {
     press: (at: Point) => userEvent.pointer([{ coords: at, keys: "[MouseLeft>]" }]),
     moveTo: (to: Point) => userEvent.pointer([{ coords: to }]),
@@ -484,6 +489,28 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
 
         // The kernel selects the re-imported Task_1 again; a panel left on the old one shows "A".
         await vi.waitFor(() => expect(session!.panelField("name")).toBe("Renamed by a peer"));
+    });
+
+    it("keeps the panel on a selected label's element, and still marks the palette, when it holds and once released", async () => {
+        session = await new Session().open(create, NAMED_END_EVENT_XML);
+        session
+            .service<{ select(element: unknown): void }>("selection")
+            .select(session.element("EndEvent_1").label);
+        await vi.waitFor(() => expect(session!.panelField("id")).toBe("EndEvent_1"));
+        const createTaskDisabled = () =>
+            document
+                .querySelector('.djs-palette .entry[data-action="create.task"]')
+                ?.getAttribute("aria-disabled");
+
+        session.lock.lock("documentUnreadable");
+        expect(session.panelField("id")).toBe("EndEvent_1");
+        expect(session.editableFields()).toEqual([]);
+        expect(createTaskDisabled()).toBe("true");
+
+        session.lock.unlock();
+        expect(session.panelField("id")).toBe("EndEvent_1");
+        expect(session.editableFields()).not.toEqual([]);
+        expect(createTaskDisabled()).toBeNull();
     });
 
     it("decides every editor action the surface registers", async () => {

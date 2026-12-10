@@ -259,6 +259,29 @@ describe("a canvas whose host text cannot be read", () => {
         await vi.waitFor(() => expect(panelElementId()).toBe("Task_ShipOrder"), SYNC_WAIT);
     });
 
+    it("keeps the panel on a clicked label's element, and shows the banner, while read-only and once editable again", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+        const validText = webview.host.text;
+        await clickElement("StartEvent_OrderReceived_label");
+        await vi.waitFor(
+            () => expect(panelElementId()).toBe("StartEvent_OrderReceived"),
+            SYNC_WAIT,
+        );
+        const errorsBefore = webview.host.loggedErrors.length;
+
+        await writeUnreadable(webview, cutInsideATag(validText));
+        await vi.waitFor(() => expect(banner()?.textContent).toBe(BANNER_TEXT), BANNER_WAIT);
+        expect(panelElementId()).toBe("StartEvent_OrderReceived");
+        webview.host.peerWrite(validText);
+        await vi.waitFor(() => expect(banner()).toBeNull(), SYNC_WAIT);
+
+        expect(isLocked(webview)).toBe(false);
+        expect(panelElementId()).toBe("StartEvent_OrderReceived");
+        expect(webview.host.loggedErrors.slice(errorsBefore)).toEqual([
+            expect.not.stringContaining("Cannot read properties"),
+        ]);
+    });
+
     it("announces no return for a text that turned valid before the banner showed", async () => {
         webview = await WebviewUnderTest.boot(bootstrap);
         const validText = webview.host.text;

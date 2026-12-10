@@ -1,6 +1,6 @@
 import { act } from "@bpmn-io/properties-panel/preact/test-utils";
 import { EDITING_LOCK_CHANGED } from "@miragon/bpmn-modeler-types/domain";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { BPMN_NAMESPACES, renderPanel } from "../__fixtures__/panelHarness";
 import { EditingLockProvider, PANEL_ENTRIES_IGNORE_DISABLED } from "./EditingLockProvider";
@@ -14,9 +14,13 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
 
 async function lockablePanel({ locked = false, entriesIgnoreDisabled = false } = {}) {
     const lock = { locked, isLocked: () => lock.locked };
+    const selected: unknown[] = [];
     const panel = await renderPanel(XML, "Process_1", {
         editingLock: lock,
-        extraServices: entriesIgnoreDisabled ? { [PANEL_ENTRIES_IGNORE_DISABLED]: true } : {},
+        extraServices: {
+            selection: { get: () => selected },
+            ...(entriesIgnoreDisabled ? { [PANEL_ENTRIES_IGNORE_DISABLED]: true } : {}),
+        },
     });
     await act(() => {
         new EditingLockProvider(panel.renderer, panel.eventBus, panel.injector);
@@ -34,7 +38,8 @@ async function lockablePanel({ locked = false, entriesIgnoreDisabled = false } =
     const headers = () => [
         ...panel.host.querySelectorAll<HTMLElement>(".bio-properties-panel-group-header"),
     ];
-    return { panel, fields, headers, setLocked };
+    const select = (element: unknown) => selected.splice(0, selected.length, element);
+    return { panel, fields, headers, setLocked, select };
 }
 
 describe("EditingLockProvider", () => {
@@ -101,6 +106,31 @@ describe("EditingLockProvider", () => {
             expect(fields().some((field) => field.closest("[inert]") !== null)).toBe(false);
         },
     );
+
+    it("draws a selected label's element", async () => {
+        const { panel, setLocked, select } = await lockablePanel();
+        select({ id: "Task_1_label", type: "label", labelTarget: panel.shapeOf("Task_1") });
+
+        await setLocked(true);
+
+        expect(panel.control("id").value).toBe("Task_1");
+    });
+
+    it("lets the lock's later listeners run when the panel cannot be drawn", async () => {
+        const { panel, setLocked, select } = await lockablePanel();
+        const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        let laterListenerRan = false;
+        panel.eventBus.on(EDITING_LOCK_CHANGED, 1, () => {
+            laterListenerRan = true;
+        });
+        select({ id: "Orphan_label", type: "label" });
+
+        await setLocked(true);
+
+        expect(laterListenerRan).toBe(true);
+        expect(logged).toHaveBeenCalledOnce();
+        logged.mockRestore();
+    });
 
     it("keeps the layout the user left the panel in across the remount", async () => {
         const { panel, setLocked } = await lockablePanel();
