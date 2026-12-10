@@ -1,5 +1,6 @@
 import "../../styles/default.css";
 import "../../styles/themes.css";
+import "../../styles/features/properties-panel.css";
 
 import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
@@ -159,6 +160,12 @@ class Session {
         return document.querySelector<HTMLInputElement>(
             `.bio-properties-panel-container #bio-properties-panel-${id}`,
         )?.value;
+    }
+
+    editableFields(): HTMLInputElement[] {
+        return this.panelFields().filter(
+            (field) => !field.disabled && field.closest("[inert]") === null,
+        );
     }
 
     panelFields(): HTMLInputElement[] {
@@ -404,6 +411,47 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
                 .panelFields()
                 .some((field) => !field.disabled && field.closest("[inert]") === null),
         ).toBe(true);
+    });
+
+    it("keeps the panel's layout when it holds and once released, and draws its fields disabled", async () => {
+        session = await new Session().open(create);
+        let generalOpen = false;
+        session
+            .service<{ on(event: string, listener: (event: { layout: object }) => void): void }>(
+                "eventBus",
+            )
+            .on("propertiesPanel.layoutChanged", ({ layout }) => {
+                generalOpen =
+                    (layout as { groups?: { general?: { open?: boolean } } }).groups?.general
+                        ?.open === true;
+            });
+        session.select("Task_1");
+        const group = '.bio-properties-panel-container [data-group-id="group-general"]';
+        const general = () => document.querySelector(group)?.getBoundingClientRect().height;
+        await userEvent.click(
+            await vi.waitFor(() =>
+                document.querySelector<HTMLElement>(`${group} .bio-properties-panel-group-header`)!,
+            ),
+        );
+        // The panel reports a layout change in an effect after the paint; the remount keeps the reported one.
+        await vi.waitFor(() => expect(generalOpen).toBe(true));
+        const unlocked = general();
+        const idFieldLook = () => {
+            const look = getComputedStyle(
+                document.querySelector(`${group} #bio-properties-panel-id`)!,
+            );
+            return `${look.borderColor} ${look.backgroundColor} ${look.color}`;
+        };
+        const editableLook = idFieldLook();
+
+        session.lock.lock("documentUnreadable");
+        await vi.waitFor(() => expect(session!.editableFields()).toEqual([]));
+        expect(general()).toBe(unlocked);
+        expect(idFieldLook()).not.toBe(editableLook);
+
+        session.lock.unlock();
+        await vi.waitFor(() => expect(session!.editableFields()).not.toEqual([]));
+        expect(general()).toBe(unlocked);
     });
 
     it("keeps the panel on the selection while it holds and once released", async () => {

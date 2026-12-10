@@ -35,7 +35,8 @@ disabling would break keyboard access and selection.
   replace the timer and multi-instance groups wholesale, so those are omitted in tagged Design.
 - While the kernel's editing lock holds, `EditingLockProvider` (priority 5, after the mode filter)
   applies the same readonly transform. The C7 and C8 modelers' upstream panel declares that its
-  entries ignore `disabled`, so there each entry is drawn inside an `inert` box as well; group and
+  entries ignore `disabled`, so there each entry's own root is made `inert` as well, not wrapped,
+  since a wrapper would make every entry a last child and change upstream's spacing; group and
   list item headers stay outside it, so sections still open and close. CSS gives those inputs the
   disabled look. Each lock change remounts the panel with the user's layout and selection, because
   the FEEL and JSON fields read `disabled` only when they mount. Cost: on C7 and C8 a locked value

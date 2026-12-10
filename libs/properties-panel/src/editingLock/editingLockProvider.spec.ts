@@ -68,6 +68,24 @@ describe("EditingLockProvider", () => {
         expect(panel.renderer._container.closest("[inert]")).toBeNull();
     });
 
+    it("makes each entry inert in its own place, so the panel's sibling rules still match", async () => {
+        const { panel, setLocked } = await lockablePanel({ entriesIgnoreDisabled: true });
+        const placement = () =>
+            [...panel.host.querySelectorAll<HTMLElement>("[data-entry-id]")].map(
+                (entry) => `${entry.dataset.entryId} in ${entry.parentElement?.className}`,
+            );
+        const unlocked = placement();
+
+        await setLocked(true);
+
+        expect(placement()).toEqual(unlocked);
+        expect(
+            [...panel.host.querySelectorAll("[data-entry-id]")].filter(
+                (entry) => entry.closest("[inert]") === null,
+            ),
+        ).toEqual([]);
+    });
+
     it.each([false, true])(
         "draws the entries editable again once the lock is released (entries ignore `disabled`: %s)",
         async (entriesIgnoreDisabled) => {
