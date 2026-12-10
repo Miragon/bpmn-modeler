@@ -335,7 +335,7 @@ describe("the properties panel's field and pop-up shape (panel input put-back pi
 });
 
 describe("readRemountablePanel (bpmn-js-properties-panel renderer shape pin)", () => {
-    it("remounts the panel with the layout it was given", async () => {
+    it("remounts the panel with the layout it was given, still following the selection", async () => {
         const { container, panel } = mountWithPanel();
         const surface = await createModeler(container, {
             engine: "c8",
@@ -356,6 +356,14 @@ describe("readRemountablePanel (bpmn-js-properties-panel renderer shape pin)", (
             );
             await vi.waitFor(() => expect(general()).not.toBeNull());
             expect(general()!.classList).not.toContain("open");
+
+            // The renderer's own listeners must outlive a remount.
+            surface.getService<{ select(elements: unknown[]): void }>("selection").select([]);
+            await vi.waitFor(() =>
+                expect(
+                    panel.querySelector<HTMLInputElement>("#bio-properties-panel-id")?.value,
+                ).toBe("Process_1"),
+            );
 
             renderer.unmount();
             expect(general()).toBeNull();

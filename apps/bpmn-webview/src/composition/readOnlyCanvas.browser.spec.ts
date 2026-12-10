@@ -99,6 +99,18 @@ function panelHost(): HTMLElement | null {
     return document.querySelector<HTMLElement>("#js-properties-panel");
 }
 
+async function clickElement(id: string): Promise<void> {
+    await userEvent.click(
+        document.querySelector(`#js-canvas .djs-element[data-element-id="${id}"]`)!,
+    );
+}
+
+function panelElementId(): string | undefined {
+    return document.querySelector<HTMLInputElement>(
+        "#js-properties-panel-mount #bio-properties-panel-id",
+    )?.value;
+}
+
 function switchFailures(webview: WebviewUnderTest): number {
     return webview.host.loggedErrors.filter((message) =>
         message.startsWith("Unable to switch mode"),
@@ -231,6 +243,20 @@ describe("a canvas whose host text cannot be read", () => {
             documentRevision: webview.host.revision,
         });
         expect(webview.host.lostEdits).toEqual([REFUSED_MOVE]);
+    });
+
+    it("keeps the panel on the clicked element while read-only and once editable again", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+        const validText = webview.host.text;
+        await writeUnreadable(webview, cutInsideATag(validText));
+
+        await clickElement("Task_CheckOrder");
+        await vi.waitFor(() => expect(panelElementId()).toBe("Task_CheckOrder"), SYNC_WAIT);
+        webview.host.peerWrite(validText);
+        await vi.waitFor(() => expect(isLocked(webview!)).toBe(false), SYNC_WAIT);
+        await clickElement("Task_ShipOrder");
+
+        await vi.waitFor(() => expect(panelElementId()).toBe("Task_ShipOrder"), SYNC_WAIT);
     });
 
     it("announces no return for a text that turned valid before the banner showed", async () => {

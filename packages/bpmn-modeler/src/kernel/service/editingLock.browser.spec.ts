@@ -4,7 +4,7 @@ import "../../styles/themes.css";
 import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type { Shape } from "diagram-js/lib/model/Types";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import { createDesigner } from "../../composition/createDesigner";
@@ -153,6 +153,12 @@ class Session {
 
     refusals(): LostEditReport[] {
         return this.lost.filter((report) => report.edit === "refusedEdit");
+    }
+
+    panelField(id: string): string | undefined {
+        return document.querySelector<HTMLInputElement>(
+            `.bio-properties-panel-container #bio-properties-panel-${id}`,
+        )?.value;
     }
 
     panelFields(): HTMLInputElement[] {
@@ -398,6 +404,34 @@ describe.each(EDITABLE_SURFACES)("the editing lock on $name", ({ create }) => {
                 .panelFields()
                 .some((field) => !field.disabled && field.closest("[inert]") === null),
         ).toBe(true);
+    });
+
+    it("keeps the panel on the selection while it holds and once released", async () => {
+        const locked = await lockedSession();
+
+        locked.select("Task_1");
+        await vi.waitFor(() => expect(locked.panelField("id")).toBe("Task_1"));
+        locked.select("Gateway_1");
+        await vi.waitFor(() => expect(locked.panelField("id")).toBe("Gateway_1"));
+
+        locked.lock.unlock();
+        locked.select("Task_1");
+        await vi.waitFor(() => expect(locked.panelField("id")).toBe("Task_1"));
+        locked.rename("Released");
+        await vi.waitFor(() => expect(locked.panelField("name")).toBe("Released"));
+    });
+
+    it("shows the re-imported diagram in the panel once released, not an element from before", async () => {
+        session = await new Session().open(create);
+        session.select("Task_1");
+        await vi.waitFor(() => expect(session!.panelField("id")).toBe("Task_1"));
+        session.lock.lock("documentUnreadable");
+        session.lock.unlock();
+
+        await session.surface.reloadDiagram(RENAMED_XML);
+
+        // The kernel selects the re-imported Task_1 again; a panel left on the old one shows "A".
+        await vi.waitFor(() => expect(session!.panelField("name")).toBe("Renamed by a peer"));
     });
 
     it("decides every editor action the surface registers", async () => {
