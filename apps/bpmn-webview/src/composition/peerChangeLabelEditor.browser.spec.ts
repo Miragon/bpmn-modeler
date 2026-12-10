@@ -194,9 +194,11 @@ describe("an open label editor when a peer's change arrives", () => {
             expect({
                 editorOpen: labelEditorIsOpen(),
                 editorText: directEditingText(),
+                lostEdits: open.host.lostEdits,
             }).toEqual({
                 editorOpen: true,
                 editorText: scenario.typed,
+                lostEdits: [],
             });
             await completeLabelEditing();
             await vi.waitFor(
@@ -205,6 +207,25 @@ describe("an open label editor when a peer's change arrives", () => {
             );
             expect(open.host.text).toContain(`name="${scenario.peerRenamed.name}"`);
         });
+    });
+
+    it("reports no loss when a language switch re-imports while a label editor is open", async () => {
+        const scenario = SCENARIOS.a;
+        const open = await bootAndOpenLabelEditor(scenario);
+        let reimported = false;
+        open.surface.get<EventBus>("eventBus").on("import.done", () => {
+            reimported = true;
+        });
+
+        open.host.changeLanguage("de");
+        await vi.waitFor(() => expect(reimported).toBe(true), SYNC_WAIT);
+        await vi.waitFor(() => expect(labelEditorIsOpen()).toBe(true), SYNC_WAIT);
+
+        expect({
+            editorText: directEditingText(),
+            lostEdits: open.host.lostEdits,
+            warnings: droppedInputWarnings(open),
+        }).toEqual({ editorText: scenario.typed, lostEdits: [], warnings: [] });
     });
 
     describe(SCENARIOS.aSelected.variant, () => {
@@ -235,6 +256,7 @@ describe("an open label editor when a peer's change arrives", () => {
             await vi.waitFor(() => expect(open.host.syncs).toHaveLength(1), SYNC_WAIT);
             await pause(SYNC_QUIET_MS);
             expect(open.host.syncs.map((sync) => sync.outcome)).toEqual(["accepted"]);
+            expect(open.host.lostEdits).toEqual([]);
             expect(nameIn(open.host.text, scenario.editedElementId)).toBe(scenario.typed);
             expect(nameIn(open.host.text, scenario.peerRenamed.elementId)).toBe(
                 scenario.peerRenamed.name,
@@ -243,6 +265,25 @@ describe("an open label editor when a peer's change arrives", () => {
     });
 
     describe(SCENARIOS.bSelected.variant, () => {
+        it("a peer renames the element whose label I type: the page reports one loss that names the element", async () => {
+            const scenario = SCENARIOS.bSelected;
+            const open = await bootAndOpenLabelEditor(scenario);
+
+            await peerRenamesAndIsImported(open, scenario);
+            await vi.waitFor(() => expect(open.host.lostEdits).toHaveLength(1), SYNC_WAIT);
+            await pause(SYNC_QUIET_MS);
+
+            expect(open.host.lostEdits).toEqual([
+                {
+                    edit: "labelEdit",
+                    reason: "outsideChange",
+                    elementId: scenario.editedElementId,
+                    elementName: "Check order",
+                    text: scenario.typed,
+                },
+            ]);
+        });
+
         it("drops the label typed on the element the peer renamed, keeps the peer's name and keeps later keys off the canvas", async () => {
             const scenario = SCENARIOS.bSelected;
             const open = await bootAndOpenLabelEditor(scenario);
@@ -289,6 +330,7 @@ describe("an open label editor when a peer's change arrives", () => {
                 typedAnywhere: open.host.text.includes(scenario.typed),
                 syncs: syncSummaries(open, peerText),
                 warnings: droppedInputWarnings(open),
+                lostEdits: open.host.lostEdits,
             }).toEqual({
                 editorOpen: false,
                 onCanvas: false,
@@ -296,6 +338,16 @@ describe("an open label editor when a peer's change arrives", () => {
                 syncs: [],
                 warnings: [
                     `Dropped "${scenario.typed}" typed into the label of ${scenario.editedElementId}: the re-imported diagram no longer has ${scenario.editedElementId}`,
+                ],
+                // Named as the user saw it: the element is gone from the re-imported diagram.
+                lostEdits: [
+                    {
+                        edit: "labelEdit",
+                        reason: "outsideChange",
+                        elementId: scenario.editedElementId,
+                        elementName: "Ship order",
+                        text: scenario.typed,
+                    },
                 ],
             });
         });

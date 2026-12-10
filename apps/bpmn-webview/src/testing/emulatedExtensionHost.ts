@@ -1,5 +1,6 @@
 import {
     BpmnFileQuery,
+    LanguageQuery,
     type PageEditLoss,
     type PreviewCommandTable,
     type Query,
@@ -180,6 +181,11 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         if (!this.document.applyOutsideChange(text)) return;
         this.display();
         this.designIq?.documentChanged();
+    }
+
+    /** The user switching the editor's language, which the page re-translates by a re-import. */
+    changeLanguage(locale: string): void {
+        this.sendToWebview(new LanguageQuery(locale));
     }
 
     /**

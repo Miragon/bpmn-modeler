@@ -4,6 +4,7 @@ import type EventBus from "diagram-js/lib/core/EventBus";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
+import type { PageEditLoss } from "@miragon/bpmn-modeler-shared";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
@@ -107,6 +108,8 @@ interface PanelInputObservation {
     readonly typedInHostText: boolean;
     readonly logErrors: readonly string[];
     readonly droppedInputWarnings: readonly string[];
+    /** The losses the page reported to the host, from which a host raises its notice. */
+    readonly lostEdits: readonly PageEditLoss[];
     /** Each sync after the peer's write that carries the typed name, with the revision it went to. */
     readonly typedNameSyncs: readonly { outcome: string; atPeerRevision: boolean }[];
     readonly droppedWrites: number;
@@ -196,6 +199,7 @@ async function playPanelInputPeerChange(
         typedInHostText: host.text.includes(TYPED_NAME),
         logErrors: [...host.loggedErrors],
         droppedInputWarnings: host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
+        lostEdits: [...host.lostEdits],
         typedNameSyncs: host.syncs
             .slice(syncsBefore)
             .filter((sync) => sync.content.includes(TYPED_NAME))
@@ -344,6 +348,7 @@ function expectTypedNameKept(observation: PanelInputObservation, typedName = TYP
     expect.soft(observation.panelFieldValue, "the panel field").toBe(typedName);
     expect.soft(observation.typedInHostText, "the typed name in the host's text").toBe(true);
     expect.soft(observation.droppedInputWarnings, "dropped input the host logged").toEqual([]);
+    expect.soft(observation.lostEdits, "losses the page reported").toEqual([]);
 }
 
 /** Put back after the import, it commits through the panel's debounce as one edit the host accepts. */
@@ -363,10 +368,14 @@ function expectPutBackAndCommittedOnce(observation: PanelInputObservation, field
         .toBe(`bio-properties-panel-${fieldId}`);
 }
 
-/** The peer's name wins everywhere, the typed one is nowhere, and the log names the dropped value. */
+/**
+ * The peer's name wins everywhere, the typed one is nowhere, the log names the dropped value,
+ * and the page reports one loss that names the element as it was before the import.
+ */
 function expectTypedNameDropped(
     observation: PanelInputObservation,
     elementId: string,
+    elementName: string,
     droppedWarning: unknown = `Dropped "${TYPED_NAME}" typed into the name field of ${elementId}: the re-imported diagram changed that field`,
 ): void {
     expect
@@ -379,6 +388,9 @@ function expectTypedNameDropped(
     expect
         .soft(observation.droppedInputWarnings, "dropped input the host logged")
         .toEqual([droppedWarning]);
+    expect.soft(observation.lostEdits, "losses the page reported").toEqual([
+        { edit: "panelInput", reason: "outsideChange", elementId, elementName, text: TYPED_NAME },
+    ]);
 }
 
 async function openedFeelEditor(): Promise<HTMLElement> {
@@ -458,7 +470,8 @@ describe("a peer's change while input waits in the properties panel's debounce",
         });
 
         expectImportedAndSyncing(observation);
-        expectTypedNameDropped(observation, "Process_Order");
+        // The process had no name before, so the loss names it as the peer did.
+        expectTypedNameDropped(observation, "Process_Order", PEER_NAME);
     });
 
     it("keeps the process name typed with nothing selected across a peer's change to a task and commits it", async () => {
@@ -517,7 +530,7 @@ describe("a peer's change while input waits in the properties panel's debounce",
             });
 
             expectImportedAndSyncing(observation);
-            expectTypedNameDropped(observation, "Task_ShipOrder");
+            expectTypedNameDropped(observation, "Task_ShipOrder", "Ship order");
         });
 
         it("drops the typed name and commits nothing when the peer removes the task", async () => {
@@ -545,6 +558,15 @@ describe("a peer's change while input waits in the properties panel's debounce",
                 .toEqual([
                     `Dropped "${TYPED_NAME}" typed into the name field of Task_ShipOrder: the re-imported diagram no longer has Task_ShipOrder`,
                 ]);
+            expect.soft(observation.lostEdits, "losses the page reported").toEqual([
+                {
+                    edit: "panelInput",
+                    reason: "outsideChange",
+                    elementId: "Task_ShipOrder",
+                    elementName: "Ship order",
+                    text: TYPED_NAME,
+                },
+            ]);
         });
     });
 
@@ -588,6 +610,7 @@ describe("a peer's change while input waits in the properties panel's debounce",
                     expect
                         .soft(observation.droppedInputWarnings, "dropped input the host logged")
                         .toEqual([]);
+                    expect.soft(observation.lostEdits, "losses the page reported").toEqual([]);
                     expect
                         .soft(observation.typedNameSyncs, "syncs carrying the job type")
                         .toEqual([{ outcome: "accepted", atPeerRevision: true }]);
@@ -631,6 +654,14 @@ describe("a peer's change while input waits in the properties panel's debounce",
                             ),
                         ),
                     ]);
+                expect.soft(observation.lostEdits, "losses the page reported").toEqual([
+                    expect.objectContaining({
+                        edit: "panelInput",
+                        reason: "outsideChange",
+                        elementId: "Task_ShipOrder",
+                        elementName: "Ship order",
+                    }),
+                ]);
             });
         }
     });

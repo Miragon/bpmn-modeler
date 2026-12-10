@@ -130,6 +130,7 @@ describe("pasting Task_ShipOrder through the host clipboard when a peer changes 
     async function expectPastedIntoTheChangedDiagram(paste: PasteInProgress): Promise<void> {
         expect(pasteOutcome(paste)).toEqual(PASTED_INTO_THE_CHANGED_DIAGRAM);
         expect(paste.opened.host.loggedErrors).toEqual([]);
+        expect(paste.opened.host.lostEdits).toEqual([]);
         await expectLaterDragToReachTheHost(paste.opened);
     }
 
