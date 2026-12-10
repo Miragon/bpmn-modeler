@@ -2,7 +2,7 @@ import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { ActionNotifierPort, NotifierPort } from "../../kernel/port/hostPorts";
-import { DocumentSyncOutcome, isRefusedMerge } from "../domain/documentWrite";
+import { DocumentSyncOutcome } from "../domain/documentWrite";
 import { DroppedEdit, droppedPageEdit, droppedSyncEdit } from "../domain/droppedEdit";
 import { DroppedEditFold, OpenedNotice } from "../domain/droppedEditFold";
 import {
@@ -58,10 +58,8 @@ export class DroppedEditNotices {
                     droppedEditLogLine(uriDisplayName(editorId), drop.cause, {
                         ...write,
                         hostRevision: this.store.currentHostDocumentRevision(editorId),
-                        ...(isRefusedMerge(outcome) && {
-                            refusedMerge: outcome.refusedMerge,
-                            editedElements: outcome.editedElements,
-                        }),
+                        refusedMerge: drop.refusedMerge,
+                        editedElements: drop.elements,
                     }),
                 );
                 this.add(editorId, drop);

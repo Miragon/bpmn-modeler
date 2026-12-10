@@ -47,13 +47,14 @@ describe("droppedSyncEdit", () => {
         ["drops a refused write", "refused", { cause: "writeRefused" }],
         ["keeps a merged sync", "merged", undefined],
         [
-            "drops a sync the merge refused with the elements it changed",
+            "drops a sync the merge refused with the reason and the elements it changed",
             {
                 refusedMerge: "sameLines",
                 editedElements: [{ elementId: "Task_1", elementName: "Ship order" }],
             },
             {
                 cause: "staleRevision",
+                refusedMerge: "sameLines",
                 elements: [{ elementId: "Task_1", elementName: "Ship order" }],
             },
         ],

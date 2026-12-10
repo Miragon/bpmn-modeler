@@ -1,6 +1,12 @@
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
-import { DocumentSyncOutcome, EditedElement, isRefusedMerge, RefusedMerge } from "./documentWrite";
+import {
+    DocumentSyncOutcome,
+    EditedElement,
+    isRefusedMerge,
+    MergeRefusal,
+    RefusedMerge,
+} from "./documentWrite";
 
 /** Why the host did not write an edit it was given. */
 export type WriteLossCause = "staleRevision" | "writeRefused";
@@ -20,6 +26,7 @@ export type DroppedEdit = HostDroppedEdit | PageDroppedEdit;
 export interface HostDroppedEdit {
     readonly cause: HostLossCause;
     readonly lost?: undefined;
+    readonly refusedMerge?: MergeRefusal;
     readonly elements?: readonly EditedElement[];
 }
 
@@ -53,13 +60,15 @@ export function lostEditCause(outcome: DocumentSyncOutcome): WriteLossCause | un
     return isRefusedMerge(outcome) ? "staleRevision" : LOST_EDIT_CAUSE[outcome];
 }
 
-/** The drop for a sync's outcome, naming what a refused merge knows of the edit; `undefined` when it was not lost. */
+/** The drop for a sync's outcome, with a refused merge's reason and the elements it changed; `undefined` when it was not lost. */
 export function droppedSyncEdit(
     outcome: DocumentSyncOutcome,
 ): (HostDroppedEdit & { readonly cause: WriteLossCause }) | undefined {
     const cause = lostEditCause(outcome);
     if (!cause) return undefined;
-    return isRefusedMerge(outcome) ? { cause, elements: outcome.editedElements } : { cause };
+    return isRefusedMerge(outcome)
+        ? { cause, refusedMerge: outcome.refusedMerge, elements: outcome.editedElements }
+        : { cause };
 }
 
 // An outside change replaced the edit, as it replaces a sync made against an older
