@@ -1,7 +1,7 @@
 # Editing across a re-import
 
 - Status: accepted
-- Last reviewed: 2026-12-09
+- Last reviewed: 2026-12-10
 
 ## Context
 
@@ -39,23 +39,52 @@ no participant puts input back: the diagram is half drawn, so a restarted drag o
 would edit elements the next import replaces again; each participant only reports its loss, with
 the failed import as the reason (`restoresInputAfter`). `loadDiagram`, `newDiagram` and a direct
 `importXML` drop what was captured unsaid: they replace the document, so no edit to a revision of
-it was lost. A participant that throws, in capture or resume, is reported and does not abort the
-import. The page's document sync holds back an edit made while a host import runs, a resume's
+it was lost. A participant that throws, in capture or resume or in a resume's later put-back, is
+reported and does not abort the import; a put-back that throws no longer counts as pending
+input. The page's document sync holds back an edit made while a host import runs, a resume's
 included, and sends it once the import ended, at the revision imported. Properties-panel input
-still waiting in its debounce is the first participant and is dropped, not applied: it was typed
-against the revision the import replaces, and applied inside the import it lands on removed
-elements, adds an implicit root and breaks the import or every later export. The peer wins on the same element. The panel's
-text fields also commit on blur outside the debounce, and removing a focused field fires that
-blur, so the cancel takes the focus out of a focused panel field with its blur commit held back.
-It does so on every import, not only when it dropped input: the blur commits the trimmed value,
-which differs from an applied value with an edge space. The panel library, which knows its entries'
-call shapes, reads each dropped value's text; the kernel reads no call arguments. Costs: input
-typed while a peer changes another element is dropped too until
-[#3012](https://github.com/Miragon/bpmn-modeler/issues/3012) puts it back, a focused panel field
-loses the caret on every import (in the measured name-field cases the re-render took it anyway),
-and the user sees only a log line (`onWarning`, else `console.warn`) until
+still waiting in its debounce is the first participant and is dropped before the import, not
+applied: it was typed against the revision the import replaces, and applied inside the import it
+lands on removed elements, adds an implicit root and breaks the import or every later export. The
+panel's text fields also commit on blur outside the debounce, and removing a focused field fires
+that blur, so the cancel takes the focus out of a focused panel field with its blur commit held
+back, on every import. It moves the focus into a hidden holder, not onto the page's body: there
+the canvas would take it (the bridged clipboard's focus repair after `selection.changed`), and a
+key meant for the field would run a diagram shortcut; Backspace deleted the selected element. The
+holder collects the keys typed meanwhile.
+
+After a re-import the focused field's last dropped value goes back into the same field of the
+element with the same id, once the panel drew that field again, and waits in the debounce like a
+key, so it commits as one normal edit at the imported revision; the focus and caret come back, and
+the keys the holder collected are inserted at the caret. A text or FEEL pop-up the input was typed
+into reopens with it, since the panel's redraw closes it; a flush meanwhile writes into the field.
+A focused field with nothing waiting gets its focus and caret back the same way. The peer wins on
+the same field: the conflict is decided on the field alone, against the field's start text, its
+text before the first key of the waiting input, which the panel records (with nothing waiting a
+field shows the document's value; a field with a validation error keeps the start of its earlier
+input). A field that changed, an element that is gone or a field the element no longer shows drops
+the input with a `LocalInputLoss`; so do input of fields without the focus, a user who clicked,
+moved the focus or typed new input meanwhile, a field not drawn in about a second of counted
+ticks, and a flush that comes before the panel drew it. The panel announces a redraw before it
+renders it, so a field counts as drawn only after its update and a task later, and never the field
+the cancel left. While the input is on its way
+back the surface reports pending input, and a newer import takes it over, so only one restore ever
+writes. The resume returns a promise of its losses, which `ImportCarry` reports when it settles,
+without holding up the later participants. The panel library, which knows its fields, reads and
+writes them through the slot's put-back members; the kernel reads no call arguments.
+
+Costs: document listeners for the start texts; the put-back reads the panel's public DOM and
+CodeMirror's `findFromDOM` (see [Dependencies](dependencies.md#private-upstream-apis)), so a
+renamed class drops the input as before; a reopened pop-up comes back at its default size and
+place; the holder swallows the keys typed after a dropped input until the user clicks, and it
+keeps only typed characters, so Backspace, Delete or an arrow key pressed during the hold is lost;
+only text fields are held, so a focused checkbox loses the focus as before; input of a
+second field typed within the debounce is dropped; under imports slower than the 600 ms debounce
+a restored edit can go out while a throttled import waits, and the host drops it as stale until
+[#3005](https://github.com/Miragon/bpmn-modeler/issues/3005); the user sees only a log line
+(`onWarning`, else `console.warn`) until
 [#3006](https://github.com/Miragon/bpmn-modeler/issues/3006); a `debounceInput` slot without
-`cancel` keeps the break.
+`cancel` keeps the break, and one without the put-back members drops the input.
 
 ### Gestures across a re-import
 
@@ -121,9 +150,11 @@ upstream-shape test.
 
 The label participant and the command-stack wrap read private upstream members, pinned by the
 [upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts); the gesture
-participant reads `dragging.context()`, pinned by the kernel's gesture spec. The rules are held by
+participant reads `dragging.context()`, pinned by the kernel's gesture spec; the same test pins the
+panel DOM and the CodeMirror lookup the panel input put-back reads. The rules are held by
 `viewState.spec.ts` and `viewState.browser.spec.ts` (the view kept across a re-import), the kernel
-specs beside each participant (`importCarry.spec.ts`, `gestureCarry.browser.spec.ts`,
-`labelEditorCarry.browser.spec.ts`), `commandStackRecovery.browser.spec.ts` for the wrap, the
+specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
+`gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`), the panel library's
+`panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
 and the webview's `peerChange*` browser specs.

@@ -1,4 +1,4 @@
-const PANEL_FIELD_CONTAINERS = ".bio-properties-panel, .bio-properties-panel-popup";
+import { PANEL_FIELD_CONTAINERS } from "./panelFieldText";
 
 /**
  * Takes the focus out of a focused panel or pop-up field without the panel's
@@ -6,10 +6,10 @@ const PANEL_FIELD_CONTAINERS = ".bio-properties-panel, .bio-properties-panel-pop
  * blur handler commits the trimmed value outside the debounce, so before an
  * import it would edit the element the import removes.
  */
-export function blurPanelFieldWithoutCommit(): void {
+export function blurPanelFieldWithoutCommit(): boolean {
     const focused = document.activeElement;
     if (!(focused instanceof HTMLElement) || !focused.closest(PANEL_FIELD_CONTAINERS)) {
-        return;
+        return false;
     }
     // A capture listener on the target runs before the panel's own `onBlur` there.
     const holdBack = (event: Event): void => event.stopImmediatePropagation();
@@ -19,4 +19,5 @@ export function blurPanelFieldWithoutCommit(): void {
     } finally {
         focused.removeEventListener("blur", holdBack, { capture: true });
     }
+    return true;
 }

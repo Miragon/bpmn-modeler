@@ -193,6 +193,30 @@ describe("flushable debounceInput", () => {
         expect(debounceInput.cancel()).toEqual([]);
     });
 
+    it("hands the owner the origin of the entry's earlier call that still waits, so a start text can stay", () => {
+        const seen: unknown[] = [];
+        let fieldText = "Ship order";
+        const debounceInput = createFlushableDebounceInput(INPUT_DELAY_MS, {
+            describeCall: (previous) => {
+                seen.push(previous);
+                return { fieldId: "name", startText: previous?.startText ?? fieldText };
+            },
+        });
+        const setName = debounceInput((_name: string) => {});
+
+        setName("D");
+        fieldText = "D";
+        setName("Di");
+        vi.advanceTimersByTime(INPUT_DELAY_MS);
+        fieldText = "Di";
+        setName("Dis");
+
+        expect(seen).toEqual([undefined, { fieldId: "name", startText: "Ship order" }, undefined]);
+        expect(debounceInput.cancel()).toMatchObject([
+            { origin: { fieldId: "name", startText: "Di" } },
+        ]);
+    });
+
     it("leaves the origin and the text out when no one describes the calls", () => {
         const { debounceInput, setName } = nameEntry();
 

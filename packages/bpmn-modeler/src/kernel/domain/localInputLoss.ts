@@ -9,7 +9,11 @@ interface PanelInputLoss {
     readonly elementId?: string;
     readonly field?: string;
     readonly text?: string;
-    readonly reason: ImportOutcome;
+    /**
+     * It could not be put back, the re-import failed, the element is gone, or a
+     * peer changed that field.
+     */
+    readonly reason: ImportOutcome | "gone" | "changed";
 }
 
 /** A drag the import ended. */
@@ -73,14 +77,17 @@ function changedReason(elementId: string): string {
 }
 
 const PANEL_INPUT_REASONS = {
-    imported: "the diagram was re-imported before it was applied",
-    failed: FAILED,
-} as const satisfies Record<ImportOutcome, string>;
+    imported: () => "the diagram was re-imported before it was applied",
+    failed: () => FAILED,
+    gone: goneReason,
+    changed: () => "the re-imported diagram changed that field",
+} as const satisfies Record<PanelInputLoss["reason"], (elementId: string) => string>;
 
 function panelInputWarning({ elementId, field, text, reason }: PanelInputLoss): string {
     const target = field === undefined ? "the properties panel" : `the ${field} field`;
     const of = elementId === undefined ? "" : ` of ${elementId}`;
-    return `Dropped ${quoted(text) ?? "input"} typed into ${target}${of}: ${PANEL_INPUT_REASONS[reason]}`;
+    const why = PANEL_INPUT_REASONS[reason](elementId ?? "the element");
+    return `Dropped ${quoted(text) ?? "input"} typed into ${target}${of}: ${why}`;
 }
 
 function gestureReason(loss: GestureLoss): string {

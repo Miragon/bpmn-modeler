@@ -101,7 +101,7 @@ describe("FlushableDebounceInputModule", () => {
         expect(debounceInput.cancel()).toEqual([
             {
                 args: ["Approve invoice"],
-                origin: { elementId: "Task_1", fieldId: "name" },
+                origin: { elementId: "Task_1", fieldId: "name", startText: "" },
                 text: "Approve invoice",
             },
         ]);

@@ -8,7 +8,7 @@ import { userEvent } from "vitest/browser";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { requireElement, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
-import { peerRenames } from "../testing/peerChange";
+import { peerRenames, peerWrites } from "../testing/peerChange";
 import { PANEL_SYNC_WAIT, settle, untilSyncsSettle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -54,12 +54,21 @@ async function typeIntoScriptPopup(text: string): Promise<void> {
     await userEvent.type(requireElement(".bio-properties-panel-text-popup textarea"), text);
 }
 
+// The pop-up reopens with the kept input rather than writing it into the field.
 const PENDING_SCRIPT_INPUT = [
     {
         where: "the script field",
         type: (text: string) => typeIntoPropertiesField("scriptValue", text),
+        restoredInto: "#js-properties-panel-mount #bio-properties-panel-scriptValue",
+        // Typing into the field replaces its text.
+        typedScript: 'print("typed")',
     },
-    { where: "the script pop-up editor", type: typeIntoScriptPopup },
+    {
+        where: "the script pop-up editor",
+        type: typeIntoScriptPopup,
+        restoredInto: ".bio-properties-panel-text-popup textarea",
+        typedScript: 'print("ship")print("typed")',
+    },
 ];
 
 describe("Task_ShipOrder's inline script when a peer changes the document", () => {
@@ -101,23 +110,44 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.loggedErrors).toEqual([]);
         });
 
-        // The import drops the input for now, even though the peer changed another task.
-        it.fails(
-            `keeps the input ${input.where} held across a peer's change to another task`,
-            async () => {
-                const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
-                webview = opened;
-                await selectElement("Task_ShipOrder");
-                await input.type('print("typed")');
+        it(`keeps the input ${input.where} held across a peer's change to another task`, async () => {
+            const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
+            webview = opened;
+            await selectElement("Task_ShipOrder");
+            await input.type('print("typed")');
 
-                await peerRenames(opened, "Task_CheckOrder", "Verify order");
-                await untilSyncsSettle(opened);
+            await peerRenames(opened, "Task_CheckOrder", "Verify order");
+            await untilSyncsSettle(opened);
+            const focused = document.activeElement;
 
-                expect(opened.host.text).toContain('print("typed")');
-                expect(opened.host.text).toContain('name="Verify order"');
-                expect(opened.host.loggedErrors).toEqual([]);
-            },
-        );
+            expect(opened.host.text).toContain('print("typed")');
+            expect(opened.host.text).toContain('name="Verify order"');
+            expect(opened.host.loggedErrors).toEqual([]);
+            expect(
+                opened.host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
+            ).toEqual([]);
+            expect(focused).toBe(document.querySelector(input.restoredInto));
+            expect((focused as HTMLTextAreaElement | null)?.value).toBe(input.typedScript);
+        });
+
+        it(`drops the input ${input.where} held when the peer changes the script`, async () => {
+            const opened = await WebviewUnderTest.boot(bootstrap, { xml: SCRIPT_TASK_XML });
+            webview = opened;
+            await selectElement("Task_ShipOrder");
+            await input.type('print("typed")');
+
+            await peerWrites(opened, opened.host.text.replace('print("ship")', 'print("peer")'));
+            await untilSyncsSettle(opened);
+
+            expect(opened.host.text).toContain('print("peer")');
+            expect(opened.host.text).not.toContain('print("typed")');
+            expect(opened.host.loggedErrors).toEqual([]);
+            expect(
+                opened.host.loggedWarnings.filter((line) => line.startsWith("Dropped ")),
+            ).toEqual([
+                `Dropped "${input.typedScript}" typed into the scriptValue field of Task_ShipOrder: the re-imported diagram changed that field`,
+            ]);
+        });
     }
 
     describe("open in a script tab", () => {

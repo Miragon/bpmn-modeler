@@ -57,3 +57,47 @@ describe("PendingPanelInput", () => {
         expect(() => pending.flush()).not.toThrow();
     });
 });
+
+describe("PendingPanelInput's put-back", () => {
+    const restoreMembers = {
+        focusedField: () => undefined,
+        readField: () => ({ kind: "waiting" }),
+        openPopup: async () => false,
+        writeField: () => false,
+    };
+    const flushable = { hasPending: () => false, flush: () => {}, cancel: () => [] };
+
+    it("offers the slot's put-back when the slot has every member of it", () => {
+        const slot = { ...flushable, ...restoreMembers };
+
+        expect(inputIn(slot).restore()).toBe(slot);
+    });
+
+    it.each([
+        {
+            slot: "a slot without writeField",
+            value: { ...flushable, ...restoreMembers, writeField: undefined },
+        },
+        { slot: "a slot written before put-back joined the contract", value: flushable },
+        { slot: "no slot, as on a destroyed surface", value: undefined },
+    ])("offers none with $slot", ({ value }) => {
+        expect(inputIn(value).restore()).toBeUndefined();
+    });
+
+    it("counts held-back input as pending until it is released, and finishes it on a flush", () => {
+        const pending = inputIn(flushable);
+        const finished: string[] = [];
+        const waiting = { finishNow: () => finished.push("finished") };
+
+        pending.holdBack(waiting);
+        expect(pending.hasPending()).toBe(true);
+        expect(pending.hasWaitingInput()).toBe(false);
+        pending.flush();
+        pending.release({ finishNow: () => {} });
+        expect(pending.hasPending()).toBe(true);
+        pending.release(waiting);
+
+        expect(finished).toEqual(["finished"]);
+        expect(pending.hasPending()).toBe(false);
+    });
+});

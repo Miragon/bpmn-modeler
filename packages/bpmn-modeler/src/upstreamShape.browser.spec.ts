@@ -1,3 +1,4 @@
+import { EditorView } from "@codemirror/view";
 import Modeler from "bpmn-js/lib/Modeler";
 import NavigatedViewer from "bpmn-js/lib/NavigatedViewer";
 import bpmnLintingModule from "bpmn-js-bpmnlint";
@@ -11,13 +12,15 @@ import { getPopupMenuContext } from "@miragon/bpmn-modeler-append-menu";
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
 import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
-import { mountCanvas, removeMounts } from "./testing/surfaceMount";
+import { createModeler } from "./composition/createModeler";
+import { mountCanvas, mountWithPanel, removeMounts } from "./testing/surfaceMount";
 
 /**
  * Pins the private upstream shapes the typed adapters (WP1) reach into against
  * the *installed* bpmn-js / diagram-js / bpmn-js-bpmnlint — so a renovate bump
  * that moves `directEditing._textbox.content` or `_active`, `popupMenu._getContext`,
- * `commandStack._currentExecution`, the
+ * `commandStack._currentExecution`, the properties panel's field ids and pop-up
+ * button that the panel input put-back reads, the
  * `linting` overlay bookkeeping or the `saveXML` result contract fails here
  * loudly rather than silently no-op'ing in production. Runs against real
  * Chromium because direct editing and the popup menu need layout and focus
@@ -206,5 +209,66 @@ describe("bpmn-js base constructors (the kernel's base pin)", () => {
         expect(
             (NavigatedViewer.prototype as { createDiagram?: unknown }).createDiagram,
         ).toBeUndefined();
+    });
+});
+
+describe("the properties panel's field and pop-up shape (panel input put-back pin)", () => {
+    const FEEL_JOB_TYPE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:serviceTask id="Task_1" name="A">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="=shipOrder" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1">
+        <dc:Bounds x="200" y="200" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+    it("draws a FEEL field as CodeMirror content under the entry's field id, and opens its pop-up editor named after the entry", async () => {
+        const { container, panel } = mountWithPanel();
+        const surface = await createModeler(container, {
+            engine: "c8",
+            propertiesPanel: { parent: panel },
+            linting: false,
+        });
+        try {
+            await surface.loadDiagram(FEEL_JOB_TYPE_XML);
+            surface.selection.selectElementsByIds(["Task_1"]);
+            const entry = await vi.waitFor(() => {
+                const found = panel.querySelector<HTMLElement>(
+                    '[data-entry-id="taskDefinitionType"]',
+                );
+                if (!found) throw new Error("No job type entry");
+                return found;
+            });
+            const content = await vi.waitFor(() => {
+                const found = entry.querySelector<HTMLElement>(
+                    ".cm-content#bio-properties-panel-taskDefinitionType",
+                );
+                if (!found || !EditorView.findFromDOM(found)) throw new Error("No CodeMirror view");
+                return found;
+            });
+            expect(EditorView.findFromDOM(content)?.state.doc.toString()).toBe("shipOrder");
+
+            entry.querySelector<HTMLElement>(".bio-properties-panel-open-feel-popup")!.click();
+
+            await vi.waitFor(() => {
+                const editor = document.querySelector(
+                    '.bio-properties-panel-popup [name="taskDefinitionType"] .cm-content',
+                );
+                if (!(editor instanceof HTMLElement) || !EditorView.findFromDOM(editor)) {
+                    throw new Error("No pop-up editor");
+                }
+            });
+        } finally {
+            surface.destroy();
+        }
     });
 });

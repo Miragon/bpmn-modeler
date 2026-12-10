@@ -1,4 +1,4 @@
-import type { TextRange } from "../domain/labelEditAcrossImport";
+import type { TextRange } from "../domain/textRange";
 
 // Offsets count the characters of the editor's text nodes, read and written the same way.
 function offsetIn(content: HTMLElement, node: Node, offset: number): number {
