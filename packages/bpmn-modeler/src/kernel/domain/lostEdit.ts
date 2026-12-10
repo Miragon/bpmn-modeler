@@ -2,7 +2,7 @@ import { type LocalInputLoss, localInputLossWarning } from "./localInputLoss";
 import { type StoppedCommand, stoppedCommandWarning } from "./stoppedCommand";
 
 /** Why an edit of the user's was lost: an outside change replaced it, the re-import failed, or it threw. */
-export type LostEditReason = "outsideChange" | "importFailed" | "commandFailed";
+type LostEditReason = "outsideChange" | "importFailed" | "commandFailed";
 
 /** An edit of the user's that never reached the diagram, or was stopped while it ran. */
 export interface LostEditReport {

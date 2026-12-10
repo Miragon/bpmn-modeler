@@ -14,7 +14,7 @@ interface CurrentExecutionShape {
 }
 
 /** A diagram element, as a command's context holds it. */
-export interface CommandElement {
+interface CommandElement {
     readonly id: string;
     readonly businessObject?: unknown;
 }

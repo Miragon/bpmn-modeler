@@ -71,7 +71,7 @@ export function holdsExistingElements({ prefix, hasSource }: DragDescriptor): bo
 }
 
 /** The words a warning names a carried drag with, or `undefined` for a drag no rule knows. */
-export function carriedDragWords(prefix: string): string | undefined {
+function carriedDragWords(prefix: string): string | undefined {
     return carried(prefix)?.words;
 }
 
