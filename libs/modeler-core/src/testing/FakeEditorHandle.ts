@@ -55,6 +55,12 @@ export class FakeEditorHandle implements EditorHandle {
     hidden = false;
     /** The host refuses writes and leaves the content as it is. */
     refusesWrites = false;
+    /**
+     * Plays VS Code refusing a write because another change landed while it was
+     * in flight: the text it returns replaces the content, the change event
+     * fires, and then the write is refused. `undefined` writes as usual.
+     */
+    changeDuringWrite?: (content: string) => string | undefined;
     /** The host refuses saves, as on a veto or a failed disk write. */
     refusesSaves = false;
     saveCount = 0;
@@ -108,6 +114,12 @@ export class FakeEditorHandle implements EditorHandle {
     async writeContent(content: string): Promise<DocumentWriteOutcome> {
         if (content === this.content) return "unchanged";
         if (this.refusesWrites) return "refused";
+        const crossing = this.changeDuringWrite?.(content);
+        if (crossing !== undefined) {
+            await Promise.resolve();
+            this.changeDocument(crossing);
+            return "refused";
+        }
         this.changeDocument(content);
         return "applied";
     }

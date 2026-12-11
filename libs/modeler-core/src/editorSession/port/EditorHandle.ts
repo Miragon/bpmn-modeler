@@ -34,7 +34,9 @@ export interface EditorHandle {
      * @returns `unchanged` only when the document holds `content` afterwards
      * without an edit; `stale` when the host refused it because the document
      * moved past `expectedDocumentRevision`; `refused` for any other write the
-     * host did not apply.
+     * host did not apply. A host that cannot tell why it refused answers
+     * `refused`; the core reads that as `stale` when its revision moved during
+     * the write.
      */
     writeContent(content: string, expectedDocumentRevision?: number): Promise<DocumentWriteOutcome>;
     /**

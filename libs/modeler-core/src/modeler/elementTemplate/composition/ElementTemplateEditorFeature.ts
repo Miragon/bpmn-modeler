@@ -46,7 +46,7 @@ export class ElementTemplateEditorFeature {
     readonly participants: readonly EditorSessionParticipant[];
 
     constructor({ settings, notifier, actionNotifier }: ElementTemplateEditorPorts) {
-        const documents = new EditorSessionDocuments(this.store);
+        const documents = new EditorSessionDocuments(this.store, notifier);
         const service = new ElementTemplateEditorService(this.store, documents, settings, notifier);
         const flushes = new DocumentFlushService(this.store, notifier);
         this.droppedEdits = new DroppedEditNotices(this.store, notifier, actionNotifier);

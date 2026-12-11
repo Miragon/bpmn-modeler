@@ -34,30 +34,62 @@ const documentOf = (row: CrossingCase, side: Side, process: readonly string[]): 
         .join("\n")
         .replace("PLATFORM", row.platforms?.[side] ?? TABLE.platform);
 
+function expectOutcome(row: CrossingCase, outcome: unknown, content: string): void {
+    const { theirs, expected } = row;
+    if (expected === "alreadyMerged") {
+        expect(outcome).toBe("alreadyMerged");
+        expect(content).toBe(documentOf(row, "theirs", theirs));
+    } else if ("merged" in expected) {
+        expect(outcome).toBe("merged");
+        expect(content).toBe(documentOf(row, "merged", expected.merged));
+    } else {
+        expect(outcome).toMatchObject({ refusedMerge: expected.refused });
+        expect(content).toBe(documentOf(row, "theirs", theirs));
+    }
+}
+
+function openBase(row: CrossingCase, rules: BpmnCrossingEditRules) {
+    const host = createTestHost();
+    const sync = new EditorDocumentSync(host.store, host.documents, rules);
+    const editor = host.openEditor("/work/order.bpmn", documentOf(row, "base", row.base));
+    sync.register(editor.id);
+    sync.read(editor.id, false);
+    return { sync, editor };
+}
+
+// The host writes nothing for an edit that equals the base or the document, so it has nothing to refuse.
+const writtenEdits = TABLE.cases.filter(
+    (row) =>
+        documentOf(row, "ours", row.ours) !== documentOf(row, "base", row.base) &&
+        documentOf(row, "ours", row.ours) !== documentOf(row, "theirs", row.theirs),
+);
+
 describe("the core's merge of a BPMN edit that crossed a document change", () => {
     const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
 
     it.each(TABLE.cases)("$name", async (row) => {
-        const { base, theirs, ours, expected } = row;
-        const host = createTestHost();
-        const sync = new EditorDocumentSync(host.store, host.documents, rules);
-        const editor = host.openEditor("/work/order.bpmn", documentOf(row, "base", base));
-        sync.register(editor.id);
-        sync.read(editor.id, false);
-        editor.content = documentOf(row, "theirs", theirs);
+        const { sync, editor } = openBase(row, rules);
+        editor.content = documentOf(row, "theirs", row.theirs);
         sync.read(editor.id, true);
 
-        const outcome = await sync.sync(editor.id, documentOf(row, "ours", ours), 0);
+        const outcome = await sync.sync(editor.id, documentOf(row, "ours", row.ours), 0);
 
-        if (expected === "alreadyMerged") {
-            expect(outcome).toBe("alreadyMerged");
-            expect(editor.content).toBe(documentOf(row, "theirs", theirs));
-        } else if ("merged" in expected) {
-            expect(outcome).toBe("merged");
-            expect(editor.content).toBe(documentOf(row, "merged", expected.merged));
-        } else {
-            expect(outcome).toMatchObject({ refusedMerge: expected.refused });
-            expect(editor.content).toBe(documentOf(row, "theirs", theirs));
-        }
+        expectOutcome(row, outcome, editor.content);
+    });
+
+    it.each(writtenEdits)("$name, when the change lands while the edit is written", async (row) => {
+        const { sync, editor } = openBase(row, rules);
+        editor.onDidChangeDocument(() => sync.read(editor.id, true));
+        const ours = documentOf(row, "ours", row.ours);
+        editor.changeDuringWrite = (content) =>
+            content === ours ? documentOf(row, "theirs", row.theirs) : undefined;
+
+        const outcome = await sync.sync(editor.id, ours, 0);
+
+        expectOutcome(row, outcome, editor.content);
+    });
+
+    it("leaves out of the write race only the edits the host never writes", () => {
+        expect(TABLE.cases.length - writtenEdits.length).toBe(2);
     });
 });

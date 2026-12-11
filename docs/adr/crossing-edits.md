@@ -18,7 +18,10 @@ the notice for an edit that is still dropped is in
 Where the core counts the revisions itself (VS Code, the standalone app), a BPMN page sync or
 save-flush export made against a replaced revision is merged with the document, not dropped
 (`CrossingEditMerge` in `editorSession`, its rules from `BpmnCrossingEditRules`), whether it was
-stale on arrival or went stale while it waited in the editor queue.
+stale on arrival, went stale while it waited in the editor queue, or the host refused its write
+because the document changed while it was written. VS Code refuses such a write without saying
+why, so the core reads a refusal as stale when its revision moved during the write
+(`hostWriteOutcome` in `editorSession`): VS Code fires the change event before it answers the edit.
 
 - **Where.** On the host, in the editor queue: only the host holds the text of every recent
   revision and orders the writes, while the page may not yet have imported the text it would merge
@@ -35,7 +38,8 @@ stale on arrival or went stale while it waited in the editor queue.
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
-  content after the gate (three tries) and after the write, then advances the revision, so a page
+  content after the gate and after the write (three tries; a merged write refused after another
+  change counts as one), then advances the revision, so a page
   edit made on the text before the merged one is merged too, and pushes the merged text itself,
   because its echo guard keeps the change event from doing so.
 - **Conflict rule.** Where both changed the same lines, past the line diff's bound, or where the
@@ -92,6 +96,7 @@ Costs: the soak builds our repository in the container on every run (about 1.5 m
 designIQ per state. It reads designIQ's log texts, setting keys and build scripts, and VS Code's
 log lines for a refused edit and a save error, so a change on either side breaks it until the
 soak follows; the detector check makes that loud rather than silent. A refusal by VS Code carries
-no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names. A spec
-builds that log line with the core's own function, so a rewording fails there.
+no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names. Our log
+names each of our refused writes: with a warning when the edit is dropped, with an info line when
+it is merged. Specs build both lines with the core's own functions, so a rewording fails there.
 

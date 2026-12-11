@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { EditorSessionDocuments, EditorSessionStore } from "@miragon/bpmn-modeler-core";
-import { describeDocumentContract } from "@miragon/bpmn-modeler-core/testing";
+import { describeDocumentContract, RecordingNotifier } from "@miragon/bpmn-modeler-core/testing";
 import { describe, expect, it } from "vitest";
 
 import { addressesSession, intellijDocumentWrite } from "../../../__fixtures__/intellijDocumentWrite";
@@ -171,7 +171,7 @@ describeDocumentContract("EditorSessionDocuments over RpcEditorHandle", () => {
 
     // Each control does what the bridge's handler for the host's notification does.
     return {
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, new RecordingNotifier()),
         open: (path, content) => {
             const meta = host.open(path, content);
             mirror.register(meta, content);

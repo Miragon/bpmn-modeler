@@ -75,3 +75,24 @@ export function sameDocumentText(actual: string, expected: string): boolean {
 export function writeBaseRevision(documentRevision: number | undefined): number {
     return documentRevision ?? 0;
 }
+
+/**
+ * What a write the host answered amounts to: a refusal while the core learned
+ * of a newer revision is that change's doing, as VS Code refuses an edit to a
+ * document that changed in the meantime without saying so.
+ */
+export function hostWriteOutcome(
+    answer: DocumentWriteOutcome,
+    revisionMovedDuringWrite: boolean,
+): DocumentWriteOutcome {
+    return answer === "refused" && revisionMovedDuringWrite ? "stale" : answer;
+}
+
+/** The output-channel line for one write the host refused because the document changed while it was written. */
+export function refusedForOutsideChangeLogLine(
+    fileName: string,
+    writeRevision: number,
+    documentRevision: number,
+): string {
+    return `${fileName}: the editor refused a write made against revision ${writeRevision}: the file changed to revision ${documentRevision} while it was written.`;
+}

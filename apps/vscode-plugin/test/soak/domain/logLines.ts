@@ -45,9 +45,14 @@ export function isFileModifiedSince(line: LogLine): boolean {
     return isSaveError(line) && /File Modified Since|is newer/i.test(line.text);
 }
 
-/** Our host's line for a write VS Code refused (droppedEditLogLine, cause writeRefused). */
+/**
+ * Our host's line for a write VS Code refused: dropped (droppedEditLogLine,
+ * cause writeRefused) or merged after an outside change (refusedForOutsideChangeLogLine).
+ */
 export function isOurRefusedWrite({ text }: LogLine): boolean {
-    return /was not written: the editor refused the write/.test(text);
+    return /was not written: the editor refused the write|the editor refused a write made against revision/.test(
+        text,
+    );
 }
 
 /** A warning or an error in our output channel. */
