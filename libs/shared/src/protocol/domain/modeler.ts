@@ -101,6 +101,7 @@ import type {
 
 // =================================== Queries ==================================>
 export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
+    /** A host sets up a new file before it posts one, so a blank content is a document someone emptied. */
     public readonly content: string;
 
     /**

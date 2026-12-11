@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-10
+- Last reviewed: 2026-12-11
 
 ## Context
 
@@ -79,11 +79,14 @@ that is empty while its editor session has seen no model but its own initializat
 initialized (the BPMN engine pick, the DMN and Form blank model), so undoing that
 initialization initializes the file again. Once the session has seen another model, an empty
 document is an outside change (a peer, a text editor beside) or the user's own undo past
-their first edit, which the core cannot tell apart: it writes nothing, asks nothing and
-posts nothing, because a blank model would overwrite a peer's change for everyone. The cost,
-until the page is told ([#3013](https://github.com/Miragon/bpmn-modeler/issues/3013)): it keeps
-its last diagram, a tab shown again while the document is empty stays blank, and canvas
-edits made while the document stays empty are dropped without notice. Each modeler
+their first edit, which neither the core nor the page needs to tell apart: the core writes
+nothing and asks nothing, because a blank model would overwrite a peer's change for everyone.
+BPMN posts the blank text at its revision, and the page shows it read-only
+([An emptied document](#an-emptied-document)). DMN and Form still post nothing: the page keeps
+its last model editable, each edit is answered `stale` with the lost-edit notice, and a page
+rebuilt meanwhile stays blank. The DMN page skips a blank import and marks its revision
+imported, so posting it would write the last model into the emptied document; DMN has no lock
+and is outside [#2008](https://github.com/Miragon/bpmn-modeler/issues/2008). Each modeler
 service adds only its document type and one `DocumentRenderParticipant` re-renders on a
 host change. The BPMN and DMN webviews and the element-template editor share
 `WebviewDocumentSync` (`libs/editor-chrome`), one rule with no per-editor switch. Form keeps its
@@ -179,17 +182,14 @@ Platform-owned saves:
 
 A host text the BPMN editor rejects (a peer's half-typed XML, conflict markers, a text without a
 diagram) makes the canvas read-only until the next text it can read, the last good one included.
-Only a rejection of the text enters this state: the kernel marks it with `code: "unreadableText"`
-(`unreadableText()` in `@miragon/bpmn-modeler-types`), so a failure of the editor itself never
-locks. The page's revision stays at the last import, and `WebviewDocumentSync` reports
-`becameUnreadable` and `becameReadable` once each (`HostDocumentReadability`, `libs/editor-chrome`).
-`ReadOnlyCanvas` locks every surface the page builds while unreadable, before it loads, through the
-kernel's `editingLock` ([Editing across a re-import](editing-across-reimport.md#the-editing-lock)).
+Only a rejection of the text enters this state (`code: "unreadableText"`), so a failure of the
+editor itself never locks. The page's revision stays at the last import. `ReadOnlyCanvas` locks
+every surface the page builds while unreadable, before it loads, through the kernel's
+`editingLock` ([Editing across a re-import](editing-across-reimport.md#the-editing-lock)).
 A flush answers `host-updated` meanwhile, so no host writes the page's export over the text.
 
 - **The banner.** A status box on the canvas (`mountReadOnlyBanner`), below the search pad, says
-  why: "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text
-  is valid again." It shows 800 ms after the rejection, or at once when an edit is refused, and
+  why. It shows 800 ms after the rejection, or at once when an edit is refused, and
   goes at once with the next readable text, so a typing peer does not make it flicker (design
   guide §13.5). Its `role="alert"` node is inserted once per episode; a polite region that exists
   from mount announces the return, only after the banner showed. The kernel's import guard keeps
@@ -199,10 +199,9 @@ A flush answers `host-updated` meanwhile, so no host writes the page's export ov
   (`importFailed`), the first edit each surface's lock refuses and every refused label commit,
   with its text (`refusedEdit`). A mode switch builds a new
   surface with a new lock, so its first refused edit is reported again.
-- **The next cause.** A guard rejection is `unreadableText` too. `UnreadableCause` is where an
-  emptied document ([#3013](https://github.com/Miragon/bpmn-modeler/issues/3013)) adds a cause.
 - **An engine only from a readable text.** The webview and Orca switch engines only for a text the
-  live editor accepts (`engineSwitchFor`, `isReadableBy`); any other is imported and rejected.
+  live editor accepts (`engineSwitchFor`, `isReadableBy`); any other is imported and rejected. A
+  blank text is never readable, so a tagged page keeps its surface for it.
 
 Rejected: keeping refused edits to apply to the next valid text, which rebases them on a text the
 page never showed; writing the editor's text over the peer's, which destroys the peer's work.
@@ -210,6 +209,27 @@ Costs: typing in an open script tab is refused too, and the next readable import
 document's script back into the tab over what was typed (`ScriptSourceWatcher`). Orca locks its
 canvas and shows the same banner from its own `syncDocument`. DMN blanks its canvas on a rejected
 text (dmn-js clears its view before it parses) and has no lock; the template editor never rejects.
+
+#### An emptied document
+
+A blank host text is a second `UnreadableCause`, `emptyDocument`, with its own banner text and the
+same lock, flush answer, loss reports and return, on every host
+([#3013](https://github.com/Miragon/bpmn-modeler/issues/3013)). A live page keeps its last diagram
+locked; a page built while empty shows an empty canvas, locked. A cause change within one episode
+replaces the banner's text in place. One lock reason serves both causes, since a second one would
+widen every `PageEditLoss` reader; so the lost-edit notice says the content cannot be read.
+
+- **The host tells a new file from an emptied one.** The core sets up a new file before it posts
+  anything, so the page never opens a blank text as a new diagram. Blank is a new file until the
+  editor session (open to close, across page rebuilds) has displayed a model other than its own
+  initialization (`DocumentReadHistory`). Orca has no picker and writes nothing of its own: a blank
+  text opens a new diagram only in an editable tab that has not held a model (`blankTextOpens`).
+- Rejected: drawing a blank, editable diagram, as Orca did. In a shared room an empty text is mostly
+  a peer replacing the text in two steps, and an edit in between would write a model into it.
+- Costs: a page built while empty reloads once for a tagged text. An emptied document offers no
+  new model; the user reopens the editor. A new session on an emptied document (a reopened editor,
+  an IntelliJ bridge restart, an Orca tab opened mid-replace) or one emptied before its first
+  display counts as a new file, and the first pick or edit writes a model into the room.
 
 ### Telling the user about a lost edit
 
@@ -283,8 +303,8 @@ own or a dependency on the core's pure entry, and its own silent export drops wo
 same notice ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). Its read-only canvas
 says why in the banner alone: an edit it refuses is not reported. A drop seen by
 both the page and the host folds into one notice only within one window. A page loss that an open
-notice covers is named only in the log. An import that replaces the document (a blank host update
-goes through `newDiagram`) drops captured input without a report.
+notice covers is named only in the log. No host text goes through `newDiagram` any more: an emptied
+document locks the canvas, which ends held input and reports it as `importFailed`.
 
 ### Bundle and CSP
 

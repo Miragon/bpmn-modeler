@@ -38,6 +38,7 @@ export class DmnModelerService {
                     snapshot,
                     () => EMPTY_DMN_DIAGRAM,
                 );
+                // An emptied document is not posted: the page has no read-only state to show it in.
                 if (content === undefined) return false;
             }
             const outcome = await this.editorStore.postUnlessHidden(

@@ -32,9 +32,9 @@ If IntelliJ cannot write an edit of the diagram into the file, a warning names t
 file replaced shows the warning too, as does an edit that failed. For one such edit the warning names the element and
 what you typed; edits lost within a second share one warning. While a warning is open, edits lost in the next 30
 seconds raise no new one, and **Show Log** lists them. While the file's text is not a valid BPMN diagram, for example
-halfway through an edit in a text editor, the diagram stays as it was, read-only, and a banner says why; editing comes
-back with the next valid text. A label you are typing stays open and comes back with that text; if you finish it while
-the diagram is read-only, it is not applied and the warning names what you typed.
+halfway through an edit in a text editor, or the file is empty, the diagram stays as it was, read-only, and a banner
+says why; editing comes back with the next valid text. A label you are typing stays open and comes back with that text;
+if you finish it while the diagram is read-only, it is not applied and the warning names what you typed.
 
 ## Open a decision
 

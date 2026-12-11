@@ -1,7 +1,7 @@
 # IntelliJ bridge
 
 - Status: accepted
-- Last reviewed: 2026-12-10
+- Last reviewed: 2026-12-11
 
 ## Context
 
@@ -111,7 +111,12 @@ page nobody edited answers `clean`, so recovery never writes the modeler's
 serialization over an untouched diagram. This is host policy and stays in
 Kotlin; a shared render participant must keep the flush before the replay.
 Accepted residuals: an edit made while a throttled import waits after the unlock
-can be overwritten, and each replay clears the page's undo stack. A save that
+can be overwritten, and each replay clears the page's undo stack. Once the render
+of an emptied Document reached the page, no external update is pending, so the
+page's `host-updated` answer and the flush's revision check keep its last diagram
+out of the Document. A bridge restart registers a session with a fresh read
+history, so an emptied Document then counts as a new file and the engine pick
+opens unasked; Reload Modeler keeps the history. A save that
 comes while an edit's sync is still crossing JCEF and the bridge finds the page
 `clean` and writes without the edit, which lands after it and leaves the
 Document dirty; the page sends an edit with its change, so this window opens
