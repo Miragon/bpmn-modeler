@@ -305,6 +305,46 @@ describe("Orca's canvas on a text it cannot read", () => {
         });
     });
 
+    it.each([
+        {
+            name: "names another engine",
+            text: C8_TEMPLATED.replace("</bpmn:definitions>", ""),
+        },
+        {
+            name: "names no engine, cut inside its start tag",
+            text: C7_TEMPLATED.slice(0, C7_TEMPLATED.indexOf("modeler:executionPlatform=") - 1),
+        },
+    ])("keeps the session and its diagram for an unreadable text that $name", async ({ text }) => {
+        const built: unknown[] = [];
+        const { canvas, container } = mountCanvas((surface) => built.push(surface));
+        await nextFrame();
+        expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
+        await nextFrame();
+
+        expect(await canvas.importText(text)).toEqual({
+            kind: "unreadable",
+            cause: "unreadableText",
+        });
+
+        expect(built).toHaveLength(1);
+        expect(elementGraphics(container)).not.toBeNull();
+        expect(await canvas.exportText()).toContain('camunda:modelerTemplate="io.example.mail"');
+    });
+
+    it("still switches the session for a readable text of another engine", async () => {
+        const built: unknown[] = [];
+        const { canvas } = mountCanvas((surface) => built.push(surface));
+        await nextFrame();
+        expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
+        await nextFrame();
+
+        expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
+        await nextFrame();
+
+        expect(built).toHaveLength(2);
+        expect(await canvas.exportText()).toContain("zeebe:modelerTemplate");
+    });
+
     it("hands every surface it builds to the hook before it loads, so the hook can lock it", async () => {
         const loadedTask: boolean[] = [];
         const locks: ReturnType<typeof editingLockOf>[] = [];

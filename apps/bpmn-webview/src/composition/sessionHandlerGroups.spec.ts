@@ -27,6 +27,7 @@ function sessionHandlerGroups(): Record<string, object> {
                 flushPendingInput: vi.fn(),
                 refreshDiagram: vi.fn(),
                 centerOnElement: vi.fn(),
+                canRead: vi.fn(),
             },
             page: {
                 cancelPendingSurfaceWork: vi.fn(),

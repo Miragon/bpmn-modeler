@@ -150,7 +150,11 @@ const LOST_EDIT_SUBJECT: Record<
         `Your input${text ? ` "${text}"` : ""}${element ? ` for ${element}` : ""}`,
     gesture: (_text, element) => `Your drag${element ? ` of ${element}` : ""}`,
     command: (_text, element) => `An edit${element ? ` of ${element}` : ""}`,
-    refusedEdit: (_text, element) => `An edit${element ? ` of ${element}` : ""}`,
+    // A RefusedEdit carries text only for a label.
+    refusedEdit: (text, element) =>
+        text
+            ? `Your label "${text}"${element ? ` for ${element}` : ""}`
+            : `An edit${element ? ` of ${element}` : ""}`,
 };
 
 const LOST_EDIT_OUTCOME: Record<PageDroppedEdit["lost"]["edit"], string> = {

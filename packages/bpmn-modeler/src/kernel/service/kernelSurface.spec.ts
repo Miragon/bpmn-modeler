@@ -1,3 +1,4 @@
+import { BpmnModdle } from "bpmn-moddle";
 import EventBus from "diagram-js/lib/core/EventBus";
 import { Injector, type ModuleDeclaration } from "didi";
 import { afterAll, afterEach, beforeAll, describe, expect, expectTypeOf, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import {
 } from "@miragon/bpmn-modeler-types";
 
 import type { BpmnFeature } from "../domain/bpmnFeature";
+import { DIAGRAM_TEXT_GUARD } from "../domain/diagramTextGuardName";
 import {
     DIAGRAM_TEMPLATE,
     SURFACE_MODE_CHANGED,
@@ -38,6 +40,14 @@ import { SurfaceView } from "./viewState";
 
 const constructed: FakeViewer[] = [];
 
+const MINIMAL_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" />
+  <bpmndi:BPMNDiagram id="Diagram_1"><bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1" /></bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+const OTHER_XML = MINIMAL_XML.replace('Process_1" />', 'Process_1" name="Other" />');
+
 class FakeViewer {
     readonly eventBus = new EventBus();
 
@@ -50,6 +60,7 @@ class FakeViewer {
                 config: ["value", options],
                 eventBus: ["value", this.eventBus],
                 canvas: ["value", { getContainer: () => document.createElement("div") }],
+                moddle: ["value", BpmnModdle()],
             },
             ...options.additionalModules,
         ]);
@@ -65,7 +76,18 @@ class FakeViewer {
         this.eventBus.fire("diagram.destroy");
     }
 
-    importXML = vi.fn(async (_xml: string) => ({ warnings: [] }));
+    // Parses through its moddle before its first await, as bpmn-js's importXML does.
+    importXML = vi.fn(async (xml: string) => {
+        await this.parse(xml);
+        return { warnings: [] };
+    });
+
+    parse(xml: string): Promise<unknown> {
+        return this.get<{ fromXML(xml: string, type: string): Promise<unknown> }>("moddle").fromXML(
+            xml,
+            "bpmn:Definitions",
+        );
+    }
 
     async saveXML() {
         return { xml: "<definitions/>" };
@@ -171,7 +193,8 @@ describe("KernelSurface construction", () => {
         const modules = lastConstructed().options.additionalModules;
         expect(Object.keys(modules[0])).toEqual([SURFACE_MODE_SERVICE]);
         expect(Object.keys(modules[1])).toEqual([EDITING_LOCK_SERVICE]);
-        expect(Object.keys(modules[2])).toContain(SURFACE_ROOTS);
+        expect(Object.keys(modules[2])).toEqual([DIAGRAM_TEXT_GUARD]);
+        expect(Object.keys(modules[3])).toContain(SURFACE_ROOTS);
         expect(order).toEqual(["default", "feature", "plugin"]);
     });
 
@@ -464,15 +487,41 @@ describe("KernelSurface mode", () => {
 describe("KernelSurface members", () => {
     it("opens the diagramTemplate slot's XML on newDiagram, and arms the initial fit", async () => {
         const diagramLoaded = vi.spyOn(SurfaceView.prototype, "diagramLoaded").mockReturnValue();
-        const template = provider(DIAGRAM_TEMPLATE, { newDiagramXml: () => "<template/>" });
+        const template = provider(DIAGRAM_TEMPLATE, { newDiagramXml: () => MINIMAL_XML });
         const { kernel } = surfaceOf({ features: [template] });
         await kernel.init();
 
         await kernel.newDiagram();
 
-        expect(lastConstructed().importXML).toHaveBeenCalledExactlyOnceWith("<template/>");
+        expect(lastConstructed().importXML).toHaveBeenCalledExactlyOnceWith(MINIMAL_XML);
         expect((lastConstructed() as FakeModeler).createDiagram).not.toHaveBeenCalled();
         expect(diagramLoaded).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+        {
+            entry: "loadDiagram",
+            open: (kernel: KernelSurface) => kernel.loadDiagram("<not-bpmn/>"),
+        },
+        { entry: "reloadDiagram", open: (kernel: KernelSurface) => kernel.reloadDiagram("") },
+        {
+            entry: "newDiagram with a template",
+            open: (kernel: KernelSurface) => kernel.newDiagram(),
+        },
+    ])("rejects a text it cannot import before $entry reaches bpmn-js", async ({ open }) => {
+        vi.spyOn(SurfaceView.prototype, "diagramLoaded").mockReturnValue();
+        const template = provider(DIAGRAM_TEMPLATE, {
+            newDiagramXml: () => MINIMAL_XML.replace(/<bpmndi:BPMNDiagram[\s\S]*Diagram>/, ""),
+        });
+        const { kernel } = surfaceOf({ features: [template] });
+        await kernel.init();
+        const cleared = vi.fn();
+        lastConstructed().eventBus.on("diagram.clear", cleared);
+
+        await expect(open(kernel)).rejects.toMatchObject({ code: "unreadableText" });
+
+        expect(lastConstructed().importXML).not.toHaveBeenCalled();
+        expect(cleared).not.toHaveBeenCalled();
     });
 
     it("opens bpmn-js's empty diagram without a template", async () => {
@@ -597,12 +646,13 @@ describe("KernelSurface handle", () => {
         const surface = surfaceOf({
             features: [
                 provider("debounceInput", debounceInput),
-                provider(DIAGRAM_TEMPLATE, { newDiagramXml: () => "<template/>" }),
+                provider(DIAGRAM_TEMPLATE, { newDiagramXml: () => MINIMAL_XML }),
             ],
         });
         await surface.kernel.init();
         const instance = lastConstructed();
-        instance.importXML.mockImplementation(async () => {
+        instance.importXML.mockImplementation(async (xml) => {
+            await instance.parse(xml);
             instance.eventBus.fire("diagram.clear");
             return { warnings: [] };
         });
@@ -623,7 +673,7 @@ describe("KernelSurface handle", () => {
     it.each([
         {
             entry: "loadDiagram",
-            replace: (kernel: KernelSurface) => kernel.loadDiagram("<other/>"),
+            replace: (kernel: KernelSurface) => kernel.loadDiagram(OTHER_XML),
         },
         { entry: "newDiagram", replace: (kernel: KernelSurface) => kernel.newDiagram() },
     ])(

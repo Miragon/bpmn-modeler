@@ -215,6 +215,23 @@ describe("refusedEditReport", () => {
         });
     });
 
+    it("carries the typed text of a refused label", () => {
+        expect(
+            refusedEditReport(
+                "documentUnreadable",
+                { elementId: "Task_1", elementName: "Check order" },
+                "Review order",
+            ),
+        ).toEqual({
+            warning: refusedEditWarning("documentUnreadable", "Review order"),
+            edit: "refusedEdit",
+            reason: "documentUnreadable",
+            elementId: "Task_1",
+            elementName: "Check order",
+            text: "Review order",
+        });
+    });
+
     it("reports a refused edit whose element is not known", () => {
         expect(refusedEditReport("documentUnreadable", {})).toEqual({
             warning: refusedEditWarning("documentUnreadable"),

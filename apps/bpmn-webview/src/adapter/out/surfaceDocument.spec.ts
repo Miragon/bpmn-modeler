@@ -237,3 +237,44 @@ describe("createSurfaceDocument", () => {
         expect(surface.viewport.centerOnElement).toHaveBeenCalledExactlyOnceWith("Task_1");
     });
 });
+
+describe("createSurfaceDocument canRead", () => {
+    const VALID = "<bpmn:definitions />";
+
+    /** A surface whose own import guard gives `verdict` for every text. */
+    function surfaceWithGuard(verdict: "accepted" | "rejected") {
+        const guard = { inspect: vi.fn(async () => ({ kind: verdict })) };
+        return { surface: { ...viewerSurface(), getService: vi.fn(() => guard) }, guard };
+    }
+
+    it.each([
+        { verdict: "accepted", readable: true },
+        { verdict: "rejected", readable: false },
+    ] as const)("reads a text its guard $verdict as readable: $readable", async ({ verdict, readable }) => {
+        const { surface, guard } = surfaceWithGuard(verdict);
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(
+            readable,
+        );
+        expect(guard.inspect).toHaveBeenCalledExactlyOnceWith(VALID);
+        expect(surface.reloadDiagram).not.toHaveBeenCalled();
+    });
+
+    it("reads a blank text as readable without asking, since the session opens it as a new diagram", async () => {
+        const { surface, guard } = surfaceWithGuard("rejected");
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead("  ")).resolves.toBe(true);
+        expect(guard.inspect).not.toHaveBeenCalled();
+    });
+
+    it("reads a text as readable when the surface cannot be asked, as before the check", async () => {
+        const surface = {
+            ...viewerSurface(),
+            getService: vi.fn(() => {
+                throw new Error("Modeler is not initialized!");
+            }),
+        };
+
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead(VALID)).resolves.toBe(true);
+    });
+});

@@ -1,5 +1,7 @@
 import type { EditingLockReason } from "@miragon/bpmn-modeler-types/domain";
 
+import { quoted } from "./lossWording";
+
 /** Whether the surface accepts edits, and whether its lock already reported a refused one. */
 export type EditingLockState =
     | { readonly kind: "editable" }
@@ -31,8 +33,15 @@ export function isEditingLocked(state: EditingLockState): boolean {
     return state.kind === "locked";
 }
 
-/** One report per lock: a user who keeps trying hears of it once, and the banner says the rest. */
-export function refuseEdit(state: EditingLockState): {
+/**
+ * One report per lock: a user who keeps trying hears of it once, and the banner
+ * says the rest. A refusal that drops text the user typed is always reported,
+ * since the report is the only place that text survives.
+ */
+export function refuseEdit(
+    state: EditingLockState,
+    dropsTypedText = false,
+): {
     readonly state: EditingLockState;
     readonly refused: boolean;
     readonly report: boolean;
@@ -41,7 +50,7 @@ export function refuseEdit(state: EditingLockState): {
         return { state, refused: false, report: false };
     }
     if (state.refusalReported) {
-        return { state, refused: true, report: false };
+        return { state, refused: true, report: dropsTypedText };
     }
     return { state: { ...state, refusalReported: true }, refused: true, report: true };
 }
@@ -118,7 +127,8 @@ const REFUSAL_REASON: Record<EditingLockReason, string> = {
     documentUnreadable: "the document cannot be read, and the diagram is read-only until it can",
 };
 
-/** The line a host logs for the edit a lock refused. */
-export function refusedEditWarning(reason: EditingLockReason): string {
-    return `Refused an edit: ${REFUSAL_REASON[reason]}`;
+/** The line a host logs for the edit a lock refused; a refused label names its typed text. */
+export function refusedEditWarning(reason: EditingLockReason, typedText?: string): string {
+    const edit = typedText === undefined ? "an edit" : `${quoted(typedText)} typed into a label`;
+    return `Refused ${edit}: ${REFUSAL_REASON[reason]}`;
 }

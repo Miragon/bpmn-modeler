@@ -27,6 +27,8 @@ export interface StoppedEdit extends LostEditDetail {
 export interface RefusedEdit extends LostEditDetail {
     readonly edit: "refusedEdit";
     readonly reason: "documentUnreadable";
+    /** The label the user typed: only a refused label commit carries text. */
+    readonly text?: string;
 }
 
 /** An edit of the user's that the page lost before it reached its document. */

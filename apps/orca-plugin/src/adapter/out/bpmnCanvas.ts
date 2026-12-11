@@ -8,7 +8,8 @@ import {
     type SurfaceHandle,
 } from "@miragon/bpmn-modeler/mode";
 import { type HostThemeKind, unreadableCauseOf } from "@miragon/bpmn-modeler-editor-chrome";
-import { detectEngine, isBlankDocument } from "@miragon/bpmn-modeler-types";
+import { isReadableBy } from "@miragon/bpmn-modeler/unpublished-editing";
+import { detectEngine, engineSwitchFor, isBlankDocument } from "@miragon/bpmn-modeler-types";
 
 import type { ModelCanvas } from "../../port/modelCanvas";
 import { memoryClipboard } from "./memoryClipboard";
@@ -67,8 +68,10 @@ function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions)
  * The BPMN mode session as a canvas, without a mode switch: a read-only tab is
  * viewed, an editable one lands in Implement when the model names an execution
  * platform and in Design when it does not. The engine is read from each text
- * Orca hands over; a text for another engine rebuilds the session, since a
- * surface's engine is fixed when it is created.
+ * Orca hands over that the live editor can read; a text for another engine
+ * rebuilds the session, since a surface's engine is fixed when it is created.
+ * An unreadable text names no engine and goes to the kept session, which
+ * rejects it and keeps its diagram.
  */
 export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
     const { view, design, implement } = surfaceFactories(options.panelParent, {
@@ -100,11 +103,19 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
         return liveSession;
     }
 
-    async function show(text: string): Promise<void> {
+    async function sessionFor(text: string): Promise<ModeSession> {
         const nextEngine = detectEngine(text);
-        const kept = session !== undefined && nextEngine === engine;
-        const live = kept ? session! : await startSession(nextEngine);
-        const surface = live.getHandle();
+        if (!session) return startSession(nextEngine);
+        let engineSwitch = engineSwitchFor(engine, nextEngine);
+        if (engineSwitch === "checkReadable") {
+            const readable = await isReadableBy(session.getHandle(), text);
+            engineSwitch = engineSwitchFor(engine, nextEngine, readable);
+        }
+        return engineSwitch === "switch" ? startSession(nextEngine) : session;
+    }
+
+    async function show(text: string): Promise<void> {
+        const surface = (await sessionFor(text)).getHandle();
         if (isBlankDocument(text) && isEditableSurface(surface)) {
             await surface.newDiagram();
             return;

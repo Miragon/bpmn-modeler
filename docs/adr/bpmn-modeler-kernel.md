@@ -74,16 +74,17 @@ embedded font) beside the feature sheets, and an esbuild client needs file loade
 
 ### Kernel DI names
 
-**Seven kernel DI names** are all a feature gets from the package: `editingLock` (on a modeler
+**Eight kernel DI names** are all a feature gets from the package: `editingLock` (on a modeler
 base only, holding the surface read-only while the page cannot read its document;
-[The editing lock](editing-across-reimport.md#the-editing-lock)), `surfaceMode` with
+[The editing lock](editing-across-reimport.md#the-editing-lock)), `diagramTextGuard` (the import
+guard, which hosts ask through `isReadableBy`), `surfaceMode` with
 `surface.mode.changed` (only on a modeler base given a `mode`, so `createDesigner` keeps none),
 `surfaceRoots` (the container, then `extraRoots`, known before construction so every `__init__` sees
 it), `bottomLeftCorner` (the canvas corner features add their islands to), `bottomRightCorner` (the
 view island features add view tools to, such as the minimap toggle), and the `debounceInput` and
-optional `diagramTemplate` slots. Only the kernel provides the first five; the two corners
-([Canvas corners](canvas-corners.md)) are reserved and not exported, so only the package's own
-features use them for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
+optional `diagramTemplate` slots. Only the kernel provides the first six; the guard and the two
+corners ([Canvas corners](canvas-corners.md)) are reserved and not exported, so only the package's
+own code uses them for now. `/kernel` exports the names and the event as constants; `SURFACE_MODE_CHANGED` goes
 beyond the four because `surfaceMode` offers only `get()`, so a feature could not follow a change
 without it. The `debounceInput` slot takes a `FlushableDebounceInput`: the kernel calls its
 `hasPending()` and `flush()`, and `cancel()` when an import clears the diagram
@@ -283,9 +284,14 @@ text for its host's notice, and the conflict rules of
 [#3005](https://github.com/Miragon/bpmn-modeler/issues/3005) may still change what a loss carries.
 The presets reach the kernel through the internal `buildSurface`, which takes it, so the published
 `createSurface` options stay as they are; npm embedders get the same lines through `onWarning`. The
-editing lock's accessor, `editingLockOf`, comes through a third path,
-`@miragon/bpmn-modeler/unpublished-editing`: the BPMN page imports it statically, and from
-`unpublished.ts` that import would pull the presets into the page's first chunk.
+editing lock's accessor, `editingLockOf`, and the import guard's question, `isReadableBy`, come
+through a third path, `@miragon/bpmn-modeler/unpublished-editing`: the BPMN page imports it
+statically, and from `unpublished.ts` that import would pull the presets into the page's first
+chunk. `isReadableBy` asks the surface's own guard under the kernel DI name `diagramTextGuard`
+rather than importing it: a dynamic import from the page would make the guard, with bpmn-js's
+importer it shares with every surface, a chunk of its own, and Design, the diff and the merge view
+would each fetch eleven files at once ([Bundle and CSP](webview-protocol-and-sync.md#bundle-and-csp)). The cost is an eighth
+kernel name, reserved, so a feature cannot replace the guard the page asks.
 
 The cost: two import paths npm users do not have, which a contributor could take for published ones.
 In Orca, a templated element shows its engine's raw fields instead of "Template not found", and can

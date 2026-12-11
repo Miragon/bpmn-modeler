@@ -16,19 +16,22 @@ export class UnsupportedEngineError extends Error {
     }
 }
 
+// An import can report one warning per shape, thousands on a large model.
+const SHOWN_ENTRIES = 10;
+
 /**
- * Create a list of information that will be sent to the backend and get logged.
- * @param errors A list of further information. bpmn-js types its import
- *   warnings as `string[]` but reports `{ message, ... }` objects.
+ * A list for a log line: the first ten entries by their message, then how many more.
+ * @param errors bpmn-js types its import warnings as `string[]` but reports
+ *   `{ message, ... }` objects.
  */
 export function formatErrors(errors: readonly unknown[]): string {
-    let msg = "";
-    if (errors && errors.length > 0) {
-        for (const entry of errors) {
-            msg += `\n- ${describeEntry(entry)}`;
-        }
-    }
-    return msg;
+    if (!errors) return "";
+    const shown = errors
+        .slice(0, SHOWN_ENTRIES)
+        .map((entry) => `\n- ${describeEntry(entry)}`)
+        .join("");
+    const more = errors.length - SHOWN_ENTRIES;
+    return more > 0 ? `${shown}\n- and ${more} more` : shown;
 }
 
 function describeEntry(entry: unknown): string {

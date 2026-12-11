@@ -1,3 +1,4 @@
+import { getLabel } from "bpmn-js/lib/util/LabelUtil";
 import {
     EDITING_LOCK_CHANGED,
     EDITING_LOCK_REFUSED,
@@ -8,7 +9,7 @@ import {
 } from "@miragon/bpmn-modeler-types/domain";
 import type { DisposableStore, Disposer } from "@miragon/bpmn-modeler-types";
 
-import { commandContextElement } from "../domain/commandContext";
+import { commandContextElement, typingRefusedBy } from "../domain/commandContext";
 import { type DragData, heldElementOf } from "../domain/dragAcrossImport";
 import {
     dragAllowedWhileLocked,
@@ -66,9 +67,12 @@ export class KernelEditingLock implements EditingLockService {
         return this.follow(unlockEditing(this.state));
     }
 
-    /** Whether the refused edit is the first of this lock, which the kernel reports. */
-    refuse(): boolean {
-        const refusal = refuseEdit(this.state);
+    /**
+     * Whether the kernel reports the refused edit: the first of this lock, or
+     * one that drops text the user typed.
+     */
+    refuse(dropsTypedText = false): boolean {
+        const refusal = refuseEdit(this.state, dropsTypedText);
         this.state = refusal.state;
         if (refusal.refused) {
             this.eventBus.fire(EDITING_LOCK_REFUSED, {});
@@ -158,6 +162,10 @@ interface Closable {
     close(): void;
 }
 
+interface DirectEditing {
+    isActive(): boolean;
+}
+
 interface ContextPad extends Closable {
     open(target: unknown): void;
 }
@@ -170,6 +178,10 @@ type GuardedCommandStack = Record<CommandStackCall, (...args: unknown[]) => unkn
     canUndo(): boolean;
     canRedo(): boolean;
 };
+
+function labelOf(element: LockedElement): string | undefined {
+    return getLabel(element as unknown as Parameters<typeof getLabel>[0]);
+}
 
 const STEP_TO_TAKE: Partial<Record<CommandStackCall, "canUndo" | "canRedo">> = {
     undo: "canUndo",
@@ -258,14 +270,34 @@ export class EditingGuard {
         return false;
     }
 
-    private refuse(element: LockedElement | undefined): void {
+    /** @param typed The label the refused edit would have committed, when it carries one. */
+    private refuse(element: LockedElement | undefined, typed?: { text?: string }): void {
         const lock = this.lock;
-        if (!lock?.refuse() || !lock.reason) {
+        if (!lock?.refuse(typed !== undefined) || !lock.reason) {
             return;
         }
         this.reporter.reportLostEdit(
-            refusedEditReport(lock.reason, lostElementOf(element, shownNameOf(element as never))),
+            refusedEditReport(
+                lock.reason,
+                lostElementOf(element, shownNameOf(element as never)),
+                typed?.text,
+            ),
         );
+    }
+
+    // A label editor kept open under the lock ends in a refused commit; its text is reported.
+    private refuseCommand(command: unknown, context: unknown): void {
+        const element = commandContextElement(context);
+        const typing = typingRefusedBy(
+            command,
+            context,
+            element && labelOf(element),
+            this.services.optionalService<DirectEditing>("directEditing")?.isActive() ?? false,
+        );
+        if (typing.kind === "unchangedLabel") {
+            return;
+        }
+        this.refuse(element, typing.kind === "typedLabel" ? { text: typing.text } : undefined);
     }
 
     private guardCommands(commandStack: GuardedCommandStack): void {
@@ -276,7 +308,7 @@ export class EditingGuard {
                 if (depth === 0 && this.blocks()) {
                     const step = STEP_TO_TAKE[call];
                     if (!step || commandStack[step]()) {
-                        this.refuse(commandContextElement(args[1]));
+                        this.refuseCommand(args[0], args[1]);
                     }
                     return undefined;
                 }

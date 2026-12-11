@@ -4,14 +4,15 @@ import {
     SURFACE_MODE_SERVICE as MODE_SERVICE_NAME,
 } from "@miragon/bpmn-modeler-types/domain";
 
+import { DIAGRAM_TEXT_GUARD } from "./diagramTextGuardName";
 import { type KernelVocabulary, providedNames } from "./featureMerge";
 
 /*
- * The seven DI names a feature may get from the kernel, and nothing beyond them,
+ * The eight DI names a feature may get from the kernel, and nothing beyond them,
  * plus the events that go with `surfaceMode` and `editingLock`. `surfaceMode`,
- * `editingLock`, `surfaceRoots`, `bottomLeftCorner` and `bottomRightCorner` only the
- * kernel provides; `debounceInput` and `diagramTemplate` are slots a feature fills
- * and the kernel reads.
+ * `editingLock`, `diagramTextGuard`, `surfaceRoots`, `bottomLeftCorner` and
+ * `bottomRightCorner` only the kernel provides; `debounceInput` and `diagramTemplate`
+ * are slots a feature fills and the kernel reads.
  *
  * The library's two names are aliased only for the published entry, which needs
  * a declaration of its own to carry the tag. Kernel code reads the library's:
@@ -43,6 +44,7 @@ export const BOTTOM_RIGHT_CORNER = "bottomRightCorner";
 export const RESERVED_KERNEL_NAMES: readonly string[] = [
     MODE_SERVICE_NAME,
     EDITING_LOCK_SERVICE,
+    DIAGRAM_TEXT_GUARD,
     SURFACE_ROOTS,
     BOTTOM_LEFT_CORNER,
     BOTTOM_RIGHT_CORNER,

@@ -35,7 +35,10 @@ function recordTranslatorSubscriptions(): { close(): void } {
 }
 
 /** The webview's `bootstrap`, which only `composition/` and specs may import. */
-export type StartWebview = (host: BpmnWebviewHost, options: { extraModules: unknown[] }) => void;
+export type StartWebview = (
+    host: BpmnWebviewHost,
+    options: { extraModules: unknown[]; reload?: () => void },
+) => void;
 
 export interface BootWebviewOptions extends EmulatedExtensionHostOptions {
     /** The document the host opens; a small C7 model by default. */
@@ -63,6 +66,7 @@ export class WebviewUnderTest {
     private readonly bodyChildrenBeforeBoot = new Set(document.body.children);
     private disposed = false;
     private ready = false;
+    private reloads = 0;
 
     /**
      * Disposes the webview that holds the slot, also one whose test timed out
@@ -100,7 +104,13 @@ export class WebviewUnderTest {
         const app = document.createElement("div");
         app.id = "app";
         document.body.append(app);
-        start(this.host, { extraModules: [this.surface.module] });
+        // A real reload would reload the test page.
+        start(this.host, { extraModules: [this.surface.module], reload: () => this.reloads++ });
+    }
+
+    /** How often the page asked to reload, as it does for a text of another engine. */
+    get reloadCount(): number {
+        return this.reloads;
     }
 
     /** Shapes are drawn and the panel host no longer reports the surface busy. */

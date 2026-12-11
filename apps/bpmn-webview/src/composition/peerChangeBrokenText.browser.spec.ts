@@ -1,12 +1,18 @@
 import type { SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
 import type CommandStack from "diagram-js/lib/command/CommandStack";
+import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { READ_ONLY_BANNER_DELAY_MS } from "@miragon/bpmn-modeler-editor-chrome";
+import { EDITING_LOCK_SERVICE, type EditingLockService } from "@miragon/bpmn-modeler-types";
+
 import {
     centerOfBox,
+    completeLabelEditing,
     dragElement,
+    labelEditorIsOpen,
     labelText,
     movePointerInSteps,
     pointer,
@@ -24,6 +30,7 @@ import { bootstrap } from "./bootstrap";
  */
 
 const REJECTION_WAIT = { timeout: 2000, interval: 20 };
+const BANNER_WAIT = { timeout: READ_ONLY_BANNER_DELAY_MS + 1500, interval: 20 };
 
 const ORIGINAL_SHAPES = [
     "EndEvent_OrderShipped",
@@ -72,6 +79,13 @@ const WITH_CONFLICT_MARKERS: BrokenText = {
     },
 };
 
+// The engine is read from the start tag, so the page cannot tell this text's engine.
+const CUT_INSIDE_DEFINITIONS_START_TAG: BrokenText = {
+    label: "f",
+    name: "a text cut inside the definitions start tag",
+    breakText: (valid) => valid.slice(0, valid.indexOf("modeler:executionPlatform") - 1),
+};
+
 function drawnShapeIds(webview: WebviewUnderTest): string[] {
     return webview.surface
         .get<ElementRegistry>("elementRegistry")
@@ -116,6 +130,56 @@ async function waitForRejection(webview: WebviewUnderTest): Promise<void> {
     );
 }
 
+function labelEditorText(): string | undefined {
+    return (
+        document.querySelector<HTMLElement>(".djs-direct-editing-content")?.textContent ?? undefined
+    );
+}
+
+function banner(): HTMLElement | null {
+    return document.querySelector<HTMLElement>("#js-canvas .read-only-banner[role='alert']");
+}
+
+function isLocked(webview: WebviewUnderTest): boolean {
+    return webview.surface.get<EditingLockService>(EDITING_LOCK_SERVICE).isLocked();
+}
+
+/** Records the import, clear and change events of the canvas from now on. */
+function recordCanvasEvents(webview: WebviewUnderTest): string[] {
+    const events: string[] = [];
+    const eventBus = webview.surface.get<{ on(event: string, listener: () => void): void }>(
+        "eventBus",
+    );
+    for (const event of [
+        "import.parse.start",
+        "import.done",
+        "diagram.clear",
+        "commandStack.changed",
+        "canvas.viewbox.changed",
+    ]) {
+        eventBus.on(event, () => events.push(event));
+    }
+    return events;
+}
+
+async function canvasTrace(webview: WebviewUnderTest) {
+    const canvas = webview.surface.get<Canvas>("canvas");
+    const { x, y, width, height, scale } = canvas.viewbox();
+    return {
+        rootId: canvas.getRootElement().id,
+        viewbox: { x, y, width, height, scale },
+        exported: await webview.surface
+            .get<{ saveXML(options: object): Promise<{ xml?: string }> }>("bpmnjs")
+            .saveXML({ format: true }),
+    };
+}
+
+/** A typed label is still open, unchanged: the rejection did not touch it. */
+function expectLabelEditorKept(): void {
+    expect(labelEditorIsOpen()).toBe(true);
+    expect(labelEditorText()).toBe("Review order");
+}
+
 describe("a peer's broken intermediate text in the host document", () => {
     let webview: WebviewUnderTest | undefined;
 
@@ -136,8 +200,7 @@ describe("a peer's broken intermediate text in the host document", () => {
             expect(canUndo(webview)).toBe(true);
         });
 
-        // The canvas turns read-only, which ends the open label editor and reports its text.
-        it("writes nothing back after a rejected text", async () => {
+        it("writes nothing back after a rejected text and keeps the open label editor", async () => {
             webview = await WebviewUnderTest.boot(bootstrap);
             const validText = await makeOneSyncedEdit(webview);
             await typeIntoLabelEditor("Task_CheckOrder", "Review order");
@@ -150,36 +213,24 @@ describe("a peer's broken intermediate text in the host document", () => {
 
             expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
             expect(webview.host.text).toBe(brokenText);
-            expect(webview.host.lostEdits).toEqual([
-                {
-                    edit: "labelEdit",
-                    reason: "importFailed",
-                    elementId: "Task_CheckOrder",
-                    elementName: "Check order",
-                    text: "Review order",
-                },
-            ]);
+            expect(webview.host.lostEdits).toEqual([]);
+            expectLabelEditorKept();
         });
     });
 
     describe.each([WITHOUT_DIAGRAM, WITHOUT_PROCESS])("$name ($label)", (variant) => {
-        it.fails(
-            "keeps the diagram and the undo history when a text without a diagram arrives",
-            async () => {
-                webview = await WebviewUnderTest.boot(bootstrap);
-                const validText = await makeOneSyncedEdit(webview);
+        it("keeps the diagram and the undo history when a text without a diagram arrives", async () => {
+            webview = await WebviewUnderTest.boot(bootstrap);
+            const validText = await makeOneSyncedEdit(webview);
 
-                webview.host.peerWrite(variant.breakText(validText));
-                await waitForRejection(webview);
+            webview.host.peerWrite(variant.breakText(validText));
+            await waitForRejection(webview);
 
-                expect(drawnShapeIds(webview)).toEqual(ORIGINAL_SHAPES);
-                expect(canUndo(webview)).toBe(true);
-            },
-        );
+            expect(drawnShapeIds(webview)).toEqual(ORIGINAL_SHAPES);
+            expect(canUndo(webview)).toBe(true);
+        });
 
-        // The import fails after it cleared the diagram, where the kernel had already
-        // closed the label editor; the failure drops the typed text instead of reopening it.
-        it("writes nothing back after a rejected text", async () => {
+        it("writes nothing back after a rejected text and keeps the open label editor", async () => {
             webview = await WebviewUnderTest.boot(bootstrap);
             const validText = await makeOneSyncedEdit(webview);
             await typeIntoLabelEditor("Task_CheckOrder", "Review order");
@@ -192,18 +243,11 @@ describe("a peer's broken intermediate text in the host document", () => {
 
             expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
             expect(webview.host.text).toBe(brokenText);
-            expect(webview.host.loggedWarnings).toContain(
-                'Dropped "Review order" typed into the label of Task_CheckOrder: the re-import failed',
-            );
-            expect(webview.host.lostEdits).toEqual([
-                {
-                    edit: "labelEdit",
-                    reason: "importFailed",
-                    elementId: "Task_CheckOrder",
-                    elementName: "Check order",
-                    text: "Review order",
-                },
-            ]);
+            expect(
+                webview.host.loggedWarnings.filter((line) => line.startsWith("Dropped")),
+            ).toEqual([]);
+            expect(webview.host.lostEdits).toEqual([]);
+            expectLabelEditorKept();
         });
 
         it("ends a held move and says the re-import failed", async () => {
@@ -272,6 +316,101 @@ describe("a peer's broken intermediate text in the host document", () => {
                 outcome: "accepted",
                 documentRevision: webview.host.revision,
             });
+        });
+    });
+    describe(`${CUT_INSIDE_DEFINITIONS_START_TAG.name} (${CUT_INSIDE_DEFINITIONS_START_TAG.label})`, () => {
+        it("keeps the diagram and the undo history and does not reload the page", async () => {
+            webview = await WebviewUnderTest.boot(bootstrap);
+            const validText = await makeOneSyncedEdit(webview);
+
+            webview.host.peerWrite(CUT_INSIDE_DEFINITIONS_START_TAG.breakText(validText));
+            await waitForRejection(webview);
+            await vi.waitFor(() => expect(banner()).not.toBeNull(), BANNER_WAIT);
+
+            expect(webview.reloadCount).toBe(0);
+            expect(drawnShapeIds(webview)).toEqual(ORIGINAL_SHAPES);
+            expect(canUndo(webview)).toBe(true);
+            expect(isLocked(webview)).toBe(true);
+        });
+    });
+
+    describe.each([
+        CUT_INSIDE_A_TAG,
+        WITH_CONFLICT_MARKERS,
+        WITHOUT_DIAGRAM,
+        WITHOUT_PROCESS,
+        CUT_INSIDE_DEFINITIONS_START_TAG,
+    ])("$name ($label)", (variant) => {
+        it("leaves no trace: no import or change event, the same root, viewbox and export", async () => {
+            webview = await WebviewUnderTest.boot(bootstrap);
+            const validText = await makeOneSyncedEdit(webview);
+            const before = await canvasTrace(webview);
+            const events = recordCanvasEvents(webview);
+
+            webview.host.peerWrite(variant.breakText(validText));
+            await waitForRejection(webview);
+
+            expect(events).toEqual([]);
+            expect(await canvasTrace(webview)).toEqual(before);
+        });
+    });
+
+    describe.each([CUT_INSIDE_A_TAG, WITHOUT_DIAGRAM])("$name ($label)", (variant) => {
+        it("reopens the kept label editor with its text at the next readable text, and syncs its commit at the new revision", async () => {
+            webview = await WebviewUnderTest.boot(bootstrap);
+            const validText = await makeOneSyncedEdit(webview);
+            await typeIntoLabelEditor("Task_CheckOrder", "Review order");
+            webview.host.peerWrite(variant.breakText(validText));
+            await waitForRejection(webview);
+            const registry = webview.surface.get<ElementRegistry>("elementRegistry");
+            const checkOrderBeforeImport = registry.get("Task_CheckOrder");
+
+            webview.host.peerWrite(renameElement(validText, "Task_ShipOrder", "Ship it"));
+            await vi.waitFor(() => {
+                expect(registry.get("Task_CheckOrder")).not.toBe(checkOrderBeforeImport);
+                expect(isLocked(webview!)).toBe(false);
+            }, SYNC_WAIT);
+            expectLabelEditorKept();
+            const syncsBefore = webview.host.syncs.length;
+            await completeLabelEditing();
+
+            await vi.waitFor(
+                () => expect(webview?.host.syncs).toHaveLength(syncsBefore + 1),
+                SYNC_WAIT,
+            );
+            expect(webview.host.syncs[syncsBefore]).toMatchObject({
+                outcome: "accepted",
+                documentRevision: webview.host.revision,
+            });
+            expect(labelText("Task_CheckOrder")).toBe("Review order");
+            expect(labelText("Task_ShipOrder")).toBe("Ship it");
+            expect(webview.host.lostEdits).toEqual([]);
+        });
+
+        it("refuses the label committed while read-only and reports its text", async () => {
+            webview = await WebviewUnderTest.boot(bootstrap);
+            const validText = await makeOneSyncedEdit(webview);
+            await typeIntoLabelEditor("Task_CheckOrder", "Review order");
+            const brokenText = variant.breakText(validText);
+            const commandsBefore = webview.host.receivedCommands.length;
+            webview.host.peerWrite(brokenText);
+            await waitForRejection(webview);
+
+            await completeLabelEditing();
+            await pause(SYNC_QUIET_MS);
+
+            expect(labelEditorIsOpen()).toBe(false);
+            expect(labelText("Task_CheckOrder")).toBe("Check order");
+            expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
+            expect(webview.host.lostEdits).toEqual([
+                {
+                    edit: "refusedEdit",
+                    reason: "documentUnreadable",
+                    elementId: "Task_CheckOrder",
+                    elementName: "Check order",
+                    text: "Review order",
+                },
+            ]);
         });
     });
 });

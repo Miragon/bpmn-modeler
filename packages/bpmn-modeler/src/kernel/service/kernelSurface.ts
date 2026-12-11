@@ -15,7 +15,13 @@ import type { RootElementManager, SelectionManager, ViewportManager } from "../p
 import type { DiagramTemplate } from "../port/kernelServices";
 import type { SurfaceLossOptions } from "../port/surfaceLossOptions";
 import { subscribeCommandStackChanged } from "./commandStackChanged";
-import { exportFormattedXml, exportSvg, importDiagram } from "./diagramXml";
+import {
+    createDiagramImport,
+    exportFormattedXml,
+    exportSvg,
+    type ImportDiagram,
+} from "./diagramXml";
+import { createDiagramTextGuardModule } from "./diagramTextGuard";
 import { createEditingLockModule, EditingGuard } from "./editingLock";
 import { ElementNames } from "./elementNames";
 import { GestureCarry } from "./gestureCarry";
@@ -69,6 +75,9 @@ export class KernelSurface {
 
     private readonly missingEngineModdle: MissingEngineModdleReport;
 
+    // Every import goes through the guard here, so a rejected text leaves the diagram as it was.
+    private readonly importDiagram: ImportDiagram;
+
     // Replaced on every init(), so a destroy() or a second init() during the await is seen.
     private store = new DisposableStore();
 
@@ -106,6 +115,7 @@ export class KernelSurface {
         );
         this.wiring = new InstanceWiring(this.core, this.carry, this.reporter, options);
         this.editing = new EditingGuard(this.core, this.carry, this.reporter);
+        this.importDiagram = createDiagramImport((error) => this.reporter.reportError(error));
         this.missingEngineModdle = new MissingEngineModdleReport(
             this.core,
             this.reporter,
@@ -160,6 +170,7 @@ export class KernelSurface {
         const kernelModules = [
             ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
             ...(kind === "modeler" ? [createEditingLockModule()] : []),
+            createDiagramTextGuardModule(),
             this.core.rootsModule(),
         ];
         const merged = mergeSurfaceFeatures(
@@ -220,7 +231,7 @@ export class KernelSurface {
     }
 
     private async importAndArm(xml: string): Promise<ImportXMLResult> {
-        const result = await importDiagram(this.core.instance, xml);
+        const result = await this.importDiagram(this.core.instance, xml);
         this.core.armInitialViewport();
         this.missingEngineModdle.check(xml, this.kind);
         return result;
@@ -239,7 +250,7 @@ export class KernelSurface {
                 const instance = this.core.instance;
                 const template = this.core.optionalService<DiagramTemplate>(DIAGRAM_TEMPLATE);
                 const result = template
-                    ? await importDiagram(instance, template.newDiagramXml())
+                    ? await this.importDiagram(instance, template.newDiagramXml())
                     : await instance.createDiagram!();
                 this.core.armInitialViewport();
                 return result;

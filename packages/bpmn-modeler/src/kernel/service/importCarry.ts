@@ -23,6 +23,11 @@ type ResumedInput = readonly LocalInputLoss[] | Promise<readonly LocalInputLoss[
 export interface ImportCarryParticipant {
     /** Takes the input out of the editor before the import clears it. */
     capture(): CapturedInput;
+    /**
+     * Whether the input stays open while the editing lock holds; it ends at a
+     * refused commit or is carried to the next readable text.
+     */
+    readonly keptWhileLocked?: boolean;
 }
 
 /** The names the diagram shows, by registry and business object id. */
@@ -95,18 +100,23 @@ export class ImportCarry {
         }
     }
 
-    /** Ends the input the user holds, as a failed re-import would, and reports each loss. */
+    /**
+     * Ends the input the user holds, as a failed re-import would, and reports
+     * each loss; input kept while locked stays open.
+     */
     endHeldInput(): void {
-        this.captureAll();
+        this.captureAll((participant) => !participant.keptWhileLocked);
         this.resumeAll("failed");
     }
 
-    private captureAll(): void {
+    private captureAll(
+        captures: (participant: ImportCarryParticipant) => boolean = () => true,
+    ): void {
         this.carried = NOTHING_CARRIED;
         // Before the captures: cancelling panel input leaves its value in the element.
         const namesBefore = this.namesBeforeClear();
         const resumes: Resume[] = [];
-        for (const participant of this.participants) {
+        for (const participant of this.participants.filter(captures)) {
             // A throw here would abort BaseViewer#clear and with it the import.
             try {
                 const captured = participant.capture();

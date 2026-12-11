@@ -389,3 +389,26 @@ describe("droppedEditLogLine", () => {
         );
     });
 });
+
+describe("droppedEditNotice for a label the read-only canvas refused", () => {
+    it.each<[string, PageEditLoss, string]>([
+        [
+            "names the typed text and the element",
+            {
+                edit: "refusedEdit",
+                reason: "documentUnreadable",
+                elementId: "Task_1",
+                elementName: "A",
+                text: "Review order",
+            },
+            `Your label "Review order" for "A" in order.bpmn was not applied: ${UNREADABLE}.`,
+        ],
+        [
+            "names the typed text of no known element",
+            { edit: "refusedEdit", reason: "documentUnreadable", text: "Review order" },
+            `Your label "Review order" in order.bpmn was not applied: ${UNREADABLE}.`,
+        ],
+    ])("%s", (_name, loss, message) => {
+        expect(droppedEditNotice("order.bpmn", [pageDrop(loss)]).message).toBe(message);
+    });
+});

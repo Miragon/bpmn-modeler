@@ -345,6 +345,13 @@ captures the view state, loads the new text and applies the snapshot again, also
 fails after it already reset the canvas. Before the first load there is nothing to keep, so it fits
 like `loadDiagram`.
 
+`loadDiagram`, `reloadDiagram` and `newDiagram` check a text before bpmn-js imports it. A text that
+does not parse, or holds no diagram or process to draw, is rejected before anything changes: the
+promise rejects with an error whose `code` is `"unreadableText"`,
+whose message names the first import warnings and whose `cause` is bpmn-js's error. The diagram,
+selection, undo history, view and an open label editor stay as they were, and no `import.*` event
+fires, so listen to the promise rather than to `import.done` for such a rejection.
+
 Every import on an editable surface (`loadDiagram`, `reloadDiagram`, `newDiagram`) drops the
 properties-panel input still waiting in the panel's debounce, because it was typed against the
 diagram the import replaces; `reloadDiagram` warns for each dropped value. To re-import your own

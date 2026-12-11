@@ -1,6 +1,6 @@
 import { type EditingLockReason, isUnreadableText } from "@miragon/bpmn-modeler-types/domain";
 
-/** Why the page cannot read its document. An emptied one and an import guard's rejection come next. */
+/** Why the page cannot read its document; the BPMN import guard's rejection is this cause too. An emptied document comes next. */
 export type UnreadableCause = "unreadableText";
 
 export type ReadabilityChange =
@@ -66,8 +66,8 @@ export interface ReadOnlyBannerTexts {
     readonly returned: string;
 }
 
-// A text without a diagram blanks the canvas until an import guard keeps the last
-// good state, so the banner does not promise it.
+// An import listener that throws after the guard accepted a text can still blank the
+// canvas, so the banner does not promise the last diagram.
 const BANNER_TEXTS: Record<UnreadableCause, ReadOnlyBannerTexts> = {
     unreadableText: {
         message:

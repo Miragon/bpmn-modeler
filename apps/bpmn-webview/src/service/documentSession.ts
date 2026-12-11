@@ -13,7 +13,11 @@ import {
     LogErrorCommand,
     type ReleaseDocumentFlushQuery,
 } from "@miragon/bpmn-modeler-shared";
-import type { DetectedEngine } from "@miragon/bpmn-modeler-types";
+import {
+    type DetectedEngine,
+    type EngineSwitch,
+    engineSwitchFor,
+} from "@miragon/bpmn-modeler-types";
 
 import type {
     BpmnDocumentSurface,
@@ -48,7 +52,7 @@ export class BpmnDocumentSession {
     readonly document: WebviewDocumentSync;
     private readonly initialHostFile = createResolver<BpmnFileQuery>();
     private latestFile: BpmnFileQuery | undefined;
-    // The surface was built for the initial file's engine; any other engine reloads the page.
+    // The surface was built for the initial file's engine; a readable text of another engine reloads the page.
     private documentEngine: DetectedEngine;
     private initialized = false;
     private canImportHostUpdates = false;
@@ -130,9 +134,13 @@ export class BpmnDocumentSession {
             return;
         }
         if (!this.canImportHostUpdates) return;
-        if (query.engine !== this.documentEngine) {
-            await this.reloadForEngineChange();
-            return;
+        if (engineSwitchFor(this.documentEngine, query.engine) !== "keep") {
+            const engineSwitch = await this.engineSwitchOf(query);
+            if (this.latestFile !== query || this.engineReloadPending) return;
+            if (engineSwitch === "switch") {
+                await this.reloadForEngineChange();
+                return;
+            }
         }
         try {
             await this.document.importOnArrival(query.content, documentRevision);
@@ -153,7 +161,7 @@ export class BpmnDocumentSession {
         this.documentEngine = firstFile?.engine;
         let importedFile = this.latestFile ?? firstFile;
         while (importedFile) {
-            if (importedFile.engine !== this.documentEngine) {
+            if ((await this.engineSwitchOf(importedFile)) === "switch") {
                 await this.reloadForEngineChange();
                 return false;
             }
@@ -177,7 +185,7 @@ export class BpmnDocumentSession {
         this.canImportHostUpdates = true;
 
         if (this.latestFile && this.latestFile !== importedFile) {
-            if (this.latestFile.engine !== this.documentEngine) {
+            if ((await this.engineSwitchOf(this.latestFile)) === "switch") {
                 await this.reloadForEngineChange();
                 return false;
             }
@@ -192,6 +200,14 @@ export class BpmnDocumentSession {
         }
         await this.flushPendingHostUpdates();
         return !this.engineReloadPending;
+    }
+
+    /** A text the live editor cannot read names no engine: it is imported, and rejected, as such. */
+    private async engineSwitchOf(file: BpmnFileQuery): Promise<EngineSwitch> {
+        const engineSwitch = engineSwitchFor(this.documentEngine, file.engine);
+        if (engineSwitch !== "checkReadable") return engineSwitch;
+        const readable = await this.surface.canRead(file.content);
+        return engineSwitchFor(this.documentEngine, file.engine, readable);
     }
 
     private waitForNextHostFile(): Promise<BpmnFileQuery | undefined> {

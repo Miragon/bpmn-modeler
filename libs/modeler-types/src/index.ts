@@ -14,6 +14,7 @@
 export * from "./lifecycle/service/asyncDebounce";
 export * from "./lifecycle/service/flushableDebounceInput";
 export * from "./engine/domain/engine";
+export * from "./engine/domain/engineSwitch";
 export * from "./engine/domain/engineVersions";
 export * from "./engine/domain/executionPlatformAttributes";
 export * from "./engine/domain/historyTimeToLive";

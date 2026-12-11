@@ -39,6 +39,9 @@ const NOTHING: CapturedInput = {};
  * last, on the re-imported element with the same id, with the typed text and caret.
  */
 export class LabelEditorCarry implements ImportCarryParticipant {
+    // A rejected text no longer clears the diagram, so the editor has nothing to lose to it.
+    readonly keptWhileLocked = true;
+
     constructor(private readonly services: LabelEditorServices) {}
 
     capture(): CapturedInput {
