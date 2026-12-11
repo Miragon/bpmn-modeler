@@ -145,6 +145,15 @@ describe("installUndoKeyGuard", () => {
         expect(takeStep).not.toHaveBeenCalled();
     });
 
+    it("lets Ctrl+Shift+Y reach the host, which binds it to its Debug Console", () => {
+        const { reachedWindow } = setup();
+
+        press(append("button"), { key: "Y", code: "KeyY", ctrlKey: true, shiftKey: true });
+
+        expect(reachedWindow).toHaveBeenCalledOnce();
+        expect(takeStep).not.toHaveBeenCalled();
+    });
+
     it("lets every key through once removed", () => {
         const { reachedWindow, dispose } = setup();
 

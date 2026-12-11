@@ -223,9 +223,10 @@ made it, so a co-writer's change came undone for everyone
 
 - **The page keeps the chords.** VS Code and Theia forward a key that reaches the frame's window to
   the workbench, after the canvas has undone, so a keybinding alone would undo twice.
-  `installUndoKeyGuard` stops every chord on the document, as the zoom guard does: the canvas, the
-  properties panel and a code editor take it for themselves, another text field gets the browser's
-  text undo through `execCommand`, anything else the diagram's undo. The text undo prevents the
+  `installUndoKeyGuard` stops every chord VS Code binds to undo and redo on the document, as the
+  zoom guard does; ⇧Y, which diagram-js also reads as redo, stays the host's Debug Console. The
+  canvas, the properties panel and a code editor take the chord for themselves, another text field
+  gets the browser's text undo through `execCommand`, anything else the diagram's undo. The text undo prevents the
   default, so macOS's native Edit menu accelerator cannot undo a second time. Diff and merge panes
   install no guard and keep the document undo, as before.
 - **A keybinding covers what the page cannot see**: the editor's tab, and a page still loading.
