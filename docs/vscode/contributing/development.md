@@ -447,6 +447,91 @@ its retry is not silent: the run's log, a warning on the pull request and the
 job summary name it as flaky. The playground suite does not retry, because a
 row's second attempt would start from the allowances its first one stored.
 
+### Real-chain soak with designIQ
+
+`soak:real-chain` checks live sync with designIQ end to end: our packaged
+extension and designIQ's extension in one real VS Code, designIQ's Live Host,
+and a scripted peer that writes into the same room. It runs locally, on x64 and
+arm64, never in CI and not in `yarn test`.
+
+```bash
+corepack yarn workspace vs-code-bpmn-modeler soak:real-chain \
+  --designiq ../design-iq --designiq-node ~/.nvm/versions/node/v24.21.0/bin/node \
+  --state main --state main+531+532 --scenarios all
+corepack yarn workspace vs-code-bpmn-modeler soak:real-chain --help
+```
+
+**The designIQ state is an input.** `--designiq` is a designIQ checkout;
+`--state` says which code to test and repeats for a side-by-side run. `.`
+(the default) is the checkout as it is. `<ref>+<pr>+<branch>…` fetches the ref
+from `--remote` (default `origin`) and merges the pull requests or branches
+into it in a throwaway worktree under the system's temp folder, with signing
+off. Nothing is pushed, and the checkout's branches stay as they are. A merge
+conflict stops the run with exit code 3. The run needs Docker or podman
+(`CONTAINER_ENGINE` picks one). designIQ needs Node 23.6 or newer:
+`--designiq-node` or `SOAK_DESIGNIQ_NODE` names it, else the Node that runs
+the command is used.
+
+**How a run works.**
+
+1. Per state, on the host: designIQ's install and `package` build the VSIX,
+   esbuild bundles the peer (`test/soak/peer/peer.mjs`) against that state's
+   live client, and the Live Host starts with `LIVE_AUTH=none` on a port free
+   on IPv4 and IPv6, over a fresh copy of `test/soak/fixtures/`.
+2. One container of the smoke image (`test/smoke/containerImage.mjs`) builds
+   our repository, packs our extension and starts VS Code under Xvfb, one
+   window per state, with designIQ's extension and the recorder extension
+   (`test/soak/recorder/`) beside ours. The container reaches the Live Host
+   through `host.docker.internal` (podman: `host.containers.internal`), and a
+   relay makes it `localhost` to VS Code. The peer syncing through that relay
+   is the readiness check. The image is built for the machine's own
+   architecture, so x64 and arm64 need no option.
+3. A detector check causes one refused edit, one notice and one "File Modified
+   Since" on a scratch file. A detector that misses its own event is printed
+   as blind, and the criteria it feeds as not measured.
+4. Each try starts from a clean chain: the document equals the room, no tab is
+   dirty, and the canvas shows the diagram. The fixture goes back into the room
+   at the start of each scenario, before each `undo-after-peer` try, and after
+   an unclean start or a try that failed in the harness; otherwise a try starts
+   from the room the previous one left. It acts with the real mouse and
+   keyboard, waits until the chain is quiet, and reads the room, the document,
+   the tab, the canvas, the notices and the logs. Then one drag of
+   `StartEvent_OrderReceived` follows: one that never reaches the room counts
+   as a wedge. One that cannot be made (no hit box, something covers the
+   event) leaves the try's wedge unprobed. A try during which the peer lost its
+   connection to the Live Host counts as a harness error.
+
+| Scenario | Does |
+| --- | --- |
+| `race-band` | Drags a task while the peer renames another, aimed at our write: the refused-pull band of design-iq#521 |
+| `drag-across-peer` | Holds a drag while the peer's change is drawn |
+| `label-typing` | Types a label while the peer's change is drawn |
+| `panel-typing` | Types in the properties panel; the peer writes 100 ms later |
+| `peer-empties` | The peer empties the room, then restores it |
+| `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z |
+| `save` | The peer writes a non-ASCII name, we drag and save |
+
+`race-band` aims the peer's write at our write and corrects the aim from the
+offset it measured. Only a try in which designIQ refused a pull says anything
+about the band; `--until-band-hits <n> --max-tries <m>` goes on until n such
+tries or m tries in all. Criterion 4 needs 100 band hits.
+
+**The summary.** Per state it names the designIQ commit, its base and the
+merged pull requests, designIQ's extension version, our commit and version and
+the VS Code version. Per scenario it counts edits lost (with a notice, or
+silently: in our log only or not even there), peer changes reverted, wedges,
+blank canvases, stuck overlays, "File Modified Since", tabs left dirty and the
+notices shown, then the verdict on criteria 4, 5 and 7 of the epic. What a run
+could not see is printed as "not measured", never as 0; a try that failed in
+the harness keeps every criterion from reading "met". With two
+states a side-by-side table follows. Everything lands in
+`test-results/real-chain-soak/<run>/`: `summary.txt`, `summary.json`, each
+try as a line of `tries.jsonl`, a screenshot of each notable try, the Live
+Host's log and VS Code's logs. The run removes its container, Live Hosts and
+worktrees on exit and on Ctrl+C (`--keep` keeps the worktrees); a later run
+removes what a crashed one left. Exit codes: 0 done, 1 harness failure,
+2 usage, 3 merge conflict. A finding is in the summary, not in the exit code.
+
 ## Performance harness
 
 Large models are generated on demand rather than committed. Everything lives

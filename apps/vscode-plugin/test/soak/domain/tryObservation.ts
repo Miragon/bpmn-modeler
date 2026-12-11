@@ -1,0 +1,78 @@
+import type { LogLine } from "./logLines";
+import type { ScenarioName } from "./scenarioCatalog";
+
+/** Something the workbench showed: a toast or a dialog, with when it appeared. */
+export interface SeenNotice {
+    readonly at: number;
+    readonly text: string;
+}
+
+/** The local edit a try made, as far as the canvas and the room tell. */
+interface LocalEditObservation {
+    /** The gesture took effect on the canvas before it ended, such as a drag preview or an open label editor. */
+    readonly made: boolean;
+    /** Its change is in the room's text after the settle. */
+    readonly landed: boolean;
+}
+
+/** The markers a canvas must not keep once no input is under way. */
+export type OverlayMarker =
+    "dragGroup" | "dragging" | "cursor" | "directEditing" | "busySurface" | "readOnlyBanner";
+
+/** What the canvas showed after the settle, with no input under way. */
+export interface CanvasObservation {
+    readonly shapes: number;
+    readonly containerArea: number;
+    readonly overlays: readonly OverlayMarker[];
+}
+
+/**
+ * One more drag after the try: did the editor still write it? `probeFailed`:
+ * the drag could not be made, as on a blank canvas or a covered element.
+ */
+export type FollowUpResult = "landed" | "lost" | "noEffect" | "notProbed" | "probeFailed";
+
+/** What Ctrl+Z took back of what the room held just before the key. */
+export interface UndoObservation {
+    readonly localUndone: boolean;
+    readonly peerReverted: boolean;
+}
+
+/** The race band's timing of one try. */
+export interface RaceObservation {
+    readonly fireDelayMs: number;
+    /** The peer's change event minus our write's change event, both as the extension host saw them. */
+    readonly offsetMs: number | null;
+}
+
+/** Everything one try recorded, before it is judged. */
+export interface TryObservation {
+    readonly scenario: ScenarioName;
+    readonly tryIndex: number;
+    readonly startedAt: number;
+    /** The end of the act and its settle; the logs and notices are read up to here, before the follow-up drag. */
+    readonly endedAt: number;
+    /** The harness failed: the try says nothing about the chain. */
+    readonly harnessError?: string;
+    /** Absent when the scenario makes no local edit that should land. */
+    readonly local?: LocalEditObservation;
+    /** Absent when no peer change should stay in the room. */
+    readonly peer?: { readonly landed: boolean };
+    readonly roomText: string;
+    readonly document: { readonly text: string; readonly isDirty: boolean } | null;
+    readonly tabDirty: boolean;
+    readonly canvas: CanvasObservation;
+    readonly notices: readonly SeenNotice[];
+    readonly ourLog: readonly LogLine[];
+    readonly rendererLog: readonly LogLine[];
+    readonly pageErrors: readonly string[];
+    readonly followUp: FollowUpResult;
+    /** Why the follow-up drag could not be made. */
+    readonly followUpError?: string;
+    readonly race?: RaceObservation;
+    readonly undo?: UndoObservation;
+    /** Scenario checks that failed, by a short name. */
+    readonly findings?: readonly string[];
+    /** The document's texts as VS Code changed it during the try, for a reader of tries.jsonl. */
+    readonly documentTimeline?: readonly { readonly at: number; readonly text: string }[];
+}

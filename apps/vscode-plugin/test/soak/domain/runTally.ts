@@ -1,0 +1,285 @@
+import type { NoticeKind } from "./noticeKinds";
+import { zeroEventUpperBound } from "./raceAim";
+import type { Criterion, ScenarioName } from "./scenarioCatalog";
+import type { TryVerdict, UndoOutcome } from "./tryClassification";
+
+/** Whether each detector saw the event the soak caused on purpose before the tries. */
+export interface DetectorCheck {
+    readonly refusalLog: boolean;
+    readonly noticeDom: boolean;
+    readonly saveErrorLog: boolean;
+}
+
+export const ALL_DETECTORS_SEE: DetectorCheck = {
+    refusalLog: true,
+    noticeDom: true,
+    saveErrorLog: true,
+};
+
+export interface ScenarioTally {
+    readonly scenario: ScenarioName;
+    /** Tries the harness completed; harness errors are counted apart. */
+    tries: number;
+    harnessErrors: number;
+    notMade: number;
+    /** Tries that made a local edit that should reach the room. */
+    localEdits: number;
+    kept: number;
+    lostWithNotice: number;
+    /** Lost without a notice, with a warning in our log. */
+    lostLogOnly: number;
+    /** Lost without a notice or a log line. */
+    lostSilently: number;
+    peerChanges: number;
+    peerReverted: number;
+    diverged: number;
+    wedged: number;
+    followUpLost: number;
+    followUpFailed: number;
+    blankCanvases: number;
+    /** Tries that kept at least one overlay. */
+    stuckOverlays: number;
+    overlayMarkers: Record<string, number>;
+    saveErrors: number;
+    fileModifiedSince: number;
+    tabsLeftDirty: number;
+    refusals: { total: number; ours: number; designIq: number };
+    bandHits: number;
+    bandHitReverts: number;
+    offsetsMs: number[];
+    undo: Record<UndoOutcome, number>;
+    noticesByKind: Partial<Record<NoticeKind, number>>;
+    noticeTexts: { text: string; count: number }[];
+    pageErrors: number;
+    findings: Record<string, number>;
+    durationMs: number;
+}
+
+export interface RunTally {
+    readonly scenarios: readonly ScenarioTally[];
+}
+
+function emptyTally(scenario: ScenarioName): ScenarioTally {
+    return {
+        scenario,
+        tries: 0,
+        harnessErrors: 0,
+        notMade: 0,
+        localEdits: 0,
+        kept: 0,
+        lostWithNotice: 0,
+        lostLogOnly: 0,
+        lostSilently: 0,
+        peerChanges: 0,
+        peerReverted: 0,
+        diverged: 0,
+        wedged: 0,
+        followUpLost: 0,
+        followUpFailed: 0,
+        blankCanvases: 0,
+        stuckOverlays: 0,
+        overlayMarkers: {},
+        saveErrors: 0,
+        fileModifiedSince: 0,
+        tabsLeftDirty: 0,
+        refusals: { total: 0, ours: 0, designIq: 0 },
+        bandHits: 0,
+        bandHitReverts: 0,
+        offsetsMs: [],
+        undo: { localUndone: 0, peerReverted: 0, both: 0, nothing: 0 },
+        noticesByKind: {},
+        noticeTexts: [],
+        pageErrors: 0,
+        findings: {},
+        durationMs: 0,
+    };
+}
+
+function add(tally: ScenarioTally, verdict: TryVerdict): void {
+    tally.durationMs += verdict.durationMs;
+    if (verdict.harnessError !== null) {
+        tally.harnessErrors += 1;
+        return;
+    }
+    tally.tries += 1;
+    if (verdict.local === "notMade") tally.notMade += 1;
+    else if (verdict.local !== "none") tally.localEdits += 1;
+    if (verdict.local === "kept") tally.kept += 1;
+    if (verdict.local === "lostWithNotice") tally.lostWithNotice += 1;
+    if (verdict.local === "lostLogOnly") tally.lostLogOnly += 1;
+    if (verdict.local === "lostSilently") tally.lostSilently += 1;
+    if (verdict.peer !== "none") tally.peerChanges += 1;
+    if (verdict.peer === "reverted") tally.peerReverted += 1;
+    if (verdict.diverged) tally.diverged += 1;
+    if (verdict.wedged) tally.wedged += 1;
+    if (verdict.followUpLost) tally.followUpLost += 1;
+    if (verdict.followUpFailed) tally.followUpFailed += 1;
+    if (verdict.blankCanvas) tally.blankCanvases += 1;
+    if (verdict.stuckOverlays.length > 0) tally.stuckOverlays += 1;
+    for (const marker of verdict.stuckOverlays) {
+        tally.overlayMarkers[marker] = (tally.overlayMarkers[marker] ?? 0) + 1;
+    }
+    tally.saveErrors += verdict.saveErrors;
+    tally.fileModifiedSince += verdict.fileModifiedSince;
+    if (verdict.tabLeftDirty) tally.tabsLeftDirty += 1;
+    tally.refusals.total += verdict.refusals.total;
+    tally.refusals.ours += verdict.refusals.ours;
+    tally.refusals.designIq += verdict.refusals.designIq;
+    if (verdict.band === "hit") {
+        tally.bandHits += 1;
+        if (verdict.peer === "reverted") tally.bandHitReverts += 1;
+    }
+    if (verdict.offsetMs !== null) tally.offsetsMs.push(verdict.offsetMs);
+    if (verdict.undo !== null) tally.undo[verdict.undo] += 1;
+    for (const { kind, text } of verdict.notices) {
+        tally.noticesByKind[kind] = (tally.noticesByKind[kind] ?? 0) + 1;
+        const known = tally.noticeTexts.find((entry) => entry.text === text);
+        if (known) known.count += 1;
+        else tally.noticeTexts.push({ text, count: 1 });
+    }
+    tally.pageErrors += verdict.pageErrors;
+    for (const finding of verdict.findings) {
+        tally.findings[finding] = (tally.findings[finding] ?? 0) + 1;
+    }
+}
+
+export function tallyRun(verdicts: readonly TryVerdict[]): RunTally {
+    const scenarios: ScenarioTally[] = [];
+    for (const verdict of verdicts) {
+        let tally = scenarios.find(({ scenario }) => scenario === verdict.scenario);
+        if (!tally) {
+            tally = emptyTally(verdict.scenario);
+            scenarios.push(tally);
+        }
+        add(tally, verdict);
+    }
+    return { scenarios };
+}
+
+export type CriterionStatus = "met" | "notMet" | "notMeasured";
+
+export interface CriterionVerdict {
+    readonly criterion: Criterion;
+    readonly status: CriterionStatus;
+    readonly lines: readonly string[];
+}
+
+const sum = (tallies: readonly ScenarioTally[], pick: (tally: ScenarioTally) => number) =>
+    tallies.reduce((total, tally) => total + pick(tally), 0);
+
+const percent = (share: number) => `${Math.round(share * 1000) / 10} %`;
+
+/** "At least 100 tries in the band" of the soak's brief: band hits, not aimed tries. */
+export const MIN_BAND_HITS = 100;
+
+/** A try that failed in the harness may have hidden anything, so no criterion is met past it. */
+function harnessGaps(tally: RunTally): string[] {
+    const errors = sum(tally.scenarios, (scenario) => scenario.harnessErrors);
+    return errors > 0 ? [`${errors} tries failed in the harness`] : [];
+}
+
+function statusOf(failed: boolean, gaps: readonly string[]): CriterionStatus {
+    return failed ? "notMet" : gaps.length > 0 ? "notMeasured" : "met";
+}
+
+function criterionFour(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
+    const race = tally.scenarios.find(({ scenario }) => scenario === "race-band");
+    const undo = tally.scenarios.find(({ scenario }) => scenario === "undo-after-peer");
+    const elsewhere = tally.scenarios.filter(
+        ({ scenario }) => scenario !== "race-band" && scenario !== "undo-after-peer",
+    );
+    const lines: string[] = [];
+    const gaps: string[] = [];
+    if (!race || race.tries === 0) {
+        gaps.push("race band not run");
+    } else if (!detectors.refusalLog) {
+        gaps.push("race band: refusal detector blind, so a band hit cannot be told");
+    } else if (race.bandHits === 0) {
+        gaps.push(`race band not reached: 0 designIQ refusals in ${race.tries} aimed tries`);
+    } else {
+        const bound = zeroEventUpperBound(race.bandHits);
+        lines.push(
+            race.bandHitReverts > 0
+                ? `race band: ${race.bandHitReverts} of ${race.bandHits} designIQ band hits reverted the peer's change`
+                : `race band: 0 of ${race.bandHits} designIQ band hits reverted (95 % upper bound ${percent(bound ?? 1)})`,
+        );
+        if (race.bandHits < MIN_BAND_HITS) {
+            gaps.push(
+                `race band: only ${race.bandHits} designIQ band hits, ${MIN_BAND_HITS} needed`,
+            );
+        }
+    }
+    if (race && race.peerReverted > race.bandHitReverts) {
+        lines.push(
+            `race band: ${race.peerReverted - race.bandHitReverts} more reverts outside the band`,
+        );
+    }
+    if (!undo || undo.tries === 0) gaps.push("Ctrl+Z not run");
+    else
+        lines.push(
+            `Ctrl+Z: ${undo.peerReverted} of ${undo.tries} tries reverted the peer's change`,
+        );
+    const otherReverts = sum(elsewhere, (scenario) => scenario.peerReverted);
+    if (otherReverts > 0) lines.push(`${otherReverts} reverts in the other scenarios`);
+    gaps.push(...harnessGaps(tally));
+    const reverts = sum(tally.scenarios, (scenario) => scenario.peerReverted);
+    return {
+        criterion: 4,
+        status: statusOf(reverts > 0, gaps),
+        lines: [...lines, ...gaps.map((gap) => `not measured: ${gap}`)],
+    };
+}
+
+function criterionFive(tally: RunTally): CriterionVerdict {
+    const tries = sum(tally.scenarios, (scenario) => scenario.tries);
+    const wedged = sum(tally.scenarios, (scenario) => scenario.wedged);
+    const blank = sum(tally.scenarios, (scenario) => scenario.blankCanvases);
+    const stuck = sum(tally.scenarios, (scenario) => scenario.stuckOverlays);
+    const notProbed = sum(tally.scenarios, (scenario) => scenario.followUpFailed);
+    if (tries === 0) {
+        return { criterion: 5, status: "notMeasured", lines: ["not measured: no try completed"] };
+    }
+    const gaps = [
+        ...(notProbed > 0
+            ? [`wedge not probed in ${notProbed} tries: the follow-up drag could not be made`]
+            : []),
+        ...harnessGaps(tally),
+    ];
+    return {
+        criterion: 5,
+        status: statusOf(wedged + blank + stuck > 0, gaps),
+        lines: [
+            `${wedged} wedged, ${blank} blank canvases, ${stuck} tries with stuck overlays in ${tries} tries`,
+            "wedge: probed by one follow-up drag per try",
+            ...gaps.map((gap) => `not measured: ${gap}`),
+        ],
+    };
+}
+
+function criterionSeven(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
+    const save = tally.scenarios.find(({ scenario }) => scenario === "save");
+    const fileModifiedSince = sum(tally.scenarios, (scenario) => scenario.fileModifiedSince);
+    const dirty = sum(tally.scenarios, (scenario) => scenario.tabsLeftDirty);
+    const lines = [`${fileModifiedSince} "File Modified Since", ${dirty} tries left the tab dirty`];
+    const gaps: string[] = [];
+    if (!save || save.tries === 0) gaps.push("save not run");
+    if (!detectors.saveErrorLog) gaps.push("save-error detector blind");
+    gaps.push(...harnessGaps(tally));
+    return {
+        criterion: 7,
+        status: statusOf(fileModifiedSince + dirty > 0, gaps),
+        lines: [...lines, ...gaps.map((gap) => `not measured: ${gap}`)],
+    };
+}
+
+/** Criteria 4, 5 and 7 of "usable"; "not measured" where the run cannot tell. */
+export function criterionVerdicts(
+    tally: RunTally,
+    detectors: DetectorCheck,
+): readonly CriterionVerdict[] {
+    return [
+        criterionFour(tally, detectors),
+        criterionFive(tally),
+        criterionSeven(tally, detectors),
+    ];
+}

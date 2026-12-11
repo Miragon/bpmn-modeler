@@ -12,11 +12,12 @@ const vscode = require("vscode");
 // Beside this file: the session copies the driver into its own folder, where it reads the endpoint.
 const ENDPOINT_FILE = join(__dirname, "endpoint.json");
 
-/** JSON has no URI, so a file's URI travels as `{ $fileUri: path }`. */
+/** JSON has no URI, so a URI travels as `{ $fileUri: path }` or, of any scheme, as `{ $uri: text }`. */
 function revived(argument) {
-    return argument !== null && typeof argument === "object" && "$fileUri" in argument
-        ? vscode.Uri.file(String(argument.$fileUri))
-        : argument;
+    if (argument === null || typeof argument !== "object") return argument;
+    if ("$fileUri" in argument) return vscode.Uri.file(String(argument.$fileUri));
+    if ("$uri" in argument) return vscode.Uri.parse(String(argument.$uri));
+    return argument;
 }
 
 const allTabs = () => vscode.window.tabGroups.all.flatMap((group) => group.tabs);

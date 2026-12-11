@@ -27,6 +27,10 @@
             "suites": []
         },
         {
+            "paths": ["apps/vscode-plugin/test/soak/**"],
+            "suites": []
+        },
+        {
             "paths": ["resources/allowance-playground/**"],
             "suites": ["allowance-playground"]
         },
