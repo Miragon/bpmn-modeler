@@ -11,16 +11,19 @@ export const DEFAULT_TRIES: Record<ScenarioName, number> = {
     "save": 10,
 };
 
+export interface BandHitGoal {
+    readonly hits: number;
+    readonly maxTries: number;
+}
+
 interface SoakPlan {
     readonly designIqCheckout: string;
     readonly remote: string;
     readonly states: readonly { readonly text: string; readonly spec: DesignIqStateSpec }[];
     readonly scenarios: readonly ScenarioName[];
     readonly tries: Record<ScenarioName, number>;
-    /** The race band goes on past its tries until this many designIQ refusals. */
-    readonly untilBandHits: number | null;
-    /** The race band's cap while it waits for band hits. */
-    readonly maxTries: number | null;
+    /** The race band goes on past its tries until this many designIQ refusals, or `maxTries`. */
+    readonly untilBandHits: BandHitGoal | null;
     readonly vscodeVersion: string | null;
     /** The Node that runs designIQ's install, build and Live Host (designIQ needs >= 23.6). */
     readonly designIqNode: string | null;
@@ -42,7 +45,7 @@ export const USAGE = `Usage: soak:real-chain --designiq <checkout> [options]
   --scenarios <list>|all     ${SCENARIO_NAMES.join(", ")}
   --tries <n>|<name>=<n>,default=<n>
   --until-band-hits <n>      the race band goes on until n designIQ refusals...
-  --max-tries <n>            ...or this many tries
+  --max-tries <n>            ...or this many tries (required with --until-band-hits)
   --vscode <version>         default: the newest stable the extension allows
   --designiq-node <path>     Node >= 23.6 for designIQ (or SOAK_DESIGNIQ_NODE)
   --keep                     keep the worktrees and the run folder`;
@@ -162,6 +165,17 @@ export function parseSoakOptions(
     }
     if (designIqCheckout === null)
         return error("--designiq <path to a designIQ checkout> is required");
+    if (untilBandHits !== null && maxTries === null) {
+        return error("--until-band-hits needs --max-tries, the cap of the race band's tries");
+    }
+    if (untilBandHits === null && maxTries !== null) {
+        return error("--max-tries only caps --until-band-hits");
+    }
+    if (maxTries !== null && maxTries < tries["race-band"]) {
+        return error(
+            `--max-tries ${maxTries} is below the race band's ${tries["race-band"]} tries`,
+        );
+    }
     const states: { text: string; spec: DesignIqStateSpec }[] = [];
     for (const text of stateTexts.length > 0 ? stateTexts : ["."]) {
         const spec = parseDesignIqStateSpec(text);
@@ -176,8 +190,10 @@ export function parseSoakOptions(
             states,
             scenarios,
             tries,
-            untilBandHits,
-            maxTries,
+            untilBandHits:
+                untilBandHits !== null && maxTries !== null
+                    ? { hits: untilBandHits, maxTries }
+                    : null,
             vscodeVersion,
             designIqNode,
             keep,

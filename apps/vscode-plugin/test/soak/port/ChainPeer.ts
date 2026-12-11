@@ -6,4 +6,6 @@ export interface ChainPeer {
     write(text: string): number;
     /** When the room's text last changed, by any participant. */
     lastChangeAt(): number;
+    /** How often the connection to the Live Host dropped so far; the text it holds goes stale meanwhile. */
+    connectionLosses(): number;
 }

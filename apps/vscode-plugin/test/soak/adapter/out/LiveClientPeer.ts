@@ -33,6 +33,10 @@ export class LiveClientPeer implements ChainPeer {
         return this.bundled.lastChangeAt();
     }
 
+    connectionLosses(): number {
+        return this.bundled.connectionLosses();
+    }
+
     destroy(): void {
         this.bundled.destroy();
     }

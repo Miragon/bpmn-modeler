@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
 import type { LogLine } from "./logLines";
-import { classifyTry } from "./tryClassification";
+import { classifyTry, isCleanChain, isNotable } from "./tryClassification";
 import type { OverlayMarker, TryObservation } from "./tryObservation";
 
 const ROOM = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
@@ -14,10 +15,7 @@ const line = (at: number, text: string, level = "warning"): LogLine => ({ at, le
 const refusal = (at: number) =>
     line(at, "IGNORING workspace edit: Error: designiq:/x/order.bpmn has changed in the meantime");
 const ourRefusal = (at: number) =>
-    line(
-        at,
-        "order.bpmn: an edit from the editor's sync was not written: the editor refused the write.",
-    );
+    line(at, droppedEditLogLine("order.bpmn", "writeRefused", { via: "sync" }));
 
 function observation(overrides: Partial<TryObservation> = {}): TryObservation {
     return {
@@ -32,7 +30,6 @@ function observation(overrides: Partial<TryObservation> = {}): TryObservation {
         tabDirty: false,
         canvas: { shapes: 7, containerArea: 800 * 600, overlays: [] },
         notices: [],
-        ourNoticeShownBefore: null,
         ourLog: [],
         rendererLog: [],
         pageErrors: [],
@@ -60,18 +57,8 @@ describe("classifyTry", () => {
     });
 
     it.each([
-        ["a new notice", { notices: [{ at: T0 + 500, text: OUR_NOTICE }] }, "lostWithNewNotice"],
-        [
-            "a notice still open from an earlier drop",
-            { ourNoticeShownBefore: T0 - 10_000, ourLog: [ourRefusal(T0 + 100)] },
-            "lostCoveredByOpenNotice",
-        ],
+        ["a notice", { notices: [{ at: T0 + 500, text: OUR_NOTICE }] }, "lostWithNotice"],
         ["our log line only", { ourLog: [ourRefusal(T0 + 100)] }, "lostLogOnly"],
-        [
-            "a notice older than 30 s and a log line",
-            { ourNoticeShownBefore: T0 - 40_000, ourLog: [ourRefusal(T0 + 100)] },
-            "lostLogOnly",
-        ],
         ["nothing", {}, "lostSilently"],
     ] as const)("tells a lost local edit with %s", (_name, overrides, outcome) => {
         expect(
@@ -114,6 +101,24 @@ describe("classifyTry", () => {
             }),
         );
         expect(verdict.wedged).toBe(wedged);
+    });
+
+    it("counts a follow-up drag that could not be made as not probed, not wedged", () => {
+        expect(classifyTry(observation({ followUp: "probeFailed" }))).toMatchObject({
+            wedged: false,
+            followUpFailed: true,
+        });
+    });
+
+    it("still finds a blank canvas when the follow-up drag could not be made on it", () => {
+        expect(
+            classifyTry(
+                observation({
+                    followUp: "probeFailed",
+                    canvas: { shapes: 0, containerArea: 1000, overlays: [] },
+                }),
+            ),
+        ).toMatchObject({ harnessError: null, blankCanvas: true, followUpFailed: true });
     });
 
     it("counts a follow-up edit dropped with a log line as lost, not wedged", () => {
@@ -210,6 +215,22 @@ describe("classifyTry", () => {
         expect(classifyTry(observation(overrides)).tabLeftDirty).toBe(dirty);
     });
 
+    it.each(["sync", "save"] as const)(
+        "attributes our refused write from the %s to us, as our host logs it",
+        (via) => {
+            const verdict = classifyTry(
+                observation({
+                    rendererLog: [refusal(T0 + 10)],
+                    ourLog: [
+                        line(T0 + 12, droppedEditLogLine("order.bpmn", "writeRefused", { via })),
+                    ],
+                    race: { fireDelayMs: -3, offsetMs: null },
+                }),
+            );
+            expect(verdict.refusals).toEqual({ total: 1, ours: 1, designIq: 0 });
+        },
+    );
+
     it("attributes the refusals that are not our refused writes to designIQ", () => {
         const verdict = classifyTry(
             observation({
@@ -275,5 +296,50 @@ describe("classifyTry", () => {
         expect(classifyTry(observation({ findings: ["noBannerWhileEmpty"] })).findings).toEqual([
             "noBannerWhileEmpty",
         ]);
+    });
+});
+
+describe("isCleanChain", () => {
+    const clean = {
+        roomText: ROOM,
+        document: { text: ROOM, isDirty: false },
+        tabDirty: false,
+        canvas: { shapes: 7, containerArea: 800 * 600, overlays: [] },
+    };
+
+    it("accepts a drawn diagram whose document matches the room", () => {
+        expect(isCleanChain(clean)).toBe(true);
+    });
+
+    it.each([
+        ["no document", { document: null }],
+        ["a diverged document", { document: { text: `${ROOM} `, isDirty: false } }],
+        ["a dirty document", { document: { text: ROOM, isDirty: true } }],
+        ["a dirty tab", { tabDirty: true }],
+        ["an empty room", { roomText: "", document: { text: "", isDirty: false } }],
+        ["no shapes drawn", { canvas: { shapes: 0, containerArea: 1000, overlays: [] } }],
+        ["a canvas of no area", { canvas: { shapes: 7, containerArea: 0, overlays: [] } }],
+        [
+            "a stuck overlay",
+            { canvas: { shapes: 7, containerArea: 1000, overlays: ["dragGroup" as const] } },
+        ],
+    ])("rejects %s", (_name, overrides) => {
+        expect(isCleanChain({ ...clean, ...overrides })).toBe(false);
+    });
+});
+
+describe("isNotable", () => {
+    it("passes over a clean try", () => {
+        expect(isNotable(classifyTry(observation()))).toBe(false);
+    });
+
+    it.each<[string, Partial<TryObservation>]>([
+        ["a harness error", { harnessError: "boom" }],
+        ["a lost edit", { local: { made: true, landed: false } }],
+        ["a reverted peer change", { peer: { landed: false } }],
+        ["a follow-up drag that could not be made", { followUp: "probeFailed" }],
+        ["a finding", { findings: ["something"] }],
+    ])("keeps a try with %s", (_name, overrides) => {
+        expect(isNotable(classifyTry(observation(overrides)))).toBe(true);
     });
 });

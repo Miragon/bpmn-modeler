@@ -18,7 +18,6 @@ describe("parseSoakOptions", () => {
             scenarios: SCENARIO_NAMES,
             tries: Object.fromEntries(SCENARIO_NAMES.map((name) => [name, DEFAULT_TRIES[name]])),
             untilBandHits: null,
-            maxTries: null,
             vscodeVersion: null,
             designIqNode: null,
             keep: false,
@@ -68,8 +67,7 @@ describe("parseSoakOptions", () => {
                 {},
             ),
         ).toMatchObject({
-            untilBandHits: 10,
-            maxTries: 400,
+            untilBandHits: { hits: 10, maxTries: 400 },
             vscodeVersion: "1.149.0",
             designIqNode: "/n/bin/node",
             remote: "upstream",
@@ -90,6 +88,12 @@ describe("parseSoakOptions", () => {
         [["--designiq", "/d", "--tries", "typo=3"], /unknown scenario "typo"/],
         [["--designiq", "/d", "--state", "main+"], /--state "main\+"/],
         [["--designiq", "/d", "--until-band-hits", "0"], /--until-band-hits/],
+        [["--designiq", "/d", "--until-band-hits", "50"], /--until-band-hits needs --max-tries/],
+        [["--designiq", "/d", "--max-tries", "500"], /--max-tries only caps --until-band-hits/],
+        [
+            ["--designiq", "/d", "--until-band-hits", "5", "--max-tries", "50"],
+            /--max-tries 50 is below the race band's 100 tries/,
+        ],
         [["--designiq", "/d", "--frobnicate"], /unknown option --frobnicate/],
         [["--designiq"], /--designiq needs a value/],
     ])("refuses %j", (argv, message) => {

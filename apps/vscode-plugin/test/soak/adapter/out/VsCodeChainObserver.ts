@@ -5,11 +5,12 @@ import { linesBetween, type LogLine, parseVsCodeLog } from "../../domain/logLine
 import type { CanvasObservation, OverlayMarker, SeenNotice } from "../../domain/tryObservation";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
+import { isDragUnderWayInPage } from "./canvasPage";
 import type { RecorderClient } from "./RecorderClient";
 
 /* global document, window, MutationObserver, HTMLElement, HTMLInputElement, HTMLTextAreaElement */
 
-const OUR_EXTENSION_ID = "miragon-gmbh.vs-code-bpmn-modeler";
+const NOTICES_TIMEOUT_MS = 5_000;
 
 interface RecordedEvent {
     t: number;
@@ -25,6 +26,7 @@ export class VsCodeChainObserver implements ChainObserver {
     constructor(
         private readonly session: VsCodeSession,
         private readonly recorder: RecorderClient,
+        private readonly ourExtensionId: string,
     ) {}
 
     now(): number {
@@ -150,11 +152,7 @@ export class VsCodeChainObserver implements ChainObserver {
     }
 
     dragUnderWay(): Promise<boolean> {
-        return this.inPage(
-            () =>
-                document.querySelector(".djs-drag-group, .djs-dragging") !== null ||
-                [...document.body.classList].some((name) => name.startsWith("djs-cursor")),
-        );
+        return this.inPage(isDragUnderWayInPage);
     }
 
     panelNameValue(): Promise<string | null> {
@@ -184,10 +182,25 @@ export class VsCodeChainObserver implements ChainObserver {
     }
 
     async notices(from: number): Promise<SeenNotice[]> {
-        const notices = await this.session.page.evaluate(
-            () => (window as unknown as { __soakNotices?: SeenNotice[] }).__soakNotices ?? [],
-        );
-        return notices.filter(({ at }) => at >= from);
+        // page.evaluate takes no timeout, and a hung workbench would stall the run with no summary.
+        let timer: NodeJS.Timeout | undefined;
+        const timeout = new Promise<never>((_, fail) => {
+            timer = setTimeout(
+                () => fail(new Error(`the workbench did not answer within ${NOTICES_TIMEOUT_MS} ms`)),
+                NOTICES_TIMEOUT_MS,
+            );
+        });
+        try {
+            const notices = await Promise.race([
+                this.session.page.evaluate(
+                    () => (window as unknown as { __soakNotices?: SeenNotice[] }).__soakNotices ?? [],
+                ),
+                timeout,
+            ]);
+            return notices.filter(({ at }) => at >= from);
+        } finally {
+            clearTimeout(timer);
+        }
     }
 
     async ourLog(from: number, to: number): Promise<LogLine[]> {
@@ -215,7 +228,7 @@ export class VsCodeChainObserver implements ChainObserver {
     async logActivity(): Promise<number> {
         const files = await readdir(this.session.logsDirectory, { recursive: true }).catch((): string[] => []);
         const watched = files.filter(
-            (file) => file.endsWith("renderer.log") || file.split(/[\\/]/).includes(OUR_EXTENSION_ID),
+            (file) => file.endsWith("renderer.log") || file.split(/[\\/]/).includes(this.ourExtensionId),
         );
         const sizes = await Promise.all(
             watched.map((file) =>

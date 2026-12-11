@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
     BAND_TARGETS_MS,
     aimAfter,
-    classifyCrossing,
     INITIAL_AIM,
+    median,
     nextFireDelay,
     offsetOf,
     zeroEventUpperBound,
@@ -50,16 +50,13 @@ describe("nextFireDelay", () => {
     });
 });
 
-describe("classifyCrossing", () => {
+describe("median", () => {
     it.each([
-        [{ offsetMs: null, designIqRefused: true }, "inBand"],
-        [{ offsetMs: 0.4, designIqRefused: true }, "inBand"],
-        [{ offsetMs: -2, designIqRefused: false }, "before"],
-        [{ offsetMs: 3, designIqRefused: false }, "after"],
-        [{ offsetMs: 0, designIqRefused: false }, "after"],
-        [{ offsetMs: null, designIqRefused: false }, "unknown"],
-    ] as const)("classifies %j as %s", (crossing, expected) => {
-        expect(classifyCrossing(crossing)).toBe(expected);
+        [[3, 1, 2], 2],
+        [[4, 1, 3, 2], 3],
+        [[], null],
+    ])("of %j is %s", (values, expected) => {
+        expect(median(values)).toBe(expected);
     });
 });
 

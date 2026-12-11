@@ -1,6 +1,7 @@
 import type { CanvasGestures } from "../../port/CanvasGestures";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
 import { parsedUri } from "../../../smoke/support/vscodeDriver";
+import { isDragUnderWayInPage, shapeCountInPage } from "./canvasPage";
 
 /* global document, HTMLElement */
 
@@ -29,9 +30,7 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
             const shapes = await this.session
                 .webview()
                 .locator("body")
-                .evaluate(() => document.querySelectorAll(".djs-container .djs-element.djs-shape").length, undefined, {
-                    timeout: 1_000,
-                })
+                .evaluate(shapeCountInPage, undefined, { timeout: 1_000 })
                 .catch(() => 0);
             if (shapes >= 3) {
                 await this.afterOpen();
@@ -67,13 +66,7 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         const made = await this.session
             .webview()
             .locator("body")
-            .evaluate(
-                () =>
-                    document.querySelector(".djs-drag-group, .djs-dragging") !== null ||
-                    [...document.body.classList].some((name) => name.startsWith("djs-cursor")),
-                undefined,
-                { timeout: 2_000 },
-            )
+            .evaluate(isDragUnderWayInPage, undefined, { timeout: 2_000 })
             .catch(() => false);
         await this.release();
         return { made };

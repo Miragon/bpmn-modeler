@@ -34,6 +34,62 @@ export function containerEngine() {
     return process.env.CONTAINER_ENGINE || (isOnPath("podman") ? "podman" : "docker");
 }
 
+/** Why `engine` cannot run a container, or `null` when it can. */
+export function containerEngineProblem(engine) {
+    if (!isOnPath(engine)) {
+        return `${engine} is not on the PATH: this needs Docker or podman (CONTAINER_ENGINE names another engine)`;
+    }
+    if (spawnSync(engine, ["info"], { stdio: "ignore" }).status !== 0) {
+        return `${engine} does not answer (\`${engine} info\` failed): start its daemon or machine`;
+    }
+    return null;
+}
+
+/** The `run` flags every VS Code container needs. */
+export const VSCODE_RUN_FLAGS = [
+    // Reaps VS Code's many processes and passes Ctrl+C on.
+    "--init",
+    // Chromium's shared memory; the 64 MB default crashes renderers.
+    "--shm-size=1g",
+    // A read-only bind mount needs no SELinux relabel of the whole repository.
+    "--security-opt",
+    "label=disable",
+];
+
+/**
+ * The container's script: copies the working tree from /repo, installs and
+ * builds it, runs `command` under Xvfb, then `afterRun`, and hands /results
+ * to the host's user. It exits with the command's code.
+ */
+export function containerScript(tag, command, afterRun = "") {
+    return `set -euo pipefail
+say() { echo "[${tag}:container] $*"; }
+step() {
+  local name=$1; shift
+  local start=$(date +%s)
+  if ! "$@" > "/tmp/$name.log" 2>&1; then
+    tail -n 60 "/tmp/$name.log"
+    say "$name failed after $(( $(date +%s) - start )) s"
+    exit 1
+  fi
+  say "$name in $(( $(date +%s) - start )) s"
+}
+mkdir -p /work
+tar -C /repo --null -T /files.txt -cf - | tar -C /work -xf -
+cd /work
+# The root \`prepare\` script configures Git hooks and fails outside a repository.
+git init -q
+step install corepack yarn install --immutable
+step build corepack yarn build
+set +e
+xvfb-run -a -s "-screen 0 1920x1200x24" ${command}
+code=$?
+set -e
+${afterRun}if [ -n "$HOST_UID" ]; then chown -R "$HOST_UID:$HOST_GID" /results; fi
+exit "$code"
+`;
+}
+
 /** Tracked and untracked files minus ignored and deleted ones: the working tree as Git sees it. */
 export function workingTreeFiles() {
     const git = (...args) =>

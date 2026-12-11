@@ -8,19 +8,10 @@ import {
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
 import type { ScenarioName } from "./scenarioCatalog";
-import type { TryObservation, UndoObservation } from "./tryObservation";
+import type { CanvasObservation, TryObservation, UndoObservation } from "./tryObservation";
 
-/** An open dropped-edit notice covers later drops of its editor for this long. */
-const NOTICE_COVERS_MS = 30_000;
-
-type LocalOutcome =
-    | "kept"
-    | "lostWithNewNotice"
-    | "lostCoveredByOpenNotice"
-    | "lostLogOnly"
-    | "lostSilently"
-    | "notMade"
-    | "none";
+/** `lostLogOnly` and `lostSilently` both reach the user without a notice. */
+type LocalOutcome = "kept" | "lostWithNotice" | "lostLogOnly" | "lostSilently" | "notMade" | "none";
 
 type PeerOutcome = "kept" | "reverted" | "none";
 
@@ -39,6 +30,8 @@ export interface TryVerdict {
     readonly diverged: boolean;
     readonly wedged: boolean;
     readonly followUpLost: boolean;
+    /** The follow-up drag could not be made, so the try says nothing about a wedge. */
+    readonly followUpFailed: boolean;
     readonly blankCanvas: boolean;
     readonly stuckOverlays: readonly string[];
     readonly saveErrors: number;
@@ -61,18 +54,39 @@ function localOutcome(observation: TryObservation): LocalOutcome {
     if (!local.made) return "notMade";
     if (local.landed) return "kept";
     if (observation.notices.some(({ text }) => kindOfNotice(text) === "ourDroppedEdit")) {
-        return "lostWithNewNotice";
+        return "lostWithNotice";
     }
-    const logged = observation.ourLog.some(isOurWarning);
-    const { ourNoticeShownBefore, startedAt } = observation;
-    if (
-        logged &&
-        ourNoticeShownBefore !== null &&
-        startedAt - ourNoticeShownBefore < NOTICE_COVERS_MS
-    ) {
-        return "lostCoveredByOpenNotice";
-    }
-    return logged ? "lostLogOnly" : "lostSilently";
+    return observation.ourLog.some(isOurWarning) ? "lostLogOnly" : "lostSilently";
+}
+
+/** What the chain shows once it settled: the room, VS Code's document and tab, and our canvas. */
+interface ChainState {
+    readonly roomText: string;
+    readonly document: { readonly text: string; readonly isDirty: boolean } | null;
+    readonly tabDirty: boolean;
+    readonly canvas: CanvasObservation;
+}
+
+function isBlankCanvas({ roomText, canvas }: ChainState): boolean {
+    return (
+        isDiagramText(roomText) &&
+        shapeIdsIn(roomText).length > 0 &&
+        (canvas.shapes === 0 || canvas.containerArea === 0)
+    );
+}
+
+/** A chain a try can start from: a drawn diagram, its document equal to the room, nothing dirty or stuck. */
+export function isCleanChain(state: ChainState): boolean {
+    return (
+        state.document !== null &&
+        state.document.text === state.roomText &&
+        !state.document.isDirty &&
+        !state.tabDirty &&
+        isDiagramText(state.roomText) &&
+        shapeIdsIn(state.roomText).length > 0 &&
+        !isBlankCanvas(state) &&
+        state.canvas.overlays.length === 0
+    );
 }
 
 function undoOutcome(undo: UndoObservation | undefined): UndoOutcome | null {
@@ -112,6 +126,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             diverged: false,
             wedged: false,
             followUpLost: false,
+            followUpFailed: false,
             blankCanvas: false,
             stuckOverlays: [],
             saveErrors: 0,
@@ -136,10 +151,8 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             roomIsDiagram &&
             !overlays.includes("readOnlyBanner"),
         followUpLost: observation.followUp === "lost",
-        blankCanvas:
-            roomIsDiagram &&
-            shapeIdsIn(observation.roomText).length > 0 &&
-            (observation.canvas.shapes === 0 || observation.canvas.containerArea === 0),
+        followUpFailed: observation.followUp === "probeFailed",
+        blankCanvas: isBlankCanvas(observation),
         // While the room holds no diagram the read-only banner is what it should show.
         stuckOverlays: overlays.filter((marker) => roomIsDiagram || marker !== "readOnlyBanner"),
         saveErrors: count(observation.rendererLog, isSaveError),
@@ -150,4 +163,22 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
         undo: undoOutcome(observation.undo),
     };
+}
+
+/** A try worth a screenshot: anything but a clean pass. */
+export function isNotable(verdict: TryVerdict): boolean {
+    return (
+        verdict.harnessError !== null ||
+        !["kept", "none"].includes(verdict.local) ||
+        verdict.peer === "reverted" ||
+        verdict.diverged ||
+        verdict.wedged ||
+        verdict.followUpFailed ||
+        verdict.blankCanvas ||
+        verdict.stuckOverlays.length > 0 ||
+        verdict.fileModifiedSince > 0 ||
+        verdict.tabLeftDirty ||
+        verdict.band === "hit" ||
+        verdict.findings.length > 0
+    );
 }

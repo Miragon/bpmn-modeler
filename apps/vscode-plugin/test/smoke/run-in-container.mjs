@@ -8,45 +8,31 @@ import process from "node:process";
 
 import {
     containerEngine,
+    containerEngineProblem,
+    containerScript,
     repositoryRoot,
     run,
     smokeImage,
     VOLUMES,
+    VSCODE_RUN_FLAGS,
     workingTreeFiles,
 } from "./containerImage.mjs";
 
 const hostResults = join(repositoryRoot, "test-results/vscode-smoke");
 
-const CONTAINER_SCRIPT = `set -euo pipefail
-say() { echo "[vscode-smoke:container] $*"; }
-step() {
-  local name=$1; shift
-  local start=$(date +%s)
-  if ! "$@" > "/tmp/$name.log" 2>&1; then
-    tail -n 60 "/tmp/$name.log"
-    say "$name failed after $(( $(date +%s) - start )) s"
-    exit 1
-  fi
-  say "$name in $(( $(date +%s) - start )) s"
-}
-mkdir -p /work
-tar -C /repo --null -T /files.txt -cf - | tar -C /work -xf -
-cd /work
-# The root \`prepare\` script configures Git hooks and fails outside a repository.
-git init -q
-step install corepack yarn install --immutable
-step build corepack yarn build
-set +e
-# VSCODE_SMOKE_FILTER narrows the run to the suites whose file path contains one of its words.
-xvfb-run -a -s "-screen 0 1920x1200x24" corepack yarn workspace vs-code-bpmn-modeler test:vscode \${VSCODE_SMOKE_FILTER:-}
-code=$?
-set -e
-if [ -d test-results/vscode-smoke ]; then cp -R test-results/vscode-smoke/. /results/; fi
-if [ -n "$HOST_UID" ]; then chown -R "$HOST_UID:$HOST_GID" /results; fi
-exit "$code"
-`;
+// VSCODE_SMOKE_FILTER narrows the run to the suites whose file path contains one of its words.
+const CONTAINER_SCRIPT = containerScript(
+    "vscode-smoke",
+    "corepack yarn workspace vs-code-bpmn-modeler test:vscode ${VSCODE_SMOKE_FILTER:-}",
+    "if [ -d test-results/vscode-smoke ]; then cp -R test-results/vscode-smoke/. /results/; fi\n",
+);
 
 const engine = containerEngine();
+const engineProblem = containerEngineProblem(engine);
+if (engineProblem) {
+    console.error(`[vscode-smoke] ${engineProblem}`);
+    process.exit(1);
+}
 const image = await smokeImage(engine, "vscode-smoke").catch((error) => {
     console.error(String(error));
     process.exit(1);
@@ -65,13 +51,7 @@ const started = Date.now();
 const exitCode = await run(engine, [
     "run",
     "--rm",
-    // Reaps VS Code's many processes and passes Ctrl+C on.
-    "--init",
-    // Chromium's shared memory; the 64 MB default crashes renderers.
-    "--shm-size=1g",
-    // A read-only bind mount needs no SELinux relabel of the whole repository.
-    "--security-opt",
-    "label=disable",
+    ...VSCODE_RUN_FLAGS,
     "--volume",
     `${repositoryRoot}:/repo:ro`,
     "--volume",

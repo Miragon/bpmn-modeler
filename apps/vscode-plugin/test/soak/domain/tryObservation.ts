@@ -26,10 +26,13 @@ export interface CanvasObservation {
     readonly overlays: readonly OverlayMarker[];
 }
 
-/** One more drag after the try: did the editor still write it? */
-export type FollowUpResult = "landed" | "lost" | "noEffect" | "notProbed";
+/**
+ * One more drag after the try: did the editor still write it? `probeFailed`:
+ * the drag could not be made, as on a blank canvas or a covered element.
+ */
+export type FollowUpResult = "landed" | "lost" | "noEffect" | "notProbed" | "probeFailed";
 
-/** What Ctrl+Z took back, compared with the state just before the key. */
+/** What Ctrl+Z took back of what the room held just before the key. */
 export interface UndoObservation {
     readonly localUndone: boolean;
     readonly peerReverted: boolean;
@@ -47,6 +50,7 @@ export interface TryObservation {
     readonly scenario: ScenarioName;
     readonly tryIndex: number;
     readonly startedAt: number;
+    /** The end of the act and its settle; the logs and notices are read up to here, before the follow-up drag. */
     readonly endedAt: number;
     /** The harness failed: the try says nothing about the chain. */
     readonly harnessError?: string;
@@ -59,12 +63,12 @@ export interface TryObservation {
     readonly tabDirty: boolean;
     readonly canvas: CanvasObservation;
     readonly notices: readonly SeenNotice[];
-    /** When our dropped-edit notice was last shown before this try; it covers later drops for 30 s. */
-    readonly ourNoticeShownBefore: number | null;
     readonly ourLog: readonly LogLine[];
     readonly rendererLog: readonly LogLine[];
     readonly pageErrors: readonly string[];
     readonly followUp: FollowUpResult;
+    /** Why the follow-up drag could not be made. */
+    readonly followUpError?: string;
     readonly race?: RaceObservation;
     readonly undo?: UndoObservation;
     /** Scenario checks that failed, by a short name. */

@@ -15,7 +15,9 @@ export interface RaceAim {
 
 export const INITIAL_AIM: RaceAim = { bias: 0, samples: [] };
 
-function median(values: readonly number[]): number {
+/** The upper median; `null` of no values. */
+export function median(values: readonly number[]): number | null {
+    if (values.length === 0) return null;
     const sorted = [...values].sort((left, right) => left - right);
     return sorted[Math.floor(sorted.length / 2)];
 }
@@ -32,22 +34,7 @@ export function nextFireDelay(aim: RaceAim, tryIndex: number): number {
 export function aimAfter(aim: RaceAim, fireDelayMs: number, offsetMs: number | null): RaceAim {
     if (offsetMs === null) return aim;
     const samples = [...aim.samples, offsetMs - fireDelayMs].slice(-RECENT_SAMPLES);
-    return { bias: median(samples), samples };
-}
-
-export type Crossing = "before" | "inBand" | "after" | "unknown";
-
-/** Where the peer's change crossed our write; a designIQ refusal is a hit whatever the offset. */
-export function classifyCrossing({
-    offsetMs,
-    designIqRefused,
-}: {
-    readonly offsetMs: number | null;
-    readonly designIqRefused: boolean;
-}): Crossing {
-    if (designIqRefused) return "inBand";
-    if (offsetMs === null) return "unknown";
-    return offsetMs < 0 ? "before" : "after";
+    return { bias: median(samples) ?? 0, samples };
 }
 
 /** The rule of three: 0 events in n tries bound the rate at 3/n with 95 % confidence. */

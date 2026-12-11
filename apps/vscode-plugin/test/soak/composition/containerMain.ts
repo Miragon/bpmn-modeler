@@ -18,7 +18,7 @@ import { kindOfNotice, SELF_CHECK_NOTICE } from "../domain/noticeKinds";
 import type { ContainerRunPlan, StateRunPlan } from "../domain/runPlan";
 import { type DetectorCheck, tallyRun } from "../domain/runTally";
 import type { StateSummary } from "../domain/summaryText";
-import type { TryVerdict } from "../domain/tryClassification";
+import { isNotable, type TryVerdict } from "../domain/tryClassification";
 import type { TryObservation } from "../domain/tryObservation";
 import { ScenarioRunner } from "../service/ScenarioRunner";
 import { scenarioNamed } from "../service/scenarios";
@@ -40,22 +40,6 @@ interface Environment {
     readonly executablePath: string;
     readonly vscodeVersion: string;
     readonly fixtureText: string;
-}
-
-function isNotable(verdict: TryVerdict): boolean {
-    return (
-        verdict.harnessError !== null ||
-        !["kept", "none"].includes(verdict.local) ||
-        verdict.peer === "reverted" ||
-        verdict.diverged ||
-        verdict.wedged ||
-        verdict.blankCanvas ||
-        verdict.stuckOverlays.length > 0 ||
-        verdict.fileModifiedSince > 0 ||
-        verdict.tabLeftDirty ||
-        verdict.band === "hit" ||
-        verdict.findings.length > 0
-    );
 }
 
 /** Causes one event of each kind on a scratch file; a detector that misses its own is blind. */
@@ -136,7 +120,7 @@ async function runState(
         });
         const startedAt = new Date();
         try {
-            const observer = new VsCodeChainObserver(session, recorder);
+            const observer = new VsCodeChainObserver(session, recorder, OUR_EXTENSION_ID);
             await observer.installNoticeRecorder();
             const detectors = await checkDetectors(session, recorder, observer, workspace);
             const gestures = new PlaywrightCanvasGestures(session, `designiq:/${plan.room}`, () =>
@@ -164,7 +148,6 @@ async function runState(
                     scenario: scenarioNamed(name),
                     tries: plan.tries[name],
                     untilBandHits: name === "race-band" ? plan.untilBandHits : null,
-                    maxTries: name === "race-band" ? plan.maxTries : null,
                 })),
             );
             return {
@@ -178,6 +161,7 @@ async function runState(
                     startedAt: startedAt.toISOString(),
                     durationMs: Date.now() - startedAt.getTime(),
                     detectors,
+                    untilBandHits: plan.untilBandHits?.hits ?? null,
                 },
                 tally: tallyRun(verdicts),
             };

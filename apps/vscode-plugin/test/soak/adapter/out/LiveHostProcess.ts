@@ -74,7 +74,8 @@ export class LiveHostProcess {
         return this.child.pid;
     }
 
-    static async start(options: LiveHostOptions): Promise<LiveHostProcess> {
+    /** Spawns the Live Host; its pid is known at once, so a caller can record it before `ready`. */
+    static spawn(options: LiveHostOptions): LiveHostProcess {
         const output = openSync(options.logFile, "a");
         const child = spawn(options.node, ["apps/live-host/src/server.ts"], {
             cwd: options.directory,
@@ -91,20 +92,20 @@ export class LiveHostProcess {
             },
         });
         closeSync(output);
-        const host = new LiveHostProcess(child, options);
-        let exited = false;
-        child.once("exit", () => {
-            exited = true;
-        });
+        return new LiveHostProcess(child, options);
+    }
+
+    /** Resolves once the host answers; stops it and throws when it never does. */
+    async ready(): Promise<void> {
         const deadline = Date.now() + READY_TIMEOUT_MS;
-        while (Date.now() < deadline && !exited) {
-            const logged = readFileSync(options.logFile, "utf8");
-            if (logged.includes(READY_LINE) && (await healthz(options.port)) === 200) return host;
+        while (Date.now() < deadline && this.child.exitCode === null && this.child.signalCode === null) {
+            const logged = readFileSync(this.options.logFile, "utf8");
+            if (logged.includes(READY_LINE) && (await healthz(this.options.port)) === 200) return;
             await delay(250);
         }
-        await host.stop();
-        const tail = readFileSync(options.logFile, "utf8").split("\n").slice(-20).join("\n");
-        throw new Error(`the Live Host on port ${options.port} did not get ready:\n${tail}`);
+        await this.stop();
+        const tail = readFileSync(this.options.logFile, "utf8").split("\n").slice(-20).join("\n");
+        throw new Error(`the Live Host on port ${this.options.port} did not get ready:\n${tail}`);
     }
 
     async stop(): Promise<void> {

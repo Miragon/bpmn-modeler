@@ -8,7 +8,8 @@ export const PEERS = "Task_CheckOrder";
 /** The element Ctrl+Z's local edit moves. */
 export const END_EVENT = "EndEvent_OrderShipped";
 
-const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "");
+/** A label as compared: the canvas wraps it into lines. */
+export const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "");
 
 export function hasMoved(start: string, elementId: string): (text: string) => boolean {
     const before = shapeBoundsIn(start, elementId);

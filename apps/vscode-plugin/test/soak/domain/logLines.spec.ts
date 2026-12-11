@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
+
 import {
     isEditRefusal,
     isFileModifiedSince,
@@ -18,10 +20,12 @@ const RENDERER = [
     "2026-12-11 11:10:18.000 [error] [text file model] handleSaveError(2) - exit - resulted in a save error: Error: unable to write",
 ].join("\n");
 
+// Our host's own wording, so a rewording in the core fails here rather than turning our refusals into designIQ's.
 const OURS = [
-    "2026-12-11 11:10:16.004 [warning] order.bpmn: an edit from the editor's sync was not written: the editor refused the write.",
-    "2026-12-11 11:10:16.300 [warning] order.bpmn: an edit from the editor's sync was not written: it was made against revision 3, and the document changed since.",
+    `2026-12-11 11:10:16.004 [warning] ${droppedEditLogLine("order.bpmn", "writeRefused", { via: "sync" })}`,
+    `2026-12-11 11:10:16.300 [warning] ${droppedEditLogLine("order.bpmn", "staleRevision", { via: "sync", documentRevision: 3 })}`,
     "2026-12-11 11:10:16.400 [info] opened order.bpmn",
+    `2026-12-11 11:10:16.500 [warning] ${droppedEditLogLine("order.bpmn", "writeRefused", { via: "save" })}`,
 ].join("\n");
 
 describe("parseVsCodeLog", () => {
@@ -51,8 +55,8 @@ describe("log line kinds", () => {
         ["an edit refusal", isEditRefusal, renderer, [1]],
         ["a save error", isSaveError, renderer, [2, 3]],
         ["File Modified Since", isFileModifiedSince, renderer, [2]],
-        ["our refused write", isOurRefusedWrite, ours, [0]],
-        ["our warning", isOurWarning, ours, [0, 1]],
+        ["our refused write", isOurRefusedWrite, ours, [0, 3]],
+        ["our warning", isOurWarning, ours, [0, 1, 3]],
     ] as const)("finds %s", (_name, predicate, lines, indexes) => {
         expect(lines.flatMap((line, index) => (predicate(line) ? [index] : []))).toEqual(indexes);
     });

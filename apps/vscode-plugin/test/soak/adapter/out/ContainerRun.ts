@@ -1,4 +1,6 @@
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
+
+import { run, VSCODE_RUN_FLAGS } from "../../../smoke/containerImage.mjs";
 
 export interface ContainerRunOptions {
     readonly engine: string;
@@ -28,12 +30,7 @@ export class ContainerRun {
             name,
             "--label",
             label,
-            // Reaps VS Code's many processes and passes Ctrl+C on.
-            "--init",
-            // Chromium's shared memory; the 64 MB default crashes renderers.
-            "--shm-size=1g",
-            "--security-opt",
-            "label=disable",
+            ...VSCODE_RUN_FLAGS,
             ...(engine.includes("podman") ? [] : ["--add-host=host.docker.internal:host-gateway"]),
             ...mounts.flatMap((mount) => ["--volume", mount]),
             ...Object.entries(env).flatMap(([key, value]) => ["--env", `${key}=${value}`]),
@@ -42,11 +39,7 @@ export class ContainerRun {
             "-c",
             script,
         ];
-        return new Promise((done, fail) => {
-            const child = spawn(engine, args, { stdio: "inherit" });
-            child.once("error", fail);
-            child.once("close", (code) => done(code ?? 1));
-        });
+        return run(engine, args);
     }
 
     /** Removes the container if it still exists; nothing else. */

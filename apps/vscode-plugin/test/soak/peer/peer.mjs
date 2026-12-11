@@ -24,6 +24,13 @@ export async function openPeer(url, room, token) {
     ytext.observe(() => {
         lastChangeAt = now();
     });
+    let connectionLosses = 0;
+    const lost = () => {
+        connectionLosses += 1;
+    };
+    // Optional: a designIQ state without these hooks reports no loss.
+    session.onDisconnect?.(lost);
+    session.onDocClose?.(lost);
     return {
         text: () => ytext.toString(),
         write(next) {
@@ -32,6 +39,7 @@ export async function openPeer(url, room, token) {
             return at;
         },
         lastChangeAt: () => lastChangeAt,
+        connectionLosses: () => connectionLosses,
         destroy: () => session.destroy(),
     };
 }

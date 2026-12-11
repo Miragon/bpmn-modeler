@@ -1,16 +1,10 @@
-import { cp, readFile, rm } from "node:fs/promises";
+import { cp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DRIVER_SOURCES = fileURLToPath(new URL("./driver/", import.meta.url));
-const ENDPOINT_FILE = "endpoint.json";
-const RETRY_INTERVAL_MS = 100;
-const delay = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+import { ENDPOINT_FILE, LoopbackClient } from "./loopbackClient";
 
-interface Endpoint {
-    port: number;
-    token: string;
-}
+const DRIVER_SOURCES = fileURLToPath(new URL("./driver/", import.meta.url));
 
 interface WindowState {
     windowFocused: boolean;
@@ -52,17 +46,6 @@ export function parsedUri(uri: string): { $uri: string } {
     return { $uri: uri };
 }
 
-/** A call the driver ran, or one that never reached a driver and can be sent again. */
-type Attempt = { reached: true; result: unknown } | { reached: false; reason: unknown };
-
-function isConnectionRefused(error: unknown): boolean {
-    const cause = (error as { cause?: { code?: string; errors?: { code?: string }[] } }).cause;
-    return (
-        cause?.code === "ECONNREFUSED" ||
-        (cause?.errors ?? []).some(({ code }) => code === "ECONNREFUSED")
-    );
-}
-
 /**
  * Asks the companion extension in `./driver` to act on its window through
  * the VS Code API: run a command by its id, change a setting, close tabs,
@@ -70,10 +53,11 @@ function isConnectionRefused(error: unknown): boolean {
  * edit the text of open documents of a scheme.
  */
 export class VsCodeDriver {
-    private constructor(
-        readonly extensionPath: string,
-        private readonly timeoutMs: number,
-    ) {}
+    private constructor(private readonly client: LoopbackClient) {}
+
+    get extensionPath(): string {
+        return this.client.extensionPath;
+    }
 
     /** Copies the driver into `sessionRoot`, where the window started on it writes its endpoint. */
     static async install(sessionRoot: string, timeoutMs: number): Promise<VsCodeDriver> {
@@ -81,7 +65,7 @@ export class VsCodeDriver {
         await cp(DRIVER_SOURCES, extensionPath, { recursive: true });
         // The endpoint of an earlier window on this root answers no more.
         await rm(join(extensionPath, ENDPOINT_FILE), { force: true });
-        return new VsCodeDriver(extensionPath, timeoutMs);
+        return new VsCodeDriver(new LoopbackClient(extensionPath, timeoutMs, "the smoke driver"));
     }
 
     /**
@@ -93,53 +77,6 @@ export class VsCodeDriver {
         operation: Name,
         payload?: DriverOperations[Name]["payload"],
     ): Promise<DriverOperations[Name]["result"]> {
-        const deadline = Date.now() + this.timeoutMs;
-        let lastReason: unknown = new Error("no attempt was made");
-        while (Date.now() < deadline) {
-            const attempt = await this.send(operation, payload, deadline);
-            if (attempt.reached) return attempt.result as DriverOperations[Name]["result"];
-            lastReason = attempt.reason;
-            await delay(RETRY_INTERVAL_MS);
-        }
-        throw new Error(
-            `the smoke driver was not reachable within ${this.timeoutMs} ms: ${String(lastReason)}`,
-        );
-    }
-
-    /** Throws once a driver has the call: sending it again could run it twice. */
-    private async send(operation: string, payload: unknown, deadline: number): Promise<Attempt> {
-        const endpoint = await readFile(join(this.extensionPath, ENDPOINT_FILE), "utf8")
-            .then((text) => JSON.parse(text) as Endpoint)
-            .catch((reason: unknown) => ({ reason }));
-        // Not written yet, or the window is halfway through writing it.
-        if ("reason" in endpoint) return { reached: false, reason: endpoint.reason };
-        let response: Response;
-        try {
-            response = await fetch(`http://127.0.0.1:${endpoint.port}/`, {
-                method: "POST",
-                headers: {
-                    "authorization": `Bearer ${endpoint.token}`,
-                    "content-type": "application/json",
-                },
-                body: JSON.stringify({ operation, payload }),
-                signal: AbortSignal.timeout(Math.max(1, deadline - Date.now())),
-            });
-        } catch (error) {
-            // Nothing listens there yet, or no more: the endpoint file is about to change.
-            if (isConnectionRefused(error)) return { reached: false, reason: error };
-            throw new Error(
-                `the smoke driver did not answer ${operation} (a modal dialog may be waiting): ${String(error)}`,
-                { cause: error },
-            );
-        }
-        // Another process took the port of a window that is gone.
-        if (response.status === 401) {
-            return { reached: false, reason: new Error("the port has a new owner") };
-        }
-        const answer = (await response.json()) as { result?: unknown; error?: string };
-        if (!response.ok) {
-            throw new Error(answer.error ?? `the smoke driver answered ${response.status}`);
-        }
-        return { reached: true, result: answer.result };
+        return (await this.client.call(operation, payload)) as DriverOperations[Name]["result"];
     }
 }

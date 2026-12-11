@@ -1,8 +1,6 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
-import { isNamed, labelDrawn, OURS, PEERS } from "./fixtureElements";
-
-const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "");
+import { isNamed, labelDrawn, OURS, PEERS, squash } from "./fixtureElements";
 
 /** A label typed while the peer's change to another element is drawn; Enter after it. */
 export class LabelTyping implements Scenario {

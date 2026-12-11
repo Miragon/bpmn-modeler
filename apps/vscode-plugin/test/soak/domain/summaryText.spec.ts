@@ -16,6 +16,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         diverged: false,
         wedged: false,
         followUpLost: false,
+        followUpFailed: false,
         blankCanvas: false,
         stuckOverlays: [],
         saveErrors: 0,
@@ -57,6 +58,7 @@ function summary(stateSpec: string, verdicts: TryVerdict[]): StateSummary {
             startedAt: "2026-12-11T12:00:00.000Z",
             durationMs: 125_000,
             detectors: ALL_DETECTORS_SEE,
+            untilBandHits: null,
         },
         tally: tallyRun(verdicts),
     };
@@ -66,8 +68,9 @@ describe("formatRunSummary", () => {
     const text = formatRunSummary(
         summary("main+531+532", [
             verdict(),
+            verdict({ local: "lostLogOnly" }),
             verdict({
-                local: "lostWithNewNotice",
+                local: "lostWithNotice",
                 notices: [
                     {
                         kind: "ourDroppedEdit",
@@ -83,13 +86,38 @@ describe("formatRunSummary", () => {
         /designIQ VS Code extension 5\.21\.0, Live Host from the same commit, Node v24\.21\.0/,
         /ours\s+vs-code-bpmn-modeler 1\.29\.0 at d5409d9 \(uncommitted changes\)/,
         /VS Code 1\.149\.0 linux-arm64/,
-        /2 tries in 2 min 5 s/,
+        /3 tries in 2 min 5 s/,
     ])("names the facts of the run: %s", (pattern) => {
         expect(text).toMatch(pattern);
     });
 
-    it("prints one row per scenario with the lost edits split", () => {
-        expect(text).toMatch(/race-band\s+2\s+1 \(0 silent, 1 visible\)/);
+    it("prints one row per scenario with the lost edits split by whether a notice said so", () => {
+        expect(text).toMatch(/race-band\s+3\s+2 \(1 silent, 1 with a notice\)/);
+    });
+
+    it("counts a loss only our log names as silent, and says it was logged", () => {
+        expect(text).toMatch(/race-band: lost silently: 1 in our log only, 0 not logged either/);
+    });
+
+    it("prints no lost edits for a scenario that made no local edit", () => {
+        const empties = formatRunSummary(
+            summary("main", [verdict({ scenario: "peer-empties", local: "none", band: null })]),
+        );
+        expect(empties).toMatch(/peer-empties\s+1\s+-\s/);
+    });
+
+    it("says when the race band stopped before the band hits asked for", () => {
+        const capped = summary("main", [verdict()]);
+        const cappedText = formatRunSummary({
+            ...capped,
+            facts: { ...capped.facts, untilBandHits: 5 },
+        });
+        expect(cappedText).toMatch(/race-band: asked for 5 designIQ band hits, got 0 in 1 tries/);
+    });
+
+    it("names the tries whose follow-up drag could not be made", () => {
+        const failed = formatRunSummary(summary("main", [verdict({ followUpFailed: true })]));
+        expect(failed).toMatch(/race-band: follow-up drag could not be made in 1 tries/);
     });
 
     it("lists the notices shown", () => {
@@ -98,7 +126,7 @@ describe("formatRunSummary", () => {
 
     it("prints the race band's hits and refusals", () => {
         expect(text).toMatch(
-            /band hits: 0 designIQ refusals in 2 aimed tries \(refusals 0, ours 0\)/,
+            /band hits: 0 designIQ refusals in 3 aimed tries \(refusals 0, ours 0\)/,
         );
     });
 
@@ -155,6 +183,8 @@ describe("formatSideBySide", () => {
         const header = text.split("\n").find((line) => line.includes("main+531+532"));
         expect(header).toMatch(/main\s+main\+531\+532/);
         expect(text).toMatch(/peer changes reverted\s+1\s+0/);
+        expect(text).toMatch(/edits lost silently\s+0\s+0/);
+        expect(text).toMatch(/edits lost with a notice\s+0\s+0/);
         expect(text).toMatch(/criterion 4\s+not met\s+not measured/);
     });
 });

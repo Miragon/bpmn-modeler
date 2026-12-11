@@ -23,6 +23,9 @@ export class UndoAfterPeer implements Scenario {
         await labelDrawn(context, PEERS, name);
         await context.settle();
         await gestures.clickEmptyCanvas();
+        const beforeKey = peer.text();
+        const peerBeforeKey = isNamed(PEERS, name)(beforeKey);
+        const movedBeforeKey = shapeBoundsIn(beforeKey, END_EVENT)?.y !== startY;
         await gestures.press("Control+Z");
         await context.settle();
         const room = peer.text();
@@ -30,9 +33,11 @@ export class UndoAfterPeer implements Scenario {
             local: { made, landed: () => reached },
             peer: { landed: isNamed(PEERS, name) },
             undo: {
-                localUndone: reached && shapeBoundsIn(room, END_EVENT)?.y === startY,
-                peerReverted: !isNamed(PEERS, name)(room),
+                localUndone:
+                    reached && movedBeforeKey && shapeBoundsIn(room, END_EVENT)?.y === startY,
+                peerReverted: peerBeforeKey && !isNamed(PEERS, name)(room),
             },
+            findings: peerBeforeKey ? [] : ["the peer's change was not in the room before Ctrl+Z"],
         };
     }
 }

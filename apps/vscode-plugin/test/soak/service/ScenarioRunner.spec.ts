@@ -1,163 +1,17 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { renameIn, shapeBoundsIn } from "../domain/bpmnTextFacts";
-import type { LogLine } from "../domain/logLines";
-import type { TryVerdict } from "../domain/tryClassification";
-import type { CanvasGestures } from "../port/CanvasGestures";
-import type { ChainObserver, RecorderEvents } from "../port/ChainObserver";
-import type { ChainPeer } from "../port/ChainPeer";
 import type { Scenario, TryContext, TryOutcome } from "./Scenario";
-import { FOLLOW_UP_ELEMENT, ScenarioRunner, type ScenarioRun } from "./ScenarioRunner";
+import { FOLLOW_UP_ELEMENT } from "./ScenarioRunner";
+import { FakeChain, FIXTURE, moved, runOn } from "./testing/FakeChain";
 
-const FIXTURE = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
-
-function moved(text: string, elementId: string, dx: number, dy: number): string {
-    const bounds = shapeBoundsIn(text, elementId);
-    if (!bounds) throw new Error(`no bounds of ${elementId}`);
-    return text.replace(
-        new RegExp(`(bpmnElement="${elementId}"[^>]*>\\s*<dc:Bounds )x="[^"]+" y="[^"]+"`),
-        `$1x="${bounds.x + dx}" y="${bounds.y + dy}"`,
-    );
-}
-
-/** VS Code, designIQ and our editor as one in-memory chain: a write reaches the room and the document. */
-class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
-    room = FIXTURE;
-    document: { text: string; isDirty: boolean } | null = null;
-    wedged = false;
-    tabLeftDirty = false;
-    opened = 0;
-    rendererLines: LogLine[] = [];
-    private changedAt = 0;
-
-    // ChainPeer
-    text(): string {
-        return this.room;
-    }
-    write(text: string): number {
-        this.room = text;
-        if (this.document) this.document = { text, isDirty: false };
-        this.changedAt = Date.now();
-        return this.changedAt;
-    }
-    lastChangeAt(): number {
-        return this.changedAt;
-    }
-
-    // CanvasGestures
-    async closeEditors(): Promise<void> {
-        this.document = null;
-    }
-    async openModel(): Promise<void> {
-        this.opened += 1;
-        this.tabLeftDirty = false;
-        this.document = { text: this.room, isDirty: false };
-    }
-    async pressOn(): Promise<void> {
-        return undefined;
-    }
-    async moveBy(): Promise<void> {
-        return undefined;
-    }
-    async release(): Promise<void> {
-        return undefined;
-    }
-    async drag(elementId: string, dx: number, dy: number): Promise<{ made: boolean }> {
-        if (!this.wedged) this.write(moved(this.room, elementId, dx, dy));
-        return { made: true };
-    }
-    async clickElement(): Promise<void> {
-        return undefined;
-    }
-    async doubleClickElement(): Promise<void> {
-        return undefined;
-    }
-    async clickEmptyCanvas(): Promise<void> {
-        return undefined;
-    }
-    async focusPanelName(): Promise<void> {
-        return undefined;
-    }
-    async type(): Promise<void> {
-        return undefined;
-    }
-    async press(): Promise<void> {
-        return undefined;
-    }
-
-    // ChainObserver
-    now(): number {
-        return Date.now();
-    }
-    async clearNotifications(): Promise<void> {
-        return undefined;
-    }
-    async documentState() {
-        return this.document;
-    }
-    async tabDirty(): Promise<boolean> {
-        return this.tabLeftDirty;
-    }
-    async canvas() {
-        return { shapes: this.document ? 7 : 0, containerArea: 100, overlays: [] };
-    }
-    async labelOnCanvas(): Promise<string | null> {
-        return null;
-    }
-    async labelEditor() {
-        return { open: false, text: null };
-    }
-    async dragUnderWay(): Promise<boolean> {
-        return true;
-    }
-    async panelNameValue(): Promise<string | null> {
-        return null;
-    }
-    async readOnlyBanner(): Promise<string | null> {
-        return null;
-    }
-    async takeRecorderEvents(): Promise<RecorderEvents> {
-        return { changes: [], saves: 0 };
-    }
-    async notices() {
-        return [];
-    }
-    async ourLog(): Promise<LogLine[]> {
-        return [];
-    }
-    async rendererLog(from: number, to: number): Promise<LogLine[]> {
-        return this.rendererLines.filter(({ at }) => at >= from && at <= to);
-    }
-    async pageErrors(): Promise<string[]> {
-        return [];
-    }
-    async logActivity(): Promise<number> {
-        return 0;
-    }
-}
+const OUR_NOTICE = "Your last edit in order.bpmn could not be written to the file.";
 
 function scenario(
     act: (context: TryContext) => Promise<TryOutcome>,
     freshEditorPerTry = false,
 ): Scenario {
     return { name: "race-band", freshEditorPerTry, act };
-}
-
-async function runOn(chain: FakeChain, runs: ScenarioRun[]): Promise<TryVerdict[]> {
-    const runner = new ScenarioRunner(
-        { peer: chain, gestures: chain, observer: chain },
-        {
-            fixtureText: FIXTURE,
-            settleQuietMs: 0,
-            pollMs: 0,
-            followUpWaitMs: 20,
-            onTry: async () => undefined,
-            log: () => undefined,
-        },
-    );
-    return runner.run(runs);
 }
 
 const peerRename =
@@ -273,15 +127,118 @@ describe("ScenarioRunner", () => {
             return { race: () => ({ fireDelayMs: 0, offsetMs: null }) };
         });
         const verdicts = await runOn(chain, [
-            { scenario: race, tries: 1, untilBandHits: 2, maxTries: 10 },
+            { scenario: race, tries: 1, untilBandHits: { hits: 2, maxTries: 10 } },
         ]);
         expect(verdicts.map(({ band }) => band)).toEqual(["miss", "hit", "miss", "hit"]);
 
         tryIndex = 0;
         hitOn.clear();
         const capped = await runOn(new FakeChain(), [
-            { scenario: race, tries: 1, untilBandHits: 2, maxTries: 3 },
+            { scenario: race, tries: 1, untilBandHits: { hits: 2, maxTries: 3 } },
         ]);
         expect(capped).toHaveLength(3);
+    });
+
+    it("keeps what it saw when the follow-up drag cannot be made, so a blank canvas counts", async () => {
+        const chain = new FakeChain();
+        const [verdict] = await runOn(chain, [
+            {
+                scenario: scenario(async () => {
+                    chain.canvasShown = { shapes: 0, containerArea: 100, overlays: [] };
+                    chain.onDrag = async (elementId) => {
+                        throw new Error(`no hit box for ${elementId}`);
+                    };
+                    return {};
+                }),
+                tries: 1,
+            },
+        ]);
+        expect(verdict).toMatchObject({
+            harnessError: null,
+            blankCanvas: true,
+            followUpFailed: true,
+            wedged: false,
+        });
+    });
+
+    it.each([
+        [
+            "a log line",
+            (chain: FakeChain) =>
+                chain.ourLines.push({
+                    at: Date.now(),
+                    level: "warning",
+                    text: "order.bpmn: an edit from the editor's sync was not written: the editor refused the write.",
+                }),
+        ],
+        [
+            "a notice",
+            (chain: FakeChain) => chain.shownNotices.push({ at: Date.now(), text: OUR_NOTICE }),
+        ],
+    ])("judges the try's own edit without the follow-up drag's %s", async (_name, leaveTrace) => {
+        const chain = new FakeChain();
+        const [verdict] = await runOn(chain, [
+            {
+                scenario: scenario(async () => {
+                    await new Promise((done) => setTimeout(done, 5));
+                    chain.onDrag = async () => {
+                        await new Promise((done) => setTimeout(done, 5));
+                        leaveTrace(chain);
+                        return { made: true };
+                    };
+                    return { local: { made: true, landed: () => false } };
+                }),
+                tries: 1,
+            },
+        ]);
+        expect(verdict.local).toBe("lostSilently");
+    });
+
+    it("counts a try in which the peer lost its connection as a harness error", async () => {
+        const chain = new FakeChain();
+        const [verdict] = await runOn(chain, [
+            {
+                scenario: scenario(async (context) => {
+                    chain.connectionLossCount += 1;
+                    return peerRename("C")(context);
+                }),
+                tries: 1,
+            },
+        ]);
+        expect(verdict.harnessError).toMatch(/peer lost its connection/);
+    });
+
+    it("recovers a start whose canvas collapsed to no area", async () => {
+        const chain = new FakeChain();
+        const verdicts = await runOn(chain, [
+            {
+                scenario: scenario(async () => {
+                    if (chain.opened === 1) {
+                        chain.canvasShown = { shapes: 7, containerArea: 0, overlays: [] };
+                    }
+                    return {};
+                }),
+                tries: 2,
+            },
+        ]);
+        expect(verdicts[0].blankCanvas).toBe(true);
+        expect(verdicts[1].findings).toEqual([
+            "start recovered: the previous try left the chain unclean",
+        ]);
+    });
+
+    it("drags the follow-up element back toward its place in the fixture", async () => {
+        const chain = new FakeChain();
+        const home = shapeBoundsIn(FIXTURE, FOLLOW_UP_ELEMENT);
+        await runOn(chain, [
+            {
+                scenario: scenario(async ({ peer }) => {
+                    peer.write(moved(peer.text(), FOLLOW_UP_ELEMENT, 0, 60));
+                    return {};
+                }),
+                tries: 1,
+            },
+        ]);
+        expect(shapeBoundsIn(chain.room, FOLLOW_UP_ELEMENT)?.y).toBeLessThan((home?.y ?? 0) + 60);
     });
 });

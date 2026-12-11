@@ -1,6 +1,7 @@
-// Text readers over a BPMN file as designIQ's room holds it. They mirror the
-// readers of apps/bpmn-webview/src/testing/peerEdits.ts, which imports bpmn-js
-// and so cannot be loaded here.
+// Text readers over the soak's fixture as designIQ's room holds it: no
+// escaping, `dc:`/`bpmndi:` prefixes, Bounds first in a shape. The fuller
+// readers of apps/bpmn-webview/src/testing/peerEdits.ts sit in a module that
+// imports bpmn-js, which cannot be loaded here.
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

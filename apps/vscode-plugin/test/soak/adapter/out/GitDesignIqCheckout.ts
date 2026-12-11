@@ -12,8 +12,6 @@ type PreparedFacts = Omit<DesignIqFacts, "extensionVersion" | "nodeVersion">;
 export interface PreparedState {
     readonly directory: string;
     readonly facts: PreparedFacts;
-    /** A worktree the soak made and removes; `false` for the checkout itself. */
-    readonly isWorktree: boolean;
 }
 
 export class MergeConflict extends Error {
@@ -45,7 +43,6 @@ export class GitDesignIqCheckout {
             const dirty = (await this.git(this.checkout, "status", "--porcelain", "--untracked-files=no")) !== "";
             return {
                 directory: this.checkout,
-                isWorktree: false,
                 facts: { stateSpec, baseRef: null, baseCommit: commit, baseDescribe: null, merged: [], commit, dirty },
             };
         }
@@ -62,7 +59,6 @@ export class GitDesignIqCheckout {
         }
         return {
             directory,
-            isWorktree: true,
             facts: {
                 stateSpec,
                 baseRef: spec.ref,

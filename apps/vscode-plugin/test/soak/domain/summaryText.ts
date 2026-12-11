@@ -5,7 +5,8 @@ import {
     type RunTally,
     type ScenarioTally,
 } from "./runTally";
-import { RUN_LIMITS, SCENARIO_FACTS } from "./scenarioCatalog";
+import { median } from "./raceAim";
+import { RUN_LIMITS, SCENARIO_LIMITS } from "./scenarioCatalog";
 
 export interface DesignIqFacts {
     /** As given on the command line, such as `main+531+532` or `.`. */
@@ -28,6 +29,8 @@ interface RunFacts {
     readonly startedAt: string;
     readonly durationMs: number;
     readonly detectors: DetectorCheck;
+    /** The designIQ band hits the race band was asked to go on for, or `null`. */
+    readonly untilBandHits: number | null;
 }
 
 export interface StateSummary {
@@ -73,13 +76,13 @@ function table(rows: readonly (readonly string[])[]): string[] {
     );
 }
 
+/** The user sees no notice for a loss that only our log names. */
+const lostSilently = (tally: ScenarioTally) => tally.lostLogOnly + tally.lostSilently;
+
 function lostCell(tally: ScenarioTally): string {
-    if (!SCENARIO_FACTS[tally.scenario].localEdit) return "-";
-    const visible =
-        tally.lostVisibly.newNotice +
-        tally.lostVisibly.coveredByOpenNotice +
-        tally.lostVisibly.logOnly;
-    return `${visible + tally.lostSilently} (${tally.lostSilently} silent, ${visible} visible)`;
+    if (tally.localEdits + tally.notMade === 0) return "-";
+    const silent = lostSilently(tally);
+    return `${silent + tally.lostWithNotice} (${silent} silent, ${tally.lostWithNotice} with a notice)`;
 }
 
 function scenarioRow(tally: ScenarioTally): string[] {
@@ -118,24 +121,22 @@ const HEADER = [
     "harness errors",
 ];
 
-function median(values: readonly number[]): number | null {
-    if (values.length === 0) return null;
-    const sorted = [...values].sort((left, right) => left - right);
-    return sorted[Math.floor(sorted.length / 2)];
-}
-
-function detailLines(tally: ScenarioTally): string[] {
+function detailLines(tally: ScenarioTally, untilBandHits: number | null): string[] {
     const lines: string[] = [];
-    const visible = tally.lostVisibly;
-    if (visible.newNotice + visible.coveredByOpenNotice + visible.logOnly > 0) {
+    if (lostSilently(tally) > 0) {
         lines.push(
-            `lost visibly: ${visible.newNotice} with a new notice, ${visible.coveredByOpenNotice} covered by an open notice, ${visible.logOnly} in the log only`,
+            `lost silently: ${tally.lostLogOnly} in our log only, ${tally.lostSilently} not logged either`,
         );
     }
     if (tally.scenario === "race-band") {
         lines.push(
             `band hits: ${tally.bandHits} designIQ refusals in ${tally.tries} aimed tries (refusals ${tally.refusals.total}, ours ${tally.refusals.ours}); ${tally.bandHitReverts} of the hits reverted the peer's change`,
         );
+        if (untilBandHits !== null && tally.bandHits < untilBandHits) {
+            lines.push(
+                `asked for ${untilBandHits} designIQ band hits, got ${tally.bandHits} in ${tally.tries + tally.harnessErrors} tries: --max-tries ended the run`,
+            );
+        }
         const offset = median(tally.offsetsMs);
         if (offset !== null) {
             lines.push(
@@ -154,6 +155,9 @@ function detailLines(tally: ScenarioTally): string[] {
     if (tally.diverged > 0) lines.push(`document and room diverged after ${tally.diverged} tries`);
     if (tally.followUpLost > 0) {
         lines.push(`follow-up drag lost with a log line in ${tally.followUpLost} tries`);
+    }
+    if (tally.followUpFailed > 0) {
+        lines.push(`follow-up drag could not be made in ${tally.followUpFailed} tries`);
     }
     if (tally.saveErrors > tally.fileModifiedSince) {
         lines.push(`other save errors: ${tally.saveErrors - tally.fileModifiedSince}`);
@@ -201,7 +205,7 @@ export function formatRunSummary({ facts, tally }: StateSummary): string {
                 .map((line) => `criterion ${criterion}: ${line.slice("not measured: ".length)}`),
         ),
         ...blindDetectors(facts.detectors),
-        ...tally.scenarios.flatMap(({ scenario }) => SCENARIO_FACTS[scenario].limits),
+        ...tally.scenarios.flatMap(({ scenario }) => SCENARIO_LIMITS[scenario]),
         ...RUN_LIMITS,
     ];
     return [
@@ -212,7 +216,7 @@ export function formatRunSummary({ facts, tally }: StateSummary): string {
         "",
         ...table([HEADER, ...tally.scenarios.map(scenarioRow)]),
         "",
-        ...tally.scenarios.flatMap(detailLines),
+        ...tally.scenarios.flatMap((scenario) => detailLines(scenario, facts.untilBandHits)),
         "",
         ...verdicts.flatMap(({ criterion, status, lines }) => [
             `criterion ${criterion}: ${STATUS_TEXT[status]}`,
@@ -242,12 +246,8 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
         row("", ({ facts }) => facts.designIq.stateSpec),
         row("commit", ({ facts }) => short(facts.designIq.commit)),
         count("tries", (scenario) => scenario.tries),
-        count("edits lost silently", (scenario) => scenario.lostSilently),
-        count(
-            "edits lost visibly",
-            ({ lostVisibly }) =>
-                lostVisibly.newNotice + lostVisibly.coveredByOpenNotice + lostVisibly.logOnly,
-        ),
+        count("edits lost silently", lostSilently),
+        count("edits lost with a notice", (scenario) => scenario.lostWithNotice),
         count("peer changes reverted", (scenario) => scenario.peerReverted),
         count("race band: designIQ hits", (scenario) => scenario.bandHits),
         count("race band: hits reverted", (scenario) => scenario.bandHitReverts),
@@ -256,6 +256,7 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
             (scenario) => scenario.undo.peerReverted + scenario.undo.both,
         ),
         count("wedged", (scenario) => scenario.wedged),
+        count("follow-up drag not made", (scenario) => scenario.followUpFailed),
         count("blank canvases", (scenario) => scenario.blankCanvases),
         count("stuck overlays", (scenario) => scenario.stuckOverlays),
         count("File Modified Since", (scenario) => scenario.fileModifiedSince),

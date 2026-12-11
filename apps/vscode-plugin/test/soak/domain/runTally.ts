@@ -25,13 +25,17 @@ export interface ScenarioTally {
     /** Tries that made a local edit that should reach the room. */
     localEdits: number;
     kept: number;
-    lostVisibly: { newNotice: number; coveredByOpenNotice: number; logOnly: number };
+    lostWithNotice: number;
+    /** Lost without a notice, with a warning in our log. */
+    lostLogOnly: number;
+    /** Lost without a notice or a log line. */
     lostSilently: number;
     peerChanges: number;
     peerReverted: number;
     diverged: number;
     wedged: number;
     followUpLost: number;
+    followUpFailed: number;
     blankCanvases: number;
     /** Tries that kept at least one overlay. */
     stuckOverlays: number;
@@ -63,13 +67,15 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         notMade: 0,
         localEdits: 0,
         kept: 0,
-        lostVisibly: { newNotice: 0, coveredByOpenNotice: 0, logOnly: 0 },
+        lostWithNotice: 0,
+        lostLogOnly: 0,
         lostSilently: 0,
         peerChanges: 0,
         peerReverted: 0,
         diverged: 0,
         wedged: 0,
         followUpLost: 0,
+        followUpFailed: 0,
         blankCanvases: 0,
         stuckOverlays: 0,
         overlayMarkers: {},
@@ -89,12 +95,6 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
     };
 }
 
-const LOST_VISIBLY = {
-    lostWithNewNotice: "newNotice",
-    lostCoveredByOpenNotice: "coveredByOpenNotice",
-    lostLogOnly: "logOnly",
-} as const;
-
 function add(tally: ScenarioTally, verdict: TryVerdict): void {
     tally.durationMs += verdict.durationMs;
     if (verdict.harnessError !== null) {
@@ -105,15 +105,15 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     if (verdict.local === "notMade") tally.notMade += 1;
     else if (verdict.local !== "none") tally.localEdits += 1;
     if (verdict.local === "kept") tally.kept += 1;
+    if (verdict.local === "lostWithNotice") tally.lostWithNotice += 1;
+    if (verdict.local === "lostLogOnly") tally.lostLogOnly += 1;
     if (verdict.local === "lostSilently") tally.lostSilently += 1;
-    if (verdict.local in LOST_VISIBLY) {
-        tally.lostVisibly[LOST_VISIBLY[verdict.local as keyof typeof LOST_VISIBLY]] += 1;
-    }
     if (verdict.peer !== "none") tally.peerChanges += 1;
     if (verdict.peer === "reverted") tally.peerReverted += 1;
     if (verdict.diverged) tally.diverged += 1;
     if (verdict.wedged) tally.wedged += 1;
     if (verdict.followUpLost) tally.followUpLost += 1;
+    if (verdict.followUpFailed) tally.followUpFailed += 1;
     if (verdict.blankCanvas) tally.blankCanvases += 1;
     if (verdict.stuckOverlays.length > 0) tally.stuckOverlays += 1;
     for (const marker of verdict.stuckOverlays) {
@@ -169,6 +169,19 @@ const sum = (tallies: readonly ScenarioTally[], pick: (tally: ScenarioTally) => 
 
 const percent = (share: number) => `${Math.round(share * 1000) / 10} %`;
 
+/** "At least 100 tries in the band" of the soak's brief: band hits, not aimed tries. */
+export const MIN_BAND_HITS = 100;
+
+/** A try that failed in the harness may have hidden anything, so no criterion is met past it. */
+function harnessGaps(tally: RunTally): string[] {
+    const errors = sum(tally.scenarios, (scenario) => scenario.harnessErrors);
+    return errors > 0 ? [`${errors} tries failed in the harness`] : [];
+}
+
+function statusOf(failed: boolean, gaps: readonly string[]): CriterionStatus {
+    return failed ? "notMet" : gaps.length > 0 ? "notMeasured" : "met";
+}
+
 function criterionFour(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
     const race = tally.scenarios.find(({ scenario }) => scenario === "race-band");
     const undo = tally.scenarios.find(({ scenario }) => scenario === "undo-after-peer");
@@ -190,6 +203,11 @@ function criterionFour(tally: RunTally, detectors: DetectorCheck): CriterionVerd
                 ? `race band: ${race.bandHitReverts} of ${race.bandHits} designIQ band hits reverted the peer's change`
                 : `race band: 0 of ${race.bandHits} designIQ band hits reverted (95 % upper bound ${percent(bound ?? 1)})`,
         );
+        if (race.bandHits < MIN_BAND_HITS) {
+            gaps.push(
+                `race band: only ${race.bandHits} designIQ band hits, ${MIN_BAND_HITS} needed`,
+            );
+        }
     }
     if (race && race.peerReverted > race.bandHitReverts) {
         lines.push(
@@ -203,12 +221,11 @@ function criterionFour(tally: RunTally, detectors: DetectorCheck): CriterionVerd
         );
     const otherReverts = sum(elsewhere, (scenario) => scenario.peerReverted);
     if (otherReverts > 0) lines.push(`${otherReverts} reverts in the other scenarios`);
+    gaps.push(...harnessGaps(tally));
     const reverts = sum(tally.scenarios, (scenario) => scenario.peerReverted);
-    const status: CriterionStatus =
-        reverts > 0 ? "notMet" : gaps.length > 0 ? "notMeasured" : "met";
     return {
         criterion: 4,
-        status,
+        status: statusOf(reverts > 0, gaps),
         lines: [...lines, ...gaps.map((gap) => `not measured: ${gap}`)],
     };
 }
@@ -218,15 +235,23 @@ function criterionFive(tally: RunTally): CriterionVerdict {
     const wedged = sum(tally.scenarios, (scenario) => scenario.wedged);
     const blank = sum(tally.scenarios, (scenario) => scenario.blankCanvases);
     const stuck = sum(tally.scenarios, (scenario) => scenario.stuckOverlays);
+    const notProbed = sum(tally.scenarios, (scenario) => scenario.followUpFailed);
     if (tries === 0) {
         return { criterion: 5, status: "notMeasured", lines: ["not measured: no try completed"] };
     }
+    const gaps = [
+        ...(notProbed > 0
+            ? [`wedge not probed in ${notProbed} tries: the follow-up drag could not be made`]
+            : []),
+        ...harnessGaps(tally),
+    ];
     return {
         criterion: 5,
-        status: wedged + blank + stuck > 0 ? "notMet" : "met",
+        status: statusOf(wedged + blank + stuck > 0, gaps),
         lines: [
             `${wedged} wedged, ${blank} blank canvases, ${stuck} tries with stuck overlays in ${tries} tries`,
             "wedge: probed by one follow-up drag per try",
+            ...gaps.map((gap) => `not measured: ${gap}`),
         ],
     };
 }
@@ -239,11 +264,10 @@ function criterionSeven(tally: RunTally, detectors: DetectorCheck): CriterionVer
     const gaps: string[] = [];
     if (!save || save.tries === 0) gaps.push("save not run");
     if (!detectors.saveErrorLog) gaps.push("save-error detector blind");
-    const status: CriterionStatus =
-        fileModifiedSince + dirty > 0 ? "notMet" : gaps.length > 0 ? "notMeasured" : "met";
+    gaps.push(...harnessGaps(tally));
     return {
         criterion: 7,
-        status,
+        status: statusOf(fileModifiedSince + dirty > 0, gaps),
         lines: [...lines, ...gaps.map((gap) => `not measured: ${gap}`)],
     };
 }

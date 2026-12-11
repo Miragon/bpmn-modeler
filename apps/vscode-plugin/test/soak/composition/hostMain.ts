@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 
 import {
     containerEngine,
+    containerEngineProblem,
+    containerScript,
     repositoryRoot,
     smokeImage,
     VOLUMES,
@@ -39,32 +41,10 @@ export const EXIT = { ok: 0, harness: 1, usage: 2, conflict: 3 } as const;
 
 const log = (line: string) => console.log(`[real-chain-soak] ${line}`);
 
-const CONTAINER_SCRIPT = `set -euo pipefail
-say() { echo "[real-chain-soak:container] $*"; }
-step() {
-  local name=$1; shift
-  local start=$(date +%s)
-  if ! "$@" > "/tmp/$name.log" 2>&1; then
-    tail -n 60 "/tmp/$name.log"
-    say "$name failed after $(( $(date +%s) - start )) s"
-    exit 1
-  fi
-  say "$name in $(( $(date +%s) - start )) s"
-}
-mkdir -p /work
-tar -C /repo --null -T /files.txt -cf - | tar -C /work -xf -
-cd /work
-# The root \`prepare\` script configures Git hooks and fails outside a repository.
-git init -q
-step install corepack yarn install --immutable
-step build corepack yarn build
-set +e
-xvfb-run -a -s "-screen 0 1920x1200x24" node apps/vscode-plugin/test/soak/bin/soak-in-container.mjs /soak/plan.json
-code=$?
-set -e
-if [ -n "$HOST_UID" ]; then chown -R "$HOST_UID:$HOST_GID" /results; fi
-exit "$code"
-`;
+const CONTAINER_SCRIPT = containerScript(
+    "real-chain-soak",
+    "node apps/vscode-plugin/test/soak/bin/soak-in-container.mjs /soak/plan.json",
+);
 
 /** What a run leaves until its end, written down so a later run can remove it after a crash. */
 interface RunManifest {
@@ -160,6 +140,11 @@ export async function run(argv: readonly string[]): Promise<number> {
     }
 
     const engine = containerEngine();
+    const engineProblem = containerEngineProblem(engine);
+    if (engineProblem) {
+        console.error(engineProblem);
+        return EXIT.usage;
+    }
     const runId = new Date().toISOString().replace(/[:.]/g, "-");
     const results = join(repositoryRoot, "test-results", "real-chain-soak", runId);
     const workDirectory = await mkdtemp(join(tmpdir(), `real-chain-soak-${runId}-`));
@@ -227,7 +212,7 @@ export async function run(argv: readonly string[]): Promise<number> {
             await cp(FIXTURES, content, { recursive: true });
             await mkdir(join(results, label), { recursive: true });
             const port = await freeDualStackPort();
-            const liveHost = await LiveHostProcess.start({
+            const liveHost = LiveHostProcess.spawn({
                 directory: prepared.directory,
                 node,
                 port,
@@ -236,9 +221,11 @@ export async function run(argv: readonly string[]): Promise<number> {
                 dataDirectory: join(stateWork, "live-data"),
                 logFile: join(results, label, "live-host.log"),
             });
+            // Recorded before the wait: Ctrl+C does not reach its own process group.
             liveHosts.push(liveHost);
             if (liveHost.pid !== undefined) manifest.liveHostPids.push(liveHost.pid);
             await saveManifest();
+            await liveHost.ready();
             log(
                 `${label}: designIQ ${prepared.facts.commit.slice(0, 7)}, extension ${build.extensionVersion}, Live Host on port ${port}`,
             );
@@ -255,7 +242,6 @@ export async function run(argv: readonly string[]): Promise<number> {
             scenarios: plan.scenarios,
             tries: plan.tries,
             untilBandHits: plan.untilBandHits,
-            maxTries: plan.maxTries,
             vscodeVersion: plan.vscodeVersion,
             liveHostName: hostNameFor(engine),
             room: SOAK_ROOM,

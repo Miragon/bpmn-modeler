@@ -1,4 +1,5 @@
 import type { ScenarioName } from "./scenarioCatalog";
+import type { BandHitGoal } from "./soakOptions";
 import type { DesignIqFacts } from "./summaryText";
 
 /** One designIQ state as the container runs it: its Live Host's port and its builds. */
@@ -16,8 +17,7 @@ export interface ContainerRunPlan {
     readonly states: readonly StateRunPlan[];
     readonly scenarios: readonly ScenarioName[];
     readonly tries: Readonly<Record<ScenarioName, number>>;
-    readonly untilBandHits: number | null;
-    readonly maxTries: number | null;
+    readonly untilBandHits: BandHitGoal | null;
     readonly vscodeVersion: string | null;
     /** How the container reaches the machine that runs it, such as host.docker.internal. */
     readonly liveHostName: string;

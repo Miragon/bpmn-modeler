@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ALL_DETECTORS_SEE, criterionVerdicts, tallyRun } from "./runTally";
+import { ALL_DETECTORS_SEE, criterionVerdicts, MIN_BAND_HITS, tallyRun } from "./runTally";
 import type { TryVerdict } from "./tryClassification";
 
 function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
@@ -15,6 +15,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         diverged: false,
         wedged: false,
         followUpLost: false,
+        followUpFailed: false,
         blankCanvas: false,
         stuckOverlays: [],
         saveErrors: 0,
@@ -46,20 +47,23 @@ describe("tallyRun", () => {
             }),
             raceTry({ local: "lostLogOnly", refusals: { total: 1, ours: 1, designIq: 0 } }),
             raceTry({ local: "lostSilently" }),
-            raceTry({ local: "notMade" }),
+            raceTry({ local: "lostWithNotice" }),
+            raceTry({ local: "notMade", followUpFailed: true }),
             raceTry({ harnessError: "boom", local: "none", peer: "none" }),
             verdict({ scenario: "save", fileModifiedSince: 2, saveErrors: 2, tabLeftDirty: true }),
         ]);
         const race = tally.scenarios.find(({ scenario }) => scenario === "race-band");
         expect(race).toMatchObject({
-            tries: 5,
+            tries: 6,
             harnessErrors: 1,
             notMade: 1,
-            localEdits: 4,
+            localEdits: 5,
             kept: 2,
-            lostVisibly: { newNotice: 0, coveredByOpenNotice: 0, logOnly: 1 },
+            lostWithNotice: 1,
+            lostLogOnly: 1,
             lostSilently: 1,
-            peerChanges: 5,
+            followUpFailed: 1,
+            peerChanges: 6,
             peerReverted: 1,
             bandHits: 1,
             bandHitReverts: 1,
@@ -103,9 +107,13 @@ describe("tallyRun", () => {
 });
 
 describe("criterionVerdicts", () => {
+    const bandHits = (count: number) =>
+        Array.from({ length: count }, () =>
+            raceTry({ band: "hit", refusals: { total: 1, ours: 0, designIq: 1 } }),
+        );
     const fullRun = (overrides: Partial<TryVerdict>[] = []) =>
         tallyRun([
-            raceTry({ band: "hit", refusals: { total: 1, ours: 0, designIq: 1 } }),
+            ...bandHits(MIN_BAND_HITS),
             raceTry(),
             verdict({ scenario: "undo-after-peer", undo: "localUndone" }),
             verdict({ scenario: "save" }),
@@ -156,8 +164,50 @@ describe("criterionVerdicts", () => {
     it("states the upper bound of a zero", () => {
         const [four] = criterionVerdicts(fullRun(), ALL_DETECTORS_SEE);
         expect(four.lines.join("\n")).toMatch(
-            /0 of 1 designIQ band hits reverted \(95 % upper bound 100 %\)/,
+            /0 of 100 designIQ band hits reverted \(95 % upper bound 3 %\)/,
         );
+    });
+
+    it("cannot meet 4 on fewer band hits than the epic asks for", () => {
+        const tally = tallyRun([
+            ...bandHits(7),
+            verdict({ scenario: "undo-after-peer", undo: "localUndone" }),
+        ]);
+        const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
+        expect(four.status).toBe("notMeasured");
+        expect(four.lines.join("\n")).toMatch(
+            /0 of 7 designIQ band hits reverted \(95 % upper bound 42.9 %\)/,
+        );
+        expect(four.lines.join("\n")).toMatch(
+            /not measured: race band: only 7 designIQ band hits, 100 needed/,
+        );
+    });
+
+    it("judges no criterion as met while a try failed in the harness", () => {
+        const verdicts = criterionVerdicts(
+            fullRun([{ scenario: "save", harnessError: "boom", local: "none", peer: "none" }]),
+            ALL_DETECTORS_SEE,
+        );
+        expect(verdicts.map(({ status }) => status)).toEqual([
+            "notMeasured",
+            "notMeasured",
+            "notMeasured",
+        ]);
+        expect(verdicts[1].lines.join("\n")).toMatch(/not measured: 1 tries failed in the harness/);
+    });
+
+    it("still fails a criterion that a clean try failed, harness errors or not", () => {
+        const [, five] = criterionVerdicts(
+            fullRun([{ wedged: true }, { harnessError: "boom", local: "none", peer: "none" }]),
+            ALL_DETECTORS_SEE,
+        );
+        expect(five.status).toBe("notMet");
+    });
+
+    it("cannot meet 5 where the follow-up drag could not be made", () => {
+        const [, five] = criterionVerdicts(fullRun([{ followUpFailed: true }]), ALL_DETECTORS_SEE);
+        expect(five.status).toBe("notMeasured");
+        expect(five.lines.join("\n")).toMatch(/not measured: wedge not probed in 1 tries/);
     });
 
     it.each([[{ wedged: true }], [{ blankCanvas: true }], [{ stuckOverlays: ["dragGroup"] }]])(
