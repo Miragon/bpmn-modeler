@@ -371,6 +371,22 @@ class EditorSessionRouterTest {
     }
 
     @Test
+    fun `close writes no page edit into a Document an outside change emptied once its render reached the page`() {
+        val f = setUpRouter(INITIAL_XML)
+        val page = f.openPageShowing(EDITED_XML)
+        WriteCommandAction.runWriteCommandAction(f.session.project) { f.bpmn.document.setText("") }
+        f.router.notifyDocumentChanged(page.session) { "" }
+        f.scheduler.runPending()
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+        f.deliverRenderedFile(page, "", documentRevision = 1)
+
+        f.router.flushBeforeClose(page.session.editorId)
+
+        assertEquals(1, page.flushQueries.size, "the emptied text reached the page, so the host asks it")
+        assertEquals("", f.bpmn.document.text, "the page's export was made against the text before the emptying")
+    }
+
+    @Test
     fun `close releases a page that did not answer the flush`() {
         val f = setUpRouter(INITIAL_XML)
 

@@ -1,3 +1,5 @@
+import { isBlankDocument } from "@miragon/bpmn-modeler-types/domain";
+
 import { DocumentReadHistory } from "../domain/documentReadHistory";
 import {
     DocumentSyncOutcome,
@@ -106,6 +108,15 @@ export class EditorDocumentSync {
     }
 
     /**
+     * Whether `content` is a new file to initialise: blank, and the session has
+     * not seen a model in it other than its own initialisation. A blank
+     * document that held one was emptied by someone, an undo included.
+     */
+    isNewFile(editorId: string, content: string): boolean {
+        return isBlankDocument(content) && this.histories.get(editorId)?.blankIsNewFile() !== false;
+    }
+
+    /**
      * Writes and saves the content `create` returns into an empty document,
      * unless the session already saw a model in it other than its own
      * initialisation: then someone emptied it, and `create` is not called.
@@ -121,7 +132,7 @@ export class EditorDocumentSync {
         snapshot: DocumentSnapshot,
         create: () => string | Promise<string>,
     ): Promise<string | undefined> {
-        if (this.histories.get(editorId)?.blankIsNewFile() === false) return undefined;
+        if (!this.isNewFile(editorId, snapshot.content)) return undefined;
         if (this.initializations.get(editorId)?.isCurrent()) return undefined;
         this.initializations.set(editorId, snapshot);
         try {

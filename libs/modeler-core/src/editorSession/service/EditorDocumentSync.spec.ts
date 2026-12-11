@@ -21,6 +21,8 @@ interface ModelerKind {
     /** A model a peer or another editor wrote. */
     readonly changedModel: string;
     readonly fileQuery: (BpmnFileQuery | DmnFileQuery | FormFileQuery)["type"];
+    /** Whether the core posts an emptied document, so the page can show it read-only. */
+    readonly postsEmptiedDocument: boolean;
     create(host: TestHost): ModelerDocumentService;
 }
 
@@ -32,6 +34,7 @@ const KINDS: ModelerKind[] = [
         restoredModel: BpmnDocument.empty("c7", "7.22.0").xml,
         changedModel: BpmnDocument.empty("c8", "8.7.0").xml,
         fileQuery: "BpmnFileQuery",
+        postsEmptiedDocument: true,
         create: (host) =>
             new BpmnModelerService(
                 host.store,
@@ -51,6 +54,7 @@ const KINDS: ModelerKind[] = [
         changedModel:
             '<?xml version="1.0"?><definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="changed"/>',
         fileQuery: "DmnFileQuery",
+        postsEmptiedDocument: false,
         create: (host) => new DmnModelerService(host.store, host.documents, host.notifier),
     },
     {
@@ -60,6 +64,7 @@ const KINDS: ModelerKind[] = [
         restoredModel: '{"components":[],"type":"default","id":"Form_Restored"}',
         changedModel: '{"components":[],"type":"default","id":"Form_Changed"}',
         fileQuery: "FormFileQuery",
+        postsEmptiedDocument: false,
         create: (host) => {
             const pendingEdits = new PendingEditsFlush(
                 host.store,
@@ -152,23 +157,37 @@ function fileContents(editor: ReturnType<TestHost["openEditor"]>, kind: ModelerK
         .map((file) => file.content);
 }
 
+function lastFileRevision(
+    editor: ReturnType<TestHost["openEditor"]>,
+    kind: ModelerKind,
+): number | undefined {
+    return editor
+        .postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(kind.fileQuery)
+        .at(-1)?.documentRevision;
+}
+
+/** The files the core posted after the model it read was emptied: the blank text for BPMN only. */
+const afterEmptying = (kind: ModelerKind, ...before: string[]) =>
+    kind.postsEmptiedDocument ? [...before, ""] : before;
+
 describe.each(KINDS)("an emptied open $name document", (kind) => {
-    it("writes, saves and posts nothing and asks nothing when an outside change empties the model it read", async () => {
+    it("writes, saves and asks nothing when an outside change empties the model it read", async () => {
         const { host, editor, service } = openEditor(kind, kind.model);
         await service.display(editor.id);
 
         editor.changeDocument("");
         const rendered = await service.display(editor.id, true);
 
-        expect(rendered).toBe(false);
+        expect(rendered).toBe(kind.postsEmptiedDocument);
+        expect(fileContents(editor, kind)).toEqual(afterEmptying(kind, kind.model));
+        expect(lastFileRevision(editor, kind)).toBe(kind.postsEmptiedDocument ? 1 : 0);
         expect(editor.content).toBe("");
         expect(editor.saveCount).toBe(0);
-        expect(editor.posted).toHaveLength(1);
         expect(host.picker.prompts).toEqual([]);
         expect(host.notifier.errors).toEqual([]);
     });
 
-    it("writes, saves and posts nothing and asks nothing when the page of a re-shown tab asks for the emptied file", async () => {
+    it("writes, saves and asks nothing when the page of a re-shown tab asks for the emptied file", async () => {
         const { host, editor, service } = openEditor(kind, kind.model);
         await service.display(editor.id);
         editor.hidden = true;
@@ -178,10 +197,10 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
 
         const rendered = await service.display(editor.id);
 
-        expect(rendered).toBe(false);
+        expect(rendered).toBe(kind.postsEmptiedDocument);
+        expect(fileContents(editor, kind)).toEqual(afterEmptying(kind, kind.model));
         expect(editor.content).toBe("");
         expect(editor.saveCount).toBe(0);
-        expect(editor.posted).toHaveLength(1);
         expect(host.picker.prompts).toEqual([]);
     });
 
@@ -195,7 +214,10 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
         const rendered = await service.display(editor.id, true);
 
         expect(rendered).toBe(true);
-        expect(fileContents(editor, kind)).toEqual([kind.model, kind.restoredModel]);
+        expect(fileContents(editor, kind)).toEqual([
+            ...afterEmptying(kind, kind.model),
+            kind.restoredModel,
+        ]);
         expect(editor.content).toBe(kind.restoredModel);
         expect(editor.saveCount).toBe(0);
     });
@@ -230,14 +252,53 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
             const [file] = editor.postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(
                 kind.fileQuery,
             );
+            const initialized = file.content;
             await settled(service.sync(editor.id, kind.restoredModel, file.documentRevision));
 
             const rendered = await changeFromOutside("");
 
-            expect(rendered).toBe(false);
+            expect(rendered).toBe(kind.postsEmptiedDocument);
             expect(editor.content).toBe("");
             expect(editor.saveCount).toBe(1);
-            expect(editor.posted).toHaveLength(1);
+            expect(fileContents(editor, kind)).toEqual(afterEmptying(kind, initialized));
+            expect(prompts()).toBe(kind.fileQuery === "BpmnFileQuery" ? 1 : 0);
+        },
+    );
+
+    it.each(HOSTS)(
+        "leaves the document empty when the user's undo steps back over its initialisation to empty, and edits again after the redo ($name)",
+        async (host) => {
+            const opened = openEditorOn(host, kind, "");
+            const { editor, service, settled, prompts, changeFromOutside } = opened;
+            await settled(service.display(editor.id));
+            const [file] = editor.postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(
+                kind.fileQuery,
+            );
+            const initialized = editor.content;
+            await settled(service.sync(editor.id, kind.restoredModel, file.documentRevision));
+
+            await changeFromOutside(initialized);
+            const rendered = await changeFromOutside("");
+            const emptiedAt = opened.host.store.currentHostDocumentRevision(editor.id);
+
+            expect(rendered).toBe(kind.postsEmptiedDocument);
+            expect(editor.content).toBe("");
+            expect(editor.saveCount).toBe(1);
+            expect(prompts()).toBe(kind.fileQuery === "BpmnFileQuery" ? 1 : 0);
+            expect(fileContents(editor, kind).map(withLf)).toEqual(
+                afterEmptying(kind, file.content, initialized).map(withLf),
+            );
+            expect(lastFileRevision(editor, kind)).toBe(
+                kind.postsEmptiedDocument ? emptiedAt : emptiedAt - 1,
+            );
+
+            await changeFromOutside(initialized);
+            const redoneAt = opened.host.store.currentHostDocumentRevision(editor.id);
+            const outcome = await settled(service.sync(editor.id, kind.changedModel, redoneAt));
+
+            expect(withLf(fileContents(editor, kind).at(-1)!)).toBe(withLf(initialized));
+            expect(outcome).toBe("applied");
+            expect(withLf(editor.content)).toBe(withLf(kind.changedModel));
             expect(prompts()).toBe(kind.fileQuery === "BpmnFileQuery" ? 1 : 0);
         },
     );

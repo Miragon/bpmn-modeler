@@ -202,7 +202,7 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         expect(render.params.message.documentRevision).toBe(4);
     });
 
-    it("neither asks again nor writes when the host fills and then empties a new diagram while the engine prompt is open", async () => {
+    it("neither asks again nor writes, and posts the emptied text, when the host fills and then empties a new diagram while the engine prompt is open", async () => {
         const { rpc, frames, root, bpmnPath } = await setup();
         const editorId = `file://${bpmnPath}`;
         const isEnginePrompt = (frame: { method?: string; id?: number }) =>
@@ -239,14 +239,20 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
 
         expect(frames.filter(isEnginePrompt)).toEqual([firstPrompt]);
         expect(frames.find((frame) => frame.method === "document/write")).toBeUndefined();
-        const renderedRevisions = frames
+        const rendered = frames
             .filter(
                 (frame) =>
                     frame.method === "editor/postMessage" &&
                     frame.params.message.type === "BpmnFileQuery",
             )
-            .map((frame) => frame.params.message.documentRevision);
-        expect(renderedRevisions).toEqual([1]);
+            .map((frame) => ({
+                content: frame.params.message.content,
+                documentRevision: frame.params.message.documentRevision,
+            }));
+        expect(rendered).toEqual([
+            { content: C7_XML, documentRevision: 1 },
+            { content: "", documentRevision: 2 },
+        ]);
     });
 
     it("ignores stale same-uri traffic and disposal after replacement", async () => {
@@ -690,7 +696,7 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         await rpc.handleLine(JSON.stringify({ method: "session/dispose", params: { editorId } }));
     });
 
-    it("neither asks for a platform nor writes nor posts when an external change empties the diagram", async () => {
+    it("posts an emptied diagram at its revision, asks for no platform and writes nothing, then renders the next text", async () => {
         const { rpc, frames, root, bpmnPath } = await setup();
         const editorId = `file://${bpmnPath}`;
         await open(rpc, editorId, root, bpmnPath);
@@ -711,10 +717,31 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         );
         await settle();
 
-        const sent = frames.slice(fromIndex).map((f) => f.method);
-        expect(sent).not.toContain("picker/show");
-        expect(sent).not.toContain("document/write");
-        expect(sent).not.toContain("editor/postMessage");
+        const sent = frames.slice(fromIndex);
+        expect(sent.map((f) => f.method)).not.toContain("picker/show");
+        expect(sent.map((f) => f.method)).not.toContain("document/write");
+        expect(
+            renders(sent, editorId).map((f) => ({
+                content: f.params.message.content,
+                documentRevision: f.params.message.documentRevision,
+            })),
+        ).toEqual([
+            { content: "", documentRevision: 1 },
+            { content: "", documentRevision: 1 },
+        ]);
+
+        await rpc.handleLine(
+            JSON.stringify({
+                method: "document/didChange",
+                params: { editorId, content: C7_XML, documentRevision: 2 },
+            }),
+        );
+        await settle();
+
+        expect(renders(frames.slice(fromIndex), editorId).at(-1)?.params.message).toMatchObject({
+            content: C7_XML,
+            documentRevision: 2,
+        });
 
         await rpc.handleLine(JSON.stringify({ method: "session/dispose", params: { editorId } }));
     });
