@@ -84,8 +84,15 @@ describe("unreadableCauseOf", () => {
         },
         { name: "an emptied document", error: emptyDocument(), cause: "emptyDocument" },
         { name: "nothing", error: undefined, cause: undefined },
+        { name: "a null rejection", error: null, cause: undefined },
     ])("$name: $cause", ({ error, cause }) => {
         expect(unreadableCauseOf(error)).toBe(cause);
+    });
+});
+
+describe("emptyDocument", () => {
+    it("says in the page's log that the document is empty", () => {
+        expect(emptyDocument().message).toBe("The document is empty.");
     });
 });
 
