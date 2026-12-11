@@ -246,8 +246,8 @@ made it, so a co-writer's change came undone for everyone
   panels undo on it past the editor actions.
 - **The hint is the page's**, over the canvas, translated and announced politely: it shows where
   the eyes are when a key seems to do nothing, needs no host round trip and no status slot (which
-  IntelliJ would have to place), and reads the same in every host of the page. In IntelliJ it also
-  follows a bridge replay, whose re-import it calls an outside change.
+  IntelliJ would have to place), and reads the same in every host of the page, IntelliJ and the
+  desktop app included.
 - **Rejected:** `retainContextWhenHidden` to keep the history across a tab switch, for the memory
   of every hidden diagram and the hidden-panel messaging rules.
 
