@@ -27,6 +27,15 @@ interface DriverOperations {
         result: boolean;
     };
     setDocumentText: { payload: { path: string; text: string }; result: boolean };
+    takeDocumentChanges: { payload: { path: string }; result: DocumentChangeRecord[] };
+}
+
+/**
+ * One change of an open document, with VS Code's reason: `undo` or `redo` when
+ * its own document undo made it, `edit` for every other edit.
+ */
+export interface DocumentChangeRecord {
+    reason: "undo" | "redo" | "edit";
 }
 
 /** An open text document as edited, saved or not. */

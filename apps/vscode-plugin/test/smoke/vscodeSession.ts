@@ -9,7 +9,12 @@ import { downloadAndUnzipVSCode, type ProgressReport } from "@vscode/test-electr
 import type { FrameLocator, Locator, Page } from "playwright-core";
 
 import { type CloseOutcome, ElectronMainProcess } from "./support/electronMainProcess";
-import { type OpenDocumentText, VsCodeDriver, fileUri } from "./support/vscodeDriver";
+import {
+    type DocumentChangeRecord,
+    type OpenDocumentText,
+    VsCodeDriver,
+    fileUri,
+} from "./support/vscodeDriver";
 
 const runFile = promisify(execFile);
 const delay = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -351,6 +356,11 @@ export class VsCodeSession {
         if (!(await this.driver.call("setDocumentText", { path: file, text }))) {
             throw new Error(`${file} is not open, or its document refused the edit`);
         }
+    }
+
+    /** The changes of an open file's document since the last call, oldest first. */
+    takeDocumentChanges(file: string): Promise<DocumentChangeRecord[]> {
+        return this.driver.call("takeDocumentChanges", { path: file });
     }
 
     /** The tabs of each editor group, by label, as the window holds them. */

@@ -2,7 +2,7 @@
     "maxJobs": 3,
     "jobSeconds": 120,
     "suites": {
-        "bpmn-editor": { "seconds": 16 },
+        "bpmn-editor": { "seconds": 22 },
         "themes": { "seconds": 8 },
         "element-ids": { "seconds": 6 },
         "bpmn-diff": { "seconds": 8 },

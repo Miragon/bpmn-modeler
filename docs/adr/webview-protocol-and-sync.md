@@ -68,6 +68,7 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   keeps the browser's text undo unless the page says its modeler undoes that surface for
   itself, as dmn-js does in a table cell and a literal expression: the hook mirrors what
   the real keystroke would have done. A new editor page that skips it has no undo in IntelliJ.
+  The BPMN page keeps VS Code's undo chords itself ([Undo](editing-across-reimport.md#undo)).
 
 ### Document sync and flush
 
