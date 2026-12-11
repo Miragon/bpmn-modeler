@@ -15,7 +15,7 @@ export class DragAcrossPeer implements Scenario {
         await gestures.pressOn(OURS);
         await gestures.moveBy(0, dy / 2, 3);
         const made = await observer.dragUnderWay();
-        peer.write(renameIn(start, PEERS, name));
+        peer.write(renameIn(peer.text(), PEERS, name));
         const drawn = await labelDrawn(context, PEERS, name);
         await gestures.moveBy(0, dy / 2, 3);
         await gestures.release();

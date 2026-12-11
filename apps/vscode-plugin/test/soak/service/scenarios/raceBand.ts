@@ -25,19 +25,21 @@ export class RaceBand implements Scenario {
     async act({ peer, gestures, observer, tryIndex }: TryContext): Promise<TryOutcome> {
         const start = peer.text();
         const name = `Race ${tryIndex}`;
-        const next = renameIn(start, PEERS, name);
+        // From the room as the peer holds it when it writes: a text taken before
+        // our drag would carry the old position back as the peer's change.
+        const writeRename = () => peer.write(renameIn(peer.text(), PEERS, name));
         const fireDelayMs = Math.round(nextFireDelay(this.aim, tryIndex) * 10) / 10;
         await gestures.pressOn(OURS);
         await gestures.moveBy(alternating(tryIndex, 40), 0, 10);
         const made = await observer.dragUnderWay();
         if (fireDelayMs < 0) {
-            peer.write(next);
+            writeRename();
             await waitPrecisely(() => observer.now(), -fireDelayMs);
             await gestures.release();
         } else {
             const releasing = gestures.release();
             await waitPrecisely(() => observer.now(), fireDelayMs);
-            peer.write(next);
+            writeRename();
             await releasing;
         }
         const moved = hasMoved(start, OURS);

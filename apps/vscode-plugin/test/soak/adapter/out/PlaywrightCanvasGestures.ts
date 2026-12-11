@@ -109,6 +109,8 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         const box = await field.boundingBox();
         if (!box) throw new Error("the properties panel shows no Name field");
         await this.session.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        // The field takes keys only once the click's focus settled; earlier keys reach the canvas.
+        await delay(250);
     }
 
     async type(text: string): Promise<void> {

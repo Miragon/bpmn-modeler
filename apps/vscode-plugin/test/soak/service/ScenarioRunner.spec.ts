@@ -9,7 +9,7 @@ import type { CanvasGestures } from "../port/CanvasGestures";
 import type { ChainObserver, RecorderEvents } from "../port/ChainObserver";
 import type { ChainPeer } from "../port/ChainPeer";
 import type { Scenario, TryContext, TryOutcome } from "./Scenario";
-import { ScenarioRunner, type ScenarioRun } from "./ScenarioRunner";
+import { FOLLOW_UP_ELEMENT, ScenarioRunner, type ScenarioRun } from "./ScenarioRunner";
 
 const FIXTURE = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
 
@@ -248,10 +248,10 @@ describe("ScenarioRunner", () => {
 
     it("finds no wedge when the follow-up drag lands", async () => {
         const chain = new FakeChain();
-        const before = shapeBoundsIn(chain.room, "EndEvent_OrderShipped");
+        const before = shapeBoundsIn(chain.room, FOLLOW_UP_ELEMENT);
         const [verdict] = await runOn(chain, [{ scenario: scenario(async () => ({})), tries: 1 }]);
         expect(verdict.wedged).toBe(false);
-        expect(shapeBoundsIn(chain.room, "EndEvent_OrderShipped")).not.toEqual(before);
+        expect(shapeBoundsIn(chain.room, FOLLOW_UP_ELEMENT)).not.toEqual(before);
     });
 
     it("goes on past its tries until the race band was hit often enough, capped", async () => {

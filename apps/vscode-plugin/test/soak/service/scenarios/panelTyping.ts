@@ -18,6 +18,7 @@ export class PanelTyping implements Scenario {
         await context.delay(400);
         await gestures.focusPanelName();
         await gestures.press("Control+A");
+        await context.delay(50);
         await gestures.type(typed);
         const made = (await observer.panelNameValue()) === typed;
         await context.delay(PEER_AFTER_LAST_KEY_MS);

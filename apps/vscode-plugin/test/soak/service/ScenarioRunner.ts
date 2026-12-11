@@ -4,7 +4,9 @@ import type { FollowUpResult, TryObservation } from "../domain/tryObservation";
 import type { DocumentChange } from "../port/ChainObserver";
 import type { Scenario, ScenarioPorts, TryContext, TryOutcome } from "./Scenario";
 
-export const FOLLOW_UP_ELEMENT = "EndEvent_OrderShipped";
+// No scenario moves it, and nothing sits next to it whose hit area could take the press.
+export const FOLLOW_UP_ELEMENT = "StartEvent_OrderReceived";
+const FOLLOW_UP_HOME_Y = 182;
 const FOLLOW_UP_DISTANCE = 30;
 const FOLLOW_UP_WAIT_MS = 3_000;
 
@@ -240,7 +242,7 @@ export class ScenarioRunner {
             const before = shapeBoundsIn(peer.text(), FOLLOW_UP_ELEMENT);
             if (!before) return "notProbed";
             const from = observer.now();
-            const dy = before.y > 182 ? -FOLLOW_UP_DISTANCE : FOLLOW_UP_DISTANCE;
+            const dy = before.y > FOLLOW_UP_HOME_Y ? -FOLLOW_UP_DISTANCE : FOLLOW_UP_DISTANCE;
             // A selected neighbour's context pad covers the end event.
             await gestures.clickEmptyCanvas();
             await gestures.drag(FOLLOW_UP_ELEMENT, 0, dy);
