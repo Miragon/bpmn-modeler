@@ -223,7 +223,8 @@ widen every `PageEditLoss` reader; so the lost-edit notice says the content cann
   anything, so the page never opens a blank text as a new diagram. Blank is a new file until the
   editor session (open to close, across page rebuilds) has displayed a model other than its own
   initialization (`DocumentReadHistory`). Orca has no picker and writes nothing of its own: a blank
-  text opens a new diagram only in an editable tab that has not held a model (`blankTextOpens`).
+  text opens a new diagram only in an editable BPMN tab that has seen no text, readable or not, and
+  no edit (`TabTextHistory`), as the core counts any text it has read.
 - Rejected: drawing a blank, editable diagram, as Orca did. In a shared room an empty text is mostly
   a peer replacing the text in two steps, and an edit in between would write a model into it.
 - Costs: a page built while empty reloads once for a tagged text. An emptied document offers no

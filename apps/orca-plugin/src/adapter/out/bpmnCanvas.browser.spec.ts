@@ -363,6 +363,34 @@ describe("Orca's canvas on a blank text", () => {
         expect(await canvas.exportText()).toContain('name="Started"');
     });
 
+    it("treats a blank text as emptied after a first text it could not read", async () => {
+        const built: unknown[] = [];
+        const { canvas, container } = mountCanvas((surface) => built.push(surface));
+        await nextFrame();
+        expect(await canvas.importText(C7_TEMPLATED.replace("</bpmn:definitions>", ""))).toEqual({
+            kind: "unreadable",
+            cause: "unreadableText",
+        });
+
+        expect(await canvas.importText("")).toEqual(EMPTIED);
+        expect(built).toHaveLength(1);
+        expect(container.querySelector(".djs-shape")).toBeNull();
+    });
+
+    it("treats a blank text as emptied after a new diagram and a text it could not read", async () => {
+        const { canvas } = mountCanvas();
+        await nextFrame();
+        expect(await canvas.importText("")).toEqual({ kind: "imported" });
+        const newModel = await canvas.exportText();
+        expect(await canvas.importText(C7_TEMPLATED.replace("</bpmn:definitions>", ""))).toEqual({
+            kind: "unreadable",
+            cause: "unreadableText",
+        });
+
+        expect(await canvas.importText("")).toEqual(EMPTIED);
+        expect(await canvas.exportText()).toBe(newModel);
+    });
+
     it("draws nothing for a blank first text of a read-only tab, and draws the next model", async () => {
         const built: unknown[] = [];
         const { canvas, container } = mountReadOnlyCanvas((surface) => built.push(surface));

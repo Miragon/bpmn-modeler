@@ -166,9 +166,10 @@ feature list, without element templates, their icons and copy as image, so none 
 document session is the document authority
 ([`syncDocument`](../../apps/orca-plugin/src/service/documentSync.ts)): imports run one
 at a time, an edit's export is sent only while no newer import replaced its source, and
-pending panel input is applied on Orca's `editor.flush` before a save. Only a blank text in
-an editable BPMN tab that has not held a model opens a new diagram; any other blank text is an
-[emptied document](webview-protocol-and-sync.md#an-emptied-document). A read-only tab
+pending panel input is applied on Orca's `editor.flush` before a save. In a BPMN tab, only a
+blank text in an editable tab that has seen no text and no edit opens a new diagram; any other
+blank text is an [emptied document](webview-protocol-and-sync.md#an-emptied-document). A DMN tab
+still loads an empty DMN diagram for every blank text: DMN has no lock to refuse it with. A read-only tab
 gets the BPMN viewer only; the DMN modeler has no read-only mode, so its frame is inert.
 An editable BPMN tab has no mode switch and lands on `defaultMode`: Implement with an
 execution platform, else Design. Beside an agent, a viewer or a design-only mode adds
