@@ -738,7 +738,8 @@ describe("bridge end-to-end (real core over a fake transport)", () => {
         );
         await settle();
 
-        expect(renders(frames.slice(fromIndex), editorId).at(-1)?.params.message).toMatchObject({
+        const afterRestore = renders(frames.slice(fromIndex), editorId);
+        expect(afterRestore[afterRestore.length - 1]?.params.message).toMatchObject({
             content: C7_XML,
             documentRevision: 2,
         });

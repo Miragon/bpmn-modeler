@@ -95,9 +95,9 @@ describe("createSurfaceDocument", () => {
                     code: "emptyDocument",
                 });
 
-                const surfaceCalls = Object.values(surface)
+                const surfaceCalls: unknown[] = Object.values(surface)
                     .filter((member) => vi.isMockFunction(member))
-                    .flatMap((method) => method.mock.calls);
+                    .flatMap((method): unknown[] => method.mock.calls);
                 expect(surfaceCalls).toEqual([]);
                 expect(afterImport).not.toHaveBeenCalled();
             },
