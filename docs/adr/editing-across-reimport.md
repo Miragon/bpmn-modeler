@@ -231,8 +231,8 @@ made it, so a co-writer's change came undone for everyone
 - **A keybinding covers what the page cannot see**: the editor's tab, and a page still loading.
   It and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
   active tab, since the palette can leave the panel inactive; a pane without a session gets VS
-  Code's own undo. Its `when` needs `editorAreaFocus`, which VS Code 1.78 lacks: there the key on
-  the tab stays the document undo.
+  Code's own undo. Its `when` needs `editorAreaFocus`; an older VS Code in the engine range that
+  lacks the key keeps the document undo on the tab.
 - **Not routable, accepted:** a click on Edit > Undo or Redo and the palette's built-in Undo stay
   the document undo. No contribution point reaches that menu, and the handler checks no focus. The
   user guide says so.
