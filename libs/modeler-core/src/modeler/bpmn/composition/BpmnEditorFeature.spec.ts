@@ -1107,6 +1107,15 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 await host.store.waitForEditorQueue(editor.id);
             },
         },
+        {
+            path: "is refused because the peer's change landed during its write",
+            sync: async ({ host, editor }, peer, ours) => {
+                editor.changeDuringWrite = (content) => (content === ours ? peer : undefined);
+                editor.receive(new SyncDocumentCommand(ours, 0));
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+            },
+        },
     ];
 
     async function noticesAfter(opened: Opened): Promise<string[]> {
@@ -1225,5 +1234,29 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         expect(editor.content).toBe(PEER);
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(posted);
+    });
+
+    it("drops a sync the host refused while it moved the revision, on a host that owns the revision", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        try {
+            const opened = await openOrder("host-driven");
+            const { host, editor } = opened;
+            editor.changeDuringWrite = () => {
+                host.store.setHostDocumentRevision(editor.id, 1);
+                return PEER;
+            };
+
+            editor.receive(new SyncDocumentCommand(movedShip(ORDER), 0));
+            await settled();
+            await host.store.waitForEditorQueue(editor.id);
+
+            expect(editor.content).toBe(PEER);
+            expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+            expect(await noticesAfter(opened)).toEqual([
+                `Your last edit in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.`,
+            ]);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

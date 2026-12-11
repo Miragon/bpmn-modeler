@@ -75,3 +75,15 @@ export function sameDocumentText(actual: string, expected: string): boolean {
 export function writeBaseRevision(documentRevision: number | undefined): number {
     return documentRevision ?? 0;
 }
+
+/**
+ * What a write the host answered amounts to: a refusal while the core learned
+ * of a newer revision is that change's doing, as VS Code refuses an edit to a
+ * document that changed in the meantime without saying so.
+ */
+export function hostWriteOutcome(
+    answer: DocumentWriteOutcome,
+    revisionMovedDuringWrite: boolean,
+): DocumentWriteOutcome {
+    return answer === "refused" && revisionMovedDuringWrite ? "stale" : answer;
+}

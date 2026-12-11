@@ -237,7 +237,7 @@ widen every `PageEditLoss` reader; so the lost-edit notice says the content cann
 The write port answers `applied`, `unchanged`, `refused` or `stale`, and `unchanged` only when the
 document holds the written text afterwards: the bridge reads IntelliJ's "accepted, not changed"
 as `refused` unless its mirror holds the text, because IntelliJ answers so for a disposed project
-too. `stale` comes from the core when it already knows a newer revision, and from IntelliJ, which
+too. `stale` comes from the core when it knows a newer revision before the write or by the time the host refuses it, and from IntelliJ, which
 counts an outside change before its debounce tells the core (the reply's `staleRevision`), so one
 loss reads the same on both hosts. A modeler service's sync adds `failed` (the write threw, and the
 service showed its error). The core no longer drops a stale sync before

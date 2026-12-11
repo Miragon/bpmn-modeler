@@ -117,7 +117,7 @@ export function buildSharedDeps(
         mirror,
         notifier,
         statusBar,
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, notifier),
         nodeWorkspace,
         settings,
         picker,

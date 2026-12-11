@@ -84,7 +84,7 @@ export function createTestHost(options: TestHostOptions = {}) {
     };
     return {
         store,
-        documents: new EditorSessionDocuments(store),
+        documents: new EditorSessionDocuments(store, notifier),
         notifier,
         picker: new ScriptedPicker(options.promptAnswers),
         actionNotifier,

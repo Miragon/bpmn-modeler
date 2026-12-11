@@ -255,3 +255,12 @@ export function droppedEditLogLine(
 ): string {
     return `${fileName}: an edit from ${SOURCE_TEXT[detail.via]} was not written: ${LOG_REASON[cause](detail)}.`;
 }
+
+/** The output-channel line for one write the host refused because the document changed while it was written. */
+export function refusedForOutsideChangeLogLine(
+    fileName: string,
+    writeRevision: number,
+    documentRevision: number,
+): string {
+    return `${fileName}: the editor refused a write made against revision ${writeRevision}: the file changed to revision ${documentRevision} while it was written.`;
+}

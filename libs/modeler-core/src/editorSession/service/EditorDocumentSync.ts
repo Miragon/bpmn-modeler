@@ -164,8 +164,9 @@ export class EditorDocumentSync {
 
     /**
      * Applies a webview edit made against `documentRevision`. When the host
-     * changed the document since, it merges the edit, or answers `stale`
-     * without merge rules. A write failure propagates.
+     * changed the document since, also while the edit was written, it merges
+     * the edit, or answers `stale` without merge rules. A write failure
+     * propagates.
      */
     async sync(
         editorId: string,
@@ -173,7 +174,7 @@ export class EditorDocumentSync {
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
-            return this.crossingEdits?.merge(editorId, content, documentRevision) ?? "stale";
+            return this.mergeOrStale(editorId, content, documentRevision);
         }
         const session = this.store.captureEditorSession(editorId);
         const outcome = await this.write(editorId, content, documentRevision);
@@ -183,7 +184,16 @@ export class EditorDocumentSync {
                 revision: writeBaseRevision(documentRevision),
             });
         }
+        if (outcome === "stale") return this.mergeOrStale(editorId, content, documentRevision);
         return outcome;
+    }
+
+    private async mergeOrStale(
+        editorId: string,
+        content: string,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
+        return (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
     }
 
     /**

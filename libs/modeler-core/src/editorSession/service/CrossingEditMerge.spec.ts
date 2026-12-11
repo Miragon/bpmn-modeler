@@ -285,6 +285,81 @@ describe("merging a page sync that crossed an outside change", () => {
     });
 });
 
+/** VS Code's order: the outside change's event reaches the core before the reply that refuses the write. */
+function refuseWritesAfterOutsideChange(
+    sync: EditorDocumentSync,
+    editor: FakeEditorHandle,
+    changeFor: (content: string) => string | undefined,
+): void {
+    editor.onDidChangeDocument(() => sync.read(editor.id, true));
+    editor.changeDuringWrite = changeFor;
+}
+
+describe("a page sync whose write the host refused because an outside change landed during it", () => {
+    it("writes an edit of another line merged at the document's new revision", async () => {
+        const { host, sync, editor } = openWithMerge();
+        refuseWritesAfterOutsideChange(sync, editor, (content) =>
+            content === OURS ? PEER : undefined,
+        );
+
+        const outcome = await sync.sync(editor.id, OURS, 0);
+
+        expect(outcome).toBe<DocumentSyncOutcome>("merged");
+        expect(editor.content).toBe(BOTH);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+        expect(host.store.textAtRevision(editor.id, editor, 0)).toBe(OURS);
+        expect(host.notifier.logged("warning")).toEqual([]);
+    });
+
+    it("keeps the outside change of the same lines and names what the sync changed", async () => {
+        const { sync, editor } = openWithMerge();
+        const ours = OPENED.replace("<d/>", '<d name="ours"/>');
+        const peer = OPENED.replace("<d/>", '<d name="peer"/>');
+        refuseWritesAfterOutsideChange(sync, editor, () => peer);
+
+        const outcome = await sync.sync(editor.id, ours, 0);
+
+        expect(outcome).toEqual({
+            refusedMerge: "sameLines",
+            editedElements: [{ elementId: "d" }],
+        });
+        expect(editor.content).toBe(peer);
+    });
+
+    it("gives up on a document that changes during every write, after three merges", async () => {
+        const { host, rules, sync, editor } = openWithMerge();
+        let changes = 0;
+        refuseWritesAfterOutsideChange(sync, editor, () => {
+            changes++;
+            return editor.content.replace("<b", `<!-- ${changes} -->\n  <b`);
+        });
+        const writeContent = vi.spyOn(editor, "writeContent");
+
+        const outcome = await sync.sync(editor.id, OURS, 0);
+
+        expect(outcome).toEqual({
+            refusedMerge: "keptChanging",
+            editedElements: [{ elementId: "d" }],
+        });
+        expect(writeContent).toHaveBeenCalledTimes(4);
+        expect(rules.admitted).toHaveLength(3);
+        expect(host.notifier.logged("info")).toHaveLength(4);
+        expect(editor.content).not.toContain('name="ours"');
+    });
+
+    it("is answered stale without merge rules, and the document keeps the outside change", async () => {
+        const host = createTestHost();
+        const sync = new EditorDocumentSync(host.store, host.documents);
+        const editor = host.openEditor(PATH, OPENED);
+        sync.register(editor.id);
+        sync.read(editor.id, false);
+        refuseWritesAfterOutsideChange(sync, editor, () => PEER);
+
+        expect(await sync.sync(editor.id, OURS, 0)).toBe("stale");
+        expect(editor.content).toBe(PEER);
+    });
+});
+
 describe("a page sync that crossed an outside change, without merge rules", () => {
     it("is answered stale and writes nothing", async () => {
         const host = createTestHost();

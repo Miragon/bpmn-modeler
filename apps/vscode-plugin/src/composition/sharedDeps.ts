@@ -103,7 +103,7 @@ export function buildSharedDeps(context: ExtensionContext): SharedDeps {
 
     return {
         editorStore,
-        vsDocument: new EditorSessionDocuments(editorStore),
+        vsDocument: new EditorSessionDocuments(editorStore, notifier),
         vsWorkspace,
         vsSettings,
         statusBar: new VsCodeStatusBar(),
