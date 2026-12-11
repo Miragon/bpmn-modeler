@@ -134,7 +134,11 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
             if (!session) await startSession(undefined);
             throw emptyDocument();
         }
-        const live = session && engine === undefined ? session : await startSession(undefined);
+        // A new diagram names no engine.
+        const live =
+            session && engineSwitchFor(engine, undefined) === "keep"
+                ? session
+                : await startSession(undefined);
         const surface = live.getHandle();
         if (isEditableSurface(surface)) {
             await surface.newDiagram();
