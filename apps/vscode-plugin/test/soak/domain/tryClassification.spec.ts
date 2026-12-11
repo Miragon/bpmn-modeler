@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LogLine } from "./logLines";
 import { classifyTry } from "./tryClassification";
-import type { TryObservation } from "./tryObservation";
+import type { OverlayMarker, TryObservation } from "./tryObservation";
 
 const ROOM = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
 const T0 = 1_000_000;
@@ -101,7 +101,7 @@ describe("classifyTry", () => {
         ["the canvas shows the read-only banner", { canvasOverlays: ["readOnlyBanner"] }, false],
     ])("calls the editor wedged when %s: %s", (_name, overrides, wedged) => {
         const { canvasOverlays, ...rest } = overrides as {
-            canvasOverlays?: string[];
+            canvasOverlays?: OverlayMarker[];
             roomText?: string;
         };
         const verdict = classifyTry(
@@ -142,16 +142,20 @@ describe("classifyTry", () => {
         ).toBe(false);
     });
 
-    it.each(["dragGroup", "dragging", "cursor", "directEditing", "busySurface", "readOnlyBanner"])(
-        "reports the stuck overlay %s",
-        (marker) => {
-            expect(
-                classifyTry(
-                    observation({ canvas: { shapes: 7, containerArea: 1, overlays: [marker] } }),
-                ).stuckOverlays,
-            ).toEqual([marker]);
-        },
-    );
+    it.each<OverlayMarker>([
+        "dragGroup",
+        "dragging",
+        "cursor",
+        "directEditing",
+        "busySurface",
+        "readOnlyBanner",
+    ])("reports the stuck overlay %s", (marker) => {
+        expect(
+            classifyTry(
+                observation({ canvas: { shapes: 7, containerArea: 1, overlays: [marker] } }),
+            ).stuckOverlays,
+        ).toEqual([marker]);
+    });
 
     it("does not report the read-only banner while the room is empty", () => {
         expect(

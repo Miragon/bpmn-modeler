@@ -7,7 +7,7 @@ import {
 import type { DesignIqFacts } from "../../domain/summaryText";
 import { runCommand } from "./processes";
 
-export type PreparedFacts = Omit<DesignIqFacts, "extensionVersion" | "nodeVersion">;
+type PreparedFacts = Omit<DesignIqFacts, "extensionVersion" | "nodeVersion">;
 
 export interface PreparedState {
     readonly directory: string;

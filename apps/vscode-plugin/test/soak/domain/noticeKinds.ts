@@ -1,12 +1,5 @@
-export const NOTICE_KINDS = [
-    "fileModifiedSince",
-    "ourDroppedEdit",
-    "designIq",
-    "selfCheck",
-    "other",
-] as const;
-
-export type NoticeKind = (typeof NOTICE_KINDS)[number];
+export type NoticeKind =
+    "fileModifiedSince" | "ourDroppedEdit" | "designIq" | "selfCheck" | "other";
 
 /** The text the soak shows itself to check that the notice detector sees toasts. */
 export const SELF_CHECK_NOTICE = "real-chain soak: notice detector check";

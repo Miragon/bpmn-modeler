@@ -8,19 +8,22 @@ export interface SeenNotice {
 }
 
 /** The local edit a try made, as far as the canvas and the room tell. */
-export interface LocalEditObservation {
+interface LocalEditObservation {
     /** The gesture took effect on the canvas before it ended, such as a drag preview or an open label editor. */
     readonly made: boolean;
     /** Its change is in the room's text after the settle. */
     readonly landed: boolean;
 }
 
+/** The markers a canvas must not keep once no input is under way. */
+export type OverlayMarker =
+    "dragGroup" | "dragging" | "cursor" | "directEditing" | "busySurface" | "readOnlyBanner";
+
 /** What the canvas showed after the settle, with no input under way. */
 export interface CanvasObservation {
     readonly shapes: number;
     readonly containerArea: number;
-    /** The names of the markers present: see `OVERLAY_MARKERS`. */
-    readonly overlays: readonly string[];
+    readonly overlays: readonly OverlayMarker[];
 }
 
 /** One more drag after the try: did the editor still write it? */

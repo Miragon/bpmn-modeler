@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { linesBetween, type LogLine, parseVsCodeLog } from "../../domain/logLines";
-import type { CanvasObservation, SeenNotice } from "../../domain/tryObservation";
+import type { CanvasObservation, OverlayMarker, SeenNotice } from "../../domain/tryObservation";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
 import type { RecorderClient } from "./RecorderClient";
@@ -107,7 +107,7 @@ export class VsCodeChainObserver implements ChainObserver {
             const container = document.querySelector(".djs-container");
             const box = container?.getBoundingClientRect();
             const editing = document.querySelector<HTMLElement>(".djs-direct-editing-parent");
-            const overlays: string[] = [];
+            const overlays: OverlayMarker[] = [];
             if (document.querySelector(".djs-drag-group")) overlays.push("dragGroup");
             if (document.querySelector(".djs-dragging")) overlays.push("dragging");
             if ([...document.body.classList].some((name) => name.startsWith("djs-cursor"))) {

@@ -21,7 +21,7 @@ export interface TryContext extends ScenarioPorts {
 }
 
 /** The changes of a try's whole window, once it settled. */
-export interface SettledTry {
+interface SettledTry {
     readonly roomText: string;
     readonly changes: readonly DocumentChange[];
 }

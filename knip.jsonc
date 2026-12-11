@@ -31,6 +31,9 @@
         // Workspace bpmn-js plugin for the VS Code smoke test: the extension
         // loads it at runtime from the fixture's `.camunda/plugins`.
         "apps/vscode-plugin/test/smoke/fixtures/bpmn-plugin/.camunda/plugins/**",
+        // The real-chain soak's peer: esbuild bundles it against the designIQ
+        // checkout under test, whose packages this repository does not install.
+        "apps/vscode-plugin/test/soak/peer/peer.mjs",
         // Pack-and-install smoke test: copied into a scratch dir and run by
         // publish-npm-modeler.yml (`node smoke-consumer.mjs`), never imported and
         // not a package.json script, so knip reads it as unused.
@@ -81,7 +84,7 @@
     "workspaces": {
         "libs/editor-chrome": {
             // imported from the Miragon modeler theme's CSS, which knip does not parse
-            "ignoreDependencies": ["@fontsource-variable/geist", "@fontsource-variable/geist-mono"]
+            "ignoreDependencies": ["@fontsource-variable/geist", "@fontsource-variable/geist-mono"],
         },
         "docs": {
             // Mermaid's own imports, pre-bundled by vitepress-plugin-mermaid's
@@ -97,14 +100,14 @@
         "apps/vscode-plugin": {
             // The VS Code smoke test runs vsce's bin through `require.resolve`.
             "ignoreDependencies": ["@vscode/vsce"],
-            // The real-chain soak: its bins run by `soak:real-chain` and in its container,
-            // the recorder extension VS Code loads, and the peer esbuild bundles per designIQ state.
+            // The real-chain soak: its bins load the compositions through Vite's runner,
+            // and VS Code loads the recorder extension.
             "entry": [
                 "test/e2e/.vscode-test.mjs",
                 "test/e2e/**/*.test.ts",
                 "test/soak/bin/*.mjs",
+                "test/soak/composition/*.ts",
                 "test/soak/recorder/extension.cjs",
-                "test/soak/peer/peer.mjs",
             ],
         },
         "apps/bpmn-webview": {

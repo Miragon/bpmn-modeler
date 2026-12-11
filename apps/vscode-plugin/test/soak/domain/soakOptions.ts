@@ -11,7 +11,7 @@ export const DEFAULT_TRIES: Record<ScenarioName, number> = {
     "save": 10,
 };
 
-export interface SoakPlan {
+interface SoakPlan {
     readonly designIqCheckout: string;
     readonly remote: string;
     readonly states: readonly { readonly text: string; readonly spec: DesignIqStateSpec }[];

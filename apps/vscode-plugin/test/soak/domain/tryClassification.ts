@@ -13,17 +13,7 @@ import type { TryObservation, UndoObservation } from "./tryObservation";
 /** An open dropped-edit notice covers later drops of its editor for this long. */
 const NOTICE_COVERS_MS = 30_000;
 
-/** The markers a canvas must not keep once no input is under way. */
-export const OVERLAY_MARKERS = [
-    "dragGroup",
-    "dragging",
-    "cursor",
-    "directEditing",
-    "busySurface",
-    "readOnlyBanner",
-] as const;
-
-export type LocalOutcome =
+type LocalOutcome =
     | "kept"
     | "lostWithNewNotice"
     | "lostCoveredByOpenNotice"
@@ -32,7 +22,7 @@ export type LocalOutcome =
     | "notMade"
     | "none";
 
-export type PeerOutcome = "kept" | "reverted" | "none";
+type PeerOutcome = "kept" | "reverted" | "none";
 
 export type UndoOutcome = "localUndone" | "peerReverted" | "both" | "nothing";
 

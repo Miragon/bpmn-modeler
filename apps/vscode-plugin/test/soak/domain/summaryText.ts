@@ -21,7 +21,7 @@ export interface DesignIqFacts {
     readonly nodeVersion: string;
 }
 
-export interface RunFacts {
+interface RunFacts {
     readonly designIq: DesignIqFacts;
     readonly ours: { readonly commit: string; readonly dirty: boolean; readonly version: string };
     readonly vscode: { readonly version: string; readonly platform: string };
