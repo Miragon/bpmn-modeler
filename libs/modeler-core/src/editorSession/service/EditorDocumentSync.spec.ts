@@ -180,6 +180,7 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
         expect(rendered).toBe(kind.postsEmptiedDocument);
         expect(fileContents(editor, kind)).toEqual(afterEmptying(kind, kind.model));
         expect(lastFileRevision(editor, kind)).toBe(kind.postsEmptiedDocument ? 1 : 0);
+        expect(editor.posted).toHaveLength(afterEmptying(kind, kind.model).length);
         expect(editor.content).toBe("");
         expect(editor.saveCount).toBe(0);
         expect(host.picker.prompts).toEqual([]);
@@ -198,6 +199,7 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
 
         expect(rendered).toBe(kind.postsEmptiedDocument);
         expect(fileContents(editor, kind)).toEqual(afterEmptying(kind, kind.model));
+        expect(editor.posted).toHaveLength(afterEmptying(kind, kind.model).length);
         expect(editor.content).toBe("");
         expect(editor.saveCount).toBe(0);
         expect(host.picker.prompts).toEqual([]);
@@ -260,6 +262,7 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
             expect(editor.content).toBe("");
             expect(editor.saveCount).toBe(1);
             expect(fileContents(editor, kind)).toEqual(afterEmptying(kind, initialized));
+            expect(editor.posted).toHaveLength(afterEmptying(kind, initialized).length);
             expect(prompts()).toBe(kind.fileQuery === "BpmnFileQuery" ? 1 : 0);
         },
     );
