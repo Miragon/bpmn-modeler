@@ -85,10 +85,13 @@ describe("EditorSessionDocuments", () => {
             ],
             [
                 "replaced",
-                (store: EditorSessionStore) =>
+                (store: EditorSessionStore, order: FakeEditorHandle) => {
                     store.register(
                         new FakeEditorHandle("/work/order.bpmn", { content: "<peer/>" }),
-                    ),
+                    );
+                    // Past the write's revision, so only the session check keeps it refused.
+                    store.markHostDocumentUpdated(order.id);
+                },
             ],
         ])("stays refused when the session was %s while it was written", async (_case, end) => {
             const { editorStore, order, notifier, document } = openOrder();
