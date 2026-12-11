@@ -37,7 +37,6 @@ import {
     RequestFocusCommand,
 } from "@miragon/bpmn-modeler-shared";
 import type { BpmnViewerMode, LintRunEvent } from "@miragon/bpmn-modeler-types";
-import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
 import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
 import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
@@ -65,6 +64,7 @@ import { createSurfaceRequests } from "../adapter/in/surfaceRequests";
 import {
     hasUndoHistory,
     takeHistoryStep,
+    undoesForItself,
     watchUndoHistory,
 } from "../adapter/in/surfaceUndoHistory";
 import { readSavedMode } from "../service/state";
@@ -76,9 +76,6 @@ import "../../../../libs/editor-chrome/src/document/adapter/in/readOnlyBanner.cs
 import "../../../../libs/editor-chrome/src/document/adapter/in/undoHistoryHint.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../../../../packages/bpmn-modeler/src/styles/mode.css";
-
-/** Text surfaces whose own key handler undoes: the properties panel runs the diagram's, a code editor its own. */
-const UNDOES_FOR_ITSELF = ".bio-properties-panel-container, .cm-editor";
 
 interface TwoPaneMode {
     startWith(initialContent: string): Promise<void>;
@@ -358,7 +355,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         // A diff or merge pane keeps the host's undo of its document.
         const stopUndoKeyGuard = installUndoKeyGuard({
             takeStep: (step) => takeHistoryStep(getSurface(), step),
-            undoesForItself: (surface) => surface.closest(UNDOES_FOR_ITSELF) !== null,
+            undoesForItself,
         });
         window.addEventListener("pagehide", stopUndoKeyGuard, { once: true });
         editorHost.postMessage(new GetBpmnPluginsCommand());
@@ -436,17 +433,8 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         const viewState = modeController.bindInitialSurface();
 
         // Lets the IntelliJ JCEF host drive undo/redo: it swallows Ctrl+Z/Ctrl+Y
-        // at the IDE level before bpmn-js sees them. Installed once, over the
-        // polymorphic surface; the readonly viewer has no editorActions service,
-        // so the trigger is guarded.
-        installHostEditorActions((action) => {
-            const surface = getSurface();
-            if (isEditableSurface(surface)) {
-                surface
-                    .getService<{ trigger(action: string): void }>("editorActions")
-                    .trigger(action);
-            }
-        });
+        // at the IDE level before bpmn-js sees them.
+        installHostEditorActions((action) => takeHistoryStep(getSurface(), action));
 
         // Phase 1: restore the persisted plane and viewport (canvas exists after
         // the initial import); the surface itself fits a fresh open.

@@ -18,6 +18,15 @@ const CAN_TAKE: Record<EditorHistoryStep, (stack: HistoryStack) => boolean> = {
     redo: (stack) => stack.canRedo(),
 };
 
+/**
+ * Whether a text surface's own key handler undoes: the properties panel runs
+ * the diagram's, a code editor its own. Only the page's key guard asks; the
+ * IntelliJ hook keeps the browser's text undo in a panel field.
+ */
+export function undoesForItself(surface: Element): boolean {
+    return surface.closest(".bio-properties-panel-container, .cm-editor") !== null;
+}
+
 /** Whether the live surface has any step to undo or redo; a viewer, or no surface yet, has none. */
 export function hasUndoHistory(surface: SurfaceHandle | undefined): boolean {
     if (surface === undefined || !isEditableSurface(surface)) return false;
