@@ -1,4 +1,8 @@
-import { type EditingLockReason, isUnreadableText } from "@miragon/bpmn-modeler-types/domain";
+import {
+    type EditingLockReason,
+    hasRejectionCode,
+    isUnreadableText,
+} from "@miragon/bpmn-modeler-types/domain";
 
 /** Why the page cannot read its document; the BPMN import guard's rejection is `unreadableText`. */
 export type UnreadableCause = "unreadableText" | "emptyDocument";
@@ -44,26 +48,14 @@ export class HostDocumentReadability {
 
 const EMPTY_DOCUMENT = "emptyDocument";
 
-/**
- * A host text that is blank: the host sets up a new file before it sends one,
- * so a blank text is a document someone emptied. Told apart by its `code`,
- * since an `instanceof` fails across bundles.
- */
+/** The rejection of a blank text the page must not open as a new diagram. */
 export function emptyDocument(): Error {
     return Object.assign(new Error("The document is empty."), { code: EMPTY_DOCUMENT } as const);
 }
 
-function isEmptyDocument(error: unknown): boolean {
-    return (
-        typeof error === "object" &&
-        error !== null &&
-        (error as { readonly code?: unknown }).code === EMPTY_DOCUMENT
-    );
-}
-
 /** The cause when an import failed on its text, `undefined` when the editor itself failed. */
 export function unreadableCauseOf(error: unknown): UnreadableCause | undefined {
-    if (isEmptyDocument(error)) return "emptyDocument";
+    if (hasRejectionCode(error, EMPTY_DOCUMENT)) return "emptyDocument";
     return isUnreadableText(error) ? "unreadableText" : undefined;
 }
 
