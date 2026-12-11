@@ -46,6 +46,7 @@
     "license": "SEE LICENSE IN LICENSE",
     "version": "1.29.0",
     "publisher": "miragon-gmbh",
+    "sponsor": { "url": "https://github.com/sponsors/Miragon" },
     "homepage": "https://miragon.io/",
     "galleryBanner": {
         "color": "#335DE5",
