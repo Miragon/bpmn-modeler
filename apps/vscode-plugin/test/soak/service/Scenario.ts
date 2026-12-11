@@ -1,0 +1,43 @@
+import type { ScenarioName } from "../domain/scenarioCatalog";
+import type { RaceObservation, UndoObservation } from "../domain/tryObservation";
+import type { CanvasGestures } from "../port/CanvasGestures";
+import type { ChainObserver, DocumentChange } from "../port/ChainObserver";
+import type { ChainPeer } from "../port/ChainPeer";
+
+export interface ScenarioPorts {
+    readonly peer: ChainPeer;
+    readonly gestures: CanvasGestures;
+    readonly observer: ChainObserver;
+}
+
+/** What a scenario gets for one try. */
+export interface TryContext extends ScenarioPorts {
+    readonly tryIndex: number;
+    /** Waits until neither VS Code, the room nor a log changed for a while. */
+    settle(): Promise<void>;
+    /** Polls `condition` until it holds; false after `timeoutMs`. */
+    waitFor(condition: () => Promise<boolean>, timeoutMs: number): Promise<boolean>;
+    delay(ms: number): Promise<void>;
+}
+
+/** The changes of a try's whole window, once it settled. */
+export interface SettledTry {
+    readonly roomText: string;
+    readonly changes: readonly DocumentChange[];
+}
+
+/** What a try did, judged against the settled room. */
+export interface TryOutcome {
+    readonly local?: { readonly made: boolean; landed(roomText: string): boolean };
+    readonly peer?: { landed(roomText: string): boolean };
+    race?(settled: SettledTry): RaceObservation;
+    readonly undo?: UndoObservation;
+    readonly findings?: readonly string[];
+}
+
+export interface Scenario {
+    readonly name: ScenarioName;
+    /** Opens a new editor for each try, so no state carries over, such as the undo stack. */
+    readonly freshEditorPerTry: boolean;
+    act(context: TryContext): Promise<TryOutcome>;
+}

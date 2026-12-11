@@ -54,3 +54,18 @@ export function classifyCrossing({
 export function zeroEventUpperBound(tries: number): number | null {
     return tries > 0 ? Math.min(1, 3 / tries) : null;
 }
+
+/**
+ * The peer's change event minus our write's, both stamped by the extension
+ * host, so no two clocks are compared. `null` when either never reached the
+ * document, as when VS Code refused it.
+ */
+export function offsetOf(
+    changes: readonly { readonly at: number; readonly text: string }[],
+    isOurs: (text: string) => boolean,
+    isPeers: (text: string) => boolean,
+): number | null {
+    const ours = changes.find(({ text }) => isOurs(text));
+    const peers = changes.find(({ text }) => isPeers(text));
+    return ours && peers ? peers.at - ours.at : null;
+}

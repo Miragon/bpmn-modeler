@@ -6,6 +6,7 @@ import {
     classifyCrossing,
     INITIAL_AIM,
     nextFireDelay,
+    offsetOf,
     zeroEventUpperBound,
 } from "./raceAim";
 
@@ -70,5 +71,36 @@ describe("zeroEventUpperBound", () => {
         [0, null],
     ])("bounds 0 of %i at %s", (tries, bound) => {
         expect(zeroEventUpperBound(tries)).toBe(bound);
+    });
+});
+
+describe("offsetOf", () => {
+    const changes = [
+        { at: 100, text: "start" },
+        { at: 104.5, text: "ours" },
+        { at: 107, text: "ours+peer" },
+    ];
+    const ours = (text: string) => text.startsWith("ours");
+    const peers = (text: string) => text.endsWith("peer");
+
+    it("measures the peer's first change after ours", () => {
+        expect(offsetOf(changes, ours, peers)).toBe(2.5);
+    });
+
+    it("is negative when the peer's change came first", () => {
+        expect(
+            offsetOf(
+                [
+                    { at: 5, text: "peer" },
+                    { at: 9, text: "ours+peer" },
+                ],
+                ours,
+                peers,
+            ),
+        ).toBe(-4);
+    });
+
+    it("has no offset when one of the changes never reached the document", () => {
+        expect(offsetOf(changes.slice(0, 2), ours, peers)).toBeNull();
     });
 });

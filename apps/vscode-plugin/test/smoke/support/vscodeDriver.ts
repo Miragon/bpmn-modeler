@@ -47,6 +47,11 @@ export function fileUri(path: string): { $fileUri: string } {
     return { $fileUri: path };
 }
 
+/** A URI of any scheme as a command argument, which the driver turns into a `vscode.Uri`. */
+export function parsedUri(uri: string): { $uri: string } {
+    return { $uri: uri };
+}
+
 /** A call the driver ran, or one that never reached a driver and can be sent again. */
 type Attempt = { reached: true; result: unknown } | { reached: false; reason: unknown };
 

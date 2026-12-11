@@ -1,0 +1,40 @@
+import type { LogLine } from "../domain/logLines";
+import type { CanvasObservation, SeenNotice } from "../domain/tryObservation";
+
+/** A change of the designiq: document, as the extension host saw it. */
+export interface DocumentChange {
+    readonly at: number;
+    readonly text: string;
+}
+
+export interface RecorderEvents {
+    readonly changes: readonly DocumentChange[];
+    readonly saves: number;
+}
+
+/** What the soak reads of VS Code, our page and the logs. */
+export interface ChainObserver {
+    now(): number;
+    clearNotifications(): Promise<void>;
+    /** The open designiq: document, or `null` when VS Code holds none. */
+    documentState(): Promise<{ text: string; isDirty: boolean } | null>;
+    tabDirty(): Promise<boolean>;
+    canvas(): Promise<CanvasObservation>;
+    /** The element's label as drawn, or `null`. */
+    labelOnCanvas(elementId: string): Promise<string | null>;
+    /** The label editor, open or not, with its text. */
+    labelEditor(): Promise<{ open: boolean; text: string | null }>;
+    /** Whether a drag of the canvas is under way. */
+    dragUnderWay(): Promise<boolean>;
+    panelNameValue(): Promise<string | null>;
+    /** The read-only banner's text, or `null` when it does not show. */
+    readOnlyBanner(): Promise<string | null>;
+    /** Drains what the recorder extension collected since the last call. */
+    takeRecorderEvents(): Promise<RecorderEvents>;
+    notices(from: number): Promise<SeenNotice[]>;
+    ourLog(from: number, to: number): Promise<LogLine[]>;
+    rendererLog(from: number, to: number): Promise<LogLine[]>;
+    pageErrors(from: number): Promise<string[]>;
+    /** Grows whenever a log the soak reads gets a line. */
+    logActivity(): Promise<number>;
+}

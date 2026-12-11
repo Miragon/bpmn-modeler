@@ -108,6 +108,10 @@ export interface VsCodeLaunchOptions {
     /** Git scans the workspace's folders for repositories only as it starts, so a suite that needs them starts with it. */
     gitEnabled?: boolean;
     timeoutMs: number;
+    /** More development extensions to load beside the extension under test. */
+    additionalExtensionPaths?: readonly string[];
+    /** Settings written over the defaults below. */
+    userSettings?: Readonly<Record<string, unknown>>;
 }
 
 /** The user settings a test changes while VS Code runs. */
@@ -189,6 +193,9 @@ export class VsCodeSession {
                 `--extensions-dir=${extensionsDirectory}`,
                 `--extensionDevelopmentPath=${options.extensionPath}`,
                 `--extensionDevelopmentPath=${driver.extensionPath}`,
+                ...(options.additionalExtensionPaths ?? []).map(
+                    (path) => `--extensionDevelopmentPath=${path}`,
+                ),
                 options.workspaceDirectory,
                 ...(options.fileToOpen ? [options.fileToOpen] : []),
             ],
@@ -307,6 +314,12 @@ export class VsCodeSession {
                 !document.body.hasAttribute(attribute),
             RELOAD_PENDING_ATTRIBUTE,
         );
+    }
+
+    /** Closes every editor and drops unsaved changes, leaving the rest of the workbench as it is. */
+    async revertAndCloseAllEditors(): Promise<void> {
+        await this.webviewsLoaded();
+        await this.driver.call("revertAndCloseAllEditors");
     }
 
     /** The files Git lists as unmerged; none until it has scanned their repositories. */
@@ -867,6 +880,7 @@ async function writeUserSettings(
         "files.insertFinalNewline": false,
         "files.trimTrailingWhitespace": false,
         "files.trimFinalNewlines": false,
+        ...options.userSettings,
     };
     await writeFile(
         join(options.rootDirectory, "user-data", "User", "settings.json"),

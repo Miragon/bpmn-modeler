@@ -1,0 +1,17 @@
+{
+    // Run as ES modules by Vite's runner (bin/) and by Vitest (domain specs).
+    // The base supplies the workspace aliases a spec needs to read product files.
+    "extends": "../../../../tsconfig.base.json",
+    "compilerOptions": {
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "target": "ES2022",
+        // DOM for the callbacks Playwright evaluates inside VS Code's documents.
+        "lib": ["ES2022", "DOM"],
+        "types": ["node"],
+        "allowJs": true,
+        "noEmit": true,
+        "skipLibCheck": true
+    },
+    "include": ["**/*.ts"]
+}

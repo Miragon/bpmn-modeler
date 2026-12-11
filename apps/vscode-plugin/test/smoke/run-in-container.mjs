@@ -1,23 +1,21 @@
 // Runs `test:vscode` in a Linux container under Xvfb, so no VS Code window
 // opens on the host and nothing takes the focus.
-import { execFileSync, spawn, spawnSync } from "node:child_process";
 import console from "node:console";
-import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const repositoryRoot = resolve(here, "../../../..");
-const containerfile = join(here, "Containerfile");
+import {
+    containerEngine,
+    repositoryRoot,
+    run,
+    smokeImage,
+    VOLUMES,
+    workingTreeFiles,
+} from "./containerImage.mjs";
+
 const hostResults = join(repositoryRoot, "test-results/vscode-smoke");
-
-const VOLUMES = {
-    vscode: "bpmn-modeler-vscode-smoke-vscode:/root/.cache/bpmn-modeler-vscode-smoke",
-    yarn: "bpmn-modeler-vscode-smoke-yarn:/root/.yarn/berry",
-};
 
 const CONTAINER_SCRIPT = `set -euo pipefail
 say() { echo "[vscode-smoke:container] $*"; }
@@ -48,42 +46,11 @@ if [ -n "$HOST_UID" ]; then chown -R "$HOST_UID:$HOST_GID" /results; fi
 exit "$code"
 `;
 
-function isOnPath(command) {
-    return spawnSync(command, ["--version"], { stdio: "ignore" }).status === 0;
-}
-
-function run(command, args) {
-    return new Promise((done, fail) => {
-        const child = spawn(command, args, { stdio: "inherit" });
-        child.once("error", fail);
-        child.once("close", (code) => done(code ?? 1));
-    });
-}
-
-/** Tracked and untracked files minus ignored and deleted ones: the working tree as Git sees it. */
-function workingTreeFiles() {
-    const git = (...args) =>
-        execFileSync("git", args, { cwd: repositoryRoot, encoding: "utf8", maxBuffer: 64 << 20 })
-            .split("\0")
-            .filter(Boolean);
-    const deleted = new Set(git("ls-files", "-z", "--deleted"));
-    return git("ls-files", "-z", "--cached", "--others", "--exclude-standard").filter(
-        (file) => !deleted.has(file),
-    );
-}
-
-const engine = process.env.CONTAINER_ENGINE || (isOnPath("podman") ? "podman" : "docker");
-const recipeHash = createHash("sha256")
-    .update(readFileSync(containerfile))
-    .digest("hex")
-    .slice(0, 12);
-const image = `localhost/bpmn-modeler-vscode-smoke:${recipeHash}`;
-
-if (spawnSync(engine, ["image", "inspect", image], { stdio: "ignore" }).status !== 0) {
-    console.log(`[vscode-smoke] building ${image} with ${engine}`);
-    const code = await run(engine, ["build", "--tag", image, "--file", containerfile, here]);
-    if (code !== 0) process.exit(code);
-}
+const engine = containerEngine();
+const image = await smokeImage(engine, "vscode-smoke").catch((error) => {
+    console.error(String(error));
+    process.exit(1);
+});
 
 rmSync(hostResults, { recursive: true, force: true });
 mkdirSync(hostResults, { recursive: true });
