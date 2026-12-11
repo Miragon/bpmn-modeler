@@ -45,18 +45,25 @@ function viewerSurface() {
     };
 }
 
-function surfaceDocumentOn(initialSurface: object) {
+function surfaceDocumentOn(initialSurface: object, history: { has: boolean } = { has: false }) {
     const posted: (Command | Query)[] = [];
     let surface = initialSurface;
     const afterImport = vi.fn();
+    const hostTextImported = vi.fn();
     const surfaceDocument = createSurfaceDocument(
         { postMessage: (message) => posted.push(message) },
-        { getSurface: () => surface as unknown as SurfaceHandle, afterImport },
+        {
+            getSurface: () => surface as unknown as SurfaceHandle,
+            afterImport,
+            hasUndoHistory: () => history.has,
+            hostTextImported,
+        },
     );
     return {
         surfaceDocument,
         posted,
         afterImport,
+        hostTextImported,
         replaceSurface: (next: object) => {
             surface = next;
         },
@@ -113,6 +120,48 @@ describe("createSurfaceDocument", () => {
             expect(afterImport.mock.invocationCallOrder[0]).toBeGreaterThan(
                 surface.reloadDiagram.mock.invocationCallOrder[0]!,
             );
+        });
+
+        it("reports the undo history before and after a finished import of a host text", async () => {
+            const history = { has: true };
+            const surface = modelerSurface();
+            surface.reloadDiagram.mockImplementationOnce(async () => {
+                history.has = false;
+                return imported;
+            });
+            const { surfaceDocument, hostTextImported } = surfaceDocumentOn(surface, history);
+
+            await surfaceDocument.importDocument("<definitions />");
+
+            expect(hostTextImported).toHaveBeenCalledExactlyOnceWith({
+                hadHistoryBefore: true,
+                importCompleted: true,
+                hasHistoryAfter: false,
+            });
+        });
+
+        it("reports an import that failed, with the history it left", async () => {
+            const surface = modelerSurface();
+            surface.reloadDiagram.mockRejectedValueOnce(new Error("unparsable"));
+            const { surfaceDocument, hostTextImported } = surfaceDocumentOn(surface, { has: true });
+
+            await expect(surfaceDocument.importDocument("<broken")).rejects.toThrow("unparsable");
+
+            expect(hostTextImported).toHaveBeenCalledExactlyOnceWith({
+                hadHistoryBefore: true,
+                importCompleted: false,
+                hasHistoryAfter: true,
+            });
+        });
+
+        it("reports no host import for a refresh of the page's own text", async () => {
+            const { surfaceDocument, hostTextImported } = surfaceDocumentOn(modelerSurface(), {
+                has: true,
+            });
+
+            await surfaceDocument.refreshDiagram();
+
+            expect(hostTextImported).not.toHaveBeenCalled();
         });
 
         it("logs the import warnings to the host", async () => {

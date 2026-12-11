@@ -1,0 +1,8 @@
+{
+    "note": "Templates the hint of an undo or redo that finds its history reset passes to translate(), recorded by apps/bpmn-webview/src/domain/undoHistoryTextsHarvest.spec.ts. Refresh it with `corepack yarn vitest run --project bpmn-webview apps/bpmn-webview/src/domain/undoHistoryTextsHarvest.spec.ts -u`. Feeds the needed-key set alongside the browser harvests.",
+    "count": 2,
+    "keys": [
+        "Undo history was reset by a change made outside this editor.",
+        "Undo history was reset when this editor was hidden or reloaded."
+    ]
+}

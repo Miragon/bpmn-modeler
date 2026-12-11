@@ -650,6 +650,10 @@ const dictionary: Record<string, string> = {
     "This file is empty right now. The diagram is read-only until the file has a diagram again.":
         "This file is empty right now. The diagram is read-only until the file has a diagram again.",
     "The diagram can be edited again.": "The diagram can be edited again.",
+    "Undo history was reset by a change made outside this editor.":
+        "Undo history was reset by a change made outside this editor.",
+    "Undo history was reset when this editor was hidden or reloaded.":
+        "Undo history was reset when this editor was hidden or reloaded.",
 };
 
 export default dictionary;

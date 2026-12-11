@@ -13,6 +13,7 @@ export * from "./island/adapter/in/lucideIcons";
 export * from "./island/adapter/in/viewCorner";
 export * from "./island/adapter/in/viewIsland";
 export * from "./keyboard/adapter/in/focusCanvasFromKeystroke";
+export * from "./keyboard/adapter/in/historyKeys";
 export * from "./keyboard/adapter/in/textEditingSurface";
 export * from "./keyboard/adapter/in/zoomKeys";
 export * from "./theme/adapter/in/surfaceTheme";

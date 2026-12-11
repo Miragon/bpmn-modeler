@@ -678,6 +678,10 @@ const dictionary: Record<string, string> = {
     "This file is empty right now. The diagram is read-only until the file has a diagram again.":
         "Este archivo está vacío ahora mismo. El diagrama es de solo lectura hasta que el archivo vuelva a contener un diagrama.",
     "The diagram can be edited again.": "El diagrama se puede volver a editar.",
+    "Undo history was reset by a change made outside this editor.":
+        "El historial de deshacer se restableció por un cambio hecho fuera de este editor.",
+    "Undo history was reset when this editor was hidden or reloaded.":
+        "El historial de deshacer se restableció al ocultar o recargar este editor.",
 };
 
 export default dictionary;

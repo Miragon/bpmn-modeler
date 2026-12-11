@@ -12,6 +12,7 @@ export const HARVEST_FILES = [
     "harvested-form-preview.json",
     "harvested-new-model-offer.json",
     "harvested-read-only-banner.json",
+    "harvested-undo-history.json",
 ] as const;
 
 /** A record in `tools/` that `readHarvestedKeys` reads. */

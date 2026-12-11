@@ -291,8 +291,11 @@ describe("PropertiesPanelRenderer", () => {
     });
 
     describe("undo and redo keys inside the panel", () => {
-        async function setup({ readonly = false } = {}) {
-            const services = await createPanelServices(XML, { readonly });
+        async function setup({
+            readonly = false,
+            extraServices = {},
+        }: { readonly?: boolean; extraServices?: Record<string, unknown> } = {}) {
+            const services = await createPanelServices(XML, { readonly, extraServices });
             const renderer = createRenderer(services);
             const task = services.elementsById.Task_1;
             const pressKey = (init: KeyboardEventInit) => {
@@ -330,6 +333,25 @@ describe("PropertiesPanelRenderer", () => {
             expect(pressKey({ key: "z", ctrlKey: true, shiftKey: true })).toEqual({
                 trapped: true,
             });
+            expect(taskName()).toBe("Charge");
+        });
+
+        it("go through the editor actions where the modeler has them, so their listeners hear each step", async () => {
+            const triggered: string[] = [];
+            const editorActions = {
+                isRegistered: (action: string) => ["undo", "redo"].includes(action),
+                trigger: (action: string) => triggered.push(action),
+            };
+            const { eventBus, pressKey, rename, taskName } = await setup({
+                extraServices: { editorActions },
+            });
+            eventBus.fire("keyboard.bind");
+            rename("Charge");
+
+            expect(pressKey({ key: "z", ctrlKey: true })).toEqual({ trapped: true });
+            expect(pressKey({ key: "y", ctrlKey: true })).toEqual({ trapped: true });
+
+            expect(triggered).toEqual(["undo", "redo"]);
             expect(taskName()).toBe("Charge");
         });
 

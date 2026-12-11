@@ -648,6 +648,10 @@ const dictionary: Record<string, string> = {
     "This file is empty right now. The diagram is read-only until the file has a diagram again.":
         "이 파일은 현재 비어 있습니다. 파일에 다시 다이어그램이 포함될 때까지 다이어그램은 읽기 전용입니다.",
     "The diagram can be edited again.": "다이어그램을 다시 편집할 수 있습니다.",
+    "Undo history was reset by a change made outside this editor.":
+        "이 편집기 외부에서 변경되어 실행 취소 기록이 초기화되었습니다.",
+    "Undo history was reset when this editor was hidden or reloaded.":
+        "이 편집기가 숨겨지거나 다시 로드되어 실행 취소 기록이 초기화되었습니다.",
 };
 
 export default dictionary;

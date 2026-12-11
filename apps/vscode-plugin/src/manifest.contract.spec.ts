@@ -27,6 +27,11 @@ import {
     TOGGLE_LINTING_CMD,
     TOGGLE_AUTOMATIC_FORM_PREVIEW_CMD,
 } from "./modeler/bpmn/adapter/in/CommandController";
+import {
+    DIAGRAM_HISTORY_KEY_WHEN,
+    REDO_IN_DIAGRAM_CMD,
+    UNDO_IN_DIAGRAM_CMD,
+} from "./modeler/bpmn/adapter/in/EditorHistoryController";
 import { BPMN_COMPARE, DMN_COMPARE } from "./diff/adapter/in/CompareController";
 import { bpmnDiffFormat, dmnDiffFormat } from "./composition/diffFeature";
 import { ELEMENT_XML_SCHEME } from "./diff/adapter/out/VsCodeElementXmlDiffView";
@@ -149,6 +154,8 @@ interface Manifest {
 
 /** All command IDs the code actually registers, sourced from the controllers. */
 const CODE_COMMAND_IDS = [
+    UNDO_IN_DIAGRAM_CMD,
+    REDO_IN_DIAGRAM_CMD,
     TOGGLE_CMD,
     LOGGING_CMD,
     COPY_SVG_CMD,
@@ -255,6 +262,50 @@ describe("package.json ↔ code contract", () => {
                 ({ command }) => command === GENERATE_ELEMENT_IDS_CMD,
             ),
         ).toEqual([]);
+    });
+
+    // VS Code's own undo of the shared document would take back a co-writer's change.
+    it("binds Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor to its own history, and offers both in the palette", () => {
+        const historyKeys = manifest.contributes.keybindings.filter(({ command }) =>
+            [UNDO_IN_DIAGRAM_CMD, REDO_IN_DIAGRAM_CMD].includes(command),
+        );
+        expect(historyKeys).toEqual([
+            {
+                command: UNDO_IN_DIAGRAM_CMD,
+                key: "ctrl+z",
+                mac: "cmd+z",
+                when: DIAGRAM_HISTORY_KEY_WHEN,
+            },
+            {
+                command: REDO_IN_DIAGRAM_CMD,
+                key: "ctrl+shift+z",
+                mac: "cmd+shift+z",
+                when: DIAGRAM_HISTORY_KEY_WHEN,
+            },
+            {
+                command: REDO_IN_DIAGRAM_CMD,
+                key: "ctrl+y",
+                mac: "cmd+y",
+                when: DIAGRAM_HISTORY_KEY_WHEN,
+            },
+        ]);
+        expect(DIAGRAM_HISTORY_KEY_WHEN).toContain(`activeCustomEditorId == '${BPMN_VIEW_TYPE}'`);
+        for (const [command, title] of [
+            [UNDO_IN_DIAGRAM_CMD, "Undo in Diagram"],
+            [REDO_IN_DIAGRAM_CMD, "Redo in Diagram"],
+        ]) {
+            expect(
+                manifest.contributes.commands.find((entry) => entry.command === command),
+            ).toEqual({
+                command,
+                title,
+                category: "Miragon BPMN Modeler",
+            });
+            expect(manifest.contributes.menus.commandPalette).toContainEqual({
+                command,
+                when: `activeCustomEditorId == '${BPMN_VIEW_TYPE}'`,
+            });
+        }
     });
 
     // A tab beside Problems and Output, there only while a review is open.

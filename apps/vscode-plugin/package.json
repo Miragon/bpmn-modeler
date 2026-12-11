@@ -563,6 +563,16 @@
                 "icon": "$(refresh)"
             },
             {
+                "command": "bpmn-modeler.undoInDiagram",
+                "title": "Undo in Diagram",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
+                "command": "bpmn-modeler.redoInDiagram",
+                "title": "Redo in Diagram",
+                "category": "Miragon BPMN Modeler"
+            },
+            {
                 "command": "bpmn-modeler.focusLintElement",
                 "title": "Focus Lint Element",
                 "category": "Miragon BPMN Modeler"
@@ -603,6 +613,24 @@
             }
         ],
         "keybindings": [
+            {
+                "command": "bpmn-modeler.undoInDiagram",
+                "key": "ctrl+z",
+                "mac": "cmd+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && editorAreaFocus && !inputFocus"
+            },
+            {
+                "command": "bpmn-modeler.redoInDiagram",
+                "key": "ctrl+shift+z",
+                "mac": "cmd+shift+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && editorAreaFocus && !inputFocus"
+            },
+            {
+                "command": "bpmn-modeler.redoInDiagram",
+                "key": "ctrl+y",
+                "mac": "cmd+y",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && editorAreaFocus && !inputFocus"
+            },
             {
                 "command": "bpmn-modeler.toggleTextEditor",
                 "key": "ctrl+shift+e",
@@ -791,6 +819,14 @@
                 {
                     "command": "bpmn-modeler.reloadModeler",
                     "when": "bpmn-modeler.openCustomEditors > 0"
+                },
+                {
+                    "command": "bpmn-modeler.undoInDiagram",
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
+                },
+                {
+                    "command": "bpmn-modeler.redoInDiagram",
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.selectForCompare",

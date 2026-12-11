@@ -13,6 +13,7 @@ import {
     NavigationFeature,
 } from "@miragon/bpmn-modeler-core";
 import { DiffController } from "../diff/adapter/in/DiffController";
+import { EditorHistoryController } from "../modeler/bpmn/adapter/in/EditorHistoryController";
 import {
     FocusLintElementController,
     FOCUS_LINT_ELEMENT_CMD,
@@ -144,6 +145,8 @@ export function register(
     // Turns each element-specific bpmnlint diagnostic into a click-to-centre
     // action; the diagnostics carry a command link to this controller.
     new FocusLintElementController(deps.editorStore, deps.notifier).register(context);
+
+    new EditorHistoryController(deps.editorStore, deps.notifier).register(context);
 
     return { editor, plugins };
 }

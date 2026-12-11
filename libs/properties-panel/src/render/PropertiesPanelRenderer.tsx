@@ -74,7 +74,11 @@ export default class PropertiesPanelRenderer {
         this._readonly = !injector.get("modeling", false);
 
         if (commandStack) {
-            setupKeyboard(this._container, eventBus, commandStack);
+            setupKeyboard(
+                this._container,
+                eventBus,
+                historyStepsOf(commandStack, injector.get("editorActions", false)),
+            );
         }
 
         eventBus.on("diagram.init", () => {
@@ -278,7 +282,24 @@ function resolveContainer(container: any): any {
     return container;
 }
 
-function setupKeyboard(container: any, eventBus: any, commandStack: any): void {
+interface HistorySteps {
+    undo(): void;
+    redo(): void;
+}
+
+// Through the editor actions where the modeler has them, so their listeners hear each step.
+function historyStepsOf(commandStack: any, editorActions: any): HistorySteps {
+    const step = (action: "undo" | "redo") => () => {
+        if (editorActions?.isRegistered(action)) {
+            editorActions.trigger(action);
+        } else {
+            commandStack[action]();
+        }
+    };
+    return { undo: step("undo"), redo: step("redo") };
+}
+
+function setupKeyboard(container: any, eventBus: any, steps: HistorySteps): void {
     function cancel(event: any) {
         event.preventDefault();
         event.stopPropagation();
@@ -286,13 +307,13 @@ function setupKeyboard(container: any, eventBus: any, commandStack: any): void {
 
     function handleKeys(event: any) {
         if (isUndo(event)) {
-            commandStack.undo();
+            steps.undo();
 
             return cancel(event);
         }
 
         if (isRedo(event)) {
-            commandStack.redo();
+            steps.redo();
 
             return cancel(event);
         }

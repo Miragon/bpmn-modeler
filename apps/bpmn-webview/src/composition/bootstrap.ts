@@ -13,11 +13,15 @@ import {
     installCanvasAutoFocus,
     installGlobalErrorForwarding,
     installHostEditorActions,
+    installUndoKeyGuard,
     installZoomKeyGuard,
     mountEditorCanvas,
     mountReadOnlyBanner,
+    mountUndoHistoryHint,
     ReadOnlyCanvas,
     resolveHostThemeKind,
+    UndoHistoryNotice,
+    type UndoHistoryHintView,
     type WebviewStateHost,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
@@ -58,14 +62,23 @@ import { createSurfaceDocument } from "../adapter/out/surfaceDocument";
 import { createSurfaceFactories } from "../adapter/out/surfaceFactories";
 import { loadSurfacePlugins, pluginsWithoutHostAnswer } from "../adapter/out/surfacePlugins";
 import { createSurfaceRequests } from "../adapter/in/surfaceRequests";
+import {
+    hasUndoHistory,
+    takeHistoryStep,
+    watchUndoHistory,
+} from "../adapter/in/surfaceUndoHistory";
 import { readSavedMode } from "../service/state";
 import { modeEntry } from "../domain/modeEntry";
 import { prefetchSurfaceModules } from "../adapter/out/surfaceModules";
 import type { WebviewState } from "../port/webviewState";
 import "../../../../libs/editor-chrome/src/panel/adapter/in/panelChrome.css";
 import "../../../../libs/editor-chrome/src/document/adapter/in/readOnlyBanner.css";
+import "../../../../libs/editor-chrome/src/document/adapter/in/undoHistoryHint.css";
 import "../../../../libs/editor-chrome/src/theme/adapter/in/brand/miragonModelerTheme.css";
 import "../../../../packages/bpmn-modeler/src/styles/mode.css";
+
+/** Text surfaces whose own key handler undoes: the properties panel runs the diagram's, a code editor its own. */
+const UNDOES_FOR_ITSELF = ".bio-properties-panel-container, .cm-editor";
 
 interface TwoPaneMode {
     startWith(initialContent: string): Promise<void>;
@@ -140,10 +153,21 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     const hostModelerState = new HostModelerState();
     const readOnlyCanvas = new ReadOnlyCanvas();
     window.addEventListener("pagehide", () => readOnlyCanvas.dispose(), { once: true });
+    let undoHistoryHint: UndoHistoryHintView | undefined;
+    const undoHistoryNotice = new UndoHistoryNotice(
+        { show: (text) => undoHistoryHint?.show(text) },
+        {
+            hadHistory: () => editorHost.getState()?.hadUndoHistory === true,
+            remember: (hasHistory) => editorHost.updateState({ hadUndoHistory: hasHistory }),
+        },
+    );
     const modeController = createModeController(editorHost, {
         hostModelerState,
         pageInertLocks,
-        onSurfaceCreated: (surface) => readOnlyCanvas.applyTo(editingLockOf(surface)),
+        onSurfaceCreated: (surface) => {
+            readOnlyCanvas.applyTo(editingLockOf(surface));
+            watchUndoHistory(surface, undoHistoryNotice);
+        },
     });
     const { getSurface, focusCanvas } = modeController;
     const startupFocus = createStartupCanvasFocus(focusCanvas);
@@ -200,6 +224,8 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         surface: createSurfaceDocument(editorHost, {
             getSurface,
             afterImport: elementIdReview.refresh,
+            hasUndoHistory: () => hasUndoHistory(getSurface()),
+            hostTextImported: (facts) => undoHistoryNotice.hostTextImported(facts),
         }),
         page: {
             cancelPendingSurfaceWork: () => {
@@ -233,6 +259,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             PropertiesPanelStateQuery: (query) => panelStateResolver.done(query),
             BpmnPluginsQuery: (query) => pluginsResolver.done(query),
             TakeFocusQuery: () => startupFocus.hostAskedForFocus(),
+            EditorHistoryStepQuery: (query) => takeHistoryStep(getSurface(), query.step),
             NewModelEngineDismissedQuery: (query) => {
                 if (query.locale) translator.setLanguage(query.locale);
                 newModelOffer()?.show();
@@ -328,6 +355,12 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         // their modules load. Asked this early so a palette the user opens while
         // the diagram loads sees the page give up its focus.
         editorHost.postMessage(new RequestFocusCommand());
+        // A diff or merge pane keeps the host's undo of its document.
+        const stopUndoKeyGuard = installUndoKeyGuard({
+            takeStep: (step) => takeHistoryStep(getSurface(), step),
+            undoesForItself: (surface) => surface.closest(UNDOES_FOR_ITSELF) !== null,
+        });
+        window.addEventListener("pagehide", stopUndoKeyGuard, { once: true });
         editorHost.postMessage(new GetBpmnPluginsCommand());
         const plugins = pluginsResolver
             .wait(HOST_REPLY_TIMEOUT_MS)
@@ -346,6 +379,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         readOnlyCanvas.attachBanner(
             mountReadOnlyBanner(chrome.canvas, (text) => i18n.translate(text)),
         );
+        undoHistoryHint = mountUndoHistoryHint(chrome.canvas, (text) => i18n.translate(text));
 
         // The engine may be undefined here — an untagged (engine-neutral) model
         // is first-class now and opens in Design. The mode session vets the

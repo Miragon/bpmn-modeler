@@ -63,6 +63,7 @@
  *
  * @see messages.ts for the base {@link Query} and {@link Command} classes.
  */
+import type { EditorHistoryStep } from "./editorHistory";
 import { Command, Query } from "./messages";
 import { DEFAULT_FORM_PREVIEW_AUTOMATIC } from "@miragon/bpmn-modeler-types/domain";
 import type {
@@ -360,6 +361,19 @@ export class FocusElementQuery extends Query<"FocusElementQuery"> {
     constructor(elementId: string) {
         super("FocusElementQuery");
         this.elementId = elementId;
+    }
+}
+
+/**
+ * Takes one step of the page's own undo history, for a key or command the
+ * host got while the page could not see the key itself, as on the editor's tab.
+ */
+export class EditorHistoryStepQuery extends Query<"EditorHistoryStepQuery"> {
+    public readonly step: EditorHistoryStep;
+
+    constructor(step: EditorHistoryStep) {
+        super("EditorHistoryStepQuery");
+        this.step = step;
     }
 }
 

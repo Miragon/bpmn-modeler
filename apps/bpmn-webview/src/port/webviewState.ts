@@ -20,4 +20,6 @@ export interface WebviewState extends PropertiesPanelUiState {
      * re-resolved against the engine on every rebuild via `resolveInitialMode`.
      */
     mode?: SurfaceMode;
+    /** Whether the page had an undo history, so a page rebuilt after a hide can say why it has none. */
+    hadUndoHistory?: boolean;
 }
