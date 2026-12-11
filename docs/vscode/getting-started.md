@@ -23,7 +23,7 @@ To start from scratch, run **New BPMN Model**, **New DMN Model** or **New Form**
 **New Element Template** starts a template in the [element template editor](/vscode/features/element-template-editor).
 
 The file can stay open in a text editor beside the visual editor. If the file changes in the very moment you edit the
-diagram, for example through that text editor, an undo or another tool, the file's change wins: a warning names the
+diagram, for example through that text editor or another tool, the file's change wins: a warning names the
 file, and **Show Log** opens the output channel with each edit that was not written. A label or property you were
 typing, or a shape you were dragging, that the file's change replaced shows the warning too, as does an edit that
 failed. For one such edit the warning names the element and what you typed; edits lost within a second share one
@@ -60,6 +60,8 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and search for "Mirago
 |---|---|---|
 | Toggle Standard Text Editor | `Ctrl+Shift+E` | Switch between the visual editor and the XML |
 | Format Diagram | `Shift+Alt+F` | Lay out the open diagram |
+| Undo in Diagram | `Ctrl+Z` | Undo your last change in the open diagram, never someone else's ([Undo](/vscode/features/canvas#undo)) |
+| Redo in Diagram | `Ctrl+Shift+Z`, `Ctrl+Y` | Redo it |
 | Clean Up Diagram | | List leftovers in the diagram and remove them after you confirm |
 | Generate IDs from Names | | Review the IDs the element names give in the Element IDs tab of the Panel, and rename the ones you keep ticked in one undo step ([IDs from names](/vscode/features/element-ids)) |
 | Copy Diagram as SVG | | Copy the diagram to the clipboard as SVG |

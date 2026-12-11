@@ -1,4 +1,4 @@
-import { emptyDocument } from "@miragon/bpmn-modeler-editor-chrome";
+import { emptyDocument, type HostImportFacts } from "@miragon/bpmn-modeler-editor-chrome";
 import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
@@ -12,6 +12,10 @@ interface SurfaceDocumentPorts {
     getSurface(): SurfaceHandle;
     /** An import fires no command stack change, so what follows the diagram hears of it here. */
     afterImport(): void;
+    /** Whether the live surface has a step to undo or redo. */
+    hasUndoHistory(): boolean;
+    /** Every import of a host text, finished or not; a refresh of the page's own text is none. */
+    hostTextImported(facts: HostImportFacts): void;
 }
 
 /**
@@ -33,7 +37,7 @@ export async function openSurfaceContent(
  */
 export function createSurfaceDocument(
     host: HostChannel,
-    { getSurface, afterImport }: SurfaceDocumentPorts,
+    { getSurface, afterImport, hasUndoHistory, hostTextImported }: SurfaceDocumentPorts,
 ): BpmnDocumentSurface {
     async function openDocument(content: string | undefined): Promise<void> {
         const result = await openSurfaceContent(getSurface(), content);
@@ -55,7 +59,18 @@ export function createSurfaceDocument(
 
     return {
         importDocument: async (content) => {
-            await openDocument(content);
+            const hadHistoryBefore = hasUndoHistory();
+            let importCompleted = false;
+            try {
+                await openDocument(content);
+                importCompleted = true;
+            } finally {
+                hostTextImported({
+                    hadHistoryBefore,
+                    importCompleted,
+                    hasHistoryAfter: hasUndoHistory(),
+                });
+            }
             afterImport();
         },
         exportDocument: () => getSurface().exportDiagram(),

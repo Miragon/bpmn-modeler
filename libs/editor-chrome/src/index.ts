@@ -1,6 +1,7 @@
 export * from "./host/port/hostApi";
 export * from "./host/adapter/out/hostApiImpl";
 export * from "./host/adapter/in/hostEditorActions";
+export * from "./host/adapter/in/undoKeyGuard";
 export * from "./host/adapter/in/zoomKeyGuard";
 export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
@@ -17,7 +18,12 @@ export type {
     ReadOnlyBannerTexts,
     UnreadableCause,
 } from "./document/domain/documentReadability";
+export { UNDO_HISTORY_RESET_KEYS, undoHistoryResetText } from "./document/domain/undoHistoryReset";
+export type { HostImportFacts, UndoHistoryResetCause } from "./document/domain/undoHistoryReset";
 export * from "./document/port/readOnlyCanvas";
+export * from "./document/port/undoHistoryHint";
+export * from "./document/adapter/in/undoHistoryHint";
+export * from "./document/service/undoHistoryNotice";
 export * from "./document/adapter/in/readOnlyBanner";
 export * from "./document/port/documentSyncSurface";
 export * from "./document/service/flushResponder";

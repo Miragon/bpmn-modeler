@@ -602,6 +602,10 @@ const dictionary: Record<string, string> = {
     "This file is empty right now. The diagram is read-only until the file has a diagram again.":
         "此文件当前为空。在文件重新包含图之前，该图为只读。",
     "The diagram can be edited again.": "该图可以再次编辑。",
+    "Undo history was reset by a change made outside this editor.":
+        "撤消历史记录已被此编辑器之外的更改重置。",
+    "Undo history was reset when this editor was hidden or reloaded.":
+        "此编辑器被隐藏或重新加载时，撤消历史记录已重置。",
 };
 
 export default dictionary;

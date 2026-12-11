@@ -15,6 +15,9 @@ const HTTPS_ICON = "https://icons.invalid/smoke-template.svg";
 const TASK_ID = "Task_Check";
 const ORIGINAL_TASK_NAME = "Check order";
 const RENAMED_TASK_NAME = "Ship order";
+const END_EVENT_ID = "End_Order";
+const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";
+const PAGE_RELOADED_HINT = "Undo history was reset when this editor was hidden or reloaded.";
 
 async function taskNameInFile(file: string): Promise<string | undefined> {
     try {
@@ -50,6 +53,36 @@ async function diagramInView(webview: FrameLocator): Promise<boolean> {
             );
         });
     });
+}
+
+function nameInText(text: string | undefined, elementId: string): string | undefined {
+    return text?.match(new RegExp(`id="${elementId}" name="([^"]*)"`))?.[1];
+}
+
+/** Renames the task through direct editing, as a user does, and waits until the document holds it. */
+async function renameTask(webview: FrameLocator, file: string, name: string): Promise<void> {
+    await webview.locator(`.djs-shape[data-element-id="${TASK_ID}"] > .djs-hit`).dblclick();
+    const textBox = webview.locator(".djs-direct-editing-content");
+    await textBox.waitFor({ state: "visible" });
+    await textBox.fill(name);
+    await vscode().page.keyboard.press("Enter");
+    await textBox.waitFor({ state: "hidden" });
+    await expect.poll(async () => nameInText(await documentText(file), TASK_ID)).toBe(name);
+}
+
+async function documentText(file: string): Promise<string | undefined> {
+    return (await vscode().documentTexts("file")).find((document) => document.path === file)?.text;
+}
+
+/** Gives the keyboard to the canvas with a click on an empty spot. */
+async function clickEmptyCanvas(webview: FrameLocator): Promise<void> {
+    const canvas = await webview.locator(".djs-container").boundingBox();
+    if (!canvas) throw new Error("The canvas is not visible");
+    await vscode().page.mouse.click(canvas.x + canvas.width - 80, canvas.y + canvas.height - 80);
+}
+
+function undoHistoryHint(webview: FrameLocator, text: string): Locator {
+    return webview.locator(".undo-history-hint[role='status']", { hasText: text });
 }
 
 function canvasFocusMarked(container: Locator): Promise<boolean> {
@@ -120,6 +153,117 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await expect.poll(() => vscode().isActiveTabDirty()).toBe(true);
         await vscode().page.keyboard.press(`${COMMAND_KEY}+s`);
         await expect.poll(() => taskNameInFile(file)).toBe(ORIGINAL_TASK_NAME);
+    });
+
+    it("undoes an own edit once by Ctrl+Z, on the editor's own history, and redoes it by Ctrl+Y", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await renameTask(webview, file, "Pack order");
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await expect.poll(() => taskLabel(webview)).toBe(RENAMED_TASK_NAME);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
+        // VS Code's document undo would report "undo"; the editor's own undo is a normal edit.
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
+
+        await expect.poll(() => taskLabel(webview)).toBe("Pack order");
+        await settle(webview);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+    });
+
+    it("takes back nothing by Ctrl+Z after a peer-like outside change, and says once why", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        // A WorkspaceEdit of another extension, as designIQ applies a peer's change.
+        await vscode().replaceInDocuments("file", 'name="Order checked"', 'name="Order verified"');
+        await expect
+            .poll(() =>
+                webview
+                    .locator(`.djs-element[data-element-id="${END_EVENT_ID}_label"] text`)
+                    .textContent(),
+            )
+            .toContain("Order verified");
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
+        await settle(webview);
+        const text = await documentText(file);
+        expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("undoes an own edit from the palette's Undo in Diagram", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await vscode().takeDocumentChanges(file);
+
+        await vscode().runCommand("Undo in Diagram");
+
+        await expect
+            .poll(async () => nameInText(await documentText(file), TASK_ID))
+            .toBe(ORIGINAL_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+    });
+
+    it("takes back nothing by Ctrl+Z after the tab was hidden, and says why", async () => {
+        const file = suite.file(BPMN_FILE);
+        let webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await openTemplatedDiagram();
+        webview = await suite.open(
+            BPMN_FILE,
+            async (shown) => (await taskLabel(shown)) === RENAMED_TASK_NAME,
+        );
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await undoHistoryHint(webview, PAGE_RELOADED_HINT).waitFor({ state: "visible" });
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("keeps the history across a save with the final-newline and trim save participants on", async () => {
+        const file = suite.file(BPMN_FILE);
+        await vscode().setSetting("files.insertFinalNewline", true);
+        await vscode().setSetting("files.trimTrailingWhitespace", true);
+        try {
+            const webview = await suite.open(BPMN_FILE, diagramRendered);
+            await renameTask(webview, file, RENAMED_TASK_NAME);
+            await vscode().takeDocumentChanges(file);
+            await vscode().page.keyboard.press(`${COMMAND_KEY}+s`);
+            await expect.poll(() => vscode().isActiveTabDirty()).toBe(false);
+            // Our export ends with a line break and trims nothing, so the participants find no change.
+            expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+            await clickEmptyCanvas(webview);
+
+            await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+            await expect.poll(() => taskLabel(webview)).toBe(ORIGINAL_TASK_NAME);
+            await expect
+                .poll(async () => nameInText(await documentText(file), TASK_ID))
+                .toBe(ORIGINAL_TASK_NAME);
+            expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+        } finally {
+            await vscode().setSetting("files.insertFinalNewline", false);
+            await vscode().setSetting("files.trimTrailingWhitespace", false);
+        }
     });
 
     it("asks nothing and writes nothing when a text edit beside empties the diagram, says it is empty, and draws the restored text", async () => {

@@ -30,6 +30,7 @@ const sessionMessageTypes = Object.keys({
     FormPreviewQuery: true,
     WorkspaceDefinitionsQuery: true,
     FocusElementQuery: true,
+    EditorHistoryStepQuery: true,
     TakeFocusQuery: true,
     NewModelEngineDismissedQuery: true,
     FlushDocumentQuery: true,

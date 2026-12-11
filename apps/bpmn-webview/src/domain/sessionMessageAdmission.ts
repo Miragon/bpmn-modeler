@@ -30,6 +30,7 @@ export type SessionMessageType =
     | "FormPreviewQuery"
     | "WorkspaceDefinitionsQuery"
     | "FocusElementQuery"
+    | "EditorHistoryStepQuery"
     | "TakeFocusQuery"
     | "FlushDocumentQuery"
     | "ReleaseDocumentFlushQuery";

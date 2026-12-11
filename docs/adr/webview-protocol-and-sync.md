@@ -64,10 +64,13 @@ in-repo hosts in one change; the public contract is the factory/handle API.
 - A host that consumes a keystroke before the page sees it asks through a page hook.
   IntelliJ's global `$Undo` and `$Redo` take Ctrl+Z and Ctrl+Y, so its host calls
   `window.__modelerTriggerEditorAction`, which every editor page installs over its own
-  command stack with `installHostEditorActions` (`libs/shared`). A text-editing surface
+  command stack with `installHostEditorActions` (`libs/editor-chrome`). A text-editing surface
   keeps the browser's text undo unless the page says its modeler undoes that surface for
   itself, as dmn-js does in a table cell and a literal expression: the hook mirrors what
-  the real keystroke would have done. A new editor page that skips it has no undo in IntelliJ.
+  the real keystroke would have done. One exception: a BPMN properties panel field keeps the
+  text undo in IntelliJ, though its real key undoes the diagram. A new editor page that skips
+  the hook has no undo in IntelliJ.
+  The BPMN page keeps VS Code's undo chords itself ([Undo](editing-across-reimport.md#undo)).
 
 ### Document sync and flush
 

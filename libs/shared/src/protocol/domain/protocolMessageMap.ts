@@ -66,6 +66,7 @@ import type {
     DiffReadyCommand,
     DmnFileQuery,
     DmnModelerSettingQuery,
+    EditorHistoryStepQuery,
     ElementTemplateFileQuery,
     ElementTemplatesQuery,
     FocusElementQuery,
@@ -162,6 +163,7 @@ export type ProtocolQuery =
     | BpmnLintDisabledQuery
     | BpmnlintInPageQuery
     | FocusElementQuery
+    | EditorHistoryStepQuery
     | BpmnModelerSettingQuery
     | DmnModelerSettingQuery
     | PropertiesPanelStateQuery

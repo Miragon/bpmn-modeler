@@ -93,6 +93,29 @@ async function setDocumentText({ path, text }) {
     return vscode.workspace.applyEdit(edit);
 }
 
+/** Every change of each file's document since the driver started or the test last took them. */
+const documentChanges = new Map();
+
+function recordDocumentChange(event) {
+    if (event.document.uri.scheme !== "file" || event.contentChanges.length === 0) return;
+    const reason =
+        event.reason === vscode.TextDocumentChangeReason.Undo
+            ? "undo"
+            : event.reason === vscode.TextDocumentChangeReason.Redo
+              ? "redo"
+              : "edit";
+    const changes = documentChanges.get(event.document.uri.fsPath) ?? [];
+    changes.push({ reason });
+    documentChanges.set(event.document.uri.fsPath, changes);
+}
+
+function takeDocumentChanges({ path }) {
+    const fsPath = vscode.Uri.file(String(path)).fsPath;
+    const changes = documentChanges.get(fsPath) ?? [];
+    documentChanges.delete(fsPath);
+    return changes;
+}
+
 function windowState() {
     return {
         windowFocused: vscode.window.state.focused,
@@ -134,6 +157,8 @@ function run(operation, payload) {
             return replaceInDocuments(payload);
         case "setDocumentText":
             return setDocumentText(payload);
+        case "takeDocumentChanges":
+            return takeDocumentChanges(payload);
         default:
             throw new Error(`the smoke driver knows no operation ${JSON.stringify(operation)}`);
     }
@@ -154,6 +179,7 @@ async function answer(request) {
 }
 
 function activate(context) {
+    context.subscriptions.push(vscode.workspace.onDidChangeTextDocument(recordDocumentChange));
     // Any local process can reach a loopback port; only the test knows the token.
     const token = randomBytes(16).toString("hex");
     const server = createServer((request, response) => {

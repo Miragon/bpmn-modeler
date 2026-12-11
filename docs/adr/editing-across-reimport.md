@@ -212,6 +212,53 @@ rejected: it blocks hand, lasso, copy, selection and find, lets programmatic com
 fades the canvas with opacity. Cost: the veto events and action names are upstream vocabulary; an
 editor action the kernel does not know is refused, and a spec fails until it is classified.
 
+### Undo
+
+Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor run the editor's own command stack, and its
+result is written as a normal edit, merged like any other ([Crossing edits](crossing-edits.md)).
+Rejected: VS Code's undo of the shared document. Its `custom-editor` handler takes every `undo`
+while a custom editor is active, checks no focus, and undoes the document's last change, whoever
+made it, so a co-writer's change came undone for everyone
+([#2990](https://github.com/Miragon/bpmn-modeler/issues/2990)).
+
+- **The page keeps the chords.** VS Code and Theia forward a key that reaches the frame's window to
+  the workbench, after the canvas has undone, so a keybinding alone would undo twice.
+  `installUndoKeyGuard` stops every chord VS Code binds to undo and redo on the document, as the
+  zoom guard does; ⇧Y, which diagram-js also reads as redo, stays the host's Debug Console. The
+  canvas, the properties panel and a code editor take the chord for themselves, another text field
+  gets the browser's text undo through `execCommand`, anything else the diagram's undo. The text undo prevents the
+  default, so macOS's native Edit menu accelerator cannot undo a second time. Diff and merge panes
+  install no guard and keep the document undo, as before.
+- **A keybinding covers what the page cannot see**: the editor's tab, and a page still loading.
+  It and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
+  active tab, since the palette can leave the panel inactive; a pane without a session gets VS
+  Code's own undo. Its `when` needs `editorAreaFocus`; an older VS Code in the engine range that
+  lacks the key keeps the document undo on the tab.
+- **Not routed:** a click on Edit > Undo or Redo and the palette's built-in Undo stay the
+  document undo, so they can still take back a co-writer's change. No contribution point reaches
+  that menu, and the handler checks no focus. The user guide says so.
+- **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
+  `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
+  browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
+- **Clearing.** An import of a host text empties the stack (diagram-js clears it on
+  `diagram.clear`); keeping it is the element-level import's job
+  ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). A rebuilt page starts empty too,
+  and VS Code rebuilds the page on every hide, since the editor does not retain its context. The
+  first undo or redo that then finds nothing says why, once per reset (`UndoHistoryReset`); a flag
+  in the webview state carries "had history" across a rebuild. A language refresh and a switch to
+  or from View clear silently. The hint wraps the stack's `undo` and `redo`, since the C7 and C8
+  panels undo on it past the editor actions.
+- **The hint is the page's**, over the canvas, translated and announced politely: it shows where
+  the eyes are when a key seems to do nothing, needs no host round trip and no status slot (which
+  IntelliJ would have to place), and reads the same in every host of the page, IntelliJ and the
+  desktop app included.
+- **Rejected:** `retainContextWhenHidden` to keep the history across a tab switch, for the memory
+  of every hidden diagram and the hidden-panel messaging rules.
+
+DMN and the form editor keep the document undo: outside the collaboration scope, and dmn-js keeps
+one stack per view. Costs: undo reaches back only to the last outside change or rebuild, and an
+undo back to the saved text leaves the tab dirty, since it is a normal edit.
+
 ## Consequences and enforcement
 
 The label participant and the command-stack wrap read private upstream members, pinned by the
@@ -228,4 +275,6 @@ guard (on every surface it agrees with bpmn-js's import on fixed texts and on ea
 tag's end, and a rejection leaves no trace), the gated
 `importBlock.browser.spec.ts` for its cost, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
-and the webview's `peerChange*` browser specs.
+and the webview's `peerChange*` browser specs. Undo is held by `undoHistoryReset.spec.ts`,
+`undoKeyGuard.spec.ts`, the webview's `undoAfterOutsideChange.browser.spec.ts`,
+`EditorHistoryController.spec.ts`, the manifest contract and the `bpmn-editor` VS Code smoke suite.

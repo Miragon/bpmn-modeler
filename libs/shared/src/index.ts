@@ -6,6 +6,7 @@ export * from "./protocol/domain/messages";
 export * from "./protocol/domain/pageEditLoss";
 export * from "./flush/domain/documentFlush";
 export * from "./flush/domain/hostDocumentRevisions";
+export * from "./protocol/domain/editorHistory";
 export * from "./protocol/domain/modeler";
 export * from "./protocol/domain/dmnDiffMessages";
 export * from "./protocol/domain/mergePaneMessages";

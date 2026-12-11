@@ -17,7 +17,7 @@ View and Design are always available. Implement needs an execution platform (Cam
 The **mode tabs** in the properties panel's header show the active mode: click **View**, **Design** or **Implement**. With the keyboard, Tab to the tabs, move with the arrow keys and press Enter. While the panel is collapsed the tabs are hidden; open it with **Shift+P** or the button at the canvas's top right.
 
 - Design ↔ Implement keeps the model loaded and the undo history intact.
-- Any switch to or from View rebuilds the canvas but keeps viewport and selection.
+- Any switch to or from View rebuilds the canvas but keeps viewport and selection. It clears the undo history.
 
 ## Default mode
 

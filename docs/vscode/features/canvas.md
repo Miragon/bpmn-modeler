@@ -33,6 +33,23 @@ The keys act while the canvas has the focus, unless the row says otherwise.
 The zoom keys step through fixed levels between 20% and 400%; the mouse wheel zooms freely. In VS Code, the
 desktop app and Orca they zoom the diagram, not the window. IntelliJ keeps them for the IDE, so use the buttons there.
 
+## Undo
+
+In the BPMN editor, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> undoes only what you changed in this editor, and
+<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Y</kbd> redoes it. A
+change from outside the editor, such as another person in a live session, a text editor beside it or Git, never comes
+undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Palette do the same.
+
+- A change from outside clears the undo history. The first undo or redo that then finds nothing says so once, at the
+  bottom of the canvas.
+- In VS Code, switching to another tab and back, **Reload Modeler** and Reload Window clear the history too, and the
+  first empty undo says that.
+- In a text field, the key undoes your typing in that field. In the properties panel it undoes the diagram.
+- **Edit > Undo** in the menu bar and the Command Palette's own **Undo** undo the file's last change, whoever made it.
+  Use the keys or **Undo in Diagram** instead.
+
+The DMN and form editors keep VS Code's undo of the file.
+
 More keys live with their feature:
 
 - [Flow navigation](/vscode/features/flow-navigation): walk the sequence flows with <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> and <kbd>Enter</kbd>, drill into sub-processes, jump to code.
