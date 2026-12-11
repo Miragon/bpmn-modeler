@@ -3,7 +3,7 @@ import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { ActionNotifierPort, NotifierPort } from "../../kernel/port/hostPorts";
 import { DocumentSyncOutcome } from "../domain/documentWrite";
-import { DroppedEdit, droppedPageEdit, lostEditCause } from "../domain/droppedEdit";
+import { DroppedEdit, droppedPageEdit, droppedSyncEdit } from "../domain/droppedEdit";
 import { DroppedEditFold, OpenedNotice } from "../domain/droppedEditFold";
 import {
     droppedEditLogLine,
@@ -49,18 +49,20 @@ export class DroppedEditNotices {
         const session = this.store.captureEditorSession(editorId);
         return (outcome) => {
             try {
-                const cause = lostEditCause(outcome);
-                if (!cause || !session || !this.store.isCurrentEditorSession(editorId, session)) {
+                const drop = droppedSyncEdit(outcome);
+                if (!drop || !session || !this.store.isCurrentEditorSession(editorId, session)) {
                     return;
                 }
                 if (this.store.documentMatches(editorId, session, write.content)) return;
                 this.notifier.logWarning(
-                    droppedEditLogLine(uriDisplayName(editorId), cause, {
+                    droppedEditLogLine(uriDisplayName(editorId), drop.cause, {
                         ...write,
                         hostRevision: this.store.currentHostDocumentRevision(editorId),
+                        refusedMerge: drop.refusedMerge,
+                        editedElements: drop.elements,
                     }),
                 );
-                this.add(editorId, { cause });
+                this.add(editorId, drop);
             } catch (error) {
                 this.logFailure(error);
             }

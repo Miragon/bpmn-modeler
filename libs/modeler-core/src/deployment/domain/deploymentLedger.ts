@@ -7,7 +7,7 @@ import {
     expandEnvRefsLeniently,
 } from "./envRef";
 import { hostOf } from "../../kernel/domain/http";
-import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * Freshness of the active editor content relative to what was last deployed to

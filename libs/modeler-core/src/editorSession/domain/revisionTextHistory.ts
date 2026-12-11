@@ -1,19 +1,11 @@
-const MAX_REMEMBERED_REVISIONS = 16;
-/**
- * In UTF-16 code units: about 8 MiB of one-byte text, twice that otherwise. All
- * 16 revisions of a 500-node model fit; a 2000-node model keeps about seven.
- */
-const MAX_REMEMBERED_CHARACTERS = 8 * 1024 * 1024;
+import { CROSSING_EDIT_BASE_LIMITS } from "@miragon/bpmn-modeler-shared";
 
 export interface RevisionTextLimits {
     readonly maxRevisions: number;
     readonly maxCharacters: number;
 }
 
-const DEFAULT_LIMITS: RevisionTextLimits = {
-    maxRevisions: MAX_REMEMBERED_REVISIONS,
-    maxCharacters: MAX_REMEMBERED_CHARACTERS,
-};
+const DEFAULT_LIMITS: RevisionTextLimits = CROSSING_EDIT_BASE_LIMITS;
 
 const CLOSED = Symbol("closed");
 type RevisionEntry = string | typeof CLOSED;
@@ -23,8 +15,9 @@ function sizeOf(entry: RevisionEntry | undefined): number {
 }
 
 /**
- * The last text a document held at each recent revision, so a page edit made
- * against an older revision can find the text it was made on. Revisions only
+ * The last text a document held at each recent revision, or the last page edit
+ * merged against it, so a page edit made against an older revision can find
+ * the text it was made on. Revisions only
  * grow, so one never held below the newest was forgotten or never current, and
  * is not taken back. The newest revision is always kept, however long its text.
  * Texts are kept as given, line endings included: a merge normalizes both of

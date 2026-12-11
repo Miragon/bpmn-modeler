@@ -1,8 +1,11 @@
 import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
 
-import { DocumentSyncOutcome } from "../../../editorSession/domain/documentWrite";
+import {
+    DocumentSyncOutcome,
+    mergedIntoDocument,
+} from "../../../editorSession/domain/documentWrite";
+import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
 import { UserCancelledError } from "../../../kernel/domain/errors";
-import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import {
     NotifierPort,
@@ -16,14 +19,19 @@ import { updateStatusSlot } from "../../../kernel/service/updateStatusSlot";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
-
-const VERSION_NOT_CHANGED =
-    "The diagram changed while you picked a version, so its engine version was not changed. Try again.";
+import { BpmnEngineVersionChange } from "./BpmnEngineVersionChange";
 
 export interface BpmnModelerServiceOptions {
     readonly hostElementIdReview?: boolean;
     /** `false`: the host offers no View / Design / Implement switch. Absent: it offers one. */
     readonly modeSwitch?: boolean;
+    /**
+     * Given where the core counts the document's revisions: a page edit that
+     * crossed an outside change is merged, and the engine version write
+     * advances the revision. Absent: the edit is dropped, and the version
+     * write leaves no base at its revision.
+     */
+    readonly crossingEdits?: CrossingEditDocumentRules;
 }
 
 /**
@@ -33,6 +41,7 @@ export interface BpmnModelerServiceOptions {
  */
 export class BpmnModelerService {
     private readonly documents: EditorDocumentSync;
+    private readonly engineVersion: BpmnEngineVersionChange;
 
     constructor(
         private readonly editorStore: EditorSessionStore,
@@ -43,7 +52,18 @@ export class BpmnModelerService {
         private readonly settings: SettingsPort,
         private readonly options: BpmnModelerServiceOptions = {},
     ) {
-        this.documents = new EditorDocumentSync(editorStore, document);
+        this.documents = new EditorDocumentSync(editorStore, document, options.crossingEdits);
+        this.engineVersion = new BpmnEngineVersionChange(
+            editorStore,
+            this.documents,
+            picker,
+            notifier,
+            {
+                display: (editorId) => this.display(editorId),
+                failed: (error) => this.handleError(error),
+            },
+            options.crossingEdits ? "currentText" : "behindPage",
+        );
     }
 
     registerSession(editorId: string): void {
@@ -123,62 +143,17 @@ export class BpmnModelerService {
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
         try {
-            return await this.documents.sync(editorId, content, documentRevision);
+            const outcome = await this.documents.sync(editorId, content, documentRevision);
+            // The core's own write is an echo it does not render, so it pushes the merged text.
+            if (mergedIntoDocument(outcome)) await this.display(editorId);
+            return outcome;
         } catch (error) {
             return this.handleSyncError(error as Error);
         }
     }
 
-    async changeEngineVersion(editorId: string): Promise<boolean> {
-        try {
-            const snapshot = this.documents.snapshot(editorId);
-            const doc = new BpmnDocument(snapshot.content);
-            const platform = doc.detectEngine();
-            if (!platform) {
-                this.notifier.showInfo(
-                    "This diagram has no execution platform, so there is no engine version to change.",
-                );
-                return false;
-            }
-            const newVersion = await this.picker.choose(engineVersionPrompt(platform));
-            if (newVersion === undefined) {
-                return false;
-            }
-            if (!snapshot.isCurrent()) {
-                this.reportVersionNotChanged(editorId);
-                return false;
-            }
-
-            const migration = doc.migratedTo(platform, newVersion);
-            if (migration.kind === "unchanged") {
-                return false;
-            }
-            if (
-                !(await this.documents.writeBehindPage(
-                    editorId,
-                    migration.document.xml,
-                    snapshot.revision,
-                ))
-            ) {
-                this.reportVersionNotChanged(editorId);
-                return false;
-            }
-            // Written: the change that made the snapshot stale re-renders the editor.
-            if (!snapshot.isCurrent()) {
-                return false;
-            }
-
-            return await this.display(editorId);
-        } catch (error) {
-            return this.handleError(error as Error);
-        }
-    }
-
-    // A closed editor leaves nothing to try again.
-    private reportVersionNotChanged(editorId: string): void {
-        if (this.editorStore.hasEditor(editorId)) {
-            this.notifier.showInfo(VERSION_NOT_CHANGED);
-        }
+    changeEngineVersion(editorId: string): Promise<boolean> {
+        return this.engineVersion.change(editorId);
     }
 
     // Every editor shares the engine item: a background render (external edit, split

@@ -1,4 +1,4 @@
-import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * What became of one core write: `stale` when it was made against a replaced
@@ -6,19 +6,58 @@ import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
  */
 export type DocumentWriteOutcome = "applied" | "unchanged" | "refused" | "stale";
 
-/** {@link DocumentWriteOutcome}, or `failed`: the write threw, and the modeler service already showed its error. */
-export type DocumentSyncOutcome = DocumentWriteOutcome | "failed";
+/** Why the core did not merge a page edit that crossed a change of the document. */
+export type MergeRefusal =
+    "noBase" | "sameLines" | "lineBound" | "invalidMerge" | "unreadableDocument" | "keptChanging";
 
-const HOLDS_WRITE: Record<DocumentSyncOutcome, boolean> = {
+/** An element an edit changed: its id, and its name where the text gives one. */
+export interface EditedElement {
+    readonly elementId: string;
+    readonly elementName?: string;
+}
+
+/** A page edit made against a replaced revision that the core did not merge: the document keeps its change. */
+export interface RefusedMerge {
+    readonly refusedMerge: MergeRefusal;
+    readonly editedElements: readonly EditedElement[];
+}
+
+/**
+ * What became of a page edit made against a replaced revision where the core
+ * merges it: `merged` and written, `alreadyMerged` because the document held
+ * it, or refused.
+ */
+export type CrossingEditOutcome = "merged" | "alreadyMerged" | RefusedMerge;
+
+/**
+ * {@link DocumentWriteOutcome}, `failed` (the write threw, and the modeler
+ * service already showed its error), or a {@link CrossingEditOutcome}.
+ */
+export type DocumentSyncOutcome = DocumentWriteOutcome | "failed" | CrossingEditOutcome;
+
+export function isRefusedMerge(outcome: DocumentSyncOutcome): outcome is RefusedMerge {
+    return typeof outcome === "object";
+}
+
+/** Whether the document holds the sync's edit, merged into a change that crossed it, though not its text. */
+export function documentHoldsMergedEdit(outcome: DocumentSyncOutcome): boolean {
+    return outcome === "merged" || outcome === "alreadyMerged";
+}
+
+/** Whether the core wrote the sync's edit merged into the document, which then needs the page to show it. */
+export function mergedIntoDocument(outcome: DocumentSyncOutcome): boolean {
+    return outcome === "merged";
+}
+
+const HOLDS_WRITE: Record<DocumentWriteOutcome, boolean> = {
     applied: true,
     unchanged: true,
     refused: false,
     stale: false,
-    failed: false,
 };
 
 /** Whether the document holds the written content afterwards. */
-export function documentHoldsWrite(outcome: DocumentSyncOutcome): boolean {
+export function documentHoldsWrite(outcome: DocumentWriteOutcome): boolean {
     return HOLDS_WRITE[outcome];
 }
 

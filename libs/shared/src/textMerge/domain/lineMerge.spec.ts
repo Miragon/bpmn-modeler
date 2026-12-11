@@ -4,6 +4,7 @@ import {
     closingLineBreakHunks,
     diffHunks,
     lineChanges,
+    lineMergeOf,
     mergeTextsByLine,
     patchText,
     withoutClosingLineBreaks,
@@ -131,6 +132,25 @@ describe("mergeTextsByLine", () => {
         const local = base.replace("line 1999", "local line 1999");
 
         expect(mergeTextsByLine(base, peer, local)).toBeUndefined();
+    });
+
+    it("tells a change of the same lines apart from a change past the line bound", () => {
+        const long = numberedLines(2000, (index) => `line ${index}`);
+        const pastBound = numberedLines(2000, (index) =>
+            index < 501 ? `changed ${index}` : `line ${index}`,
+        );
+
+        expect(lineMergeOf("a\nb\nc", "a\nB\nc", "a\nb2\nc")).toEqual({ kind: "sameLines" });
+        expect(lineMergeOf(long, pastBound, long.replace("line 1999", "x"))).toEqual({
+            kind: "lineBound",
+        });
+        expect(lineMergeOf(long, long.replace("line 0", "x"), pastBound)).toEqual({
+            kind: "lineBound",
+        });
+        expect(lineMergeOf("a\nb\nc", "A\nb\nc", "a\nb\nC")).toEqual({
+            kind: "merged",
+            hunks: [{ at: 3, deleteCount: 2, insert: "\nC" }],
+        });
     });
 
     it("keeps Windows line breaks where both edit different lines", () => {

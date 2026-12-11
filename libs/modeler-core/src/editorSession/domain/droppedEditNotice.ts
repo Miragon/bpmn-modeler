@@ -1,9 +1,12 @@
+import { MAX_LINE_EDITS } from "@miragon/bpmn-modeler-shared";
+
 import { ActionNotice } from "../../kernel/domain/actionNotice";
-import { writeBaseRevision } from "./documentWrite";
+import { EditedElement, MergeRefusal, writeBaseRevision } from "./documentWrite";
 import {
+    DroppedEdit,
     DroppedEditCause,
     DroppedEdits,
-    HostLossCause,
+    HostDroppedEdit,
     PageDroppedEdit,
     WriteLossCause,
 } from "./droppedEdit";
@@ -20,6 +23,8 @@ export interface UnwrittenEditDetail {
     readonly via: UnwrittenEditSource;
     readonly documentRevision?: number;
     readonly hostRevision?: number;
+    readonly refusedMerge?: MergeRefusal;
+    readonly editedElements?: readonly EditedElement[];
 }
 
 interface ForOneAndSeveral {
@@ -82,9 +87,14 @@ function sentence(subject: string, outcome: string, reason: string | undefined):
     return `${subject} ${outcome}${reason ? `: ${reason}` : ""}.`;
 }
 
-function oneEdit(fileName: string, cause: HostLossCause): string {
+function oneEdit(fileName: string, { cause, elements = [] }: HostDroppedEdit): string {
     const { outcome, reason } = WORDING[cause];
-    return sentence(`Your last edit in ${fileName}`, outcome.one, reason?.one);
+    const named = elementList(labelsOf(elements));
+    return sentence(
+        `Your last edit${named ? ` of ${named}` : ""} in ${fileName}`,
+        outcome.one,
+        reason?.one,
+    );
 }
 
 function severalEdits(file: string, cause: DroppedEditCause): string {
@@ -104,9 +114,30 @@ function shown(text: string | undefined): string | undefined {
 }
 
 /** The element as the user knows it: its name in quotes, else its id. */
-function elementLabel({ elementId, elementName }: PageDroppedEdit["lost"]): string | undefined {
+function elementLabel({ elementId, elementName }: Partial<EditedElement>): string | undefined {
     const name = shown(elementName);
     return name === undefined ? shown(elementId) : `"${name}"`;
+}
+
+function labelsOf(elements: readonly Partial<EditedElement>[]): string[] {
+    return [
+        ...new Set(
+            elements
+                .map((element) => elementLabel(element))
+                .filter((label): label is string => label !== undefined),
+        ),
+    ];
+}
+
+/** `"A", "B" and 2 more`, or `undefined` for no label. */
+function elementList(labels: readonly string[]): string | undefined {
+    if (labels.length === 0) return undefined;
+    const named = labels.slice(0, MAX_NAMED_ELEMENTS);
+    const more = labels.length - named.length;
+    if (more > 0) return `${named.join(", ")} and ${more} more`;
+    return named.length === 1
+        ? named[0]
+        : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
 }
 
 const LOST_EDIT_SUBJECT: Record<
@@ -139,25 +170,14 @@ function lostEditSentence(fileName: string, { cause, lost }: PageDroppedEdit): s
     );
 }
 
+function elementsOf(drop: DroppedEdit): readonly Partial<EditedElement>[] {
+    return drop.lost ? [drop.lost] : (drop.elements ?? []);
+}
+
 /** The file, with the elements the drops name: `order.bpmn (on "A", "B" and 2 more)`. */
 function fileWithElements(fileName: string, drops: DroppedEdits): string {
-    const labels = [
-        ...new Set(
-            drops
-                .map((drop) => drop.lost && elementLabel(drop.lost))
-                .filter((label): label is string => label !== undefined),
-        ),
-    ];
-    if (labels.length === 0) return fileName;
-    const named = labels.slice(0, MAX_NAMED_ELEMENTS);
-    const more = labels.length - named.length;
-    const list =
-        more > 0
-            ? `${named.join(", ")} and ${more} more`
-            : named.length === 1
-              ? named[0]
-              : `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
-    return `${fileName} (on ${list})`;
+    const list = elementList(labelsOf(drops.flatMap(elementsOf)));
+    return list ? `${fileName} (on ${list})` : fileName;
 }
 
 /**
@@ -174,7 +194,7 @@ export function droppedEditNotice(
     if (drops.some((drop) => drop.cause !== cause)) {
         message = `Some of your recent edits in ${fileName} did not reach the file. The log lists them.`;
     } else if (drops.length === 1) {
-        message = first.lost ? lostEditSentence(fileName, first) : oneEdit(fileName, first.cause);
+        message = first.lost ? lostEditSentence(fileName, first) : oneEdit(fileName, first);
     } else {
         message = severalEdits(fileWithElements(fileName, drops), cause);
     }
@@ -191,15 +211,34 @@ const SOURCE_TEXT: Record<UnwrittenEditSource, string> = {
     save: "the save flush",
 };
 
+const MERGE_REFUSAL_LOG: Record<MergeRefusal, string> = {
+    noBase: "no text of that revision is kept to merge it with",
+    sameLines:
+        "it and the document's change touch the same lines, and the document's change was kept",
+    lineBound: `one of the changes takes more than ${MAX_LINE_EDITS} line edits`,
+    invalidMerge: "merged, it would not be a valid BPMN diagram",
+    unreadableDocument: "the document's current content is not a valid BPMN diagram",
+    keptChanging: "the document kept changing while it was merged",
+};
+
+function mergeRefusalClause({ refusedMerge, editedElements = [] }: UnwrittenEditDetail): string {
+    if (!refusedMerge) return "";
+    const changed = editedElements.length
+        ? `. It changed ${editedElements.map(({ elementId }) => elementId).join(", ")}`
+        : "";
+    return `; it was not merged: ${MERGE_REFUSAL_LOG[refusedMerge]}${changed}`;
+}
+
 const LOG_REASON: Record<WriteLossCause, (detail: UnwrittenEditDetail) => string> = {
-    staleRevision: ({ documentRevision, hostRevision }) => {
+    staleRevision: (detail) => {
+        const { documentRevision, hostRevision } = detail;
         const base = writeBaseRevision(documentRevision);
         // The host can count an outside change before the core hears of it.
         const now =
             hostRevision === undefined || hostRevision === base
                 ? "the document changed since"
                 : `the document is at revision ${hostRevision}`;
-        return `it was made against revision ${base}, and ${now}`;
+        return `it was made against revision ${base}, and ${now}${mergeRefusalClause(detail)}`;
     },
     writeRefused: () => "the editor refused the write",
 };

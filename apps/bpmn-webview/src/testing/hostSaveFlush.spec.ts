@@ -71,6 +71,34 @@ describe("the emulated host's save flush", () => {
         expect(saves.records).toEqual([record]);
     });
 
+    it("merges an export made against an older revision with the change that crossed it", async () => {
+        const merging = new HostDocument("<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n", {
+            admitMerged: () => "admitted",
+        });
+        const roundTrip: FlushRoundTrip = new FlushRoundTrip((query) => {
+            const ours = merging.textAt(0)!.replace("<d/>", "<d ours/>");
+            setTimeout(
+                () =>
+                    roundTrip.handleReply(
+                        new DocumentFlushedCommand(query.token, ours, "flushed", 0),
+                    ),
+                PAGE_REPLY_MS,
+            );
+        });
+        saves = new HostSaveFlush(
+            merging,
+            (content, documentRevision) => merging.applyWebviewSync(content, documentRevision),
+            roundTrip,
+        );
+        merging.applyOutsideChange(merging.text.replace("<b/>", "<b peer/>"));
+
+        const record = await saves.save("explicit");
+
+        expect(record).toMatchObject({ outcome: "merged", hostRevision: 1 });
+        expect(merging.text).toBe("<a>\n  <b peer/>\n  <c/>\n  <d ours/>\n</a>\n");
+        expect(merging.revision).toBe(2);
+    });
+
     it("drops an export made against an older revision and still saves", async () => {
         document.applyOutsideChange("peer");
         pageReply = { status: "flushed", content: "edited", documentRevision: 0 };

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { EditorSessionDocuments } from "../editorSession/service/EditorSessionDocuments";
-import { normalizeLineEndings } from "../kernel/domain/lineEndings";
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * One host's `EditorHandle` under the {@link describeDocumentContract}

@@ -79,3 +79,23 @@ export function matchesOutsideCommentsAndCdata(content: string, pattern: RegExp)
     }
     return false;
 }
+
+const NAMED_ENTITIES: ReadonlyMap<string, string> = new Map([
+    ["amp", "&"],
+    ["lt", "<"],
+    ["gt", ">"],
+    ["quot", '"'],
+    ["apos", "'"],
+]);
+
+const MAX_CODE_POINT = 0x10ffff;
+
+/** XML's five named entities and its numeric references; anything else stays as written. */
+export function decodeXmlEntities(text: string): string {
+    return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (entity, code: string) => {
+        if (!code.startsWith("#")) return NAMED_ENTITIES.get(code) ?? entity;
+        const hex = code[1] === "x" || code[1] === "X";
+        const codePoint = hex ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+        return codePoint <= MAX_CODE_POINT ? String.fromCodePoint(codePoint) : entity;
+    });
+}
