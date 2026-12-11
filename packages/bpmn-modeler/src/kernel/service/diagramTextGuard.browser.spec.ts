@@ -298,6 +298,19 @@ describe.each(SURFACES)("the import guard on $name", ({ create, editable }) => {
         expect(inspect).toHaveBeenCalledTimes(2);
     });
 
+    it("answers a blank text unreadable without asking the guard: it has nothing to draw", async () => {
+        const surface = await open(create);
+        const inspect = vi.spyOn(
+            surface.getService<DiagramTextGuard>(DIAGRAM_TEXT_GUARD),
+            "inspect",
+        );
+
+        await expect(isReadableBy(surface, "")).resolves.toBe(false);
+        await expect(isReadableBy(surface, "  \n")).resolves.toBe(false);
+        await expect(isReadableBy(surface, undefined)).resolves.toBe(false);
+        expect(inspect).not.toHaveBeenCalled();
+    });
+
     it("leaves a flow node in its lane once, as bpmn-js's import does", async () => {
         const surface = await open(create);
 

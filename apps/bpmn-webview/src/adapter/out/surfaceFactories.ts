@@ -14,7 +14,11 @@ import type {
     SurfacePluginOptions,
 } from "@miragon/bpmn-modeler/unpublished-plugins";
 import { LogWarningCommand, ShowInfoCommand } from "@miragon/bpmn-modeler-shared";
-import { type ElementIdConventionOptions, elementIdSettingsOf } from "@miragon/bpmn-modeler-types";
+import {
+    type ElementIdConventionOptions,
+    elementIdSettingsOf,
+    isBlankDocument,
+} from "@miragon/bpmn-modeler-types";
 
 import { elementTemplateRejectionReport } from "../../domain/elementTemplateRejectionReport";
 import type { HostModelerState } from "../../domain/hostModelerState";
@@ -87,7 +91,9 @@ export function createSurfaceFactories(
 
     function probe(): { open?: (surface: SurfaceHandle) => Promise<unknown> } {
         const diagram = ports.diagramToOpen?.();
-        return diagram ? { open: (surface) => openSurfaceContent(surface, diagram.content) } : {};
+        return diagram && !isBlankDocument(diagram.content)
+            ? { open: (surface) => openSurfaceContent(surface, diagram.content) }
+            : {};
     }
 
     async function applyConventionPushedSince(

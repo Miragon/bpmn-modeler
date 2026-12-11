@@ -1,10 +1,11 @@
 import { type EditingLockReason, isUnreadableText } from "@miragon/bpmn-modeler-types/domain";
 
-/** Why the page cannot read its document; the BPMN import guard's rejection is this cause too. An emptied document comes next. */
-export type UnreadableCause = "unreadableText";
+/** Why the page cannot read its document; the BPMN import guard's rejection is `unreadableText`. */
+export type UnreadableCause = "unreadableText" | "emptyDocument";
 
 export type ReadabilityChange =
     | { readonly kind: "becameUnreadable"; readonly cause: UnreadableCause }
+    | { readonly kind: "causeChanged"; readonly cause: UnreadableCause }
     | { readonly kind: "becameReadable" };
 
 /**
@@ -19,13 +20,14 @@ export class HostDocumentReadability {
         return this.unreadable !== undefined;
     }
 
-    /** `undefined` when the page could not read the text before either. */
+    /** `undefined` when the page could not read the text before either, for the same cause. */
     textRejected(cause: UnreadableCause): ReadabilityChange | undefined {
-        if (this.unreadable !== undefined) {
+        const before = this.unreadable;
+        if (before === cause) {
             return undefined;
         }
         this.unreadable = cause;
-        return { kind: "becameUnreadable", cause };
+        return before === undefined ? { kind: "becameUnreadable", cause } : { kind: "causeChanged", cause };
     }
 
     /** `undefined` when the page could read the text before too. */
@@ -38,13 +40,35 @@ export class HostDocumentReadability {
     }
 }
 
+const EMPTY_DOCUMENT = "emptyDocument";
+
+/**
+ * A host text that is blank: the host sets up a new file before it sends one,
+ * so a blank text is a document someone emptied. Told apart by its `code`,
+ * since an `instanceof` fails across bundles.
+ */
+export function emptyDocument(): Error {
+    return Object.assign(new Error("The document is empty."), { code: EMPTY_DOCUMENT } as const);
+}
+
+function isEmptyDocument(error: unknown): boolean {
+    return (
+        typeof error === "object" &&
+        error !== null &&
+        (error as { readonly code?: unknown }).code === EMPTY_DOCUMENT
+    );
+}
+
 /** The cause when an import failed on its text, `undefined` when the editor itself failed. */
 export function unreadableCauseOf(error: unknown): UnreadableCause | undefined {
+    if (isEmptyDocument(error)) return "emptyDocument";
     return isUnreadableText(error) ? "unreadableText" : undefined;
 }
 
+// One reason for both: a lost edit's notice reads the same, the banner names the cause.
 const LOCK_REASON: Record<UnreadableCause, EditingLockReason> = {
     unreadableText: "documentUnreadable",
+    emptyDocument: "documentUnreadable",
 };
 
 export function lockReasonOf(cause: UnreadableCause): EditingLockReason {
@@ -74,12 +98,17 @@ const BANNER_TEXTS: Record<UnreadableCause, ReadOnlyBannerTexts> = {
             "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.",
         returned: "The diagram can be edited again.",
     },
+    emptyDocument: {
+        message:
+            "This file is empty right now. The diagram is read-only until the file has a diagram again.",
+        returned: "The diagram can be edited again.",
+    },
 };
 
 /** Every text the banner passes to translate, for the i18n harvest. */
-export const READ_ONLY_BANNER_KEYS: readonly string[] = Object.values(BANNER_TEXTS).flatMap(
-    (texts) => [texts.message, texts.returned],
-);
+export const READ_ONLY_BANNER_KEYS: readonly string[] = [
+    ...new Set(Object.values(BANNER_TEXTS).flatMap((texts) => [texts.message, texts.returned])),
+];
 
 /** The English source texts; the page translates them. */
 export function readOnlyBannerTexts(cause: UnreadableCause): ReadOnlyBannerTexts {

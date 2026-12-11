@@ -70,4 +70,16 @@ describe("mountReadOnlyBanner", () => {
 
         expect(announcerOf(host)?.textContent).toBe("");
     });
+
+    it("updates the text of a shown banner in place, so the alert is not inserted again", () => {
+        const { host, view } = mount();
+        view.show(TEXTS);
+        const shown = alertOf(host);
+
+        view.show({ message: "This file is empty right now.", returned: TEXTS.returned });
+
+        expect(host.querySelectorAll("[role='alert']")).toHaveLength(1);
+        expect(alertOf(host)).toBe(shown);
+        expect(alertOf(host)?.textContent).toBe("This file is empty right now.");
+    });
 });

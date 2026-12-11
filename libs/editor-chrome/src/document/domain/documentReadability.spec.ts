@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+    emptyDocument,
     HostDocumentReadability,
     lockReasonOf,
     readOnlyBannerDueAt,
@@ -39,6 +40,29 @@ describe("HostDocumentReadability", () => {
         expect(readability.isUnreadable).toBe(false);
     });
 
+    it("says when the cause changes while unreadable, and not when it stays", () => {
+        const readability = new HostDocumentReadability();
+        readability.textRejected("emptyDocument");
+
+        expect(readability.textRejected("unreadableText")).toEqual({
+            kind: "causeChanged",
+            cause: "unreadableText",
+        });
+        expect(readability.textRejected("unreadableText")).toBeUndefined();
+        expect(readability.textRejected("emptyDocument")).toEqual({
+            kind: "causeChanged",
+            cause: "emptyDocument",
+        });
+        expect(readability.isUnreadable).toBe(true);
+    });
+
+    it("becomes readable with the next imported text after an emptied document", () => {
+        const readability = new HostDocumentReadability();
+        readability.textRejected("emptyDocument");
+
+        expect(readability.textImported()).toEqual({ kind: "becameReadable" });
+    });
+
     it("changes nothing on an imported text while readable", () => {
         const readability = new HostDocumentReadability();
 
@@ -58,6 +82,7 @@ describe("unreadableCauseOf", () => {
             error: new Error("Modeler is not initialized!"),
             cause: undefined,
         },
+        { name: "an emptied document", error: emptyDocument(), cause: "emptyDocument" },
         { name: "nothing", error: undefined, cause: undefined },
     ])("$name: $cause", ({ error, cause }) => {
         expect(unreadableCauseOf(error)).toBe(cause);
@@ -65,9 +90,12 @@ describe("unreadableCauseOf", () => {
 });
 
 describe("lockReasonOf", () => {
-    it("locks a rejected text as an unreadable document", () => {
-        expect(lockReasonOf("unreadableText")).toBe("documentUnreadable");
-    });
+    it.each(["unreadableText", "emptyDocument"] as const)(
+        "locks %s as an unreadable document",
+        (cause) => {
+            expect(lockReasonOf(cause)).toBe("documentUnreadable");
+        },
+    );
 });
 
 describe("readOnlyBannerDueAt", () => {
@@ -95,10 +123,25 @@ describe("readOnlyBannerTexts", () => {
     });
 });
 
+describe("readOnlyBannerTexts of an emptied document", () => {
+    it("says the file is empty and returns with the same words", () => {
+        expect(readOnlyBannerTexts("emptyDocument")).toEqual({
+            message:
+                "This file is empty right now. The diagram is read-only until the file has a diagram again.",
+            returned: "The diagram can be edited again.",
+        });
+    });
+});
+
 describe("READ_ONLY_BANNER_KEYS", () => {
     it("lists every banner text once", () => {
-        const { message, returned } = readOnlyBannerTexts("unreadableText");
+        const unreadable = readOnlyBannerTexts("unreadableText");
+        const empty = readOnlyBannerTexts("emptyDocument");
 
-        expect(READ_ONLY_BANNER_KEYS).toEqual([message, returned]);
+        expect(READ_ONLY_BANNER_KEYS).toEqual([
+            unreadable.message,
+            unreadable.returned,
+            empty.message,
+        ]);
     });
 });

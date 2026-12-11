@@ -171,6 +171,8 @@ export class WebviewUnderTest {
         }
         this.listenerScope.close();
         this.translatorSubscriptions.close();
+        // A page that asked to reload keeps its body inert until the reload replaces it.
+        document.body.inert = false;
         if (WebviewUnderTest.live === this) WebviewUnderTest.live = undefined;
         if (!this.ready) return;
         // A selection's canvas focus and the resize the DOM removal causes are

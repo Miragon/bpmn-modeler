@@ -12,6 +12,7 @@ export interface EditingLockTarget {
 
 /** Where the page says why its canvas is read-only. */
 export interface ReadOnlyBannerView {
+    /** Shows the banner, or replaces the text of the one shown. */
     show(texts: ReadOnlyBannerTexts): void;
     /** Hides the banner; `announceReturn` tells a screen reader the canvas edits again. */
     hide(announceReturn: boolean): void;

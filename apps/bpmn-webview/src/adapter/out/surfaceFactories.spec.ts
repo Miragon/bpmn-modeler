@@ -449,6 +449,21 @@ describe("createSurfaceFactories", () => {
         });
 
         it.each([
+            { name: "an emptied document", content: "" },
+            { name: "a missing text", content: undefined },
+        ])("probes no plugin with $name, which has nothing to open", async ({ content }) => {
+            mocks.createModeler.mockResolvedValue({ setSettings: vi.fn(), setElementIdSettings: vi.fn() });
+            const { surfaces } = factoriesWith(undefined, Promise.resolve(plugins), undefined, () => ({
+                content,
+            }));
+
+            await surfaces.implement!({ container, engine: "c7", theme: "light", mode: "implement" });
+
+            expect(builtEngines).toEqual(["c7"]);
+            expect(probes).toEqual([]);
+        });
+
+        it.each([
             {
                 surface: "design",
                 build: (surfaces: SurfaceFactories) =>

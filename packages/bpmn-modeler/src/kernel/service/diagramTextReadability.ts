@@ -9,15 +9,16 @@ interface GuardSurface {
 
 /**
  * @internal Whether `surface` would import `text`, asked without touching its
- * canvas. A blank text, and a surface that cannot be asked (destroyed meanwhile),
- * count as readable, so the caller goes on as it did before the guard.
+ * canvas. A blank text has nothing to draw and is not readable. A surface that
+ * cannot be asked (destroyed meanwhile) counts as readable, so the caller goes
+ * on as it did before the guard.
  */
 export async function isReadableBy(
     surface: GuardSurface,
     text: string | undefined,
 ): Promise<boolean> {
     if (isBlankDocument(text)) {
-        return true;
+        return false;
     }
     try {
         // Through the instance: importing the guard here would split it, with bpmn-js's importer,
