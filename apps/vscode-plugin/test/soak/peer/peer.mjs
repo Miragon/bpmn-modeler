@@ -3,6 +3,8 @@
 // esbuild from the designIQ state under test, so it speaks that state's protocol.
 import { openLiveSession } from "@designiq/live-client";
 import { updateText } from "@designiq/live-client/text";
+import { performance } from "node:perf_hooks";
+
 import WebSocket from "ws";
 
 const now = () => performance.timeOrigin + performance.now();

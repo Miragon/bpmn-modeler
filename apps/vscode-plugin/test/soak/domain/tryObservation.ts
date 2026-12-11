@@ -66,4 +66,6 @@ export interface TryObservation {
     readonly undo?: UndoObservation;
     /** Scenario checks that failed, by a short name. */
     readonly findings?: readonly string[];
+    /** The document's texts as VS Code changed it during the try, for a reader of tries.jsonl. */
+    readonly documentTimeline?: readonly { readonly at: number; readonly text: string }[];
 }

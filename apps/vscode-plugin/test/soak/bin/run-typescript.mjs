@@ -1,5 +1,5 @@
 // Vite's runner resolves the extensionless imports and `@miragon/*` aliases that Node's type stripping cannot.
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import { loadConfigFromFile, runnerImport } from "vite";
 
 const workspaceDir = fileURLToPath(new URL("../../../", import.meta.url));

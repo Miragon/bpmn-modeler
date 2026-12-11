@@ -14,6 +14,8 @@ export interface RunnerOptions {
     readonly settleQuietMs?: number;
     readonly settleMaxMs?: number;
     readonly pollMs?: number;
+    /** How long the follow-up drag may take to reach the room. */
+    readonly followUpWaitMs?: number;
     /** Gets each try as it is judged, before anything is reset. */
     readonly onTry: (observation: TryObservation, verdict: TryVerdict) => Promise<void>;
     readonly log: (line: string) => void;
@@ -121,7 +123,7 @@ export class ScenarioRunner {
         const { observer, peer } = this.ports;
         try {
             const roomText = peer.text();
-            const settled = { roomText, changes: this.changes };
+            const settled = { roomText, changes: [...this.changes] };
             const document = await observer.documentState();
             const tabDirty = await observer.tabDirty();
             const canvas = await observer.canvas();
@@ -154,6 +156,7 @@ export class ScenarioRunner {
                 rendererLog: await observer.rendererLog(startedAt, endedAt),
                 pageErrors: await observer.pageErrors(startedAt),
                 followUp,
+                documentTimeline: this.changes,
                 findings: [...findings, ...(outcome?.findings ?? [])],
             };
         } catch (error) {
@@ -238,10 +241,12 @@ export class ScenarioRunner {
             if (!before) return "notProbed";
             const from = observer.now();
             const dy = before.y > 182 ? -FOLLOW_UP_DISTANCE : FOLLOW_UP_DISTANCE;
+            // A selected neighbour's context pad covers the end event.
+            await gestures.clickEmptyCanvas();
             await gestures.drag(FOLLOW_UP_ELEMENT, 0, dy);
             const landed = await this.waitFor(
                 async () => shapeBoundsIn(peer.text(), FOLLOW_UP_ELEMENT)?.y !== before.y,
-                FOLLOW_UP_WAIT_MS,
+                this.options.followUpWaitMs ?? FOLLOW_UP_WAIT_MS,
             );
             await this.settle();
             if (landed) return "landed";

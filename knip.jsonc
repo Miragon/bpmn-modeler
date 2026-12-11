@@ -97,7 +97,15 @@
         "apps/vscode-plugin": {
             // The VS Code smoke test runs vsce's bin through `require.resolve`.
             "ignoreDependencies": ["@vscode/vsce"],
-            "entry": ["test/e2e/.vscode-test.mjs", "test/e2e/**/*.test.ts"],
+            // The real-chain soak: its bins run by `soak:real-chain` and in its container,
+            // the recorder extension VS Code loads, and the peer esbuild bundles per designIQ state.
+            "entry": [
+                "test/e2e/.vscode-test.mjs",
+                "test/e2e/**/*.test.ts",
+                "test/soak/bin/*.mjs",
+                "test/soak/recorder/extension.cjs",
+                "test/soak/peer/peer.mjs",
+            ],
         },
         "apps/bpmn-webview": {
             // The webview bundles `@miragon/bpmn-modeler` from source, so the

@@ -67,3 +67,29 @@ per merge in the editor queue, three times when the merged text warns: a merge t
 the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
 are each valid but do not fit together (a shape the peer moved and a waypoint the user dragged to
 its old place); only the moddle warnings are checked.
+
+## Measuring it against designIQ
+
+A local command, `soak:real-chain` in `apps/vscode-plugin/test/soak/`, runs our extension,
+designIQ's extension and Live Host and a scripted peer in one real VS Code, and counts lost and
+reverted edits, wedges, blank canvases, stuck overlays, "File Modified Since" and dirty tabs per
+scenario. The emulated host of the browser specs measures our rule; only the real chain shows what
+designIQ's side does with it (a refused pull, a save over a newer file), and that side changes
+outside this repository.
+
+- **designIQ's code is an input.** A checkout plus a ref with pull requests merged locally, so a
+  fix can be measured before designIQ merges it, and two states side by side. The soak never
+  writes to designIQ's remote.
+- **Local, not CI.** It needs designIQ's sources and a Node of designIQ's choice, and a run of the
+  race band takes many minutes; a CI job would hold a copy of designIQ's build steps.
+- **Every count is checked before it is trusted.** Each run first causes one refused edit, one
+  notice and one "File Modified Since" and prints a detector that misses its own as blind. A count
+  the run could not take is printed as "not measured", never as 0, and the race band counts only
+  tries in which designIQ refused a pull.
+
+Costs: the soak builds our repository in the container on every run (about 1.5 minutes) and
+designIQ per state. It reads designIQ's log texts, setting keys and build scripts, and VS Code's
+log lines for a refused edit and a save error, so a change on either side breaks it until the
+soak follows; the detector check makes that loud rather than silent. A refusal by VS Code carries
+no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names.
+
