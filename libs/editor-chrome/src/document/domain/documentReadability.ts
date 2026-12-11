@@ -27,7 +27,9 @@ export class HostDocumentReadability {
             return undefined;
         }
         this.unreadable = cause;
-        return before === undefined ? { kind: "becameUnreadable", cause } : { kind: "causeChanged", cause };
+        return before === undefined
+            ? { kind: "becameUnreadable", cause }
+            : { kind: "causeChanged", cause };
     }
 
     /** `undefined` when the page could read the text before too. */

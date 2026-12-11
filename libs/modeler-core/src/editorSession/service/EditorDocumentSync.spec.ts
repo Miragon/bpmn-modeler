@@ -161,9 +161,8 @@ function lastFileRevision(
     editor: ReturnType<TestHost["openEditor"]>,
     kind: ModelerKind,
 ): number | undefined {
-    return editor
-        .postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(kind.fileQuery)
-        .at(-1)?.documentRevision;
+    return editor.postedOfType<BpmnFileQuery | DmnFileQuery | FormFileQuery>(kind.fileQuery).at(-1)
+        ?.documentRevision;
 }
 
 /** The files the core posted after the model it read was emptied: the blank text for BPMN only. */
