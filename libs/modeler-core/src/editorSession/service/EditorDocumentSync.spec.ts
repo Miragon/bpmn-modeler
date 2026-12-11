@@ -469,7 +469,7 @@ describe.each(KINDS)("the text of recent revisions of an open $name document", (
         ]);
     });
 
-    it("answers a stale sync stale, writes nothing and posts nothing although it holds its base", async () => {
+    it("answers a stale sync stale without merge rules, writes nothing and posts nothing although it holds its base", async () => {
         const opened = openEditor(kind, kind.model);
         const { editor, service } = opened;
         await service.display(editor.id);

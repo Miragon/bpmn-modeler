@@ -1,6 +1,4 @@
-import { isBlankDocument } from "@miragon/bpmn-modeler-types/domain";
-
-import { normalizeLineEndings } from "../../kernel/domain/lineEndings";
+import { isBlankDocument, normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 /**
  * What an editor session has seen its document hold, line endings aside: a

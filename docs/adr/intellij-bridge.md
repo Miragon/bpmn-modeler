@@ -209,10 +209,15 @@ mutation.
   editor; otherwise, or when the queue is full, it is dropped with no notice.
 - The core's revision text history
   ([webview protocol](webview-protocol-and-sync.md#document-sync-and-flush)) is fed at Kotlin's
-  revisions but not read here in Stage A, because it is only approximate: a page flush the host
-  writes itself bypasses it, a reseed sets a revision without a read, Migrate All's render at the
-  unchanged revision records the migrated text as that revision's base, and the core's revision
-  trails Kotlin's during the 150 ms debounce. A merge here needs those closed first.
+  revisions but not read here: the core merges a
+  [crossing edit](crossing-edits.md) only where it counts the revisions
+  itself, because here the history is only approximate: a page flush the host writes itself
+  bypasses it, a reseed sets a revision without a read, Migrate All's render at the unchanged
+  revision records the migrated text as that revision's base, and the core's revision trails
+  Kotlin's during the 150 ms debounce. A merge here needs those closed first. Until then a page
+  sync that crossed an outside change is dropped with the notice, and the engine version write
+  migrates the text from before the version pick and closes its revision, so a page edit synced
+  during the pick is overwritten ([#3051](https://github.com/Miragon/bpmn-modeler/issues/3051)).
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the

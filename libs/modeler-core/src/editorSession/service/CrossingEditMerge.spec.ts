@@ -1,0 +1,300 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
+import { DocumentSyncOutcome, EditedElement } from "../domain/documentWrite";
+import { CrossingEditDocumentRules, MergedTextVerdict } from "../port/CrossingEditDocumentRules";
+import { EditorDocumentSync } from "./EditorDocumentSync";
+
+const PATH = "/work/order.bpmn";
+const OPENED = "<a>\n  <b/>\n  <c/>\n  <d/>\n  <e/>\n</a>\n";
+const PEER = OPENED.replace("<b/>", '<b name="peer"/>');
+const OURS = OPENED.replace("<d/>", '<d name="ours"/>');
+const BOTH = PEER.replace("<d/>", '<d name="ours"/>');
+
+/** Names an edited line by its tag, and admits what it is told to. */
+class RecordingRules implements CrossingEditDocumentRules {
+    verdict: MergedTextVerdict = "admitted";
+    readonly admitted: Array<{ merged: string; ours: string; theirs: string }> = [];
+
+    async admitMerged(
+        merged: string,
+        sides: { ours: string; theirs: string },
+    ): Promise<MergedTextVerdict> {
+        this.admitted.push({ merged, ...sides });
+        return this.verdict;
+    }
+
+    elementsEditedBetween(base: string, edited: string): EditedElement[] {
+        const baseLines = new Set(base.split("\n"));
+        return edited
+            .split("\n")
+            .filter((line) => !baseLines.has(line))
+            .map((line) => ({ elementId: /<(\w+)/.exec(line)?.[1] ?? line }));
+    }
+}
+
+function openWithMerge(content = OPENED) {
+    const host = createTestHost();
+    const rules = new RecordingRules();
+    const sync = new EditorDocumentSync(host.store, host.documents, rules);
+    const editor = host.openEditor(PATH, content);
+    sync.register(editor.id);
+    sync.read(editor.id, false);
+    return { host, rules, sync, editor };
+}
+
+/** An outside change as the render participant takes it: the document changes, then the core reads it. */
+function outsideChange(sync: EditorDocumentSync, editor: FakeEditorHandle, content: string): void {
+    editor.content = content;
+    sync.read(editor.id, true);
+}
+
+describe("merging a page sync that crossed an outside change", () => {
+    it("writes an edit of another line merged at the current revision and advances the revision", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+
+        const outcome = await sync.sync(editor.id, OURS, 0);
+
+        expect(outcome).toBe<DocumentSyncOutcome>("merged");
+        expect(editor.content).toBe(BOTH);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+        sync.read(editor.id, false);
+        expect(host.store.textAtRevision(editor.id, editor, 2)).toBe(BOTH);
+    });
+
+    it("keeps the merged text as the base of the revision the sync was made at", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+
+        await sync.sync(editor.id, OURS, 0);
+
+        expect(host.store.textAtRevision(editor.id, editor, 0)).toBe(OURS);
+        expect(host.store.textAtRevision(editor.id, editor, 1)).toBe(PEER);
+    });
+
+    it("merges a second sync at the same stale revision on top of the first", async () => {
+        const { sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        await sync.sync(editor.id, OURS, 0);
+
+        const second = OURS.replace("<e/>", '<e name="ours too"/>');
+        const outcome = await sync.sync(editor.id, second, 0);
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toBe(BOTH.replace("<e/>", '<e name="ours too"/>'));
+    });
+
+    it("finds a save flush of a merged sync already merged", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        await sync.sync(editor.id, OURS, 0);
+        const revision = host.store.currentHostDocumentRevision(editor.id);
+
+        const outcome = await sync.sync(editor.id, OURS, 0);
+
+        expect(outcome).toBe("alreadyMerged");
+        expect(editor.content).toBe(BOTH);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(revision);
+    });
+
+    it("keeps the outside change of the same lines and names what the sync changed", async () => {
+        const { rules, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+
+        const outcome = await sync.sync(editor.id, OPENED.replace("<b/>", '<b name="ours"/>'), 0);
+
+        expect(outcome).toEqual({
+            refusedMerge: "sameLines",
+            editedElements: [{ elementId: "b" }],
+        });
+        expect(editor.content).toBe(PEER);
+        expect(rules.admitted).toEqual([]);
+    });
+
+    it("refuses a merge past the line bound", async () => {
+        const long = Array.from({ length: 1200 }, (_, index) => `<l${index}/>`).join("\n");
+        const { sync, editor } = openWithMerge(long);
+        outsideChange(sync, editor, long.replace("<l0/>", "<l0 peer/>"));
+
+        const outcome = await sync.sync(editor.id, long.replace(/<l(\d+)\/>/g, "<m$1/>"), 0);
+
+        expect(outcome).toMatchObject({ refusedMerge: "lineBound" });
+    });
+
+    it.each<
+        [string, (sync: EditorDocumentSync, editor: FakeEditorHandle) => Promise<unknown> | void]
+    >([
+        [
+            "forgotten",
+            (sync, editor) => {
+                for (let revision = 0; revision < 20; revision++) {
+                    outsideChange(sync, editor, `${PEER}<!-- ${revision} -->\n`);
+                }
+            },
+        ],
+        [
+            "closed by a write the page did not make",
+            (sync, editor) => sync.writeBehindPage(editor.id, PEER, 0),
+        ],
+    ])("refuses a sync whose revision's text is %s", async (_case, replace) => {
+        const { host, sync, editor } = openWithMerge();
+        await replace(sync, editor);
+        if (host.store.currentHostDocumentRevision(editor.id) === 0) {
+            host.store.markHostDocumentUpdated(editor.id);
+        }
+        const before = editor.content;
+
+        const outcome = await sync.sync(editor.id, OURS, 0);
+
+        expect(outcome).toEqual({ refusedMerge: "noBase", editedElements: [] });
+        expect(editor.content).toBe(before);
+    });
+
+    it("never takes a current sync whose write the host refused as the base", async () => {
+        const { sync, editor } = openWithMerge();
+        editor.refusesWrites = true;
+        const refused = OPENED.replace("<d/>", '<d name="refused"/>');
+        expect(await sync.sync(editor.id, refused, 0)).toBe("refused");
+        editor.refusesWrites = false;
+        outsideChange(sync, editor, PEER);
+
+        const outcome = await sync.sync(editor.id, OURS, 0);
+
+        expect(outcome).toBe("merged");
+        expect(editor.content).toBe(BOTH);
+    });
+
+    it.each<MergedTextVerdict>(["invalidMerge", "unreadableDocument"])(
+        "keeps the outside change where the gate answers %s",
+        async (verdict) => {
+            const { rules, sync, editor } = openWithMerge();
+            rules.verdict = verdict;
+            outsideChange(sync, editor, PEER);
+
+            const outcome = await sync.sync(editor.id, OURS, 0);
+
+            expect(outcome).toEqual({
+                refusedMerge: verdict,
+                editedElements: [{ elementId: "d" }],
+            });
+            expect(rules.admitted).toEqual([{ merged: BOTH, ours: OURS, theirs: PEER }]);
+            expect(editor.content).toBe(PEER);
+        },
+    );
+
+    it("merges again when the document changed while the gate parsed, at the same revision", async () => {
+        const { host, rules, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        const gate = holdNext(rules, "admitMerged");
+        const later = PEER.replace("<c/>", '<c name="later"/>');
+
+        const merging = sync.sync(editor.id, OURS, 0);
+        await gate.reached;
+        editor.content = later;
+        gate.release();
+
+        expect(await merging).toBe("merged");
+        expect(rules.admitted.map(({ theirs }) => theirs)).toEqual([PEER, later]);
+        expect(editor.content).toBe(later.replace("<d/>", '<d name="ours"/>'));
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+    });
+
+    it("merges again when the revision moved while the gate parsed, though the text did not", async () => {
+        const { host, rules, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        const gate = holdNext(rules, "admitMerged");
+
+        const merging = sync.sync(editor.id, OURS, 0);
+        await gate.reached;
+        host.store.markHostDocumentUpdated(editor.id);
+        gate.release();
+
+        expect(await merging).toBe("merged");
+        expect(rules.admitted).toHaveLength(2);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(3);
+    });
+
+    it("gives up on a document that keeps changing while the gate parses", async () => {
+        const { rules, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        rules.admitMerged = async (merged, sides) => {
+            rules.admitted.push({ merged, ...sides });
+            editor.content = `${sides.theirs}<!-- ${rules.admitted.length} -->\n`;
+            return "admitted";
+        };
+
+        const outcome = await sync.sync(editor.id, OURS, 0);
+
+        expect(outcome).toEqual({
+            refusedMerge: "keptChanging",
+            editedElements: [{ elementId: "d" }],
+        });
+        expect(rules.admitted).toHaveLength(3);
+    });
+
+    it("writes nothing into a session that replaced the one the sync came from", async () => {
+        const { host, rules, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        const gate = holdNext(rules, "admitMerged");
+
+        const merging = sync.sync(editor.id, OURS, 0);
+        await gate.reached;
+        const reopened = host.openEditor(PATH, PEER);
+        gate.release();
+
+        expect(await merging).toBe("stale");
+        expect(reopened.content).toBe(PEER);
+    });
+
+    it("leaves the revision to an outside change that landed while the merged text was written", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        const write = holdNext(editor, "writeContent");
+
+        const merging = sync.sync(editor.id, OURS, 0);
+        await write.reached;
+        host.store.markHostDocumentUpdated(editor.id);
+        write.release();
+
+        expect(await merging).toBe("merged");
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+    });
+
+    it("leaves the revision alone when the document holds another text after the merged write", async () => {
+        const { host, sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        const writeContent = editor.writeContent.bind(editor);
+        vi.spyOn(editor, "writeContent").mockImplementationOnce(async (content) => {
+            const outcome = await writeContent(content);
+            editor.content = OPENED;
+            return outcome;
+        });
+
+        expect(await sync.sync(editor.id, OURS, 0)).toBe("merged");
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+    });
+
+    it("reports a merged write the host refused", async () => {
+        const { sync, editor } = openWithMerge();
+        outsideChange(sync, editor, PEER);
+        editor.refusesWrites = true;
+
+        expect(await sync.sync(editor.id, OURS, 0)).toBe("refused");
+        expect(editor.content).toBe(PEER);
+    });
+});
+
+describe("a page sync that crossed an outside change, without merge rules", () => {
+    it("is answered stale and writes nothing", async () => {
+        const host = createTestHost();
+        const sync = new EditorDocumentSync(host.store, host.documents);
+        const editor = host.openEditor(PATH, OPENED);
+        sync.register(editor.id);
+        sync.read(editor.id, false);
+        outsideChange(sync, editor, PEER);
+
+        expect(await sync.sync(editor.id, OURS, 0)).toBe("stale");
+        expect(editor.content).toBe(PEER);
+    });
+});

@@ -1,5 +1,7 @@
 import { decideFlushWrite } from "@miragon/bpmn-modeler-shared";
 
+import { documentHoldsMergedEdit } from "../domain/documentWrite";
+
 import type { ModelerFileExtension } from "../../kernel/domain/modelerFileExtension";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { ModelerDocumentService } from "./EditorDocumentSync";
@@ -86,12 +88,22 @@ export class PendingEditsFlush {
                 documentRevision: decision.documentRevision,
                 via: "save",
             });
-            await this.editorStore.runInEditorQueue(editorId, async () => {
-                report(await modeler.sync(editorId, decision.content, decision.documentRevision));
+            const outcome = await this.editorStore.runInEditorQueue(editorId, async () => {
+                const synced = await modeler.sync(
+                    editorId,
+                    decision.content,
+                    decision.documentRevision,
+                );
+                report(synced);
+                return synced;
             });
             if (!this.editorStore.isCurrentEditorSession(editorId, session)) {
                 if (destructive) this.flushes.releaseFlush(editorId, session);
                 return { status: "closed" };
+            }
+            // The document holds the edit, merged into the change that crossed it, not its text.
+            if (outcome !== undefined && documentHoldsMergedEdit(outcome)) {
+                return { status: "safe", session };
             }
             if (!this.editorStore.documentMatches(editorId, session, decision.content)) {
                 if (destructive) this.flushes.releaseFlush(editorId, session);

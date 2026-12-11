@@ -33,7 +33,7 @@ afterEach(async () => {
     await Promise.all(roots.splice(0).map((root) => fs.rm(root, { recursive: true, force: true })));
 });
 
-async function openOrder() {
+async function openOrder(opened = OPENED) {
     const root = await fs.mkdtemp(join(tmpdir(), "bridge-dropped-edits-"));
     roots.push(root);
     const frames: Frame[] = [];
@@ -42,7 +42,7 @@ async function openOrder() {
     await rpc.handleLine(
         hostNotification(
             "session/register",
-            registerParams(editorId, root, editorId.slice(7), OPENED),
+            registerParams(editorId, root, editorId.slice(7), opened),
         ),
     );
     const pagePosts = (message: object) =>
@@ -183,6 +183,41 @@ describe("a page sync IntelliJ forwards behind its Document", () => {
                 "Your last edit in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.",
             labels: ["Show Log"],
         });
+        expect(frames.some((frame) => frame.method === "document/write")).toBe(false);
+    });
+
+    // IntelliJ owns the revision and keeps no exact text of each, so the core merges nothing.
+    it("drops without a merge a sync of another element than the outside change, though the core holds its base", async () => {
+        const diagram = [
+            '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D">',
+            '  <bpmn:process id="P">',
+            '    <bpmn:task id="Task_A" name="Check order" />',
+            '    <bpmn:task id="Task_B" name="Ship order" />',
+            "  </bpmn:process>",
+            "</bpmn:definitions>",
+            "",
+        ].join("\n");
+        const { rpc, frames, pagePosts, editorId } = await openOrder(diagram);
+        await pagePosts({ type: "GetBpmnFileCommand" });
+        await waitForFrame(frames, (frame) => frame.method === "editor/postMessage");
+
+        await rpc.handleLine(
+            hostNotification("document/didChange", {
+                editorId,
+                content: diagram.replace('"Ship order"', '"Post order"'),
+                documentRevision: 1,
+            }),
+        );
+        await pagePosts({
+            type: "SyncDocumentCommand",
+            content: diagram.replace('"Check order"', '"Verify order"'),
+            documentRevision: 0,
+        });
+        const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
+
+        expect(notice.params?.message).toBe(
+            "Your last edit in order.bpmn was discarded: the file changed at the same time, and the editor now shows the file's content.",
+        );
         expect(frames.some((frame) => frame.method === "document/write")).toBe(false);
     });
 });

@@ -53,6 +53,7 @@ export * from "./references/domain/workspaceDefinitions";
 export * from "./documents/domain/xmlMarkup";
 export * from "./references/domain/formPreview";
 export * from "./documents/domain/blankDocument";
+export * from "./documents/domain/lineEndings";
 export * from "./engine/domain/emptyDmn";
 export * from "./engine/domain/initialDiagram";
 export * from "./surface/domain/pluginLoadReport";

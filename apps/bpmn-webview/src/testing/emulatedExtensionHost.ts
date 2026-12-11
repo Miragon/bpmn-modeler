@@ -17,7 +17,13 @@ import type { BpmnWebviewCommand, BpmnWebviewHost } from "../port/hostChannel";
 import type { WebviewState } from "../port/webviewState";
 import { DesignIqSavePolicy } from "./designIqSavePolicy";
 import { FlushRoundTrip } from "./flushRoundTrip";
-import { type DocumentSyncOutcome, HostDocument, type HostTextVersion } from "./hostDocument";
+import {
+    type CrossingEdits,
+    type DocumentSyncOutcome,
+    type DropReason,
+    HostDocument,
+    type HostTextVersion,
+} from "./hostDocument";
 import { type DocumentFlushRecord, HostSaveFlush } from "./hostSaveFlush";
 import { OrderedDelivery } from "./orderedDelivery";
 
@@ -35,6 +41,10 @@ export interface DroppedWebviewWrite {
     readonly documentRevision: number | undefined;
     readonly content: string;
     readonly hostText: string;
+    readonly hostRevision: number;
+    readonly reason: DropReason;
+    /** The text the write was merged against, when the host kept one. */
+    readonly base: string | undefined;
 }
 
 export interface MessageLatency {
@@ -48,6 +58,8 @@ export interface EmulatedExtensionHostOptions {
     readonly latency?: Partial<MessageLatency>;
     /** Saves as designIQ's VS Code binding does: 300 ms after the last change of a dirty document. */
     readonly designIqSaves?: boolean;
+    /** What the host does with a page write made against a replaced revision; `merge` by default. */
+    readonly crossingEdits?: CrossingEdits;
 }
 
 // BpmnModelerService.ts:82 with VS Code's default settings; the review stays in the webview.
@@ -93,7 +105,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     private closed = false;
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
-        this.document = new HostDocument(initialText);
+        this.document = new HostDocument(initialText, { crossingEdits: options.crossingEdits });
         this.toWebview = new OrderedDelivery(options.latency?.hostToWebviewMs);
         this.toHost = new OrderedDelivery(options.latency?.webviewToHostMs);
         this.saves = new HostSaveFlush(
@@ -154,8 +166,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         return this.document.history;
     }
 
-    /** The text `revision` started with: the opened file or the peer write that began it. */
-    textAt(revision: number): string {
+    /** The last text the core keeps for `revision`, which a page write made at it is merged against. */
+    textAt(revision: number): string | undefined {
         return this.document.textAt(revision);
     }
 
@@ -257,12 +269,22 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         via: DroppedWebviewWrite["via"],
     ): DocumentSyncOutcome {
         const textBefore = this.document.text;
-        const outcome = this.document.applyWebviewSync(content, documentRevision);
-        if (outcome === "dropped") {
-            this.droppedWrites.push({ via, documentRevision, content, hostText: textBefore });
+        const written = this.document.receiveWebviewWrite(content, documentRevision);
+        if (written.outcome === "dropped") {
+            this.droppedWrites.push({
+                via,
+                documentRevision,
+                content,
+                hostText: textBefore,
+                hostRevision: this.document.revision,
+                reason: written.reason,
+                base: written.base,
+            });
         }
+        // The core pushes the merged text itself: its echo guard keeps the change event from doing it.
+        if (written.outcome === "merged") this.display();
         if (this.document.text !== textBefore) this.designIq?.documentChanged();
-        return outcome;
+        return written.outcome;
     }
 
     private sendToWebview(query: Query): void {

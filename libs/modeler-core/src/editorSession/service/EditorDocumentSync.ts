@@ -7,6 +7,8 @@ import {
     writeChangedDocument,
 } from "../domain/documentWrite";
 import { ModelerSession } from "../domain/session";
+import { CrossingEditDocumentRules } from "../port/CrossingEditDocumentRules";
+import { CrossingEditMerge } from "./CrossingEditMerge";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
 
@@ -45,11 +47,24 @@ export class EditorDocumentSync {
     private readonly guards = new Map<string, ModelerSession>();
     private readonly initializations = new Map<string, DocumentSnapshot>();
     private readonly histories = new Map<string, DocumentReadHistory>();
+    private readonly crossingEdits?: CrossingEditMerge;
 
+    /**
+     * @param crossingEditRules Merge a page edit made against a replaced
+     *   revision instead of answering it `stale`. Only where the core counts the
+     *   revisions, so its revision texts are exact.
+     */
     constructor(
         private readonly store: EditorSessionStore,
         private readonly document: EditorSessionDocuments,
-    ) {}
+        crossingEditRules?: CrossingEditDocumentRules,
+    ) {
+        this.crossingEdits =
+            crossingEditRules &&
+            new CrossingEditMerge(store, document, crossingEditRules, (id, content, revision) =>
+                this.write(id, content, revision),
+            );
+    }
 
     register(editorId: string): void {
         this.guards.set(editorId, new ModelerSession(editorId));
@@ -144,16 +159,17 @@ export class EditorDocumentSync {
     }
 
     /**
-     * Applies a webview edit made against `documentRevision`; `stale` when the
-     * host changed the document since. A write failure propagates.
+     * Applies a webview edit made against `documentRevision`. When the host
+     * changed the document since, it merges the edit, or answers `stale`
+     * without merge rules. A write failure propagates.
      */
     async sync(
         editorId: string,
         content: string,
         documentRevision?: number,
-    ): Promise<DocumentWriteOutcome> {
+    ): Promise<DocumentSyncOutcome> {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
-            return "stale";
+            return this.crossingEdits?.merge(editorId, content, documentRevision) ?? "stale";
         }
         const session = this.store.captureEditorSession(editorId);
         const outcome = await this.write(editorId, content, documentRevision);

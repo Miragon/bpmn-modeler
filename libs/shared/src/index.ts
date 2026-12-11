@@ -29,7 +29,15 @@ export {
     diffHunks,
     type Hunk,
     lineChanges,
+    MAX_LINE_EDITS,
     mergeTextsByLine,
     patchText,
     withoutClosingLineBreaks,
 } from "./textMerge/domain/lineMerge";
+export {
+    CROSSING_EDIT_BASE_LIMITS,
+    type CrossingEditMerge,
+    type CrossingEditSides,
+    type CrossingEditVerdict,
+    mergeCrossingEdit,
+} from "./textMerge/domain/crossingEdit";
