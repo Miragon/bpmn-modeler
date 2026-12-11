@@ -194,15 +194,16 @@ function boot(host: Host, opts: Parameters<typeof bootstrap>[1] = {}): void {
     });
 }
 
-/** Every service of the fake surfaces: the canvas, and the event bus and command stack the undo history reads. */
+/** Every service of the fake surfaces: the canvas, and the command stack the undo history reads. */
 function makeCanvas() {
     return {
         focus: vi.fn(),
         getContainer: () => document.getElementById("js-canvas")!,
         isFocused: () => false,
-        on: vi.fn(),
         canUndo: () => false,
         canRedo: () => false,
+        undo: vi.fn(),
+        redo: vi.fn(),
     };
 }
 

@@ -1,5 +1,7 @@
 import {
     BpmnFileQuery,
+    type EditorHistoryStep,
+    EditorHistoryStepQuery,
     LanguageQuery,
     type PreviewCommandTable,
     type Query,
@@ -60,6 +62,8 @@ export interface EmulatedExtensionHostOptions {
     readonly designIqSaves?: boolean;
     /** What the host does with a page write made against a replaced revision; `merge` by default. */
     readonly crossingEdits?: CrossingEdits;
+    /** The state VS Code kept for the page before, as for a tab shown again. */
+    readonly webviewState?: WebviewState;
 }
 
 // BpmnModelerService.ts:82 with VS Code's default settings; the review stays in the webview.
@@ -105,6 +109,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     private closed = false;
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
+        this.webviewState = options.webviewState;
         this.document = new HostDocument(initialText, { crossingEdits: options.crossingEdits });
         this.toWebview = new OrderedDelivery(options.latency?.hostToWebviewMs);
         this.toHost = new OrderedDelivery(options.latency?.webviewToHostMs);
@@ -192,6 +197,11 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         if (!this.document.applyOutsideChange(text)) return;
         this.display();
         this.designIq?.documentChanged();
+    }
+
+    /** A history key or command the host got while the page could not see the key. */
+    takeHistoryStep(step: EditorHistoryStep): void {
+        this.sendToWebview(new EditorHistoryStepQuery(step));
     }
 
     /** The user switching the editor's language, which the page re-translates by a re-import. */
