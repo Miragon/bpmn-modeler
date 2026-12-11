@@ -678,6 +678,8 @@ const dictionary: Record<string, string> = {
     "Simulate the decisions": "Simuler les décisions",
     "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again.":
         "Ce fichier n'est pas un diagramme BPMN valide pour le moment. Le diagramme est en lecture seule jusqu'à ce que le texte soit à nouveau valide.",
+    "This file is empty right now. The diagram is read-only until the file has a diagram again.":
+        "Ce fichier est vide pour le moment. Le diagramme reste en lecture seule jusqu'à ce que le fichier contienne de nouveau un diagramme.",
     "The diagram can be edited again.": "Le diagramme peut de nouveau être modifié.",
 };
 
