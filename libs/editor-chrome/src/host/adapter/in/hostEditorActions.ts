@@ -1,7 +1,8 @@
 import { isTextEditingSurface } from "@miragon/bpmn-modeler-browser";
+import type { EditorHistoryStep } from "@miragon/bpmn-modeler-shared";
 
 /** Editor actions a host may drive programmatically. */
-export type HostEditorAction = "undo" | "redo";
+export type HostEditorAction = EditorHistoryStep;
 
 declare global {
     interface Window {
