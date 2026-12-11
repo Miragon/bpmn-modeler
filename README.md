@@ -79,6 +79,10 @@ The other editors have their own guides: [IntelliJ](https://miragon.github.io/bp
 
 How to build, test and change the project is in [CONTRIBUTING.md](CONTRIBUTING.md). Outside pull requests are not accepted at the moment; please open an issue instead.
 
+## Sponsor
+
+We keep Miragon BPMN Modeler open source and maintain it between client projects. If you model your processes next to your code with it, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
 ## Credits
 
 Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).
