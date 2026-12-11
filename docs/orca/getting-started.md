@@ -38,8 +38,9 @@ Light and dark follow Orca's theme, and the language follows Orca's. The canvas 
 ![A DMN decision table in Orca, with the decision simulation at its bottom left](/shots/orca-dmn-decision-table.png)
 
 - **Live while your agent writes.** An agent's change to the file shows up at once. If it writes while you have
-  unsaved edits, Orca asks whether to reload or keep yours. While the agent's text is not a valid BPMN diagram, the
-  diagram stays as it was, read-only, and a banner says why; editing comes back with the next valid text. A label you
+  unsaved edits, Orca asks whether to reload or keep yours. While the agent's text is not a valid BPMN diagram, or
+  the agent emptied the file, the diagram stays as it was, read-only, and a banner says why; editing comes back with
+  the next valid text. A new, empty file opens as a new diagram. A label you
   are typing stays open; if you finish it while the diagram is read-only, it is not applied.
 - **Undo and save as usual.** The editor keeps its own undo history; a save also takes the value you are still typing
   into the properties panel or a table cell.

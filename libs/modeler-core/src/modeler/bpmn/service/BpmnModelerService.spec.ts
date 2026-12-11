@@ -141,6 +141,28 @@ describe("BpmnModelerService.display", () => {
         expect(msg.content).toBe(editor.content);
     });
 
+    it("posts an emptied document at its revision, names no engine and hides the engine version", async () => {
+        const { service, host, editor } = createService(C8_DOC);
+        editor.active = true;
+        await service.display(editor.id);
+
+        editor.changeDocument("");
+        const rendered = await service.display(editor.id, true);
+
+        expect(rendered).toBe(true);
+        const [, emptied] = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery");
+        expect(emptied).toMatchObject({
+            content: "",
+            engine: undefined,
+            documentRevision: host.store.currentHostDocumentRevision(editor.id),
+        });
+        expect(emptied.documentRevision).toBe(1);
+        expect(engineVersionShown(host)).toBeUndefined();
+        expect(host.picker.prompts).toEqual([]);
+        expect(editor.content).toBe("");
+        expect(editor.saveCount).toBe(0);
+    });
+
     it("routes an untagged document to an engine-neutral render without rewriting it", async () => {
         const { service, host, editor } = createService(NO_PLATFORM_DOC);
         editor.active = true;

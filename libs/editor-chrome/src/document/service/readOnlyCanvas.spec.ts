@@ -30,6 +30,9 @@ function bannerView() {
 
 const BECAME_UNREADABLE = { kind: "becameUnreadable", cause: "unreadableText" } as const;
 const BECAME_READABLE = { kind: "becameReadable" } as const;
+const BECAME_EMPTY = { kind: "becameUnreadable", cause: "emptyDocument" } as const;
+const TURNED_EMPTY = { kind: "causeChanged", cause: "emptyDocument" } as const;
+const TURNED_UNREADABLE = { kind: "causeChanged", cause: "unreadableText" } as const;
 
 describe("ReadOnlyCanvas", () => {
     beforeEach(() => {
@@ -154,5 +157,43 @@ describe("ReadOnlyCanvas", () => {
 
         expect(banner.log).toEqual([]);
         expect(surface.listening()).toBe(0);
+    });
+
+    it("says an emptied document is empty", () => {
+        const banner = bannerView();
+        const canvas = new ReadOnlyCanvas(banner.view);
+
+        canvas.follow(BECAME_EMPTY);
+        vi.advanceTimersByTime(READ_ONLY_BANNER_DELAY_MS);
+
+        expect(banner.log).toEqual(["show This file is em"]);
+    });
+
+    it("updates a shown banner to the new cause, keeps the lock and does not hide it", () => {
+        const surface = lockTarget();
+        const banner = bannerView();
+        const canvas = new ReadOnlyCanvas(banner.view);
+        canvas.applyTo(surface.target);
+        canvas.follow(BECAME_EMPTY);
+        vi.advanceTimersByTime(READ_ONLY_BANNER_DELAY_MS);
+
+        canvas.follow(TURNED_UNREADABLE);
+
+        expect(banner.log).toEqual(["show This file is em", "show This file isn't"]);
+        expect(surface.log).toEqual(["lock documentUnreadable"]);
+        expect(canvas.isReadOnly).toBe(true);
+    });
+
+    it("shows the newest cause once the banner is due, without its delay starting again", () => {
+        const banner = bannerView();
+        const canvas = new ReadOnlyCanvas(banner.view);
+        canvas.follow(BECAME_UNREADABLE);
+        vi.advanceTimersByTime(READ_ONLY_BANNER_DELAY_MS / 2);
+
+        canvas.follow(TURNED_EMPTY);
+        expect(banner.log).toEqual([]);
+        vi.advanceTimersByTime(READ_ONLY_BANNER_DELAY_MS / 2);
+
+        expect(banner.log).toEqual(["show This file is em"]);
     });
 });

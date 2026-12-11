@@ -45,20 +45,6 @@ const unknownPlatformVersionXml = `<?xml version="1.0" encoding="UTF-8"?>
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
-describe("BpmnDocument.isEmpty", () => {
-    it("should return true for an empty string", () => {
-        expect(new BpmnDocument("").isEmpty()).toBe(true);
-    });
-
-    it("should return true for a whitespace-only file", () => {
-        expect(new BpmnDocument("\n").isEmpty()).toBe(true);
-    });
-
-    it("should return false for non-empty XML", () => {
-        expect(new BpmnDocument(c7Xml).isEmpty()).toBe(false);
-    });
-});
-
 describe("BpmnDocument.hasMergeConflictMarkers", () => {
     it.each([
         [

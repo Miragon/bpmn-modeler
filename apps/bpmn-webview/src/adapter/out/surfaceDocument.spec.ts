@@ -80,20 +80,26 @@ describe("createSurfaceDocument", () => {
             expect(surface.newDiagram).not.toHaveBeenCalled();
         });
 
+        // The host sets up a new file before it sends it, so a blank text is an emptied document.
         it.each([
-            ["empty", ""],
-            ["whitespace-only", "\n"],
-            ["missing", undefined],
+            { name: "an empty text on the modeler", surface: modelerSurface, content: "" },
+            { name: "a line break on the designer", surface: designerSurface, content: "\n" },
+            { name: "no text on the viewer", surface: viewerSurface, content: undefined },
         ])(
-            "starts a blank diagram for %s content on an editable surface",
-            async (_case, content) => {
-                const surface = designerSurface();
-                const { surfaceDocument } = surfaceDocumentOn(surface);
+            "rejects $name as an emptied document and leaves the surface alone",
+            async ({ surface: create, content }) => {
+                const surface = create();
+                const { surfaceDocument, afterImport } = surfaceDocumentOn(surface);
 
-                await surfaceDocument.importDocument(content);
+                await expect(surfaceDocument.importDocument(content)).rejects.toMatchObject({
+                    code: "emptyDocument",
+                });
 
-                expect(surface.newDiagram).toHaveBeenCalledOnce();
-                expect(surface.reloadDiagram).not.toHaveBeenCalled();
+                const surfaceCalls: unknown[] = Object.values(surface)
+                    .filter((member) => vi.isMockFunction(member))
+                    .flatMap((method): unknown[] => method.mock.calls);
+                expect(surfaceCalls).toEqual([]);
+                expect(afterImport).not.toHaveBeenCalled();
             },
         );
 
@@ -107,15 +113,6 @@ describe("createSurfaceDocument", () => {
             expect(afterImport.mock.invocationCallOrder[0]).toBeGreaterThan(
                 surface.reloadDiagram.mock.invocationCallOrder[0]!,
             );
-        });
-
-        it("hands missing content to the readonly viewer as empty XML", async () => {
-            const surface = viewerSurface();
-            const { surfaceDocument } = surfaceDocumentOn(surface);
-
-            await surfaceDocument.importDocument(undefined);
-
-            expect(surface.reloadDiagram).toHaveBeenCalledExactlyOnceWith("");
         });
 
         it("logs the import warnings to the host", async () => {
@@ -260,10 +257,10 @@ describe("createSurfaceDocument canRead", () => {
         expect(surface.reloadDiagram).not.toHaveBeenCalled();
     });
 
-    it("reads a blank text as readable without asking, since the session opens it as a new diagram", async () => {
-        const { surface, guard } = surfaceWithGuard("rejected");
+    it("reads a blank text as unreadable without asking: it has nothing to draw", async () => {
+        const { surface, guard } = surfaceWithGuard("accepted");
 
-        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead("  ")).resolves.toBe(true);
+        await expect(surfaceDocumentOn(surface).surfaceDocument.canRead("  ")).resolves.toBe(false);
         expect(guard.inspect).not.toHaveBeenCalled();
     });
 

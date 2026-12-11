@@ -16,7 +16,6 @@ import {
     ENGINE_NAMESPACE,
     ExecutionPlatformAttributeNames,
     executionPlatformAttributeNames,
-    isBlankDocument,
     MODELER_NAMESPACE_URI,
     NEW_MODEL_HISTORY_TIME_TO_LIVE,
     readConflictMarkers,
@@ -118,13 +117,6 @@ export class BpmnDocument {
             return BpmnDocument.emptyEngineNeutral();
         }
         return BpmnDocument.empty(choice, getLatestVersion(choice));
-    }
-
-    /**
-     * Returns `true` when the document holds no XML yet (a new or whitespace-only file).
-     */
-    isEmpty(): boolean {
-        return isBlankDocument(this.xml);
     }
 
     /** Whether Git left its conflict markers in the document, so it is no BPMN to open. */

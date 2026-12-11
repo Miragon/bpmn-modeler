@@ -81,7 +81,8 @@ export class BpmnModelerService {
             if (!snapshot) return false;
             let doc = new BpmnDocument(snapshot.content);
 
-            if (doc.isEmpty()) {
+            // An emptied document is posted as it is: the page shows it read-only.
+            if (this.documents.isNewFile(editorId, snapshot.content)) {
                 const xml = await this.documents.initializeEmpty(editorId, snapshot, async () => {
                     const engine = await this.picker.choose(newModelEnginePrompt());
                     if (engine === undefined) {

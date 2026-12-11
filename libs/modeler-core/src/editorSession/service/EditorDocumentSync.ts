@@ -105,6 +105,10 @@ export class EditorDocumentSync {
         };
     }
 
+    isNewFile(editorId: string, content: string): boolean {
+        return (this.histories.get(editorId) ?? new DocumentReadHistory()).isNewFile(content);
+    }
+
     /**
      * Writes and saves the content `create` returns into an empty document,
      * unless the session already saw a model in it other than its own
@@ -121,7 +125,7 @@ export class EditorDocumentSync {
         snapshot: DocumentSnapshot,
         create: () => string | Promise<string>,
     ): Promise<string | undefined> {
-        if (this.histories.get(editorId)?.blankIsNewFile() === false) return undefined;
+        if (!this.isNewFile(editorId, snapshot.content)) return undefined;
         if (this.initializations.get(editorId)?.isCurrent()) return undefined;
         this.initializations.set(editorId, snapshot);
         try {

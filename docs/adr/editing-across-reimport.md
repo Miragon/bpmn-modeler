@@ -1,7 +1,7 @@
 # Editing across a re-import
 
 - Status: accepted
-- Last reviewed: 2026-12-10
+- Last reviewed: 2026-12-11
 
 ## Context
 
@@ -44,7 +44,7 @@ guarded. The walk fills a missing `plane.bpmnElement` and adds each lane to its 
 keeps the roots it adds by id, as the canvas does, so a root bpmn-js cannot set (a process with an
 empty or no id) or cannot draw (a root whose DI is a shape) is rejected too. Stage B's contract adapter gets the guard through the `DiagramTextGuard` port. Hosts
 ask `isReadableBy(surface, text)` from the unpublished editing entry before they believe a text's
-engine. Costs: the dry walk adds about 4.5 / 15 / 45 ms at 500 / 2000 / 5000 nodes in Chromium (the
+engine; it answers `false` for a blank text, which has nothing to draw. Costs: the dry walk adds about 4.5 / 15 / 45 ms at 500 / 2000 / 5000 nodes in Chromium (the
 parse, 21 / 47 / 112 ms, only moved); both upstream assumptions are pinned by the upstream-shape
 test, and a broken one costs a second parse or an unchecked structure, reported once; agreement
 with bpmn-js is shown on fixed texts and on every cut at a tag's end, not proven; a failure the

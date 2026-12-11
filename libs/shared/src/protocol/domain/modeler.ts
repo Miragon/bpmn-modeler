@@ -101,6 +101,7 @@ import type {
 
 // =================================== Queries ==================================>
 export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
+    /** In `viewerMode: "modeler"` a blank content is a document someone emptied: the core sets up a new file first. */
     public readonly content: string;
 
     /**

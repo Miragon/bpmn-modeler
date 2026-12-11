@@ -7,7 +7,7 @@ import {
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
 
-import type { ReadabilityChange } from "../domain/documentReadability";
+import { emptyDocument, type ReadabilityChange } from "../domain/documentReadability";
 import { IMPORT_THROTTLE_MIN_MS } from "../domain/importThrottle";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { WebviewDocumentSync } from "./webviewDocumentSync";
@@ -732,6 +732,29 @@ describe("WebviewDocumentSync's readability", () => {
 
         expect(sync.hasPendingHostUpdate()).toBe(true);
         await sync.importNow("<valid/>", 3);
+        expect(sync.hasPendingHostUpdate()).toBe(false);
+    });
+
+    it("keeps the last import's revision and the host's text while the document is empty, and follows the cause", async () => {
+        const changes: ReadabilityChange[] = [];
+        const { sync } = createSync(
+            { importDocument: importing({ "": emptyDocument(), "<broken/>": rejected }) },
+            (change) => changes.push(change),
+        );
+        await sync.importNow("<valid/>", 1);
+
+        await sync.importNow("", 2).catch(() => undefined);
+        expect(sync.documentRevision()).toBe(1);
+        expect(sync.hasPendingHostUpdate()).toBe(true);
+        await sync.importNow("<broken/>", 3).catch(() => undefined);
+        await sync.importNow("<valid/>", 4);
+
+        expect(changes).toEqual([
+            { kind: "becameUnreadable", cause: "emptyDocument" },
+            { kind: "causeChanged", cause: "unreadableText" },
+            { kind: "becameReadable" },
+        ]);
+        expect(sync.documentRevision()).toBe(4);
         expect(sync.hasPendingHostUpdate()).toBe(false);
     });
 

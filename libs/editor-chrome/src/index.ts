@@ -6,6 +6,7 @@ export * from "./host/service/hostReplies";
 export * from "./host/service/webviewStateStore";
 export { IMPORT_THROTTLE_MIN_MS } from "./document/domain/importThrottle";
 export {
+    emptyDocument,
     HostDocumentReadability,
     READ_ONLY_BANNER_DELAY_MS,
     READ_ONLY_BANNER_KEYS,

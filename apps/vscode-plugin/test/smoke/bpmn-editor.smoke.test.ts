@@ -122,19 +122,22 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await expect.poll(() => taskNameInFile(file)).toBe(ORIGINAL_TASK_NAME);
     });
 
-    it("asks nothing and writes nothing when a text edit beside empties the diagram, and draws the restored text", async () => {
+    it("asks nothing and writes nothing when a text edit beside empties the diagram, says it is empty, and draws the restored text", async () => {
         const file = suite.file(BPMN_FILE);
         const original = await readFile(file, "utf8");
         const webview = await suite.open(BPMN_FILE, diagramRendered);
         const picker = vscode().page.locator(".quick-input-widget");
+        const emptyBanner = webview.locator(".read-only-banner[role='alert']", {
+            hasText: "This file is empty right now.",
+        });
         const documentText = async () =>
             (await vscode().documentTexts("file")).find((document) => document.path === file)?.text;
 
         for (let attempt = 1; attempt <= 5; attempt++) {
             await vscode().setDocumentText(file, "");
-            // The host answers nothing to an emptied document, so there is no signal to
-            // wait for; before the fix the platform pick opened within 50 ms.
-            await vscode().page.waitForTimeout(1000);
+            // The banner waits out its delay; a platform pick would have opened within 50 ms.
+            await emptyBanner.waitFor({ state: "visible" });
+            expect(await webview.locator("[data-read-only-shown]").count()).toBe(1);
             expect(await picker.isVisible()).toBe(false);
             expect(await documentText()).toBe("");
 
@@ -145,6 +148,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
             );
 
             await expect.poll(() => taskLabel(webview)).toBe(restoredName);
+            await emptyBanner.waitFor({ state: "detached" });
             expect(await picker.isVisible()).toBe(false);
         }
     });

@@ -10,8 +10,8 @@ import type { EditingLockTarget, ReadOnlyBannerView } from "../port/readOnlyCanv
 /**
  * The page's read-only state while its document cannot be read: it locks each
  * surface it is given at once and shows the banner once it is due, after the
- * delay or at the first edit the lock refused, and undoes both at once with
- * the next readable text.
+ * delay or at the first edit the lock refused, with the newest cause, and
+ * undoes both at once with the next readable text.
  */
 export class ReadOnlyCanvas {
     private cause: UnreadableCause | undefined;
@@ -53,6 +53,10 @@ export class ReadOnlyCanvas {
             this.enteredAt = Date.now();
             this.target?.lock(lockReasonOf(change.cause));
             this.scheduleBanner(readOnlyBannerDueAt(this.enteredAt));
+        } else if (change.kind === "causeChanged") {
+            // The lock keeps its reason: both causes lock for the same one.
+            this.cause = change.cause;
+            if (this.shown) this.banner?.show(readOnlyBannerTexts(change.cause));
         } else if (change.kind === "becameReadable") {
             this.cause = undefined;
             this.clearTimer();

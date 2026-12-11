@@ -1,8 +1,9 @@
 {
     "note": "Templates the banner of a canvas whose document cannot be read passes to translate(), recorded by apps/bpmn-webview/src/domain/readOnlyBannerTextsHarvest.spec.ts. Refresh it with `corepack yarn vitest run --project bpmn-webview apps/bpmn-webview/src/domain/readOnlyBannerTextsHarvest.spec.ts -u`. Feeds the needed-key set alongside the browser harvests.",
-    "count": 2,
+    "count": 3,
     "keys": [
         "The diagram can be edited again.",
+        "This file is empty right now. The diagram is read-only until the file has a diagram again.",
         "This file isn't a valid BPMN diagram right now. The diagram is read-only until the text is valid again."
     ]
 }

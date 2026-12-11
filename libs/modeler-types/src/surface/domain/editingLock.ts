@@ -34,9 +34,14 @@ export function unreadableText(message: string, cause?: unknown): UnreadableText
 
 /** Whether an import failed on the text it was given, not on the editor. */
 export function isUnreadableText(error: unknown): boolean {
+    return hasRejectionCode(error, UNREADABLE_TEXT);
+}
+
+/** Whether `error` is an import rejection marked with `code`. */
+export function hasRejectionCode(error: unknown, code: string): boolean {
     return (
         typeof error === "object" &&
         error !== null &&
-        (error as { readonly code?: unknown }).code === UNREADABLE_TEXT
+        (error as { readonly code?: unknown }).code === code
     );
 }

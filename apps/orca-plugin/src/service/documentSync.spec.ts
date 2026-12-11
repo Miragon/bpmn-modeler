@@ -65,6 +65,7 @@ class FakeCanvas implements ModelCanvas {
 
     async importText(text: string): Promise<CanvasImport> {
         this.imported.push(text);
+        if (text === "") return { kind: "unreadable", cause: "emptyDocument" };
         if (this.refuses(text)) return { kind: "unreadable", cause: "unreadableText" };
         if (this.fails(text)) return { kind: "failed" };
         this.shown = text;
@@ -210,6 +211,37 @@ describe("syncDocument", () => {
         await sync.imported();
         expect(changes).toEqual([
             { kind: "becameUnreadable", cause: "unreadableText" },
+            { kind: "becameReadable" },
+        ]);
+    });
+
+    it("writes nothing while the document is emptied, follows the cause, and writes again after a text imports", async () => {
+        const session = new FakeSession("a");
+        const canvas = new FakeCanvas();
+        const changes: ReadabilityChange[] = [];
+        const sync = syncDocument(session, canvas, {
+            onReadabilityChanged: (change) => changes.push(change),
+        });
+        await sync.ready;
+        session.replace("");
+        await sync.imported();
+        canvas.edit("b");
+        await settled();
+        session.replace("broken");
+        session.replace("");
+        await sync.imported();
+        expect(session.changes).toEqual([]);
+
+        session.replace("c");
+        await sync.imported();
+        canvas.edit("d");
+        await settled();
+
+        expect(session.changes).toEqual(["exported d"]);
+        expect(changes).toEqual([
+            { kind: "becameUnreadable", cause: "emptyDocument" },
+            { kind: "causeChanged", cause: "unreadableText" },
+            { kind: "causeChanged", cause: "emptyDocument" },
             { kind: "becameReadable" },
         ]);
     });

@@ -29,7 +29,8 @@ export class DocumentReadHistory {
         if (this.firstModel === this.initialization) this.firstModel = undefined;
     }
 
-    blankIsNewFile(): boolean {
-        return this.firstModel === undefined && !this.heldTwoModels;
+    /** Whether `content` is a new file to initialise. */
+    isNewFile(content: string): boolean {
+        return isBlankDocument(content) && this.firstModel === undefined && !this.heldTwoModels;
     }
 }

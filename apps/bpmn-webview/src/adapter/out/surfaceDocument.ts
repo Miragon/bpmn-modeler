@@ -1,3 +1,4 @@
+import { emptyDocument } from "@miragon/bpmn-modeler-editor-chrome";
 import { LogWarningCommand } from "@miragon/bpmn-modeler-shared";
 import { formatErrors, isBlankDocument } from "@miragon/bpmn-modeler-types";
 import { isEditableSurface, isModelerSurface } from "@miragon/bpmn-modeler/mode";
@@ -13,15 +14,17 @@ interface SurfaceDocumentPorts {
     afterImport(): void;
 }
 
-/** Opens a host document in `surface` as the document session does. */
-export function openSurfaceContent(
+/**
+ * Opens a host document in `surface` as the document session does. A blank
+ * text is refused before the surface is touched: the host sets up a new file
+ * before it sends it, so a blank text is a document someone emptied.
+ */
+export async function openSurfaceContent(
     surface: SurfaceHandle,
     content: string | undefined,
 ): Promise<{ warnings: unknown[] }> {
-    // The readonly viewer cannot start a blank diagram, so it always loads the host XML.
-    return isBlankDocument(content) && isEditableSurface(surface)
-        ? surface.newDiagram()
-        : surface.reloadDiagram(content ?? "");
+    if (isBlankDocument(content)) throw emptyDocument();
+    return surface.reloadDiagram(content ?? "");
 }
 
 /**
