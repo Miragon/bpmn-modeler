@@ -84,12 +84,14 @@ outside this repository.
   race band takes many minutes; a CI job would hold a copy of designIQ's build steps.
 - **Every count is checked before it is trusted.** Each run first causes one refused edit, one
   notice and one "File Modified Since" and prints a detector that misses its own as blind. A count
-  the run could not take is printed as "not measured", never as 0, and the race band counts only
-  tries in which designIQ refused a pull.
+  the run could not take is printed as "not measured", never as 0: a try that failed in the
+  harness or a follow-up drag that could not be made keeps a criterion from reading "met". The race
+  band counts only tries in which designIQ refused a pull, and criterion 4 needs 100 of them.
 
 Costs: the soak builds our repository in the container on every run (about 1.5 minutes) and
 designIQ per state. It reads designIQ's log texts, setting keys and build scripts, and VS Code's
 log lines for a refused edit and a save error, so a change on either side breaks it until the
 soak follows; the detector check makes that loud rather than silent. A refusal by VS Code carries
-no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names.
+no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names. A spec
+builds that log line with the core's own function, so a rewording fails there.
 

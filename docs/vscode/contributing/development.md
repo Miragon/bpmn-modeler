@@ -467,7 +467,8 @@ corepack yarn workspace vs-code-bpmn-modeler soak:real-chain --help
 from `--remote` (default `origin`) and merges the pull requests or branches
 into it in a throwaway worktree under the system's temp folder, with signing
 off. Nothing is pushed, and the checkout's branches stay as they are. A merge
-conflict stops the run with exit code 3. designIQ needs Node 23.6 or newer:
+conflict stops the run with exit code 3. The run needs Docker or podman
+(`CONTAINER_ENGINE` picks one). designIQ needs Node 23.6 or newer:
 `--designiq-node` or `SOAK_DESIGNIQ_NODE` names it, else the Node that runs
 the command is used.
 
@@ -488,10 +489,17 @@ the command is used.
 3. A detector check causes one refused edit, one notice and one "File Modified
    Since" on a scratch file. A detector that misses its own event is printed
    as blind, and the criteria it feeds as not measured.
-4. Each try starts clean (the fixture in the room, no dirty tab), acts with
-   the real mouse and keyboard, waits until the chain is quiet, and reads the
-   room, the document, the tab, the canvas, the notices and the logs. A drag of
-   `EndEvent_OrderShipped` that never reaches the room counts as a wedge.
+4. Each try starts from a clean chain: the document equals the room, no tab is
+   dirty, and the canvas shows the diagram. The fixture goes back into the room
+   at the start of each scenario, before each `undo-after-peer` try, and after
+   an unclean start or a try that failed in the harness; otherwise a try starts
+   from the room the previous one left. It acts with the real mouse and
+   keyboard, waits until the chain is quiet, and reads the room, the document,
+   the tab, the canvas, the notices and the logs. Then one drag of
+   `StartEvent_OrderReceived` follows: one that never reaches the room counts
+   as a wedge. One that cannot be made (no hit box, something covers the
+   event) leaves the try's wedge unprobed. A try during which the peer lost its
+   connection to the Live Host counts as a harness error.
 
 | Scenario | Does |
 | --- | --- |
@@ -505,16 +513,17 @@ the command is used.
 
 `race-band` aims the peer's write at our write and corrects the aim from the
 offset it measured. Only a try in which designIQ refused a pull says anything
-about the band; `--until-band-hits <n>` goes on until n such tries, up to
-`--max-tries`.
+about the band; `--until-band-hits <n> --max-tries <m>` goes on until n such
+tries or m tries in all. Criterion 4 needs 100 band hits.
 
 **The summary.** Per state it names the designIQ commit, its base and the
 merged pull requests, designIQ's extension version, our commit and version and
-the VS Code version. Per scenario it counts edits lost (with a new notice,
-under an open notice, in the log only, or silently), peer changes reverted,
-wedges, blank canvases, stuck overlays, "File Modified Since", tabs left dirty
-and the notices shown, then the verdict on criteria 4, 5 and 7 of the epic.
-What a run could not see is printed as "not measured", never as 0. With two
+the VS Code version. Per scenario it counts edits lost (with a notice, or
+silently: in our log only or not even there), peer changes reverted, wedges,
+blank canvases, stuck overlays, "File Modified Since", tabs left dirty and the
+notices shown, then the verdict on criteria 4, 5 and 7 of the epic. What a run
+could not see is printed as "not measured", never as 0; a try that failed in
+the harness keeps every criterion from reading "met". With two
 states a side-by-side table follows. Everything lands in
 `test-results/real-chain-soak/<run>/`: `summary.txt`, `summary.json`, each
 try as a line of `tries.jsonl`, a screenshot of each notable try, the Live
