@@ -11,7 +11,7 @@ export default defineConfig({
     test: {
         name: "vscode-plugin",
         environment: "node",
-        include: ["src/**/*.{spec,test}.{ts,tsx}"],
+        include: ["src/**/*.{spec,test}.{ts,tsx}", "test/soak/**/*.spec.ts"],
         // `@miragon/bpmnlint-plugin-rules`' pre-built ESM has one extensionless deep
         // import (`bpmnlint/lib/resolver/static-resolver`) that strict native
         // Node ESM rejects; inline it through Vite's resolver (as webpack/Bun do).

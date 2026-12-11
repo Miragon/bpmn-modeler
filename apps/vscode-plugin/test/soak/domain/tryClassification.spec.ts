@@ -1,0 +1,275 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import type { LogLine } from "./logLines";
+import { classifyTry } from "./tryClassification";
+import type { TryObservation } from "./tryObservation";
+
+const ROOM = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
+const T0 = 1_000_000;
+const OUR_NOTICE = "Your last edit in order.bpmn could not be written to the file.";
+
+const line = (at: number, text: string, level = "warning"): LogLine => ({ at, level, text });
+const refusal = (at: number) =>
+    line(at, "IGNORING workspace edit: Error: designiq:/x/order.bpmn has changed in the meantime");
+const ourRefusal = (at: number) =>
+    line(
+        at,
+        "order.bpmn: an edit from the editor's sync was not written: the editor refused the write.",
+    );
+
+function observation(overrides: Partial<TryObservation> = {}): TryObservation {
+    return {
+        scenario: "race-band",
+        tryIndex: 0,
+        startedAt: T0,
+        endedAt: T0 + 3_000,
+        local: { made: true, landed: true },
+        peer: { landed: true },
+        roomText: ROOM,
+        document: { text: ROOM, isDirty: false },
+        tabDirty: false,
+        canvas: { shapes: 7, containerArea: 800 * 600, overlays: [] },
+        notices: [],
+        ourNoticeShownBefore: null,
+        ourLog: [],
+        rendererLog: [],
+        pageErrors: [],
+        followUp: "landed",
+        ...overrides,
+    };
+}
+
+describe("classifyTry", () => {
+    it("keeps both edits of a clean try", () => {
+        expect(classifyTry(observation())).toMatchObject({
+            local: "kept",
+            peer: "kept",
+            diverged: false,
+            wedged: false,
+            blankCanvas: false,
+            stuckOverlays: [],
+            tabLeftDirty: false,
+            harnessError: null,
+        });
+    });
+
+    it("counts a peer change missing from the room as reverted", () => {
+        expect(classifyTry(observation({ peer: { landed: false } })).peer).toBe("reverted");
+    });
+
+    it.each([
+        ["a new notice", { notices: [{ at: T0 + 500, text: OUR_NOTICE }] }, "lostWithNewNotice"],
+        [
+            "a notice still open from an earlier drop",
+            { ourNoticeShownBefore: T0 - 10_000, ourLog: [ourRefusal(T0 + 100)] },
+            "lostCoveredByOpenNotice",
+        ],
+        ["our log line only", { ourLog: [ourRefusal(T0 + 100)] }, "lostLogOnly"],
+        [
+            "a notice older than 30 s and a log line",
+            { ourNoticeShownBefore: T0 - 40_000, ourLog: [ourRefusal(T0 + 100)] },
+            "lostLogOnly",
+        ],
+        ["nothing", {}, "lostSilently"],
+    ] as const)("tells a lost local edit with %s", (_name, overrides, outcome) => {
+        expect(
+            classifyTry(observation({ local: { made: true, landed: false }, ...overrides })).local,
+        ).toBe(outcome);
+    });
+
+    it("counts a gesture that never took effect as not made, not as lost", () => {
+        expect(classifyTry(observation({ local: { made: false, landed: false } })).local).toBe(
+            "notMade",
+        );
+    });
+
+    it("reports no local edit where the scenario makes none", () => {
+        expect(classifyTry(observation({ local: undefined })).local).toBe("none");
+    });
+
+    it("finds a document that differs from the room", () => {
+        expect(
+            classifyTry(observation({ document: { text: `${ROOM} `, isDirty: false } })).diverged,
+        ).toBe(true);
+    });
+
+    it.each([
+        ["a follow-up drag without effect on a readable room", {}, true],
+        ["the room is empty", { roomText: "" }, false],
+        ["the canvas shows the read-only banner", { canvasOverlays: ["readOnlyBanner"] }, false],
+    ])("calls the editor wedged when %s: %s", (_name, overrides, wedged) => {
+        const { canvasOverlays, ...rest } = overrides as {
+            canvasOverlays?: string[];
+            roomText?: string;
+        };
+        const verdict = classifyTry(
+            observation({
+                followUp: "noEffect",
+                ...rest,
+                ...(canvasOverlays
+                    ? { canvas: { shapes: 7, containerArea: 1, overlays: canvasOverlays } }
+                    : {}),
+            }),
+        );
+        expect(verdict.wedged).toBe(wedged);
+    });
+
+    it("counts a follow-up edit dropped with a log line as lost, not wedged", () => {
+        expect(classifyTry(observation({ followUp: "lost" }))).toMatchObject({
+            wedged: false,
+            followUpLost: true,
+        });
+    });
+
+    it.each([
+        [{ shapes: 0, containerArea: 1000, overlays: [] }, true],
+        [{ shapes: 7, containerArea: 0, overlays: [] }, true],
+        [{ shapes: 7, containerArea: 1000, overlays: [] }, false],
+    ])("finds a blank canvas %j", (canvas, blank) => {
+        expect(classifyTry(observation({ canvas })).blankCanvas).toBe(blank);
+    });
+
+    it("does not call the canvas blank while the room holds no diagram", () => {
+        expect(
+            classifyTry(
+                observation({
+                    roomText: "",
+                    canvas: { shapes: 0, containerArea: 1, overlays: [] },
+                }),
+            ).blankCanvas,
+        ).toBe(false);
+    });
+
+    it.each(["dragGroup", "dragging", "cursor", "directEditing", "busySurface", "readOnlyBanner"])(
+        "reports the stuck overlay %s",
+        (marker) => {
+            expect(
+                classifyTry(
+                    observation({ canvas: { shapes: 7, containerArea: 1, overlays: [marker] } }),
+                ).stuckOverlays,
+            ).toEqual([marker]);
+        },
+    );
+
+    it("does not report the read-only banner while the room is empty", () => {
+        expect(
+            classifyTry(
+                observation({
+                    roomText: "",
+                    canvas: { shapes: 7, containerArea: 1, overlays: ["readOnlyBanner"] },
+                }),
+            ).stuckOverlays,
+        ).toEqual([]);
+    });
+
+    it("counts save errors and File Modified Since from the renderer log and the notices", () => {
+        const verdict = classifyTry(
+            observation({
+                rendererLog: [
+                    line(
+                        T0 + 1,
+                        "[text file model] handleSaveError(1) - exit - resulted in a save error: FileOperationError: File Modified Since",
+                        "error",
+                    ),
+                    line(
+                        T0 + 2,
+                        "[text file model] handleSaveError(1) - exit - resulted in a save error: Error: other",
+                        "error",
+                    ),
+                ],
+                notices: [
+                    {
+                        at: T0 + 3,
+                        text: "Failed to save 'order.bpmn': The content of the file is newer. Please compare.",
+                    },
+                ],
+            }),
+        );
+        expect(verdict).toMatchObject({ saveErrors: 2, fileModifiedSince: 1 });
+    });
+
+    it("takes the toasts when they show more File Modified Since than the log", () => {
+        const notice = {
+            at: T0 + 3,
+            text: "Failed to save 'order.bpmn': The content of the file is newer.",
+        };
+        expect(classifyTry(observation({ notices: [notice, notice] })).fileModifiedSince).toBe(2);
+    });
+
+    it.each([
+        [{ tabDirty: true }, true],
+        [{ document: { text: ROOM, isDirty: true } }, true],
+        [{}, false],
+    ])("finds a tab left dirty %j", (overrides, dirty) => {
+        expect(classifyTry(observation(overrides)).tabLeftDirty).toBe(dirty);
+    });
+
+    it("attributes the refusals that are not our refused writes to designIQ", () => {
+        const verdict = classifyTry(
+            observation({
+                rendererLog: [refusal(T0 + 10), refusal(T0 + 20), refusal(T0 + 900)],
+                ourLog: [ourRefusal(T0 + 21)],
+                race: { fireDelayMs: -3, offsetMs: null },
+            }),
+        );
+        expect(verdict.refusals).toEqual({ total: 3, ours: 1, designIq: 2 });
+        expect(verdict.band).toBe("hit");
+    });
+
+    it("does not call a try with only our own refused write a band hit", () => {
+        const verdict = classifyTry(
+            observation({
+                rendererLog: [refusal(T0 + 10)],
+                ourLog: [ourRefusal(T0 + 12)],
+                local: { made: true, landed: false },
+                race: { fireDelayMs: -3, offsetMs: null },
+            }),
+        );
+        expect(verdict.refusals).toEqual({ total: 1, ours: 1, designIq: 0 });
+        expect(verdict.band).toBe("miss");
+    });
+
+    it("leaves the band out of the verdict of a scenario that does not aim at it", () => {
+        expect(classifyTry(observation({ rendererLog: [refusal(T0 + 10)] })).band).toBeNull();
+    });
+
+    it.each([
+        [{ localUndone: true, peerReverted: false }, "localUndone"],
+        [{ localUndone: false, peerReverted: true }, "peerReverted"],
+        [{ localUndone: true, peerReverted: true }, "both"],
+        [{ localUndone: false, peerReverted: false }, "nothing"],
+    ])("tells what Ctrl+Z undid: %j", (undo, outcome) => {
+        expect(classifyTry(observation({ undo })).undo).toBe(outcome);
+    });
+
+    it("groups the notices by kind", () => {
+        expect(
+            classifyTry(
+                observation({
+                    notices: [
+                        { at: T0, text: OUR_NOTICE },
+                        {
+                            at: T0,
+                            text: "Failed to save 'order.bpmn': The content of the file is newer.",
+                        },
+                    ],
+                }),
+            ).notices.map(({ kind }) => kind),
+        ).toEqual(["ourDroppedEdit", "fileModifiedSince"]);
+    });
+
+    it("never counts a harness error as a pass", () => {
+        const verdict = classifyTry(observation({ harnessError: "no hit box for Task_ShipOrder" }));
+        expect(verdict.harnessError).toBe("no hit box for Task_ShipOrder");
+        expect(verdict.local).toBe("none");
+        expect(verdict.peer).toBe("none");
+    });
+
+    it("keeps the scenario's own findings", () => {
+        expect(classifyTry(observation({ findings: ["noBannerWhileEmpty"] })).findings).toEqual([
+            "noBannerWhileEmpty",
+        ]);
+    });
+});
