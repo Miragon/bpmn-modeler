@@ -8,6 +8,7 @@ import {
     DROPPED_EDIT_NOTICE_ID,
     droppedEditLogLine,
     droppedEditNotice,
+    refusedForOutsideChangeLogLine,
     SHOW_LOG_LABEL,
 } from "./droppedEditNotice";
 
@@ -410,5 +411,13 @@ describe("droppedEditNotice for a label the read-only canvas refused", () => {
         ],
     ])("%s", (_name, loss, message) => {
         expect(droppedEditNotice("order.bpmn", [pageDrop(loss)]).message).toBe(message);
+    });
+});
+
+describe("refusedForOutsideChangeLogLine", () => {
+    it("names the file, the write's revision and the one the file changed to", () => {
+        expect(refusedForOutsideChangeLogLine("order.bpmn", 3, 4)).toBe(
+            "order.bpmn: the editor refused a write made against revision 3: the file changed to revision 4 while it was written.",
+        );
     });
 });

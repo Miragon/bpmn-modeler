@@ -1,15 +1,13 @@
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
-import {
-    DocumentWriteOutcome,
-    hostWriteOutcome,
-    refusedForOutsideChangeLogLine,
-} from "../domain/documentWrite";
+import { DocumentWriteOutcome, hostWriteOutcome } from "../domain/documentWrite";
+import { refusedForOutsideChangeLogLine } from "../domain/droppedEditNotice";
 import { EditorSessionStore } from "./EditorSessionStore";
 
 /**
  * The open editors' documents, addressed by `editorId`: routes each call to
- * the editor's {@link EditorHandle}, the only holder of the host's document.
+ * the editor's {@link EditorHandle}, the only holder of the host's document,
+ * and reads a write the host refused while its document changed as stale.
  *
  * Every method takes an explicit `editorId` so operations always reach the
  * correct document when editors are open side-by-side — avoiding the split-view

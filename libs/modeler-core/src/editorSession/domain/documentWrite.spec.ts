@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-    DocumentWriteOutcome,
-    hostWriteOutcome,
-    refusedForOutsideChangeLogLine,
-} from "./documentWrite";
+import { DocumentWriteOutcome, hostWriteOutcome } from "./documentWrite";
 
 describe("hostWriteOutcome", () => {
     it.each<[DocumentWriteOutcome, boolean, DocumentWriteOutcome]>([
@@ -22,12 +18,4 @@ describe("hostWriteOutcome", () => {
             expect(hostWriteOutcome(answer, moved)).toBe(expected);
         },
     );
-});
-
-describe("refusedForOutsideChangeLogLine", () => {
-    it("names the file, the write's revision and the one the file changed to", () => {
-        expect(refusedForOutsideChangeLogLine("order.bpmn", 3, 4)).toBe(
-            "order.bpmn: the editor refused a write made against revision 3: the file changed to revision 4 while it was written.",
-        );
-    });
 });

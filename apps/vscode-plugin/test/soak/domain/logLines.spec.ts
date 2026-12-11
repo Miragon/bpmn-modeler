@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
-import { refusedForOutsideChangeLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/documentWrite";
+import {
+    droppedEditLogLine,
+    refusedForOutsideChangeLogLine,
+} from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
 
 import {
     isEditRefusal,

@@ -87,12 +87,3 @@ export function hostWriteOutcome(
 ): DocumentWriteOutcome {
     return answer === "refused" && revisionMovedDuringWrite ? "stale" : answer;
 }
-
-/** The output-channel line for one write the host refused because the document changed while it was written. */
-export function refusedForOutsideChangeLogLine(
-    fileName: string,
-    writeRevision: number,
-    documentRevision: number,
-): string {
-    return `${fileName}: the editor refused a write made against revision ${writeRevision}: the file changed to revision ${documentRevision} while it was written.`;
-}
