@@ -150,6 +150,30 @@ describe("the BPMN editor in Orca", () => {
         expect((await editor.stub()).edits).toBeGreaterThan(0);
     });
 
+    it("keeps the last diagram read-only while an agent emptied the file, and editable with the next valid text", async () => {
+        const editor = await open();
+        const banner = editor.page.locator(".read-only-banner[role='alert']");
+        const [x, y] = BPMN_DELETION.at;
+        await editor.replace("");
+        await banner.waitFor({ state: "visible" });
+        expect(await banner.textContent()).toContain("This file is empty right now.");
+
+        await editor.page.mouse.move(x, y);
+        await editor.page.mouse.down();
+        await editor.page.mouse.move(x, y + 60, { steps: 5 });
+        await editor.page.mouse.move(x, y + 120, { steps: 5 });
+        await editor.page.mouse.up();
+        await editor.settle();
+        expect(await editor.elementAt(BPMN_DELETION.at)).toBe(BPMN_DELETION.id);
+        expect((await editor.stub()).edits).toBe(0);
+
+        await editor.replace(smoke);
+        await banner.waitFor({ state: "detached" });
+        await deletePlaceOrder(editor);
+        await editor.settle();
+        expect((await editor.stub()).edits).toBeGreaterThan(0);
+    });
+
     it("copies and pastes an element inside the editor", async () => {
         const editor = await open();
         await editor.page.mouse.click(...BPMN_DELETION.at);

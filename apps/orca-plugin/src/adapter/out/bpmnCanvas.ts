@@ -7,10 +7,15 @@ import {
     type SurfaceFactories,
     type SurfaceHandle,
 } from "@miragon/bpmn-modeler/mode";
-import { type HostThemeKind, unreadableCauseOf } from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    emptyDocument,
+    type HostThemeKind,
+    unreadableCauseOf,
+} from "@miragon/bpmn-modeler-editor-chrome";
 import { isReadableBy } from "@miragon/bpmn-modeler/unpublished-editing";
 import { detectEngine, engineSwitchFor, isBlankDocument } from "@miragon/bpmn-modeler-types";
 
+import { blankTextOpens } from "../../domain/blankText";
 import type { ModelCanvas } from "../../port/modelCanvas";
 import { memoryClipboard } from "./memoryClipboard";
 
@@ -71,7 +76,9 @@ function surfaceFactories(panelParent: HTMLElement, clipboard: ClipboardOptions)
  * Orca hands over that the live editor can read; a text for another engine
  * rebuilds the session, since a surface's engine is fixed when it is created.
  * An unreadable text names no engine and goes to the kept session, which
- * rejects it and keeps its diagram.
+ * rejects it and keeps its diagram. A blank text opens a new diagram only in a
+ * tab that never held a model; otherwise it is an emptied document, refused
+ * without touching the canvas.
  */
 export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
     const { view, design, implement } = surfaceFactories(options.panelParent, {
@@ -84,6 +91,8 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
     let theme = options.theme;
     let engine: DetectedEngine;
     let session: ModeSession | undefined;
+    let heldModel = false;
+    let showsNewModel = false;
 
     const canvasFocus = (): CanvasFocus | undefined =>
         session?.getHandle().getService<CanvasFocus>("canvas");
@@ -99,7 +108,10 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
             onSurfaceCreated: (surface) => options.onSurfaceCreated?.(surface),
         });
         const liveSession = session;
-        liveSession.onContentChanged(() => editListeners.forEach((listener) => listener()));
+        liveSession.onContentChanged(() => {
+            heldModel = true;
+            editListeners.forEach((listener) => listener());
+        });
         return liveSession;
     }
 
@@ -114,13 +126,30 @@ export function createBpmnCanvas(options: BpmnCanvasOptions): BpmnCanvas {
         return engineSwitch === "switch" ? startSession(nextEngine) : session;
     }
 
-    async function show(text: string): Promise<void> {
-        const surface = (await sessionFor(text)).getHandle();
-        if (isBlankDocument(text) && isEditableSurface(surface)) {
+    async function showBlank(): Promise<void> {
+        const opening = blankTextOpens({ editable: !options.readOnly, heldModel, showsNewModel });
+        if (opening === "keepNewModel") return;
+        if (opening === "emptiedDocument") {
+            // A tab whose first text is blank still gets a canvas, empty and locked.
+            if (!session) await startSession(undefined);
+            throw emptyDocument();
+        }
+        const live = session && engine === undefined ? session : await startSession(undefined);
+        const surface = live.getHandle();
+        if (isEditableSurface(surface)) {
             await surface.newDiagram();
+            showsNewModel = true;
+        }
+    }
+
+    async function show(text: string): Promise<void> {
+        if (isBlankDocument(text)) {
+            await showBlank();
             return;
         }
-        await surface.reloadDiagram(text);
+        await (await sessionFor(text)).getHandle().reloadDiagram(text);
+        heldModel = true;
+        showsNewModel = false;
     }
 
     return {

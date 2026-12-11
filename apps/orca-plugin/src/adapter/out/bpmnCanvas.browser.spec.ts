@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
+import type { SurfaceHandle } from "@miragon/bpmn-modeler/mode";
 import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
 
 import { type BpmnCanvas, type BpmnCanvasOptions, createBpmnCanvas } from "./bpmnCanvas";
@@ -287,9 +288,92 @@ describe("Orca's Implement surface without the two features", () => {
         await nextFrame();
         expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
         expect(await canvas.exportText()).toContain('zeebe:modelerTemplate="io.example.rest"');
+    });
+});
+
+function mountReadOnlyCanvas(onSurfaceCreated?: BpmnCanvasOptions["onSurfaceCreated"]) {
+    const container = document.createElement("div");
+    container.style.cssText = "position:absolute;left:0;top:0;width:800px;height:600px";
+    const panelParent = document.createElement("div");
+    document.body.append(container, panelParent);
+    mounted.push(container, panelParent);
+    const canvas = createBpmnCanvas({
+        container,
+        panelParent,
+        readOnly: true,
+        theme: "light",
+        onSurfaceCreated,
+    });
+    return { container, canvas };
+}
+
+const EMPTIED = { kind: "unreadable", cause: "emptyDocument" } as const;
+
+describe("Orca's canvas on a blank text", () => {
+    it("keeps the last diagram and builds no surface for a document emptied after a model", async () => {
+        const built: unknown[] = [];
+        const { canvas, container } = mountCanvas((surface) => built.push(surface));
+        await nextFrame();
+        expect(await canvas.importText(C8_TEMPLATED)).toEqual({ kind: "imported" });
+        await nextFrame();
+
+        expect(await canvas.importText("")).toEqual(EMPTIED);
+        expect(await canvas.importText("\n")).toEqual(EMPTIED);
+
+        expect(built).toHaveLength(1);
+        expect(elementGraphics(container)).not.toBeNull();
+        expect(await canvas.exportText()).toContain('zeebe:modelerTemplate="io.example.rest"');
+
+        expect(await canvas.importText(C8_TEMPLATED.replace("Call REST", "Call SOAP"))).toEqual({
+            kind: "imported",
+        });
+        expect(await canvas.exportText()).toContain('name="Call SOAP"');
+    });
+
+    it("opens a new file of an editable tab as a new diagram, and keeps it through another blank text", async () => {
+        const built: unknown[] = [];
+        const { canvas } = mountCanvas((surface) => built.push(surface));
+        await nextFrame();
+
+        expect(await canvas.importText("")).toEqual({ kind: "imported" });
+        const newModel = await canvas.exportText();
+        expect(newModel).toContain("<bpmn:process");
+        expect(await canvas.importText("\n")).toEqual({ kind: "imported" });
+
+        expect(built).toHaveLength(1);
+        expect(await canvas.exportText()).toBe(newModel);
+    });
+
+    it("treats a blank text as emptied once the user edited the new diagram", async () => {
+        const surfaces: SurfaceHandle[] = [];
+        const { canvas } = mountCanvas((surface) => surfaces.push(surface));
+        const edited = new Promise<void>((resolve) => canvas.onEdit(resolve));
         await nextFrame();
         expect(await canvas.importText("")).toEqual({ kind: "imported" });
-        expect(await canvas.exportText()).toContain("<bpmn:process");
+        const services = surfaces[0];
+        services
+            .getService<{ updateLabel(element: unknown, text: string): void }>("modeling")
+            .updateLabel(
+                services.getService<{ get(id: string): unknown }>("elementRegistry").get("StartEvent_1"),
+                "Started",
+            );
+        await edited;
+
+        expect(await canvas.importText("")).toEqual(EMPTIED);
+        expect(await canvas.exportText()).toContain('name="Started"');
+    });
+
+    it("draws nothing for a blank first text of a read-only tab, and draws the next model", async () => {
+        const built: unknown[] = [];
+        const { canvas, container } = mountReadOnlyCanvas((surface) => built.push(surface));
+        await nextFrame();
+
+        expect(await canvas.importText("")).toEqual(EMPTIED);
+        expect(built).toHaveLength(1);
+        expect(container.querySelector(".djs-shape")).toBeNull();
+
+        expect(await canvas.importText(C7_TEMPLATED)).toEqual({ kind: "imported" });
+        expect(elementGraphics(container)).not.toBeNull();
     });
 });
 
