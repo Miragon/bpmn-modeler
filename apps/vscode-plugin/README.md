@@ -60,6 +60,10 @@ Every command starts with **Miragon BPMN Modeler:**, and the [configuration page
 
 How to build, test and change the extension is in [CONTRIBUTING.md](https://github.com/Miragon/bpmn-modeler/blob/main/CONTRIBUTING.md).
 
+## Sponsor
+
+We keep BPMN Modeler for VS Code open source and maintain it between client projects. If you model your processes in VS Code with it, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
 ## Credits
 
 Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).

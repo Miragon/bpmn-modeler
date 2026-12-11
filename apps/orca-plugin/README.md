@@ -57,6 +57,10 @@ A read-only tab, such as an agent transcript, opens in View mode. A file opened 
 
 How the plugin is built, tested and released is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Sponsor
+
+We keep BPMN & DMN Modeler for Orca open source and maintain it between client projects. If it shows you the processes and decisions your agent writes, we'd appreciate it if you give it a star on GitHub or [sponsor it](https://github.com/sponsors/Miragon).
+
 ## Credits
 
 Built and maintained by [Miragon](https://miragon.io/), a consultancy for process automation and software architecture. It builds on [bpmn-js](https://github.com/bpmn-io/bpmn-js) and [dmn-js](https://github.com/bpmn-io/dmn-js) by [bpmn.io](https://bpmn.io/).
