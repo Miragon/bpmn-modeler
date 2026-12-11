@@ -16,12 +16,25 @@ function canListen(port: number, host: string): Promise<boolean> {
     });
 }
 
+/** One address after the other: Linux refuses a wildcard listener while another probe holds the port. */
+async function isFreeOnEveryAddress(
+    port: number,
+    canListenOn: (port: number, host: string) => Promise<boolean>,
+): Promise<boolean> {
+    for (const host of ["127.0.0.1", "::1", "0.0.0.0", "::"]) {
+        if (!(await canListenOn(port, host))) return false;
+    }
+    return true;
+}
+
 /**
  * A port free on 127.0.0.1, ::1 and both wildcards. macOS lets a dual-stack
  * listener share a port another process holds on 127.0.0.1, and a client of
  * that address then reaches the other process.
  */
-export async function freeDualStackPort(): Promise<number> {
+export async function freeDualStackPort(
+    canListenOn: (port: number, host: string) => Promise<boolean> = canListen,
+): Promise<number> {
     for (let attempt = 0; attempt < 50; attempt++) {
         const port = await new Promise<number>((done, fail) => {
             const server = createServer();
@@ -31,8 +44,7 @@ export async function freeDualStackPort(): Promise<number> {
                 server.close(() => done(typeof address === "object" && address ? address.port : 0));
             });
         });
-        const free = await Promise.all(["127.0.0.1", "::1", "0.0.0.0", "::"].map((host) => canListen(port, host)));
-        if (free.every(Boolean)) return port;
+        if (await isFreeOnEveryAddress(port, canListenOn)) return port;
     }
     throw new Error("found no port free on both IPv4 and IPv6");
 }
