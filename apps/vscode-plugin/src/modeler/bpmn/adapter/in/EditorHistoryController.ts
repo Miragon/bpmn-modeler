@@ -42,7 +42,7 @@ export class EditorHistoryController {
     }
 
     private async takeStep(step: EditorHistoryStep): Promise<void> {
-        const editorId = this.editorStore.getFocusedEditorId() ?? this.diagramInActiveTab();
+        const editorId = this.focusedDiagram() ?? this.diagramInActiveTab();
         if (editorId === undefined) {
             await commands.executeCommand(step);
             return;
@@ -54,13 +54,27 @@ export class EditorHistoryController {
         }
     }
 
+    // The store holds the DMN and Form editors' sessions too.
+    private focusedDiagram(): string | undefined {
+        const editorId = this.editorStore.getFocusedEditorId();
+        if (editorId === undefined) return undefined;
+        const isDiagram = window.tabGroups.all.some((group) =>
+            group.tabs.some((tab) => diagramIdOf(tab.input) === editorId),
+        );
+        return isDiagram ? editorId : undefined;
+    }
+
     // The Command Palette can leave the diagram's panel inactive while its tab stays the active one.
     private diagramInActiveTab(): string | undefined {
-        const input = window.tabGroups.activeTabGroup.activeTab?.input;
-        if (!(input instanceof TabInputCustom) || input.viewType !== BPMN_VIEW_TYPE) {
-            return undefined;
-        }
-        const editorId = input.uri.toString();
-        return this.editorStore.hasEditor(editorId) ? editorId : undefined;
+        const editorId = diagramIdOf(window.tabGroups.activeTabGroup.activeTab?.input);
+        return editorId !== undefined && this.editorStore.hasEditor(editorId)
+            ? editorId
+            : undefined;
     }
+}
+
+function diagramIdOf(input: unknown): string | undefined {
+    return input instanceof TabInputCustom && input.viewType === BPMN_VIEW_TYPE
+        ? input.uri.toString()
+        : undefined;
 }
