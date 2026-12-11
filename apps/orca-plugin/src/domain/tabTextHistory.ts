@@ -1,4 +1,4 @@
-import { isBlankDocument } from "@miragon/bpmn-modeler-types";
+import { isBlankDocument } from "@miragon/bpmn-modeler-types/domain";
 
 /** What a tab does with a blank text from Orca. */
 export type BlankTextOpening = "newModel" | "keepNewModel" | "emptiedDocument";
