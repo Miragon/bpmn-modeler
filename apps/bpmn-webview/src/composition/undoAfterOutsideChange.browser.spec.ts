@@ -84,14 +84,16 @@ describe("undo in the BPMN editor after an outside change", () => {
         await vi.waitFor(() => expect(webview!.host.syncs.length).toBe(syncsBefore + 1), SYNC_WAIT);
     }
 
-    it("lets an import of the host's text empty the editor's own history", async () => {
+    it("lets an import of the host's text empty the editor's own history, and remembers that", async () => {
         const { host } = await boot();
         await renameOnCanvas(OWN, "Pack order");
         expect(commandStack().canUndo()).toBe(true);
+        expect(host.getState()?.hadUndoHistory).toBe(true);
 
         await peerRenames(webview!, PEER, "Verify order");
 
         expect(commandStack().canUndo()).toBe(false);
+        expect(host.getState()?.hadUndoHistory).toBe(false);
         expect(nameIn(host.text, OWN)).toBe("Pack order");
     });
 
@@ -211,6 +213,7 @@ describe("undo in the BPMN editor after an outside change", () => {
         await clickNameField();
         await pressWithControl("z");
         await vi.waitFor(() => expect(hints.count).toBe(1));
+        // The panel's own key handler stops the chord, guard or not.
         expect(reachedWindow).toEqual([]);
     });
 

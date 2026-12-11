@@ -234,9 +234,12 @@ made it, so a co-writer's change came undone for everyone
   active tab, since the palette can leave the panel inactive; a pane without a session gets VS
   Code's own undo. Its `when` needs `editorAreaFocus`; an older VS Code in the engine range that
   lacks the key keeps the document undo on the tab.
-- **Not routable, accepted:** a click on Edit > Undo or Redo and the palette's built-in Undo stay
-  the document undo. No contribution point reaches that menu, and the handler checks no focus. The
-  user guide says so.
+- **Not routed:** a click on Edit > Undo or Redo and the palette's built-in Undo stay the
+  document undo, so they can still take back a co-writer's change. No contribution point reaches
+  that menu, and the handler checks no focus. The user guide says so.
+- **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
+  `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
+  browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
 - **Clearing.** An import of a host text empties the stack (diagram-js clears it on
   `diagram.clear`); keeping it is the element-level import's job
   ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). A rebuilt page starts empty too,

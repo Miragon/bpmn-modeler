@@ -256,6 +256,10 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
             await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
 
             await expect.poll(() => taskLabel(webview)).toBe(ORIGINAL_TASK_NAME);
+            await expect
+                .poll(async () => nameInText(await documentText(file), TASK_ID))
+                .toBe(ORIGINAL_TASK_NAME);
+            expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
         } finally {
             await vscode().setSetting("files.insertFinalNewline", false);
             await vscode().setSetting("files.trimTrailingWhitespace", false);
