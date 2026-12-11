@@ -43,9 +43,8 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
     }
 
     async pressOn(elementId: string): Promise<void> {
-        const box = await this.hitBox(elementId);
         // Off the centre: a lint badge or the label can sit there.
-        this.pointer = { x: box.x + box.width * 0.25, y: box.y + box.height * 0.8 };
+        this.pointer = await this.pointOn(elementId, 0.25, 0.8);
         await this.session.page.mouse.move(this.pointer.x, this.pointer.y);
         await this.session.page.mouse.down();
     }
@@ -81,13 +80,13 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
     }
 
     async clickElement(elementId: string): Promise<void> {
-        const box = await this.hitBox(elementId);
-        await this.session.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        const { x, y } = await this.pointOn(elementId, 0.5, 0.5);
+        await this.session.page.mouse.click(x, y);
     }
 
     async doubleClickElement(elementId: string): Promise<void> {
-        const box = await this.hitBox(elementId);
-        await this.session.page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+        const { x, y } = await this.pointOn(elementId, 0.5, 0.5);
+        await this.session.page.mouse.dblclick(x, y);
         await delay(150);
     }
 
@@ -121,13 +120,29 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         await this.session.page.keyboard.press(key);
     }
 
-    private async hitBox(elementId: string) {
-        const box = await this.session
+    /**
+     * A point at the given fraction of the element's hit box, checked to reach
+     * the element: a press on what covers it, a panned-away canvas or the palette
+     * would pan or do nothing, and the try would read as a lost edit or a wedge.
+     */
+    private async pointOn(elementId: string, fractionX: number, fractionY: number) {
+        const hit = this.session
             .webview()
             .locator(`.djs-element[data-element-id="${elementId}"] > .djs-hit`)
-            .first()
-            .boundingBox({ timeout: 5_000 });
+            .first();
+        const box = await hit.boundingBox({ timeout: 5_000 });
         if (!box) throw new Error(`no hit box for ${elementId}`);
-        return box;
+        const owner = await hit.evaluate(
+            (element, [fx, fy]) => {
+                const rect = element.getBoundingClientRect();
+                const top = document.elementFromPoint(rect.left + rect.width * fx, rect.top + rect.height * fy);
+                const shape = top?.closest(".djs-element");
+                if (shape) return shape.getAttribute("data-element-id");
+                return top ? `${top.tagName.toLowerCase()}.${String(top.getAttribute("class") ?? "")}` : "nothing";
+            },
+            [fractionX, fractionY] as const,
+        );
+        if (owner !== elementId) throw new Error(`the press point on ${elementId} reaches ${owner}`);
+        return { x: box.x + box.width * fractionX, y: box.y + box.height * fractionY };
     }
 }

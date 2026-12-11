@@ -1,6 +1,14 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
-import { alternating, hasMoved, isNamed, labelDrawn, OURS, PEERS } from "./fixtureElements";
+import {
+    hasMoved,
+    isNamed,
+    labelDrawn,
+    OURS,
+    OURS_HOME,
+    PEERS,
+    towardHome,
+} from "./fixtureElements";
 
 /** A drag held while the peer's change to another element is imported and drawn, then dropped. */
 export class DragAcrossPeer implements Scenario {
@@ -11,7 +19,7 @@ export class DragAcrossPeer implements Scenario {
         const { peer, gestures, observer, tryIndex } = context;
         const start = peer.text();
         const name = `Across ${tryIndex}`;
-        const dy = alternating(tryIndex, 60);
+        const dy = towardHome(start, OURS, "y", OURS_HOME.y, 60);
         await gestures.pressOn(OURS);
         await gestures.moveBy(0, dy / 2, 3);
         const made = await observer.dragUnderWay();

@@ -35,6 +35,21 @@ export function labelDrawn(
     );
 }
 
-/** Alternates the direction, so a shape moved by many tries stays where it started. */
-export const alternating = (tryIndex: number, distance: number) =>
-    tryIndex % 2 === 0 ? distance : -distance;
+/**
+ * Back toward the fixture's position when the shape left it, else away from it.
+ * By position, not by try: a lost or reverted try would otherwise let the shape
+ * walk onto its neighbours.
+ */
+export function towardHome(
+    text: string,
+    elementId: string,
+    axis: "x" | "y",
+    home: number,
+    distance: number,
+): number {
+    const position = shapeBoundsIn(text, elementId)?.[axis] ?? home;
+    return position > home ? -distance : distance;
+}
+
+/** Task_ShipOrder's place in the fixture. */
+export const OURS_HOME = { x: 400, y: 160 } as const;
