@@ -3,9 +3,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
+import { renameIn } from "./bpmnTextFacts";
 import type { LogLine } from "./logLines";
 import { classifyTry, isNotable, uncleanStartOf } from "./tryClassification";
-import type { OverlayMarker, TryObservation } from "./tryObservation";
+import type { OverlayMarker, SameElementObservation, TryObservation } from "./tryObservation";
 
 const ROOM = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
 const T0 = 1_000_000;
@@ -458,6 +459,114 @@ describe("classifyTry's timing and crossings", () => {
         expect(isNotable(classifyTry(observation({ peerShown, dragDelta: "asDragged" })))).toBe(
             false,
         );
+    });
+});
+
+describe("classifyTry on the same element", () => {
+    const ID = "Task_ShipOrder";
+    const names = { before: "Ship order", ours: "Ours 3", peers: "Peer 3" };
+    const peers = renameIn(ROOM, ID, "Peer 3");
+    const ours = renameIn(ROOM, ID, "Ours 3");
+    const sameElement: SameElementObservation = {
+        elementId: ID,
+        names,
+        aim: "throttleHeld",
+        aimDelayMs: null,
+        aimMissed: null,
+        peerSawOurs: false,
+        editorOpenAtEnter: true,
+        peerShownBeforeEnter: false,
+        drawnLabel: "Peer 3",
+    };
+    const sameLinesDrop = line(
+        T0 + 40,
+        droppedEditLogLine("order.bpmn", "staleRevision", {
+            via: "sync",
+            documentRevision: 4,
+            refusedMerge: "sameLines",
+            editedElements: [{ elementId: ID, elementName: "Ship order" }],
+        }),
+    );
+    const notice = {
+        at: T0 + 1_060.5,
+        text: 'Your last edit of "Ship order" in order.bpmn was discarded: the file changed at the same time.',
+    };
+    const peerFirst = (overrides: Partial<TryObservation> = {}) =>
+        observation({
+            scenario: "same-element-peer-first",
+            local: { made: true, landed: false },
+            peer: undefined,
+            roomText: peers,
+            document: { text: peers, isDirty: false },
+            documentTimeline: [{ at: T0 + 20, text: peers }],
+            ourLog: [sameLinesDrop],
+            notices: [notice],
+            sameElement,
+            lostEditClocks: {
+                gesture: { startedAt: T0, endedAt: T0 + 8 },
+                workbench: { offsetMs: 0, uncertaintyMs: 0.5 },
+                hostWall: { offsetMs: 0, uncertaintyMs: 1 },
+            },
+            ...overrides,
+        });
+
+    it("judges a forced loss: the peer won everywhere, the notice named the element, and when", () => {
+        const verdict = classifyTry(peerFirst());
+        expect(verdict.sameElement).toEqual({
+            aim: "throttleHeld",
+            aimDelayMs: null,
+            aimMissed: null,
+            crossing: { order: "peerFirst", path: "hostMergeRefused", dropReason: "sameLines" },
+            winners: { room: "peers", document: "peers", canvas: "peers" },
+            roomName: "Peer 3",
+            verdict: "peerWonAndTold",
+            notice: { namesElement: true, by: "nameBefore", namesTypedText: false },
+        });
+        expect(verdict.lostEdit).toEqual({
+            outcome: "timed",
+            dropToNoticeMs: 1_020,
+            gestureToNoticeMs: 1_060.5,
+            uncertaintyMs: 2,
+        });
+        expect(verdict.local).toBe("lostWithNotice");
+        expect(isNotable(verdict)).toBe(true);
+    });
+
+    it("counts our name that reached the document as kept, and leaves the rest to criterion 3", () => {
+        const mixed = renameIn(ROOM, ID, "Ours 3Peer 3");
+        const verdict = classifyTry(
+            peerFirst({
+                scenario: "same-element-ours-first",
+                roomText: mixed,
+                document: { text: mixed, isDirty: false },
+                documentTimeline: [
+                    { at: T0 + 20, text: ours },
+                    { at: T0 + 200, text: mixed },
+                ],
+                ourLog: [],
+                notices: [],
+                sameElement: { ...sameElement, aim: "roomCrossing", drawnLabel: "Ours 3Peer 3" },
+            }),
+        );
+        expect(verdict.local).toBe("kept");
+        expect(verdict.sameElement).toMatchObject({
+            crossing: { order: "oursFirst", path: "roomCrossing" },
+            verdict: "mixed",
+            roomName: "Ours 3Peer 3",
+            notice: null,
+        });
+        expect(verdict.lostEdit).toEqual({ outcome: "noDrop" });
+        expect(isNotable(verdict)).toBe(true);
+    });
+
+    it("keeps a forced loss whose notice never showed", () => {
+        const verdict = classifyTry(peerFirst({ notices: [] }));
+        expect(verdict.lostEdit).toEqual({ outcome: "noNotice" });
+        expect(verdict.sameElement?.verdict).toBe("peerWonSilently");
+    });
+
+    it("judges no same element on other scenarios", () => {
+        expect(classifyTry(observation())).toMatchObject({ sameElement: null, lostEdit: null });
     });
 });
 

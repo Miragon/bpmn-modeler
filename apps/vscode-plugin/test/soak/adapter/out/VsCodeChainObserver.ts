@@ -10,6 +10,7 @@ import type { VsCodeSession } from "../../../smoke/vscodeSession";
 import {
     armPeerChangeWatchInPage,
     canvasScaleInPage,
+    drawnLabelInPage,
     isDragUnderWayInPage,
     pageNowInPage,
     PANEL_NAME_FIELD_ID,
@@ -161,6 +162,32 @@ export class VsCodeChainObserver implements ChainObserver {
         for (let index = 0; index < count; index++) {
             const sentAt = this.now();
             const pageAt = await frame.evaluate(pageNowInPage);
+            samples.push({ sentAt, pageAt, receivedAt: this.now() });
+        }
+        return samples;
+    }
+
+    async workbenchClockSamples(count: number): Promise<ClockSample[]> {
+        return this.clockSamples(count, () => this.session.page.evaluate(pageNowInPage));
+    }
+
+    /** The recorder runs in the extension host beside ours, whose log lines carry this clock. */
+    async hostWallClockSamples(count: number): Promise<ClockSample[]> {
+        return this.clockSamples(count, () => this.recorder.call<number>("clock"));
+    }
+
+    drawnLabel(elementId: string): Promise<string | null> {
+        return this.session
+            .webview()
+            .locator("body")
+            .evaluate(drawnLabelInPage, elementId, { timeout: 5_000 });
+    }
+
+    private async clockSamples(count: number, read: () => Promise<number>): Promise<ClockSample[]> {
+        const samples: ClockSample[] = [];
+        for (let index = 0; index < count; index++) {
+            const sentAt = this.now();
+            const pageAt = await read();
             samples.push({ sentAt, pageAt, receivedAt: this.now() });
         }
         return samples;

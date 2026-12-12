@@ -4,6 +4,7 @@ import {
     droppedEditLogLine,
     refusedForOutsideChangeLogLine,
 } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
+import type { MergeRefusal } from "../../../../../libs/modeler-core/src/editorSession/domain/documentWrite";
 
 import {
     isEditRefusal,
@@ -12,6 +13,8 @@ import {
     isOurWarning,
     isSaveError,
     linesBetween,
+    type LogLine,
+    ourDroppedEditOf,
     parseVsCodeLog,
 } from "./logLines";
 
@@ -75,5 +78,57 @@ describe("linesBetween", () => {
             "warning",
             "error",
         ]);
+    });
+});
+
+describe("ourDroppedEditOf", () => {
+    const warning = (text: string, level = "warning"): LogLine => ({ at: 0, level, text });
+    const refusedMerge = (refusedMerge: MergeRefusal) =>
+        droppedEditLogLine("order.bpmn", "staleRevision", {
+            via: "sync",
+            documentRevision: 3,
+            refusedMerge,
+            editedElements: [{ elementId: "Task_ShipOrder", elementName: "Ship order" }],
+        });
+
+    it.each([
+        "noBase",
+        "sameLines",
+        "lineBound",
+        "invalidMerge",
+        "unreadableDocument",
+        "keptChanging",
+    ] as const)("reads the host's drop of a merge refused as %s", (reason) => {
+        expect(ourDroppedEditOf(warning(refusedMerge(reason)))).toEqual({
+            source: "host",
+            reason,
+        });
+    });
+
+    it.each([
+        [
+            "a stale edit with no merge",
+            droppedEditLogLine("order.bpmn", "staleRevision", { via: "sync", documentRevision: 3 }),
+            "staleUnmerged",
+        ],
+        [
+            "a refused write",
+            droppedEditLogLine("order.bpmn", "writeRefused", { via: "save" }),
+            "writeRefused",
+        ],
+    ] as const)("reads the host's drop of %s", (_name, text, reason) => {
+        expect(ourDroppedEditOf(warning(text))).toEqual({ source: "host", reason });
+    });
+
+    it("counts any other warning of our channel as the page's", () => {
+        expect(ourDroppedEditOf(warning('Label "Ours 3" of Task_ShipOrder was discarded'))).toEqual(
+            { source: "page", reason: null },
+        );
+    });
+
+    it("ignores info lines, such as a refused write that was merged", () => {
+        expect(
+            ourDroppedEditOf(warning(refusedForOutsideChangeLogLine("order.bpmn", 4, 5), "info")),
+        ).toBeNull();
     });
 });

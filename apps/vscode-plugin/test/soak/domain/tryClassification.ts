@@ -1,4 +1,4 @@
-import { isDiagramText, shapeIdsIn } from "./bpmnTextFacts";
+import { isDiagramText, nameIn, shapeIdsIn } from "./bpmnTextFacts";
 import type { DragDelta } from "./dragDelta";
 import {
     isEditRefusal,
@@ -7,10 +7,25 @@ import {
     isOurWarning,
     isSaveError,
     type LogLine,
+    ourDroppedEditOf,
 } from "./logLines";
+import { type LostEditTiming, lostEditTiming } from "./lostEditTiming";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
+import { type NoticeNaming, noticeNamesEdit } from "./noticeNaming";
 import type { PanelTiming } from "./panelCrossing";
 import type { PeerShownOutcome } from "./peerShown";
+import {
+    type Crossing,
+    crossingOf,
+    documentNamesOf,
+    drawnWinnerOf,
+    oursReachedDocument,
+    roomWinnerOf,
+    type SameElementAim,
+    sameElementVerdict,
+    type SameElementVerdict,
+    type SameElementWinners,
+} from "./sameElement";
 import type { ScenarioName } from "./scenarioCatalog";
 import type {
     CanvasObservation,
@@ -45,6 +60,20 @@ export type OwnEditUndoOutcome = UndoneOutcome | "nothing" | "localNotInRoom";
  * was not in the room before a key, so it could show none.
  */
 export type UndoProof = "arrived" | "silent" | "notJudged";
+
+/** A same-element try judged against criterion 3. */
+export interface SameElementJudgement {
+    readonly aim: SameElementAim;
+    readonly aimDelayMs: number | null;
+    readonly aimMissed: string | null;
+    readonly crossing: Crossing;
+    readonly winners: SameElementWinners;
+    /** The element's name in the room, to show a mixed one. */
+    readonly roomName: string | null;
+    readonly verdict: SameElementVerdict;
+    /** How our first dropped-edit notice named the edit; `null` without one. */
+    readonly notice: NoticeNaming | null;
+}
 
 export interface TryVerdict {
     readonly scenario: ScenarioName;
@@ -89,6 +118,9 @@ export interface TryVerdict {
     readonly notices: readonly { readonly kind: NoticeKind; readonly text: string }[];
     readonly pageErrors: number;
     readonly findings: readonly string[];
+    readonly sameElement: SameElementJudgement | null;
+    /** When the try's dropped edit was shown, for criterion 1; `null` where the try forced no loss. */
+    readonly lostEdit: LostEditTiming | null;
 }
 
 /** A drop counts as kept only where the whole delta landed; a part of it is not the edit made. */
@@ -100,11 +132,88 @@ function localOutcome(observation: TryObservation): LocalOutcome {
     const { local } = observation;
     if (!local) return "none";
     if (!local.made) return "notMade";
-    if (keptAsMade(observation)) return "kept";
+    if (keptAsMade(observation) || sameElementReachedDocument(observation)) return "kept";
     if (observation.notices.some(({ text }) => kindOfNotice(text) === "ourDroppedEdit")) {
         return "lostWithNotice";
     }
     return observation.ourLog.some(isOurWarning) ? "lostLogOnly" : "lostSilently";
+}
+
+function sameElementNames({ sameElement, documentTimeline }: TryObservation) {
+    return sameElement
+        ? documentNamesOf(documentTimeline ?? [], sameElement.elementId, sameElement.names)
+        : [];
+}
+
+/** On the same element, an edit that reached the document is judged by criterion 3, not counted lost. */
+function sameElementReachedDocument(observation: TryObservation): boolean {
+    return (
+        observation.sameElement !== undefined && oursReachedDocument(sameElementNames(observation))
+    );
+}
+
+const isOurNotice = ({ text }: { readonly text: string }) =>
+    kindOfNotice(text) === "ourDroppedEdit";
+
+function firstDropLine(observation: TryObservation): LogLine | undefined {
+    return observation.ourLog.find((line) => ourDroppedEditOf(line) !== null);
+}
+
+function sameElementJudgement(
+    observation: TryObservation,
+    designIqRefusals: number,
+): SameElementJudgement | null {
+    const { sameElement } = observation;
+    if (!sameElement) return null;
+    const { elementId, names } = sameElement;
+    const dropLine = firstDropLine(observation);
+    const crossing = crossingOf({
+        aim: sameElement.aim,
+        aimMissed: sameElement.aimMissed,
+        made: observation.local?.made ?? false,
+        drop: dropLine ? ourDroppedEditOf(dropLine) : null,
+        ourWriteRefused: observation.ourLog.some(isOurRefusedWrite),
+        designIqRefusals,
+        documentNames: sameElementNames(observation),
+        peerSawOurs: sameElement.peerSawOurs,
+        editorOpenAtEnter: sameElement.editorOpenAtEnter,
+        peerShownBeforeEnter: sameElement.peerShownBeforeEnter,
+    });
+    const winners: SameElementWinners = {
+        room: roomWinnerOf(observation.roomText, elementId, names),
+        document: observation.document
+            ? roomWinnerOf(observation.document.text, elementId, names)
+            : "missing",
+        canvas: drawnWinnerOf(sameElement.drawnLabel, names),
+    };
+    const firstNotice = observation.notices.find(isOurNotice);
+    const notice = firstNotice
+        ? noticeNamesEdit(firstNotice.text, {
+              elementId,
+              nameBefore: names.before,
+              peersName: names.peers,
+              typed: names.ours,
+          })
+        : null;
+    return {
+        aim: sameElement.aim,
+        aimDelayMs: sameElement.aimDelayMs,
+        aimMissed: sameElement.aimMissed,
+        crossing,
+        winners,
+        roomName: nameIn(observation.roomText, elementId),
+        verdict: sameElementVerdict(crossing, winners, notice),
+        notice,
+    };
+}
+
+function lostEditOf(observation: TryObservation): LostEditTiming | null {
+    if (!observation.lostEditClocks) return null;
+    return lostEditTiming({
+        dropAt: firstDropLine(observation)?.at ?? null,
+        notices: observation.notices,
+        clocks: observation.lostEditClocks,
+    });
 }
 
 /** What the chain shows once it settled: the room, VS Code's document and tab, and our canvas. */
@@ -260,6 +369,8 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             undo: null,
             undoAfterOwnEdit: null,
             undoProof: null,
+            sameElement: null,
+            lostEdit: null,
         };
     }
     const fileModifiedSinceLogged = count(observation.rendererLog, isFileModifiedSince);
@@ -288,6 +399,8 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         refusals: { total: refusalsTotal, ours: refusalsOurs, designIq: designIqRefusals },
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
         ...undoVerdict(observation),
+        sameElement: sameElementJudgement(observation, designIqRefusals),
+        lostEdit: lostEditOf(observation),
     };
 }
 
@@ -310,6 +423,10 @@ export function isNotable(verdict: TryVerdict): boolean {
         verdict.peerShown === "notShown" ||
         (verdict.dragDelta !== null && verdict.dragDelta !== "asDragged") ||
         (verdict.undoProof !== null && verdict.undoProof !== "arrived") ||
+        (verdict.sameElement !== null &&
+            !["peerWonAndTold", "notACrossing"].includes(verdict.sameElement.verdict)) ||
+        (verdict.lostEdit !== null &&
+            ["noNotice", "clockUnusable"].includes(verdict.lostEdit.outcome)) ||
         verdict.findings.length > 0
     );
 }

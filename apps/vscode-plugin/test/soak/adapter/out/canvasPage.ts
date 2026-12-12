@@ -100,6 +100,15 @@ export function peerChangeSightingInPage(): PeerChangeSighting | null {
     return (window as unknown as { __soakPeerWatch?: PeerWatchState }).__soakPeerWatch?.sighting ?? null;
 }
 
+/** The element's drawn label, its external label's for an event or a gateway. */
+export function drawnLabelInPage(_body: Element, elementId: string): string | null {
+    for (const id of [elementId, `${elementId}_label`]) {
+        const text = document.querySelector(`.djs-element[data-element-id="${id}"] .djs-visual text`)?.textContent;
+        if (text) return text;
+    }
+    return null;
+}
+
 export function pageNowInPage(): number {
     return performance.timeOrigin + performance.now();
 }

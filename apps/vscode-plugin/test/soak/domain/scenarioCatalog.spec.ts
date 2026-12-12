@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { limitsOf, MECHANISM_B_BYTES } from "./scenarioCatalog";
+import { isSameElementScenario, limitsOf, MECHANISM_B_BYTES } from "./scenarioCatalog";
 
 const MECHANISM_B_NOT_COVERED =
     /mechanism B of design-iq#522 \(files over 192 KiB\) is not covered/;
@@ -29,5 +29,26 @@ describe("limitsOf", () => {
         expect(MECHANISM_B_BYTES).toBe(192 * 1024);
         expect(limitsOf([], MECHANISM_B_BYTES).join("\n")).not.toMatch(MECHANISMS_NOT_TOLD_APART);
         expect(limitsOf([], MECHANISM_B_BYTES + 1).join("\n")).toMatch(MECHANISMS_NOT_TOLD_APART);
+    });
+});
+
+describe("the same-element scenarios", () => {
+    it.each([
+        ["same-element-peer-first", true],
+        ["same-element-ours-first", true],
+        ["label-typing", false],
+    ] as const)("tells %s apart", (name, sameElement) => {
+        expect(isSameElementScenario(name)).toBe(sameElement);
+    });
+
+    it("say that same element means the same line, and how each order is aimed", () => {
+        const limits = limitsOf(["same-element-peer-first", "same-element-ours-first"], SMALL).join(
+            "\n",
+        );
+        expect(limits).toMatch(/same element = the same line/);
+        expect(limits).toMatch(/import throttle/);
+        expect(limits).toMatch(/holding the peer's connection/);
+        expect(limits).toMatch(/criterion 3, not counted as a criterion 4 revert/);
+        expect(limits).toMatch(/notice timing comes from forced same-line drops/);
     });
 });

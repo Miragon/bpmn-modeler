@@ -148,6 +148,10 @@ export class ScenarioRunner {
             const document = await observer.documentState();
             const tabDirty = await observer.tabDirty();
             const canvas = await observer.canvas();
+            const sameElement = outcome?.sameElement?.(settled);
+            const drawnLabel = sameElement
+                ? await observer.drawnLabel(sameElement.elementId)
+                : null;
             // The follow-up drag's own log lines and notices must not explain the try's loss.
             const endedAt = observer.now();
             const panel = outcome?.panel?.(settled);
@@ -180,6 +184,8 @@ export class ScenarioRunner {
                 ...(outcome?.undoAfterOwnEdit
                     ? { undoAfterOwnEdit: outcome.undoAfterOwnEdit }
                     : {}),
+                ...(sameElement ? { sameElement: { ...sameElement, drawnLabel } } : {}),
+                ...(outcome?.lostEditClocks ? { lostEditClocks: outcome.lostEditClocks } : {}),
                 roomText,
                 document,
                 tabDirty,
