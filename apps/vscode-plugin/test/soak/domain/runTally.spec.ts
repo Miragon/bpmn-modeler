@@ -232,7 +232,7 @@ describe("criterionVerdicts", () => {
         const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
         expect(four.status).toBe("notMeasured");
         expect(four.lines.join("\n")).toMatch(
-            /not measured: Ctrl\+Z showed no sign of reaching the editor in 9 of 10 tries \(no reset hint after the peer's change, or nothing undone after our own edit\), so their 0 reverts say nothing/,
+            /not measured: Ctrl\+Z showed no sign of reaching the editor in 9 of 10 tries \(no reset hint after the peer's change, or nothing undone after our own edit\), so they do not show that Ctrl\+Z keeps the peer's change/,
         );
     });
 

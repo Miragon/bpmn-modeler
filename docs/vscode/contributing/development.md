@@ -517,7 +517,8 @@ reset by a change made outside this editor.": the hint shows that key reached
 the editor. The second Ctrl+Z must undo our own drag and keep the peer's
 change. A try shows that Ctrl+Z kept the peer's change only when both keys
 show they arrived; a try in which a key showed nothing, or in which our drag
-was not in the room before a key, leaves criterion 4 "not measured".
+was not in the room before a key that showed no hint, leaves criterion 4 "not
+measured".
 
 `race-band` aims the peer's write at our write and corrects the aim from the
 offset it measured. Only a try in which designIQ refused a pull says anything

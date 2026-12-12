@@ -248,7 +248,7 @@ function criterionFour(tally: RunTally, detectors: DetectorCheck): CriterionVerd
         );
         if (silent > 0) {
             gaps.push(
-                `Ctrl+Z showed no sign of reaching the editor in ${silent} of ${undo.tries} tries (no reset hint after the peer's change, or nothing undone after our own edit), so their 0 reverts say nothing`,
+                `Ctrl+Z showed no sign of reaching the editor in ${silent} of ${undo.tries} tries (no reset hint after the peer's change, or nothing undone after our own edit), so they do not show that Ctrl+Z keeps the peer's change`,
             );
         }
         if (notJudged > 0) {
