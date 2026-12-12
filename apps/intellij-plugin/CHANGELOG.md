@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.24.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.23.0...intellij-v1.24.0) (2026-12-12)
+
+
+### 🎉 New Features
+
+* **bpmn-webview:** make the canvas read-only while the document cannot be read ([#3050](https://github.com/Miragon/bpmn-modeler/issues/3050)) [sync c75c437] ([86cead8](https://github.com/Miragon/bpmn-modeler/commit/86cead83d4a1559fa2b8508b79b046af8da3abb6))
+* **intellij-plugin:** tell the user when a page sync crosses an outside change ([#3034](https://github.com/Miragon/bpmn-modeler/issues/3034)) [sync bb41fc0] ([2275542](https://github.com/Miragon/bpmn-modeler/commit/22755424d10185384f8dbd3a955dc5a46e1682a9))
+* **modeler-core:** tell the user when the host drops an edit ([#3030](https://github.com/Miragon/bpmn-modeler/issues/3030)) [sync 2c10e98] ([796f9b0](https://github.com/Miragon/bpmn-modeler/commit/796f9b0e886134543603c6547d7ff4d8040dad4b))
+* **modeler-core:** tell the user when the page loses an edit ([#3036](https://github.com/Miragon/bpmn-modeler/issues/3036)) [sync c150e78] ([408d010](https://github.com/Miragon/bpmn-modeler/commit/408d0106cd4545f9838f58e27662b106100b03df))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** carry a running drag across a peer's re-import ([#3023](https://github.com/Miragon/bpmn-modeler/issues/3023)) [sync b180540] ([7d78250](https://github.com/Miragon/bpmn-modeler/commit/7d782508839747a105fe2f4a96f7ad5b9edefeb0))
+* **bpmn-modeler:** drop pending panel input before an import ([#3022](https://github.com/Miragon/bpmn-modeler/issues/3022)) [sync 8a592b5] ([d82fcec](https://github.com/Miragon/bpmn-modeler/commit/d82fcec2dacc72a82c69516605fff700e14dcab3))
+* **bpmn-modeler:** keep an open label editor across a peer's re-import ([#3024](https://github.com/Miragon/bpmn-modeler/issues/3024)) [sync ecafe34] ([011cd51](https://github.com/Miragon/bpmn-modeler/commit/011cd514d23491fc780309dbae2572501ca57604))
+* **bpmn-modeler:** put pending panel input back after an import ([#3031](https://github.com/Miragon/bpmn-modeler/issues/3031)) [sync 7fb6e87] ([fd391fc](https://github.com/Miragon/bpmn-modeler/commit/fd391fcc8cb955a51e5e3d3369a60bb51a50cb89))
+* **bpmn-modeler:** recover the command stack after a command throws ([#3025](https://github.com/Miragon/bpmn-modeler/issues/3025)) [sync 731c53d] ([d3f4f0a](https://github.com/Miragon/bpmn-modeler/commit/d3f4f0a5e2db79d77b74f99c6219daee94c5cb8a))
+* **bpmn-modeler:** reject a text before the import clears the canvas ([#3053](https://github.com/Miragon/bpmn-modeler/issues/3053)) [sync 360fda3] ([88a0634](https://github.com/Miragon/bpmn-modeler/commit/88a063417abfb76ad1b2f23b09f6dcea4a5d0c1a))
+* **bpmn-webview:** show an emptied BPMN document read-only on every host ([#3057](https://github.com/Miragon/bpmn-modeler/issues/3057)) [sync dfcaed7] ([8b9899f](https://github.com/Miragon/bpmn-modeler/commit/8b9899f61d1a1f5e9578b89cc3c2d9114e75fa26))
+* **editor-chrome:** send an edit with the change and import an outside change on arrival ([#3028](https://github.com/Miragon/bpmn-modeler/issues/3028)) [sync 6fbd48d] ([0124b23](https://github.com/Miragon/bpmn-modeler/commit/0124b23a1cb234a3dddd487e1c4104e907cd7e98))
+* **modeler-core:** merge a sync VS Code refuses after a peer's change ([#3069](https://github.com/Miragon/bpmn-modeler/issues/3069)) [sync 817481d] ([3a61864](https://github.com/Miragon/bpmn-modeler/commit/3a61864742c5e5dea168ac4cce242cb8e4f246b6))
+* **modeler-core:** treat an emptied open document as a change, not a new file ([#3016](https://github.com/Miragon/bpmn-modeler/issues/3016)) [sync cc82f33] ([eb3d8f3](https://github.com/Miragon/bpmn-modeler/commit/eb3d8f3c2aa821e0cca1d239a936f2370a784913))
+* **vscode-plugin:** undo in the BPMN editor only what the user did there ([#3070](https://github.com/Miragon/bpmn-modeler/issues/3070)) [sync d5333c8] ([98a4cee](https://github.com/Miragon/bpmn-modeler/commit/98a4cee58086a09f530f9291e4b9b044caf520c0))
+
 ## [1.23.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.22.1...intellij-v1.23.0) (2026-12-08)
 
 
