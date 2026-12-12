@@ -386,7 +386,10 @@
                 "libs/bpmn-diff/**",
                 "yarn.lock"
             ],
-            "focus": ["@miragon/bpmn-modeler", "@miragon/dmn-modeler"],
+            "focus": [
+                "@miragon/bpmn-modeler",
+                "@miragon/dmn-modeler"
+            ],
             "typecheck": "typecheck"
         },
         "modeler-types": {
@@ -415,7 +418,10 @@
                 "apps/bpmn-webview/src/adapter/in/merge*.css",
                 "yarn.lock"
             ],
-            "focus": ["@miragon/bpmn-modeler", "@miragon/dmn-modeler"],
+            "focus": [
+                "@miragon/bpmn-modeler",
+                "@miragon/dmn-modeler"
+            ],
             "typecheck": "typecheck"
         },
         "bpmn-diff": {

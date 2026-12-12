@@ -154,7 +154,7 @@ export class ScenarioRunner {
             const followUp: FollowUp = harnessError
                 ? { result: "notProbed" }
                 : await this.followUp();
-            const afterFollowUp = harnessError ? undefined : await this.chainSince(endedAt);
+            const afterFollowUp = harnessError ? undefined : await this.chainSince(endedAt + 1);
             return {
                 scenario: scenario.name,
                 tryIndex,
@@ -316,7 +316,7 @@ export class ScenarioRunner {
         this.needsFreshStart = false;
     }
 
-    /** designIQ saves after the follow-up drag; the drag's settle waited for that save's log line. */
+    /** designIQ saves about 0.3 s after the follow-up drag, so the drag's 1.5 s settle usually covers that save. */
     private async chainSince(from: number): Promise<ChainAfterFollowUp> {
         const { observer } = this.ports;
         return {
