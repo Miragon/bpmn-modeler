@@ -133,14 +133,19 @@ describe("crossingOf", () => {
             { order: "none", path: "sequentialOursThenPeer", dropReason: null },
         ],
         [
-            "our name landing on the peer's without a drop",
+            "our name landing on the peer's without a drop as peer first",
             { documentNames: ["peers", "ours"] },
-            { order: "none", path: "oursOverPeer", dropReason: null },
+            { order: "peerFirst", path: "oursOverPeer", dropReason: null },
         ],
         [
-            "our name never in the document and no drop",
+            "the peer's name in the document, ours never and no drop, as peer first",
             { documentNames: ["peers"] },
-            { order: "none", path: "lostUnexplained", dropReason: null },
+            { order: "peerFirst", path: "lostUnexplained", dropReason: null },
+        ],
+        [
+            "neither name in the document",
+            { documentNames: ["before"] },
+            { order: "none", path: "neitherLanded", dropReason: null },
         ],
         [
             "an aim that missed",
