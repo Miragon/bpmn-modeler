@@ -34,8 +34,16 @@ export type FollowUpResult = "landed" | "lost" | "noEffect" | "notProbed" | "pro
 
 /** What Ctrl+Z took back of what the room held just before the key. */
 export interface UndoObservation {
+    /** Our edit was in the room just before the key; without it `localUndone` says nothing. */
+    readonly localInRoom: boolean;
     readonly localUndone: boolean;
     readonly peerReverted: boolean;
+}
+
+/** Ctrl+Z after the peer's change, which clears the editor's own undo stack. */
+export interface UndoAfterPeerObservation extends UndoObservation {
+    /** The editor told that an outside change reset its undo history: the key reached it. */
+    readonly resetHintShown: boolean;
 }
 
 /** The race band's timing of one try. */
@@ -70,7 +78,9 @@ export interface TryObservation {
     /** Why the follow-up drag could not be made. */
     readonly followUpError?: string;
     readonly race?: RaceObservation;
-    readonly undo?: UndoObservation;
+    readonly undo?: UndoAfterPeerObservation;
+    /** Ctrl+Z after an own edit on top of the peer's change. */
+    readonly undoAfterOwnEdit?: UndoObservation;
     /** Scenario checks that failed, by a short name. */
     readonly findings?: readonly string[];
     /** The document's texts as VS Code changed it during the try, for a reader of tries.jsonl. */

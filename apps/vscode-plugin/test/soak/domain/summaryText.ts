@@ -147,9 +147,13 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
         lines.push(`refusals ${tally.refusals.total}, ours ${tally.refusals.ours}`);
     }
     if (tally.scenario === "undo-after-peer") {
-        const { localUndone, peerReverted, both, nothing } = tally.undo;
+        const { cleared, lost, localUndone, peerReverted, both, localNotInRoom } = tally.undo;
+        const afterOwnEdit = tally.undoAfterOwnEdit;
+        const proof = tally.undoProof;
         lines.push(
-            `Ctrl+Z undid: our edit only ${localUndone}, the peer's change only ${peerReverted}, both ${both}, nothing ${nothing}`,
+            `both Ctrl+Z keys shown to reach the editor in ${proof.arrived} tries, no sign of one in ${proof.silent}, not judged in ${proof.notJudged}`,
+            `Ctrl+Z after the peer's change: told the undo history was reset ${cleared}, nothing undone and no hint ${lost}, undid our edit only ${localUndone}, the peer's change only ${peerReverted}, both ${both}; our edit not in the room before the key ${localNotInRoom}`,
+            `Ctrl+Z after our own edit on top undid: our edit only ${afterOwnEdit.localUndone}, the peer's change only ${afterOwnEdit.peerReverted}, both ${afterOwnEdit.both}, nothing ${afterOwnEdit.nothing}; our edit not in the room before the key ${afterOwnEdit.localNotInRoom}`,
         );
     }
     if (tally.diverged > 0) lines.push(`document and room diverged after ${tally.diverged} tries`);
@@ -253,8 +257,13 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
         count("race band: hits reverted", (scenario) => scenario.bandHitReverts),
         count(
             "Ctrl+Z reverted the peer",
-            (scenario) => scenario.undo.peerReverted + scenario.undo.both,
+            (scenario) =>
+                scenario.undo.peerReverted +
+                scenario.undo.both +
+                scenario.undoAfterOwnEdit.peerReverted +
+                scenario.undoAfterOwnEdit.both,
         ),
+        count("Ctrl+Z shown to reach the editor", (scenario) => scenario.undoProof.arrived),
         count("wedged", (scenario) => scenario.wedged),
         count("follow-up drag not made", (scenario) => scenario.followUpFailed),
         count("blank canvases", (scenario) => scenario.blankCanvases),

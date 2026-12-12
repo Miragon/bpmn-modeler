@@ -171,6 +171,13 @@ export class VsCodeChainObserver implements ChainObserver {
         );
     }
 
+    undoHistoryHint(): Promise<string | null> {
+        return this.inPage(() => {
+            const hint = document.querySelector<HTMLElement>(".undo-history-hint[role='status']");
+            return hint && !hint.hidden ? (hint.textContent ?? "") : null;
+        }).catch(() => null);
+    }
+
     async takeRecorderEvents(): Promise<RecorderEvents> {
         const events = await this.recorder.call<RecordedEvent[]>("events", { clear: true });
         return {

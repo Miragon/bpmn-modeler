@@ -42,6 +42,8 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     /** Rewrites what a write leaves in the room, as a participant reverting it would. */
     onWrite: ((text: string) => string) | null = null;
     onPress: ((key: string) => void) | null = null;
+    /** What the undo history hint shows, or `null`. */
+    undoHint: string | null = null;
     private changedAt = 0;
 
     // ChainPeer
@@ -136,6 +138,9 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     }
     async readOnlyBanner(): Promise<string | null> {
         return null;
+    }
+    async undoHistoryHint(): Promise<string | null> {
+        return this.undoHint;
     }
     async takeRecorderEvents(): Promise<RecorderEvents> {
         return { changes: [], saves: 0 };

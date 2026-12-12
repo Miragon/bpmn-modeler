@@ -261,12 +261,126 @@ describe("classifyTry", () => {
     });
 
     it.each([
-        [{ localUndone: true, peerReverted: false }, "localUndone"],
-        [{ localUndone: false, peerReverted: true }, "peerReverted"],
-        [{ localUndone: true, peerReverted: true }, "both"],
-        [{ localUndone: false, peerReverted: false }, "nothing"],
-    ])("tells what Ctrl+Z undid: %j", (undo, outcome) => {
-        expect(classifyTry(observation({ undo })).undo).toBe(outcome);
+        [
+            { localInRoom: true, localUndone: true, peerReverted: false, resetHintShown: false },
+            "localUndone",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: true, resetHintShown: false },
+            "peerReverted",
+        ],
+        [
+            { localInRoom: true, localUndone: true, peerReverted: true, resetHintShown: false },
+            "both",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: true, resetHintShown: true },
+            "peerReverted",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: false, resetHintShown: true },
+            "cleared",
+        ],
+        [
+            { localInRoom: false, localUndone: false, peerReverted: false, resetHintShown: true },
+            "cleared",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: false, resetHintShown: false },
+            "lost",
+        ],
+        [
+            { localInRoom: false, localUndone: false, peerReverted: false, resetHintShown: false },
+            "localNotInRoom",
+        ],
+    ])(
+        "tells what Ctrl+Z after the peer's change undid, and whether it told the reset: %j",
+        (undo, outcome) => {
+            expect(classifyTry(observation({ undo })).undo).toBe(outcome);
+        },
+    );
+
+    it.each([
+        [{ localInRoom: true, localUndone: true, peerReverted: false }, "localUndone"],
+        [{ localInRoom: true, localUndone: false, peerReverted: true }, "peerReverted"],
+        [{ localInRoom: true, localUndone: true, peerReverted: true }, "both"],
+        [{ localInRoom: true, localUndone: false, peerReverted: false }, "nothing"],
+        [{ localInRoom: false, localUndone: false, peerReverted: false }, "localNotInRoom"],
+    ])("tells what Ctrl+Z after our own edit undid: %j", (undoAfterOwnEdit, outcome) => {
+        expect(classifyTry(observation({ undoAfterOwnEdit })).undoAfterOwnEdit).toBe(outcome);
+    });
+
+    it("leaves Ctrl+Z after our own edit out of a try that did not press it", () => {
+        expect(classifyTry(observation()).undoAfterOwnEdit).toBeNull();
+    });
+
+    const firstKey = {
+        cleared: {
+            localInRoom: true,
+            localUndone: false,
+            peerReverted: false,
+            resetHintShown: true,
+        },
+        revertedPeer: {
+            localInRoom: true,
+            localUndone: false,
+            peerReverted: true,
+            resetHintShown: false,
+        },
+        lost: { localInRoom: true, localUndone: false, peerReverted: false, resetHintShown: false },
+        notInRoom: {
+            localInRoom: false,
+            localUndone: false,
+            peerReverted: false,
+            resetHintShown: false,
+        },
+    };
+    const secondKey = {
+        undidOurs: { localInRoom: true, localUndone: true, peerReverted: false },
+        nothing: { localInRoom: true, localUndone: false, peerReverted: false },
+        notInRoom: { localInRoom: false, localUndone: false, peerReverted: false },
+    };
+
+    it.each<[string, Pick<TryObservation, "undo" | "undoAfterOwnEdit">, string | null]>([
+        [
+            "the hint, then our edit undone",
+            { undo: firstKey.cleared, undoAfterOwnEdit: secondKey.undidOurs },
+            "arrived",
+        ],
+        [
+            "a revert, then our edit undone",
+            { undo: firstKey.revertedPeer, undoAfterOwnEdit: secondKey.undidOurs },
+            "arrived",
+        ],
+        [
+            "no hint, though the second key undid our edit",
+            { undo: firstKey.lost, undoAfterOwnEdit: secondKey.undidOurs },
+            "silent",
+        ],
+        [
+            "the hint, then nothing undone",
+            { undo: firstKey.cleared, undoAfterOwnEdit: secondKey.nothing },
+            "silent",
+        ],
+        [
+            "no hint, and our second edit not in the room",
+            { undo: firstKey.lost, undoAfterOwnEdit: secondKey.notInRoom },
+            "silent",
+        ],
+        [
+            "our first edit not in the room",
+            { undo: firstKey.notInRoom, undoAfterOwnEdit: secondKey.undidOurs },
+            "notJudged",
+        ],
+        [
+            "our second edit not in the room",
+            { undo: firstKey.cleared, undoAfterOwnEdit: secondKey.notInRoom },
+            "notJudged",
+        ],
+        ["no second key", { undo: firstKey.cleared }, "notJudged"],
+        ["no Ctrl+Z", {}, null],
+    ])("tells whether each Ctrl+Z was shown to reach the editor: %s", (_name, undo, proof) => {
+        expect(classifyTry(observation(undo)).undoProof).toBe(proof);
     });
 
     it("groups the notices by kind", () => {
@@ -329,6 +443,13 @@ describe("isCleanChain", () => {
 });
 
 describe("isNotable", () => {
+    const SHOWN_RESET = {
+        localInRoom: true,
+        localUndone: false,
+        peerReverted: false,
+        resetHintShown: true,
+    };
+
     it("passes over a clean try", () => {
         expect(isNotable(classifyTry(observation()))).toBe(false);
     });
@@ -339,7 +460,35 @@ describe("isNotable", () => {
         ["a reverted peer change", { peer: { landed: false } }],
         ["a follow-up drag that could not be made", { followUp: "probeFailed" }],
         ["a finding", { findings: ["something"] }],
+        [
+            "a Ctrl+Z that did not undo our own edit",
+            {
+                undo: { ...SHOWN_RESET, peerReverted: false },
+                undoAfterOwnEdit: { localInRoom: true, localUndone: false, peerReverted: false },
+            },
+        ],
+        [
+            "a Ctrl+Z after the peer's change that showed no reset hint",
+            {
+                undo: { ...SHOWN_RESET, resetHintShown: false },
+                undoAfterOwnEdit: { localInRoom: true, localUndone: true, peerReverted: false },
+            },
+        ],
+        [
+            "an own edit that was not in the room before Ctrl+Z",
+            {
+                undo: SHOWN_RESET,
+                undoAfterOwnEdit: { localInRoom: false, localUndone: false, peerReverted: false },
+            },
+        ],
     ])("keeps a try with %s", (_name, overrides) => {
         expect(isNotable(classifyTry(observation(overrides)))).toBe(true);
+    });
+
+    it("passes over Ctrl+Z keys that both reached the editor and kept the peer's change", () => {
+        const undoAfterOwnEdit = { localInRoom: true, localUndone: true, peerReverted: false };
+        expect(isNotable(classifyTry(observation({ undo: SHOWN_RESET, undoAfterOwnEdit })))).toBe(
+            false,
+        );
     });
 });
