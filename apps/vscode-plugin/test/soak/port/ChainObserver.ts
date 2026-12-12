@@ -22,8 +22,6 @@ export interface ChainObserver {
     documentState(): Promise<{ text: string; isDirty: boolean } | null>;
     tabDirty(): Promise<boolean>;
     canvas(): Promise<CanvasObservation>;
-    /** The element's label as drawn, or `null`. */
-    labelOnCanvas(elementId: string): Promise<string | null>;
     /** The label editor, open or not, with its text. */
     labelEditor(): Promise<{ open: boolean; text: string | null }>;
     /** The canvas's zoom: screen pixels per diagram unit. */

@@ -146,9 +146,6 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
             this.canvasShown ?? { shapes: this.document ? 7 : 0, containerArea: 100, overlays: [] }
         );
     }
-    async labelOnCanvas(elementId: string): Promise<string | null> {
-        return nameIn(this.room, elementId);
-    }
     async canvasScale(): Promise<number> {
         return this.scale;
     }

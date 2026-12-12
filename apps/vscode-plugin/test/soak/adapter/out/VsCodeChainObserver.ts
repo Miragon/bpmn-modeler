@@ -134,20 +134,6 @@ export class VsCodeChainObserver implements ChainObserver {
         });
     }
 
-    labelOnCanvas(elementId: string): Promise<string | null> {
-        return this.session
-            .webview()
-            .locator("body")
-            .evaluate(
-                (_body, id) =>
-                    document.querySelector(`.djs-element[data-element-id="${id}"] .djs-visual text`)
-                        ?.textContent ?? null,
-                elementId,
-                { timeout: 2_000 },
-            )
-            .catch(() => null);
-    }
-
     labelEditor(): Promise<{ open: boolean; text: string | null }> {
         return this.inPage(() => {
             const parent = document.querySelector<HTMLElement>(".djs-direct-editing-parent");
