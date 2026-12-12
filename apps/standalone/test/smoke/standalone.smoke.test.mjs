@@ -60,7 +60,7 @@ async function within(ms, promise, message) {
     }
 }
 
-/** Playwright starts Electron as the leader of its own process group; its helpers die with it. */
+/** Playwright starts Electron as the leader of its own process group; its renderer and GPU helpers die with it. */
 function killProcessGroup(child) {
     try {
         process.kill(-child.pid, "SIGKILL");
@@ -181,9 +181,8 @@ describe("the packaged standalone app", () => {
             killProcessGroup(electronProcess);
             await within(5_000, exited, "the killed app did not exit").catch(() => {});
         });
-        // A child that outlives the app holds the log pipes open, and with them this process.
-        electronProcess?.stdout?.destroy();
-        electronProcess?.stderr?.destroy();
+        // Theia's backend runs in a process group of its own and keeps the app's stdio, and with it this process.
+        for (const stream of electronProcess?.stdio ?? []) stream?.destroy();
         for (const directory of [home, workspace]) {
             if (directory) {
                 rmSync(directory, {
