@@ -3,8 +3,13 @@ import { isOurWarning } from "../domain/logLines";
 import { PEER_SHOWN_WAIT_MS } from "../domain/peerShown";
 import type { FixtureElements } from "../domain/fixtureCatalog";
 import type { BandHitGoal } from "../domain/soakOptions";
-import { classifyTry, type TryVerdict, uncleanReason } from "../domain/tryClassification";
-import type { FollowUpResult, TryObservation } from "../domain/tryObservation";
+import { classifyTry, type TryVerdict, uncleanStartOf } from "../domain/tryClassification";
+import type {
+    ChainAfterFollowUp,
+    FollowUpResult,
+    TryObservation,
+    UncleanStart,
+} from "../domain/tryObservation";
 import type { DocumentChange } from "../port/ChainObserver";
 import type { Scenario, ScenarioPorts, TryContext, TryOutcome } from "./Scenario";
 import { towardHome } from "./scenarios/fixtureElements";
@@ -83,20 +88,17 @@ export class ScenarioRunner {
 
     private async runTry(scenario: Scenario, tryIndex: number): Promise<TryVerdict> {
         const { observer, peer } = this.ports;
-        const findings: string[] = [];
         const connectionLosses = peer.connectionLosses();
         let startedAt = observer.now();
         let outcome: TryOutcome | undefined;
         let harnessError: string | undefined;
+        let uncleanStart: UncleanStart | null = null;
         try {
             if (scenario.freshEditorPerTry || this.needsFreshStart) {
                 await this.freshStart();
             } else {
-                const unclean = await this.uncleanStart();
-                if (unclean !== null) {
-                    findings.push(`start recovered: the previous try left ${unclean}`);
-                    await this.freshStart();
-                }
+                uncleanStart = await this.uncleanStart();
+                if (uncleanStart !== null) await this.freshStart();
             }
             await observer.clearNotifications();
             await observer.takeRecorderEvents();
@@ -112,7 +114,7 @@ export class ScenarioRunner {
             tryIndex,
             startedAt,
             outcome,
-            findings,
+            uncleanStart,
             harnessError,
         );
         // A peer cut off from the Live Host reads a stale room, so every edit would look lost.
@@ -136,7 +138,7 @@ export class ScenarioRunner {
         tryIndex: number,
         startedAt: number,
         outcome: TryOutcome | undefined,
-        findings: string[],
+        uncleanStart: UncleanStart | null,
         harnessError: string | undefined,
     ): Promise<TryObservation> {
         const { observer, peer } = this.ports;
@@ -152,6 +154,7 @@ export class ScenarioRunner {
             const followUp: FollowUp = harnessError
                 ? { result: "notProbed" }
                 : await this.followUp();
+            const afterFollowUp = harnessError ? undefined : await this.chainSince(endedAt);
             return {
                 scenario: scenario.name,
                 tryIndex,
@@ -187,8 +190,10 @@ export class ScenarioRunner {
                 pageErrors: await observer.pageErrors(startedAt),
                 followUp: followUp.result,
                 ...(followUp.error !== undefined ? { followUpError: followUp.error } : {}),
+                ...(afterFollowUp ? { afterFollowUp } : {}),
+                ...(uncleanStart ? { uncleanStart } : {}),
                 documentTimeline: this.changes,
-                findings: [...findings, ...(outcome?.findings ?? []), ...(panel?.findings ?? [])],
+                findings: [...(outcome?.findings ?? []), ...(panel?.findings ?? [])],
             };
         } catch (error) {
             return {
@@ -197,6 +202,7 @@ export class ScenarioRunner {
                 startedAt,
                 endedAt: observer.now(),
                 harnessError: harnessError ?? `observing the try failed: ${message(error)}`,
+                ...(uncleanStart ? { uncleanStart } : {}),
                 roomText: "",
                 document: null,
                 tabDirty: false,
@@ -284,7 +290,7 @@ export class ScenarioRunner {
             if (!before) return "notProbed";
             const from = observer.now();
             const dy = towardHome(peer.text(), followUp, "y", home, FOLLOW_UP_DISTANCE);
-            // A selected neighbour's context pad can cover the start event.
+            // A selected neighbour's context pad can cover the follow-up element.
             await gestures.clickEmptyCanvas();
             await gestures.drag(followUp, 0, dy);
             const landed = await this.waitFor(
@@ -310,9 +316,19 @@ export class ScenarioRunner {
         this.needsFreshStart = false;
     }
 
-    private async uncleanStart(): Promise<string | null> {
+    /** designIQ saves after the follow-up drag; the drag's settle waited for that save's log line. */
+    private async chainSince(from: number): Promise<ChainAfterFollowUp> {
+        const { observer } = this.ports;
+        return {
+            rendererLog: await observer.rendererLog(from, observer.now()),
+            tabDirty: await observer.tabDirty(),
+            documentDirty: (await observer.documentState())?.isDirty ?? false,
+        };
+    }
+
+    private async uncleanStart(): Promise<UncleanStart | null> {
         const { observer, peer } = this.ports;
-        return uncleanReason({
+        return uncleanStartOf({
             roomText: peer.text(),
             document: await observer.documentState(),
             tabDirty: await observer.tabDirty(),

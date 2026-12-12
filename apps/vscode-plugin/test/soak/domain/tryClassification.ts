@@ -14,7 +14,9 @@ import type { PeerShownOutcome } from "./peerShown";
 import type { ScenarioName } from "./scenarioCatalog";
 import type {
     CanvasObservation,
+    ChainAfterFollowUp,
     TryObservation,
+    UncleanStart,
     UndoAfterPeerObservation,
     UndoObservation,
 } from "./tryObservation";
@@ -64,6 +66,12 @@ export interface TryVerdict {
     readonly saveErrors: number;
     readonly fileModifiedSince: number;
     readonly tabLeftDirty: boolean;
+    /** What designIQ's save after the follow-up drag left; `null` when the try never got there. */
+    readonly afterFollowUp: {
+        readonly fileModifiedSince: number;
+        readonly leftDirty: boolean;
+    } | null;
+    readonly uncleanStart: UncleanStart | null;
     readonly refusals: { readonly total: number; readonly ours: number; readonly designIq: number };
     /** Only for the race band: whether designIQ's edit was refused in this try. */
     readonly band: "hit" | "miss" | null;
@@ -121,19 +129,20 @@ function isBlankCanvas({ roomText, canvas }: ChainState): boolean {
  * Why a try cannot start from this chain, or `null` when it can: a drawn
  * diagram, its document equal to the room, nothing dirty or stuck.
  */
-export function uncleanReason(state: ChainState): string | null {
-    if (state.document === null) return "no document";
+export function uncleanStartOf(state: ChainState): UncleanStart | null {
+    const unclean = (reason: string, leftDirty = false) => ({ reason, leftDirty });
+    if (state.document === null) return unclean("no document");
     if (!isDiagramText(state.roomText) || shapeIdsIn(state.roomText).length === 0) {
-        return "a room with no diagram";
+        return unclean("a room with no diagram");
     }
-    if (state.document.text !== state.roomText) return "a document unlike the room";
+    if (state.document.text !== state.roomText) return unclean("a document unlike the room");
     const saveFailed = (state.rendererLogSinceTry ?? []).some(isFileModifiedSince)
         ? ", its save failed with File Modified Since"
         : "";
-    if (state.document.isDirty) return `a dirty document${saveFailed}`;
-    if (state.tabDirty) return `a dirty tab${saveFailed}`;
-    if (isBlankCanvas(state)) return "a blank canvas";
-    if (state.canvas.overlays.length > 0) return "a stuck overlay";
+    if (state.document.isDirty) return unclean(`a dirty document${saveFailed}`, true);
+    if (state.tabDirty) return unclean(`a dirty tab${saveFailed}`, true);
+    if (isBlankCanvas(state)) return unclean("a blank canvas");
+    if (state.canvas.overlays.length > 0) return unclean("a stuck overlay");
     return null;
 }
 
@@ -198,6 +207,14 @@ function undoProof(
 const count = <T>(items: readonly T[], predicate: (item: T) => boolean) =>
     items.filter(predicate).length;
 
+function afterFollowUpVerdict(after: ChainAfterFollowUp | undefined): TryVerdict["afterFollowUp"] {
+    if (!after) return null;
+    return {
+        fileModifiedSince: count(after.rendererLog, isFileModifiedSince),
+        leftDirty: after.tabDirty || after.documentDirty,
+    };
+}
+
 export function classifyTry(observation: TryObservation): TryVerdict {
     const roomIsDiagram = isDiagramText(observation.roomText);
     const overlays = observation.canvas.overlays;
@@ -217,6 +234,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         peerShownClockUncertaintyMs: observation.peerShown?.clockUncertaintyMs ?? null,
         panelTiming: observation.panelTiming ?? null,
         dragDelta: observation.dragDelta ?? null,
+        uncleanStart: observation.uncleanStart ?? null,
         notices,
         pageErrors: observation.pageErrors.length,
         findings: observation.findings ?? [],
@@ -236,6 +254,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             saveErrors: 0,
             fileModifiedSince: 0,
             tabLeftDirty: false,
+            afterFollowUp: null,
             refusals: { total: 0, ours: 0, designIq: 0 },
             band: null,
             undo: null,
@@ -265,13 +284,14 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         // VS Code shows at most three toasts and drops a burst, so the log counts too.
         fileModifiedSince: Math.max(fileModifiedSinceLogged, fileModifiedSinceShown),
         tabLeftDirty: observation.tabDirty || (observation.document?.isDirty ?? false),
+        afterFollowUp: afterFollowUpVerdict(observation.afterFollowUp),
         refusals: { total: refusalsTotal, ours: refusalsOurs, designIq: designIqRefusals },
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
         ...undoVerdict(observation),
     };
 }
 
-/** A try worth a screenshot: anything but a clean pass. */
+/** A try worth a screenshot: anything but a clean pass. An unclean start is the previous try's. */
 export function isNotable(verdict: TryVerdict): boolean {
     return (
         verdict.harnessError !== null ||
@@ -284,6 +304,8 @@ export function isNotable(verdict: TryVerdict): boolean {
         verdict.stuckOverlays.length > 0 ||
         verdict.fileModifiedSince > 0 ||
         verdict.tabLeftDirty ||
+        (verdict.afterFollowUp !== null &&
+            (verdict.afterFollowUp.fileModifiedSince > 0 || verdict.afterFollowUp.leftDirty)) ||
         verdict.band === "hit" ||
         verdict.peerShown === "notShown" ||
         (verdict.dragDelta !== null && verdict.dragDelta !== "asDragged") ||

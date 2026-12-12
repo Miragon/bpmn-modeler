@@ -50,6 +50,13 @@ export interface ScenarioTally {
     saveErrors: number;
     fileModifiedSince: number;
     tabsLeftDirty: number;
+    /** designIQ's saves after the follow-up drag, outside the try's window. */
+    followUpFileModifiedSince: number;
+    followUpTabsLeftDirty: number;
+    /** By reason. */
+    uncleanStarts: Record<string, number>;
+    /** Tries that started on a document or tab the previous try left dirty. */
+    dirtyStarts: number;
     refusals: { total: number; ours: number; designIq: number };
     bandHits: number;
     bandHitReverts: number;
@@ -99,6 +106,10 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         saveErrors: 0,
         fileModifiedSince: 0,
         tabsLeftDirty: 0,
+        followUpFileModifiedSince: 0,
+        followUpTabsLeftDirty: 0,
+        uncleanStarts: {},
+        dirtyStarts: 0,
         refusals: { total: 0, ours: 0, designIq: 0 },
         bandHits: 0,
         bandHitReverts: 0,
@@ -140,6 +151,12 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
 
 function add(tally: ScenarioTally, verdict: TryVerdict): void {
     tally.durationMs += verdict.durationMs;
+    // Seen before the act, so a try that then failed in the harness still tells it.
+    if (verdict.uncleanStart !== null) {
+        const { reason, leftDirty } = verdict.uncleanStart;
+        tally.uncleanStarts[reason] = (tally.uncleanStarts[reason] ?? 0) + 1;
+        if (leftDirty) tally.dirtyStarts += 1;
+    }
     if (verdict.harnessError !== null) {
         tally.harnessErrors += 1;
         return;
@@ -165,6 +182,10 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     tally.saveErrors += verdict.saveErrors;
     tally.fileModifiedSince += verdict.fileModifiedSince;
     if (verdict.tabLeftDirty) tally.tabsLeftDirty += 1;
+    if (verdict.afterFollowUp !== null) {
+        tally.followUpFileModifiedSince += verdict.afterFollowUp.fileModifiedSince;
+        if (verdict.afterFollowUp.leftDirty) tally.followUpTabsLeftDirty += 1;
+    }
     tally.refusals.total += verdict.refusals.total;
     tally.refusals.ours += verdict.refusals.ours;
     tally.refusals.designIq += verdict.refusals.designIq;
@@ -325,16 +346,26 @@ function criterionFive(tally: RunTally): CriterionVerdict {
 
 function criterionSeven(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
     const saves = tally.scenarios.filter(({ scenario }) => isSaveScenario(scenario));
-    const fileModifiedSince = sum(tally.scenarios, (scenario) => scenario.fileModifiedSince);
-    const dirty = sum(tally.scenarios, (scenario) => scenario.tabsLeftDirty);
-    const lines = [`${fileModifiedSince} "File Modified Since", ${dirty} tries left the tab dirty`];
+    const total = (pick: (scenario: ScenarioTally) => number) => sum(tally.scenarios, pick);
+    const fileModifiedSince = total((scenario) => scenario.fileModifiedSince);
+    const dirty = total((scenario) => scenario.tabsLeftDirty);
+    const followUpFileModifiedSince = total((scenario) => scenario.followUpFileModifiedSince);
+    const followUpDirty = total((scenario) => scenario.followUpTabsLeftDirty);
+    const dirtyStarts = total((scenario) => scenario.dirtyStarts);
+    const lines = [
+        `${fileModifiedSince} "File Modified Since", ${dirty} tries left the tab dirty`,
+        `after the follow-up drag: ${followUpFileModifiedSince} "File Modified Since", ${followUpDirty} tries left the tab dirty`,
+        `${dirtyStarts} tries started on a tab the previous try left dirty`,
+    ];
     const gaps: string[] = [];
     if (sum(saves, (scenario) => scenario.tries) === 0) gaps.push("save not run");
     if (!detectors.saveErrorLog) gaps.push("save-error detector blind");
     gaps.push(...harnessGaps(tally));
+    const failed =
+        fileModifiedSince + dirty + followUpFileModifiedSince + followUpDirty + dirtyStarts > 0;
     return {
         criterion: 7,
-        status: statusOf(fileModifiedSince + dirty > 0, gaps),
+        status: statusOf(failed, gaps),
         lines: [...lines, ...gaps.map((gap) => `not measured: ${gap}`)],
     };
 }

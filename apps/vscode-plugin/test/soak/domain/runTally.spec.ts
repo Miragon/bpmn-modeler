@@ -21,6 +21,8 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         saveErrors: 0,
         fileModifiedSince: 0,
         tabLeftDirty: false,
+        afterFollowUp: { fileModifiedSince: 0, leftDirty: false },
+        uncleanStart: null,
         refusals: { total: 0, ours: 0, designIq: 0 },
         band: null,
         offsetMs: null,
@@ -90,6 +92,21 @@ describe("tallyRun", () => {
             fileModifiedSince: 2,
             saveErrors: 2,
             tabsLeftDirty: 1,
+        });
+    });
+
+    it("counts what the follow-up drag left and why tries started unclean", () => {
+        const [tally] = tallyRun([
+            raceTry({ afterFollowUp: { fileModifiedSince: 2, leftDirty: true } }),
+            raceTry({ afterFollowUp: null }),
+            raceTry({ uncleanStart: { reason: "a dirty document", leftDirty: true } }),
+            raceTry({ uncleanStart: { reason: "a dirty document", leftDirty: true } }),
+        ]).scenarios;
+        expect(tally).toMatchObject({
+            followUpFileModifiedSince: 2,
+            followUpTabsLeftDirty: 1,
+            dirtyStarts: 2,
+            uncleanStarts: { "a dirty document": 2 },
         });
     });
 
@@ -331,9 +348,31 @@ describe("criterionVerdicts", () => {
         },
     );
 
-    it.each([[{ fileModifiedSince: 1 }], [{ tabLeftDirty: true }]])("fails 7 on %j", (override) => {
+    it.each<Partial<TryVerdict>>([
+        { fileModifiedSince: 1 },
+        { tabLeftDirty: true },
+        { afterFollowUp: { fileModifiedSince: 1, leftDirty: false } },
+        { afterFollowUp: { fileModifiedSince: 0, leftDirty: true } },
+        { uncleanStart: { reason: "a dirty document", leftDirty: true } },
+    ])("fails 7 on %j", (override) => {
         const [, , seven] = criterionVerdicts(fullRun([override]), ALL_DETECTORS_SEE);
         expect(seven.status).toBe("notMet");
+    });
+
+    it("fails 7 on a save that failed after the follow-up drag, though no save scenario ran", () => {
+        const tally = tallyRun([
+            raceTry({ afterFollowUp: { fileModifiedSince: 2, leftDirty: true } }),
+            raceTry({ uncleanStart: { reason: "a dirty document", leftDirty: true } }),
+            raceTry({ uncleanStart: { reason: "a blank canvas", leftDirty: false } }),
+        ]);
+        const [, , seven] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
+        expect(seven.status).toBe("notMet");
+        expect(seven.lines).toEqual(
+            expect.arrayContaining([
+                'after the follow-up drag: 2 "File Modified Since", 1 tries left the tab dirty',
+                "1 tries started on a tab the previous try left dirty",
+            ]),
+        );
     });
 
     it("does not measure 7 without the save scenario or with a blind save-error detector", () => {

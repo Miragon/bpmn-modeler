@@ -22,6 +22,8 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         saveErrors: 0,
         fileModifiedSince: 0,
         tabLeftDirty: false,
+        afterFollowUp: { fileModifiedSince: 0, leftDirty: false },
+        uncleanStart: null,
         refusals: { total: 0, ours: 0, designIq: 0 },
         band: "miss",
         offsetMs: 1,
@@ -286,6 +288,30 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
         expect(text).toMatch(
             /drag-across-peer: drop as dragged 1 of 2 \(partial 1, off axis 0, not moved 0\)/,
         );
+    });
+
+    it("names what the follow-up drag left and why tries started unclean", () => {
+        const text = formatRunSummary(
+            summary("main", [
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    afterFollowUp: { fileModifiedSince: 1, leftDirty: true },
+                }),
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    uncleanStart: { reason: "a dirty document", leftDirty: true },
+                }),
+            ]),
+        );
+        expect(text).toContain(
+            'panel-typing: after the follow-up drag: 1 "File Modified Since", 1 tries left the tab dirty',
+        );
+        expect(text).toContain(
+            "panel-typing: started unclean, the previous try left a dirty document: 1 tries",
+        );
+        expect(text).toContain("1 tries started on a tab the previous try left dirty");
     });
 
     it("names the fixture", () => {

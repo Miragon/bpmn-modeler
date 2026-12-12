@@ -257,6 +257,14 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
     if (tally.followUpFailed > 0) {
         lines.push(`follow-up drag could not be made in ${tally.followUpFailed} tries`);
     }
+    if (tally.followUpFileModifiedSince + tally.followUpTabsLeftDirty > 0) {
+        lines.push(
+            `after the follow-up drag: ${tally.followUpFileModifiedSince} "File Modified Since", ${tally.followUpTabsLeftDirty} tries left the tab dirty`,
+        );
+    }
+    for (const [reason, count] of Object.entries(tally.uncleanStarts)) {
+        lines.push(`started unclean, the previous try left ${reason}: ${count} tries`);
+    }
     if (tally.saveErrors > tally.fileModifiedSince) {
         lines.push(`other save errors: ${tally.saveErrors - tally.fileModifiedSince}`);
     }
@@ -385,6 +393,12 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
         count("stuck overlays", (scenario) => scenario.stuckOverlays),
         count("File Modified Since", (scenario) => scenario.fileModifiedSince),
         count("tabs left dirty", (scenario) => scenario.tabsLeftDirty),
+        count(
+            "after the follow-up: File Modified Since",
+            (scenario) => scenario.followUpFileModifiedSince,
+        ),
+        count("after the follow-up: tabs left dirty", (scenario) => scenario.followUpTabsLeftDirty),
+        count("tries started on a dirty tab", (scenario) => scenario.dirtyStarts),
         count("harness errors", (scenario) => scenario.harnessErrors),
         ...timedScenarios.map((scenario) =>
             row(`${scenario}: peer shown p95 (ms)`, (summary) => shownP95(summary, scenario)),

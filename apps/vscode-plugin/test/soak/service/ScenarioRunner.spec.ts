@@ -64,13 +64,12 @@ describe("ScenarioRunner", () => {
                 tries: 2,
             },
         ]);
-        expect(verdicts[0].findings).toEqual([]);
-        expect(verdicts[1].findings).toEqual([
-            "start recovered: the previous try left a dirty tab",
-        ]);
+        expect(verdicts[0].uncleanStart).toBeNull();
+        expect(verdicts[1].uncleanStart).toEqual({ reason: "a dirty tab", leftDirty: true });
+        expect(verdicts[1].findings).toEqual([]);
     });
 
-    it("names the failed save behind a dirty document at the next start", async () => {
+    it("counts a save that fails after the follow-up drag in the try that dragged, the last one too", async () => {
         const chain = new FakeChain();
         const drag = chain.drag.bind(chain);
         chain.drag = async (elementId, dx, dy) => {
@@ -84,9 +83,15 @@ describe("ScenarioRunner", () => {
             return made;
         };
         const verdicts = await runOn(chain, [{ scenario: scenario(async () => ({})), tries: 2 }]);
-        expect(verdicts[1].findings).toEqual([
-            "start recovered: the previous try left a dirty document, its save failed with File Modified Since",
+        expect(verdicts.map(({ afterFollowUp }) => afterFollowUp)).toEqual([
+            { fileModifiedSince: 1, leftDirty: true },
+            { fileModifiedSince: 1, leftDirty: true },
         ]);
+        expect(verdicts[0].fileModifiedSince).toBe(0);
+        expect(verdicts[1].uncleanStart).toEqual({
+            reason: "a dirty document, its save failed with File Modified Since",
+            leftDirty: true,
+        });
     });
 
     it("converges a diverged document with one more peer write", async () => {
@@ -242,9 +247,7 @@ describe("ScenarioRunner", () => {
             },
         ]);
         expect(verdicts[0].blankCanvas).toBe(true);
-        expect(verdicts[1].findings).toEqual([
-            "start recovered: the previous try left a blank canvas",
-        ]);
+        expect(verdicts[1].uncleanStart).toEqual({ reason: "a blank canvas", leftDirty: false });
     });
 
     it("drags the follow-up element back toward its place in the fixture", async () => {

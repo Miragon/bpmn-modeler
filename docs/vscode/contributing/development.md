@@ -501,14 +501,18 @@ the four tasks of the top-left corner the scenarios act on are shown.
    dirty, and the canvas shows the diagram. The fixture goes back into the room
    at the start of each scenario, before each `undo-after-peer` try, and after
    an unclean start or a try that failed in the harness; otherwise a try starts
-   from the room the previous one left. An unclean start is a finding that says
-   why, and names a save that failed since the previous try. It acts with the real mouse and
+   from the room the previous one left. A try acts with the real mouse and
    keyboard, waits until the chain is quiet, and reads the room, the document,
    the tab, the canvas, the notices and the logs. Then one drag of an element
-   no scenario moves follows: one that never reaches the room counts
-   as a wedge. One that cannot be made (no hit box, something covers the
-   event) leaves the try's wedge unprobed. A try during which the peer lost its
-   connection to the Live Host counts as a harness error.
+   no scenario moves follows: one that never reaches the room counts as a
+   wedge. One that cannot be made (no hit box, something covers the element)
+   leaves the try's wedge unprobed. designIQ saves after that drag, outside
+   the try's window, so the try reads the renderer log, the document and the
+   tab once more: a "File Modified Since" or a dirty tab there counts for
+   criterion 7. The summary names why a try started unclean and a save that
+   failed since the previous try; a dirty document or tab at the start counts
+   for criterion 7 too. A try during which the peer lost its connection to the
+   Live Host counts as a harness error.
 
 | Scenario | Does |
 | --- | --- |

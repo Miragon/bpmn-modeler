@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
 import type { LogLine } from "./logLines";
-import { classifyTry, isNotable, uncleanReason } from "./tryClassification";
+import { classifyTry, isNotable, uncleanStartOf } from "./tryClassification";
 import type { OverlayMarker, TryObservation } from "./tryObservation";
 
 const ROOM = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
@@ -461,7 +461,7 @@ describe("classifyTry's timing and crossings", () => {
     });
 });
 
-describe("uncleanReason", () => {
+describe("uncleanStartOf", () => {
     const clean = {
         roomText: ROOM,
         document: { text: ROOM, isDirty: false },
@@ -470,7 +470,7 @@ describe("uncleanReason", () => {
     };
 
     it("accepts a drawn diagram whose document matches the room", () => {
-        expect(uncleanReason(clean)).toBeNull();
+        expect(uncleanStartOf(clean)).toBeNull();
     });
 
     it("names a failed save since the try as the cause of a dirty document", () => {
@@ -480,13 +480,16 @@ describe("uncleanReason", () => {
             "error",
         );
         expect(
-            uncleanReason({
+            uncleanStartOf({
                 ...clean,
                 document: { text: ROOM, isDirty: true },
                 rendererLogSinceTry: [fileModifiedSince],
             }),
-        ).toBe("a dirty document, its save failed with File Modified Since");
-        expect(uncleanReason({ ...clean, rendererLogSinceTry: [fileModifiedSince] })).toBeNull();
+        ).toEqual({
+            reason: "a dirty document, its save failed with File Modified Since",
+            leftDirty: true,
+        });
+        expect(uncleanStartOf({ ...clean, rendererLogSinceTry: [fileModifiedSince] })).toBeNull();
     });
 
     it.each([
@@ -519,7 +522,46 @@ describe("uncleanReason", () => {
             "a stuck overlay",
         ],
     ])("names %s", (_name, overrides, reason) => {
-        expect(uncleanReason({ ...clean, ...overrides })).toBe(reason);
+        expect(uncleanStartOf({ ...clean, ...overrides })?.reason).toBe(reason);
+    });
+
+    it.each([
+        ["a dirty document", { document: { text: ROOM, isDirty: true } }, true],
+        ["a dirty tab", { tabDirty: true }, true],
+        ["a blank canvas", { canvas: { shapes: 0, containerArea: 1000, overlays: [] } }, false],
+    ])("tells whether %s was left dirty", (_name, overrides, leftDirty) => {
+        expect(uncleanStartOf({ ...clean, ...overrides })?.leftDirty).toBe(leftDirty);
+    });
+});
+
+describe("classifyTry after the follow-up drag", () => {
+    const fileModifiedSince = line(
+        T0 + 3_300,
+        "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+        "error",
+    );
+
+    it("counts a save that failed after the follow-up drag and the tab it left dirty", () => {
+        expect(
+            classifyTry(
+                observation({
+                    afterFollowUp: {
+                        rendererLog: [fileModifiedSince],
+                        tabDirty: false,
+                        documentDirty: true,
+                    },
+                }),
+            ),
+        ).toMatchObject({
+            fileModifiedSince: 0,
+            tabLeftDirty: false,
+            afterFollowUp: { fileModifiedSince: 1, leftDirty: true },
+        });
+    });
+
+    it("carries why the try started unclean", () => {
+        const uncleanStart = { reason: "a dirty document", leftDirty: true };
+        expect(classifyTry(observation({ uncleanStart })).uncleanStart).toEqual(uncleanStart);
     });
 });
 
@@ -535,12 +577,42 @@ describe("isNotable", () => {
         expect(isNotable(classifyTry(observation()))).toBe(false);
     });
 
+    it("passes over a clean try that started unclean: the previous try is the notable one", () => {
+        expect(
+            isNotable(
+                classifyTry(
+                    observation({ uncleanStart: { reason: "a dirty document", leftDirty: true } }),
+                ),
+            ),
+        ).toBe(false);
+    });
+
     it.each<[string, Partial<TryObservation>]>([
         ["a harness error", { harnessError: "boom" }],
         ["a lost edit", { local: { made: true, landed: false } }],
         ["a reverted peer change", { peer: { landed: false } }],
         ["a follow-up drag that could not be made", { followUp: "probeFailed" }],
         ["a finding", { findings: ["something"] }],
+        [
+            "a save that failed after the follow-up drag",
+            {
+                afterFollowUp: {
+                    rendererLog: [
+                        line(
+                            T0 + 3_300,
+                            "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+                            "error",
+                        ),
+                    ],
+                    tabDirty: false,
+                    documentDirty: false,
+                },
+            },
+        ],
+        [
+            "a tab the follow-up drag left dirty",
+            { afterFollowUp: { rendererLog: [], tabDirty: true, documentDirty: false } },
+        ],
         [
             "a peer change not drawn within the wait",
             {
