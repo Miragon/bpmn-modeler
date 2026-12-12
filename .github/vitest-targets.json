@@ -24,6 +24,7 @@
             "paths": [
                 "apps/vscode-plugin/**",
                 "tools/architecture-testing/**",
+                "scripts/perf/**",
                 "libs/modeler-core/**",
                 "libs/shared/**",
                 "libs/modeler-types/**",

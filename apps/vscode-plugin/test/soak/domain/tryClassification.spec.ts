@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
 import type { LogLine } from "./logLines";
-import { classifyTry, isCleanChain, isNotable } from "./tryClassification";
+import { classifyTry, isNotable, uncleanStartOf } from "./tryClassification";
 import type { OverlayMarker, TryObservation } from "./tryObservation";
 
 const ROOM = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
@@ -64,6 +64,14 @@ describe("classifyTry", () => {
         expect(
             classifyTry(observation({ local: { made: true, landed: false }, ...overrides })).local,
         ).toBe(outcome);
+    });
+
+    it.each([
+        ["as dragged", "asDragged", "kept"],
+        ["partly", "partial", "lostSilently"],
+        ["off its axis", "offAxis", "lostSilently"],
+    ] as const)("counts a drop that landed %s as %s", (_name, dragDelta, outcome) => {
+        expect(classifyTry(observation({ dragDelta })).local).toBe(outcome);
     });
 
     it("counts a gesture that never took effect as not made, not as lost", () => {
@@ -413,7 +421,47 @@ describe("classifyTry", () => {
     });
 });
 
-describe("isCleanChain", () => {
+describe("classifyTry's timing and crossings", () => {
+    const peerShown = {
+        writtenAt: T0,
+        shownMs: 84.2,
+        domMs: 80,
+        clockUncertaintyMs: 1,
+        outcome: "shown",
+    } as const;
+
+    it("carries the peer's shown time, the panel crossing and the drag delta", () => {
+        expect(
+            classifyTry(
+                observation({ peerShown, panelTiming: "crossedFieldKept", dragDelta: "asDragged" }),
+            ),
+        ).toMatchObject({
+            peerShown: "shown",
+            peerShownMs: 84.2,
+            peerShownClockUncertaintyMs: 1,
+            panelTiming: "crossedFieldKept",
+            dragDelta: "asDragged",
+        });
+    });
+
+    it("leaves them out of a try that did not measure them", () => {
+        expect(classifyTry(observation())).toMatchObject({
+            peerShown: null,
+            peerShownMs: null,
+            peerShownClockUncertaintyMs: null,
+            panelTiming: null,
+            dragDelta: null,
+        });
+    });
+
+    it("passes over a try whose peer change was drawn and whose drop landed as dragged", () => {
+        expect(isNotable(classifyTry(observation({ peerShown, dragDelta: "asDragged" })))).toBe(
+            false,
+        );
+    });
+});
+
+describe("uncleanStartOf", () => {
     const clean = {
         roomText: ROOM,
         document: { text: ROOM, isDirty: false },
@@ -422,23 +470,98 @@ describe("isCleanChain", () => {
     };
 
     it("accepts a drawn diagram whose document matches the room", () => {
-        expect(isCleanChain(clean)).toBe(true);
+        expect(uncleanStartOf(clean)).toBeNull();
+    });
+
+    it("names a failed save since the try as the cause of a dirty document", () => {
+        const fileModifiedSince = line(
+            T0,
+            "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+            "error",
+        );
+        expect(
+            uncleanStartOf({
+                ...clean,
+                document: { text: ROOM, isDirty: true },
+                rendererLogSinceTry: [fileModifiedSince],
+            }),
+        ).toEqual({
+            reason: "a dirty document, its save failed with File Modified Since",
+            leftDirty: true,
+        });
+        expect(uncleanStartOf({ ...clean, rendererLogSinceTry: [fileModifiedSince] })).toBeNull();
     });
 
     it.each([
-        ["no document", { document: null }],
-        ["a diverged document", { document: { text: `${ROOM} `, isDirty: false } }],
-        ["a dirty document", { document: { text: ROOM, isDirty: true } }],
-        ["a dirty tab", { tabDirty: true }],
-        ["an empty room", { roomText: "", document: { text: "", isDirty: false } }],
-        ["no shapes drawn", { canvas: { shapes: 0, containerArea: 1000, overlays: [] } }],
-        ["a canvas of no area", { canvas: { shapes: 7, containerArea: 0, overlays: [] } }],
+        ["no document", { document: null }, "no document"],
+        [
+            "a diverged document",
+            { document: { text: `${ROOM} `, isDirty: false } },
+            "a document unlike the room",
+        ],
+        ["a dirty document", { document: { text: ROOM, isDirty: true } }, "a dirty document"],
+        ["a dirty tab", { tabDirty: true }, "a dirty tab"],
+        [
+            "an empty room",
+            { roomText: "", document: { text: "", isDirty: false } },
+            "a room with no diagram",
+        ],
+        [
+            "no shapes drawn",
+            { canvas: { shapes: 0, containerArea: 1000, overlays: [] } },
+            "a blank canvas",
+        ],
+        [
+            "a canvas of no area",
+            { canvas: { shapes: 7, containerArea: 0, overlays: [] } },
+            "a blank canvas",
+        ],
         [
             "a stuck overlay",
             { canvas: { shapes: 7, containerArea: 1000, overlays: ["dragGroup" as const] } },
+            "a stuck overlay",
         ],
-    ])("rejects %s", (_name, overrides) => {
-        expect(isCleanChain({ ...clean, ...overrides })).toBe(false);
+    ])("names %s", (_name, overrides, reason) => {
+        expect(uncleanStartOf({ ...clean, ...overrides })?.reason).toBe(reason);
+    });
+
+    it.each([
+        ["a dirty document", { document: { text: ROOM, isDirty: true } }, true],
+        ["a dirty tab", { tabDirty: true }, true],
+        ["a blank canvas", { canvas: { shapes: 0, containerArea: 1000, overlays: [] } }, false],
+    ])("tells whether %s was left dirty", (_name, overrides, leftDirty) => {
+        expect(uncleanStartOf({ ...clean, ...overrides })?.leftDirty).toBe(leftDirty);
+    });
+});
+
+describe("classifyTry after the follow-up drag", () => {
+    const fileModifiedSince = line(
+        T0 + 3_300,
+        "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+        "error",
+    );
+
+    it("counts a save that failed after the follow-up drag and the tab it left dirty", () => {
+        expect(
+            classifyTry(
+                observation({
+                    afterFollowUp: {
+                        rendererLog: [fileModifiedSince],
+                        tabDirty: false,
+                        documentDirty: true,
+                    },
+                }),
+            ),
+        ).toMatchObject({
+            fileModifiedSince: 0,
+            tabLeftDirty: false,
+            afterFollowUp: { fileModifiedSince: 1, leftDirty: true },
+        });
+    });
+
+    it("carries why the try started unclean", () => {
+        const uncleanStart = { reason: "a dirty document", leftDirty: true };
+        expect(classifyTry(observation({ uncleanStart })).uncleanStart).toEqual(uncleanStart);
     });
 });
 
@@ -454,12 +577,55 @@ describe("isNotable", () => {
         expect(isNotable(classifyTry(observation()))).toBe(false);
     });
 
+    it("passes over a clean try that started unclean: the previous try is the notable one", () => {
+        expect(
+            isNotable(
+                classifyTry(
+                    observation({ uncleanStart: { reason: "a dirty document", leftDirty: true } }),
+                ),
+            ),
+        ).toBe(false);
+    });
+
     it.each<[string, Partial<TryObservation>]>([
         ["a harness error", { harnessError: "boom" }],
         ["a lost edit", { local: { made: true, landed: false } }],
         ["a reverted peer change", { peer: { landed: false } }],
         ["a follow-up drag that could not be made", { followUp: "probeFailed" }],
         ["a finding", { findings: ["something"] }],
+        [
+            "a save that failed after the follow-up drag",
+            {
+                afterFollowUp: {
+                    rendererLog: [
+                        line(
+                            T0 + 3_300,
+                            "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+                            "error",
+                        ),
+                    ],
+                    tabDirty: false,
+                    documentDirty: false,
+                },
+            },
+        ],
+        [
+            "a tab the follow-up drag left dirty",
+            { afterFollowUp: { rendererLog: [], tabDirty: true, documentDirty: false } },
+        ],
+        [
+            "a peer change not drawn within the wait",
+            {
+                peerShown: {
+                    writtenAt: T0,
+                    shownMs: null,
+                    domMs: null,
+                    clockUncertaintyMs: 1,
+                    outcome: "notShown",
+                },
+            },
+        ],
+        ["a drop that did not land as dragged", { dragDelta: "partial" }],
         [
             "a Ctrl+Z that did not undo our own edit",
             {

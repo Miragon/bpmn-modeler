@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { renameIn, shapeBoundsIn } from "../domain/bpmnTextFacts";
 import type { Scenario, TryContext, TryOutcome } from "./Scenario";
-import { FOLLOW_UP_ELEMENT } from "./ScenarioRunner";
+import { FIXTURE_PROFILES } from "../domain/fixtureCatalog";
 import { FakeChain, FIXTURE, moved, runOn } from "./testing/FakeChain";
 
+const FOLLOW_UP_ELEMENT = FIXTURE_PROFILES.order.elements.followUp;
 const OUR_NOTICE = "Your last edit in order.bpmn could not be written to the file.";
 
 function scenario(
@@ -63,10 +64,36 @@ describe("ScenarioRunner", () => {
                 tries: 2,
             },
         ]);
-        expect(verdicts[0].findings).toEqual([]);
-        expect(verdicts[1].findings).toEqual([
-            "start recovered: the previous try left the chain unclean",
+        expect(verdicts[0].uncleanStart).toBeNull();
+        expect(verdicts[1].uncleanStart).toEqual({ reason: "a dirty tab", leftDirty: true });
+        expect(verdicts[1].findings).toEqual([]);
+    });
+
+    it("counts a save that fails after the follow-up drag in the try that dragged, the last one too", async () => {
+        const chain = new FakeChain();
+        const drag = chain.drag.bind(chain);
+        chain.drag = async (elementId, dx, dy) => {
+            const made = await drag(elementId, dx, dy);
+            // Past the try's end on a millisecond clock.
+            await new Promise((done) => setTimeout(done, 2));
+            if (chain.document) chain.document = { ...chain.document, isDirty: true };
+            chain.rendererLines.push({
+                at: chain.now(),
+                level: "error",
+                text: "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+            });
+            return made;
+        };
+        const verdicts = await runOn(chain, [{ scenario: scenario(async () => ({})), tries: 2 }]);
+        expect(verdicts.map(({ afterFollowUp }) => afterFollowUp)).toEqual([
+            { fileModifiedSince: 1, leftDirty: true },
+            { fileModifiedSince: 1, leftDirty: true },
         ]);
+        expect(verdicts[0].fileModifiedSince).toBe(0);
+        expect(verdicts[1].uncleanStart).toEqual({
+            reason: "a dirty document, its save failed with File Modified Since",
+            leftDirty: true,
+        });
     });
 
     it("converges a diverged document with one more peer write", async () => {
@@ -222,9 +249,7 @@ describe("ScenarioRunner", () => {
             },
         ]);
         expect(verdicts[0].blankCanvas).toBe(true);
-        expect(verdicts[1].findings).toEqual([
-            "start recovered: the previous try left the chain unclean",
-        ]);
+        expect(verdicts[1].uncleanStart).toEqual({ reason: "a blank canvas", leftDirty: false });
     });
 
     it("drags the follow-up element back toward its place in the fixture", async () => {

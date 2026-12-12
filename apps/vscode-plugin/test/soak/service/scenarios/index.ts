@@ -8,7 +8,7 @@ import { RaceBand } from "./raceBand";
 import { Save } from "./save";
 import { UndoAfterPeer } from "./undoAfterPeer";
 
-/** A new scenario per run, so the race band's aim starts over with each state. */
+/** A new scenario per run, so an aim (race band, panel) starts over with each state. */
 export function scenarioNamed(name: ScenarioName): Scenario {
     switch (name) {
         case "race-band":

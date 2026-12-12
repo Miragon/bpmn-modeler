@@ -4,7 +4,6 @@ import {
     BAND_TARGETS_MS,
     aimAfter,
     INITIAL_AIM,
-    median,
     nextFireDelay,
     offsetOf,
     zeroEventUpperBound,
@@ -47,16 +46,6 @@ describe("nextFireDelay", () => {
     it("keeps the aim when a try measured no offset", () => {
         const aim = aimAfter(aimAfter(INITIAL_AIM, 0, 4), 0, null);
         expect(aim.bias).toBe(4);
-    });
-});
-
-describe("median", () => {
-    it.each([
-        [[3, 1, 2], 2],
-        [[4, 1, 3, 2], 3],
-        [[], null],
-    ])("of %j is %s", (values, expected) => {
-        expect(median(values)).toBe(expected);
     });
 });
 

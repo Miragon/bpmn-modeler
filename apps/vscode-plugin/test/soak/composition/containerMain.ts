@@ -13,6 +13,8 @@ import { LiveHostRelay } from "../adapter/out/LiveHostRelay";
 import { PlaywrightCanvasGestures } from "../adapter/out/PlaywrightCanvasGestures";
 import { RecorderClient } from "../adapter/out/RecorderClient";
 import { VsCodeChainObserver } from "../adapter/out/VsCodeChainObserver";
+import { shapeIdsIn } from "../domain/bpmnTextFacts";
+import { FIXTURE_PROFILES } from "../domain/fixtureCatalog";
 import { isEditRefusal, isFileModifiedSince } from "../domain/logLines";
 import { kindOfNotice, SELF_CHECK_NOTICE } from "../domain/noticeKinds";
 import type { ContainerRunPlan, StateRunPlan } from "../domain/runPlan";
@@ -20,12 +22,12 @@ import { type DetectorCheck, tallyRun } from "../domain/runTally";
 import type { StateSummary } from "../domain/summaryText";
 import { isNotable, type TryVerdict } from "../domain/tryClassification";
 import type { TryObservation } from "../domain/tryObservation";
+import { TryRecords } from "../domain/tryRecord";
 import { ScenarioRunner } from "../service/ScenarioRunner";
 import { scenarioNamed } from "../service/scenarios";
 
 const runFile = promisify(execFile);
 const REPOSITORY_ROOT = fileURLToPath(new URL("../../../../../", import.meta.url));
-const FIXTURE = fileURLToPath(new URL("../fixtures/processes/order.bpmn", import.meta.url));
 const OUR_EXTENSION_ID = "miragon-gmbh.vs-code-bpmn-modeler";
 const delay = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const log = (line: string) => console.log(`[real-chain-soak] ${line}`);
@@ -86,7 +88,7 @@ async function runState(
         const peer = await LiveClientPeer.open(
             state.peerBundle,
             `ws://localhost:${state.port}`,
-            plan.room,
+            plan.fixture.room,
             importModule,
         );
         log(`${state.label}: the peer synced the room through the relay`);
@@ -123,12 +125,18 @@ async function runState(
             const observer = new VsCodeChainObserver(session, recorder, OUR_EXTENSION_ID);
             await observer.installNoticeRecorder();
             const detectors = await checkDetectors(session, recorder, observer, workspace);
-            const gestures = new PlaywrightCanvasGestures(session, `designiq:/${plan.room}`, () =>
-                observer.instrumentPage(),
+            const gestures = new PlaywrightCanvasGestures(
+                session,
+                `designiq:/${plan.fixture.room}`,
+                () => observer.instrumentPage(),
             );
             const triesFile = join(results, "tries.jsonl");
+            const tryRecords = new TryRecords();
             const onTry = async (observation: TryObservation, verdict: TryVerdict) => {
-                await appendFile(triesFile, `${JSON.stringify({ verdict, observation })}\n`);
+                await appendFile(
+                    triesFile,
+                    `${JSON.stringify(tryRecords.recordOf(observation, verdict))}\n`,
+                );
                 if (isNotable(verdict)) {
                     await session
                         .screenshot(join(results, `${verdict.scenario}-${verdict.tryIndex}.png`))
@@ -139,6 +147,7 @@ async function runState(
                 { peer, gestures, observer },
                 {
                     fixtureText: environment.fixtureText,
+                    fixture: FIXTURE_PROFILES[plan.fixture.name].elements,
                     onTry,
                     log: (line) => log(`${state.label}: ${line}`),
                 },
@@ -162,6 +171,12 @@ async function runState(
                     durationMs: Date.now() - startedAt.getTime(),
                     detectors,
                     untilBandHits: plan.untilBandHits?.hits ?? null,
+                    fixture: {
+                        name: plan.fixture.name,
+                        bytes: Buffer.byteLength(environment.fixtureText),
+                        shapes: shapeIdsIn(environment.fixtureText).length,
+                        generated: FIXTURE_PROFILES[plan.fixture.name].source.kind === "generated",
+                    },
                 },
                 tally: tallyRun(verdicts),
             };
@@ -195,7 +210,7 @@ export async function run(planPath: string, importModule: ImportModule): Promise
         ourVersion,
         executablePath,
         vscodeVersion,
-        fixtureText: await readFile(FIXTURE, "utf8"),
+        fixtureText: await readFile(plan.fixture.textPath, "utf8"),
     };
     const summaries: StateSummary[] = [];
     for (const state of plan.states) {

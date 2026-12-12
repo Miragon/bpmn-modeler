@@ -2,7 +2,8 @@ import { renameIn } from "../../domain/bpmnTextFacts";
 import type { UndoObservation } from "../../domain/tryObservation";
 import { isOutsideChangeResetHint, undoEffect } from "../../domain/undoKeyEffect";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
-import { END_EVENT, hasMoved, isNamed, labelDrawn, OURS, PEERS } from "./fixtureElements";
+import { hasMoved, isNamed } from "./fixtureElements";
+import { watchPeerChange } from "./peerChangeWatch";
 
 /**
  * Our drag, then the peer's change on top of it, then Ctrl+Z: what does it take
@@ -20,17 +21,19 @@ export class UndoAfterPeer implements Scenario {
 
     async act(context: TryContext): Promise<TryOutcome> {
         const { peer, gestures, tryIndex } = context;
+        const { undoTarget, peers } = context.fixture;
         const start = peer.text();
-        const { made } = await gestures.drag(END_EVENT, 0, 40);
+        const { made } = await gestures.drag(undoTarget, 0, 40);
         const reached = await context.waitFor(
-            async () => hasMoved(start, END_EVENT)(peer.text()),
+            async () => hasMoved(start, undoTarget)(peer.text()),
             3_000,
         );
         await context.settle();
         const name = `Peer undo ${tryIndex}`;
-        const peerKept = isNamed(PEERS, name);
-        peer.write(renameIn(peer.text(), PEERS, name));
-        await labelDrawn(context, PEERS, name);
+        const peerKept = isNamed(peers, name);
+        const watch = await watchPeerChange(context, { elementId: peers, label: name });
+        watch.write(() => peer.write(renameIn(peer.text(), peers, name)));
+        const shown = await watch.shown();
         await context.settle();
         await gestures.clickEmptyCanvas();
         const beforeKey = peer.text();
@@ -43,10 +46,11 @@ export class UndoAfterPeer implements Scenario {
         return {
             local: { made, landed: () => reached },
             peer: { landed: peerKept },
+            peerShown: shown.observation,
             undo: {
                 ...undoEffect(
                     { beforeOwnEdit: start, beforeKey, afterKey: peer.text() },
-                    END_EVENT,
+                    undoTarget,
                     peerKept,
                 ),
                 resetHintShown,
@@ -63,14 +67,15 @@ export class UndoAfterPeer implements Scenario {
         peerKept: (text: string) => boolean,
     ): Promise<UndoObservation> {
         const { peer, gestures } = context;
+        const { ours } = context.fixture;
         const beforeOwnEdit = peer.text();
-        await gestures.drag(OURS, 0, 40);
-        await context.waitFor(async () => hasMoved(beforeOwnEdit, OURS)(peer.text()), 3_000);
+        await gestures.drag(ours, 0, 40);
+        await context.waitFor(async () => hasMoved(beforeOwnEdit, ours)(peer.text()), 3_000);
         await context.settle();
         await gestures.clickEmptyCanvas();
         const beforeKey = peer.text();
         await gestures.press("Control+Z");
         await context.settle();
-        return undoEffect({ beforeOwnEdit, beforeKey, afterKey: peer.text() }, OURS, peerKept);
+        return undoEffect({ beforeOwnEdit, beforeKey, afterKey: peer.text() }, ours, peerKept);
     }
 }

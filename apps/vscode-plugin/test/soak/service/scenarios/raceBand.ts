@@ -1,16 +1,8 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
 import { aimAfter, INITIAL_AIM, nextFireDelay, offsetOf, type RaceAim } from "../../domain/raceAim";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
-import { hasMoved, isNamed, OURS, OURS_HOME, PEERS, towardHome } from "./fixtureElements";
-
-/** Waits on the event loop, so Playwright's and the peer's sockets keep flowing. */
-function waitPrecisely(now: () => number, ms: number): Promise<void> {
-    const until = now() + ms;
-    return new Promise((done) => {
-        const spin = () => (now() >= until ? done() : setImmediate(spin));
-        spin();
-    });
-}
+import { hasMoved, homeOf, isNamed, towardHome } from "./fixtureElements";
+import { waitPrecisely } from "./precisely";
 
 /**
  * design-iq#521: our drag's write and the peer's rename reach VS Code within
@@ -22,15 +14,17 @@ export class RaceBand implements Scenario {
     readonly freshEditorPerTry = false;
     private aim: RaceAim = INITIAL_AIM;
 
-    async act({ peer, gestures, observer, tryIndex }: TryContext): Promise<TryOutcome> {
+    async act(context: TryContext): Promise<TryOutcome> {
+        const { peer, gestures, observer, tryIndex } = context;
+        const { ours, peers } = context.fixture;
         const start = peer.text();
         const name = `Race ${tryIndex}`;
         // From the room as the peer holds it when it writes: a text taken before
         // our drag would carry the old position back as the peer's change.
-        const writeRename = () => peer.write(renameIn(peer.text(), PEERS, name));
+        const writeRename = () => peer.write(renameIn(peer.text(), peers, name));
         const fireDelayMs = Math.round(nextFireDelay(this.aim, tryIndex) * 10) / 10;
-        await gestures.pressOn(OURS);
-        await gestures.moveBy(towardHome(start, OURS, "x", OURS_HOME.x, 40), 0, 10);
+        await gestures.pressOn(ours);
+        await gestures.moveBy(towardHome(start, ours, "x", homeOf(context, ours).x, 40), 0, 10);
         const made = await observer.dragUnderWay();
         if (fireDelayMs < 0) {
             writeRename();
@@ -42,8 +36,8 @@ export class RaceBand implements Scenario {
             writeRename();
             await releasing;
         }
-        const moved = hasMoved(start, OURS);
-        const renamed = isNamed(PEERS, name);
+        const moved = hasMoved(start, ours);
+        const renamed = isNamed(peers, name);
         return {
             local: { made, landed: moved },
             peer: { landed: renamed },

@@ -1,23 +1,30 @@
 import { isDiagramText, renameIn, shapeBoundsIn } from "../domain/bpmnTextFacts";
 import { isOurWarning } from "../domain/logLines";
+import { PEER_SHOWN_WAIT_MS } from "../domain/peerShown";
+import type { FixtureElements } from "../domain/fixtureCatalog";
 import type { BandHitGoal } from "../domain/soakOptions";
-import { classifyTry, isCleanChain, type TryVerdict } from "../domain/tryClassification";
-import type { FollowUpResult, TryObservation } from "../domain/tryObservation";
+import { classifyTry, type TryVerdict, uncleanStartOf } from "../domain/tryClassification";
+import type {
+    ChainAfterFollowUp,
+    FollowUpResult,
+    TryObservation,
+    UncleanStart,
+} from "../domain/tryObservation";
 import type { DocumentChange } from "../port/ChainObserver";
 import type { Scenario, ScenarioPorts, TryContext, TryOutcome } from "./Scenario";
-import { PEERS, towardHome } from "./scenarios/fixtureElements";
+import { towardHome } from "./scenarios/fixtureElements";
 
-// No scenario moves it, and nothing sits next to it whose hit area could take the press.
-export const FOLLOW_UP_ELEMENT = "StartEvent_OrderReceived";
 const FOLLOW_UP_DISTANCE = 30;
 const FOLLOW_UP_WAIT_MS = 3_000;
 
 export interface RunnerOptions {
-    /** The text every fresh start writes into the room: the committed fixture. */
+    /** The text every fresh start writes into the room. */
     readonly fixtureText: string;
+    readonly fixture: FixtureElements;
     readonly settleQuietMs?: number;
     readonly settleMaxMs?: number;
     readonly pollMs?: number;
+    readonly peerShownWaitMs?: number;
     /** How long the follow-up drag may take to reach the room. */
     readonly followUpWaitMs?: number;
     /** Gets each try as it is judged, before anything is reset. */
@@ -51,6 +58,8 @@ const message = (error: unknown) =>
 export class ScenarioRunner {
     private changes: DocumentChange[] = [];
     private needsFreshStart = true;
+    /** Where the previous try's logs end: the follow-up drag and what it caused come after. */
+    private previousTryEndedAt = 0;
 
     constructor(
         private readonly ports: ScenarioPorts,
@@ -79,17 +88,17 @@ export class ScenarioRunner {
 
     private async runTry(scenario: Scenario, tryIndex: number): Promise<TryVerdict> {
         const { observer, peer } = this.ports;
-        const findings: string[] = [];
         const connectionLosses = peer.connectionLosses();
         let startedAt = observer.now();
         let outcome: TryOutcome | undefined;
         let harnessError: string | undefined;
+        let uncleanStart: UncleanStart | null = null;
         try {
             if (scenario.freshEditorPerTry || this.needsFreshStart) {
                 await this.freshStart();
-            } else if (!(await this.isCleanStart())) {
-                findings.push("start recovered: the previous try left the chain unclean");
-                await this.freshStart();
+            } else {
+                uncleanStart = await this.uncleanStart();
+                if (uncleanStart !== null) await this.freshStart();
             }
             await observer.clearNotifications();
             await observer.takeRecorderEvents();
@@ -105,7 +114,7 @@ export class ScenarioRunner {
             tryIndex,
             startedAt,
             outcome,
-            findings,
+            uncleanStart,
             harnessError,
         );
         // A peer cut off from the Live Host reads a stale room, so every edit would look lost.
@@ -114,6 +123,7 @@ export class ScenarioRunner {
                 ? { ...observed, harnessError: "the peer lost its connection to the Live Host" }
                 : observed;
         const verdict = classifyTry(observation);
+        this.previousTryEndedAt = observation.endedAt;
         await this.options.onTry(observation, verdict);
         this.options.log(
             `${scenario.name} #${tryIndex}: ${verdict.harnessError ? `harness error ${verdict.harnessError}` : `local ${verdict.local}, peer ${verdict.peer}${verdict.band ? `, band ${verdict.band}` : ""}${verdict.wedged ? ", WEDGED" : ""}`}`,
@@ -128,7 +138,7 @@ export class ScenarioRunner {
         tryIndex: number,
         startedAt: number,
         outcome: TryOutcome | undefined,
-        findings: string[],
+        uncleanStart: UncleanStart | null,
         harnessError: string | undefined,
     ): Promise<TryObservation> {
         const { observer, peer } = this.ports;
@@ -140,9 +150,11 @@ export class ScenarioRunner {
             const canvas = await observer.canvas();
             // The follow-up drag's own log lines and notices must not explain the try's loss.
             const endedAt = observer.now();
+            const panel = outcome?.panel?.(settled);
             const followUp: FollowUp = harnessError
                 ? { result: "notProbed" }
                 : await this.followUp();
+            const afterFollowUp = harnessError ? undefined : await this.chainSince(endedAt + 1);
             return {
                 scenario: scenario.name,
                 tryIndex,
@@ -159,6 +171,11 @@ export class ScenarioRunner {
                     : {}),
                 ...(outcome?.peer ? { peer: { landed: outcome.peer.landed(roomText) } } : {}),
                 ...(outcome?.race ? { race: outcome.race(settled) } : {}),
+                ...(outcome?.peerShown ? { peerShown: outcome.peerShown } : {}),
+                ...(panel
+                    ? { panelTiming: panel.timing, panelValueWhenShown: panel.valueWhenShown }
+                    : {}),
+                ...(outcome?.dragDelta ? { dragDelta: outcome.dragDelta(roomText) } : {}),
                 ...(outcome?.undo ? { undo: outcome.undo } : {}),
                 ...(outcome?.undoAfterOwnEdit
                     ? { undoAfterOwnEdit: outcome.undoAfterOwnEdit }
@@ -173,8 +190,10 @@ export class ScenarioRunner {
                 pageErrors: await observer.pageErrors(startedAt),
                 followUp: followUp.result,
                 ...(followUp.error !== undefined ? { followUpError: followUp.error } : {}),
+                ...(afterFollowUp ? { afterFollowUp } : {}),
+                ...(uncleanStart ? { uncleanStart } : {}),
                 documentTimeline: this.changes,
-                findings: [...findings, ...(outcome?.findings ?? [])],
+                findings: [...(outcome?.findings ?? []), ...(panel?.findings ?? [])],
             };
         } catch (error) {
             return {
@@ -183,6 +202,7 @@ export class ScenarioRunner {
                 startedAt,
                 endedAt: observer.now(),
                 harnessError: harnessError ?? `observing the try failed: ${message(error)}`,
+                ...(uncleanStart ? { uncleanStart } : {}),
                 roomText: "",
                 document: null,
                 tabDirty: false,
@@ -200,6 +220,9 @@ export class ScenarioRunner {
         return {
             ...this.ports,
             tryIndex,
+            fixture: this.options.fixture,
+            fixtureText: this.options.fixtureText,
+            peerShownWaitMs: this.options.peerShownWaitMs ?? PEER_SHOWN_WAIT_MS,
             settle: () => this.settle(),
             waitFor: (condition, timeoutMs) => this.waitFor(condition, timeoutMs),
             delay,
@@ -257,20 +280,21 @@ export class ScenarioRunner {
 
     private async probe(): Promise<FollowUpResult> {
         const { observer, peer, gestures } = this.ports;
+        const { followUp } = this.options.fixture;
         if (!isDiagramText(peer.text()) || (await observer.readOnlyBanner()) !== null) {
             return "notProbed";
         }
-        const home = shapeBoundsIn(this.options.fixtureText, FOLLOW_UP_ELEMENT)?.y ?? 0;
+        const home = shapeBoundsIn(this.options.fixtureText, followUp)?.y ?? 0;
         for (let attempt = 0; attempt < 2; attempt++) {
-            const before = shapeBoundsIn(peer.text(), FOLLOW_UP_ELEMENT);
+            const before = shapeBoundsIn(peer.text(), followUp);
             if (!before) return "notProbed";
             const from = observer.now();
-            const dy = towardHome(peer.text(), FOLLOW_UP_ELEMENT, "y", home, FOLLOW_UP_DISTANCE);
-            // A selected neighbour's context pad can cover the start event.
+            const dy = towardHome(peer.text(), followUp, "y", home, FOLLOW_UP_DISTANCE);
+            // A selected neighbour's context pad can cover the follow-up element.
             await gestures.clickEmptyCanvas();
-            await gestures.drag(FOLLOW_UP_ELEMENT, 0, dy);
+            await gestures.drag(followUp, 0, dy);
             const landed = await this.waitFor(
-                async () => shapeBoundsIn(peer.text(), FOLLOW_UP_ELEMENT)?.y !== before.y,
+                async () => shapeBoundsIn(peer.text(), followUp)?.y !== before.y,
                 this.options.followUpWaitMs ?? FOLLOW_UP_WAIT_MS,
             );
             await this.settle();
@@ -287,16 +311,32 @@ export class ScenarioRunner {
         await delay(500);
         await gestures.openModel();
         await this.settle();
+        // After the settle: our editor fits a large diagram to the canvas once it is drawn.
+        await gestures.reveal(Object.values(this.options.fixture));
         this.needsFreshStart = false;
     }
 
-    private async isCleanStart(): Promise<boolean> {
+    /** designIQ saves about 0.3 s after the follow-up drag, so the drag's 1.5 s settle usually covers that save. */
+    private async chainSince(from: number): Promise<ChainAfterFollowUp> {
+        const { observer } = this.ports;
+        return {
+            rendererLog: await observer.rendererLog(from, observer.now()),
+            tabDirty: await observer.tabDirty(),
+            documentDirty: (await observer.documentState())?.isDirty ?? false,
+        };
+    }
+
+    private async uncleanStart(): Promise<UncleanStart | null> {
         const { observer, peer } = this.ports;
-        return isCleanChain({
+        return uncleanStartOf({
             roomText: peer.text(),
             document: await observer.documentState(),
             tabDirty: await observer.tabDirty(),
             canvas: await observer.canvas(),
+            rendererLogSinceTry: await observer.rendererLog(
+                this.previousTryEndedAt,
+                observer.now(),
+            ),
         });
     }
 
@@ -304,7 +344,7 @@ export class ScenarioRunner {
     private async converge(tryIndex: number): Promise<void> {
         const { peer, observer } = this.ports;
         try {
-            peer.write(renameIn(peer.text(), PEERS, `Converge ${tryIndex}`));
+            peer.write(renameIn(peer.text(), this.options.fixture.peers, `Converge ${tryIndex}`));
             await this.settle();
             const document = await observer.documentState();
             if (document?.text !== peer.text()) this.needsFreshStart = true;

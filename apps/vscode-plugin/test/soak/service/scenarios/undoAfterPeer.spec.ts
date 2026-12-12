@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { nameIn, renameIn } from "../../domain/bpmnTextFacts";
 import { FakeChain, FIXTURE, moved, runOn } from "../testing/FakeChain";
-import { OURS, PEERS } from "./fixtureElements";
+import { FIXTURE_PROFILES } from "../../domain/fixtureCatalog";
 import { UndoAfterPeer } from "./undoAfterPeer";
 
+const { ours: OURS, peers: PEERS } = FIXTURE_PROFILES.order.elements;
 const FIXTURE_NAME = nameIn(FIXTURE, PEERS) ?? "";
 
 const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";

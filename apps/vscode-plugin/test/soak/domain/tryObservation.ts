@@ -1,4 +1,7 @@
+import type { DragDelta } from "./dragDelta";
 import type { LogLine } from "./logLines";
+import type { PanelTiming } from "./panelCrossing";
+import type { PeerShownObservation } from "./peerShown";
 import type { ScenarioName } from "./scenarioCatalog";
 
 /** Something the workbench showed: a toast or a dialog, with when it appeared. */
@@ -53,6 +56,21 @@ export interface RaceObservation {
     readonly offsetMs: number | null;
 }
 
+/** Why a try could not start from the chain the previous one left. */
+export interface UncleanStart {
+    readonly reason: string;
+    /** A dirty document or tab, which criterion 7 counts. */
+    readonly leftDirty: boolean;
+}
+
+/** The chain once the follow-up drag settled: designIQ saves after it, outside the try's window. */
+export interface ChainAfterFollowUp {
+    /** VS Code's renderer log from the try's end, the follow-up drag included. */
+    readonly rendererLog: readonly LogLine[];
+    readonly tabDirty: boolean;
+    readonly documentDirty: boolean;
+}
+
 /** Everything one try recorded, before it is judged. */
 export interface TryObservation {
     readonly scenario: ScenarioName;
@@ -77,10 +95,21 @@ export interface TryObservation {
     readonly followUp: FollowUpResult;
     /** Why the follow-up drag could not be made. */
     readonly followUpError?: string;
+    /** Absent when the harness failed before the follow-up drag. */
+    readonly afterFollowUp?: ChainAfterFollowUp;
+    /** The previous try left the chain unclean, so this one started afresh. */
+    readonly uncleanStart?: UncleanStart;
     readonly race?: RaceObservation;
     readonly undo?: UndoAfterPeerObservation;
     /** Ctrl+Z after an own edit on top of the peer's change. */
     readonly undoAfterOwnEdit?: UndoObservation;
+    /** From the peer's write to its change drawn on our canvas. */
+    readonly peerShown?: PeerShownObservation;
+    readonly panelTiming?: PanelTiming;
+    /** The panel's Name field in the frame painted with the peer's change. */
+    readonly panelValueWhenShown?: string | null;
+    /** How a drop held across the peer's change landed. */
+    readonly dragDelta?: DragDelta;
     /** Scenario checks that failed, by a short name. */
     readonly findings?: readonly string[];
     /** The document's texts as VS Code changed it during the try, for a reader of tries.jsonl. */

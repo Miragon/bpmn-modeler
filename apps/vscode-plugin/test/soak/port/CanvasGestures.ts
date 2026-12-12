@@ -1,9 +1,18 @@
-/** What a user does in our editor: pointer and keys on the canvas, and opening or closing the editor. */
+/**
+ * What a user does in our editor: pointer and keys on the canvas, and opening
+ * or closing the editor. Distances are in diagram units, as the room's text
+ * has them, whatever the canvas's zoom.
+ */
 export interface CanvasGestures {
     /** Closes every editor, dropping unsaved changes. */
     closeEditors(): Promise<void>;
     /** Opens the room's model in our editor and waits until the canvas shows its shapes. */
     openModel(): Promise<void>;
+    /**
+     * Zooms and scrolls the canvas until every element is shown at a zoom a
+     * press can hit, with room below it for a drag; fails when it cannot.
+     */
+    reveal(elementIds: readonly string[]): Promise<void>;
     /** Pointer down on the element, off its centre where a badge or the label can sit. */
     pressOn(elementId: string): Promise<void>;
     /** Moves a pressed pointer by the distance in `steps` moves. */

@@ -1,16 +1,22 @@
 import { isDiagramText, shapeIdsIn } from "./bpmnTextFacts";
+import type { DragDelta } from "./dragDelta";
 import {
     isEditRefusal,
     isFileModifiedSince,
     isOurRefusedWrite,
     isOurWarning,
     isSaveError,
+    type LogLine,
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
+import type { PanelTiming } from "./panelCrossing";
+import type { PeerShownOutcome } from "./peerShown";
 import type { ScenarioName } from "./scenarioCatalog";
 import type {
     CanvasObservation,
+    ChainAfterFollowUp,
     TryObservation,
+    UncleanStart,
     UndoAfterPeerObservation,
     UndoObservation,
 } from "./tryObservation";
@@ -60,6 +66,12 @@ export interface TryVerdict {
     readonly saveErrors: number;
     readonly fileModifiedSince: number;
     readonly tabLeftDirty: boolean;
+    /** What designIQ's save after the follow-up drag left; `null` when the try never got there. */
+    readonly afterFollowUp: {
+        readonly fileModifiedSince: number;
+        readonly leftDirty: boolean;
+    } | null;
+    readonly uncleanStart: UncleanStart | null;
     readonly refusals: { readonly total: number; readonly ours: number; readonly designIq: number };
     /** Only for the race band: whether designIQ's edit was refused in this try. */
     readonly band: "hit" | "miss" | null;
@@ -68,16 +80,27 @@ export interface TryVerdict {
     readonly undo: UndoAfterPeerOutcome | null;
     readonly undoAfterOwnEdit: OwnEditUndoOutcome | null;
     readonly undoProof: UndoProof | null;
+    readonly peerShown: PeerShownOutcome | null;
+    readonly peerShownMs: number | null;
+    /** How far the page's clock could be off for that time, ± ms. */
+    readonly peerShownClockUncertaintyMs: number | null;
+    readonly panelTiming: PanelTiming | null;
+    readonly dragDelta: DragDelta | null;
     readonly notices: readonly { readonly kind: NoticeKind; readonly text: string }[];
     readonly pageErrors: number;
     readonly findings: readonly string[];
+}
+
+/** A drop counts as kept only where the whole delta landed; a part of it is not the edit made. */
+function keptAsMade({ local, dragDelta }: TryObservation): boolean {
+    return (local?.landed ?? false) && (dragDelta === undefined || dragDelta === "asDragged");
 }
 
 function localOutcome(observation: TryObservation): LocalOutcome {
     const { local } = observation;
     if (!local) return "none";
     if (!local.made) return "notMade";
-    if (local.landed) return "kept";
+    if (keptAsMade(observation)) return "kept";
     if (observation.notices.some(({ text }) => kindOfNotice(text) === "ourDroppedEdit")) {
         return "lostWithNotice";
     }
@@ -90,6 +113,8 @@ interface ChainState {
     readonly document: { readonly text: string; readonly isDirty: boolean } | null;
     readonly tabDirty: boolean;
     readonly canvas: CanvasObservation;
+    /** VS Code's renderer log since the previous try's observation, its follow-up drag included. */
+    readonly rendererLogSinceTry?: readonly LogLine[];
 }
 
 function isBlankCanvas({ roomText, canvas }: ChainState): boolean {
@@ -100,18 +125,25 @@ function isBlankCanvas({ roomText, canvas }: ChainState): boolean {
     );
 }
 
-/** A chain a try can start from: a drawn diagram, its document equal to the room, nothing dirty or stuck. */
-export function isCleanChain(state: ChainState): boolean {
-    return (
-        state.document !== null &&
-        state.document.text === state.roomText &&
-        !state.document.isDirty &&
-        !state.tabDirty &&
-        isDiagramText(state.roomText) &&
-        shapeIdsIn(state.roomText).length > 0 &&
-        !isBlankCanvas(state) &&
-        state.canvas.overlays.length === 0
-    );
+/**
+ * Why a try cannot start from this chain, or `null` when it can: a drawn
+ * diagram, its document equal to the room, nothing dirty or stuck.
+ */
+export function uncleanStartOf(state: ChainState): UncleanStart | null {
+    const unclean = (reason: string, leftDirty = false) => ({ reason, leftDirty });
+    if (state.document === null) return unclean("no document");
+    if (!isDiagramText(state.roomText) || shapeIdsIn(state.roomText).length === 0) {
+        return unclean("a room with no diagram");
+    }
+    if (state.document.text !== state.roomText) return unclean("a document unlike the room");
+    const saveFailed = (state.rendererLogSinceTry ?? []).some(isFileModifiedSince)
+        ? ", its save failed with File Modified Since"
+        : "";
+    if (state.document.isDirty) return unclean(`a dirty document${saveFailed}`, true);
+    if (state.tabDirty) return unclean(`a dirty tab${saveFailed}`, true);
+    if (isBlankCanvas(state)) return unclean("a blank canvas");
+    if (state.canvas.overlays.length > 0) return unclean("a stuck overlay");
+    return null;
 }
 
 function undone(undo: UndoObservation): UndoneOutcome | null {
@@ -175,6 +207,14 @@ function undoProof(
 const count = <T>(items: readonly T[], predicate: (item: T) => boolean) =>
     items.filter(predicate).length;
 
+function afterFollowUpVerdict(after: ChainAfterFollowUp | undefined): TryVerdict["afterFollowUp"] {
+    if (!after) return null;
+    return {
+        fileModifiedSince: count(after.rendererLog, isFileModifiedSince),
+        leftDirty: after.tabDirty || after.documentDirty,
+    };
+}
+
 export function classifyTry(observation: TryObservation): TryVerdict {
     const roomIsDiagram = isDiagramText(observation.roomText);
     const overlays = observation.canvas.overlays;
@@ -189,6 +229,12 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         durationMs: observation.endedAt - observation.startedAt,
         offsetMs: observation.race?.offsetMs ?? null,
         fireDelayMs: observation.race?.fireDelayMs ?? null,
+        peerShown: observation.peerShown?.outcome ?? null,
+        peerShownMs: observation.peerShown?.shownMs ?? null,
+        peerShownClockUncertaintyMs: observation.peerShown?.clockUncertaintyMs ?? null,
+        panelTiming: observation.panelTiming ?? null,
+        dragDelta: observation.dragDelta ?? null,
+        uncleanStart: observation.uncleanStart ?? null,
         notices,
         pageErrors: observation.pageErrors.length,
         findings: observation.findings ?? [],
@@ -208,6 +254,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             saveErrors: 0,
             fileModifiedSince: 0,
             tabLeftDirty: false,
+            afterFollowUp: null,
             refusals: { total: 0, ours: 0, designIq: 0 },
             band: null,
             undo: null,
@@ -237,13 +284,14 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         // VS Code shows at most three toasts and drops a burst, so the log counts too.
         fileModifiedSince: Math.max(fileModifiedSinceLogged, fileModifiedSinceShown),
         tabLeftDirty: observation.tabDirty || (observation.document?.isDirty ?? false),
+        afterFollowUp: afterFollowUpVerdict(observation.afterFollowUp),
         refusals: { total: refusalsTotal, ours: refusalsOurs, designIq: designIqRefusals },
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
         ...undoVerdict(observation),
     };
 }
 
-/** A try worth a screenshot: anything but a clean pass. */
+/** A try worth a screenshot: anything but a clean pass. An unclean start is the previous try's. */
 export function isNotable(verdict: TryVerdict): boolean {
     return (
         verdict.harnessError !== null ||
@@ -256,7 +304,11 @@ export function isNotable(verdict: TryVerdict): boolean {
         verdict.stuckOverlays.length > 0 ||
         verdict.fileModifiedSince > 0 ||
         verdict.tabLeftDirty ||
+        (verdict.afterFollowUp !== null &&
+            (verdict.afterFollowUp.fileModifiedSince > 0 || verdict.afterFollowUp.leftDirty)) ||
         verdict.band === "hit" ||
+        verdict.peerShown === "notShown" ||
+        (verdict.dragDelta !== null && verdict.dragDelta !== "asDragged") ||
         (verdict.undoProof !== null && verdict.undoProof !== "arrived") ||
         verdict.findings.length > 0
     );

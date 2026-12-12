@@ -1,16 +1,33 @@
 import type { CanvasGestures } from "../../port/CanvasGestures";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
 import { parsedUri } from "../../../smoke/support/vscodeDriver";
-import { isDragUnderWayInPage, shapeCountInPage } from "./canvasPage";
+import {
+    canvasScaleInPage,
+    emptyCanvasPointInPage,
+    isDragUnderWayInPage,
+    PANEL_NAME_FIELD_ID,
+    revealLayoutInPage,
+    shapeCountInPage,
+} from "./canvasPage";
 
 /* global document, HTMLElement */
 
 const OPEN_TIMEOUT_MS = 60_000;
+/** Zoomed out further, a task's hit box is a few pixels and a lint badge covers it. */
+const LEAST_PRESSABLE_SCALE = 0.7;
+const MOST_PRESSABLE_SCALE = 1.25;
+/** Below the revealed elements, for a drag down. */
+const DRAG_ROOM_UNITS = 70;
+const MAX_ZOOM_STEPS = 12;
+const MAX_PAN_DRAGS = 30;
 const delay = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /** Real pointer and keyboard input on our page inside VS Code, through Playwright. */
 export class PlaywrightCanvasGestures implements CanvasGestures {
     private pointer = { x: 0, y: 0 };
+    /** The zoom at the last press, which turns diagram units into pixels. */
+    private scale = 1;
 
     constructor(
         private readonly session: VsCodeSession,
@@ -41,14 +58,75 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         throw new Error(`${this.modelUri} never rendered in our editor`);
     }
 
+    /**
+     * Zooms with our view island's buttons and pans by dragging empty canvas:
+     * VS Code's webview takes Ctrl+wheel for itself.
+     */
+    async reveal(elementIds: readonly string[]): Promise<void> {
+        for (let step = 0, unchanged = 0, previous = Number.NaN; step < MAX_ZOOM_STEPS; step++) {
+            const scale = await this.canvasScale();
+            if (scale >= LEAST_PRESSABLE_SCALE && scale <= MOST_PRESSABLE_SCALE) break;
+            unchanged = scale === previous ? unchanged + 1 : 0;
+            if (unchanged >= 3) throw new Error(`the zoom buttons do not move the canvas off ${scale.toFixed(2)}`);
+            previous = scale;
+            await this.session
+                .webview()
+                .locator(scale < LEAST_PRESSABLE_SCALE ? ".view-island .zoom-in" : ".view-island .zoom-out")
+                .click({ timeout: 5_000 });
+            await delay(100);
+        }
+        this.scale = await this.canvasScale();
+        for (let step = 0; step < MAX_PAN_DRAGS; step++) {
+            const { elements, free, container } = await this.revealLayout(elementIds);
+            if (!elements || !free || !container) {
+                throw new Error(`no hit box for one of ${elementIds.join(", ")}`);
+            }
+            const needed = { ...elements, bottom: elements.bottom + DRAG_ROOM_UNITS * this.scale };
+            if (
+                needed.left >= free.left &&
+                needed.top >= free.top &&
+                needed.right <= free.right &&
+                needed.bottom <= free.bottom
+            ) {
+                return;
+            }
+            const reach = { x: (free.right - free.left) / 2, y: (free.bottom - free.top) / 2 };
+            const dx = clamp(free.left + 20 - needed.left, -reach.x, reach.x);
+            const dy = clamp(free.top + 20 - needed.top, -reach.y, reach.y);
+            const start = await this.session
+                .webview()
+                .locator("body")
+                .evaluate(emptyCanvasPointInPage, { free, dx, dy }, { timeout: 5_000 });
+            if (!start) throw new Error("no empty canvas to pan the diagram by");
+            // The layout is in the webview frame's coordinates, the mouse in the window's.
+            const containerBox = await this.session.webview().locator(".djs-container").first().boundingBox();
+            if (!containerBox) throw new Error("our page shows no canvas");
+            const from = {
+                x: start.x + containerBox.x - container.left,
+                y: start.y + containerBox.y - container.top,
+            };
+            const { mouse } = this.session.page;
+            await mouse.move(from.x, from.y);
+            await mouse.down();
+            for (let move = 1; move <= 5; move++) {
+                await mouse.move(from.x + (dx * move) / 5, from.y + (dy * move) / 5);
+            }
+            await mouse.up();
+            await delay(50);
+        }
+        throw new Error(`${elementIds.join(", ")} do not fit the canvas at zoom ${this.scale.toFixed(2)}`);
+    }
+
     async pressOn(elementId: string): Promise<void> {
+        this.scale = await this.canvasScale();
         // Off the centre: a lint badge or the label can sit there.
         this.pointer = await this.pointOn(elementId, 0.25, 0.8);
         await this.session.page.mouse.move(this.pointer.x, this.pointer.y);
         await this.session.page.mouse.down();
     }
 
-    async moveBy(dx: number, dy: number, steps: number): Promise<void> {
+    async moveBy(dxUnits: number, dyUnits: number, steps: number): Promise<void> {
+        const [dx, dy] = [dxUnits * this.scale, dyUnits * this.scale];
         const from = this.pointer;
         for (let step = 1; step <= steps; step++) {
             await this.session.page.mouse.move(from.x + (dx * step) / steps, from.y + (dy * step) / steps);
@@ -92,7 +170,7 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
 
     async focusPanelName(): Promise<void> {
         const page = this.session.webview();
-        const field = page.locator("#bio-properties-panel-name");
+        const field = page.locator(`#${PANEL_NAME_FIELD_ID}`);
         if (!(await field.isVisible().catch(() => false))) {
             // The Name field sits in the first group, General, which may be collapsed.
             await page.locator(".bio-properties-panel-group-header").first().click();
@@ -111,6 +189,20 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
 
     async press(key: string): Promise<void> {
         await this.session.page.keyboard.press(key);
+    }
+
+    private canvasScale(): Promise<number> {
+        return this.session
+            .webview()
+            .locator("body")
+            .evaluate(canvasScaleInPage, undefined, { timeout: 5_000 });
+    }
+
+    private revealLayout(elementIds: readonly string[]) {
+        return this.session
+            .webview()
+            .locator("body")
+            .evaluate(revealLayoutInPage, elementIds, { timeout: 5_000 });
     }
 
     /**

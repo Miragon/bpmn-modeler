@@ -22,6 +22,8 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         saveErrors: 0,
         fileModifiedSince: 0,
         tabLeftDirty: false,
+        afterFollowUp: { fileModifiedSince: 0, leftDirty: false },
+        uncleanStart: null,
         refusals: { total: 0, ours: 0, designIq: 0 },
         band: "miss",
         offsetMs: 1,
@@ -29,6 +31,11 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         undo: null,
         undoAfterOwnEdit: null,
         undoProof: null,
+        peerShown: null,
+        peerShownMs: null,
+        peerShownClockUncertaintyMs: null,
+        panelTiming: null,
+        dragDelta: null,
         notices: [],
         pageErrors: 0,
         findings: [],
@@ -61,6 +68,7 @@ function summary(stateSpec: string, verdicts: TryVerdict[]): StateSummary {
             durationMs: 125_000,
             detectors: ALL_DETECTORS_SEE,
             untilBandHits: null,
+            fixture: { name: "order", bytes: 4_600, shapes: 4, generated: false },
         },
         tally: tallyRun(verdicts),
     };
@@ -200,6 +208,127 @@ describe("formatRunSummary", () => {
     });
 });
 
+describe("formatRunSummary's shown times, crossings and drops", () => {
+    const shownTries = (scenario: TryVerdict["scenario"], times: (number | null)[]) =>
+        times.map((ms) =>
+            verdict({
+                scenario,
+                band: null,
+                peerShown: ms === null ? "notShown" : "shown",
+                peerShownMs: ms,
+            }),
+        );
+
+    it("prints the median and the p95 of the peer's shown time per scenario", () => {
+        const text = formatRunSummary(
+            summary("main", [
+                ...shownTries("label-typing", [80, 90, 140]),
+                ...shownTries("save", [300]),
+            ]),
+        );
+        expect(text).toMatch(
+            /label-typing: peer's change shown: median 90 ms, p95 140 ms over 3 tries/,
+        );
+        expect(text).toMatch(/save: peer's change shown: median 300 ms, p95 300 ms over 1 tries/);
+    });
+
+    it("prints how far the page's clock could be off", () => {
+        const text = formatRunSummary(
+            summary(
+                "main",
+                [0.4, 1.5, 0.6].map((uncertainty, index) =>
+                    verdict({
+                        scenario: "label-typing",
+                        band: null,
+                        peerShown: "shown",
+                        peerShownMs: 80 + index,
+                        peerShownClockUncertaintyMs: uncertainty,
+                    }),
+                ),
+            ),
+        );
+        expect(text).toMatch(
+            /label-typing: peer's change shown: median 81 ms, p95 82 ms over 3 tries; page clock within ± 0.6 ms \(median\), ± 1.5 ms at most/,
+        );
+    });
+
+    it("says when the p95 lies above the wait, and how many were not shown", () => {
+        const text = formatRunSummary(summary("main", shownTries("label-typing", [80, null])));
+        expect(text).toMatch(
+            /label-typing: peer's change shown: median above 3 s, p95 above 3 s over 2 tries; 1 not shown within 3 s/,
+        );
+    });
+
+    it("counts the panel crossings and the drops", () => {
+        const text = formatRunSummary(
+            summary("main", [
+                verdict({ scenario: "panel-typing", band: null, panelTiming: "crossedFieldKept" }),
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    panelTiming: "crossedFieldReplaced",
+                }),
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    panelTiming: "crossedFieldReplaced",
+                }),
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    panelTiming: "committedBeforePeer",
+                }),
+                verdict({ scenario: "drag-across-peer", band: null, dragDelta: "asDragged" }),
+                verdict({ scenario: "drag-across-peer", band: null, dragDelta: "partial" }),
+            ]),
+        );
+        expect(text).toMatch(
+            /panel-typing: crossings: 3 of 4 \(the peer's change painted while our value waited in the debounce: the field showed our value 1, another value 2\); committed before the peer 1, peer before the typing ended 0, not shown 0/,
+        );
+        expect(text).toMatch(
+            /drag-across-peer: drop as dragged 1 of 2 \(partial 1, overshot 0, reversed 0, off axis 0, not moved 0\)/,
+        );
+    });
+
+    it("names what the follow-up drag left and why tries started unclean", () => {
+        const text = formatRunSummary(
+            summary("main", [
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    afterFollowUp: { fileModifiedSince: 1, leftDirty: true },
+                }),
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    uncleanStart: { reason: "a dirty document", leftDirty: true },
+                }),
+            ]),
+        );
+        expect(text).toContain(
+            'panel-typing: after the follow-up drag: 1 "File Modified Since", 1 tries left the tab dirty',
+        );
+        expect(text).toContain(
+            "panel-typing: started unclean, the previous try left a dirty document: 1 tries",
+        );
+        expect(text).toContain("1 tries started on a tab the previous try left dirty");
+    });
+
+    it("names the fixture", () => {
+        const large = summary("main", [verdict()]);
+        const text = formatRunSummary({
+            ...large,
+            facts: {
+                ...large.facts,
+                fixture: { name: "large-500", bytes: 312_691, shapes: 500, generated: true },
+            },
+        });
+        expect(text).toMatch(
+            /fixture\s+large-500 \(500 shapes, 305 KiB, generated, written as our editor writes it\)/,
+        );
+    });
+});
+
 describe("formatSideBySide", () => {
     it("puts the states in columns", () => {
         const text = formatSideBySide([
@@ -219,5 +348,15 @@ describe("formatSideBySide", () => {
         expect(text).toMatch(/edits lost with a notice\s+0\s+0/);
         expect(text).toMatch(/criterion 4\s+not met\s+not measured/);
         expect(text).toMatch(/Ctrl\+Z shown to reach the editor\s+0\s+0/);
+    });
+
+    it("puts each scenario's p95 of the shown time in a row", () => {
+        const shown = (ms: number) =>
+            verdict({ scenario: "label-typing", band: null, peerShown: "shown", peerShownMs: ms });
+        const text = formatSideBySide([
+            summary("main", [shown(120)]),
+            summary("main+531+532", [shown(90)]),
+        ]);
+        expect(text).toMatch(/label-typing: peer shown p95 \(ms\)\s+120\s+90/);
     });
 });

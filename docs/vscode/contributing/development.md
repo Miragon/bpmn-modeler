@@ -472,6 +472,14 @@ conflict stops the run with exit code 3. The run needs Docker or podman
 `--designiq-node` or `SOAK_DESIGNIQ_NODE` names it, else the Node that runs
 the command is used.
 
+**The model is an input too.** `--fixture order` (the default) is the 4-shape
+`test/soak/fixtures/processes/order.bpmn`. `--fixture large-500` generates the
+500-node model of `scripts/perf/` (305 KiB, over designIQ's 192 KiB of
+design-iq#522) and writes it as our editor does, so our first edit changes
+only the lines it means to. Our editor opens it fitted at about 5 %; the
+soak zooms to 74 % with the view island's buttons and drags the canvas until
+the four tasks of the top-left corner the scenarios act on are shown.
+
 **How a run works.**
 
 1. Per state, on the host: designIQ's install and `package` build the VSIX,
@@ -493,23 +501,49 @@ the command is used.
    dirty, and the canvas shows the diagram. The fixture goes back into the room
    at the start of each scenario, before each `undo-after-peer` try, and after
    an unclean start or a try that failed in the harness; otherwise a try starts
-   from the room the previous one left. It acts with the real mouse and
+   from the room the previous one left. A try acts with the real mouse and
    keyboard, waits until the chain is quiet, and reads the room, the document,
-   the tab, the canvas, the notices and the logs. Then one drag of
-   `StartEvent_OrderReceived` follows: one that never reaches the room counts
-   as a wedge. One that cannot be made (no hit box, something covers the
-   event) leaves the try's wedge unprobed. A try during which the peer lost its
-   connection to the Live Host counts as a harness error.
+   the tab, the canvas, the notices and the logs. Then one drag of an element
+   no scenario moves follows: one that never reaches the room counts as a
+   wedge. One that cannot be made (no hit box, something covers the element)
+   leaves the try's wedge unprobed. designIQ saves after that drag, outside
+   the try's window, so the try reads the renderer log, the document and the
+   tab once more: a "File Modified Since" or a dirty tab there counts for
+   criterion 7. The summary names why a try started unclean and a save that
+   failed since the previous try; a dirty document or tab at the start counts
+   for criterion 7 too. A try during which the peer lost its connection to the
+   Live Host counts as a harness error.
 
 | Scenario | Does |
 | --- | --- |
 | `race-band` | Drags a task while the peer renames another, aimed at our write: the refused-pull band of design-iq#521 |
-| `drag-across-peer` | Holds a drag while the peer's change is drawn |
+| `drag-across-peer` | Holds a drag while the peer's change is drawn, then drops it; a drop that lands only part of the delta, further or the other way, or off its axis, is a lost edit |
 | `label-typing` | Types a label while the peer's change is drawn |
-| `panel-typing` | Types in the properties panel; the peer writes 100 ms later |
+| `panel-typing` | Types in the properties panel; the peer's change is aimed to be drawn inside the panel's 600 ms debounce |
 | `peer-empties` | The peer empties the room, then restores it |
 | `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again |
-| `save` | The peer writes a non-ASCII name, we drag and save |
+| `save` | The peer writes a non-ASCII name whose length changes the file's byte size, we drag and save |
+
+On a fixture over 192 KiB designIQ `main` also fails the save after a plain
+drag, so the soak does not tell which mechanism of design-iq#522 failed a
+save; the summary says so.
+
+**The peer's shown time.** Every scenario that waits for the peer's change
+times it from the peer client's write to the change drawn on our canvas: our
+page stamps the mutation that draws the label and the next frame after it,
+and the offset between the page's clock and the runner's is measured by round
+trips before each try. A change not drawn within 3 s counts as not shown and
+ranks above every shown one, so the p95 can read "above 3 s". The summary
+prints how far the page's clock could be off (half the shortest round trip).
+`panel-typing` aims its write from the time it measured between our last key
+and the drawing, and calls a try a crossing when the page painted the peer's
+change while our whole typed value waited in the debounce and not yet on the
+canvas. The summary splits the crossings by what the field showed in that
+painted frame: our value, or another one, such as the old name for the frame
+before the editor puts our input back; tries.jsonl keeps that value. The panel
+is read at the paint, not at the mutation: the mutation can fire mid-import,
+before the selection is back, while the panel shows the process. A typed value
+that never reaches the room is a lost edit, whatever the field showed.
 
 An outside change clears the editor's own undo stack, so the first Ctrl+Z of
 `undo-after-peer` should take back nothing and show the hint "Undo history was
@@ -530,12 +564,16 @@ merged pull requests, designIQ's extension version, our commit and version and
 the VS Code version. Per scenario it counts edits lost (with a notice, or
 silently: in our log only or not even there), peer changes reverted, wedges,
 blank canvases, stuck overlays, "File Modified Since", tabs left dirty and the
-notices shown, then the verdict on criteria 4, 5 and 7 of the epic. What a run
+notices shown, the peer's shown time (median and p95), the panel crossings
+and how the held drags dropped, then the verdict on criteria 4, 5 and 7 of the
+epic. What a run
 could not see is printed as "not measured", never as 0; a try that failed in
 the harness keeps every criterion from reading "met". With two
 states a side-by-side table follows. Everything lands in
 `test-results/real-chain-soak/<run>/`: `summary.txt`, `summary.json`, each
-try as a line of `tries.jsonl`, a screenshot of each notable try, the Live
+try as a line of `tries.jsonl` (texts over 64 KiB keep only their size,
+except in the first three notable tries of each scenario), a screenshot of
+each notable try, the Live
 Host's log and VS Code's logs. The run removes its container, Live Hosts and
 worktrees on exit and on Ctrl+C (`--keep` keeps the worktrees); a later run
 removes what a crashed one left. Exit codes: 0 done, 1 harness failure,
@@ -544,7 +582,8 @@ removes what a crashed one left. Exit codes: 0 done, 1 harness failure,
 ## Performance harness
 
 Large models are generated on demand rather than committed. Everything lives
-in `scripts/perf/`.
+in `scripts/perf/`; the real-chain soak's `--fixture large-500` generates its
+model there too.
 
 ### Generate a large model
 

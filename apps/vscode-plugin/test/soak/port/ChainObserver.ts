@@ -1,4 +1,6 @@
 import type { LogLine } from "../domain/logLines";
+import type { ClockSample } from "../domain/pageClock";
+import type { PeerChangeSighting, PeerChangeWatch } from "../domain/peerShown";
 import type { CanvasObservation, SeenNotice } from "../domain/tryObservation";
 
 /** A change of the designiq: document, as the extension host saw it. */
@@ -20,10 +22,16 @@ export interface ChainObserver {
     documentState(): Promise<{ text: string; isDirty: boolean } | null>;
     tabDirty(): Promise<boolean>;
     canvas(): Promise<CanvasObservation>;
-    /** The element's label as drawn, or `null`. */
-    labelOnCanvas(elementId: string): Promise<string | null>;
     /** The label editor, open or not, with its text. */
     labelEditor(): Promise<{ open: boolean; text: string | null }>;
+    /** The canvas's zoom: screen pixels per diagram unit. */
+    canvasScale(): Promise<number>;
+    /** Round trips to our page's clock, to convert the times it stamps. */
+    pageClockSamples(count: number): Promise<ClockSample[]>;
+    /** Has our page stamp when it draws the watched change; replaces an earlier watch. */
+    armPeerChangeWatch(watch: PeerChangeWatch): Promise<void>;
+    /** What the armed watch saw so far, or `null`. */
+    peerChangeSighting(): Promise<PeerChangeSighting | null>;
     /** Whether a drag of the canvas is under way. */
     dragUnderWay(): Promise<boolean>;
     panelNameValue(): Promise<string | null>;

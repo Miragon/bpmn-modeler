@@ -20,9 +20,21 @@ describe("parseSoakOptions", () => {
             untilBandHits: null,
             vscodeVersion: null,
             designIqNode: null,
+            fixture: "order",
             keep: false,
         });
     });
+
+    it("runs every scenario when asked for all", () => {
+        expect(plan(["--designiq", "/d", "--scenarios", "all"]).scenarios).toEqual(SCENARIO_NAMES);
+    });
+
+    it.each([[["--fixture", "large-500"]], [["--fixture=large-500"]]])(
+        "picks the fixture with %j",
+        (option) => {
+            expect(plan(["--designiq", "/d", ...option]).fixture).toBe("large-500");
+        },
+    );
 
     it("keeps repeated states and the order of the scenarios given", () => {
         const parsed = plan([
@@ -96,6 +108,8 @@ describe("parseSoakOptions", () => {
         ],
         [["--designiq", "/d", "--frobnicate"], /unknown option --frobnicate/],
         [["--designiq"], /--designiq needs a value/],
+        [["--designiq", "/d", "--fixture", "huge"], /--fixture: unknown fixture "huge"/],
+        [["--designiq", "/d", "--fixture"], /--fixture needs a value/],
     ])("refuses %j", (argv, message) => {
         const parsed = parseSoakOptions(argv, {});
         expect(parsed.kind).toBe("usageError");

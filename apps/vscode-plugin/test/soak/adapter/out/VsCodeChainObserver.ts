@@ -2,13 +2,23 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { linesBetween, type LogLine, parseVsCodeLog } from "../../domain/logLines";
+import type { ClockSample } from "../../domain/pageClock";
+import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 import type { CanvasObservation, OverlayMarker, SeenNotice } from "../../domain/tryObservation";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
-import { isDragUnderWayInPage } from "./canvasPage";
+import {
+    armPeerChangeWatchInPage,
+    canvasScaleInPage,
+    isDragUnderWayInPage,
+    pageNowInPage,
+    PANEL_NAME_FIELD_ID,
+    panelFieldValueInPage,
+    peerChangeSightingInPage,
+} from "./canvasPage";
 import type { RecorderClient } from "./RecorderClient";
 
-/* global document, window, MutationObserver, HTMLElement, HTMLInputElement, HTMLTextAreaElement */
+/* global document, window, MutationObserver, HTMLElement */
 
 const NOTICES_TIMEOUT_MS = 5_000;
 
@@ -126,20 +136,6 @@ export class VsCodeChainObserver implements ChainObserver {
         });
     }
 
-    labelOnCanvas(elementId: string): Promise<string | null> {
-        return this.session
-            .webview()
-            .locator("body")
-            .evaluate(
-                (_body, id) =>
-                    document.querySelector(`.djs-element[data-element-id="${id}"] .djs-visual text`)
-                        ?.textContent ?? null,
-                elementId,
-                { timeout: 2_000 },
-            )
-            .catch(() => null);
-    }
-
     labelEditor(): Promise<{ open: boolean; text: string | null }> {
         return this.inPage(() => {
             const parent = document.querySelector<HTMLElement>(".djs-direct-editing-parent");
@@ -151,16 +147,49 @@ export class VsCodeChainObserver implements ChainObserver {
         });
     }
 
+    canvasScale(): Promise<number> {
+        return this.inPage(canvasScaleInPage);
+    }
+
+    /** One evaluate per sample on the resolved frame: a locator's lookup would stamp the page's time late. */
+    async pageClockSamples(count: number): Promise<ClockSample[]> {
+        const body = await this.session.webview().locator("body").elementHandle({ timeout: 5_000 });
+        const frame = await body.ownerFrame();
+        await body.dispose();
+        if (frame === null) return [];
+        const samples: ClockSample[] = [];
+        for (let index = 0; index < count; index++) {
+            const sentAt = this.now();
+            const pageAt = await frame.evaluate(pageNowInPage);
+            samples.push({ sentAt, pageAt, receivedAt: this.now() });
+        }
+        return samples;
+    }
+
+    async armPeerChangeWatch(watch: PeerChangeWatch): Promise<void> {
+        await this.session
+            .webview()
+            .locator("body")
+            .evaluate(
+                armPeerChangeWatchInPage,
+                { watch, panelFieldId: PANEL_NAME_FIELD_ID },
+                { timeout: 5_000 },
+            );
+    }
+
+    peerChangeSighting(): Promise<PeerChangeSighting | null> {
+        return this.inPage(peerChangeSightingInPage);
+    }
+
     dragUnderWay(): Promise<boolean> {
         return this.inPage(isDragUnderWayInPage);
     }
 
     panelNameValue(): Promise<string | null> {
-        return this.inPage(() => {
-            const field = document.querySelector("#bio-properties-panel-name");
-            if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
-            return field?.textContent ?? null;
-        });
+        return this.session
+            .webview()
+            .locator("body")
+            .evaluate(panelFieldValueInPage, PANEL_NAME_FIELD_ID, { timeout: 5_000 });
     }
 
     readOnlyBanner(): Promise<string | null> {

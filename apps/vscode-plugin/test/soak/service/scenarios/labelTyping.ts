@@ -1,6 +1,8 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
+import { sameLabel } from "../../domain/sameLabel";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
-import { isNamed, labelDrawn, OURS, PEERS, squash } from "./fixtureElements";
+import { isNamed } from "./fixtureElements";
+import { watchPeerChange } from "./peerChangeWatch";
 
 /** A label typed while the peer's change to another element is drawn; Enter after it. */
 export class LabelTyping implements Scenario {
@@ -9,26 +11,31 @@ export class LabelTyping implements Scenario {
 
     async act(context: TryContext): Promise<TryOutcome> {
         const { peer, gestures, observer, tryIndex } = context;
+        const { ours, peers } = context.fixture;
         const typed = `Dispatch ${tryIndex}`;
         const name = `Label peer ${tryIndex}`;
-        await gestures.clickElement(OURS);
+        const watch = await watchPeerChange(context, { elementId: peers, label: name });
+        await gestures.clickElement(ours);
         await context.delay(300);
-        await gestures.doubleClickElement(OURS);
+        await gestures.doubleClickElement(ours);
         await gestures.press("Control+A");
         await gestures.type(typed);
         const editor = await observer.labelEditor();
-        const made = editor.open && squash(editor.text) === squash(typed);
-        peer.write(renameIn(peer.text(), PEERS, name));
-        const drawn = await labelDrawn(context, PEERS, name);
+        const made = editor.open && sameLabel(editor.text, typed);
+        watch.write(() => peer.write(renameIn(peer.text(), peers, name)));
+        const shown = await watch.shown();
         const stillOpen = (await observer.labelEditor()).open;
         await gestures.press("Enter");
         const findings = [
-            ...(drawn ? [] : ["the peer's change was not drawn while the label was typed"]),
+            ...(shown.observation.outcome === "notShown"
+                ? ["the peer's change was not drawn while the label was typed"]
+                : []),
             ...(made && !stillOpen ? ["the import closed the label editor"] : []),
         ];
         return {
-            local: { made, landed: isNamed(OURS, typed) },
-            peer: { landed: isNamed(PEERS, name) },
+            local: { made, landed: isNamed(ours, typed) },
+            peer: { landed: isNamed(peers, name) },
+            peerShown: shown.observation,
             findings,
         };
     }

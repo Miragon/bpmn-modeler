@@ -1,6 +1,8 @@
+import type { DragDelta } from "./dragDelta";
 import type { NoticeKind } from "./noticeKinds";
+import type { PanelTiming } from "./panelCrossing";
 import { zeroEventUpperBound } from "./raceAim";
-import type { Criterion, ScenarioName } from "./scenarioCatalog";
+import { type Criterion, isSaveScenario, type ScenarioName } from "./scenarioCatalog";
 import type {
     OwnEditUndoOutcome,
     TryVerdict,
@@ -48,6 +50,13 @@ export interface ScenarioTally {
     saveErrors: number;
     fileModifiedSince: number;
     tabsLeftDirty: number;
+    /** designIQ's saves after the follow-up drag, outside the try's window. */
+    followUpFileModifiedSince: number;
+    followUpTabsLeftDirty: number;
+    /** By reason. */
+    uncleanStarts: Record<string, number>;
+    /** Tries that started on a document or tab the previous try left dirty. */
+    dirtyStarts: number;
     refusals: { total: number; ours: number; designIq: number };
     bandHits: number;
     bandHitReverts: number;
@@ -55,6 +64,14 @@ export interface ScenarioTally {
     undo: Record<UndoAfterPeerOutcome, number>;
     undoAfterOwnEdit: Record<OwnEditUndoOutcome, number>;
     undoProof: Record<UndoProof, number>;
+    /** Per try the peer's change was waited for: its shown time, `null` when not shown within the wait. */
+    peerShownSamples: (number | null)[];
+    /** Drawn, but the page's clock could not time it. */
+    peerShownUntimed: number;
+    /** Per timed try: how far the page's clock could be off, ± ms. */
+    clockUncertaintiesMs: number[];
+    panelTimings: Record<PanelTiming, number>;
+    dragDeltas: Record<DragDelta, number>;
     noticesByKind: Partial<Record<NoticeKind, number>>;
     noticeTexts: { text: string; count: number }[];
     pageErrors: number;
@@ -89,6 +106,10 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         saveErrors: 0,
         fileModifiedSince: 0,
         tabsLeftDirty: 0,
+        followUpFileModifiedSince: 0,
+        followUpTabsLeftDirty: 0,
+        uncleanStarts: {},
+        dirtyStarts: 0,
         refusals: { total: 0, ours: 0, designIq: 0 },
         bandHits: 0,
         bandHitReverts: 0,
@@ -109,6 +130,24 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
             localNotInRoom: 0,
         },
         undoProof: { arrived: 0, silent: 0, notJudged: 0 },
+        peerShownSamples: [],
+        peerShownUntimed: 0,
+        clockUncertaintiesMs: [],
+        panelTimings: {
+            crossedFieldKept: 0,
+            crossedFieldReplaced: 0,
+            committedBeforePeer: 0,
+            peerBeforeTyped: 0,
+            notShown: 0,
+        },
+        dragDeltas: {
+            asDragged: 0,
+            partial: 0,
+            overshot: 0,
+            reversed: 0,
+            offAxis: 0,
+            notMoved: 0,
+        },
         noticesByKind: {},
         noticeTexts: [],
         pageErrors: 0,
@@ -119,6 +158,12 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
 
 function add(tally: ScenarioTally, verdict: TryVerdict): void {
     tally.durationMs += verdict.durationMs;
+    // Seen before the act, so a try that then failed in the harness still tells it.
+    if (verdict.uncleanStart !== null) {
+        const { reason, leftDirty } = verdict.uncleanStart;
+        tally.uncleanStarts[reason] = (tally.uncleanStarts[reason] ?? 0) + 1;
+        if (leftDirty) tally.dirtyStarts += 1;
+    }
     if (verdict.harnessError !== null) {
         tally.harnessErrors += 1;
         return;
@@ -144,6 +189,10 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     tally.saveErrors += verdict.saveErrors;
     tally.fileModifiedSince += verdict.fileModifiedSince;
     if (verdict.tabLeftDirty) tally.tabsLeftDirty += 1;
+    if (verdict.afterFollowUp !== null) {
+        tally.followUpFileModifiedSince += verdict.afterFollowUp.fileModifiedSince;
+        if (verdict.afterFollowUp.leftDirty) tally.followUpTabsLeftDirty += 1;
+    }
     tally.refusals.total += verdict.refusals.total;
     tally.refusals.ours += verdict.refusals.ours;
     tally.refusals.designIq += verdict.refusals.designIq;
@@ -155,6 +204,14 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     if (verdict.undo !== null) tally.undo[verdict.undo] += 1;
     if (verdict.undoAfterOwnEdit !== null) tally.undoAfterOwnEdit[verdict.undoAfterOwnEdit] += 1;
     if (verdict.undoProof !== null) tally.undoProof[verdict.undoProof] += 1;
+    if (verdict.peerShown === "shown") tally.peerShownSamples.push(verdict.peerShownMs);
+    if (verdict.peerShown === "shown" && verdict.peerShownClockUncertaintyMs !== null) {
+        tally.clockUncertaintiesMs.push(verdict.peerShownClockUncertaintyMs);
+    }
+    if (verdict.peerShown === "notShown") tally.peerShownSamples.push(null);
+    if (verdict.peerShown === "clockUnusable") tally.peerShownUntimed += 1;
+    if (verdict.panelTiming !== null) tally.panelTimings[verdict.panelTiming] += 1;
+    if (verdict.dragDelta !== null) tally.dragDeltas[verdict.dragDelta] += 1;
     for (const { kind, text } of verdict.notices) {
         tally.noticesByKind[kind] = (tally.noticesByKind[kind] ?? 0) + 1;
         const known = tally.noticeTexts.find((entry) => entry.text === text);
@@ -295,17 +352,27 @@ function criterionFive(tally: RunTally): CriterionVerdict {
 }
 
 function criterionSeven(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
-    const save = tally.scenarios.find(({ scenario }) => scenario === "save");
-    const fileModifiedSince = sum(tally.scenarios, (scenario) => scenario.fileModifiedSince);
-    const dirty = sum(tally.scenarios, (scenario) => scenario.tabsLeftDirty);
-    const lines = [`${fileModifiedSince} "File Modified Since", ${dirty} tries left the tab dirty`];
+    const saves = tally.scenarios.filter(({ scenario }) => isSaveScenario(scenario));
+    const total = (pick: (scenario: ScenarioTally) => number) => sum(tally.scenarios, pick);
+    const fileModifiedSince = total((scenario) => scenario.fileModifiedSince);
+    const dirty = total((scenario) => scenario.tabsLeftDirty);
+    const followUpFileModifiedSince = total((scenario) => scenario.followUpFileModifiedSince);
+    const followUpDirty = total((scenario) => scenario.followUpTabsLeftDirty);
+    const dirtyStarts = total((scenario) => scenario.dirtyStarts);
+    const lines = [
+        `${fileModifiedSince} "File Modified Since", ${dirty} tries left the tab dirty`,
+        `after the follow-up drag: ${followUpFileModifiedSince} "File Modified Since", ${followUpDirty} tries left the tab dirty`,
+        `${dirtyStarts} tries started on a tab the previous try left dirty`,
+    ];
     const gaps: string[] = [];
-    if (!save || save.tries === 0) gaps.push("save not run");
+    if (sum(saves, (scenario) => scenario.tries) === 0) gaps.push("save not run");
     if (!detectors.saveErrorLog) gaps.push("save-error detector blind");
     gaps.push(...harnessGaps(tally));
+    const failed =
+        fileModifiedSince + dirty + followUpFileModifiedSince + followUpDirty + dirtyStarts > 0;
     return {
         criterion: 7,
-        status: statusOf(fileModifiedSince + dirty > 0, gaps),
+        status: statusOf(failed, gaps),
         lines: [...lines, ...gaps.map((gap) => `not measured: ${gap}`)],
     };
 }

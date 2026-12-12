@@ -91,6 +91,18 @@ outside this repository.
   the run could not take is printed as "not measured", never as 0: a try that failed in the
   harness or a follow-up drag that could not be made keeps a criterion from reading "met". The race
   band counts only tries in which designIQ refused a pull, and criterion 4 needs 100 of them.
+- **Only the edit as made counts as kept.** A drop that lands a part of the delta, further, the other
+  way or off its axis, and a typed panel value that never reaches the room count as lost edits: the
+  room then holds something other than what the user did, and "kept" would hide a broken carry.
+- **The page times the peer's change.** Our webview stamps the mutation that draws the peer's
+  change and the next frame after it; the offset to the runner's clock is measured by round trips
+  before each try, since the renderer's and Node's epoch clocks can drift apart over a long run.
+  Polling the canvas from the runner would add its own round trips to every sample.
+- **The large model is generated, as our editor writes it.** `--fixture large-500` runs on the
+  500-node model of `scripts/perf/`, passed once through bpmn-moddle with the Camunda descriptor,
+  which is what bpmn-js's `saveXML` runs. The generator's raw text orders Camunda attributes
+  otherwise, so our first edit would rewrite nearly every task line and every crossing would read
+  as a loss.
 
 Costs: the soak builds our repository in the container on every run (about 1.5 minutes) and
 designIQ per state. It reads designIQ's log texts, setting keys and build scripts, and VS Code's
@@ -99,4 +111,8 @@ soak follows; the detector check makes that loud rather than silent. A refusal b
 no extension id: designIQ's refusals are VS Code's refusals minus the ones our log names. Our log
 names each of our refused writes: with a warning when the edit is dropped, with an info line when
 it is merged. Specs build both lines with the core's own functions, so a rewording fails there.
+The large fixture assumes moddle's output equals our webview's export; if a moddle extension of
+the webview changes that, crossings on it read as losses until the fixture follows. It adds
+`camunda-bpmn-moddle` (the core's version) to the extension's dev dependencies. The shown time
+starts at the peer client's write, so it includes designIQ's line diff of the whole text.
 

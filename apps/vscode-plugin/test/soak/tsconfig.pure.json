@@ -1,6 +1,12 @@
 {
-    // The pure parts only: CI installs this workspace without Electron, whose
-    // types the smoke driver needs. bin/soak.mjs type-checks tsconfig.json.
+    // The parts that need no Electron: CI installs this workspace without it,
+    // and the smoke driver needs its types. bin/soak.mjs type-checks tsconfig.json.
     "extends": "./tsconfig.json",
-    "include": ["domain/**/*.ts", "service/**/*.ts", "port/**/*.ts"]
+    "include": [
+        "domain/**/*.ts",
+        "service/**/*.ts",
+        "port/**/*.ts",
+        "adapter/out/fixtureTexts*.ts",
+        "adapter/out/bpmn-moddle.d.ts"
+    ]
 }
