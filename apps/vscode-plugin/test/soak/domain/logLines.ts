@@ -1,3 +1,5 @@
+import type { MergeRefusal } from "../../../../../libs/modeler-core/src/editorSession/domain/documentWrite";
+
 /** One entry of a VS Code log file, with its continuation lines. */
 export interface LogLine {
     readonly at: number;
@@ -58,4 +60,50 @@ export function isOurRefusedWrite({ text }: LogLine): boolean {
 /** A warning or an error in our output channel. */
 export function isOurWarning({ level }: LogLine): boolean {
     return level === "warning" || level === "error";
+}
+
+/** Why the host did not write our edit, as its log line says; `null` where the line does not say. */
+export type DropReason = MergeRefusal | "staleUnmerged" | "writeRefused";
+
+/** One edit of ours that did not reach the document: dropped by the host, or lost in the page. */
+export interface OurDroppedEdit {
+    readonly source: "host" | "page";
+    readonly reason: DropReason | null;
+}
+
+// The clauses of droppedEditLogLine, in the order they are tried: a merge refusal names its reason.
+const HOST_DROP_REASONS: readonly (readonly [RegExp, DropReason])[] = [
+    [/no text of that revision is kept/, "noBase"],
+    [/touch the same lines/, "sameLines"],
+    [/more than \d+ line edits/, "lineBound"],
+    [/merged, it would not be a valid/, "invalidMerge"],
+    [/current content is not a valid/, "unreadableDocument"],
+    [/kept changing while it was merged/, "keptChanging"],
+    [/the editor refused the write/, "writeRefused"],
+    [/it was made against revision/, "staleUnmerged"],
+];
+
+/**
+ * A host drop is droppedEditLogLine's warning; any other warning of our
+ * channel during a try is taken as the page's report of a lost edit.
+ */
+export function ourDroppedEditOf(line: LogLine): OurDroppedEdit | null {
+    if (!isOurWarning(line)) return null;
+    if (!/was not written/.test(line.text)) return { source: "page", reason: null };
+    const reason = HOST_DROP_REASONS.find(([pattern]) => pattern.test(line.text))?.[1] ?? null;
+    return { source: "host", reason };
+}
+
+/**
+ * The try's drop of ours and its log line's time: the host's drop where it
+ * logged one, else the page's first warning, which an unrelated warning can be.
+ */
+export function ourDropOf(
+    lines: readonly LogLine[],
+): { readonly at: number; readonly drop: OurDroppedEdit } | null {
+    const drops = lines.flatMap((line) => {
+        const drop = ourDroppedEditOf(line);
+        return drop ? [{ at: line.at, drop }] : [];
+    });
+    return drops.find(({ drop }) => drop.source === "host") ?? drops[0] ?? null;
 }

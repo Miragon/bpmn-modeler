@@ -28,6 +28,10 @@ export interface ChainObserver {
     canvasScale(): Promise<number>;
     /** Round trips to our page's clock, to convert the times it stamps. */
     pageClockSamples(count: number): Promise<ClockSample[]>;
+    /** Round trips to the workbench's clock, which stamps the notices. */
+    workbenchClockSamples(count: number): Promise<ClockSample[]>;
+    /** Round trips to the extension host's `Date.now()`, which stamps our log lines. */
+    hostWallClockSamples(count: number): Promise<ClockSample[]>;
     /** Has our page stamp when it draws the watched change; replaces an earlier watch. */
     armPeerChangeWatch(watch: PeerChangeWatch): Promise<void>;
     /** What the armed watch saw so far, or `null`. */
@@ -35,6 +39,8 @@ export interface ChainObserver {
     /** Whether a drag of the canvas is under way. */
     dragUnderWay(): Promise<boolean>;
     panelNameValue(): Promise<string | null>;
+    /** The element's label as the canvas draws it, or `null` when none is drawn. */
+    drawnLabel(elementId: string): Promise<string | null>;
     /** The read-only banner's text, or `null` when it does not show. */
     readOnlyBanner(): Promise<string | null>;
     /** The undo history hint's text while it shows, or `null`. */

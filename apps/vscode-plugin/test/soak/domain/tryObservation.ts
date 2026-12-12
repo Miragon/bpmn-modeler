@@ -1,7 +1,9 @@
 import type { DragDelta } from "./dragDelta";
 import type { LogLine } from "./logLines";
+import type { LostEditClocks } from "./lostEditTiming";
 import type { PanelTiming } from "./panelCrossing";
 import type { PeerShownObservation } from "./peerShown";
+import type { SameElementAim, SameElementNames } from "./sameElement";
 import type { ScenarioName } from "./scenarioCatalog";
 
 /** Something the workbench showed: a toast or a dialog, with when it appeared. */
@@ -54,6 +56,23 @@ export interface RaceObservation {
     readonly fireDelayMs: number;
     /** The peer's change event minus our write's change event, both as the extension host saw them. */
     readonly offsetMs: number | null;
+}
+
+/** Our edit and the peer's of one element: how they were aimed, and what the canvas drew after the settle. */
+export interface SameElementObservation {
+    readonly elementId: string;
+    readonly names: SameElementNames;
+    readonly aim: SameElementAim;
+    /** The band aim's fire delay of the peer after our Enter; `null` for the other aims. */
+    readonly aimDelayMs: number | null;
+    /** Why the aim was given up before Enter, such as an editor the primer's import did not reopen. */
+    readonly aimMissed: string | null;
+    /** The room the peer wrote on already held our name: no crossing. */
+    readonly peerSawOurs: boolean;
+    readonly editorOpenAtEnter: boolean;
+    /** The peer's change was painted before Enter; `null` when it was not seen painted. */
+    readonly peerShownBeforeEnter: boolean | null;
+    readonly drawnLabel: string | null;
 }
 
 /** Why a try could not start from the chain the previous one left. */
@@ -112,6 +131,9 @@ export interface TryObservation {
     readonly dragDelta?: DragDelta;
     /** Scenario checks that failed, by a short name. */
     readonly findings?: readonly string[];
-    /** The document's texts as VS Code changed it during the try, for a reader of tries.jsonl. */
+    readonly sameElement?: SameElementObservation;
+    /** The clocks a lost edit's notice is timed by. */
+    readonly lostEditClocks?: LostEditClocks;
+    /** The document's texts as VS Code changed it during the try. */
     readonly documentTimeline?: readonly { readonly at: number; readonly text: string }[];
 }

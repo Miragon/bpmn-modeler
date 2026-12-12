@@ -5,6 +5,8 @@ import { LabelTyping } from "./labelTyping";
 import { PanelTyping } from "./panelTyping";
 import { PeerEmpties } from "./peerEmpties";
 import { RaceBand } from "./raceBand";
+import { SameElementOursFirst } from "./sameElementOursFirst";
+import { SameElementPeerFirst } from "./sameElementPeerFirst";
 import { Save } from "./save";
 import { UndoAfterPeer } from "./undoAfterPeer";
 
@@ -25,5 +27,9 @@ export function scenarioNamed(name: ScenarioName): Scenario {
             return new UndoAfterPeer();
         case "save":
             return new Save();
+        case "same-element-peer-first":
+            return new SameElementPeerFirst();
+        case "same-element-ours-first":
+            return new SameElementOursFirst();
     }
 }

@@ -108,6 +108,9 @@ function run(operation, payload) {
             return designIqTabs();
         case "selfCheck":
             return selfCheck(payload);
+        // The extension host's wall clock, which stamps our extension's log lines.
+        case "clock":
+            return Date.now();
         default:
             throw new Error(`the soak recorder knows no operation ${JSON.stringify(operation)}`);
     }

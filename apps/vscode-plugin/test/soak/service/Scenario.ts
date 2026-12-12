@@ -1,19 +1,23 @@
 import type { DragDelta } from "../domain/dragDelta";
+import type { LostEditClocks } from "../domain/lostEditTiming";
 import type { FixtureElements } from "../domain/fixtureCatalog";
 import type { PanelTiming } from "../domain/panelCrossing";
 import type { PeerShownObservation } from "../domain/peerShown";
 import type { ScenarioName } from "../domain/scenarioCatalog";
 import type {
     RaceObservation,
+    SameElementObservation,
     UndoAfterPeerObservation,
     UndoObservation,
 } from "../domain/tryObservation";
 import type { CanvasGestures } from "../port/CanvasGestures";
 import type { ChainObserver, DocumentChange } from "../port/ChainObserver";
 import type { ChainPeer } from "../port/ChainPeer";
+import type { PeerLink } from "../port/PeerLink";
 
 export interface ScenarioPorts {
     readonly peer: ChainPeer;
+    readonly peerLink: PeerLink;
     readonly gestures: CanvasGestures;
     readonly observer: ChainObserver;
 }
@@ -54,6 +58,9 @@ export interface TryOutcome {
     readonly undo?: UndoAfterPeerObservation;
     readonly undoAfterOwnEdit?: UndoObservation;
     readonly findings?: readonly string[];
+    /** The runner adds what the canvas drew of the element after the settle. */
+    sameElement?(settled: SettledTry): Omit<SameElementObservation, "drawnLabel">;
+    readonly lostEditClocks?: LostEditClocks;
 }
 
 export interface Scenario {

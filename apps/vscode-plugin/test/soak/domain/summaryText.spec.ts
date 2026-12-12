@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ALL_DETECTORS_SEE, tallyRun } from "./runTally";
 import { formatRunSummary, formatSideBySide, type StateSummary } from "./summaryText";
-import type { TryVerdict } from "./tryClassification";
+import type { SameElementJudgement, TryVerdict } from "./tryClassification";
 
 function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
     return {
@@ -39,6 +39,8 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         notices: [],
         pageErrors: 0,
         findings: [],
+        sameElement: null,
+        lostEdit: null,
         ...overrides,
     };
 }
@@ -329,6 +331,102 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
     });
 });
 
+const PEER_WON: SameElementJudgement = {
+    aim: "throttleHeld",
+    aimDelayMs: null,
+    aimMissed: null,
+    crossing: { order: "peerFirst", path: "hostMergeRefused", dropReason: "sameLines" },
+    winners: { room: "peers", document: "peers", canvas: "peers" },
+    roomName: "Peer 0",
+    verdict: "peerWonAndTold",
+    notice: {
+        namesElement: true,
+        by: "nameBefore",
+        namesTypedText: false,
+        namesOtherElements: false,
+    },
+};
+
+const peerFirstTry = (dropToNoticeMs: number) =>
+    verdict({
+        scenario: "same-element-peer-first",
+        band: null,
+        local: "lostWithNotice",
+        peer: "none",
+        sameElement: PEER_WON,
+        lostEdit: {
+            outcome: "timed",
+            dropToNoticeMs,
+            gestureToNoticeMs: dropToNoticeMs + 50,
+            uncertaintyMs: 1.5,
+            noticeText: 'Your last edit of "Ship order" in order.bpmn was discarded.',
+        },
+    });
+
+const oursFirstTry = (overrides: Partial<SameElementJudgement>) =>
+    verdict({
+        scenario: "same-element-ours-first",
+        band: null,
+        peer: "none",
+        sameElement: {
+            ...PEER_WON,
+            crossing: { order: "oursFirst", path: "roomCrossing", dropReason: null },
+            notice: null,
+            ...overrides,
+        },
+        lostEdit: { outcome: "noDrop" },
+    });
+
+describe("formatRunSummary on the same element", () => {
+    const text = formatRunSummary(
+        summary("main", [
+            peerFirstTry(1_010),
+            peerFirstTry(1_030),
+            verdict({
+                scenario: "same-element-peer-first",
+                band: null,
+                local: "notMade",
+                peer: "none",
+                sameElement: {
+                    ...PEER_WON,
+                    aimMissed: "editorNotReopened",
+                    crossing: { order: "none", path: "aimMissed", dropReason: null },
+                    verdict: "notACrossing",
+                },
+                lostEdit: { outcome: "noDrop" },
+            }),
+            oursFirstTry({
+                aim: "roomCrossing",
+                winners: { room: "mixed", document: "mixed", canvas: "mixed" },
+                roomName: "Ours 1Peer 1",
+                verdict: "mixed",
+            }),
+            oursFirstTry({
+                aim: "vsCodeBand",
+                aimDelayMs: 4,
+                crossing: { order: "oursFirst", path: "designIqRefused", dropReason: null },
+                winners: { room: "ours", document: "ours", canvas: "ours" },
+                roomName: "Ours 2",
+                verdict: "oursWon",
+            }),
+        ]),
+    );
+
+    it.each([
+        /same-element-peer-first: aim: throttle held 3; crossings: peer first \(host merge refused 2\); drop reasons: sameLines 2; no crossing: aim missed 1 \(editorNotReopened 1\)/,
+        /same-element-peer-first: winner room\/document\/canvas: peer 3\/3\/3/,
+        /same-element-peer-first: notice named the element in 2 of 2 drops \(by its name before 2\), elements not edited too in 0, our typed text in 0; with a notice that names nothing 0; no notice 0/,
+        /same-element-peer-first: drop log line to notice: median 1030 ms, p95 1030 ms over 2 drops \(clock ± 1\.5 ms\); gesture to notice: median 1080 ms, p95 1080 ms/,
+        /same-element-ours-first: aim: room crossing 1, VS Code band 1; crossings: ours first \(room crossing 1, designIQ refused 1\); staircase at \+4 ms/,
+        /same-element-ours-first: winner room\/document\/canvas: ours 1\/1\/1, mixed 1\/1\/1 \("Ours 1Peer 1"\)/,
+        /criterion 1: not measured/,
+        /criterion 3: not met/,
+        /peer first: 2 crossings: peer won and told 2/,
+    ])("prints %s", (pattern) => {
+        expect(text).toMatch(pattern);
+    });
+});
+
 describe("formatSideBySide", () => {
     it("puts the states in columns", () => {
         const text = formatSideBySide([
@@ -358,5 +456,22 @@ describe("formatSideBySide", () => {
             summary("main+531+532", [shown(90)]),
         ]);
         expect(text).toMatch(/label-typing: peer shown p95 \(ms\)\s+120\s+90/);
+    });
+
+    it("puts the same element's verdicts, the notice's p95 and every criterion in rows", () => {
+        const text = formatSideBySide([
+            summary("main", [peerFirstTry(1_010), oursFirstTry({ verdict: "oursWon" })]),
+            summary("main+531+532", [peerFirstTry(1_050)]),
+        ]);
+        expect(text).toMatch(/same element: peer won and told\s+1\s+1/);
+        expect(text).toMatch(/same element: ours won\s+1\s+0/);
+        expect(text).toMatch(/same element: mixed\s+0\s+0/);
+        for (const failing of ["peer won silently", "split", "both lost", "element gone"]) {
+            expect(text).toMatch(new RegExp(`same element: ${failing}\\s+0\\s+0`));
+        }
+        expect(text).toMatch(/notice after the drop p95 \(ms\)\s+1010\s+1050/);
+        for (const criterion of [1, 3, 4, 5, 7]) {
+            expect(text).toMatch(new RegExp(`criterion ${criterion}\\s+(met|not)`));
+        }
     });
 });
