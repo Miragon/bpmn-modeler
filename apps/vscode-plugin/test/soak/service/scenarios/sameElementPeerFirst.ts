@@ -15,6 +15,8 @@ import {
 
 /** The label participant reopens the editor last in an import. */
 const EDITOR_REOPEN_WAIT_MS = 300;
+/** Long past the import, so an editor still closed then lost our typed name. */
+const EDITOR_LATE_REOPEN_WAIT_MS = 1_000;
 /** Well inside the page's import throttle (IMPORT_THROTTLE_MIN_MS, 300 ms) after the primer's import. */
 const DOCUMENT_WAIT_MS = 200;
 /** The core shows a drop's notice NOTICE_DELAY_MS (1 s) after it, plus render time. */
@@ -48,7 +50,7 @@ export class SameElementPeerFirst implements Scenario {
             async () => (await observer.labelEditor()).open,
             EDITOR_REOPEN_WAIT_MS,
         );
-        if (!reopened) return missed(context, rename, made, "editorNotReopened");
+        if (!reopened) return notReopened(context, rename);
         const peersWatch = await watchPeerChange(context, { elementId, label: names.peers });
         const peerBase = peer.text();
         peersWatch.write(() => peer.write(renameIn(peerBase, elementId, names.peers)));
@@ -80,6 +82,33 @@ export class SameElementPeerFirst implements Scenario {
 
 function aimed({ elementId, names }: SameElementRename) {
     return { elementId, names, aim: "throttleHeld", aimDelayMs: null } as const;
+}
+
+/**
+ * The import closed the editor while it held our typed name. The label
+ * participant must reopen it with that name, so one that stays closed lost it:
+ * the edit counts as made, and criterion 1 judges what became of it.
+ */
+async function notReopened(context: TryContext, rename: SameElementRename): Promise<TryOutcome> {
+    const reopenedLate = await context.waitFor(
+        async () => (await context.observer.labelEditor()).open,
+        EDITOR_LATE_REOPEN_WAIT_MS,
+    );
+    if (reopenedLate) return missed(context, rename, true, "editorReopenedLate");
+    const observation: Omit<SameElementObservation, "drawnLabel"> = {
+        ...aimed(rename),
+        aimMissed: "editorNotReopened",
+        peerSawOurs: false,
+        editorOpenAtEnter: false,
+        peerShownBeforeEnter: null,
+    };
+    return {
+        local: { made: true, landed: isNamed(rename.elementId, rename.names.ours) },
+        sameElement: () => observation,
+        findings: [
+            "the label editor the primer's import closed did not reopen with our typed name",
+        ],
+    };
 }
 
 /**

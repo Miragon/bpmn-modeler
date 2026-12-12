@@ -65,10 +65,29 @@ describe("same-element-peer-first", () => {
         expect(verdict.local).toBe("lostWithNotice");
     });
 
-    it("gives the aim up, and drops the typed name, when the primer's import leaves the editor closed", async () => {
+    it("counts the typed name as lost when the primer's import closes the editor for good", async () => {
         const chain = editingChain();
         chain.onWrite = (text) => {
             chain.labelEditorOpen = false;
+            return text;
+        };
+        const [verdict] = await runOn(chain, [{ scenario: new SameElementPeerFirst(), tries: 1 }]);
+        expect(chain.events).not.toContain("Enter");
+        expect(verdict.local).toBe("lostSilently");
+        expect(verdict.sameElement).toMatchObject({
+            aimMissed: "editorNotReopened",
+            crossing: { order: "none", path: "aimMissed" },
+        });
+        expect(verdict.findings).toContain(
+            "the label editor the primer's import closed did not reopen with our typed name",
+        );
+    });
+
+    it("gives the aim up, and drops the typed name, when the editor reopens too late", async () => {
+        const chain = editingChain();
+        chain.onWrite = (text) => {
+            chain.labelEditorOpen = false;
+            setTimeout(() => (chain.labelEditorOpen = true), 500);
             return text;
         };
         const [verdict] = await runOn(chain, [{ scenario: new SameElementPeerFirst(), tries: 1 }]);
@@ -76,7 +95,7 @@ describe("same-element-peer-first", () => {
         expect(chain.events).not.toContain("Enter");
         expect(verdict.local).toBe("none");
         expect(verdict.sameElement).toMatchObject({
-            aimMissed: "editorNotReopened",
+            aimMissed: "editorReopenedLate",
             crossing: { order: "none", path: "aimMissed" },
         });
     });
@@ -123,4 +142,13 @@ describe("same-element-ours-first", () => {
         const band = verdicts.filter(({ sameElement }) => sameElement?.aim === "vsCodeBand");
         expect(band.map(({ sameElement }) => sameElement?.aimDelayMs)).toEqual([0, -4]);
     }, 20_000);
+
+    it("drops a name the editor does not show, so the follow-up drag cannot commit it", async () => {
+        const chain = editingChain();
+        chain.labelEditorOpen = false;
+        const [verdict] = await runOn(chain, [{ scenario: new SameElementOursFirst(), tries: 1 }]);
+        expect(chain.events).toContain("Escape");
+        expect(chain.events).not.toContain("Enter");
+        expect(verdict.local).toBe("notMade");
+    });
 });

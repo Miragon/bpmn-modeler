@@ -53,7 +53,7 @@ export class SameElementOursFirst implements Scenario {
         const rename = sameElementRenameOf(context);
         const { elementId, names } = rename;
         const typed = await typeAndTime(context, rename);
-        if (!typed.made) return notMade(rename, "roomCrossing");
+        if (!typed.made) return notMade(context, rename, "roomCrossing");
         let peerBase = "";
         let editorOpenAtEnter = false;
         let gesture: LostEditClocks["gesture"];
@@ -92,7 +92,7 @@ export class SameElementOursFirst implements Scenario {
         const delayMs = this.aim.delayMs;
         const peersWatch = await watchPeerChange(context, { elementId, label: names.peers });
         const typed = await typeAndTime(context, rename);
-        if (!typed.made) return notMade(rename, "vsCodeBand", delayMs);
+        if (!typed.made) return notMade(context, rename, "vsCodeBand", delayMs);
         const editorOpenAtEnter = (await observer.labelEditor()).open;
         let peerBase = "";
         // From the room as the peer holds it when it fires, so a late fire sees our name.
@@ -149,11 +149,14 @@ function aimed(
     return { elementId, names, aim, aimDelayMs, aimMissed: null };
 }
 
-function notMade(
+/** Escape drops whatever the editor holds, so the follow-up drag cannot commit it. */
+async function notMade(
+    context: TryContext,
     rename: SameElementRename,
     aim: SameElementAim,
     aimDelayMs: number | null = null,
-): TryOutcome {
+): Promise<TryOutcome> {
+    await context.gestures.press("Escape");
     const observation: Omit<SameElementObservation, "drawnLabel"> = {
         ...aimed(rename, aim, aimDelayMs),
         peerSawOurs: false,

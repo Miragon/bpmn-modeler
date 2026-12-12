@@ -1,6 +1,6 @@
 import { nameIn } from "../../domain/bpmnTextFacts";
 import type { LostEditClocks } from "../../domain/lostEditTiming";
-import { kindOfNotice } from "../../domain/noticeKinds";
+import { isOurDroppedEditNotice } from "../../domain/noticeKinds";
 import { pageClockOffset } from "../../domain/pageClock";
 import type { PeerShownObservation } from "../../domain/peerShown";
 import { sameLabel } from "../../domain/sameLabel";
@@ -70,7 +70,7 @@ export function waitForOurNotice(
     return context.waitFor(
         async () =>
             (await context.observer.notices(from - NOTICE_CLOCK_SLACK_MS)).some(
-                ({ text }) => kindOfNotice(text) === "ourDroppedEdit",
+                isOurDroppedEditNotice,
             ),
         timeoutMs,
     );
