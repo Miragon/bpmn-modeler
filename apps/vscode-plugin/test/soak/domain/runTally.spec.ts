@@ -41,7 +41,7 @@ const raceTry = (overrides: Partial<TryVerdict> = {}) =>
 const undoTry = (overrides: Partial<TryVerdict> = {}) =>
     verdict({
         scenario: "undo-after-peer",
-        undo: "nothing",
+        undo: "cleared",
         undoAfterOwnEdit: "localUndone",
         ...overrides,
     });
@@ -106,12 +106,18 @@ describe("tallyRun", () => {
             verdict({ scenario: "undo-after-peer", undo: "peerReverted", peer: "reverted" }),
             verdict({ scenario: "undo-after-peer", undo: "both", peer: "reverted" }),
             verdict({ scenario: "undo-after-peer", undo: "localUndone" }),
+            verdict({ scenario: "undo-after-peer", undo: "cleared" }),
+            verdict({ scenario: "undo-after-peer", undo: "cleared" }),
+            verdict({ scenario: "undo-after-peer", undo: "lost" }),
+            verdict({ scenario: "undo-after-peer", undo: "localNotInRoom" }),
         ]);
         expect(tally.scenarios[0].undo).toEqual({
             localUndone: 1,
             peerReverted: 1,
             both: 1,
-            nothing: 0,
+            cleared: 2,
+            lost: 1,
+            localNotInRoom: 1,
         });
     });
 
@@ -185,7 +191,7 @@ describe("criterionVerdicts", () => {
 
     it("says in how many tries Ctrl+Z undid our own edit and kept the peer's change", () => {
         const tally = fullRun([
-            { scenario: "undo-after-peer", undo: "nothing", undoAfterOwnEdit: "nothing" },
+            { scenario: "undo-after-peer", undo: "cleared", undoAfterOwnEdit: "nothing" },
         ]);
         const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
         expect(four.lines.join("\n")).toMatch(

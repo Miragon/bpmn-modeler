@@ -34,3 +34,11 @@ export function undoEffect(
         peerReverted: peerChangeIn(beforeKey) && !peerChangeIn(afterKey),
     };
 }
+
+/** The editor's English text, as libs/editor-chrome's undoHistoryReset gives it. */
+const OUTSIDE_CHANGE_RESET_HINT = "Undo history was reset by a change made outside this editor.";
+
+/** The hint the first empty undo after an outside change shows: the key reached the editor. */
+export function isOutsideChangeResetHint(hint: string | null): boolean {
+    return hint?.trim() === OUTSIDE_CHANGE_RESET_HINT;
+}

@@ -8,17 +8,30 @@ import {
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
 import type { ScenarioName } from "./scenarioCatalog";
-import type { CanvasObservation, TryObservation, UndoObservation } from "./tryObservation";
+import type {
+    CanvasObservation,
+    TryObservation,
+    UndoAfterPeerObservation,
+    UndoObservation,
+} from "./tryObservation";
 
 /** `lostLogOnly` and `lostSilently` both reach the user without a notice. */
 type LocalOutcome = "kept" | "lostWithNotice" | "lostLogOnly" | "lostSilently" | "notMade" | "none";
 
 type PeerOutcome = "kept" | "reverted" | "none";
 
-export type UndoOutcome = "localUndone" | "peerReverted" | "both" | "nothing";
+type UndoneOutcome = "localUndone" | "peerReverted" | "both";
+
+/**
+ * What Ctrl+Z after the peer's change did. `cleared`: undid nothing and told
+ * that the outside change reset the undo history. `lost`: undid nothing and
+ * told nothing, though our edit was in the room. `localNotInRoom`: our edit
+ * never reached the room, so an empty undo says nothing.
+ */
+export type UndoAfterPeerOutcome = UndoneOutcome | "cleared" | "lost" | "localNotInRoom";
 
 /** `localNotInRoom`: our edit never reached the room, so the key's effect on it cannot be told. */
-export type OwnEditUndoOutcome = UndoOutcome | "localNotInRoom";
+export type OwnEditUndoOutcome = UndoneOutcome | "nothing" | "localNotInRoom";
 
 export interface TryVerdict {
     readonly scenario: ScenarioName;
@@ -45,7 +58,7 @@ export interface TryVerdict {
     readonly band: "hit" | "miss" | null;
     readonly offsetMs: number | null;
     readonly fireDelayMs: number | null;
-    readonly undo: UndoOutcome | null;
+    readonly undo: UndoAfterPeerOutcome | null;
     readonly undoAfterOwnEdit: OwnEditUndoOutcome | null;
     readonly notices: readonly { readonly kind: NoticeKind; readonly text: string }[];
     readonly pageErrors: number;
@@ -93,16 +106,23 @@ export function isCleanChain(state: ChainState): boolean {
     );
 }
 
-function undoOutcome(undo: UndoObservation | undefined): UndoOutcome | null {
-    if (!undo) return null;
+function undone(undo: UndoObservation): UndoneOutcome | null {
     if (undo.localUndone && undo.peerReverted) return "both";
     if (undo.peerReverted) return "peerReverted";
-    return undo.localUndone ? "localUndone" : "nothing";
+    return undo.localUndone ? "localUndone" : null;
+}
+
+function undoAfterPeerOutcome(
+    undo: UndoAfterPeerObservation | undefined,
+): UndoAfterPeerOutcome | null {
+    if (!undo) return null;
+    if (undo.resetHintShown) return undone(undo) ?? "cleared";
+    return undone(undo) ?? (undo.localInRoom ? "lost" : "localNotInRoom");
 }
 
 function ownEditUndoOutcome(undo: UndoObservation | undefined): OwnEditUndoOutcome | null {
     if (!undo) return null;
-    return undo.localInRoom ? undoOutcome(undo) : "localNotInRoom";
+    return undone(undo) ?? (undo.localInRoom ? "nothing" : "localNotInRoom");
 }
 
 const count = <T>(items: readonly T[], predicate: (item: T) => boolean) =>
@@ -171,7 +191,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         tabLeftDirty: observation.tabDirty || (observation.document?.isDirty ?? false),
         refusals: { total: refusalsTotal, ours: refusalsOurs, designIq: designIqRefusals },
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
-        undo: undoOutcome(observation.undo),
+        undo: undoAfterPeerOutcome(observation.undo),
         undoAfterOwnEdit: ownEditUndoOutcome(observation.undoAfterOwnEdit),
     };
 }

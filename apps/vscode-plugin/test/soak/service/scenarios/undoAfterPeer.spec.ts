@@ -7,13 +7,30 @@ import { UndoAfterPeer } from "./undoAfterPeer";
 
 const FIXTURE_NAME = nameIn(FIXTURE, PEERS) ?? "";
 
-/** An editor whose own undo stack an outside change clears, as ours does. */
-function chainWithOwnUndoStack(): FakeChain {
+const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";
+
+/** The hint shows at once in the fake chain, so the scenario need not wait for one that never comes. */
+const scenario = () => new UndoAfterPeer({ hintWaitMs: 0 });
+
+/**
+ * An editor with its own undo stack. `clearedByOutsideChange`: an outside change
+ * clears it and the first empty undo tells so, as ours does. `keysLost`: the
+ * presses that never reach it, counted from 1.
+ */
+function chainWithOwnUndoStack({
+    clearedByOutsideChange = true,
+    keysLost = [] as number[],
+} = {}): FakeChain {
     const chain = new FakeChain();
     const writeToRoom = chain.write.bind(chain);
     let ownStack: string[] = [];
+    let resetOwed = false;
+    let presses = 0;
     chain.write = (text) => {
-        ownStack = [];
+        if (clearedByOutsideChange) {
+            resetOwed ||= ownStack.length > 0;
+            ownStack = [];
+        }
         return writeToRoom(text);
     };
     chain.drag = async (elementId, dx, dy) => {
@@ -22,8 +39,14 @@ function chainWithOwnUndoStack(): FakeChain {
         return { made: true };
     };
     chain.onPress = (key) => {
-        const previous = key === "Control+Z" ? ownStack.pop() : undefined;
+        presses += 1;
+        if (key !== "Control+Z" || keysLost.includes(presses)) return;
+        const previous = ownStack.pop();
         if (previous !== undefined) writeToRoom(previous);
+        else if (resetOwed) {
+            resetOwed = false;
+            chain.undoHint = OUTSIDE_CHANGE_HINT;
+        }
     };
     return chain;
 }
@@ -34,7 +57,7 @@ describe("UndoAfterPeer", () => {
         chain.onPress = (key) => {
             if (key === "Control+Z") chain.write(renameIn(chain.room, PEERS, FIXTURE_NAME));
         };
-        const [verdict] = await runOn(chain, [{ scenario: new UndoAfterPeer(), tries: 1 }]);
+        const [verdict] = await runOn(chain, [{ scenario: scenario(), tries: 1 }]);
         expect(verdict).toMatchObject({ undo: "peerReverted", peer: "reverted", findings: [] });
     });
 
@@ -51,27 +74,35 @@ describe("UndoAfterPeer", () => {
                 chain.write(renameIn(beforeDrag, PEERS, nameIn(chain.room, PEERS) ?? ""));
             }
         };
-        const [verdict] = await runOn(chain, [{ scenario: new UndoAfterPeer(), tries: 1 }]);
+        const [verdict] = await runOn(chain, [{ scenario: scenario(), tries: 1 }]);
         expect(verdict).toMatchObject({ undo: "localUndone", peer: "kept" });
     });
 
-    it("tells an own stack the peer's change cleared by a later own edit Ctrl+Z undoes", async () => {
+    it("tells an own stack the peer's change cleared by the reset hint, and a later own edit Ctrl+Z undoes", async () => {
         const [verdict] = await runOn(chainWithOwnUndoStack(), [
-            { scenario: new UndoAfterPeer(), tries: 1 },
+            { scenario: scenario(), tries: 1 },
         ]);
         expect(verdict).toMatchObject({
-            undo: "nothing",
+            undo: "cleared",
             undoAfterOwnEdit: "localUndone",
             peer: "kept",
             findings: [],
         });
     });
 
-    it("tells a key that never arrived: Ctrl+Z undoes our own edit neither", async () => {
-        const [verdict] = await runOn(new FakeChain(), [
-            { scenario: new UndoAfterPeer(), tries: 1 },
-        ]);
-        expect(verdict).toMatchObject({ undo: "nothing", undoAfterOwnEdit: "nothing" });
+    it("tells a first key lost over a kept stack from a cleared one, though the second key undoes our edit", async () => {
+        const chain = chainWithOwnUndoStack({ clearedByOutsideChange: false, keysLost: [1] });
+        const [verdict] = await runOn(chain, [{ scenario: scenario(), tries: 1 }]);
+        expect(verdict).toMatchObject({
+            undo: "lost",
+            undoAfterOwnEdit: "localUndone",
+            peer: "kept",
+        });
+    });
+
+    it("tells a key that never arrived: no reset hint, and Ctrl+Z undoes our own edit neither", async () => {
+        const [verdict] = await runOn(new FakeChain(), [{ scenario: scenario(), tries: 1 }]);
+        expect(verdict).toMatchObject({ undo: "lost", undoAfterOwnEdit: "nothing" });
     });
 
     it("blames the Ctrl+Z after our own edit when it takes back the peer's change", async () => {
@@ -83,9 +114,9 @@ describe("UndoAfterPeer", () => {
                 chain.write(renameIn(chain.room, PEERS, FIXTURE_NAME));
             }
         };
-        const [verdict] = await runOn(chain, [{ scenario: new UndoAfterPeer(), tries: 1 }]);
+        const [verdict] = await runOn(chain, [{ scenario: scenario(), tries: 1 }]);
         expect(verdict).toMatchObject({
-            undo: "nothing",
+            undo: "lost",
             undoAfterOwnEdit: "peerReverted",
             peer: "reverted",
         });
@@ -98,15 +129,15 @@ describe("UndoAfterPeer", () => {
             chain.write(moved(chain.room, elementId, dx, dy));
             return { made: true };
         };
-        const [verdict] = await runOn(chain, [{ scenario: new UndoAfterPeer(), tries: 1 }]);
+        const [verdict] = await runOn(chain, [{ scenario: scenario(), tries: 1 }]);
         expect(verdict.undoAfterOwnEdit).toBe("localNotInRoom");
     });
 
     it("does not blame Ctrl+Z for a peer change that was gone before the key", async () => {
         const chain = new FakeChain();
         chain.onWrite = (text) => renameIn(text, PEERS, FIXTURE_NAME);
-        const [verdict] = await runOn(chain, [{ scenario: new UndoAfterPeer(), tries: 1 }]);
-        expect(verdict.undo).toBe("nothing");
+        const [verdict] = await runOn(chain, [{ scenario: scenario(), tries: 1 }]);
+        expect(verdict.undo).toBe("lost");
         expect(verdict.peer).toBe("reverted");
         expect(verdict.findings).toContain("the peer's change was not in the room before Ctrl+Z");
     });

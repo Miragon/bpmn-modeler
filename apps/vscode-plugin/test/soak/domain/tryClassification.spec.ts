@@ -261,13 +261,44 @@ describe("classifyTry", () => {
     });
 
     it.each([
-        [{ localInRoom: true, localUndone: true, peerReverted: false }, "localUndone"],
-        [{ localInRoom: true, localUndone: false, peerReverted: true }, "peerReverted"],
-        [{ localInRoom: true, localUndone: true, peerReverted: true }, "both"],
-        [{ localInRoom: true, localUndone: false, peerReverted: false }, "nothing"],
-    ])("tells what Ctrl+Z undid: %j", (undo, outcome) => {
-        expect(classifyTry(observation({ undo })).undo).toBe(outcome);
-    });
+        [
+            { localInRoom: true, localUndone: true, peerReverted: false, resetHintShown: false },
+            "localUndone",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: true, resetHintShown: false },
+            "peerReverted",
+        ],
+        [
+            { localInRoom: true, localUndone: true, peerReverted: true, resetHintShown: false },
+            "both",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: true, resetHintShown: true },
+            "peerReverted",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: false, resetHintShown: true },
+            "cleared",
+        ],
+        [
+            { localInRoom: false, localUndone: false, peerReverted: false, resetHintShown: true },
+            "cleared",
+        ],
+        [
+            { localInRoom: true, localUndone: false, peerReverted: false, resetHintShown: false },
+            "lost",
+        ],
+        [
+            { localInRoom: false, localUndone: false, peerReverted: false, resetHintShown: false },
+            "localNotInRoom",
+        ],
+    ])(
+        "tells what Ctrl+Z after the peer's change undid, and whether it told the reset: %j",
+        (undo, outcome) => {
+            expect(classifyTry(observation({ undo })).undo).toBe(outcome);
+        },
+    );
 
     it.each([
         [{ localInRoom: true, localUndone: true, peerReverted: false }, "localUndone"],

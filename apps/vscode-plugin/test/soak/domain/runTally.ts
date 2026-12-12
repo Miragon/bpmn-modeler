@@ -1,7 +1,7 @@
 import type { NoticeKind } from "./noticeKinds";
 import { zeroEventUpperBound } from "./raceAim";
 import type { Criterion, ScenarioName } from "./scenarioCatalog";
-import type { OwnEditUndoOutcome, TryVerdict, UndoOutcome } from "./tryClassification";
+import type { OwnEditUndoOutcome, TryVerdict, UndoAfterPeerOutcome } from "./tryClassification";
 
 /** Whether each detector saw the event the soak caused on purpose before the tries. */
 export interface DetectorCheck {
@@ -47,7 +47,7 @@ export interface ScenarioTally {
     bandHits: number;
     bandHitReverts: number;
     offsetsMs: number[];
-    undo: Record<UndoOutcome, number>;
+    undo: Record<UndoAfterPeerOutcome, number>;
     undoAfterOwnEdit: Record<OwnEditUndoOutcome, number>;
     noticesByKind: Partial<Record<NoticeKind, number>>;
     noticeTexts: { text: string; count: number }[];
@@ -87,7 +87,14 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         bandHits: 0,
         bandHitReverts: 0,
         offsetsMs: [],
-        undo: { localUndone: 0, peerReverted: 0, both: 0, nothing: 0 },
+        undo: {
+            localUndone: 0,
+            peerReverted: 0,
+            both: 0,
+            cleared: 0,
+            lost: 0,
+            localNotInRoom: 0,
+        },
         undoAfterOwnEdit: {
             localUndone: 0,
             peerReverted: 0,

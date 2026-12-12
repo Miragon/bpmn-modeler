@@ -127,19 +127,19 @@ describe("formatRunSummary", () => {
                 verdict({
                     scenario: "undo-after-peer",
                     band: null,
-                    undo: "nothing",
+                    undo: "cleared",
                     undoAfterOwnEdit: "localUndone",
                 }),
                 verdict({
                     scenario: "undo-after-peer",
                     band: null,
-                    undo: "nothing",
+                    undo: "lost",
                     undoAfterOwnEdit: "localNotInRoom",
                 }),
             ]),
         );
         expect(undo).toMatch(
-            /undo-after-peer: Ctrl\+Z after the peer's change undid: our edit only 0, the peer's change only 0, both 0, nothing 2/,
+            /undo-after-peer: Ctrl\+Z after the peer's change: told the undo history was reset 1, nothing undone and no hint 1, undid our edit only 0, the peer's change only 0, both 0; our edit not in the room before the key 0/,
         );
         expect(undo).toMatch(
             /undo-after-peer: Ctrl\+Z after our own edit on top undid: our edit only 1, the peer's change only 0, both 0, nothing 0; our edit not in the room before the key 1/,

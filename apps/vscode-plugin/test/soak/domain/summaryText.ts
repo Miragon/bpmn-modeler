@@ -147,10 +147,10 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
         lines.push(`refusals ${tally.refusals.total}, ours ${tally.refusals.ours}`);
     }
     if (tally.scenario === "undo-after-peer") {
-        const { localUndone, peerReverted, both, nothing } = tally.undo;
+        const { cleared, lost, localUndone, peerReverted, both, localNotInRoom } = tally.undo;
         const afterOwnEdit = tally.undoAfterOwnEdit;
         lines.push(
-            `Ctrl+Z after the peer's change undid: our edit only ${localUndone}, the peer's change only ${peerReverted}, both ${both}, nothing ${nothing}`,
+            `Ctrl+Z after the peer's change: told the undo history was reset ${cleared}, nothing undone and no hint ${lost}, undid our edit only ${localUndone}, the peer's change only ${peerReverted}, both ${both}; our edit not in the room before the key ${localNotInRoom}`,
             `Ctrl+Z after our own edit on top undid: our edit only ${afterOwnEdit.localUndone}, the peer's change only ${afterOwnEdit.peerReverted}, both ${afterOwnEdit.both}, nothing ${afterOwnEdit.nothing}; our edit not in the room before the key ${afterOwnEdit.localNotInRoom}`,
         );
     }

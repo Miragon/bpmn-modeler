@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { movedBetween, undoEffect } from "./undoKeyEffect";
+import { isOutsideChangeResetHint, movedBetween, undoEffect } from "./undoKeyEffect";
 
 const OURS = "Task_Ours";
 const PEERS_NAME = "Peer undo 1";
@@ -76,5 +76,17 @@ describe("undoEffect", () => {
         expect(
             undoEffect({ beforeOwnEdit: room(HOME), beforeKey, afterKey }, OURS, peerChangeIn),
         ).toEqual(effect);
+    });
+});
+
+describe("isOutsideChangeResetHint", () => {
+    it.each([
+        ["Undo history was reset by a change made outside this editor.", true],
+        ["  Undo history was reset by a change made outside this editor.\n", true],
+        ["Undo history was reset when this editor was hidden or reloaded.", false],
+        ["", false],
+        [null, false],
+    ])("reads %j", (hint, outsideChange) => {
+        expect(isOutsideChangeResetHint(hint)).toBe(outsideChange);
     });
 });

@@ -29,6 +29,8 @@ export interface ChainObserver {
     panelNameValue(): Promise<string | null>;
     /** The read-only banner's text, or `null` when it does not show. */
     readOnlyBanner(): Promise<string | null>;
+    /** The undo history hint's text while it shows, or `null`. */
+    undoHistoryHint(): Promise<string | null>;
     /** Drains what the recorder extension collected since the last call. */
     takeRecorderEvents(): Promise<RecorderEvents>;
     notices(from: number): Promise<SeenNotice[]>;

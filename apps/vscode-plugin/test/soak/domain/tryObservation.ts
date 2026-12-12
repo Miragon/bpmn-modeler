@@ -40,6 +40,12 @@ export interface UndoObservation {
     readonly peerReverted: boolean;
 }
 
+/** Ctrl+Z after the peer's change, which clears the editor's own undo stack. */
+export interface UndoAfterPeerObservation extends UndoObservation {
+    /** The editor told that an outside change reset its undo history: the key reached it. */
+    readonly resetHintShown: boolean;
+}
+
 /** The race band's timing of one try. */
 export interface RaceObservation {
     readonly fireDelayMs: number;
@@ -72,7 +78,7 @@ export interface TryObservation {
     /** Why the follow-up drag could not be made. */
     readonly followUpError?: string;
     readonly race?: RaceObservation;
-    readonly undo?: UndoObservation;
+    readonly undo?: UndoAfterPeerObservation;
     /** Ctrl+Z after an own edit on top of the peer's change. */
     readonly undoAfterOwnEdit?: UndoObservation;
     /** Scenario checks that failed, by a short name. */
