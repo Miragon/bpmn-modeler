@@ -79,6 +79,7 @@ function fixtureLine({ fixture }: RunFacts): string {
 }
 
 const seconds = (ms: number) => `${ms / 1000} s`;
+const roundedMs = (ms: number) => Math.round(ms * 10) / 10;
 
 function shownMsText(rank: number | "aboveTimeout" | null): string {
     if (rank === "aboveTimeout") return `above ${seconds(PEER_SHOWN_WAIT_MS)}`;
@@ -89,8 +90,14 @@ function peerShownLine(tally: ScenarioTally): string | null {
     const samples = tally.peerShownSamples;
     if (samples.length === 0 && tally.peerShownUntimed === 0) return null;
     const { notShown, medianMs, p95Ms } = shownTimeSummary(samples);
+    const uncertainty = median(tally.clockUncertaintiesMs);
     return [
         `peer's change shown: median ${shownMsText(medianMs)}, p95 ${shownMsText(p95Ms)} over ${samples.length} tries`,
+        ...(uncertainty !== null
+            ? [
+                  `page clock within ± ${roundedMs(uncertainty)} ms (median), ± ${roundedMs(Math.max(...tally.clockUncertaintiesMs))} ms at most`,
+              ]
+            : []),
         ...(notShown > 0 ? [`${notShown} not shown within ${seconds(PEER_SHOWN_WAIT_MS)}`] : []),
         ...(tally.peerShownUntimed > 0
             ? [`${tally.peerShownUntimed} drawn but not timed: the page's clock could not be read`]
@@ -103,7 +110,7 @@ function crossingLine({ panelCrossings }: ScenarioTally): string | null {
         panelCrossings;
     const total = crossed + committedBeforePeer + peerBeforeTyped + fieldRedrawn + notShown;
     if (total === 0) return null;
-    return `crossings: ${crossed} of ${total} (the peer's change drawn while our value waited in the field); committed before the peer ${committedBeforePeer}, peer before the typing ended ${peerBeforeTyped}, field redrawn without our value ${fieldRedrawn}, not shown ${notShown}`;
+    return `crossings: ${crossed + fieldRedrawn} of ${total} (the peer's change drawn while our value waited in the field: the field kept our value ${crossed}, the field was redrawn without it ${fieldRedrawn}); committed before the peer ${committedBeforePeer}, peer before the typing ended ${peerBeforeTyped}, not shown ${notShown}`;
 }
 
 function dropLine({ dragDeltas }: ScenarioTally): string | null {

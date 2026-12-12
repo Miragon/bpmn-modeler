@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { limitsOf } from "./scenarioCatalog";
+import { defaultScenarios, limitsOf, SCENARIO_NAMES } from "./scenarioCatalog";
 
 const MECHANISM_B = /mechanism B of design-iq#522 \(files over 192 KiB\) is not covered/;
 const SMALL = 4_600;
@@ -24,5 +24,17 @@ describe("limitsOf", () => {
         expect(limitsOf(["save-large-change"], SMALL).join("\n")).toMatch(
             /save-large-change: the fixture is below 192 KiB/,
         );
+    });
+});
+
+describe("defaultScenarios", () => {
+    it("leaves out the large-model save on a model it cannot take to mechanism B", () => {
+        expect(defaultScenarios(SMALL)).toEqual(
+            SCENARIO_NAMES.filter((name) => name !== "save-large-change"),
+        );
+    });
+
+    it("runs every scenario on a model over 192 KiB", () => {
+        expect(defaultScenarios(LARGE)).toEqual(SCENARIO_NAMES);
     });
 });

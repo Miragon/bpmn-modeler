@@ -1,9 +1,9 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
 import {
     classifyPanelCrossing,
-    documentOrderAgrees,
     nextPanelWriteDelay,
     PANEL_DEBOUNCE_MS,
+    panelCrossingFindings,
 } from "../../domain/panelCrossing";
 import { aimAfter, INITIAL_AIM, type RaceAim } from "../../domain/raceAim";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
@@ -43,9 +43,11 @@ export class PanelTyping implements Scenario {
         await waitPrecisely(() => observer.now(), writeDelayMs);
         watch.write(() => peer.write(renameIn(peer.text(), peers, name)));
         const { observation, sighting } = await watch.shown();
-        const shownInField =
-            sighting?.panelValue === typed || (await observer.panelNameValue()) === typed;
-        // The peer's change can redraw the field with the model's value while ours still commits.
+        // The page saw our whole value typed into the field, whatever the peer's redraw did to it.
+        const typedInField =
+            sighting?.lastPanelInputValue === typed ||
+            sighting?.panelValue === typed ||
+            (await observer.panelNameValue()) === typed;
         const reachedRoom = await context.waitFor(
             async () => isNamed(ours, typed)(peer.text()),
             PANEL_DEBOUNCE_MS + 1_500,
@@ -61,17 +63,18 @@ export class PanelTyping implements Scenario {
         }
         const crossing = classifyPanelCrossing({ typed, sighting });
         return {
-            local: { made: shownInField || reachedRoom, landed: isNamed(ours, typed) },
+            local: { made: typedInField || reachedRoom, landed: isNamed(ours, typed) },
             peer: { landed: isNamed(peers, name) },
             peerShown: observation,
             panel: ({ changes }) => ({
                 crossing,
                 valueWhenShown: sighting?.panelValue ?? null,
-                findings:
-                    crossing === "crossed" &&
-                    !documentOrderAgrees(changes, isNamed(ours, typed), isNamed(peers, name))
-                        ? ["panel crossing: page and document order disagree"]
-                        : [],
+                findings: panelCrossingFindings({
+                    crossing,
+                    changes,
+                    isOurs: isNamed(ours, typed),
+                    isPeers: isNamed(peers, name),
+                }),
             }),
             findings:
                 observation.outcome === "notShown"

@@ -163,11 +163,16 @@ export class VsCodeChainObserver implements ChainObserver {
         return this.inPage(canvasScaleInPage);
     }
 
+    /** One evaluate per sample on the resolved frame: a locator's lookup would stamp the page's time late. */
     async pageClockSamples(count: number): Promise<ClockSample[]> {
+        const body = await this.session.webview().locator("body").elementHandle({ timeout: 5_000 });
+        const frame = await body.ownerFrame();
+        await body.dispose();
+        if (frame === null) return [];
         const samples: ClockSample[] = [];
         for (let index = 0; index < count; index++) {
             const sentAt = this.now();
-            const pageAt = await this.inPage(pageNowInPage);
+            const pageAt = await frame.evaluate(pageNowInPage);
             samples.push({ sentAt, pageAt, receivedAt: this.now() });
         }
         return samples;

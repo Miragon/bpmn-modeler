@@ -39,6 +39,13 @@ export function isSaveScenario(name: ScenarioName): boolean {
     return name === "save" || name === "save-large-change";
 }
 
+/** Without `--scenarios`: every scenario that can reach what it is for on a fixture of `fixtureBytes`. */
+export function defaultScenarios(fixtureBytes: number): readonly ScenarioName[] {
+    return fixtureBytes > MECHANISM_B_BYTES
+        ? SCENARIO_NAMES
+        : SCENARIO_NAMES.filter((name) => name !== "save-large-change");
+}
+
 /** What the scenarios run cannot see on a fixture of `fixtureBytes`. */
 export function limitsOf(scenarios: readonly ScenarioName[], fixtureBytes: number): string[] {
     const large = fixtureBytes > MECHANISM_B_BYTES;

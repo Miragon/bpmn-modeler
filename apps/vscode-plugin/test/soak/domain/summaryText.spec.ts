@@ -31,6 +31,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         undoProof: null,
         peerShown: null,
         peerShownMs: null,
+        peerShownClockUncertaintyMs: null,
         panelCrossing: null,
         dragDelta: null,
         notices: [],
@@ -229,6 +230,26 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
         expect(text).toMatch(/save: peer's change shown: median 300 ms, p95 300 ms over 1 tries/);
     });
 
+    it("prints how far the page's clock could be off", () => {
+        const text = formatRunSummary(
+            summary(
+                "main",
+                [0.4, 1.5, 0.6].map((uncertainty, index) =>
+                    verdict({
+                        scenario: "label-typing",
+                        band: null,
+                        peerShown: "shown",
+                        peerShownMs: 80 + index,
+                        peerShownClockUncertaintyMs: uncertainty,
+                    }),
+                ),
+            ),
+        );
+        expect(text).toMatch(
+            /label-typing: peer's change shown: median 81 ms, p95 82 ms over 3 tries; page clock within ± 0.6 ms \(median\), ± 1.5 ms at most/,
+        );
+    });
+
     it("says when the p95 lies above the wait, and how many were not shown", () => {
         const text = formatRunSummary(summary("main", shownTries("label-typing", [80, null])));
         expect(text).toMatch(
@@ -240,6 +261,8 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
         const text = formatRunSummary(
             summary("main", [
                 verdict({ scenario: "panel-typing", band: null, panelCrossing: "crossed" }),
+                verdict({ scenario: "panel-typing", band: null, panelCrossing: "fieldRedrawn" }),
+                verdict({ scenario: "panel-typing", band: null, panelCrossing: "fieldRedrawn" }),
                 verdict({
                     scenario: "panel-typing",
                     band: null,
@@ -250,7 +273,7 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
             ]),
         );
         expect(text).toMatch(
-            /panel-typing: crossings: 1 of 2 \(the peer's change drawn while our value waited in the field\); committed before the peer 1, peer before the typing ended 0, field redrawn without our value 0, not shown 0/,
+            /panel-typing: crossings: 3 of 4 \(the peer's change drawn while our value waited in the field: the field kept our value 1, the field was redrawn without it 2\); committed before the peer 1, peer before the typing ended 0, not shown 0/,
         );
         expect(text).toMatch(
             /drag-across-peer: drop as dragged 1 of 2 \(partial 1, off axis 0, not moved 0\)/,

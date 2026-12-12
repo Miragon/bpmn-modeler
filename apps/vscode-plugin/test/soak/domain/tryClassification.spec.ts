@@ -66,6 +66,14 @@ describe("classifyTry", () => {
         ).toBe(outcome);
     });
 
+    it.each([
+        ["as dragged", "asDragged", "kept"],
+        ["partly", "partial", "lostSilently"],
+        ["off its axis", "offAxis", "lostSilently"],
+    ] as const)("counts a drop that landed %s as %s", (_name, dragDelta, outcome) => {
+        expect(classifyTry(observation({ dragDelta })).local).toBe(outcome);
+    });
+
     it("counts a gesture that never took effect as not made, not as lost", () => {
         expect(classifyTry(observation({ local: { made: false, landed: false } })).local).toBe(
             "notMade",
@@ -430,6 +438,7 @@ describe("classifyTry's timing and crossings", () => {
         ).toMatchObject({
             peerShown: "shown",
             peerShownMs: 84.2,
+            peerShownClockUncertaintyMs: 1,
             panelCrossing: "crossed",
             dragDelta: "asDragged",
         });
@@ -439,6 +448,7 @@ describe("classifyTry's timing and crossings", () => {
         expect(classifyTry(observation())).toMatchObject({
             peerShown: null,
             peerShownMs: null,
+            peerShownClockUncertaintyMs: null,
             panelCrossing: null,
             dragDelta: null,
         });
@@ -461,6 +471,22 @@ describe("uncleanReason", () => {
 
     it("accepts a drawn diagram whose document matches the room", () => {
         expect(uncleanReason(clean)).toBeNull();
+    });
+
+    it("names a failed save since the try as the cause of a dirty document", () => {
+        const fileModifiedSince = line(
+            T0,
+            "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+            "error",
+        );
+        expect(
+            uncleanReason({
+                ...clean,
+                document: { text: ROOM, isDirty: true },
+                rendererLogSinceTry: [fileModifiedSince],
+            }),
+        ).toBe("a dirty document, its save failed with File Modified Since");
+        expect(uncleanReason({ ...clean, rendererLogSinceTry: [fileModifiedSince] })).toBeNull();
     });
 
     it.each([

@@ -53,6 +53,8 @@ const message = (error: unknown) =>
 export class ScenarioRunner {
     private changes: DocumentChange[] = [];
     private needsFreshStart = true;
+    /** Where the previous try's logs end: the follow-up drag and what it caused come after. */
+    private previousTryEndedAt = 0;
 
     constructor(
         private readonly ports: ScenarioPorts,
@@ -119,6 +121,7 @@ export class ScenarioRunner {
                 ? { ...observed, harnessError: "the peer lost its connection to the Live Host" }
                 : observed;
         const verdict = classifyTry(observation);
+        this.previousTryEndedAt = observation.endedAt;
         await this.options.onTry(observation, verdict);
         this.options.log(
             `${scenario.name} #${tryIndex}: ${verdict.harnessError ? `harness error ${verdict.harnessError}` : `local ${verdict.local}, peer ${verdict.peer}${verdict.band ? `, band ${verdict.band}` : ""}${verdict.wedged ? ", WEDGED" : ""}`}`,
@@ -314,6 +317,10 @@ export class ScenarioRunner {
             document: await observer.documentState(),
             tabDirty: await observer.tabDirty(),
             canvas: await observer.canvas(),
+            rendererLogSinceTry: await observer.rendererLog(
+                this.previousTryEndedAt,
+                observer.now(),
+            ),
         });
     }
 

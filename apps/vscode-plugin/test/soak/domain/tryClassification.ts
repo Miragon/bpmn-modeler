@@ -6,6 +6,7 @@ import {
     isOurRefusedWrite,
     isOurWarning,
     isSaveError,
+    type LogLine,
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
 import type { PanelCrossing } from "./panelCrossing";
@@ -73,6 +74,8 @@ export interface TryVerdict {
     readonly undoProof: UndoProof | null;
     readonly peerShown: PeerShownOutcome | null;
     readonly peerShownMs: number | null;
+    /** How far the page's clock could be off for that time, ± ms. */
+    readonly peerShownClockUncertaintyMs: number | null;
     readonly panelCrossing: PanelCrossing | null;
     readonly dragDelta: DragDelta | null;
     readonly notices: readonly { readonly kind: NoticeKind; readonly text: string }[];
@@ -80,11 +83,16 @@ export interface TryVerdict {
     readonly findings: readonly string[];
 }
 
+/** A drop counts as kept only where the whole delta landed; a part of it is not the edit made. */
+function keptAsMade({ local, dragDelta }: TryObservation): boolean {
+    return (local?.landed ?? false) && (dragDelta === undefined || dragDelta === "asDragged");
+}
+
 function localOutcome(observation: TryObservation): LocalOutcome {
     const { local } = observation;
     if (!local) return "none";
     if (!local.made) return "notMade";
-    if (local.landed) return "kept";
+    if (keptAsMade(observation)) return "kept";
     if (observation.notices.some(({ text }) => kindOfNotice(text) === "ourDroppedEdit")) {
         return "lostWithNotice";
     }
@@ -97,6 +105,8 @@ interface ChainState {
     readonly document: { readonly text: string; readonly isDirty: boolean } | null;
     readonly tabDirty: boolean;
     readonly canvas: CanvasObservation;
+    /** VS Code's renderer log since the previous try's observation, its follow-up drag included. */
+    readonly rendererLogSinceTry?: readonly LogLine[];
 }
 
 function isBlankCanvas({ roomText, canvas }: ChainState): boolean {
@@ -117,8 +127,11 @@ export function uncleanReason(state: ChainState): string | null {
         return "a room with no diagram";
     }
     if (state.document.text !== state.roomText) return "a document unlike the room";
-    if (state.document.isDirty) return "a dirty document";
-    if (state.tabDirty) return "a dirty tab";
+    const saveFailed = (state.rendererLogSinceTry ?? []).some(isFileModifiedSince)
+        ? ", its save failed with File Modified Since"
+        : "";
+    if (state.document.isDirty) return `a dirty document${saveFailed}`;
+    if (state.tabDirty) return `a dirty tab${saveFailed}`;
     if (isBlankCanvas(state)) return "a blank canvas";
     if (state.canvas.overlays.length > 0) return "a stuck overlay";
     return null;
@@ -201,6 +214,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         fireDelayMs: observation.race?.fireDelayMs ?? null,
         peerShown: observation.peerShown?.outcome ?? null,
         peerShownMs: observation.peerShown?.shownMs ?? null,
+        peerShownClockUncertaintyMs: observation.peerShown?.clockUncertaintyMs ?? null,
         panelCrossing: observation.panelCrossing ?? null,
         dragDelta: observation.dragDelta ?? null,
         notices,

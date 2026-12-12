@@ -10,12 +10,12 @@ const plan = (argv: string[], env = {}) => {
 };
 
 describe("parseSoakOptions", () => {
-    it("runs every scenario on the checkout as it is by default", () => {
+    it("leaves the scenarios to the fixture's size and runs on the checkout as it is by default", () => {
         expect(plan(["--designiq", "/src/design-iq"])).toEqual({
             designIqCheckout: "/src/design-iq",
             remote: "origin",
             states: [{ text: ".", spec: { kind: "checkout" } }],
-            scenarios: SCENARIO_NAMES,
+            scenarios: null,
             tries: Object.fromEntries(SCENARIO_NAMES.map((name) => [name, DEFAULT_TRIES[name]])),
             untilBandHits: null,
             vscodeVersion: null,
@@ -23,6 +23,10 @@ describe("parseSoakOptions", () => {
             fixture: "order",
             keep: false,
         });
+    });
+
+    it("runs every scenario when asked for all", () => {
+        expect(plan(["--designiq", "/d", "--scenarios", "all"]).scenarios).toEqual(SCENARIO_NAMES);
     });
 
     it.each([[["--fixture", "large-500"]], [["--fixture=large-500"]]])(

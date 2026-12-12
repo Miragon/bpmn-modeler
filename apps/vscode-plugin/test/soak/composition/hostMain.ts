@@ -25,6 +25,7 @@ import { runCommand } from "../adapter/out/processes";
 import { stateLabel } from "../domain/designIqState";
 import { fixtureTextOf } from "../adapter/out/fixtureTexts";
 import { FIXTURE_PROFILES, SOAK_REPOSITORY, soakRoomOf } from "../domain/fixtureCatalog";
+import { defaultScenarios } from "../domain/scenarioCatalog";
 import type { ContainerRunPlan, StateRunPlan } from "../domain/runPlan";
 import { parseSoakOptions, USAGE } from "../domain/soakOptions";
 import { formatRunSummary, formatSideBySide, type StateSummary } from "../domain/summaryText";
@@ -240,7 +241,7 @@ export async function run(argv: readonly string[]): Promise<number> {
         }
         const containerPlan: ContainerRunPlan = {
             states,
-            scenarios: plan.scenarios,
+            scenarios: plan.scenarios ?? defaultScenarios(Buffer.byteLength(fixtureText)),
             tries: plan.tries,
             untilBandHits: plan.untilBandHits,
             vscodeVersion: plan.vscodeVersion,

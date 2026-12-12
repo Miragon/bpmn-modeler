@@ -501,7 +501,8 @@ the four tasks of the top-left corner the scenarios act on are shown.
    dirty, and the canvas shows the diagram. The fixture goes back into the room
    at the start of each scenario, before each `undo-after-peer` try, and after
    an unclean start or a try that failed in the harness; otherwise a try starts
-   from the room the previous one left. It acts with the real mouse and
+   from the room the previous one left. An unclean start is a finding that says
+   why, and names a save that failed since the previous try. It acts with the real mouse and
    keyboard, waits until the chain is quiet, and reads the room, the document,
    the tab, the canvas, the notices and the logs. Then one drag of an element
    no scenario moves follows: one that never reaches the room counts
@@ -512,7 +513,7 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | Scenario | Does |
 | --- | --- |
 | `race-band` | Drags a task while the peer renames another, aimed at our write: the refused-pull band of design-iq#521 |
-| `drag-across-peer` | Holds a drag while the peer's change is drawn, then drops it; the drop must land the whole delta |
+| `drag-across-peer` | Holds a drag while the peer's change is drawn, then drops it; a drop that lands only part of the delta, or off its axis, is a lost edit |
 | `label-typing` | Types a label while the peer's change is drawn |
 | `panel-typing` | Types in the properties panel; the peer's change is aimed to be drawn inside the panel's 600 ms debounce |
 | `peer-empties` | The peer empties the room, then restores it |
@@ -520,17 +521,23 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | `save` | The peer writes a non-ASCII name, we drag and save: mechanism A of design-iq#522 |
 | `save-large-change` | The peer writes an ASCII change whose changed middle spans nearly the whole file, we drag and save: mechanism B of design-iq#522 on a fixture over 192 KiB |
 
+Without `--scenarios` every scenario runs, `save-large-change` only on a
+fixture over 192 KiB; `--scenarios all` runs it on any fixture.
+
 **The peer's shown time.** Every scenario that waits for the peer's change
 times it from the peer client's write to the change drawn on our canvas: our
 page stamps the mutation that draws the label and the next frame after it,
 and the offset between the page's clock and the runner's is measured by round
 trips before each try. A change not drawn within 3 s counts as not shown and
-ranks above every shown one, so the p95 can read "above 3 s".
+ranks above every shown one, so the p95 can read "above 3 s". The summary
+prints how far the page's clock could be off (half the shortest round trip).
 `panel-typing` aims its write from the time it measured between our last key
-and the drawing, and calls a try a crossing only when the page drew the
-peer's change while our typed value waited in the field and not yet on the
-canvas. A try whose field had our whole value but showed another one at the
-drawing counts as "field redrawn"; tries.jsonl keeps that value.
+and the drawing, and calls a try a crossing when the page drew the peer's
+change while our whole typed value waited in the debounce and not yet on the
+canvas. The summary splits the crossings by what the field showed at the
+drawing: our value, or another one ("redrawn without it"); tries.jsonl keeps
+that value. A typed value that never reaches the room is a lost edit, also
+when the redraw took it out of the field.
 
 An outside change clears the editor's own undo stack, so the first Ctrl+Z of
 `undo-after-peer` should take back nothing and show the hint "Undo history was

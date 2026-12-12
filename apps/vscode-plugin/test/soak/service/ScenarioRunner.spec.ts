@@ -70,6 +70,25 @@ describe("ScenarioRunner", () => {
         ]);
     });
 
+    it("names the failed save behind a dirty document at the next start", async () => {
+        const chain = new FakeChain();
+        const drag = chain.drag.bind(chain);
+        chain.drag = async (elementId, dx, dy) => {
+            const made = await drag(elementId, dx, dy);
+            if (chain.document) chain.document = { ...chain.document, isDirty: true };
+            chain.rendererLines.push({
+                at: chain.now(),
+                level: "error",
+                text: "[text file model] handleSaveError(3) - exit - resulted in a save error: Error: Unable to write file 'designiq:/x/order.bpmn' (Error: File Modified Since)",
+            });
+            return made;
+        };
+        const verdicts = await runOn(chain, [{ scenario: scenario(async () => ({})), tries: 2 }]);
+        expect(verdicts[1].findings).toEqual([
+            "start recovered: the previous try left a dirty document, its save failed with File Modified Since",
+        ]);
+    });
+
     it("converges a diverged document with one more peer write", async () => {
         const chain = new FakeChain();
         const verdicts = await runOn(chain, [

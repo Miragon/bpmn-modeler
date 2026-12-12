@@ -30,6 +30,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         undoProof: null,
         peerShown: null,
         peerShownMs: null,
+        peerShownClockUncertaintyMs: null,
         panelCrossing: null,
         dragDelta: null,
         notices: [],

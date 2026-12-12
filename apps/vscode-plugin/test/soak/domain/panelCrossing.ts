@@ -10,10 +10,10 @@ export const PANEL_DEBOUNCE_MS = 600;
 export const PANEL_WINDOW_TARGETS_MS: readonly number[] = [50, 150, 250, 350, 450];
 
 /**
- * `crossed`: the peer's change was drawn while our typed value waited in the
- * field and not yet in the model. `fieldRedrawn`: the field had our whole
- * value, but showed another when the peer's change was drawn. The others say
- * why a try did not cross.
+ * Both `crossed` and `fieldRedrawn` are crossings: the peer's change was drawn
+ * while our whole typed value waited in the debounce, not yet in the model.
+ * `crossed`: the field still showed our value then; `fieldRedrawn`: it showed
+ * another. The others say why a try did not cross.
  */
 export type PanelCrossing =
     "crossed" | "peerBeforeTyped" | "fieldRedrawn" | "committedBeforePeer" | "notShown";
@@ -33,6 +33,10 @@ export function classifyPanelCrossing({
     return sighting.lastPanelInputValue === typed ? "fieldRedrawn" : "peerBeforeTyped";
 }
 
+export function isPanelCrossing(crossing: PanelCrossing): boolean {
+    return crossing === "crossed" || crossing === "fieldRedrawn";
+}
+
 /** On a crossing the peer's change reaches the document before ours; `true` where the order cannot be told. */
 export function documentOrderAgrees(
     changes: readonly { readonly at: number; readonly text: string }[],
@@ -46,4 +50,20 @@ export function documentOrderAgrees(
 /** Milliseconds from our last key to the peer's write. */
 export function nextPanelWriteDelay(aim: RaceAim, tryIndex: number): number {
     return Math.max(0, nextFireDelay(aim, tryIndex, PANEL_WINDOW_TARGETS_MS));
+}
+
+export function panelCrossingFindings({
+    crossing,
+    changes,
+    isOurs,
+    isPeers,
+}: {
+    readonly crossing: PanelCrossing;
+    readonly changes: readonly { readonly at: number; readonly text: string }[];
+    readonly isOurs: (text: string) => boolean;
+    readonly isPeers: (text: string) => boolean;
+}): string[] {
+    return isPanelCrossing(crossing) && !documentOrderAgrees(changes, isOurs, isPeers)
+        ? ["panel crossing: page and document order disagree"]
+        : [];
 }

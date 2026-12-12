@@ -61,6 +61,8 @@ export interface ScenarioTally {
     peerShownSamples: (number | null)[];
     /** Drawn, but the page's clock could not time it. */
     peerShownUntimed: number;
+    /** Per timed try: how far the page's clock could be off, ± ms. */
+    clockUncertaintiesMs: number[];
     panelCrossings: Record<PanelCrossing, number>;
     dragDeltas: Record<DragDelta, number>;
     noticesByKind: Partial<Record<NoticeKind, number>>;
@@ -119,6 +121,7 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         undoProof: { arrived: 0, silent: 0, notJudged: 0 },
         peerShownSamples: [],
         peerShownUntimed: 0,
+        clockUncertaintiesMs: [],
         panelCrossings: {
             crossed: 0,
             peerBeforeTyped: 0,
@@ -174,6 +177,9 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     if (verdict.undoAfterOwnEdit !== null) tally.undoAfterOwnEdit[verdict.undoAfterOwnEdit] += 1;
     if (verdict.undoProof !== null) tally.undoProof[verdict.undoProof] += 1;
     if (verdict.peerShown === "shown") tally.peerShownSamples.push(verdict.peerShownMs);
+    if (verdict.peerShown === "shown" && verdict.peerShownClockUncertaintyMs !== null) {
+        tally.clockUncertaintiesMs.push(verdict.peerShownClockUncertaintyMs);
+    }
     if (verdict.peerShown === "notShown") tally.peerShownSamples.push(null);
     if (verdict.peerShown === "clockUnusable") tally.peerShownUntimed += 1;
     if (verdict.panelCrossing !== null) tally.panelCrossings[verdict.panelCrossing] += 1;

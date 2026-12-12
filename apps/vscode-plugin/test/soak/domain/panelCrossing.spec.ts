@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
     classifyPanelCrossing,
     documentOrderAgrees,
+    isPanelCrossing,
+    panelCrossingFindings,
     nextPanelWriteDelay,
     PANEL_DEBOUNCE_MS,
     PANEL_WINDOW_TARGETS_MS,
@@ -73,6 +75,44 @@ describe("documentOrderAgrees", () => {
         ["one of them never reached the document", [{ at: 1, text: "peer" }], true],
     ])("on a crossing: %s", (_name, changes, agrees) => {
         expect(documentOrderAgrees(changes, isOurs, isPeers)).toBe(agrees);
+    });
+});
+
+describe("isPanelCrossing", () => {
+    it.each([
+        ["crossed", true],
+        ["fieldRedrawn", true],
+        ["committedBeforePeer", false],
+        ["peerBeforeTyped", false],
+        ["notShown", false],
+    ] as const)("%s: %s", (crossing, expected) => {
+        expect(isPanelCrossing(crossing)).toBe(expected);
+    });
+});
+
+describe("panelCrossingFindings", () => {
+    const isOurs = (text: string) => text.includes("ours");
+    const isPeers = (text: string) => text.includes("peer");
+    const oursFirst = [
+        { at: 1, text: "ours" },
+        { at: 2, text: "peer ours" },
+    ];
+    const disagree = ["panel crossing: page and document order disagree"];
+
+    it.each([
+        ["crossed", oursFirst, disagree],
+        ["fieldRedrawn", oursFirst, disagree],
+        ["committedBeforePeer", oursFirst, []],
+        [
+            "crossed",
+            [
+                { at: 1, text: "peer" },
+                { at: 2, text: "peer ours" },
+            ],
+            [],
+        ],
+    ] as const)("%s, with the document's order given: %j", (crossing, changes, expected) => {
+        expect(panelCrossingFindings({ crossing, changes, isOurs, isPeers })).toEqual(expected);
     });
 });
 

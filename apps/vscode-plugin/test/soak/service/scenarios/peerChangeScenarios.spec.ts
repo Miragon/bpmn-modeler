@@ -61,7 +61,7 @@ describe("the peer-change scenarios", () => {
             if (before && after) chain.write(moved(chain.room, ours, 0, (before.y - after.y) / 2));
         };
         const [verdict] = await runOn(chain, [{ scenario: new DragAcrossPeer(), tries: 1 }], large);
-        expect(verdict.dragDelta).toBe("partial");
+        expect(verdict).toMatchObject({ dragDelta: "partial", local: "lostSilently" });
     });
 
     it.each([
@@ -88,6 +88,15 @@ describe("the peer-change scenarios", () => {
         const [verdict] = await runOn(chain, [{ scenario: new PanelTyping(), tries: 1 }], large);
         expect(verdict).toMatchObject({ local: "kept", panelCrossing: "fieldRedrawn" });
         expect(chain.observations[0]?.panelValueWhenShown).toBe(before);
+    });
+
+    it("counts a typed value the field lost before it committed as a lost edit, not as one not made", async () => {
+        const chain = largeChain();
+        chain.onType = () => {
+            setTimeout(() => (chain.panelValue = nameIn(LARGE, ours)), 20);
+        };
+        const [verdict] = await runOn(chain, [{ scenario: new PanelTyping(), tries: 1 }], large);
+        expect(verdict).toMatchObject({ local: "lostSilently", panelCrossing: "fieldRedrawn" });
     });
 
     it("writes the large-model save's change across the whole text and waits for its label", async () => {
