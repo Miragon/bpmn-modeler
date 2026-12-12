@@ -1,4 +1,5 @@
 import type CommandStack from "diagram-js/lib/command/CommandStack";
+import type EventBus from "diagram-js/lib/core/EventBus";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type { Shape } from "diagram-js/lib/model/Types";
 import { undoHistoryResetText } from "@miragon/bpmn-modeler-editor-chrome";
@@ -13,7 +14,7 @@ import {
     selectElement,
 } from "../testing/editorGestures";
 import { peerRenames } from "../testing/peerChange";
-import { nameIn } from "../testing/peerEdits";
+import { nameIn, renameElement } from "../testing/peerEdits";
 import { settle, SYNC_WAIT, untilSyncsSettle } from "../testing/syncTiming";
 import { type BootWebviewOptions, WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
@@ -69,6 +70,13 @@ describe("undo in the BPMN editor after an outside change", () => {
             if (!hint.hidden) shown.count++;
         }).observe(hint, { childList: true });
         return shown;
+    }
+
+    /** How many imports the surface finished, counted from now on. */
+    function importsDone(): { readonly count: number } {
+        const done = { count: 0 };
+        webview!.surface.get<EventBus>("eventBus").on("import.done", () => done.count++);
+        return done;
     }
 
     function commandStack(): CommandStack {
@@ -171,6 +179,24 @@ describe("undo in the BPMN editor after an outside change", () => {
         await settle();
 
         expect(hints.count).toBe(0);
+    });
+
+    // A page kept hidden is paid both at once when shown, in the order the host owes them.
+    it("says why after an outside change and then a language change arrive together", async () => {
+        const { host } = await boot();
+        await renameOnCanvas(OWN, "Pack order");
+        const imports = importsDone();
+        const hints = hintsShown();
+
+        host.peerWrite(renameElement(host.text, PEER, "Verify order"));
+        host.changeLanguage("de");
+        await vi.waitFor(() => expect(imports.count).toBe(2), SYNC_WAIT);
+        await settle();
+        await focusCanvasByClick();
+        await pressWithControl("z");
+
+        await vi.waitFor(() => expect(hints.count).toBe(1));
+        expect(labelText(PEER)).toBe("Verify order");
     });
 
     it("takes a step the host asks for, as for a key on the editor's tab", async () => {

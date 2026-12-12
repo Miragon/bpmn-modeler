@@ -56,15 +56,15 @@ describe("OwedRender", () => {
             outcomes: ["owe"],
             dueOnShow: ["language"],
         },
-        // The document comes last, so the newest text is what the page imports last.
+        // The language's re-import clears the undo history unannounced, so the document's import goes first and says so.
         {
             case: "a page kept hidden through a render and a language change",
             posts: [
-                ["document", "keptHidden"],
                 ["language", "keptHidden"],
+                ["document", "keptHidden"],
             ],
             outcomes: ["owe", "owe"],
-            dueOnShow: ["language", "document"],
+            dueOnShow: ["document", "language"],
         },
         {
             case: "a page given the language it was owed before it was shown",

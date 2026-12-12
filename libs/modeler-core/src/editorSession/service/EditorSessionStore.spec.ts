@@ -814,18 +814,18 @@ describe("EditorSessionStore", () => {
             expect(catchUps).toEqual([]);
         });
 
-        it("asks for the language before the document when both were kept from the page", async () => {
+        it("asks for the document before the language when both were kept from the page", async () => {
             const { store, handle, catchUps } = open();
             store.subscribeToOwedRenderEvent(A_ID, "language", () => catchUps.push("language"));
             handle.hidePage({ keep: true });
 
-            await store.postDocumentRender(A_ID, aCommand);
             store.pushLanguage(A_ID, "de", { logError: vi.fn() } as unknown as LoggerPort);
+            await store.postDocumentRender(A_ID, aCommand);
             handle.showPage();
 
             expect({ posted: handle.posted, catchUps }).toEqual({
                 posted: [],
-                catchUps: ["language", "document"],
+                catchUps: ["document", "language"],
             });
         });
     });
