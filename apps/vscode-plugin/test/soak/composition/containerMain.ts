@@ -86,7 +86,7 @@ async function runState(
     // The peer's own relay, so holding it delays the peer and not VS Code.
     const peerRelay = await LiveHostRelay.start(state.port, plan.liveHostName, 0);
     try {
-        // Syncing through a relay proves the path VS Code takes, not just a listening port.
+        // Syncing through its relay proves the relay and the Live Host behind it, not just a listening port.
         const peer = await LiveClientPeer.open(
             state.peerBundle,
             `ws://localhost:${peerRelay.port}`,
