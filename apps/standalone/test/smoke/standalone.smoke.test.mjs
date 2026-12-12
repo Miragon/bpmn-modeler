@@ -95,11 +95,12 @@ function editorTab(page, fileName) {
 }
 
 /** The start event's label as the page lays it out; `undefined` while it has none. */
-function startEventLabel(canvas) {
-    return canvas
-        .locator('.djs-element[data-element-id="StartEvent_1_label"] text')
-        .evaluate((text) => ({ text: text.textContent, width: text.getBBox().width }))
-        .catch(() => undefined);
+async function startEventLabel(canvas) {
+    const label = canvas.locator('.djs-element[data-element-id="StartEvent_1_label"] text');
+    if ((await label.count()) === 0) return undefined;
+    return label
+        .first()
+        .evaluate((text) => ({ text: text.textContent, width: text.getBBox().width }));
 }
 
 describe("the packaged standalone app", () => {
@@ -140,7 +141,11 @@ describe("the packaged standalone app", () => {
 
     after(async () => {
         await page?.screenshot({ path: path.join(results, "last.png") }).catch(() => {});
-        await app?.close().catch(() => app.process().kill("SIGKILL"));
+        // Theia asks before it closes a window with an unsaved editor, and the edits leave one.
+        await Promise.race([
+            app?.close(),
+            delay(10_000).then(() => Promise.reject(new Error("the app did not close"))),
+        ]).catch(() => app?.process().kill("SIGKILL"));
         for (const directory of [home, workspace]) {
             if (directory) rmSync(directory, { recursive: true, force: true });
         }
