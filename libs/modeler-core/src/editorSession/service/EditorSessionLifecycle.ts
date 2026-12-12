@@ -146,6 +146,11 @@ class SessionContext implements EditorSessionContext {
         this.store.subscribeToSettingChangeEvent(this.editorId, callback);
     }
 
+    onOwedRenderDue(callback: () => void): void {
+        if (!this.isCurrent()) return;
+        this.store.subscribeToOwedRenderEvent(this.editorId, callback);
+    }
+
     onReseed(callback: () => void | Promise<void>): void {
         if (!this.isCurrent()) return;
         this.reseeds.push(callback);

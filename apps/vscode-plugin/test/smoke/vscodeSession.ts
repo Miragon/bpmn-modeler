@@ -469,6 +469,11 @@ export class VsCodeSession {
         return pageOf(this.editorFrames().filter({ visible: true }).first());
     }
 
+    /** The page of the extension's first hidden editor webview: a retained page keeps its frames behind another tab. */
+    hiddenWebview(): FrameLocator {
+        return pageOf(this.editorFrames().filter({ visible: false }).first());
+    }
+
     /** The outer frames of every editor webview, visible or not. */
     editorFrames(): Locator {
         return this.page.locator(

@@ -10,6 +10,7 @@ import { EngineVersionStatusBarParticipant } from "./EngineVersionStatusBarParti
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
+import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
 import { createTestHost, PromptAnswers, TestHost } from "../../../testing";
 
 const PATH = "/work/diagram.bpmn";
@@ -924,5 +925,104 @@ describe("BpmnModelerService session lifecycle", () => {
         await service.display(editor.id);
 
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(1);
+    });
+});
+
+describe("BpmnModelerService with a page kept alive behind another tab", () => {
+    const START = '<bpmn:startEvent id="StartEvent_1" />';
+    const RECEIVED = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
+    const PLACED = '<bpmn:startEvent id="StartEvent_1" name="Order placed" />';
+    const merging: BpmnModelerServiceOptions = {
+        crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+    };
+
+    async function openHiddenEditor(options: BpmnModelerServiceOptions = {}) {
+        const host = createTestHost();
+        const service = createServiceFor(host, options);
+        const editor = await host.openSession(PATH, [
+            new DocumentRenderParticipant(service, ".bpmn", host.notifier),
+        ]);
+        editor.content = C8_DOC;
+        await service.display(editor.id);
+        editor.posted.length = 0;
+        editor.hidePage({ keep: true });
+        return { host, service, editor };
+    }
+
+    function renders(editor: { postedOfType: (type: "BpmnFileQuery") => BpmnFileQuery[] }) {
+        return editor
+            .postedOfType("BpmnFileQuery")
+            .map(({ content, documentRevision }) => ({ bpmn: content, documentRevision }));
+    }
+
+    it("advances the revision of an outside change but imports it only once the page is shown", async () => {
+        const { host, editor } = await openHiddenEditor();
+
+        editor.changeDocument(C8_DOC.replace(START, RECEIVED));
+        await vi.waitFor(() => expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1));
+        const whileHidden = [...editor.posted];
+        editor.showPage();
+
+        expect(whileHidden).toEqual([]);
+        await vi.waitFor(() =>
+            expect(renders(editor)).toEqual([
+                { bpmn: C8_DOC.replace(START, RECEIVED), documentRevision: 1 },
+            ]),
+        );
+        expect(host.notifier.errors).toEqual([]);
+    });
+
+    it("imports only the newest of several outside changes made while hidden", async () => {
+        const { editor } = await openHiddenEditor();
+
+        editor.changeDocument(C8_DOC.replace(START, RECEIVED));
+        editor.changeDocument(C8_DOC.replace(START, PLACED));
+        await Promise.resolve();
+        editor.showPage();
+
+        await vi.waitFor(() =>
+            expect(renders(editor)).toEqual([
+                { bpmn: C8_DOC.replace(START, PLACED), documentRevision: 2 },
+            ]),
+        );
+    });
+
+    it("answers a page that asks for its document while hidden once it is shown", async () => {
+        const { service, editor } = await openHiddenEditor();
+
+        await service.display(editor.id);
+        editor.showPage();
+
+        await vi.waitFor(() =>
+            expect(renders(editor)).toEqual([{ bpmn: C8_DOC, documentRevision: 0 }]),
+        );
+    });
+
+    it("merges a page edit that crossed an outside change made while hidden, and shows the merge once the page is shown", async () => {
+        const { host, service, editor } = await openHiddenEditor(merging);
+        const PEER_PROCESS = '<bpmn:process id="Process_0vf1lkj" isExecutable="true" name="Peer">';
+        editor.changeDocument(C8_DOC.replace(/<bpmn:process [^>]*>/, PEER_PROCESS));
+        await vi.waitFor(() => expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1));
+
+        const outcome = await service.sync(editor.id, C8_DOC.replace(START, RECEIVED), 0);
+        const whileHidden = [...editor.posted];
+        editor.showPage();
+
+        expect(outcome).toBe("merged");
+        expect(whileHidden).toEqual([]);
+        await vi.waitFor(() => expect(renders(editor)).toHaveLength(1));
+        const [merged] = renders(editor);
+        expect(merged.bpmn).toContain(RECEIVED);
+        expect(merged.bpmn).toContain(PEER_PROCESS);
+        expect(merged.documentRevision).toBe(host.store.currentHostDocumentRevision(editor.id));
+    });
+
+    it("imports nothing on a show when nothing changed while hidden", async () => {
+        const { editor } = await openHiddenEditor();
+
+        editor.showPage();
+        await Promise.resolve();
+
+        expect(editor.posted).toEqual([]);
     });
 });

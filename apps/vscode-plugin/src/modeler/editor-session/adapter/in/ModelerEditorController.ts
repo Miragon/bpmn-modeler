@@ -43,6 +43,14 @@ export interface ModelerEditorOptions {
 
     /** Persisted properties-panel visibility, pre-applied where supported. */
     initialPanelVisible?: () => boolean;
+
+    /**
+     * Keeps the page alive while its tab is hidden, so state that lives only in
+     * the page (the BPMN editor's undo history) lasts a tab switch. Applies to
+     * every pane of the view type, the diff panes included. Absent: VS Code
+     * tears the page down and it asks for its document again when shown.
+     */
+    retainContextWhenHidden?: boolean;
 }
 
 /**
@@ -73,13 +81,13 @@ export class ModelerEditorController implements CustomTextEditorProvider {
     /**
      * Registers this provider as the custom editor for its `viewType` and adds
      * the resulting disposable to the extension context.
-     *
-     * Webview context is intentionally not retained on hide; the webview
-     * re-fetches the document on reload and `WebviewStateManager` round-trips
-     * viewport / selection / panel state through `vscode.setState`.
      */
     register(context: ExtensionContext): void {
-        const provider = window.registerCustomEditorProvider(this.options.viewType, this);
+        const provider = window.registerCustomEditorProvider(this.options.viewType, this, {
+            webviewOptions: {
+                retainContextWhenHidden: this.options.retainContextWhenHidden ?? false,
+            },
+        });
         context.subscriptions.push(provider);
     }
 

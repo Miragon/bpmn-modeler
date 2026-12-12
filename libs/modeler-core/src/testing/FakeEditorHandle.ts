@@ -7,6 +7,7 @@ import {
     SettingChange,
     settingChangeNaming,
 } from "../editorSession/domain/EditorSession";
+import { PageVisibility } from "../editorSession/domain/owedRender";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
 import { SettingKey } from "../kernel/domain/modelerSettings";
 
@@ -51,8 +52,10 @@ export class FakeEditorHandle implements EditorHandle {
     readonly posted: Array<Command | Query> = [];
     content: string;
     active = false;
-    /** A hidden webview rejects posts the way a host handle does. */
+    /** A webview torn down while hidden rejects posts the way a host handle does. */
     hidden = false;
+    /** A webview kept alive behind another tab still takes posts. */
+    keptHidden = false;
     /** The host refuses writes and leaves the content as it is. */
     refusesWrites = false;
     /**
@@ -74,6 +77,7 @@ export class FakeEditorHandle implements EditorHandle {
     private readonly messages = new Listeners<Command>();
     private readonly disposals = new Listeners<void>();
     private readonly activations = new Listeners<boolean>();
+    private readonly pageVisibilityChanges = new Listeners<PageVisibility>();
     private readonly settingChanges = new Listeners<SettingChange>();
     private readonly documentChanges: DocumentChangeStream;
 
@@ -153,6 +157,15 @@ export class FakeEditorHandle implements EditorHandle {
         return this.active;
     }
 
+    pageVisibility(): PageVisibility {
+        if (this.hidden) return "unloaded";
+        return this.keptHidden ? "keptHidden" : "shown";
+    }
+
+    onDidChangePageVisibility(callback: (page: PageVisibility) => void): EditorSubscription {
+        return this.pageVisibilityChanges.add(callback);
+    }
+
     addSubscription(subscription: EditorSubscription): void {
         this.subscriptions.push(subscription);
     }
@@ -196,6 +209,20 @@ export class FakeEditorHandle implements EditorHandle {
     loseFocus(): void {
         this.active = false;
         this.activations.emit(false);
+    }
+
+    /** Plays a tab switch away: `keep` keeps the page alive, otherwise the host tears it down. */
+    hidePage({ keep }: { keep: boolean }): void {
+        this.keptHidden = keep;
+        this.hidden = !keep;
+        this.pageVisibilityChanges.emit(this.pageVisibility());
+    }
+
+    /** Plays a tab switch back to this editor. */
+    showPage(): void {
+        this.keptHidden = false;
+        this.hidden = false;
+        this.pageVisibilityChanges.emit(this.pageVisibility());
     }
 
     /** Plays an external edit: replaces the content and fires the document change. */

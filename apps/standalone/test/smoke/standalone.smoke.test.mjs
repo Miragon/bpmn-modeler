@@ -7,6 +7,7 @@ import {
     readdirSync,
     readFileSync,
     rmSync,
+    writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -56,13 +57,50 @@ function workbenchWindow(app) {
 }
 
 /** The modeler renders in a webview, an iframe nested in the editor's iframe. */
-function bpmnCanvasFrame(page) {
+function bpmnCanvasFrame(page, other) {
     return poll("a webview frame with a BPMN shape", async () => {
         for (const frame of page.frames()) {
+            if (frame === other) continue;
             if ((await frame.locator(".djs-container .djs-shape").count()) > 0) return frame;
         }
         return undefined;
     });
+}
+
+/** The native save dialog is out of Playwright's reach; it answers with the target instead. */
+async function createBpmnModel(app, page, target) {
+    await app.evaluate(({ dialog }, filePath) => {
+        dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+        dialog.showSaveDialogSync = () => filePath;
+    }, target);
+
+    await page.keyboard.press("F1");
+    const quickInput = page.locator(".quick-input-widget");
+    await quickInput.waitFor({ state: "visible" });
+    await page.keyboard.type("New BPMN Model");
+    await quickInput
+        .locator(".monaco-list-row", { hasText: "New BPMN Model" })
+        .first()
+        .waitFor({ state: "visible" });
+    await page.keyboard.press("Enter");
+    await quickInput.locator(".monaco-list-row", { hasText: "Camunda 8" }).first().click();
+
+    await poll(`${target} with a BPMN definition`, async () =>
+        readFileSync(target, "utf8").includes("definitions"),
+    );
+}
+
+function editorTab(page, fileName) {
+    return page.locator("#theia-main-content-panel .lm-TabBar-tab", { hasText: fileName });
+}
+
+/** The start event's label as the page lays it out; `undefined` while it has none. */
+async function startEventLabel(canvas) {
+    const label = canvas.locator('.djs-element[data-element-id="StartEvent_1_label"] text');
+    if ((await label.count()) === 0) return undefined;
+    return label
+        .first()
+        .evaluate((text) => ({ text: text.textContent, width: text.getBBox().width }));
 }
 
 describe("the packaged standalone app", () => {
@@ -103,7 +141,11 @@ describe("the packaged standalone app", () => {
 
     after(async () => {
         await page?.screenshot({ path: path.join(results, "last.png") }).catch(() => {});
-        await app?.close().catch(() => app.process().kill("SIGKILL"));
+        // Theia asks before it closes a window with an unsaved editor, and the edits leave one.
+        await Promise.race([
+            app?.close(),
+            delay(10_000).then(() => Promise.reject(new Error("the app did not close"))),
+        ]).catch(() => app?.process().kill("SIGKILL"));
         for (const directory of [home, workspace]) {
             if (directory) rmSync(directory, { recursive: true, force: true });
         }
@@ -116,29 +158,62 @@ describe("the packaged standalone app", () => {
     });
 
     it("creates a BPMN model with New BPMN Model and shows it in the modeler", async () => {
-        const target = path.join(workspace, "smoke.bpmn");
-        // The native save dialog is out of Playwright's reach; it answers with the target instead.
-        await app.evaluate(({ dialog }, filePath) => {
-            dialog.showSaveDialog = async () => ({ canceled: false, filePath });
-            dialog.showSaveDialogSync = () => filePath;
-        }, target);
+        await createBpmnModel(app, page, path.join(workspace, "smoke.bpmn"));
 
-        await page.keyboard.press("F1");
-        const quickInput = page.locator(".quick-input-widget");
-        await quickInput.waitFor({ state: "visible" });
-        await page.keyboard.type("New BPMN Model");
-        await quickInput
-            .locator(".monaco-list-row", { hasText: "New BPMN Model" })
-            .first()
-            .waitFor({ state: "visible" });
-        await page.keyboard.press("Enter");
-        await quickInput.locator(".monaco-list-row", { hasText: "Camunda 8" }).first().click();
-
-        await poll(`${target} with a BPMN definition`, async () =>
-            readFileSync(target, "utf8").includes("definitions"),
-        );
         const canvas = await bpmnCanvasFrame(page);
         await canvas.locator(".djs-container").waitFor({ state: "visible" });
         await page.screenshot({ path: path.join(results, "new-bpmn.png") });
+    });
+
+    it("draws a change made on disk behind another tab once its tab is shown, and keeps its undo across a tab switch", async () => {
+        const first = path.join(workspace, "smoke.bpmn");
+        const firstCanvas = await bpmnCanvasFrame(page);
+        assert.equal(
+            await editorTab(page, "smoke.bpmn").evaluate((tab) =>
+                tab.classList.contains("theia-mod-dirty"),
+            ),
+            false,
+            "Theia reloads only a clean document from disk",
+        );
+        await createBpmnModel(app, page, path.join(workspace, "second.bpmn"));
+        await bpmnCanvasFrame(page, firstCanvas);
+
+        writeFileSync(
+            first,
+            readFileSync(first, "utf8").replace(
+                '<bpmn:startEvent id="StartEvent_1"',
+                '<bpmn:startEvent id="StartEvent_1" name="Changed outside"',
+            ),
+        );
+        // Theia's file watcher and the page's import throttle both answer well within this.
+        await delay(5_000);
+        assert.equal(firstCanvas.isDetached(), false, "the hidden tab keeps its page");
+        assert.equal(
+            await startEventLabel(firstCanvas),
+            undefined,
+            "the hidden page imports nothing",
+        );
+        await editorTab(page, "smoke.bpmn").click();
+
+        const shown = await poll("the outside change drawn with a laid-out label", async () => {
+            const label = await startEventLabel(firstCanvas);
+            return label?.text === "Changed outside" && label.width > 0 ? label : undefined;
+        });
+        assert.ok(shown.width > 0);
+
+        await firstCanvas.locator('.djs-shape[data-element-id="StartEvent_1"] > .djs-hit').click();
+        await firstCanvas.locator('.djs-context-pad .entry[data-action="delete"]').click();
+        await firstCanvas
+            .locator('.djs-shape[data-element-id="StartEvent_1"]')
+            .waitFor({ state: "detached" });
+        await editorTab(page, "second.bpmn").click();
+        await editorTab(page, "smoke.bpmn").click();
+        await firstCanvas.locator(".djs-container").click({ position: { x: 20, y: 20 } });
+        await page.keyboard.press("Control+z");
+
+        await firstCanvas
+            .locator('.djs-shape[data-element-id="StartEvent_1"]')
+            .waitFor({ state: "attached" });
+        await page.screenshot({ path: path.join(results, "undo-after-tab-switch.png") });
     });
 });

@@ -28,8 +28,8 @@ describeEditorHandleContract("FakeEditorHandle", ({ fileName, content }) => {
             handle.refusesSaves = true;
         },
         close: () => handle.dispose(),
-        hideWebview: () => {
-            handle.hidden = true;
-        },
+        hideWebview: () => handle.hidePage({ keep: false }),
+        hideWebviewKeepingPage: () => handle.hidePage({ keep: true }),
+        showWebview: () => handle.showPage(),
     };
 });

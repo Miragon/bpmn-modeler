@@ -17,7 +17,7 @@ const ORIGINAL_TASK_NAME = "Check order";
 const RENAMED_TASK_NAME = "Ship order";
 const END_EVENT_ID = "End_Order";
 const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";
-const PAGE_RELOADED_HINT = "Undo history was reset when this editor was hidden or reloaded.";
+const PAGE_RELOADED_HINT = "Undo history was reset when this editor was reloaded.";
 
 async function taskNameInFile(file: string): Promise<string | undefined> {
     try {
@@ -219,7 +219,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
     });
 
-    it("takes back nothing by Ctrl+Z after the tab was hidden, and says why", async () => {
+    it("undoes and redoes an own edit after a tab switch, on the editor's own history", async () => {
         const file = suite.file(BPMN_FILE);
         let webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
@@ -231,6 +231,93 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await vscode().takeDocumentChanges(file);
         await clickEmptyCanvas(webview);
 
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await expect.poll(() => taskLabel(webview)).toBe(ORIGINAL_TASK_NAME);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(ORIGINAL_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+        expect(await webview.locator(".undo-history-hint").isVisible()).toBe(false);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
+
+        await expect.poll(() => taskLabel(webview)).toBe(RENAMED_TASK_NAME);
+        await settle(webview);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+    });
+
+    it("redoes an undone edit after a tab switch", async () => {
+        const file = suite.file(BPMN_FILE);
+        let webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await clickEmptyCanvas(webview);
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+        await expect
+            .poll(async () => nameInText(await documentText(file), TASK_ID))
+            .toBe(ORIGINAL_TASK_NAME);
+        await openTemplatedDiagram();
+        webview = await suite.open(
+            BPMN_FILE,
+            async (shown) => (await taskLabel(shown)) === ORIGINAL_TASK_NAME,
+        );
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
+
+        await expect.poll(() => taskLabel(webview)).toBe(RENAMED_TASK_NAME);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+    });
+
+    it("draws an outside change made while the tab was hidden once it is shown, and Ctrl+Z says why", async () => {
+        const file = suite.file(BPMN_FILE);
+        let webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await openTemplatedDiagram();
+        const endEventLabel = (page: FrameLocator) =>
+            page
+                .locator(`.djs-element[data-element-id="${END_EVENT_ID}_label"] text`)
+                .textContent();
+
+        // A WorkspaceEdit of another extension, as designIQ applies a peer's change.
+        await vscode().replaceInDocuments("file", 'name="Order checked"', 'name="Order verified"');
+        await expect
+            .poll(async () => nameInText(await documentText(file), END_EVENT_ID))
+            .toBe("Order verified");
+        // Longer than the page's import throttle: the hidden page imports nothing.
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+        expect(await endEventLabel(vscode().hiddenWebview())).toContain("Order checked");
+        webview = await suite.open(BPMN_FILE, async (shown) =>
+            ((await endEventLabel(shown)) ?? "").includes("Order verified"),
+        );
+        expect(await taskLabel(webview)).toBe(RENAMED_TASK_NAME);
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
+        await settle(webview);
+        const text = await documentText(file);
+        expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("takes back nothing by Ctrl+Z after Reload Modeler, and says why", async () => {
+        const file = suite.file(BPMN_FILE);
+        let webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+
+        await vscode().executeCommand("bpmn-modeler.reloadModeler");
+        webview = await suite.open(
+            BPMN_FILE,
+            async (shown) => (await taskLabel(shown)) === RENAMED_TASK_NAME,
+        );
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
         await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
 
         await undoHistoryHint(webview, PAGE_RELOADED_HINT).waitFor({ state: "visible" });

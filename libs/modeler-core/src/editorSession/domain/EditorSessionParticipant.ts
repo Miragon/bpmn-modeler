@@ -35,6 +35,9 @@ export interface EditorSessionContext {
 
     onSettingChange(callback: (event: SettingChange, editorId: string) => void): void;
 
+    /** Fires when the page is shown again after a document render was kept from it while hidden. */
+    onOwedRenderDue(callback: () => void): void;
+
     /**
      * Fires when the host sends the seed of an already open session again
      * (IntelliJ after a bridge reconnect). VS Code never re-seeds. Re-arm
