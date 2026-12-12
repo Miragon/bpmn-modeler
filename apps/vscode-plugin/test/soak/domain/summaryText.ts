@@ -5,7 +5,9 @@ import {
     type RunTally,
     type ScenarioTally,
 } from "./runTally";
+import type { DragDelta } from "./dragDelta";
 import type { FixtureName } from "./fixtureCatalog";
+import { isPanelCrossing, type PanelTiming } from "./panelCrossing";
 import { PEER_SHOWN_WAIT_MS } from "./peerShown";
 import { limitsOf, RUN_LIMITS } from "./scenarioCatalog";
 import { median, shownTimeSummary } from "./statistics";
@@ -105,19 +107,52 @@ function peerShownLine(tally: ScenarioTally): string | null {
     ].join("; ");
 }
 
-function crossingLine({ panelCrossings }: ScenarioTally): string | null {
-    const { crossed, committedBeforePeer, peerBeforeTyped, fieldRedrawn, notShown } =
-        panelCrossings;
-    const total = crossed + committedBeforePeer + peerBeforeTyped + fieldRedrawn + notShown;
-    if (total === 0) return null;
-    return `crossings: ${crossed + fieldRedrawn} of ${total} (the peer's change drawn while our value waited in the field: the field kept our value ${crossed}, the field was redrawn without it ${fieldRedrawn}); committed before the peer ${committedBeforePeer}, peer before the typing ended ${peerBeforeTyped}, not shown ${notShown}`;
+const PANEL_TIMING_TEXT: Record<PanelTiming, string> = {
+    crossedFieldKept: "the field showed our value",
+    crossedFieldReplaced: "another value",
+    committedBeforePeer: "committed before the peer",
+    peerBeforeTyped: "peer before the typing ended",
+    notShown: "not shown",
+};
+
+/** In the order of `text`, which names every kind, so a new kind cannot drop out of the totals. */
+function countsOf<Kind extends string>(
+    counts: Record<Kind, number>,
+    text: Record<Kind, string>,
+): { readonly kind: Kind; readonly count: number }[] {
+    return (Object.keys(text) as Kind[]).map((kind) => ({ kind, count: counts[kind] ?? 0 }));
 }
 
-function dropLine({ dragDeltas }: ScenarioTally): string | null {
-    const { asDragged, partial, offAxis, notMoved } = dragDeltas;
-    const total = asDragged + partial + offAxis + notMoved;
+const totalOfCounts = (counts: readonly { readonly count: number }[]) =>
+    counts.reduce((total, { count }) => total + count, 0);
+
+const countsText = <Kind extends string>(
+    counts: readonly { readonly kind: Kind; readonly count: number }[],
+    text: Record<Kind, string>,
+) => counts.map(({ kind, count }) => `${text[kind]} ${count}`).join(", ");
+
+function crossingLine({ panelTimings }: ScenarioTally): string | null {
+    const counts = countsOf(panelTimings, PANEL_TIMING_TEXT);
+    const total = totalOfCounts(counts);
     if (total === 0) return null;
-    return `drop as dragged ${asDragged} of ${total} (partial ${partial}, off axis ${offAxis}, not moved ${notMoved})`;
+    const crossings = counts.filter(({ kind }) => isPanelCrossing(kind));
+    const others = counts.filter(({ kind }) => !isPanelCrossing(kind));
+    return `crossings: ${totalOfCounts(crossings)} of ${total} (the peer's change painted while our value waited in the debounce: ${countsText(crossings, PANEL_TIMING_TEXT)}); ${countsText(others, PANEL_TIMING_TEXT)}`;
+}
+
+const DRAG_DELTA_TEXT: Record<DragDelta, string> = {
+    asDragged: "as dragged",
+    partial: "partial",
+    offAxis: "off axis",
+    notMoved: "not moved",
+};
+
+function dropLine({ dragDeltas }: ScenarioTally): string | null {
+    const counts = countsOf(dragDeltas, DRAG_DELTA_TEXT);
+    const total = totalOfCounts(counts);
+    if (total === 0) return null;
+    const others = counts.filter(({ kind }) => kind !== "asDragged");
+    return `drop as dragged ${dragDeltas.asDragged} of ${total} (${countsText(others, DRAG_DELTA_TEXT)})`;
 }
 
 function table(rows: readonly (readonly string[])[]): string[] {

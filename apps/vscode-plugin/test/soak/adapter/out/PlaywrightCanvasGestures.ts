@@ -5,6 +5,7 @@ import {
     canvasScaleInPage,
     emptyCanvasPointInPage,
     isDragUnderWayInPage,
+    PANEL_NAME_FIELD_ID,
     revealLayoutInPage,
     shapeCountInPage,
 } from "./canvasPage";
@@ -169,7 +170,7 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
 
     async focusPanelName(): Promise<void> {
         const page = this.session.webview();
-        const field = page.locator("#bio-properties-panel-name");
+        const field = page.locator(`#${PANEL_NAME_FIELD_ID}`);
         if (!(await field.isVisible().catch(() => false))) {
             // The Name field sits in the first group, General, which may be collapsed.
             await page.locator(".bio-properties-panel-group-header").first().click();

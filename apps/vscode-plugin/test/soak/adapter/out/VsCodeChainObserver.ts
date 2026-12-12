@@ -12,11 +12,13 @@ import {
     canvasScaleInPage,
     isDragUnderWayInPage,
     pageNowInPage,
+    PANEL_NAME_FIELD_ID,
+    panelFieldValueInPage,
     peerChangeSightingInPage,
 } from "./canvasPage";
 import type { RecorderClient } from "./RecorderClient";
 
-/* global document, window, MutationObserver, HTMLElement, HTMLInputElement, HTMLTextAreaElement */
+/* global document, window, MutationObserver, HTMLElement */
 
 const NOTICES_TIMEOUT_MS = 5_000;
 
@@ -168,7 +170,11 @@ export class VsCodeChainObserver implements ChainObserver {
         await this.session
             .webview()
             .locator("body")
-            .evaluate(armPeerChangeWatchInPage, watch, { timeout: 5_000 });
+            .evaluate(
+                armPeerChangeWatchInPage,
+                { watch, panelFieldId: PANEL_NAME_FIELD_ID },
+                { timeout: 5_000 },
+            );
     }
 
     peerChangeSighting(): Promise<PeerChangeSighting | null> {
@@ -180,11 +186,10 @@ export class VsCodeChainObserver implements ChainObserver {
     }
 
     panelNameValue(): Promise<string | null> {
-        return this.inPage(() => {
-            const field = document.querySelector("#bio-properties-panel-name");
-            if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
-            return field?.textContent ?? null;
-        });
+        return this.session
+            .webview()
+            .locator("body")
+            .evaluate(panelFieldValueInPage, PANEL_NAME_FIELD_ID, { timeout: 5_000 });
     }
 
     readOnlyBanner(): Promise<string | null> {

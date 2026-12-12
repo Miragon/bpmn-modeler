@@ -1,6 +1,6 @@
 import type { DragDelta } from "./dragDelta";
 import type { NoticeKind } from "./noticeKinds";
-import type { PanelCrossing } from "./panelCrossing";
+import type { PanelTiming } from "./panelCrossing";
 import { zeroEventUpperBound } from "./raceAim";
 import { type Criterion, isSaveScenario, type ScenarioName } from "./scenarioCatalog";
 import type {
@@ -63,7 +63,7 @@ export interface ScenarioTally {
     peerShownUntimed: number;
     /** Per timed try: how far the page's clock could be off, ± ms. */
     clockUncertaintiesMs: number[];
-    panelCrossings: Record<PanelCrossing, number>;
+    panelTimings: Record<PanelTiming, number>;
     dragDeltas: Record<DragDelta, number>;
     noticesByKind: Partial<Record<NoticeKind, number>>;
     noticeTexts: { text: string; count: number }[];
@@ -122,11 +122,11 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         peerShownSamples: [],
         peerShownUntimed: 0,
         clockUncertaintiesMs: [],
-        panelCrossings: {
-            crossed: 0,
-            peerBeforeTyped: 0,
-            fieldRedrawn: 0,
+        panelTimings: {
+            crossedFieldKept: 0,
+            crossedFieldReplaced: 0,
             committedBeforePeer: 0,
+            peerBeforeTyped: 0,
             notShown: 0,
         },
         dragDeltas: { asDragged: 0, partial: 0, notMoved: 0, offAxis: 0 },
@@ -182,7 +182,7 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     }
     if (verdict.peerShown === "notShown") tally.peerShownSamples.push(null);
     if (verdict.peerShown === "clockUnusable") tally.peerShownUntimed += 1;
-    if (verdict.panelCrossing !== null) tally.panelCrossings[verdict.panelCrossing] += 1;
+    if (verdict.panelTiming !== null) tally.panelTimings[verdict.panelTiming] += 1;
     if (verdict.dragDelta !== null) tally.dragDeltas[verdict.dragDelta] += 1;
     for (const { kind, text } of verdict.notices) {
         tally.noticesByKind[kind] = (tally.noticesByKind[kind] ?? 0) + 1;

@@ -1,6 +1,6 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
 import {
-    classifyPanelCrossing,
+    classifyPanelTiming,
     nextPanelWriteDelay,
     PANEL_DEBOUNCE_MS,
     panelCrossingFindings,
@@ -10,8 +10,6 @@ import type { Scenario, TryContext, TryOutcome } from "../Scenario";
 import { isNamed } from "./fixtureElements";
 import { watchPeerChange } from "./peerChangeWatch";
 import { waitPrecisely } from "./precisely";
-
-const PANEL_NAME_FIELD_ID = "bio-properties-panel-name";
 
 /**
  * A name typed in the properties panel; the peer's change is aimed to be
@@ -37,7 +35,7 @@ export class PanelTyping implements Scenario {
         const watch = await watchPeerChange(context, {
             elementId: peers,
             label: name,
-            panel: { fieldId: PANEL_NAME_FIELD_ID, oursId: ours },
+            panel: { oursId: ours },
         });
         await gestures.type(typed);
         await waitPrecisely(() => observer.now(), writeDelayMs);
@@ -61,16 +59,16 @@ export class PanelTyping implements Scenario {
                 sighting.paintedAt - sighting.lastPanelInputAt,
             );
         }
-        const crossing = classifyPanelCrossing({ typed, sighting });
+        const timing = classifyPanelTiming({ typed, sighting });
         return {
             local: { made: typedInField || reachedRoom, landed: isNamed(ours, typed) },
             peer: { landed: isNamed(peers, name) },
             peerShown: observation,
             panel: ({ changes }) => ({
-                crossing,
+                timing,
                 valueWhenShown: sighting?.panelValue ?? null,
                 findings: panelCrossingFindings({
-                    crossing,
+                    timing,
                     changes,
                     isOurs: isNamed(ours, typed),
                     isPeers: isNamed(peers, name),

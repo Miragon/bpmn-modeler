@@ -532,12 +532,14 @@ trips before each try. A change not drawn within 3 s counts as not shown and
 ranks above every shown one, so the p95 can read "above 3 s". The summary
 prints how far the page's clock could be off (half the shortest round trip).
 `panel-typing` aims its write from the time it measured between our last key
-and the drawing, and calls a try a crossing when the page drew the peer's
+and the drawing, and calls a try a crossing when the page painted the peer's
 change while our whole typed value waited in the debounce and not yet on the
-canvas. The summary splits the crossings by what the field showed at the
-drawing: our value, or another one ("redrawn without it"); tries.jsonl keeps
-that value. A typed value that never reaches the room is a lost edit, also
-when the redraw took it out of the field.
+canvas. The summary splits the crossings by what the field showed in that
+painted frame: our value, or another one, such as the old name for the frame
+before the editor puts our input back; tries.jsonl keeps that value. The panel
+is read at the paint, not at the mutation: the mutation can fire mid-import,
+before the selection is back, while the panel shows the process. A typed value
+that never reaches the room is a lost edit, whatever the field showed.
 
 An outside change clears the editor's own undo stack, so the first Ctrl+Z of
 `undo-after-peer` should take back nothing and show the hint "Undo history was

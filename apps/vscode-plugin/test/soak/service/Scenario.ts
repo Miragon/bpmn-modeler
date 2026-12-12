@@ -1,6 +1,6 @@
 import type { DragDelta } from "../domain/dragDelta";
 import type { FixtureElements } from "../domain/fixtureCatalog";
-import type { PanelCrossing } from "../domain/panelCrossing";
+import type { PanelTiming } from "../domain/panelCrossing";
 import type { PeerShownObservation } from "../domain/peerShown";
 import type { ScenarioName } from "../domain/scenarioCatalog";
 import type {
@@ -46,7 +46,7 @@ export interface TryOutcome {
     race?(settled: SettledTry): RaceObservation;
     readonly peerShown?: PeerShownObservation;
     panel?(settled: SettledTry): {
-        readonly crossing: PanelCrossing;
+        readonly timing: PanelTiming;
         readonly valueWhenShown: string | null;
         readonly findings: readonly string[];
     };

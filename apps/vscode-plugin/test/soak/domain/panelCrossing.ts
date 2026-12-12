@@ -10,31 +10,37 @@ export const PANEL_DEBOUNCE_MS = 600;
 export const PANEL_WINDOW_TARGETS_MS: readonly number[] = [50, 150, 250, 350, 450];
 
 /**
- * Both `crossed` and `fieldRedrawn` are crossings: the peer's change was drawn
- * while our whole typed value waited in the debounce, not yet in the model.
- * `crossed`: the field still showed our value then; `fieldRedrawn`: it showed
- * another. The others say why a try did not cross.
+ * When the peer's change was painted, measured against our typing. The two
+ * `crossed…` kinds are crossings: the change was painted while our whole typed
+ * value waited in the debounce, not yet in the model. `crossedFieldKept`: the
+ * painted field showed our value; `crossedFieldReplaced`: it showed another,
+ * such as the old name for the frame before the editor puts the input back.
+ * Whether the value was lost is the room's to tell.
  */
-export type PanelCrossing =
-    "crossed" | "peerBeforeTyped" | "fieldRedrawn" | "committedBeforePeer" | "notShown";
+export type PanelTiming =
+    | "crossedFieldKept"
+    | "crossedFieldReplaced"
+    | "committedBeforePeer"
+    | "peerBeforeTyped"
+    | "notShown";
 
 const squash = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, "");
 
-export function classifyPanelCrossing({
+export function classifyPanelTiming({
     typed,
     sighting,
 }: {
     readonly typed: string;
     readonly sighting: PeerChangeSighting | null;
-}): PanelCrossing {
+}): PanelTiming {
     if (sighting === null || sighting.paintedAt === null) return "notShown";
     if (squash(sighting.oursLabel) === squash(typed)) return "committedBeforePeer";
-    if (sighting.panelValue === typed) return "crossed";
-    return sighting.lastPanelInputValue === typed ? "fieldRedrawn" : "peerBeforeTyped";
+    if (sighting.panelValue === typed) return "crossedFieldKept";
+    return sighting.lastPanelInputValue === typed ? "crossedFieldReplaced" : "peerBeforeTyped";
 }
 
-export function isPanelCrossing(crossing: PanelCrossing): boolean {
-    return crossing === "crossed" || crossing === "fieldRedrawn";
+export function isPanelCrossing(timing: PanelTiming): boolean {
+    return timing === "crossedFieldKept" || timing === "crossedFieldReplaced";
 }
 
 /** On a crossing the peer's change reaches the document before ours; `true` where the order cannot be told. */
@@ -53,17 +59,17 @@ export function nextPanelWriteDelay(aim: RaceAim, tryIndex: number): number {
 }
 
 export function panelCrossingFindings({
-    crossing,
+    timing,
     changes,
     isOurs,
     isPeers,
 }: {
-    readonly crossing: PanelCrossing;
+    readonly timing: PanelTiming;
     readonly changes: readonly { readonly at: number; readonly text: string }[];
     readonly isOurs: (text: string) => boolean;
     readonly isPeers: (text: string) => boolean;
 }): string[] {
-    return isPanelCrossing(crossing) && !documentOrderAgrees(changes, isOurs, isPeers)
+    return isPanelCrossing(timing) && !documentOrderAgrees(changes, isOurs, isPeers)
         ? ["panel crossing: page and document order disagree"]
         : [];
 }

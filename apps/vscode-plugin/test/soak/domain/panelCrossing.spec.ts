@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
-    classifyPanelCrossing,
+    classifyPanelTiming,
     documentOrderAgrees,
     isPanelCrossing,
     panelCrossingFindings,
@@ -27,19 +27,23 @@ const drawn = (
     lastPanelInputValue,
 });
 
-describe("classifyPanelCrossing", () => {
+describe("classifyPanelTiming", () => {
     it.each([
-        ["drawn while the typed value waited in the field", drawn(TYPED, "Ship order"), "crossed"],
         [
-            "drawn after our value reached the canvas",
+            "painted while the field showed the value waiting in the debounce",
+            drawn(TYPED, "Ship order"),
+            "crossedFieldKept",
+        ],
+        [
+            "painted after our value reached the canvas",
             drawn(TYPED, "Ship parcel\n3"),
             "committedBeforePeer",
         ],
-        ["drawn before the typing ended", drawn("Ship par", "Ship order"), "peerBeforeTyped"],
+        ["painted before the typing ended", drawn("Ship par", "Ship order"), "peerBeforeTyped"],
         [
-            "drawn after the field was redrawn without our value",
-            drawn("", "Ship order", TYPED),
-            "fieldRedrawn",
+            "painted while the field showed the old name, the whole value typed",
+            drawn("Ship order", "Ship order", TYPED),
+            "crossedFieldReplaced",
         ],
         ["never drawn", null, "notShown"],
         [
@@ -48,7 +52,7 @@ describe("classifyPanelCrossing", () => {
             "notShown",
         ],
     ] as const)("%s: %s", (_name, sighting, expected) => {
-        expect(classifyPanelCrossing({ typed: TYPED, sighting })).toBe(expected);
+        expect(classifyPanelTiming({ typed: TYPED, sighting })).toBe(expected);
     });
 });
 
@@ -80,13 +84,13 @@ describe("documentOrderAgrees", () => {
 
 describe("isPanelCrossing", () => {
     it.each([
-        ["crossed", true],
-        ["fieldRedrawn", true],
+        ["crossedFieldKept", true],
+        ["crossedFieldReplaced", true],
         ["committedBeforePeer", false],
         ["peerBeforeTyped", false],
         ["notShown", false],
-    ] as const)("%s: %s", (crossing, expected) => {
-        expect(isPanelCrossing(crossing)).toBe(expected);
+    ] as const)("%s: %s", (timing, expected) => {
+        expect(isPanelCrossing(timing)).toBe(expected);
     });
 });
 
@@ -100,19 +104,19 @@ describe("panelCrossingFindings", () => {
     const disagree = ["panel crossing: page and document order disagree"];
 
     it.each([
-        ["crossed", oursFirst, disagree],
-        ["fieldRedrawn", oursFirst, disagree],
+        ["crossedFieldKept", oursFirst, disagree],
+        ["crossedFieldReplaced", oursFirst, disagree],
         ["committedBeforePeer", oursFirst, []],
         [
-            "crossed",
+            "crossedFieldKept",
             [
                 { at: 1, text: "peer" },
                 { at: 2, text: "peer ours" },
             ],
             [],
         ],
-    ] as const)("%s, with the document's order given: %j", (crossing, changes, expected) => {
-        expect(panelCrossingFindings({ crossing, changes, isOurs, isPeers })).toEqual(expected);
+    ] as const)("%s, with the document's order given: %j", (timing, changes, expected) => {
+        expect(panelCrossingFindings({ timing, changes, isOurs, isPeers })).toEqual(expected);
     });
 });
 

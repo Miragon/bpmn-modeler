@@ -9,7 +9,7 @@ import {
     type LogLine,
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
-import type { PanelCrossing } from "./panelCrossing";
+import type { PanelTiming } from "./panelCrossing";
 import type { PeerShownOutcome } from "./peerShown";
 import type { ScenarioName } from "./scenarioCatalog";
 import type {
@@ -76,7 +76,7 @@ export interface TryVerdict {
     readonly peerShownMs: number | null;
     /** How far the page's clock could be off for that time, ± ms. */
     readonly peerShownClockUncertaintyMs: number | null;
-    readonly panelCrossing: PanelCrossing | null;
+    readonly panelTiming: PanelTiming | null;
     readonly dragDelta: DragDelta | null;
     readonly notices: readonly { readonly kind: NoticeKind; readonly text: string }[];
     readonly pageErrors: number;
@@ -215,7 +215,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         peerShown: observation.peerShown?.outcome ?? null,
         peerShownMs: observation.peerShown?.shownMs ?? null,
         peerShownClockUncertaintyMs: observation.peerShown?.clockUncertaintyMs ?? null,
-        panelCrossing: observation.panelCrossing ?? null,
+        panelTiming: observation.panelTiming ?? null,
         dragDelta: observation.dragDelta ?? null,
         notices,
         pageErrors: observation.pageErrors.length,

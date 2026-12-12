@@ -32,7 +32,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         peerShown: null,
         peerShownMs: null,
         peerShownClockUncertaintyMs: null,
-        panelCrossing: null,
+        panelTiming: null,
         dragDelta: null,
         notices: [],
         pageErrors: 0,
@@ -260,20 +260,28 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
     it("counts the panel crossings and the drops", () => {
         const text = formatRunSummary(
             summary("main", [
-                verdict({ scenario: "panel-typing", band: null, panelCrossing: "crossed" }),
-                verdict({ scenario: "panel-typing", band: null, panelCrossing: "fieldRedrawn" }),
-                verdict({ scenario: "panel-typing", band: null, panelCrossing: "fieldRedrawn" }),
+                verdict({ scenario: "panel-typing", band: null, panelTiming: "crossedFieldKept" }),
                 verdict({
                     scenario: "panel-typing",
                     band: null,
-                    panelCrossing: "committedBeforePeer",
+                    panelTiming: "crossedFieldReplaced",
+                }),
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    panelTiming: "crossedFieldReplaced",
+                }),
+                verdict({
+                    scenario: "panel-typing",
+                    band: null,
+                    panelTiming: "committedBeforePeer",
                 }),
                 verdict({ scenario: "drag-across-peer", band: null, dragDelta: "asDragged" }),
                 verdict({ scenario: "drag-across-peer", band: null, dragDelta: "partial" }),
             ]),
         );
         expect(text).toMatch(
-            /panel-typing: crossings: 3 of 4 \(the peer's change drawn while our value waited in the field: the field kept our value 1, the field was redrawn without it 2\); committed before the peer 1, peer before the typing ended 0, not shown 0/,
+            /panel-typing: crossings: 3 of 4 \(the peer's change painted while our value waited in the debounce: the field showed our value 1, another value 2\); committed before the peer 1, peer before the typing ended 0, not shown 0/,
         );
         expect(text).toMatch(
             /drag-across-peer: drop as dragged 1 of 2 \(partial 1, off axis 0, not moved 0\)/,

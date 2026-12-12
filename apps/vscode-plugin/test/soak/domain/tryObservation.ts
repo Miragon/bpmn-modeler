@@ -1,6 +1,6 @@
 import type { DragDelta } from "./dragDelta";
 import type { LogLine } from "./logLines";
-import type { PanelCrossing } from "./panelCrossing";
+import type { PanelTiming } from "./panelCrossing";
 import type { PeerShownObservation } from "./peerShown";
 import type { ScenarioName } from "./scenarioCatalog";
 
@@ -86,8 +86,8 @@ export interface TryObservation {
     readonly undoAfterOwnEdit?: UndoObservation;
     /** From the peer's write to its change drawn on our canvas. */
     readonly peerShown?: PeerShownObservation;
-    readonly panelCrossing?: PanelCrossing;
-    /** The panel's Name field when the peer's change was drawn. */
+    readonly panelTiming?: PanelTiming;
+    /** The panel's Name field in the frame painted with the peer's change. */
     readonly panelValueWhenShown?: string | null;
     /** How a drop held across the peer's change landed. */
     readonly dragDelta?: DragDelta;

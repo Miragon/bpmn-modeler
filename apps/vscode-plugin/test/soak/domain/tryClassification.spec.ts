@@ -433,13 +433,13 @@ describe("classifyTry's timing and crossings", () => {
     it("carries the peer's shown time, the panel crossing and the drag delta", () => {
         expect(
             classifyTry(
-                observation({ peerShown, panelCrossing: "crossed", dragDelta: "asDragged" }),
+                observation({ peerShown, panelTiming: "crossedFieldKept", dragDelta: "asDragged" }),
             ),
         ).toMatchObject({
             peerShown: "shown",
             peerShownMs: 84.2,
             peerShownClockUncertaintyMs: 1,
-            panelCrossing: "crossed",
+            panelTiming: "crossedFieldKept",
             dragDelta: "asDragged",
         });
     });
@@ -449,7 +449,7 @@ describe("classifyTry's timing and crossings", () => {
             peerShown: null,
             peerShownMs: null,
             peerShownClockUncertaintyMs: null,
-            panelCrossing: null,
+            panelTiming: null,
             dragDelta: null,
         });
     });

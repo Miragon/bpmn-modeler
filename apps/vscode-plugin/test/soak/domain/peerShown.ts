@@ -7,8 +7,8 @@ export const PEER_SHOWN_WAIT_MS = 3_000;
 export interface PeerChangeWatch {
     readonly elementId: string;
     readonly label: string;
-    /** Also records the panel's Name field and our element's label at the moment the peer's change is drawn. */
-    readonly panel?: { readonly fieldId: string; readonly oursId: string };
+    /** Also records the panel's Name field and our element's label as painted with the peer's change. */
+    readonly panel?: { readonly oursId: string };
 }
 
 /** What the page saw, on the page's clock. */
@@ -17,6 +17,10 @@ export interface PeerChangeSighting {
     readonly domAt: number;
     /** The next frame after it, as near the paint as a page can tell; `null` while not yet run. */
     readonly paintedAt: number | null;
+    /**
+     * Read at `paintedAt`, not at the mutation: the mutation can fire mid-import,
+     * before the editor puts the selection back, when the panel shows the process.
+     */
     readonly panelValue?: string | null;
     readonly oursLabel?: string | null;
     /** The last input event of the panel's Name field before the drawn change. */

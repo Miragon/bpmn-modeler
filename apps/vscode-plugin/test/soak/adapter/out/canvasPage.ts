@@ -16,6 +16,15 @@ export function shapeCountInPage(): number {
     return document.querySelectorAll(".djs-container .djs-element.djs-shape").length;
 }
 
+/** The properties panel's Name field. */
+export const PANEL_NAME_FIELD_ID = "bio-properties-panel-name";
+
+export function panelFieldValueInPage(_body: Element, fieldId: string): string | null {
+    const field = document.getElementById(fieldId);
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
+    return field?.textContent ?? null;
+}
+
 interface PeerWatchState {
     sighting: PeerChangeSighting | null;
     stop(): void;
@@ -26,7 +35,10 @@ interface PeerWatchState {
  * after it. Armed only for one change: on a 500-shape canvas a watch left
  * running would cost every later import.
  */
-export function armPeerChangeWatchInPage(_body: Element, watch: PeerChangeWatch): void {
+export function armPeerChangeWatchInPage(
+    _body: Element,
+    { watch, panelFieldId }: { readonly watch: PeerChangeWatch; readonly panelFieldId: string },
+): void {
     const target = window as unknown as { __soakPeerWatch?: PeerWatchState };
     target.__soakPeerWatch?.stop();
     const now = () => performance.timeOrigin + performance.now();
@@ -39,38 +51,39 @@ export function armPeerChangeWatchInPage(_body: Element, watch: PeerChangeWatch)
         }
         return null;
     };
-    const fieldValue = (fieldId: string) => {
-        const field = document.getElementById(fieldId);
+    // panelFieldValueInPage's read: a serialised function cannot call it.
+    const panelFieldValue = () => {
+        const field = document.getElementById(panelFieldId);
         if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
         return field?.textContent ?? null;
     };
     let lastPanelInputAt: number | null = null;
     let lastPanelInputValue: string | null = null;
     const onInput = (event: Event) => {
-        if (!watch.panel || (event.target as Element | null)?.id !== watch.panel.fieldId) return;
+        if (!watch.panel || (event.target as Element | null)?.id !== panelFieldId) return;
         lastPanelInputAt = now();
-        lastPanelInputValue = fieldValue(watch.panel.fieldId);
+        lastPanelInputValue = panelFieldValue();
     };
     const state: PeerWatchState = { sighting: null, stop: () => undefined };
     const observer = new MutationObserver(() => {
         if (state.sighting || squash(labelOf(watch.elementId)) !== squash(watch.label)) return;
-        const domAt = now();
         state.sighting = {
-            domAt,
+            domAt: now(),
             paintedAt: null,
-            ...(watch.panel
-                ? {
-                      panelValue: fieldValue(watch.panel.fieldId),
-                      oursLabel: labelOf(watch.panel.oursId),
-                      lastPanelInputAt,
-                      lastPanelInputValue,
-                  }
-                : {}),
+            ...(watch.panel ? { lastPanelInputAt, lastPanelInputValue } : {}),
         };
         observer.disconnect();
+        // The mutation can fire mid-import, before the selection is put back: read the panel as painted.
         requestAnimationFrame(() =>
             setTimeout(() => {
-                if (state.sighting) state.sighting = { ...state.sighting, paintedAt: now() };
+                if (!state.sighting) return;
+                state.sighting = {
+                    ...state.sighting,
+                    paintedAt: now(),
+                    ...(watch.panel
+                        ? { panelValue: panelFieldValue(), oursLabel: labelOf(watch.panel.oursId) }
+                        : {}),
+                };
             }, 0),
         );
     });

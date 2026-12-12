@@ -170,7 +170,7 @@ export class ScenarioRunner {
                 ...(outcome?.race ? { race: outcome.race(settled) } : {}),
                 ...(outcome?.peerShown ? { peerShown: outcome.peerShown } : {}),
                 ...(panel
-                    ? { panelCrossing: panel.crossing, panelValueWhenShown: panel.valueWhenShown }
+                    ? { panelTiming: panel.timing, panelValueWhenShown: panel.valueWhenShown }
                     : {}),
                 ...(outcome?.dragDelta ? { dragDelta: outcome.dragDelta(roomText) } : {}),
                 ...(outcome?.undo ? { undo: outcome.undo } : {}),

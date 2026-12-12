@@ -31,7 +31,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         peerShown: null,
         peerShownMs: null,
         peerShownClockUncertaintyMs: null,
-        panelCrossing: null,
+        panelTiming: null,
         dragDelta: null,
         notices: [],
         pageErrors: 0,
@@ -171,13 +171,13 @@ describe("tallyRun's shown times, crossings and drops", () => {
 
     it("counts the panel crossings and the drops by outcome", () => {
         const [panel, drag] = tallyRun([
-            verdict({ scenario: "panel-typing", panelCrossing: "crossed" }),
-            verdict({ scenario: "panel-typing", panelCrossing: "crossed" }),
-            verdict({ scenario: "panel-typing", panelCrossing: "committedBeforePeer" }),
+            verdict({ scenario: "panel-typing", panelTiming: "crossedFieldKept" }),
+            verdict({ scenario: "panel-typing", panelTiming: "crossedFieldKept" }),
+            verdict({ scenario: "panel-typing", panelTiming: "committedBeforePeer" }),
             verdict({ scenario: "drag-across-peer", dragDelta: "asDragged" }),
             verdict({ scenario: "drag-across-peer", dragDelta: "partial" }),
         ]).scenarios;
-        expect(panel.panelCrossings).toMatchObject({ crossed: 2, committedBeforePeer: 1 });
+        expect(panel.panelTimings).toMatchObject({ crossedFieldKept: 2, committedBeforePeer: 1 });
         expect(drag.dragDeltas).toMatchObject({ asDragged: 1, partial: 1 });
     });
 });

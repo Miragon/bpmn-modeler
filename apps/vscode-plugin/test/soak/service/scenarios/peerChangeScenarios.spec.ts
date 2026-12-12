@@ -65,9 +65,9 @@ describe("the peer-change scenarios", () => {
     });
 
     it.each([
-        ["commits after the peer's change was drawn", "later", "crossed"],
+        ["commits after the peer's change was drawn", "later", "crossedFieldKept"],
         ["committed with the last key", "atOnce", "committedBeforePeer"],
-    ] as const)("tells whether the panel %s crossed it", async (_name, commit, crossing) => {
+    ] as const)("tells whether the panel %s crossed it", async (_name, commit, timing) => {
         const chain = largeChain();
         chain.onType = (text) => {
             const commitTyped = () => chain.write(renameIn(chain.room, ours, text));
@@ -75,7 +75,7 @@ describe("the peer-change scenarios", () => {
             else setTimeout(commitTyped, 60);
         };
         const [verdict] = await runOn(chain, [{ scenario: new PanelTyping(), tries: 1 }], large);
-        expect(verdict).toMatchObject({ local: "kept", peer: "kept", panelCrossing: crossing });
+        expect(verdict).toMatchObject({ local: "kept", peer: "kept", panelTiming: timing });
     });
 
     it("counts a panel value that reached the room as made, though the field no longer showed it", async () => {
@@ -86,7 +86,7 @@ describe("the peer-change scenarios", () => {
             setTimeout(() => chain.write(renameIn(chain.room, ours, text)), 60);
         };
         const [verdict] = await runOn(chain, [{ scenario: new PanelTyping(), tries: 1 }], large);
-        expect(verdict).toMatchObject({ local: "kept", panelCrossing: "fieldRedrawn" });
+        expect(verdict).toMatchObject({ local: "kept", panelTiming: "crossedFieldReplaced" });
         expect(chain.observations[0]?.panelValueWhenShown).toBe(before);
     });
 
@@ -96,7 +96,10 @@ describe("the peer-change scenarios", () => {
             setTimeout(() => (chain.panelValue = nameIn(LARGE, ours)), 20);
         };
         const [verdict] = await runOn(chain, [{ scenario: new PanelTyping(), tries: 1 }], large);
-        expect(verdict).toMatchObject({ local: "lostSilently", panelCrossing: "fieldRedrawn" });
+        expect(verdict).toMatchObject({
+            local: "lostSilently",
+            panelTiming: "crossedFieldReplaced",
+        });
     });
 
     it("writes the large-model save's change across the whole text and waits for its label", async () => {
