@@ -3191,7 +3191,7 @@ __metadata:
     bpmn-js-differ: "npm:4.0.0"
     bpmn-moddle: "npm:10.4.0"
     camunda-bpmn-moddle: "npm:8.0.2"
-    saxen: "npm:11.2.0"
+    saxen: "npm:12.0.0"
     typescript: "npm:@typescript/typescript6@6.0.2"
     vite: "npm:8.4.1"
     vitest: "npm:5.1.2"
@@ -3675,7 +3675,7 @@ __metadata:
     postcss: "npm:8.5.34"
     postcss-selector-parser: "npm:7.2.1"
     preact: "npm:10.29.8"
-    saxen: "npm:11.2.0"
+    saxen: "npm:12.0.0"
     tiny-svg: "npm:4.1.4"
     tslib: "npm:2.9.1"
     typescript: "npm:@typescript/typescript6@6.0.2"
@@ -18752,7 +18752,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"saxen@npm:11.2.0, saxen@npm:^11.2.0":
+"saxen@npm:12.0.0":
+  version: 12.0.0
+  resolution: "saxen@npm:12.0.0"
+  checksum: 10c0/95297525e84a08da7e2e8f2c479df396834a4a68c85e60c9e202e407891d7f7f0733a3e90f99c1eb5aad74b0d28cb8404b48f55f6492f1f004e7d9e7c317d02e
+  languageName: node
+  linkType: hard
+
+"saxen@npm:^11.2.0":
   version: 11.2.0
   resolution: "saxen@npm:11.2.0"
   checksum: 10c0/118ea49566e50336bfbeba2b13c4dabd5f9db775a9664d6550b9a6b3570bdf930e6f48255bf8639c18debaf8df43f7eac1e11ee7dfd67f2fd99a23fc26d03710
