@@ -720,7 +720,7 @@ describe("CodeLinkMapService — lifecycle", () => {
         expect(sourceIndex.dispose).toHaveBeenCalledOnce();
     });
 
-    it("logs and continues when a status push fails (hidden editor)", async () => {
+    it("logs and continues when a status push fails (unloaded editor)", async () => {
         const { service, host, editor } = createService({ resolveMap: { a: ["/p/a"] } });
         editor.page = "unloaded";
 

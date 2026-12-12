@@ -338,7 +338,7 @@ describe("BpmnPluginsFeature", () => {
             expect(host.actionNotifier.notices).toEqual([]);
         });
 
-        it("answers a hidden editor on a host whose webview cannot load plugins without failing", async () => {
+        it("answers an unloaded editor on a host whose webview cannot load plugins without failing", async () => {
             const { host, requestPlugins, openEditor } = setUp(RESIZE_FILES);
             const editor = await openEditor();
             editor.servesNoFiles = true;
@@ -363,7 +363,7 @@ describe("BpmnPluginsFeature", () => {
             );
         });
 
-        it("asks nothing for a hidden editor, which asks again once shown", async () => {
+        it("asks nothing for an unloaded editor, which asks again once shown", async () => {
             const { host, requestPlugins, openEditor } = setUp(RESIZE_FILES);
             const editor = await openEditor();
             editor.page = "unloaded";

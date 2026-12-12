@@ -1,12 +1,12 @@
 import { Command, LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 
-import { isHiddenEditorError } from "../../kernel/domain/errors";
+import { isUnloadedPageError } from "../../kernel/domain/errors";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandTarget } from "../domain/CommandTarget";
 import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
-import { OwedPost, OwedRender } from "../domain/owedRender";
+import { OwedPost, OwedPosts } from "../domain/owedPosts";
 import { RevisionTextHistory } from "../domain/revisionTextHistory";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
@@ -24,17 +24,17 @@ interface SessionState {
     latestDocumentSync?: string;
     hostDocumentRevision: number;
     readonly revisionTexts: RevisionTextHistory;
-    readonly owedRender: OwedRender;
-    /** Pays a post kept from the page while hidden; a kind without one is never owed. */
-    readonly catchUps: Map<OwedPost, () => void>;
+    readonly owedPosts: OwedPosts;
+    /** Pays a post kept from the page while hidden, once it is shown. */
+    readonly payers: Map<OwedPost, () => void>;
 }
 
 function newSessionState(): SessionState {
     return {
         hostDocumentRevision: 0,
         revisionTexts: new RevisionTextHistory(),
-        owedRender: new OwedRender(),
-        catchUps: new Map(),
+        owedPosts: new OwedPosts(),
+        payers: new Map(),
     };
 }
 
@@ -370,12 +370,13 @@ export class EditorSessionStore {
      * it while hidden. Until a session subscribes for a kind, its page is
      * posted that kind even while kept hidden, since nothing would pay it.
      */
-    subscribeToOwedRenderEvent(editorId: string, kind: OwedPost, callback: () => void): void {
+    subscribeToOwedPostEvent(editorId: string, kind: OwedPost, callback: () => void): void {
         const handle = this.requireHandle(editorId);
         const state = this.sessions.get(handle);
         if (!state) return;
-        if (state.catchUps.size === 0) this.followPageVisibility(handle, state);
-        state.catchUps.set(kind, callback);
+        if (state.payers.size === 0) this.followPageVisibility(handle, state);
+        state.payers.set(kind, callback);
+        state.owedPosts.paidOnShow(kind);
     }
 
     subscribeToTabChangeEvent(editorId: string): void {
@@ -408,7 +409,7 @@ export class EditorSessionStore {
         try {
             return (await this.postMessage(editorId, message)) ? "sent" : "undelivered";
         } catch (error) {
-            if (isHiddenEditorError(error)) {
+            if (isUnloadedPageError(error)) {
                 return "unloaded";
             }
             throw error;
@@ -417,7 +418,7 @@ export class EditorSessionStore {
 
     /**
      * Posts the document's render, or owes it to a page kept hidden: the store
-     * reports {@link subscribeToOwedRenderEvent} once the page is shown, and the
+     * reports {@link subscribeToOwedPostEvent} once the page is shown, and the
      * caller renders the newest text then.
      *
      * @throws If the post fails for any other reason than a page torn down while hidden.
@@ -490,16 +491,14 @@ export class EditorSessionStore {
     private followPageVisibility(handle: EditorHandle, state: SessionState): void {
         const subscription = handle.pageVisibility?.onDidChange((page) => {
             if (this.sessions.get(handle) !== state) return;
-            for (const kind of state.owedRender.pageChanged(page)) state.catchUps.get(kind)?.();
+            for (const kind of state.owedPosts.pageChanged(page)) state.payers.get(kind)?.();
         });
         if (subscription) handle.addSubscription(subscription);
     }
 
     private owes(handle: EditorHandle, kind: OwedPost): boolean {
-        const state = this.sessions.get(handle);
-        if (!state?.catchUps.has(kind)) return false;
-        const page = handle.pageVisibility?.current() ?? "shown";
-        return state.owedRender.post(kind, page) === "owe";
+        const page = handle.pageVisibility?.current();
+        return this.sessions.get(handle)?.owedPosts.post(kind, page) === "owe";
     }
 
     // Never creates a history: a late record after dispose() would keep one that nothing frees.

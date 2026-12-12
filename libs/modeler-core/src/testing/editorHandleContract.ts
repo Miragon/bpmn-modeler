@@ -10,7 +10,7 @@ import {
 
 import { EditorSubscription, SettingChange } from "../editorSession/domain/EditorSession";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
-import { isHiddenEditorError } from "../kernel/domain/errors";
+import { isUnloadedPageError } from "../kernel/domain/errors";
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 import { RawModelerSettings, SettingKey } from "../kernel/domain/modelerSettings";
 
@@ -238,7 +238,7 @@ export function describeEditorHandleContract(
                     (reason: unknown) => reason,
                 );
 
-                expect(isHiddenEditorError(error)).toBe(true);
+                expect(isUnloadedPageError(error)).toBe(true);
                 expect(fixture.receivedByWebview()).toEqual([]);
                 expect(fixture.handle.pageVisibility?.current() ?? "unloaded").toBe("unloaded");
             });

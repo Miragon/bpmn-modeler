@@ -530,7 +530,7 @@ describe("VsCodeScriptEditor document changes reported to ScriptTabService", () 
         );
     });
 
-    it("buffers for resync instead of erroring when the webview is hidden", async () => {
+    it("buffers for resync instead of erroring when the webview is unloaded", async () => {
         const { scriptTabs, fireDocChange, editor, notifier, scriptFiles } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
         editor.page = "unloaded";
@@ -549,7 +549,7 @@ describe("VsCodeScriptEditor document changes reported to ScriptTabService", () 
         );
     });
 
-    it("logs any non-hidden error and does not buffer it", async () => {
+    it("logs any error but an unloaded page and does not buffer it", async () => {
         const { scriptTabs, fireDocChange, editor, notifier } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
         const failure = new Error("boom");
@@ -955,7 +955,7 @@ describe("VsCodeScriptEditor lock broadcast", () => {
         expect(lastBroadcastRefs(editor)).toEqual([]);
     });
 
-    it("replays what a hidden webview missed, then locks its open scripts again (resync)", async () => {
+    it("replays what an unloaded webview missed, then locks its open scripts again (resync)", async () => {
         const { scriptTabs, fireDocChange, editor, scriptFiles } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
         editor.page = "unloaded";
@@ -1003,7 +1003,7 @@ describe("VsCodeScriptEditor lock broadcast", () => {
         expect(refs?.[0].elementId).toBe(ELEMENT_ID);
     });
 
-    it("tolerates a hidden webview during the lock broadcast without logging", async () => {
+    it("tolerates an unloaded webview during the lock broadcast without logging", async () => {
         const { scriptTabs, editor, notifier } = createService();
         editor.page = "unloaded";
 

@@ -410,7 +410,7 @@ describe("ScriptTabService", () => {
         });
     });
 
-    describe("a webview that was hidden", () => {
+    describe("a webview that was unloaded", () => {
         async function typeWhileHidden() {
             const setup = createService();
             await setup.scriptTabs.open(setup.diagram.id, scriptTask());
@@ -454,7 +454,7 @@ describe("ScriptTabService", () => {
             expect(lockedScripts(diagram).at(-1)).toEqual([]);
         });
 
-        it("keeps a tab whose closing flush found it hidden until the reload replayed it", async () => {
+        it("keeps a tab whose closing flush found it unloaded until the reload replayed it", async () => {
             const { diagram, scriptEditor, scriptTabs, taskFile } = createService();
             await scriptTabs.open(diagram.id, scriptTask());
             diagram.page = "unloaded";

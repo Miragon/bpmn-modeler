@@ -405,7 +405,7 @@ describe("BpmnElementTemplatesService template cache", () => {
         expect(postedNames(secondEditor)).toEqual(["Apple"]);
     });
 
-    it("passes a hidden editor by without an error; shown again, it gets the change", async () => {
+    it("passes an unloaded editor by without an error; shown again, it gets the change", async () => {
         vi.useFakeTimers();
         const { service, host, editor, secondEditor, addTemplate, fileContents } = createService();
         const file = addTemplate(ROOT_TEMPLATES, "a.json", { name: "Apple" });
@@ -618,7 +618,7 @@ describe("BpmnElementTemplatesService with the user's template switches", () => 
         expect(postedHidden(editor)).toHaveLength(1);
     });
 
-    it("passes a hidden editor by on a switch change; shown again, it gets the current refs", async () => {
+    it("passes an unloaded editor by on a switch change; shown again, it gets the current refs", async () => {
         const { service, host, editor, addTemplate } = createService({ switches: true });
         addTemplate(ROOT_TEMPLATES, "mail.json", { id: "mail", name: "Mail" });
         await service.setElementTemplates(editor.id);

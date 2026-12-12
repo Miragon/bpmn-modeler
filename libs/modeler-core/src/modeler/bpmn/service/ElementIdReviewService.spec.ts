@@ -255,7 +255,7 @@ describe("ElementIdReviewService with the host's own review panel", () => {
         expect(notifier.infos).toEqual([]);
     });
 
-    it("keeps the choices of a hidden editor and asks the user to show it", async () => {
+    it("keeps the choices of an unloaded editor and asks the user to show it", async () => {
         const { service, editor, panel } = await openReview();
         editor.page = "unloaded";
 

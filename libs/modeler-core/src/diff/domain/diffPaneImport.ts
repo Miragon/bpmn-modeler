@@ -10,9 +10,9 @@ export interface DiffPaneImport {
 }
 
 /** What the host does next with a pane, and the pane's import afterwards; a wait leaves it as it is. */
-type SendFileStep = { readonly kind: "sendFile"; readonly next: DiffPaneImport };
+export type SendFileStep = { readonly kind: "sendFile"; readonly next: DiffPaneImport };
 type MarkReadyStep = { readonly kind: "markReady"; readonly next: DiffPaneImport | undefined };
-type WaitStep = { readonly kind: "wait" };
+export type WaitStep = { readonly kind: "wait" };
 
 /** The page asked for its file, on its first load or a reload: it takes no other until it reports ready. */
 export function fileRequested(documentText: string): DiffPaneImport {

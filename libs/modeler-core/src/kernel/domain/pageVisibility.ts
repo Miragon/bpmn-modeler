@@ -11,11 +11,18 @@ export function pageVisibility(page: {
 }
 
 /**
- * A page kept alive behind another tab imports nothing until it is shown: a
- * hidden frame may lay a diagram out wrong (Theia hides it with
- * `display: none`) and spends CPU for nothing. An unloaded page is posted to
- * as before: the host drops the post, and the page asks again when it loads.
+ * Whether a post to `page` goes out now: a page kept alive behind another tab
+ * imports nothing until it is shown, since a hidden frame may lay a diagram
+ * out wrong (Theia hides it with `display: none`) and spends CPU for nothing.
+ * An unloaded page is posted to as before: the host drops the post, and the
+ * page asks again when it loads. `undefined`: the host reports no visibility,
+ * so its page counts as shown.
  */
-export function takesImportNow(page: PageVisibility): boolean {
+export function postsNow(page: PageVisibility | undefined): boolean {
     return page !== "keptHidden";
+}
+
+/** Whether a page, now `page`, is paid the posts kept from it: only a drawn one is. */
+export function settlesOwedPosts(page: PageVisibility): boolean {
+    return page === "shown";
 }

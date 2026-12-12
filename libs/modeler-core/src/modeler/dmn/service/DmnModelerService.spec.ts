@@ -119,7 +119,7 @@ describe("DmnModelerService.display", () => {
         await syncing;
     });
 
-    it("returns false without notifying when the editor is hidden", async () => {
+    it("returns false without notifying when the editor's page is unloaded", async () => {
         const { service, host, editor } = createService();
         editor.page = "unloaded";
 

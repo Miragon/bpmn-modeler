@@ -693,7 +693,7 @@ describe("EditorSessionStore", () => {
 
     // ─── postUnlessUnloaded ──────────────────────────────────────────────────
 
-    describe("posting to an editor that may be hidden", () => {
+    describe("posting to an editor whose page may be unloaded", () => {
         function open() {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
@@ -708,14 +708,14 @@ describe("EditorSessionStore", () => {
             expect(handle.posted).toEqual([aCommand]);
         });
 
-        it("keeps a message back from a hidden editor without failing", async () => {
+        it("keeps a message back from an unloaded page without failing", async () => {
             const { store, handle } = open();
             handle.page = "unloaded";
 
             await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("unloaded");
         });
 
-        it("tells a message the host dropped apart from a hidden editor", async () => {
+        it("tells a message the host dropped apart from an unloaded page", async () => {
             const { store, handle } = open();
             vi.spyOn(handle, "postMessage").mockResolvedValue(false);
 
@@ -736,9 +736,9 @@ describe("EditorSessionStore", () => {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
             store.register(handle);
-            const catchUps: string[] = [];
-            store.subscribeToOwedRenderEvent(A_ID, "document", () => catchUps.push("document"));
-            return { store, handle, catchUps };
+            const paid: string[] = [];
+            store.subscribeToOwedPostEvent(A_ID, "document", () => paid.push("document"));
+            return { store, handle, paid };
         }
 
         it("posts the render to a shown page", async () => {
@@ -749,37 +749,37 @@ describe("EditorSessionStore", () => {
         });
 
         it("keeps the render from a page kept hidden and asks for it once when the page is shown", async () => {
-            const { store, handle, catchUps } = open();
+            const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
 
             await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("owed");
             handle.showPage();
             handle.showPage();
 
-            expect({ posted: handle.posted, catchUps }).toEqual({
+            expect({ posted: handle.posted, paid }).toEqual({
                 posted: [],
-                catchUps: ["document"],
+                paid: ["document"],
             });
         });
 
         it("asks for nothing when a page is shown that was owed nothing", () => {
-            const { handle, catchUps } = open();
+            const { handle, paid } = open();
             handle.hidePage({ keep: true });
 
             handle.showPage();
 
-            expect(catchUps).toEqual([]);
+            expect(paid).toEqual([]);
         });
 
         // The torn-down page asks for its document itself when it loads again.
         it("answers unloaded for a torn-down page and owes it nothing", async () => {
-            const { store, handle, catchUps } = open();
+            const { store, handle, paid } = open();
             handle.hidePage({ keep: false });
 
             await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("unloaded");
             handle.showPage();
 
-            expect(catchUps).toEqual([]);
+            expect(paid).toEqual([]);
         });
 
         it("posts to a host that does not report its page's visibility", async () => {
@@ -787,7 +787,7 @@ describe("EditorSessionStore", () => {
             const handle = new FakeEditorHandle(A_PATH);
             Object.assign(handle, { pageVisibility: undefined });
             store.register(handle);
-            store.subscribeToOwedRenderEvent(A_ID, "document", () => undefined);
+            store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
 
             await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
         });
@@ -804,28 +804,28 @@ describe("EditorSessionStore", () => {
         });
 
         it("asks a replaced session for nothing", async () => {
-            const { store, handle, catchUps } = open();
+            const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
             await store.postDocumentRender(A_ID, aCommand);
 
             store.register(new FakeEditorHandle(A_PATH));
             handle.showPage();
 
-            expect(catchUps).toEqual([]);
+            expect(paid).toEqual([]);
         });
 
         it("asks for the document before the language when both were kept from the page", async () => {
-            const { store, handle, catchUps } = open();
-            store.subscribeToOwedRenderEvent(A_ID, "language", () => catchUps.push("language"));
+            const { store, handle, paid } = open();
+            store.subscribeToOwedPostEvent(A_ID, "language", () => paid.push("language"));
             handle.hidePage({ keep: true });
 
             store.pushLanguage(A_ID, "de", { logError: vi.fn() } as unknown as LoggerPort);
             await store.postDocumentRender(A_ID, aCommand);
             handle.showPage();
 
-            expect({ posted: handle.posted, catchUps }).toEqual({
+            expect({ posted: handle.posted, paid }).toEqual({
                 posted: [],
-                catchUps: ["document", "language"],
+                paid: ["document", "language"],
             });
         });
     });
@@ -860,16 +860,16 @@ describe("EditorSessionStore", () => {
         // The page re-imports to draw the new language, so it waits like a document render.
         it("keeps the language from a page kept hidden and asks for it once when the page is shown", () => {
             const { store, handle, logger } = open();
-            const catchUps: string[] = [];
-            store.subscribeToOwedRenderEvent(A_ID, "language", () => catchUps.push("language"));
+            const paid: string[] = [];
+            store.subscribeToOwedPostEvent(A_ID, "language", () => paid.push("language"));
             handle.hidePage({ keep: true });
 
             store.pushLanguage(A_ID, "de", logger);
             handle.showPage();
 
-            expect({ posted: handle.posted, catchUps }).toEqual({
+            expect({ posted: handle.posted, paid }).toEqual({
                 posted: [],
-                catchUps: ["language"],
+                paid: ["language"],
             });
         });
 

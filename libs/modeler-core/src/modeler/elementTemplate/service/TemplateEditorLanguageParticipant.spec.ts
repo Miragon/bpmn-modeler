@@ -33,7 +33,7 @@ describe("TemplateEditorLanguageParticipant", () => {
         expect(editor.postedOfType<LanguageQuery>("LanguageQuery")).toEqual([]);
     });
 
-    it("passes a hidden editor by quietly: its page asks for the file again when shown", async () => {
+    it("passes an unloaded editor by quietly: its page asks for the file again when shown", async () => {
         const { host, editor } = await openPreview();
         editor.page = "unloaded";
 

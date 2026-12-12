@@ -130,6 +130,13 @@ describe("diffPaneImport", () => {
             owed: takingFilesOn("A"),
             step: { kind: "wait" },
         },
+        // A kept-hidden pane that reloaded asks for its file again before it takes any other.
+        {
+            case: "a pane owed its first import again that shows the document's text",
+            current: takingFilesOn("B"),
+            owed: firstImportOf("A"),
+            step: { kind: "sendFile", next: firstImportOf("B") },
+        },
         {
             case: "a pane owed a resend at its ready, still on its first import",
             current: firstImportOf("B"),

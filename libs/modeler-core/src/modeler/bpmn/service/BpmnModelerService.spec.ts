@@ -256,7 +256,7 @@ describe("BpmnModelerService.display", () => {
         expect(msg.engine).toBeUndefined();
     });
 
-    it("returns false without notifying when the editor is hidden", async () => {
+    it("returns false without notifying when the editor's page is unloaded", async () => {
         const { service, host, editor } = createService(C8_DOC);
         editor.page = "unloaded";
 

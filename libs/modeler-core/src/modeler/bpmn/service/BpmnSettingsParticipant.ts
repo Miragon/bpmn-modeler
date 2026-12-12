@@ -14,7 +14,7 @@ export class BpmnSettingsParticipant implements EditorSessionParticipant {
 
     onResolve(session: EditorSessionContext): void {
         this.settingsBroadcaster.subscribe(session.editorId);
-        session.onOwedRenderDue("language", () =>
+        session.onOwedPostDue("language", () =>
             this.settingsBroadcaster.setLanguage(session.editorId),
         );
     }

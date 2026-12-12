@@ -99,7 +99,7 @@ describe("BpmnSettingsBroadcaster.setLanguage", () => {
         expect((msg as LanguageQuery).locale).toBe("fr");
     });
 
-    it("passes a hidden editor by quietly: its webview asks again when shown", async () => {
+    it("passes an unloaded editor by quietly: its webview asks again when shown", async () => {
         const { broadcaster, host, editor } = createBroadcaster();
         editor.page = "unloaded";
 

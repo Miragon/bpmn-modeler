@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { PageVisibility } from "../../kernel/domain/pageVisibility";
-import { OwedPost, OwedRender } from "./owedRender";
+import { OwedPost, OwedPosts } from "./owedPosts";
 
-type Post = readonly [OwedPost, PageVisibility];
+type Post = readonly [OwedPost, PageVisibility | undefined];
 
-function afterPosts(...posts: Post[]): { outcomes: ("post" | "owe")[]; owed: OwedRender } {
-    const owed = new OwedRender();
+function afterPosts(...posts: Post[]): { outcomes: ("post" | "owe")[]; owed: OwedPosts } {
+    const owed = new OwedPosts();
+    owed.paidOnShow("document");
+    owed.paidOnShow("language");
     return { outcomes: posts.map(([kind, page]) => owed.post(kind, page)), owed };
 }
 
-describe("OwedRender", () => {
+describe("OwedPosts", () => {
     it.each<{ case: string; posts: Post[]; outcomes: string[]; dueOnShow: OwedPost[] }>([
         { case: "a fresh page", posts: [], outcomes: [], dueOnShow: [] },
         {
@@ -33,6 +35,12 @@ describe("OwedRender", () => {
             ],
             outcomes: ["owe", "owe"],
             dueOnShow: ["document"],
+        },
+        {
+            case: "a host that reports no visibility",
+            posts: [["document", undefined]],
+            outcomes: ["post"],
+            dueOnShow: [],
         },
         // An unloaded page asks for its document again itself once shown.
         {
@@ -81,6 +89,17 @@ describe("OwedRender", () => {
 
         expect(result.outcomes).toEqual(outcomes);
         expect(result.owed.pageChanged("shown")).toEqual(dueOnShow);
+    });
+
+    // Nothing would pay the debt, so the page would keep its old text.
+    it("posts a kind nobody pays to a page kept hidden", () => {
+        const owed = new OwedPosts();
+        owed.paidOnShow("language");
+
+        expect([owed.post("document", "keptHidden"), owed.pageChanged("shown")]).toEqual([
+            "post",
+            [],
+        ]);
     });
 
     it("owes one catch-up for posts kept from a hidden page, and nothing on the next show", () => {

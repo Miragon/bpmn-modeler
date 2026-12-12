@@ -108,7 +108,7 @@ describe("DocumentFlushService", () => {
         expect(editor.posted.at(-1)).toEqual(new ReleaseDocumentFlushQuery(token));
     });
 
-    it("reports unavailable when the post rejects (hidden webview)", async () => {
+    it("reports unavailable when the post rejects (unloaded webview)", async () => {
         editor.page = "unloaded";
 
         await expect(svc.requestFlush(E1)).resolves.toEqual({ status: "unavailable" });

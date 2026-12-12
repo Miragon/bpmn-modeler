@@ -164,7 +164,7 @@ describe("answerWithoutPluginsHandler", () => {
         ]);
     });
 
-    it("leaves a hidden editor alone, which asks again once shown", async () => {
+    it("leaves an unloaded editor alone, which asks again once shown", async () => {
         const host = createTestHost();
         const editor = host.openEditor("/work/diagram.bpmn");
         editor.page = "unloaded";

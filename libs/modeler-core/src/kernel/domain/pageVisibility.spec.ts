@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PageVisibility, pageVisibility, takesImportNow } from "./pageVisibility";
+import { PageVisibility, pageVisibility, postsNow, settlesOwedPosts } from "./pageVisibility";
 
 describe("pageVisibility", () => {
     it.each([
@@ -16,13 +16,24 @@ describe("pageVisibility", () => {
     );
 });
 
-describe("takesImportNow", () => {
+describe("postsNow", () => {
     // An unloaded page is posted to as before: the host drops the post and the page asks again.
-    it.each<{ page: PageVisibility; takes: boolean }>([
-        { page: "shown", takes: true },
-        { page: "keptHidden", takes: false },
-        { page: "unloaded", takes: true },
-    ])("says a $page page takes an import now: $takes", ({ page, takes }) => {
-        expect(takesImportNow(page)).toBe(takes);
+    it.each<{ page: PageVisibility | undefined; posts: boolean }>([
+        { page: "shown", posts: true },
+        { page: "keptHidden", posts: false },
+        { page: "unloaded", posts: true },
+        { page: undefined, posts: true },
+    ])("says a post to a $page page goes out now: $posts", ({ page, posts }) => {
+        expect(postsNow(page)).toBe(posts);
+    });
+});
+
+describe("settlesOwedPosts", () => {
+    it.each<{ page: PageVisibility; settles: boolean }>([
+        { page: "shown", settles: true },
+        { page: "keptHidden", settles: false },
+        { page: "unloaded", settles: false },
+    ])("says a page now $page is paid what it is owed: $settles", ({ page, settles }) => {
+        expect(settlesOwedPosts(page)).toBe(settles);
     });
 });

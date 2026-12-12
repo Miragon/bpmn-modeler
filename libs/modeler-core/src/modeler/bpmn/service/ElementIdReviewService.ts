@@ -121,7 +121,7 @@ export class ElementIdReviewService {
 
     private async post(editorId: string, message: Command | Query): Promise<void> {
         if ((await this.editorStore.postUnlessUnloaded(editorId, message)) === "unloaded") {
-            await this.dispatch({ type: "editorHidden", editorId });
+            await this.dispatch({ type: "editorUnloaded", editorId });
         }
     }
 

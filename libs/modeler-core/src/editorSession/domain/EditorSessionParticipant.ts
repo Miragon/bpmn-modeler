@@ -1,6 +1,6 @@
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "./EditorSession";
-import { OwedPost } from "./owedRender";
+import { OwedPost } from "./owedPosts";
 import { StatusSlotRelease } from "./StatusSlotOwnership";
 
 /**
@@ -41,7 +41,7 @@ export interface EditorSessionContext {
      * it while hidden. A kind no participant pays is posted even to a page
      * kept hidden.
      */
-    onOwedRenderDue(kind: OwedPost, callback: () => void): void;
+    onOwedPostDue(kind: OwedPost, callback: () => void): void;
 
     /**
      * Fires when the host sends the seed of an already open session again
