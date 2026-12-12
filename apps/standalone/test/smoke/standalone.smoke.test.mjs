@@ -22,6 +22,7 @@ const appDirectory = fileURLToPath(new URL("../../", import.meta.url));
 const executable = path.join(unpackedDirectory(), "miragon-bpmn-modeler");
 const results = path.resolve(appDirectory, "../../test-results/standalone-smoke");
 const TIMEOUT_MS = 120_000;
+const PROMPT_ATTEMPT_MS = 10_000;
 
 /** electron-builder names the folder after the architecture except on x64: `linux-arm64-unpacked`. */
 function unpackedDirectory() {
@@ -98,16 +99,24 @@ async function createBpmnModel(app, page, target) {
         dialog.showSaveDialogSync = () => filePath;
     }, target);
 
-    await page.keyboard.press("F1");
     const quickInput = page.locator(".quick-input-widget");
-    await quickInput.waitFor({ state: "visible" });
-    await page.keyboard.type("New BPMN Model");
-    await quickInput
-        .locator(".monaco-list-row", { hasText: "New BPMN Model" })
-        .first()
-        .waitFor({ state: "visible" });
-    await page.keyboard.press("Enter");
-    await quickInput.locator(".monaco-list-row", { hasText: "Camunda 8" }).first().click();
+    const engine = quickInput.locator(".monaco-list-row", { hasText: "Camunda 8" }).first();
+    // A webview that is still loading can take the focus and close the prompt; it is asked again.
+    await poll("the engine prompt of New BPMN Model", async () => {
+        if (await engine.isVisible()) return true;
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("F1");
+        await quickInput.waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
+        await page.keyboard.type("New BPMN Model");
+        await quickInput
+            .locator(".monaco-list-row", { hasText: "New BPMN Model" })
+            .first()
+            .waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
+        await page.keyboard.press("Enter");
+        await engine.waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
+        return true;
+    });
+    await engine.click();
 
     await poll(`${target} with a BPMN definition`, async () =>
         readFileSync(target, "utf8").includes("definitions"),
