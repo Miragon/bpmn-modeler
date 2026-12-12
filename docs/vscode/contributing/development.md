@@ -571,8 +571,9 @@ could not see is printed as "not measured", never as 0; a try that failed in
 the harness keeps every criterion from reading "met". With two
 states a side-by-side table follows. Everything lands in
 `test-results/real-chain-soak/<run>/`: `summary.txt`, `summary.json`, each
-try as a line of `tries.jsonl` (a clean try keeps only the sizes of texts over
-64 KiB), a screenshot of each notable try, the Live
+try as a line of `tries.jsonl` (texts over 64 KiB keep only their size,
+except in the first three notable tries of each scenario), a screenshot of
+each notable try, the Live
 Host's log and VS Code's logs. The run removes its container, Live Hosts and
 worktrees on exit and on Ctrl+C (`--keep` keeps the worktrees); a later run
 removes what a crashed one left. Exit codes: 0 done, 1 harness failure,

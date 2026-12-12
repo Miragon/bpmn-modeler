@@ -22,7 +22,7 @@ import { type DetectorCheck, tallyRun } from "../domain/runTally";
 import type { StateSummary } from "../domain/summaryText";
 import { isNotable, type TryVerdict } from "../domain/tryClassification";
 import type { TryObservation } from "../domain/tryObservation";
-import { tryRecordOf } from "../domain/tryRecord";
+import { TryRecords } from "../domain/tryRecord";
 import { ScenarioRunner } from "../service/ScenarioRunner";
 import { scenarioNamed } from "../service/scenarios";
 
@@ -131,10 +131,11 @@ async function runState(
                 () => observer.instrumentPage(),
             );
             const triesFile = join(results, "tries.jsonl");
+            const tryRecords = new TryRecords();
             const onTry = async (observation: TryObservation, verdict: TryVerdict) => {
                 await appendFile(
                     triesFile,
-                    `${JSON.stringify(tryRecordOf(observation, verdict))}\n`,
+                    `${JSON.stringify(tryRecords.recordOf(observation, verdict))}\n`,
                 );
                 if (isNotable(verdict)) {
                     await session

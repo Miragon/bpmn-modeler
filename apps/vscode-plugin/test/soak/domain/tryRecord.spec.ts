@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { classifyTry } from "./tryClassification";
 import type { TryObservation } from "./tryObservation";
-import { tryRecordOf } from "./tryRecord";
+import { TryRecords } from "./tryRecord";
 
 const SMALL = "<bpmn:definitions>small</bpmn:definitions>";
 const LARGE = `<bpmn:definitions>${"x".repeat(200)}</bpmn:definitions>`;
@@ -29,9 +29,10 @@ function observation(overrides: Partial<TryObservation> = {}): TryObservation {
 }
 
 const recordOf = (observed: TryObservation) =>
-    tryRecordOf(observed, classifyTry(observed), MAX_TEXT_BYTES).observation;
+    new TryRecords({ maxTextBytes: MAX_TEXT_BYTES }).recordOf(observed, classifyTry(observed))
+        .observation;
 
-describe("tryRecordOf", () => {
+describe("TryRecords", () => {
     it("keeps texts below the limit", () => {
         const small = observation({
             roomText: SMALL,
@@ -51,10 +52,9 @@ describe("tryRecordOf", () => {
 
     it("tells a document that differs from the room by its size alone", () => {
         const document = { text: `${LARGE}\n`, isDirty: false };
-        const record = tryRecordOf(
+        const record = new TryRecords({ maxTextBytes: MAX_TEXT_BYTES }).recordOf(
             observation({ document }),
             { ...classifyTry(observation()), diverged: false },
-            MAX_TEXT_BYTES,
         );
         expect(record.observation.document).toEqual({
             bytes: LARGE.length + 1,
@@ -77,5 +77,30 @@ describe("tryRecordOf", () => {
         ).toEqual({
             bytes: umlauts.length + 60,
         });
+    });
+
+    it("keeps every text of a scenario's first notable tries only", () => {
+        const records = new TryRecords({ maxTextBytes: MAX_TEXT_BYTES, notableWithTexts: 2 });
+        const lost = (scenario: TryObservation["scenario"], tryIndex: number) =>
+            observation({ scenario, tryIndex, local: { made: true, landed: false } });
+        const roomTexts = [
+            lost("label-typing", 0),
+            lost("label-typing", 1),
+            lost("label-typing", 2),
+            lost("panel-typing", 0),
+        ].map((observed) => records.recordOf(observed, classifyTry(observed)).observation.roomText);
+        expect(roomTexts).toEqual([LARGE, LARGE, { bytes: LARGE.length }, LARGE]);
+    });
+
+    it("counts a clean try that only started unclean as no notable one", () => {
+        const records = new TryRecords({ maxTextBytes: MAX_TEXT_BYTES, notableWithTexts: 1 });
+        const started = observation({
+            uncleanStart: { reason: "a dirty document", leftDirty: true },
+        });
+        expect(records.recordOf(started, classifyTry(started)).observation.roomText).toEqual({
+            bytes: LARGE.length,
+        });
+        const lost = observation({ local: { made: true, landed: false } });
+        expect(records.recordOf(lost, classifyTry(lost)).observation.roomText).toBe(LARGE);
     });
 });

@@ -1,8 +1,9 @@
 import { isNotable, type TryVerdict } from "./tryClassification";
 import type { TryObservation } from "./tryObservation";
 
-// A line of tries.jsonl. A clean try of a large model keeps only its texts'
-// sizes: hundreds of tries of a 300 KB model would fill the disk otherwise.
+// A line of tries.jsonl. A large text keeps only its size, except in a
+// scenario's first notable tries: on a large model nearly every try can be
+// notable, and hundreds of tries of a 300 KB model would fill the disk.
 
 /** A text left out of the record. */
 interface TextSize {
@@ -31,21 +32,38 @@ export interface TryRecord {
 }
 
 const MAX_RECORDED_TEXT_BYTES = 65_536;
+const NOTABLE_TRIES_WITH_TEXTS = 3;
 
 const encoder = new TextEncoder();
 const bytesOf = (text: string) => encoder.encode(text).length;
 
-export function tryRecordOf(
-    observation: TryObservation,
-    verdict: TryVerdict,
-    maxTextBytes = MAX_RECORDED_TEXT_BYTES,
-): TryRecord {
-    if (isNotable(verdict)) return { verdict, observation };
-    const fits = (text: string) => bytesOf(text) <= maxTextBytes;
-    const { roomText, document, documentTimeline } = observation;
-    return {
-        verdict,
-        observation: {
+/** Turns the run's tries into records, in the order they ran. */
+export class TryRecords {
+    private readonly maxTextBytes: number;
+    private readonly notableWithTexts: number;
+    private readonly notableSeen = new Map<TryObservation["scenario"], number>();
+
+    constructor({
+        maxTextBytes = MAX_RECORDED_TEXT_BYTES,
+        notableWithTexts = NOTABLE_TRIES_WITH_TEXTS,
+    }: { readonly maxTextBytes?: number; readonly notableWithTexts?: number } = {}) {
+        this.maxTextBytes = maxTextBytes;
+        this.notableWithTexts = notableWithTexts;
+    }
+
+    recordOf(observation: TryObservation, verdict: TryVerdict): TryRecord {
+        if (isNotable(verdict)) {
+            const seen = this.notableSeen.get(observation.scenario) ?? 0;
+            this.notableSeen.set(observation.scenario, seen + 1);
+            if (seen < this.notableWithTexts) return { verdict, observation };
+        }
+        return { verdict, observation: this.shortened(observation) };
+    }
+
+    private shortened(observation: TryObservation): ObservationRecord {
+        const fits = (text: string) => bytesOf(text) <= this.maxTextBytes;
+        const { roomText, document, documentTimeline } = observation;
+        return {
             ...observation,
             roomText: fits(roomText) ? roomText : { bytes: bytesOf(roomText) },
             document:
@@ -63,6 +81,6 @@ export function tryRecordOf(
                       ),
                   }
                 : {}),
-        },
-    };
+        };
+    }
 }
