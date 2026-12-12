@@ -2,9 +2,6 @@ import { nameIn, type ShapeBounds, shapeBoundsIn } from "../../domain/bpmnTextFa
 import { movedBetween } from "../../domain/undoKeyEffect";
 import type { TryContext } from "../Scenario";
 
-/** A label as compared: the canvas wraps it into lines. */
-export const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "");
-
 export function hasMoved(start: string, elementId: string): (text: string) => boolean {
     return (text) => movedBetween(start, text, elementId);
 }

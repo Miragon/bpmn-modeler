@@ -1,6 +1,7 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
+import { sameLabel } from "../../domain/sameLabel";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
-import { isNamed, squash } from "./fixtureElements";
+import { isNamed } from "./fixtureElements";
 import { watchPeerChange } from "./peerChangeWatch";
 
 /** A label typed while the peer's change to another element is drawn; Enter after it. */
@@ -20,7 +21,7 @@ export class LabelTyping implements Scenario {
         await gestures.press("Control+A");
         await gestures.type(typed);
         const editor = await observer.labelEditor();
-        const made = editor.open && squash(editor.text) === squash(typed);
+        const made = editor.open && sameLabel(editor.text, typed);
         watch.write(() => peer.write(renameIn(peer.text(), peers, name)));
         const shown = await watch.shown();
         const stillOpen = (await observer.labelEditor()).open;

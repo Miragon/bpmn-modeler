@@ -1,5 +1,6 @@
 import type { PeerChangeSighting } from "./peerShown";
 import { nextFireDelay, offsetOf, type RaceAim } from "./raceAim";
+import { sameLabel } from "./sameLabel";
 
 // panel-typing aims the peer's change into the window between our last key
 // and the panel's commit, which its debounce opens. The soak cannot import the
@@ -24,8 +25,6 @@ export type PanelTiming =
     | "peerBeforeTyped"
     | "notShown";
 
-const squash = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, "");
-
 export function classifyPanelTiming({
     typed,
     sighting,
@@ -34,7 +33,7 @@ export function classifyPanelTiming({
     readonly sighting: PeerChangeSighting | null;
 }): PanelTiming {
     if (sighting === null || sighting.paintedAt === null) return "notShown";
-    if (squash(sighting.oursLabel) === squash(typed)) return "committedBeforePeer";
+    if (sameLabel(sighting.oursLabel, typed)) return "committedBeforePeer";
     if (sighting.panelValue === typed) return "crossedFieldKept";
     return sighting.lastPanelInputValue === typed ? "crossedFieldReplaced" : "peerBeforeTyped";
 }
