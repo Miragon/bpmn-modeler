@@ -13,12 +13,14 @@ describeDiffPaneContract("FakeDiffPaneHandle", (sides) => {
     };
 });
 
-describePageVisibilityContract("FakeDiffPaneHandle's page", () => {
-    const pane = new FakeDiffPaneHandle("file:///work/diagram.bpmn");
-    return {
-        report: pane.pageVisibility,
-        keepsPageWhenHidden: false,
-        hideTab: () => pane.hidePage({ keep: false }),
-        showTab: () => pane.showPage(),
-    };
-});
+for (const keep of [true, false]) {
+    describePageVisibilityContract(`FakeDiffPaneHandle's page, kept when hidden: ${keep}`, () => {
+        const pane = new FakeDiffPaneHandle("file:///work/diagram.bpmn");
+        return {
+            report: pane.pageVisibility,
+            keepsPageWhenHidden: keep,
+            hideTab: () => pane.hidePage({ keep }),
+            showTab: () => pane.showPage(),
+        };
+    });
+}

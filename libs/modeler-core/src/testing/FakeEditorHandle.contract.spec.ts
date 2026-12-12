@@ -35,12 +35,14 @@ describeEditorHandleContract("FakeEditorHandle", ({ fileName, content }) => {
     };
 });
 
-describePageVisibilityContract("FakeEditorHandle's page", () => {
-    const handle = new FakeEditorHandle("/work/diagram.bpmn");
-    return {
-        report: handle.pageVisibility,
-        keepsPageWhenHidden: true,
-        hideTab: () => handle.hidePage({ keep: true }),
-        showTab: () => handle.showPage(),
-    };
-});
+for (const keep of [true, false]) {
+    describePageVisibilityContract(`FakeEditorHandle's page, kept when hidden: ${keep}`, () => {
+        const handle = new FakeEditorHandle("/work/diagram.bpmn");
+        return {
+            report: handle.pageVisibility,
+            keepsPageWhenHidden: keep,
+            hideTab: () => handle.hidePage({ keep }),
+            showTab: () => handle.showPage(),
+        };
+    });
+}

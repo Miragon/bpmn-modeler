@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TextDocument, WebviewPanel } from "vscode";
 
-import { describeDiffPaneContract } from "@miragon/bpmn-modeler-core/testing";
+import {
+    describeDiffPaneContract,
+    describePageVisibilityContract,
+} from "@miragon/bpmn-modeler-core/testing";
 
 import { bootstrapWebview } from "../../../shared/adapter/out/bootstrapWebview";
 import { WebviewPaneHandle } from "./WebviewPaneHandle";
@@ -113,14 +116,11 @@ describe("WebviewPaneHandle.revision", () => {
     });
 });
 
-describe("WebviewPaneHandle.pageVisibility", () => {
-    // Retain is per view type: the BPMN editor's keeps its diff panes alive too.
-    it.each([
-        { retainContextWhenHidden: true, hidden: "keptHidden" },
-        { retainContextWhenHidden: false, hidden: "unloaded" },
-    ])(
-        "reports a pane retained $retainContextWhenHidden as $hidden while hidden, and shown again",
-        ({ retainContextWhenHidden, hidden }) => {
+// Retain is per view type: the BPMN editor's keeps its diff panes alive too.
+for (const retainContextWhenHidden of [true, false]) {
+    describePageVisibilityContract(
+        `WebviewPaneHandle of a panel retained ${retainContextWhenHidden}`,
+        () => {
             const listeners = new Set<() => void>();
             const panel = {
                 visible: true,
@@ -130,21 +130,22 @@ describe("WebviewPaneHandle.pageVisibility", () => {
                     return { dispose: () => listeners.delete(listener) };
                 },
             };
+            const show = (visible: boolean) => {
+                panel.visible = visible;
+                listeners.forEach((listener) => listener());
+            };
             const pane = new WebviewPaneHandle(
                 panel as unknown as WebviewPanel,
                 {} as TextDocument,
                 "bpmnDiffPane",
                 GIT_CANNOT_TELL,
             );
-            const reported: string[] = [];
-            pane.pageVisibility.onDidChange((page) => reported.push(page));
-
-            panel.visible = false;
-            listeners.forEach((listener) => listener());
-            panel.visible = true;
-            listeners.forEach((listener) => listener());
-
-            expect(reported).toEqual([hidden, "shown"]);
+            return {
+                report: pane.pageVisibility,
+                keepsPageWhenHidden: retainContextWhenHidden,
+                hideTab: () => show(false),
+                showTab: () => show(true),
+            };
         },
     );
-});
+}

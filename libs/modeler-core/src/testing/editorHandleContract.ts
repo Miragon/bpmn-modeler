@@ -252,42 +252,8 @@ export function describeEditorHandleContract(
                 await expect(fixture.handle.postMessage(query)).resolves.toBe(true);
 
                 expect(fixture.receivedByWebview()).toEqual([query]);
+                expect(fixture.handle.pageVisibility?.current() ?? "keptHidden").toBe("keptHidden");
             });
-        });
-
-        describe("page visibility", () => {
-            // The core owes a page kept hidden its document and renders it on the shown report.
-            it.for([
-                { hide: "tears it down", hideWith: "hideWebview", hidden: "unloaded" },
-                {
-                    hide: "keeps it alive",
-                    hideWith: "hideWebviewKeepingPage",
-                    hidden: "keptHidden",
-                },
-            ] as const)(
-                "reports a page the host $hide while hidden as $hidden, and as shown again with the value current() reads",
-                ({ hideWith, hidden }, { skip }) => {
-                    const hide = fixture[hideWith]?.bind(fixture);
-                    const show = fixture.showWebview?.bind(fixture);
-                    const { handle } = fixture;
-                    const report = handle.pageVisibility;
-                    if (!hide || !show || !report) {
-                        return skip("the host does not hide its webview that way");
-                    }
-                    const reported: { page: string; read: string | undefined }[] = [];
-                    const before = report.current();
-                    report.onDidChange((page) => reported.push({ page, read: report.current() }));
-
-                    hide();
-                    show();
-
-                    expect(before).toBe("shown");
-                    expect(reported).toEqual([
-                        { page: hidden, read: hidden },
-                        { page: "shown", read: "shown" },
-                    ]);
-                },
-            );
         });
 
         describe("focus", () => {
