@@ -42,8 +42,8 @@ export class WebviewStateManager {
     ) {}
 
     /**
-     * Persists this editor's surface mode so a later tab-switch rebuild reopens
-     * in the same mode. The single writer is the session's mode controller.
+     * Persists this editor's surface mode so a later page rebuild (a reload, a
+     * tab moved in the desktop app) reopens in the same mode. The single writer is the session's mode controller.
      */
     persistMode(mode: SurfaceMode): void {
         this.stateStore.merge({ mode });

@@ -47,3 +47,27 @@ export function documentChanged(
     }
     return { kind: "wait" };
 }
+
+/**
+ * A file kept from a pane while it is kept hidden: it imports nothing until
+ * shown. A first import owed stays one, since the page takes no other file
+ * until it reports ready.
+ */
+export function fileOwed(owed: DiffPaneImport | undefined, next: DiffPaneImport): DiffPaneImport {
+    return { sentText: next.sentText, takesFiles: (owed?.takesFiles ?? true) && next.takesFiles };
+}
+
+/**
+ * The pane a file was kept from is shown: it is sent the document's text as it
+ * is now, unless it takes files and shows that text already.
+ */
+export function owedFileShown(
+    current: DiffPaneImport | undefined,
+    owed: DiffPaneImport,
+    documentText: string,
+): SendFileStep | WaitStep {
+    if (owed.takesFiles && current?.takesFiles && current.sentText === documentText) {
+        return { kind: "wait" };
+    }
+    return { kind: "sendFile", next: { sentText: documentText, takesFiles: owed.takesFiles } };
+}

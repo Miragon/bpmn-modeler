@@ -12,7 +12,7 @@ import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import { DocumentWriteOutcome } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
-import { PageVisibility } from "../domain/owedRender";
+import { PageVisibilityReport } from "../../kernel/port/pageVisibilityReport";
 
 /**
  * One open editor session: document access, webview messaging, and the
@@ -51,12 +51,9 @@ export interface EditorHandle {
     /**
      * Whether the page is drawn, kept alive behind another tab, or torn down
      * until shown. Optional: a host that never hides or tears down its page
-     * omits it and {@link onDidChangePageVisibility}, and counts as `shown`.
+     * omits it, and its page counts as shown.
      */
-    pageVisibility?(): PageVisibility;
-
-    /** Fires with {@link pageVisibility} on a view state change; it may repeat a value. */
-    onDidChangePageVisibility?(callback: (page: PageVisibility) => void): EditorSubscription;
+    readonly pageVisibility?: PageVisibilityReport;
 
     /**
      * Reloads the webview UI, re-requesting document content, element

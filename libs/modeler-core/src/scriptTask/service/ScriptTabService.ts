@@ -18,14 +18,14 @@ import { ScriptTargetResolver } from "./ScriptTargetResolver";
  * Keeps the host's inline-script tabs in step with the model: which scripts
  * have a tab, the open-script list the webview locks, the edits each tab
  * streams into the model, a model change or removal reaching the tab, and the
- * edits a hidden webview missed, replayed on its reload. The host only writes
+ * edits a webview torn down while hidden missed, replayed on its reload. The host only writes
  * files and shows tabs, behind {@link ScriptEditorPort}.
  */
 export class ScriptTabService {
     private readonly tabs = new OpenScriptTabs();
     private readonly contentStream: ScriptContentStream;
 
-    /** Editors whose hidden webview missed an edit; their reload replays every tab. */
+    /** Editors whose torn-down webview missed an edit; their reload replays every tab. */
     private readonly missedEdits = new Set<string>();
 
     /** Tabs the host is still opening; a second open of the script reveals only once the tab is there. */
@@ -170,7 +170,7 @@ export class ScriptTabService {
             return;
         }
         await this.contentStream.flush(tabPath);
-        // The flush may have found the webview hidden; the reload replays the tab, then forgets it.
+        // The flush may have found the webview torn down; the reload replays the tab, then forgets it.
         if (this.missedEdits.has(tab.editorId)) {
             return;
         }
@@ -247,11 +247,11 @@ export class ScriptTabService {
         }
         const { editorId, elementId, kind, listenerIndex } = tab;
         try {
-            const outcome = await this.store.postUnlessHidden(
+            const outcome = await this.store.postUnlessUnloaded(
                 editorId,
                 new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),
             );
-            if (outcome === "hidden") {
+            if (outcome === "unloaded") {
                 this.missedEdits.add(editorId);
                 return false;
             }
@@ -277,10 +277,10 @@ export class ScriptTabService {
         return this.tabs.untrack(tabPath)?.editorId;
     }
 
-    /** A hidden webview misses the list; its reload asks for it again. */
+    /** A torn-down webview misses the list; its reload asks for it again. */
     private broadcastOpenScripts(editorId: string): void {
         this.store
-            .postUnlessHidden(
+            .postUnlessUnloaded(
                 editorId,
                 new UpdateOpenScriptEditorsQuery(this.tabs.openScriptsOf(editorId)),
             )

@@ -282,7 +282,7 @@ export const NO_MERGE_HOST_OFFERS: MergeHostOffers = {
 /**
  * Sent from the host to each merge pane once both are ready, and again
  * whenever either reports ready, with the full state of its merge view: a
- * pane that reloaded after a tab switch rebuilds everything from it. A
+ * pane that reloaded rebuilds everything from it. A
  * {@link CursorChangedCommand} of a merge pane counts in `allSteps`.
  */
 export class ApplyMergeStatesQuery extends Query<"ApplyMergeStatesQuery"> {

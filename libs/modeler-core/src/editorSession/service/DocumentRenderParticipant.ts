@@ -34,7 +34,7 @@ export class DocumentRenderParticipant implements EditorSessionParticipant {
         });
 
         // The revision already moved when the render was kept back.
-        session.onOwedRenderDue(() => void this.service.display(session.editorId));
+        session.onOwedRenderDue("document", () => void this.service.display(session.editorId));
 
         session.onDispose(() => this.service.disposeSession(session.editorId));
     }

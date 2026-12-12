@@ -43,7 +43,7 @@ describe("BpmnClipboardMediator.readClipboard", () => {
         const { mediator, host, editor } = createMediator();
         const denied = new Error("denied");
         vi.spyOn(host.clipboard, "readClipboard").mockRejectedValue(denied);
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await expect(mediator.readClipboard(editor.id)).resolves.toBeUndefined();
         expect(host.notifier.logged("error")).toEqual([

@@ -63,7 +63,7 @@ export class BpmnPluginService {
                 assets.push(asset);
             }
         }
-        const outcome = await this.store.postUnlessHidden(editorId, new BpmnPluginsQuery(assets));
+        const outcome = await this.store.postUnlessUnloaded(editorId, new BpmnPluginsQuery(assets));
         if (outcome !== "sent") {
             this.logUnsent(editorId, outcome);
             return;
@@ -116,9 +116,9 @@ export class BpmnPluginService {
     }
 
     private logUnsent(editorId: string, outcome: PostOutcome): void {
-        if (outcome === "hidden") {
+        if (outcome === "unloaded") {
             // Shown again, the webview restarts and asks for its plugins itself.
-            this.notifier.logDebug(`BPMN plugins not sent to hidden editor: ${editorId}`);
+            this.notifier.logDebug(`BPMN plugins not sent to torn-down editor: ${editorId}`);
         } else if (outcome === "undelivered") {
             this.notifier.logWarning(`BPMN plugins could not be sent to editor: ${editorId}`);
         }

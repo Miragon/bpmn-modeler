@@ -121,7 +121,7 @@ describe("DmnModelerService.display", () => {
 
     it("returns false without notifying when the editor is hidden", async () => {
         const { service, host, editor } = createService();
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         const rendered = await service.display(editor.id);
 

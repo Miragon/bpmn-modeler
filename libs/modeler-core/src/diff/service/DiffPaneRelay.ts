@@ -1,11 +1,14 @@
 import { LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 import { diffOriginSupports } from "@miragon/bpmn-modeler-types";
 
+import { takesImportNow } from "../../kernel/domain/pageVisibility";
 import { NotifierPort, SettingsPort } from "../../kernel/port/hostPorts";
 import {
     type DiffPaneImport,
     documentChanged,
+    fileOwed,
     fileRequested,
+    owedFileShown,
     readyReported,
 } from "../domain/diffPaneImport";
 import { DiffPaneHandle } from "../port/DiffPaneHandle";
@@ -28,11 +31,13 @@ export type FileQueryOf = (handle: DiffPaneHandle, text: string) => Query;
  * pane its file again when its document changed, relays a pane's message to
  * its partner, and keeps each pane's locale current.
  *
- * A post to a pane that is hidden or gone is dropped with an info log line: the
- * pane asks again on its next resolve.
+ * A file for a pane kept alive behind another tab waits until it is shown
+ * ({@link takesImportNow}). A post to a pane torn down while hidden, or gone,
+ * is dropped with an info log line: the pane asks again on its next resolve.
  */
 export class DiffPaneRelay {
     private readonly imports = new WeakMap<DiffPaneHandle, DiffPaneImport>();
+    private readonly owedFiles = new WeakMap<DiffPaneHandle, DiffPaneImport>();
 
     constructor(
         private readonly notifier: NotifierPort,
@@ -99,11 +104,29 @@ export class DiffPaneRelay {
     private async send(handle: DiffPaneHandle, importOf: () => DiffPaneImport): Promise<void> {
         try {
             const paneImport = importOf();
+            if (this.oweWhileHidden(handle, paneImport)) return;
             this.imports.set(handle, paneImport);
             await handle.postMessage(this.fileQueryOf(handle, paneImport.sentText));
         } catch (error) {
             this.notifier.logError(error as Error);
         }
+    }
+
+    private oweWhileHidden(handle: DiffPaneHandle, paneImport: DiffPaneImport): boolean {
+        const report = handle.pageVisibility;
+        if (!report || takesImportNow(report.current())) return false;
+        const owed = this.owedFiles.get(handle);
+        this.owedFiles.set(handle, fileOwed(owed, paneImport));
+        if (owed) return true;
+        const subscription = report.onDidChange((page) => {
+            const due = this.owedFiles.get(handle);
+            if (page !== "shown" || !due) return;
+            subscription.dispose();
+            this.owedFiles.delete(handle);
+            const step = owedFileShown(this.imports.get(handle), due, handle.getText());
+            if (step.kind === "sendFile") void this.send(handle, () => step.next);
+        });
+        return true;
     }
 
     /** Re-posts the current locale to every ready pane of every session. */

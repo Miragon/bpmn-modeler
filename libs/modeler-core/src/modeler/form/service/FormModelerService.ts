@@ -52,7 +52,7 @@ export class FormModelerService {
                 // An emptied document is not posted: the page has no read-only state to show it in.
                 if (content === undefined) return false;
             }
-            const outcome = await this.editorStore.postUnlessHidden(
+            const outcome = await this.editorStore.postUnlessUnloaded(
                 editorId,
                 new FormFileQuery(content, snapshot.revision),
             );

@@ -167,7 +167,7 @@ describe("answerWithoutPluginsHandler", () => {
     it("leaves a hidden editor alone, which asks again once shown", async () => {
         const host = createTestHost();
         const editor = host.openEditor("/work/diagram.bpmn");
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await expect(
             answerWithoutPluginsHandler(host.store)(ANY, editor.id),

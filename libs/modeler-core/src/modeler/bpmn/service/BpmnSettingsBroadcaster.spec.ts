@@ -101,7 +101,7 @@ describe("BpmnSettingsBroadcaster.setLanguage", () => {
 
     it("passes a hidden editor by quietly: its webview asks again when shown", async () => {
         const { broadcaster, host, editor } = createBroadcaster();
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         broadcaster.setLanguage(editor.id);
         await Promise.resolve();

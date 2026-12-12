@@ -88,7 +88,7 @@ describe("GetFormInputValuesCommand", () => {
     it("logs an answer the hidden webview cannot receive", async () => {
         const forms = createFormEditors();
         const order = await forms.open("/work/order.form");
-        order.hidden = true;
+        order.page = "unloaded";
 
         order.receive(new GetFormInputValuesCommand());
         await settle();

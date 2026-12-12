@@ -108,7 +108,7 @@ export class BpmnModelerService {
                         modeSwitch: this.options.modeSwitch ?? true,
                     }),
                 );
-                if (outcome === "hidden" || outcome === "owed") {
+                if (outcome === "unloaded" || outcome === "owed") {
                     return false;
                 }
 
@@ -128,7 +128,7 @@ export class BpmnModelerService {
     /** The page has no diagram to show; it offers to ask again by requesting the file. */
     private async reportNewModelEngineDismissed(editorId: string): Promise<false> {
         try {
-            await this.editorStore.postUnlessHidden(
+            await this.editorStore.postUnlessUnloaded(
                 editorId,
                 new NewModelEngineDismissedQuery(this.settings.getLanguage()),
             );

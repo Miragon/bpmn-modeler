@@ -257,11 +257,11 @@ describe("ElementIdReviewService with the host's own review panel", () => {
 
     it("keeps the choices of a hidden editor and asks the user to show it", async () => {
         const { service, editor, panel } = await openReview();
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await service.setChecked(["Activity_1"], false);
         await service.apply();
-        editor.hidden = false;
+        editor.page = "shown";
         await service.resume(editor.id);
 
         expect(panel.last?.message).toBe("Show order.bpmn to change its IDs.");

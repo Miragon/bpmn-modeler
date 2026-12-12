@@ -74,7 +74,7 @@ describe("ScriptTaskCommandController", () => {
     it("logs and hints when the active editor is hidden, without rejecting", async () => {
         const host = createTestHost();
         const editor = host.openEditor("/work/diagram.bpmn");
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await expect(registerAndGetHandler(host.store, host.notifier)()).resolves.toBeUndefined();
 

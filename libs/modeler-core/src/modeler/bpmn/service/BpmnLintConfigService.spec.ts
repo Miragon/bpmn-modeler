@@ -230,7 +230,7 @@ describe("BpmnLintConfigService.setBpmnlintConfig — escalated workspace config
     it("swallows a hidden-panel post rejection as a warning without misreporting it as a read failure", async () => {
         const { service, host, editor } = createService({ config: ESCALATING_RAW });
         // The watcher fires while the diagram panel is hidden, so the post rejects.
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         const result = await service.setBpmnlintConfig(editor.id);
 

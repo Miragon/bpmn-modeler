@@ -410,7 +410,7 @@ describe("CommandController SVG request lifecycle", () => {
 
     it("logs an error when posting the SVG request rejects", async () => {
         const { controller, editor, notifier } = createController();
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         controller.writeToClipboard();
         await Promise.resolve();

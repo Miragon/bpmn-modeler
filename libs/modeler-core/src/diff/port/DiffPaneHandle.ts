@@ -1,3 +1,4 @@
+import { PageVisibilityReport } from "../../kernel/port/pageVisibilityReport";
 import { DiffRevision } from "../domain/DiffRevision";
 
 /**
@@ -26,5 +27,11 @@ export interface DiffPaneHandle {
     /** The document's text as it is now; a diff that follows its files' changes reads it again after each. */
     getText(): string;
     postMessage(msg: unknown): Promise<boolean>;
+    /**
+     * Whether the pane's page is drawn, kept alive behind another tab, or torn
+     * down until shown. Optional: a host that never hides or tears down its
+     * page omits it, and its page counts as shown.
+     */
+    readonly pageVisibility?: PageVisibilityReport;
     dispose(): void;
 }

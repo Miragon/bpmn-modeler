@@ -8,14 +8,14 @@ import {
     EditorHandle,
     EditorSubscription,
     minimalReplacement,
-    PageVisibility,
-    pageVisibility,
+    PageVisibilityReport,
     SettingChange,
 } from "@miragon/bpmn-modeler-core";
 import { bootstrapWebview } from "./bootstrapWebview";
 import { toUri } from "./uriPath";
 import { onDidChangeModelerSetting } from "./modelerConfiguration";
 import { canonicalPath } from "../../domain/canonicalPath";
+import { webviewPanelVisibility } from "./webviewPanelVisibility";
 
 /**
  * VS Code adapter for {@link EditorHandle}: wraps a `WebviewPanel` + the
@@ -42,7 +42,11 @@ export class VsCodeEditorHandle implements EditorHandle {
         // keeps the properties panel from flashing on the re-render).
         private readonly viewType: string,
         private readonly initialPanelVisible: boolean,
-    ) {}
+    ) {
+        this.pageVisibility = webviewPanelVisibility(panel);
+    }
+
+    readonly pageVisibility: PageVisibilityReport;
 
     /**
      * Bootstraps the webview HTML and returns a ready handle. The webview is
@@ -127,12 +131,12 @@ export class VsCodeEditorHandle implements EditorHandle {
 
     /**
      * @throws If the page is torn down while hidden, or if
-     *   `webview.postMessage` returns `false`. The hidden case is load-bearing:
-     *   callers (e.g. the script-task replay) detect this exact message to
-     *   buffer the edit until the webview is shown again.
+     *   `webview.postMessage` returns `false`. Only a page that is not retained
+     *   (DMN, Form) is torn down; callers detect this exact message to know the
+     *   page asks again once shown.
      */
     async postMessage(message: Command | Query): Promise<boolean> {
-        if (this.pageVisibility() === "unloaded") {
+        if (this.pageVisibility.current() === "unloaded") {
             throw new Error("The active editor is hidden.");
         }
         if (await this.panel.webview.postMessage(message)) {
@@ -190,18 +194,6 @@ export class VsCodeEditorHandle implements EditorHandle {
 
     onDidChangeActive(callback: (active: boolean) => void): EditorSubscription {
         return this.panel.onDidChangeViewState(() => callback(this.isActive()));
-    }
-
-    /** VS Code and Theia copy the registration's `retainContextWhenHidden` into the panel's options. */
-    pageVisibility(): PageVisibility {
-        return pageVisibility({
-            visible: this.panel.visible,
-            keptWhenHidden: this.panel.options.retainContextWhenHidden === true,
-        });
-    }
-
-    onDidChangePageVisibility(callback: (page: PageVisibility) => void): EditorSubscription {
-        return this.panel.onDidChangeViewState(() => callback(this.pageVisibility()));
     }
 
     /**

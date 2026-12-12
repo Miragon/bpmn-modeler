@@ -378,7 +378,7 @@ describe("createTestHost", () => {
 
         editor.receive(new LogInfoCommand("hello"));
         await host.store.postMessage(editor.id, new BpmnFileQuery("<x/>", undefined));
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         expect(received).toEqual(["LogInfoCommand"]);
         expect(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery")).toHaveLength(1);

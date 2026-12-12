@@ -411,7 +411,7 @@ describe("BpmnElementTemplatesService template cache", () => {
         const file = addTemplate(ROOT_TEMPLATES, "a.json", { name: "Apple" });
         await service.setElementTemplates(editor.id);
         await service.setElementTemplates(secondEditor.id);
-        secondEditor.hidden = true;
+        secondEditor.page = "unloaded";
         fileContents.set(file, JSON.stringify({ name: "Avocado" }));
 
         service.refreshElementTemplates(editor.id);
@@ -423,7 +423,7 @@ describe("BpmnElementTemplatesService template cache", () => {
         expect(postedTemplates(editor)).toEqual([[{ name: "Apple" }], [{ name: "Avocado" }]]);
 
         // A webview shown again asks for its templates.
-        secondEditor.hidden = false;
+        secondEditor.page = "shown";
         await service.setElementTemplates(secondEditor.id);
         expect(postedTemplates(secondEditor)).toEqual([[{ name: "Apple" }], [{ name: "Avocado" }]]);
     });
@@ -622,11 +622,11 @@ describe("BpmnElementTemplatesService with the user's template switches", () => 
         const { service, host, editor, addTemplate } = createService({ switches: true });
         addTemplate(ROOT_TEMPLATES, "mail.json", { id: "mail", name: "Mail" });
         await service.setElementTemplates(editor.id);
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await host.templatePreferences.change(templatePreferenceChange("project", [MAIL_OFF], []));
         await service.refreshOffers();
-        editor.hidden = false;
+        editor.page = "shown";
         await service.setElementTemplates(editor.id);
 
         expect(postedHidden(editor)).toEqual([

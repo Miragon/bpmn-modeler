@@ -1,34 +1,32 @@
-/** An editor's page: drawn, alive behind another tab, or torn down until it is shown again. */
-export type PageVisibility = "shown" | "keptHidden" | "unloaded";
+import { PageVisibility, takesImportNow } from "../../kernel/domain/pageVisibility";
 
-/** `keptWhenHidden`: the host keeps the page alive while its tab is hidden. */
-export function pageVisibility(panel: {
-    visible: boolean;
-    keptWhenHidden: boolean;
-}): PageVisibility {
-    if (panel.visible) return "shown";
-    return panel.keptWhenHidden ? "keptHidden" : "unloaded";
-}
+/** What a page re-imports when it gets it: the document's newest text, or the language its labels are drawn in. */
+export type OwedPost = "language" | "document";
+
+// The document last, so the newest text is the page's last import.
+const CATCH_UP_ORDER: readonly OwedPost[] = ["language", "document"];
 
 /**
- * A page kept alive behind another tab imports no document: a hidden frame may
- * lay a diagram out wrong (Theia hides it with `display: none`) and spends CPU
- * for nothing. It owes the page one render with the newest text once shown.
- * An unloaded page is posted to as before: the host rejects the post, and the
- * page asks for its document itself when it loads again.
+ * The posts kept from a page while it is kept hidden ({@link takesImportNow}),
+ * owed to it once it is shown: each kind once, with the newest value then.
  */
 export class OwedRender {
-    private owed = false;
+    private readonly owed = new Set<OwedPost>();
 
-    render(page: PageVisibility): "post" | "owe" {
-        this.owed = page === "keptHidden";
-        return this.owed ? "owe" : "post";
+    post(kind: OwedPost, page: PageVisibility): "post" | "owe" {
+        if (takesImportNow(page)) {
+            this.owed.delete(kind);
+            return "post";
+        }
+        this.owed.add(kind);
+        return "owe";
     }
 
-    /** Whether the page, now `page`, is due the render kept from it; a due render is settled. */
-    pageChanged(page: PageVisibility): boolean {
-        if (page !== "shown" || !this.owed) return false;
-        this.owed = false;
-        return true;
+    /** What the page, now `page`, is due of the posts kept from it; a due post is settled. */
+    pageChanged(page: PageVisibility): readonly OwedPost[] {
+        if (page !== "shown") return [];
+        const due = CATCH_UP_ORDER.filter((kind) => this.owed.has(kind));
+        this.owed.clear();
+        return due;
     }
 }

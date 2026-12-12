@@ -112,3 +112,39 @@ describe("WebviewPaneHandle.revision", () => {
         expect(asked).toStrictEqual(["/repo/order.bpmn", "/repo/order.bpmn"]);
     });
 });
+
+describe("WebviewPaneHandle.pageVisibility", () => {
+    // Retain is per view type: the BPMN editor's keeps its diff panes alive too.
+    it.each([
+        { retainContextWhenHidden: true, hidden: "keptHidden" },
+        { retainContextWhenHidden: false, hidden: "unloaded" },
+    ])(
+        "reports a pane retained $retainContextWhenHidden as $hidden while hidden, and shown again",
+        ({ retainContextWhenHidden, hidden }) => {
+            const listeners = new Set<() => void>();
+            const panel = {
+                visible: true,
+                options: { retainContextWhenHidden },
+                onDidChangeViewState: (listener: () => void) => {
+                    listeners.add(listener);
+                    return { dispose: () => listeners.delete(listener) };
+                },
+            };
+            const pane = new WebviewPaneHandle(
+                panel as unknown as WebviewPanel,
+                {} as TextDocument,
+                "bpmnDiffPane",
+                GIT_CANNOT_TELL,
+            );
+            const reported: string[] = [];
+            pane.pageVisibility.onDidChange((page) => reported.push(page));
+
+            panel.visible = false;
+            listeners.forEach((listener) => listener());
+            panel.visible = true;
+            listeners.forEach((listener) => listener());
+
+            expect(reported).toEqual([hidden, "shown"]);
+        },
+    );
+});

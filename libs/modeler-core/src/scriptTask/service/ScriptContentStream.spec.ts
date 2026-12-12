@@ -127,7 +127,7 @@ describe("ScriptContentStream", () => {
 
     it("reports the editor of an edit its hidden webview missed, without logging", async () => {
         const { host, diagram, stream, hiddenEditors, task } = createStream();
-        diagram.hidden = true;
+        diagram.page = "unloaded";
 
         stream.push(TASK_PATH, task, "typed while hidden");
         await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
@@ -138,7 +138,7 @@ describe("ScriptContentStream", () => {
 
     it("reports a hidden webview's missed edit before flush resolves", async () => {
         const { diagram, stream, hiddenEditors, task } = createStream();
-        diagram.hidden = true;
+        diagram.page = "unloaded";
 
         stream.push(TASK_PATH, task, "typed while hidden");
         await stream.flush(TASK_PATH);
@@ -163,7 +163,7 @@ describe("ScriptContentStream", () => {
     it("needs no listener for hidden webviews", async () => {
         const host = createTestHost();
         const diagram = host.openEditor("/ws/order.bpmn");
-        diagram.hidden = true;
+        diagram.page = "unloaded";
         const stream = new ScriptContentStream(host.store, host.notifier);
 
         stream.push(TASK_PATH, scriptTaskOf(diagram.id), "typed while hidden");

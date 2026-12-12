@@ -414,10 +414,10 @@ describe("ScriptTabService", () => {
         async function typeWhileHidden() {
             const setup = createService();
             await setup.scriptTabs.open(setup.diagram.id, scriptTask());
-            setup.diagram.hidden = true;
+            setup.diagram.page = "unloaded";
             setup.scriptEditor.typeByUser(setup.taskFile, "typed while hidden");
             await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
-            setup.diagram.hidden = false;
+            setup.diagram.page = "shown";
             setup.diagram.posted.length = 0;
             return setup;
         }
@@ -457,12 +457,12 @@ describe("ScriptTabService", () => {
         it("keeps a tab whose closing flush found it hidden until the reload replayed it", async () => {
             const { diagram, scriptEditor, scriptTabs, taskFile } = createService();
             await scriptTabs.open(diagram.id, scriptTask());
-            diagram.hidden = true;
+            diagram.page = "unloaded";
             scriptEditor.typeByUser(taskFile, "typed");
 
             await scriptEditor.closeTabByUser(taskFile);
             expect(scriptTabs.editorOfTab(taskFile)).toBe(diagram.id);
-            diagram.hidden = false;
+            diagram.page = "shown";
             diagram.posted.length = 0;
             await scriptTabs.resync(diagram.id);
 
@@ -482,9 +482,9 @@ describe("ScriptTabService", () => {
 
         it("replays again on the next reload when it hid again before the replay", async () => {
             const { diagram, scriptTabs } = await typeWhileHidden();
-            diagram.hidden = true;
+            diagram.page = "unloaded";
             await scriptTabs.resync(diagram.id);
-            diagram.hidden = false;
+            diagram.page = "shown";
 
             await scriptTabs.resync(diagram.id);
 

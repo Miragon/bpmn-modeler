@@ -115,7 +115,7 @@ export class BpmnElementTemplatesService implements ArtifactChangeTarget {
             // Recorded in the tick of the post, so a switch change that follows
             // compares with what this post carries.
             const hidden = this.offers.hiddenForSend(editorId, sources);
-            const outcome = await this.editorStore.postUnlessHidden(
+            const outcome = await this.editorStore.postUnlessUnloaded(
                 editorId,
                 new ElementTemplatesQuery(templates, hidden),
             );
@@ -126,9 +126,11 @@ export class BpmnElementTemplatesService implements ArtifactChangeTarget {
                 return true;
             }
             this.recordTemplateLoad(this.templateLoadStatus.abandoned(request));
-            if (outcome === "hidden") {
+            if (outcome === "unloaded") {
                 // Shown again, the webview restarts and asks for its templates itself.
-                this.notifier.logDebug(`Element templates not sent to hidden editor: ${editorId}`);
+                this.notifier.logDebug(
+                    `Element templates not sent to torn-down editor: ${editorId}`,
+                );
                 return false;
             }
             return this.handleError(new Error("Setting the `elementTemplates` failed."));
@@ -147,13 +149,13 @@ export class BpmnElementTemplatesService implements ArtifactChangeTarget {
     /**
      * After the user's switches changed: sends each editor whose hidden
      * templates changed only those, so nothing is read or validated again.
-     * A hidden editor asks for its templates once shown and gets the current
+     * A torn-down editor asks for its templates once shown and gets the current
      * ones then; an editor the post did not reach gets them on the next change.
      */
     async refreshOffers(): Promise<void> {
         for (const [editorId, hidden] of this.offers.changedSinceSent()) {
             try {
-                const outcome = await this.editorStore.postUnlessHidden(
+                const outcome = await this.editorStore.postUnlessUnloaded(
                     editorId,
                     new HiddenElementTemplatesQuery(hidden),
                 );

@@ -240,7 +240,7 @@ export function describeEditorHandleContract(
 
                 expect(isHiddenEditorError(error)).toBe(true);
                 expect(fixture.receivedByWebview()).toEqual([]);
-                expect(fixture.handle.pageVisibility?.() ?? "unloaded").toBe("unloaded");
+                expect(fixture.handle.pageVisibility?.current() ?? "unloaded").toBe("unloaded");
             });
 
             it("delivers a post to a webview kept alive while hidden", async ({ skip }) => {
@@ -265,19 +265,18 @@ export function describeEditorHandleContract(
                     hidden: "keptHidden",
                 },
             ] as const)(
-                "reports a page the host $hide while hidden as $hidden, and as shown again with the value pageVisibility() reads",
+                "reports a page the host $hide while hidden as $hidden, and as shown again with the value current() reads",
                 ({ hideWith, hidden }, { skip }) => {
                     const hide = fixture[hideWith]?.bind(fixture);
                     const show = fixture.showWebview?.bind(fixture);
                     const { handle } = fixture;
-                    if (!hide || !show || !handle.onDidChangePageVisibility) {
+                    const report = handle.pageVisibility;
+                    if (!hide || !show || !report) {
                         return skip("the host does not hide its webview that way");
                     }
                     const reported: { page: string; read: string | undefined }[] = [];
-                    const before = handle.pageVisibility?.();
-                    handle.onDidChangePageVisibility((page) =>
-                        reported.push({ page, read: handle.pageVisibility?.() }),
-                    );
+                    const before = report.current();
+                    report.onDidChange((page) => reported.push({ page, read: report.current() }));
 
                     hide();
                     show();

@@ -7,9 +7,10 @@ import {
     SettingChange,
     settingChangeNaming,
 } from "../editorSession/domain/EditorSession";
-import { PageVisibility } from "../editorSession/domain/owedRender";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
 import { SettingKey } from "../kernel/domain/modelerSettings";
+import { PageVisibility } from "../kernel/domain/pageVisibility";
+import { PageVisibilityReport } from "../kernel/port/pageVisibilityReport";
 
 class Listeners<T> {
     private readonly callbacks = new Set<(event: T) => void>();
@@ -52,10 +53,12 @@ export class FakeEditorHandle implements EditorHandle {
     readonly posted: Array<Command | Query> = [];
     content: string;
     active = false;
-    /** A webview torn down while hidden rejects posts the way a host handle does. */
-    hidden = false;
-    /** A webview kept alive behind another tab still takes posts. */
-    keptHidden = false;
+    /**
+     * An `unloaded` page rejects posts the way a host handle does; a page kept
+     * hidden still takes them. Set it to place the page without a report;
+     * {@link hidePage} and {@link showPage} report the change.
+     */
+    page: PageVisibility = "shown";
     /** The host refuses writes and leaves the content as it is. */
     refusesWrites = false;
     /**
@@ -134,7 +137,7 @@ export class FakeEditorHandle implements EditorHandle {
     }
 
     async postMessage(message: Command | Query): Promise<boolean> {
-        if (this.hidden) {
+        if (this.page === "unloaded") {
             throw new Error("The active editor is hidden.");
         }
         this.posted.push(message);
@@ -157,14 +160,10 @@ export class FakeEditorHandle implements EditorHandle {
         return this.active;
     }
 
-    pageVisibility(): PageVisibility {
-        if (this.hidden) return "unloaded";
-        return this.keptHidden ? "keptHidden" : "shown";
-    }
-
-    onDidChangePageVisibility(callback: (page: PageVisibility) => void): EditorSubscription {
-        return this.pageVisibilityChanges.add(callback);
-    }
+    readonly pageVisibility: PageVisibilityReport = {
+        current: () => this.page,
+        onDidChange: (callback) => this.pageVisibilityChanges.add(callback),
+    };
 
     addSubscription(subscription: EditorSubscription): void {
         this.subscriptions.push(subscription);
@@ -213,16 +212,14 @@ export class FakeEditorHandle implements EditorHandle {
 
     /** Plays a tab switch away: `keep` keeps the page alive, otherwise the host tears it down. */
     hidePage({ keep }: { keep: boolean }): void {
-        this.keptHidden = keep;
-        this.hidden = !keep;
-        this.pageVisibilityChanges.emit(this.pageVisibility());
+        this.page = keep ? "keptHidden" : "unloaded";
+        this.pageVisibilityChanges.emit(this.page);
     }
 
     /** Plays a tab switch back to this editor. */
     showPage(): void {
-        this.keptHidden = false;
-        this.hidden = false;
-        this.pageVisibilityChanges.emit(this.pageVisibility());
+        this.page = "shown";
+        this.pageVisibilityChanges.emit(this.page);
     }
 
     /** Plays an external edit: replaces the content and fires the document change. */

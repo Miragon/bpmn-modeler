@@ -268,9 +268,9 @@ async function missEditWhileHidden(
     editor: FakeEditorHandle,
     path = scriptPath("groovy"),
 ): Promise<void> {
-    editor.hidden = true;
+    editor.page = "unloaded";
     await typeInScript(fireDocChange, path, "typed while hidden");
-    editor.hidden = false;
+    editor.page = "shown";
 }
 
 /**
@@ -533,7 +533,7 @@ describe("VsCodeScriptEditor document changes reported to ScriptTabService", () 
     it("buffers for resync instead of erroring when the webview is hidden", async () => {
         const { scriptTabs, fireDocChange, editor, notifier, scriptFiles } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
-        editor.hidden = true;
+        editor.page = "unloaded";
         scriptFiles.readFile.mockResolvedValue("buffered");
 
         await typeInScript(fireDocChange, scriptPath("groovy"), "buffered");
@@ -541,7 +541,7 @@ describe("VsCodeScriptEditor document changes reported to ScriptTabService", () 
         expect(notifier.logged("error")).toEqual([]);
 
         // The editor is now armed: a resync replays the buffered edit.
-        editor.hidden = false;
+        editor.page = "shown";
         await scriptTabs.resync(EDITOR_ID);
         // The lock re-broadcast is posted last; assert the content replay landed.
         expect(editor.posted).toContainEqual(
@@ -958,10 +958,10 @@ describe("VsCodeScriptEditor lock broadcast", () => {
     it("replays what a hidden webview missed, then locks its open scripts again (resync)", async () => {
         const { scriptTabs, fireDocChange, editor, scriptFiles } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
-        editor.hidden = true;
+        editor.page = "unloaded";
         scriptFiles.readFile.mockResolvedValue("buffered");
         await typeInScript(fireDocChange, scriptPath("groovy"), "buffered");
-        editor.hidden = false;
+        editor.page = "shown";
         setOpenTabs([scriptPath("groovy")]);
         clearPosted(editor);
 
@@ -1005,7 +1005,7 @@ describe("VsCodeScriptEditor lock broadcast", () => {
 
     it("tolerates a hidden webview during the lock broadcast without logging", async () => {
         const { scriptTabs, editor, notifier } = createService();
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await openCanonicalScript(scriptTabs, "groovy");
         // Let the fire-and-forget broadcast's rejection settle.

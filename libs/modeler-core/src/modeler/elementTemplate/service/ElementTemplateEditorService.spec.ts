@@ -53,7 +53,7 @@ describe("ElementTemplateEditorService", () => {
 
     it("stays quiet when the preview is hidden", async () => {
         const { service, host, editor } = createService(TEMPLATE);
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         expect(await service.display(editor.id)).toBe(false);
         expect(host.notifier.errors).toEqual([]);

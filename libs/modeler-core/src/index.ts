@@ -36,6 +36,7 @@ export * from "./kernel/domain/escapeRegExpLiteral";
 export { isIgnoredWatchDirName } from "./kernel/domain/excludedDirs";
 export * from "./kernel/domain/globToRegExp";
 export * from "./kernel/port/hostPorts";
+export type { PageVisibilityReport } from "./kernel/port/pageVisibilityReport";
 export * from "./kernel/port/repositoryFilesPort";
 export * from "./kernel/domain/http";
 export * from "./kernel/port/HttpClient";
@@ -61,6 +62,7 @@ export * from "./kernel/adapter/out/FetchHttpClient";
 export { ListReview } from "./kernel/adapter/out/ListReview";
 export type { ApprovalReviewPort, ApprovalReviewRequest } from "./kernel/port/approvalPorts";
 export * from "./kernel/domain/nonce";
+export * from "./kernel/domain/pageVisibility";
 
 // ── editorSession ────────────────────────────────────────────────────────────
 export { FOCUS_BPMN_DIAGRAM_MESSAGE } from "./editorSession/domain/CommandTarget";
@@ -68,7 +70,7 @@ export * from "./editorSession/domain/EditorSession";
 export * from "./editorSession/domain/documentRendering";
 export * from "./editorSession/domain/documentWrite";
 export * from "./editorSession/domain/EditorSessionParticipant";
-export { pageVisibility, type PageVisibility } from "./editorSession/domain/owedRender";
+export type { OwedPost } from "./editorSession/domain/owedRender";
 export * from "./editorSession/domain/session";
 export * from "./editorSession/service/DocumentFlushService";
 export * from "./editorSession/service/DroppedEditNotices";

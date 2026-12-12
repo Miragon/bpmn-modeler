@@ -104,7 +104,7 @@ export class BpmnDiffService {
      * Marks the pane ready, sends it the current locale, and once both panes
      * of the session report ready runs the differ, or sends a merge view's
      * panes the full state of its decisions: on every ready, since a pane
-     * that reloaded after a tab switch has lost what it showed.
+     * that reloaded (Reload Webviews, a file change) has lost what it showed.
      */
     async markReady(handle: DiffPaneHandle): Promise<void> {
         const armed = await this.relay.markReady(handle);
@@ -126,7 +126,8 @@ export class BpmnDiffService {
 
     /**
      * Posts the partner's viewport change to this pane so panning/zoom stays
-     * in lockstep.  Silently drops posts when the partner is hidden or gone.
+     * in lockstep. A partner kept hidden takes the post; one torn down or gone
+     * drops it silently.
      */
     forwardViewport(
         handle: DiffPaneHandle,
