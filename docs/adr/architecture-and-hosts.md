@@ -184,9 +184,9 @@ failing session hooks); the price is indirection.
 - `EditorSessionLifecycle` routes webview messages in document order and runs each
   `EditorSessionParticipant` in isolation, so one failing participant skips neither the
   others nor their teardown. Participants never see a host panel. A hidden editor is no
-  failure: `postUnlessHidden` holds back what a webview asks for and reports `"hidden"`
-  for what must be replayed. A page kept alive while hidden takes posts, but its document
-  render is owed until shown (`postDocumentRender`), as
+  failure: `postUnlessUnloaded` holds back what a torn-down webview asks for and reports
+  `"unloaded"` for what must be replayed. A page kept alive while hidden takes posts, but
+  its document render and language are owed until shown (`OwedRender`), as
   [editing across a re-import](editing-across-reimport.md) records.
 - A `*Feature` module (`BpmnEditorFeature`, `ElementTemplateEditorFeature`,
   `DeploymentFeature`, …) builds a context's services, one router from a `CommandTable`

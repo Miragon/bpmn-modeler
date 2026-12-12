@@ -244,11 +244,10 @@ made it, so a co-writer's change came undone for everyone
   `diagram.clear`); keeping it is the element-level import's job
   ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). A rebuilt page starts empty too:
   a window reload, Reload Webviews, Reload Modeler, an engine switch, or a tab moved to another
-  area in the desktop app. The
-  first undo or redo that then finds nothing says why, once per reset (`UndoHistoryReset`); a flag
-  in the webview state carries "had history" across a rebuild. A language refresh and a switch to
-  or from View clear silently. The hint wraps the stack's `undo` and `redo`, since the C7 and C8
-  panels undo on it past the editor actions.
+  area in the desktop app. The first undo or redo that then finds nothing says why, once per reset
+  (`UndoHistoryReset`); a flag in the webview state carries "had history" across a rebuild. A
+  language refresh and a switch to or from View clear silently. The hint wraps the stack's `undo`
+  and `redo`, since the C7 and C8 panels undo on it past the editor actions.
 - **The hint is the page's**, over the canvas, translated and announced politely: it shows where
   the eyes are when a key seems to do nothing, needs no host round trip and no status slot (which
   IntelliJ would have to place), and reads the same in every host of the page, IntelliJ and the
@@ -259,15 +258,17 @@ made it, so a co-writer's change came undone for everyone
   on every tab switch. Costs: about 54 MB (PSS) per hidden 281 KB diagram and about 14 MB per
   hidden small one (Linux); every BPMN page runs in one shared renderer process, so one crash
   takes every BPMN tab; retain is per view type, so the diff and merge panes are kept too, at
-  pure cost. A reload still clears the history. Showing a hidden tab gets faster (about 120 ms
-  against 440 ms on the large diagram).
-- **A hidden page imports nothing.** The core owes it the render (`OwedRender`) and posts the
-  newest text once the host reports it shown; the catch-up is an ordinary import, so it clears
-  the history and owes the outside-change hint. Theia hides a widget with `display: none`, where
-  an import may lay the diagram out wrong, and a hidden tab should cost no CPU. Only the document
-  render is owed: language, templates, lint and plugins still reach the live page, which no longer
-  asks for them again. A host that tears its page down (DMN, Form) is posted to as before, and
-  its page asks again when it loads. IntelliJ keeps its JCEF page and reports no visibility.
+  pure cost. A reload still clears the history; closing and reopening a tab clears it with no hint
+  ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)). Showing a hidden tab gets faster
+  (about 120 ms against 440 ms on the large diagram).
+- **A hidden page imports nothing.** What makes a page kept hidden re-import waits until the host
+  reports it shown and then goes out once, newest value only: the editor's document render and
+  language (`OwedRender`, document last) and a diff or merge pane's file (`fileOwed`). The catch-up
+  is an ordinary import: it clears the history and owes the outside-change hint. Theia hides a
+  widget with `display: none`, where an import may lay the diagram out wrong (not observed), and a
+  hidden tab should cost no CPU. Templates, lint, settings and plugins still reach the live page
+  without a re-import (a template change may redraw shapes there: accepted). A page torn down while
+  hidden (DMN, Form) is posted to as before; IntelliJ keeps its JCEF page and reports no visibility.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core. Parking the least recent
   hidden pages is held in reserve should the memory cost bite.
@@ -296,6 +297,6 @@ tag's end, and a rejection leaves no trace), the gated
 and the webview's `peerChange*` browser specs. Undo is held by `undoHistoryReset.spec.ts`,
 `undoKeyGuard.spec.ts`, the webview's `undoAfterOutsideChange.browser.spec.ts`,
 `EditorHistoryController.spec.ts`, the manifest contract and the `bpmn-editor` VS Code smoke suite.
-The owed render is held by `owedRender.spec.ts`, the store's and `BpmnModelerService`'s specs, the
-EditorHandle contract suite, the composition specs that pin which editors retain, and the
-standalone smoke.
+The owed render is held by `owedRender.spec.ts`, `diffPaneImport.spec.ts`, the store's, the
+services' and the handle contract specs, the composition specs that pin which editors retain, and
+the standalone smoke, which CI does not run.
