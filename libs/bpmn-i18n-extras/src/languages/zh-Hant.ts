@@ -606,8 +606,8 @@ const dictionary: Record<string, string> = {
     "The diagram can be edited again.": "該圖可以再次編輯。",
     "Undo history was reset by a change made outside this editor.":
         "復原歷程記錄已被此編輯器以外的變更重設。",
-    "Undo history was reset when this editor was hidden or reloaded.":
-        "此編輯器被隱藏或重新載入時，復原歷程記錄已重設。",
+    "Undo history was reset when this editor was reloaded.":
+        "此編輯器重新載入時，復原歷程記錄已重設。",
 };
 
 export default dictionary;

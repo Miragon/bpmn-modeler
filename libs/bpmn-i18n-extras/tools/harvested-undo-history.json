@@ -3,6 +3,6 @@
     "count": 2,
     "keys": [
         "Undo history was reset by a change made outside this editor.",
-        "Undo history was reset when this editor was hidden or reloaded."
+        "Undo history was reset when this editor was reloaded."
     ]
 }

@@ -18,7 +18,7 @@ export class UndoHistoryReset {
 
     private constructor(private readonly owed: UndoHistoryResetCause | undefined) {}
 
-    /** A host that hides a page tears it down, and the new page starts with no history. */
+    /** A reloaded page starts with no history. */
     static afterPageReload(pageBeforeHadHistory: boolean): UndoHistoryReset {
         return pageBeforeHadHistory
             ? new UndoHistoryReset("pageReloaded")
@@ -49,7 +49,7 @@ export class UndoHistoryReset {
 
 const RESET_TEXTS: Record<UndoHistoryResetCause, string> = {
     outsideChange: "Undo history was reset by a change made outside this editor.",
-    pageReloaded: "Undo history was reset when this editor was hidden or reloaded.",
+    pageReloaded: "Undo history was reset when this editor was reloaded.",
 };
 
 /** The English source text; the page translates it. */

@@ -652,8 +652,8 @@ const dictionary: Record<string, string> = {
     "The diagram can be edited again.": "The diagram can be edited again.",
     "Undo history was reset by a change made outside this editor.":
         "Undo history was reset by a change made outside this editor.",
-    "Undo history was reset when this editor was hidden or reloaded.":
-        "Undo history was reset when this editor was hidden or reloaded.",
+    "Undo history was reset when this editor was reloaded.":
+        "Undo history was reset when this editor was reloaded.",
 };
 
 export default dictionary;

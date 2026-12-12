@@ -685,8 +685,8 @@ const dictionary: Record<string, string> = {
     "The diagram can be edited again.": "Het diagram kan weer worden bewerkt.",
     "Undo history was reset by a change made outside this editor.":
         "De geschiedenis voor ongedaan maken is gewist door een wijziging buiten deze editor.",
-    "Undo history was reset when this editor was hidden or reloaded.":
-        "De geschiedenis voor ongedaan maken is gewist toen deze editor werd verborgen of opnieuw geladen.",
+    "Undo history was reset when this editor was reloaded.":
+        "De geschiedenis voor ongedaan maken is gewist toen deze editor opnieuw werd geladen.",
 };
 
 export default dictionary;

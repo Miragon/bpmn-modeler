@@ -83,7 +83,7 @@ describe("isOutsideChangeResetHint", () => {
     it.each([
         ["Undo history was reset by a change made outside this editor.", true],
         ["  Undo history was reset by a change made outside this editor.\n", true],
-        ["Undo history was reset when this editor was hidden or reloaded.", false],
+        ["Undo history was reset when this editor was reloaded.", false],
         ["", false],
         [null, false],
     ])("reads %j", (hint, outsideChange) => {
