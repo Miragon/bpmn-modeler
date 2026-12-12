@@ -320,11 +320,11 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
             ...large,
             facts: {
                 ...large.facts,
-                fixture: { name: "large-500", bytes: 310_621, shapes: 500, generated: true },
+                fixture: { name: "large-500", bytes: 312_691, shapes: 500, generated: true },
             },
         });
         expect(text).toMatch(
-            /fixture\s+large-500 \(500 shapes, 303 KiB, generated, written as our editor writes it\)/,
+            /fixture\s+large-500 \(500 shapes, 305 KiB, generated, written as our editor writes it\)/,
         );
     });
 });

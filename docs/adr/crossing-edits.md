@@ -91,6 +91,9 @@ outside this repository.
   the run could not take is printed as "not measured", never as 0: a try that failed in the
   harness or a follow-up drag that could not be made keeps a criterion from reading "met". The race
   band counts only tries in which designIQ refused a pull, and criterion 4 needs 100 of them.
+- **Only the edit as made counts as kept.** A drop that lands a part of the delta, further, the other
+  way or off its axis, and a typed panel value that never reaches the room count as lost edits: the
+  room then holds something other than what the user did, and "kept" would hide a broken carry.
 - **The page times the peer's change.** Our webview stamps the mutation that draws the peer's
   change and the next frame after it; the offset to the runner's clock is measured by round trips
   before each try, since the renderer's and Node's epoch clocks can drift apart over a long run.

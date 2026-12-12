@@ -474,7 +474,7 @@ the command is used.
 
 **The model is an input too.** `--fixture order` (the default) is the 4-shape
 `test/soak/fixtures/processes/order.bpmn`. `--fixture large-500` generates the
-500-node model of `scripts/perf/` (about 303 KiB, over designIQ's 192 KiB of
+500-node model of `scripts/perf/` (305 KiB, over designIQ's 192 KiB of
 design-iq#522) and writes it as our editor does, so our first edit changes
 only the lines it means to. Our editor opens it fitted at about 5 %; the
 soak zooms to 74 % with the view island's buttons and drags the canvas until
@@ -524,9 +524,9 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again |
 | `save` | The peer writes a non-ASCII name whose length changes the file's byte size, we drag and save |
 
-On a fixture over 192 KiB a save after a plain drag fails too, so the soak
-does not tell which mechanism of design-iq#522 failed a save; the summary says
-so.
+On a fixture over 192 KiB designIQ `main` also fails the save after a plain
+drag, so the soak does not tell which mechanism of design-iq#522 failed a
+save; the summary says so.
 
 **The peer's shown time.** Every scenario that waits for the peer's change
 times it from the peer client's write to the change drawn on our canvas: our
