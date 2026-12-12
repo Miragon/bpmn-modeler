@@ -160,6 +160,9 @@ export class ScenarioRunner {
                 ...(outcome?.peer ? { peer: { landed: outcome.peer.landed(roomText) } } : {}),
                 ...(outcome?.race ? { race: outcome.race(settled) } : {}),
                 ...(outcome?.undo ? { undo: outcome.undo } : {}),
+                ...(outcome?.undoAfterOwnEdit
+                    ? { undoAfterOwnEdit: outcome.undoAfterOwnEdit }
+                    : {}),
                 roomText,
                 document,
                 tabDirty,

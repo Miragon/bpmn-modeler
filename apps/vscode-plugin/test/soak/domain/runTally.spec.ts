@@ -26,6 +26,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         offsetMs: null,
         fireDelayMs: null,
         undo: null,
+        undoAfterOwnEdit: null,
         notices: [],
         pageErrors: 0,
         findings: [],
@@ -35,6 +36,15 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
 
 const raceTry = (overrides: Partial<TryVerdict> = {}) =>
     verdict({ scenario: "race-band", band: "miss", ...overrides });
+
+/** An undo-after-peer try whose second Ctrl+Z undid our own edit: the key reached the editor. */
+const undoTry = (overrides: Partial<TryVerdict> = {}) =>
+    verdict({
+        scenario: "undo-after-peer",
+        undo: "nothing",
+        undoAfterOwnEdit: "localUndone",
+        ...overrides,
+    });
 
 describe("tallyRun", () => {
     it("sums each scenario's outcomes", () => {
@@ -104,6 +114,22 @@ describe("tallyRun", () => {
             nothing: 0,
         });
     });
+
+    it("counts what Ctrl+Z after our own edit undid", () => {
+        const tally = tallyRun([
+            verdict({ scenario: "undo-after-peer", undoAfterOwnEdit: "localUndone" }),
+            verdict({ scenario: "undo-after-peer", undoAfterOwnEdit: "localUndone" }),
+            verdict({ scenario: "undo-after-peer", undoAfterOwnEdit: "nothing" }),
+            verdict({ scenario: "undo-after-peer", undoAfterOwnEdit: "localNotInRoom" }),
+        ]);
+        expect(tally.scenarios[0].undoAfterOwnEdit).toEqual({
+            localUndone: 2,
+            peerReverted: 0,
+            both: 0,
+            nothing: 1,
+            localNotInRoom: 1,
+        });
+    });
 });
 
 describe("criterionVerdicts", () => {
@@ -115,7 +141,7 @@ describe("criterionVerdicts", () => {
         tallyRun([
             ...bandHits(MIN_BAND_HITS),
             raceTry(),
-            verdict({ scenario: "undo-after-peer", undo: "localUndone" }),
+            undoTry(),
             verdict({ scenario: "save" }),
             ...overrides.map((override) => verdict(override)),
         ]);
@@ -130,11 +156,7 @@ describe("criterionVerdicts", () => {
     });
 
     it("cannot meet 4 when the aim never reached the band", () => {
-        const tally = tallyRun([
-            raceTry(),
-            raceTry(),
-            verdict({ scenario: "undo-after-peer", undo: "localUndone" }),
-        ]);
+        const tally = tallyRun([raceTry(), raceTry(), undoTry()]);
         const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
         expect(four.status).toBe("notMeasured");
         expect(four.lines.join("\n")).toMatch(/not reached: 0 designIQ refusals in 2 aimed tries/);
@@ -161,6 +183,30 @@ describe("criterionVerdicts", () => {
         expect(four.lines.join("\n")).toMatch(/Ctrl\+Z: 1 of 2 tries reverted the peer's change/);
     });
 
+    it("says in how many tries Ctrl+Z undid our own edit and kept the peer's change", () => {
+        const tally = fullRun([
+            { scenario: "undo-after-peer", undo: "nothing", undoAfterOwnEdit: "nothing" },
+        ]);
+        const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
+        expect(four.lines.join("\n")).toMatch(
+            /Ctrl\+Z after our own edit: 1 of 2 tries undid it and kept the peer's change/,
+        );
+    });
+
+    it("cannot meet 4 when Ctrl+Z undid our own edit in no try: the key may never have arrived", () => {
+        const tally = tallyRun([
+            ...bandHits(MIN_BAND_HITS),
+            undoTry({ undoAfterOwnEdit: "nothing" }),
+            undoTry({ undoAfterOwnEdit: "localNotInRoom" }),
+            verdict({ scenario: "save" }),
+        ]);
+        const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
+        expect(four.status).toBe("notMeasured");
+        expect(four.lines.join("\n")).toMatch(
+            /not measured: Ctrl\+Z undid our own edit in none of 2 tries, so 0 reverts may mean the key never arrived/,
+        );
+    });
+
     it("states the upper bound of a zero", () => {
         const [four] = criterionVerdicts(fullRun(), ALL_DETECTORS_SEE);
         expect(four.lines.join("\n")).toMatch(
@@ -169,10 +215,7 @@ describe("criterionVerdicts", () => {
     });
 
     it("cannot meet 4 on fewer band hits than the epic asks for", () => {
-        const tally = tallyRun([
-            ...bandHits(7),
-            verdict({ scenario: "undo-after-peer", undo: "localUndone" }),
-        ]);
+        const tally = tallyRun([...bandHits(7), undoTry()]);
         const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
         expect(four.status).toBe("notMeasured");
         expect(four.lines.join("\n")).toMatch(

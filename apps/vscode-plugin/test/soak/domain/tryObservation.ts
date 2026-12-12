@@ -38,6 +38,12 @@ export interface UndoObservation {
     readonly peerReverted: boolean;
 }
 
+/** Ctrl+Z after an own edit on top of the peer's change: shows whether the key reached the editor. */
+export interface OwnEditUndoObservation extends UndoObservation {
+    /** Our edit was in the room just before the key; without it `localUndone` says nothing. */
+    readonly localInRoom: boolean;
+}
+
 /** The race band's timing of one try. */
 export interface RaceObservation {
     readonly fireDelayMs: number;
@@ -71,6 +77,7 @@ export interface TryObservation {
     readonly followUpError?: string;
     readonly race?: RaceObservation;
     readonly undo?: UndoObservation;
+    readonly undoAfterOwnEdit?: OwnEditUndoObservation;
     /** Scenario checks that failed, by a short name. */
     readonly findings?: readonly string[];
     /** The document's texts as VS Code changed it during the try, for a reader of tries.jsonl. */

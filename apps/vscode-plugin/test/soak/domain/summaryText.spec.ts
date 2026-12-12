@@ -27,6 +27,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         offsetMs: 1,
         fireDelayMs: -4,
         undo: null,
+        undoAfterOwnEdit: null,
         notices: [],
         pageErrors: 0,
         findings: [],
@@ -120,6 +121,31 @@ describe("formatRunSummary", () => {
         expect(failed).toMatch(/race-band: follow-up drag could not be made in 1 tries/);
     });
 
+    it("prints what each Ctrl+Z of the undo scenario undid", () => {
+        const undo = formatRunSummary(
+            summary("main", [
+                verdict({
+                    scenario: "undo-after-peer",
+                    band: null,
+                    undo: "nothing",
+                    undoAfterOwnEdit: "localUndone",
+                }),
+                verdict({
+                    scenario: "undo-after-peer",
+                    band: null,
+                    undo: "nothing",
+                    undoAfterOwnEdit: "localNotInRoom",
+                }),
+            ]),
+        );
+        expect(undo).toMatch(
+            /undo-after-peer: Ctrl\+Z after the peer's change undid: our edit only 0, the peer's change only 0, both 0, nothing 2/,
+        );
+        expect(undo).toMatch(
+            /undo-after-peer: Ctrl\+Z after our own edit on top undid: our edit only 1, the peer's change only 0, both 0, nothing 0; our edit not in the room before the key 1/,
+        );
+    });
+
     it("lists the notices shown", () => {
         expect(text).toMatch(/1× Your last edit in order\.bpmn could not be written to the file\./);
     });
@@ -186,5 +212,6 @@ describe("formatSideBySide", () => {
         expect(text).toMatch(/edits lost silently\s+0\s+0/);
         expect(text).toMatch(/edits lost with a notice\s+0\s+0/);
         expect(text).toMatch(/criterion 4\s+not met\s+not measured/);
+        expect(text).toMatch(/Ctrl\+Z undid our own edit\s+0\s+0/);
     });
 });

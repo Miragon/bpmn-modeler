@@ -8,7 +8,12 @@ import {
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
 import type { ScenarioName } from "./scenarioCatalog";
-import type { CanvasObservation, TryObservation, UndoObservation } from "./tryObservation";
+import type {
+    CanvasObservation,
+    OwnEditUndoObservation,
+    TryObservation,
+    UndoObservation,
+} from "./tryObservation";
 
 /** `lostLogOnly` and `lostSilently` both reach the user without a notice. */
 type LocalOutcome = "kept" | "lostWithNotice" | "lostLogOnly" | "lostSilently" | "notMade" | "none";
@@ -16,6 +21,9 @@ type LocalOutcome = "kept" | "lostWithNotice" | "lostLogOnly" | "lostSilently" |
 type PeerOutcome = "kept" | "reverted" | "none";
 
 export type UndoOutcome = "localUndone" | "peerReverted" | "both" | "nothing";
+
+/** `localNotInRoom`: our edit never reached the room, so the key's effect on it cannot be told. */
+export type OwnEditUndoOutcome = UndoOutcome | "localNotInRoom";
 
 export interface TryVerdict {
     readonly scenario: ScenarioName;
@@ -43,6 +51,7 @@ export interface TryVerdict {
     readonly offsetMs: number | null;
     readonly fireDelayMs: number | null;
     readonly undo: UndoOutcome | null;
+    readonly undoAfterOwnEdit: OwnEditUndoOutcome | null;
     readonly notices: readonly { readonly kind: NoticeKind; readonly text: string }[];
     readonly pageErrors: number;
     readonly findings: readonly string[];
@@ -96,6 +105,11 @@ function undoOutcome(undo: UndoObservation | undefined): UndoOutcome | null {
     return undo.localUndone ? "localUndone" : "nothing";
 }
 
+function ownEditUndoOutcome(undo: OwnEditUndoObservation | undefined): OwnEditUndoOutcome | null {
+    if (!undo) return null;
+    return undo.localInRoom ? undoOutcome(undo) : "localNotInRoom";
+}
+
 const count = <T>(items: readonly T[], predicate: (item: T) => boolean) =>
     items.filter(predicate).length;
 
@@ -135,6 +149,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             refusals: { total: 0, ours: 0, designIq: 0 },
             band: null,
             undo: null,
+            undoAfterOwnEdit: null,
         };
     }
     const fileModifiedSinceLogged = count(observation.rendererLog, isFileModifiedSince);
@@ -162,6 +177,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         refusals: { total: refusalsTotal, ours: refusalsOurs, designIq: designIqRefusals },
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
         undo: undoOutcome(observation.undo),
+        undoAfterOwnEdit: ownEditUndoOutcome(observation.undoAfterOwnEdit),
     };
 }
 
@@ -179,6 +195,7 @@ export function isNotable(verdict: TryVerdict): boolean {
         verdict.fileModifiedSince > 0 ||
         verdict.tabLeftDirty ||
         verdict.band === "hit" ||
+        (verdict.undoAfterOwnEdit !== null && verdict.undoAfterOwnEdit !== "localUndone") ||
         verdict.findings.length > 0
     );
 }

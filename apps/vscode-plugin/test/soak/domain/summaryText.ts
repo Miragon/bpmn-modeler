@@ -148,8 +148,10 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
     }
     if (tally.scenario === "undo-after-peer") {
         const { localUndone, peerReverted, both, nothing } = tally.undo;
+        const afterOwnEdit = tally.undoAfterOwnEdit;
         lines.push(
-            `Ctrl+Z undid: our edit only ${localUndone}, the peer's change only ${peerReverted}, both ${both}, nothing ${nothing}`,
+            `Ctrl+Z after the peer's change undid: our edit only ${localUndone}, the peer's change only ${peerReverted}, both ${both}, nothing ${nothing}`,
+            `Ctrl+Z after our own edit on top undid: our edit only ${afterOwnEdit.localUndone}, the peer's change only ${afterOwnEdit.peerReverted}, both ${afterOwnEdit.both}, nothing ${afterOwnEdit.nothing}; our edit not in the room before the key ${afterOwnEdit.localNotInRoom}`,
         );
     }
     if (tally.diverged > 0) lines.push(`document and room diverged after ${tally.diverged} tries`);
@@ -253,7 +255,15 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
         count("race band: hits reverted", (scenario) => scenario.bandHitReverts),
         count(
             "Ctrl+Z reverted the peer",
-            (scenario) => scenario.undo.peerReverted + scenario.undo.both,
+            (scenario) =>
+                scenario.undo.peerReverted +
+                scenario.undo.both +
+                scenario.undoAfterOwnEdit.peerReverted +
+                scenario.undoAfterOwnEdit.both,
+        ),
+        count(
+            "Ctrl+Z undid our own edit",
+            (scenario) => scenario.undoAfterOwnEdit.localUndone + scenario.undoAfterOwnEdit.both,
         ),
         count("wedged", (scenario) => scenario.wedged),
         count("follow-up drag not made", (scenario) => scenario.followUpFailed),

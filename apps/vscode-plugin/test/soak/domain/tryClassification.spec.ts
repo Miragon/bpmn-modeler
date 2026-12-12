@@ -269,6 +269,20 @@ describe("classifyTry", () => {
         expect(classifyTry(observation({ undo })).undo).toBe(outcome);
     });
 
+    it.each([
+        [{ localInRoom: true, localUndone: true, peerReverted: false }, "localUndone"],
+        [{ localInRoom: true, localUndone: false, peerReverted: true }, "peerReverted"],
+        [{ localInRoom: true, localUndone: true, peerReverted: true }, "both"],
+        [{ localInRoom: true, localUndone: false, peerReverted: false }, "nothing"],
+        [{ localInRoom: false, localUndone: false, peerReverted: false }, "localNotInRoom"],
+    ])("tells what Ctrl+Z after our own edit undid: %j", (undoAfterOwnEdit, outcome) => {
+        expect(classifyTry(observation({ undoAfterOwnEdit })).undoAfterOwnEdit).toBe(outcome);
+    });
+
+    it("leaves Ctrl+Z after our own edit out of a try that did not press it", () => {
+        expect(classifyTry(observation()).undoAfterOwnEdit).toBeNull();
+    });
+
     it("groups the notices by kind", () => {
         expect(
             classifyTry(
@@ -339,7 +353,20 @@ describe("isNotable", () => {
         ["a reverted peer change", { peer: { landed: false } }],
         ["a follow-up drag that could not be made", { followUp: "probeFailed" }],
         ["a finding", { findings: ["something"] }],
+        [
+            "a Ctrl+Z that did not undo our own edit",
+            { undoAfterOwnEdit: { localInRoom: true, localUndone: false, peerReverted: false } },
+        ],
+        [
+            "an own edit that was not in the room before Ctrl+Z",
+            { undoAfterOwnEdit: { localInRoom: false, localUndone: false, peerReverted: false } },
+        ],
     ])("keeps a try with %s", (_name, overrides) => {
         expect(isNotable(classifyTry(observation(overrides)))).toBe(true);
+    });
+
+    it("passes over a Ctrl+Z that undid our own edit and kept the peer's change", () => {
+        const undoAfterOwnEdit = { localInRoom: true, localUndone: true, peerReverted: false };
+        expect(isNotable(classifyTry(observation({ undoAfterOwnEdit })))).toBe(false);
     });
 });
