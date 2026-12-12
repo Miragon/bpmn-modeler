@@ -1,6 +1,7 @@
 import { ModelerSettingsSnapshot, settingKeyOf } from "../kernel/domain/modelerSettings";
 import { describeEditorHandleContract } from "./editorHandleContract";
 import { DocumentChangeStream, FakeEditorHandle } from "./FakeEditorHandle";
+import { describePageVisibilityContract } from "./pageVisibilityContract";
 
 describeEditorHandleContract("FakeEditorHandle", ({ fileName, content }) => {
     // Both documents share one change stream, as VS Code's global change event does.
@@ -31,5 +32,15 @@ describeEditorHandleContract("FakeEditorHandle", ({ fileName, content }) => {
         hideWebview: () => handle.hidePage({ keep: false }),
         hideWebviewKeepingPage: () => handle.hidePage({ keep: true }),
         showWebview: () => handle.showPage(),
+    };
+});
+
+describePageVisibilityContract("FakeEditorHandle's page", () => {
+    const handle = new FakeEditorHandle("/work/diagram.bpmn");
+    return {
+        report: handle.pageVisibility,
+        keepsPageWhenHidden: true,
+        hideTab: () => handle.hidePage({ keep: true }),
+        showTab: () => handle.showPage(),
     };
 });
