@@ -508,13 +508,16 @@ the command is used.
 | `label-typing` | Types a label while the peer's change is drawn |
 | `panel-typing` | Types in the properties panel; the peer writes 100 ms later |
 | `peer-empties` | The peer empties the room, then restores it |
-| `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again, which must undo that drag and keep the peer's change |
+| `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again |
 | `save` | The peer writes a non-ASCII name, we drag and save |
 
 An outside change clears the editor's own undo stack, so the first Ctrl+Z of
-`undo-after-peer` takes back nothing. The second shows whether the
-key reached the editor at all: if it undid our own drag in no try, criterion 4
-reads "not measured", as a 0 for the peer's reverts then says nothing.
+`undo-after-peer` should take back nothing and show the hint "Undo history was
+reset by a change made outside this editor.": the hint shows that key reached
+the editor. The second Ctrl+Z must undo our own drag and keep the peer's
+change. A try shows that Ctrl+Z kept the peer's change only when both keys
+show they arrived; a try in which a key showed nothing, or in which our drag
+was not in the room before a key, leaves criterion 4 "not measured".
 
 `race-band` aims the peer's write at our write and corrects the aim from the
 offset it measured. Only a try in which designIQ refused a pull says anything
