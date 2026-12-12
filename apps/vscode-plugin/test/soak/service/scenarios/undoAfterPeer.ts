@@ -1,5 +1,6 @@
-import { renameIn, shapeBoundsIn } from "../../domain/bpmnTextFacts";
-import type { OwnEditUndoObservation } from "../../domain/tryObservation";
+import { renameIn } from "../../domain/bpmnTextFacts";
+import type { UndoObservation } from "../../domain/tryObservation";
+import { undoEffect } from "../../domain/undoKeyEffect";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
 import { END_EVENT, hasMoved, isNamed, labelDrawn, OURS, PEERS } from "./fixtureElements";
 
@@ -15,7 +16,6 @@ export class UndoAfterPeer implements Scenario {
     async act(context: TryContext): Promise<TryOutcome> {
         const { peer, gestures, tryIndex } = context;
         const start = peer.text();
-        const startY = shapeBoundsIn(start, END_EVENT)?.y;
         const { made } = await gestures.drag(END_EVENT, 0, 40);
         const reached = await context.waitFor(
             async () => hasMoved(start, END_EVENT)(peer.text()),
@@ -29,46 +29,36 @@ export class UndoAfterPeer implements Scenario {
         await context.settle();
         await gestures.clickEmptyCanvas();
         const beforeKey = peer.text();
-        const peerBeforeKey = peerKept(beforeKey);
-        const movedBeforeKey = shapeBoundsIn(beforeKey, END_EVENT)?.y !== startY;
         await gestures.press("Control+Z");
         await context.settle();
-        const room = peer.text();
         return {
             local: { made, landed: () => reached },
             peer: { landed: peerKept },
-            undo: {
-                localUndone:
-                    reached && movedBeforeKey && shapeBoundsIn(room, END_EVENT)?.y === startY,
-                peerReverted: peerBeforeKey && !peerKept(room),
-            },
+            undo: undoEffect(
+                { beforeOwnEdit: start, beforeKey, afterKey: peer.text() },
+                END_EVENT,
+                peerKept,
+            ),
             undoAfterOwnEdit: await this.undoOwnEdit(context, peerKept),
-            findings: peerBeforeKey ? [] : ["the peer's change was not in the room before Ctrl+Z"],
+            findings: peerKept(beforeKey)
+                ? []
+                : ["the peer's change was not in the room before Ctrl+Z"],
         };
     }
 
     private async undoOwnEdit(
         context: TryContext,
         peerKept: (text: string) => boolean,
-    ): Promise<OwnEditUndoObservation> {
+    ): Promise<UndoObservation> {
         const { peer, gestures } = context;
-        const beforeEdit = peer.text();
-        const ownEditIn = hasMoved(beforeEdit, OURS);
+        const beforeOwnEdit = peer.text();
         await gestures.drag(OURS, 0, 40);
-        await context.waitFor(async () => ownEditIn(peer.text()), 3_000);
+        await context.waitFor(async () => hasMoved(beforeOwnEdit, OURS)(peer.text()), 3_000);
         await context.settle();
         await gestures.clickEmptyCanvas();
         const beforeKey = peer.text();
-        const localInRoom = ownEditIn(beforeKey);
-        const peerBeforeKey = peerKept(beforeKey);
         await gestures.press("Control+Z");
         await context.settle();
-        const room = peer.text();
-        return {
-            localInRoom,
-            localUndone:
-                localInRoom && shapeBoundsIn(room, OURS)?.y === shapeBoundsIn(beforeEdit, OURS)?.y,
-            peerReverted: peerBeforeKey && !peerKept(room),
-        };
+        return undoEffect({ beforeOwnEdit, beforeKey, afterKey: peer.text() }, OURS, peerKept);
     }
 }

@@ -261,10 +261,10 @@ describe("classifyTry", () => {
     });
 
     it.each([
-        [{ localUndone: true, peerReverted: false }, "localUndone"],
-        [{ localUndone: false, peerReverted: true }, "peerReverted"],
-        [{ localUndone: true, peerReverted: true }, "both"],
-        [{ localUndone: false, peerReverted: false }, "nothing"],
+        [{ localInRoom: true, localUndone: true, peerReverted: false }, "localUndone"],
+        [{ localInRoom: true, localUndone: false, peerReverted: true }, "peerReverted"],
+        [{ localInRoom: true, localUndone: true, peerReverted: true }, "both"],
+        [{ localInRoom: true, localUndone: false, peerReverted: false }, "nothing"],
     ])("tells what Ctrl+Z undid: %j", (undo, outcome) => {
         expect(classifyTry(observation({ undo })).undo).toBe(outcome);
     });

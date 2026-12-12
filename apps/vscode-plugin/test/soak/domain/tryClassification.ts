@@ -8,12 +8,7 @@ import {
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
 import type { ScenarioName } from "./scenarioCatalog";
-import type {
-    CanvasObservation,
-    OwnEditUndoObservation,
-    TryObservation,
-    UndoObservation,
-} from "./tryObservation";
+import type { CanvasObservation, TryObservation, UndoObservation } from "./tryObservation";
 
 /** `lostLogOnly` and `lostSilently` both reach the user without a notice. */
 type LocalOutcome = "kept" | "lostWithNotice" | "lostLogOnly" | "lostSilently" | "notMade" | "none";
@@ -105,7 +100,7 @@ function undoOutcome(undo: UndoObservation | undefined): UndoOutcome | null {
     return undo.localUndone ? "localUndone" : "nothing";
 }
 
-function ownEditUndoOutcome(undo: OwnEditUndoObservation | undefined): OwnEditUndoOutcome | null {
+function ownEditUndoOutcome(undo: UndoObservation | undefined): OwnEditUndoOutcome | null {
     if (!undo) return null;
     return undo.localInRoom ? undoOutcome(undo) : "localNotInRoom";
 }

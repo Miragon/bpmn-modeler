@@ -1,4 +1,5 @@
 import { nameIn, shapeBoundsIn } from "../../domain/bpmnTextFacts";
+import { movedBetween } from "../../domain/undoKeyEffect";
 import type { TryContext } from "../Scenario";
 
 /** The task our side moves or renames. */
@@ -12,11 +13,7 @@ export const END_EVENT = "EndEvent_OrderShipped";
 export const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "");
 
 export function hasMoved(start: string, elementId: string): (text: string) => boolean {
-    const before = shapeBoundsIn(start, elementId);
-    return (text) => {
-        const after = shapeBoundsIn(text, elementId);
-        return before !== null && after !== null && (after.x !== before.x || after.y !== before.y);
-    };
+    return (text) => movedBetween(start, text, elementId);
 }
 
 export function isNamed(elementId: string, name: string): (text: string) => boolean {

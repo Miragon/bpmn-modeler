@@ -1,9 +1,5 @@
 import type { ScenarioName } from "../domain/scenarioCatalog";
-import type {
-    OwnEditUndoObservation,
-    RaceObservation,
-    UndoObservation,
-} from "../domain/tryObservation";
+import type { RaceObservation, UndoObservation } from "../domain/tryObservation";
 import type { CanvasGestures } from "../port/CanvasGestures";
 import type { ChainObserver, DocumentChange } from "../port/ChainObserver";
 import type { ChainPeer } from "../port/ChainPeer";
@@ -36,7 +32,7 @@ export interface TryOutcome {
     readonly peer?: { landed(roomText: string): boolean };
     race?(settled: SettledTry): RaceObservation;
     readonly undo?: UndoObservation;
-    readonly undoAfterOwnEdit?: OwnEditUndoObservation;
+    readonly undoAfterOwnEdit?: UndoObservation;
     readonly findings?: readonly string[];
 }
 
