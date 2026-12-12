@@ -33,7 +33,7 @@ export class DragAcrossPeer implements Scenario {
                 judgeDragDelta({
                     before: before ?? homeOf(context, ours),
                     after: shapeBoundsIn(roomText, ours),
-                    screenDelta: { dx: 0, dy },
+                    delta: { dx: 0, dy },
                     scale,
                 }),
             findings:

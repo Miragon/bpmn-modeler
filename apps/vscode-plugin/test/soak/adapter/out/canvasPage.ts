@@ -3,7 +3,7 @@
 
 import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 
-/* global document, window, performance, MutationObserver, HTMLInputElement, HTMLTextAreaElement, requestAnimationFrame, SVGGElement */
+/* global document, window, performance, MutationObserver, HTMLInputElement, HTMLTextAreaElement, requestAnimationFrame, SVGGElement, DOMRect */
 
 export function isDragUnderWayInPage(): boolean {
     return (
@@ -91,4 +91,47 @@ export function pageNowInPage(): number {
 export function canvasScaleInPage(): number {
     const viewport = document.querySelector<SVGGElement>(".djs-container svg .viewport");
     return viewport?.transform.baseVal.consolidate()?.matrix.a ?? 1;
+}
+
+interface ScreenBox {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
+/**
+ * The elements' hit boxes as one box, and the part of the canvas a press
+ * reaches: right of the palette, above the bottom row of controls.
+ */
+export function revealLayoutInPage(
+    _body: Element,
+    elementIds: readonly string[],
+): { readonly elements: ScreenBox | null; readonly free: ScreenBox | null } {
+    const container = document.querySelector(".djs-container")?.getBoundingClientRect();
+    if (!container) return { elements: null, free: null };
+    const paletteRight = document.querySelector(".djs-palette")?.getBoundingClientRect().right ?? container.left;
+    const boxes = elementIds
+        .map((id) => document.querySelector(`.djs-element[data-element-id="${id}"] > .djs-hit`)?.getBoundingClientRect())
+        .filter((box): box is DOMRect => box !== undefined);
+    const elements =
+        boxes.length === elementIds.length
+            ? {
+                  left: Math.min(...boxes.map((box) => box.left)),
+                  top: Math.min(...boxes.map((box) => box.top)),
+                  right: Math.max(...boxes.map((box) => box.right)),
+                  bottom: Math.max(...boxes.map((box) => box.bottom)),
+              }
+            : null;
+    // The bottom row of islands (lint, simulate, zoom) covers about this much.
+    const bottomControls = 90;
+    return {
+        elements,
+        free: {
+            left: Math.max(container.left, paletteRight) + 10,
+            top: container.top + 10,
+            right: container.right - 10,
+            bottom: container.bottom - bottomControls,
+        },
+    };
 }

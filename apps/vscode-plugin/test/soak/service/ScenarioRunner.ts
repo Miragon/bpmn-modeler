@@ -297,6 +297,8 @@ export class ScenarioRunner {
         await delay(500);
         await gestures.openModel();
         await this.settle();
+        // After the settle: our editor fits a large diagram to the canvas once it is drawn.
+        await gestures.reveal(Object.values(this.options.fixture));
         this.needsFreshStart = false;
     }
 

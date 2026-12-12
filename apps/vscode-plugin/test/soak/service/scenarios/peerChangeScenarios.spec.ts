@@ -44,14 +44,11 @@ describe("the peer-change scenarios", () => {
         );
     });
 
-    it.each([
-        ["the whole delta", 1, "asDragged"],
-        ["the delta at the zoom the canvas reports", 0.5, "partial"],
-    ] as const)("judges a held drag's drop: %s", async (_name, scale, expected) => {
+    it("judges a held drag that dropped the whole delta as dragged", async () => {
         const chain = largeChain();
-        chain.scale = scale;
+        chain.scale = 0.74;
         const [verdict] = await runOn(chain, [{ scenario: new DragAcrossPeer(), tries: 1 }], large);
-        expect(verdict).toMatchObject({ local: "kept", dragDelta: expected });
+        expect(verdict).toMatchObject({ local: "kept", dragDelta: "asDragged" });
     });
 
     it("tells a drop that restarted midway", async () => {

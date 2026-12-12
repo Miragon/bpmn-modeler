@@ -85,6 +85,9 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
         this.canvasShown = null;
         this.document = { text: this.room, isDirty: false };
     }
+    async reveal(): Promise<void> {
+        return undefined;
+    }
     async pressOn(elementId: string): Promise<void> {
         this.held = { elementId, dx: 0, dy: 0 };
     }

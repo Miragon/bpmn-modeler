@@ -13,18 +13,19 @@ const GRID_STEP = 10;
 export function judgeDragDelta({
     before,
     after,
-    screenDelta,
+    delta: expected,
     scale,
 }: {
     readonly before: ShapeBounds;
     readonly after: ShapeBounds | null;
-    readonly screenDelta: { readonly dx: number; readonly dy: number };
+    /** In diagram units. */
+    readonly delta: { readonly dx: number; readonly dy: number };
+    /** The canvas's zoom: one pixel of the pointer is `1 / scale` units. */
     readonly scale: number;
 }): DragDelta {
     if (after === null) return "notMoved";
     const tolerance = GRID_STEP + Math.ceil(1 / scale);
     const moved = { dx: after.x - before.x, dy: after.y - before.y };
-    const expected = { dx: screenDelta.dx / scale, dy: screenDelta.dy / scale };
     const near = (actual: number, wanted: number) => Math.abs(actual - wanted) <= tolerance;
     if (near(moved.dx, expected.dx) && near(moved.dy, expected.dy)) return "asDragged";
     if (near(moved.dx, 0) && near(moved.dy, 0)) return "notMoved";
