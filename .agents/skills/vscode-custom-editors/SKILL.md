@@ -28,7 +28,7 @@ The `priority: "default"` means these editors open automatically. Users can stil
 
 The single generic controller has a `register(context)` instance method that calls `window.registerCustomEditorProvider()` (once per `viewType`) and pushes the disposable into the extension context.
 
-**Important**: BPMN and DMN editors do **not** pass `retainContextWhenHidden`. Their webviews are destroyed when hidden and recreated when shown again. `EditorSessionStore.postMessage()` throws an error if code tries to message a hidden webview. Only `DeploymentController` (which uses `registerWebviewViewProvider`, not `registerCustomEditorProvider`) passes `retainContextWhenHidden: true`.
+**Important**: the BPMN editor registers with `retainContextWhenHidden: true` (`ModelerEditorOptions.retainContextWhenHidden`), so its page and its own undo history live on behind another tab; the BPMN diff and merge panes share its view type and are retained too. The DMN and Form editors do not: their webviews are destroyed when hidden and recreated when shown, and `EditorSessionStore.postMessage()` throws for such a hidden webview. A BPMN page kept hidden takes posts, but imports no document: `BpmnModelerService.display` goes through `EditorSessionStore.postDocumentRender`, which owes the page the render (`OwedRender`) until the handle reports it shown, and `DocumentRenderParticipant` then posts the newest text (see `docs/adr/editing-across-reimport.md`).
 
 ### Controller Implementation
 

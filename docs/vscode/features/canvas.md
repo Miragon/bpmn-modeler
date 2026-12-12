@@ -42,8 +42,8 @@ undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Pale
 
 - A change from outside clears the undo history. The first undo or redo that then finds nothing says so once, at the
   bottom of the canvas.
-- In VS Code, switching to another tab and back, **Reload Modeler** and Reload Window clear the history too, and the
-  first empty undo says that.
+- Switching to another tab and back keeps the history. **Reload Modeler**, Reload Window and, in the desktop app,
+  moving the tab to another area clear it, and the first empty undo says that.
 - In a text field, the key undoes your typing in that field. In the properties panel it undoes the diagram.
 - **Edit > Undo** in the menu bar and the Command Palette's own **Undo** undo the file's last change, whoever made it.
   Use the keys or **Undo in Diagram** instead.
