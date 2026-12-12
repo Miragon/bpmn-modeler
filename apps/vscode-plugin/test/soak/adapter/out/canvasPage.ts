@@ -107,9 +107,13 @@ interface ScreenBox {
 export function revealLayoutInPage(
     _body: Element,
     elementIds: readonly string[],
-): { readonly elements: ScreenBox | null; readonly free: ScreenBox | null } {
+): {
+    readonly elements: ScreenBox | null;
+    readonly free: ScreenBox | null;
+    readonly container: { readonly left: number; readonly top: number } | null;
+} {
     const container = document.querySelector(".djs-container")?.getBoundingClientRect();
-    if (!container) return { elements: null, free: null };
+    if (!container) return { elements: null, free: null, container: null };
     const paletteRight = document.querySelector(".djs-palette")?.getBoundingClientRect().right ?? container.left;
     const boxes = elementIds
         .map((id) => document.querySelector(`.djs-element[data-element-id="${id}"] > .djs-hit`)?.getBoundingClientRect())
@@ -127,6 +131,7 @@ export function revealLayoutInPage(
     const bottomControls = 90;
     return {
         elements,
+        container: { left: container.left, top: container.top },
         free: {
             left: Math.max(container.left, paletteRight) + 10,
             top: container.top + 10,
@@ -148,7 +153,9 @@ export function emptyCanvasPointInPage(
             const y = free.top + ((free.bottom - free.top) * row) / 10;
             const end = { x: x + dx, y: y + dy };
             if (end.x < free.left || end.x > free.right || end.y < free.top || end.y > free.bottom) continue;
-            if (document.elementFromPoint(x, y) === canvas) return { x, y };
+            // The grid's pattern is bare canvas too.
+            const hit = document.elementFromPoint(x, y);
+            if (hit && canvas?.contains(hit) && !hit.closest(".djs-element")) return { x, y };
         }
     }
     return null;

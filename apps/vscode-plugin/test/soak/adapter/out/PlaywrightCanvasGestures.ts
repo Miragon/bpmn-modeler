@@ -76,8 +76,10 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         }
         this.scale = await this.canvasScale();
         for (let step = 0; step < MAX_PAN_DRAGS; step++) {
-            const { elements, free } = await this.revealLayout(elementIds);
-            if (!elements || !free) throw new Error(`no hit box for one of ${elementIds.join(", ")}`);
+            const { elements, free, container } = await this.revealLayout(elementIds);
+            if (!elements || !free || !container) {
+                throw new Error(`no hit box for one of ${elementIds.join(", ")}`);
+            }
             const needed = { ...elements, bottom: elements.bottom + DRAG_ROOM_UNITS * this.scale };
             if (
                 needed.left >= free.left &&
@@ -95,11 +97,18 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
                 .locator("body")
                 .evaluate(emptyCanvasPointInPage, { free, dx, dy }, { timeout: 5_000 });
             if (!start) throw new Error("no empty canvas to pan the diagram by");
+            // The layout is in the webview frame's coordinates, the mouse in the window's.
+            const containerBox = await this.session.webview().locator(".djs-container").first().boundingBox();
+            if (!containerBox) throw new Error("our page shows no canvas");
+            const from = {
+                x: start.x + containerBox.x - container.left,
+                y: start.y + containerBox.y - container.top,
+            };
             const { mouse } = this.session.page;
-            await mouse.move(start.x, start.y);
+            await mouse.move(from.x, from.y);
             await mouse.down();
             for (let move = 1; move <= 5; move++) {
-                await mouse.move(start.x + (dx * move) / 5, start.y + (dy * move) / 5);
+                await mouse.move(from.x + (dx * move) / 5, from.y + (dy * move) / 5);
             }
             await mouse.up();
             await delay(50);
