@@ -126,7 +126,7 @@ export class ScenarioRunner {
         this.previousTryEndedAt = observation.endedAt;
         await this.options.onTry(observation, verdict);
         this.options.log(
-            `${scenario.name} #${tryIndex}: ${verdict.harnessError ? `harness error ${verdict.harnessError}` : `local ${verdict.local}, peer ${verdict.peer}${verdict.band ? `, band ${verdict.band}` : ""}${verdict.wedged ? ", WEDGED" : ""}`}`,
+            `${scenario.name} #${tryIndex}: ${verdict.harnessError ? `harness error ${verdict.harnessError}` : `local ${verdict.local}, peer ${verdict.peer}${verdict.band ? `, band ${verdict.band}` : ""}${verdict.sameElement ? `, same element ${verdict.sameElement.crossing.order} ${verdict.sameElement.crossing.path} ${verdict.sameElement.verdict}` : ""}${verdict.wedged ? ", WEDGED" : ""}`}`,
         );
         if (verdict.harnessError !== null) this.needsFreshStart = true;
         else if (verdict.diverged) await this.converge(tryIndex);
