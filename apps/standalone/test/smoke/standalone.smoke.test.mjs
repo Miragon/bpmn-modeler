@@ -141,13 +141,25 @@ describe("the packaged standalone app", () => {
 
     after(async () => {
         await page?.screenshot({ path: path.join(results, "last.png") }).catch(() => {});
-        // Theia asks before it closes a window with an unsaved editor, and the edits leave one.
+        // Theia asks before it closes a window with an unsaved editor, and the undo leaves one.
         await Promise.race([
             app?.close(),
             delay(10_000).then(() => Promise.reject(new Error("the app did not close"))),
-        ]).catch(() => app?.process().kill("SIGKILL"));
+        ]).catch(async () => {
+            const electronProcess = app.process();
+            const exited = new Promise((resolve) => electronProcess.once("exit", resolve));
+            electronProcess.kill("SIGKILL");
+            await Promise.race([exited, delay(5_000)]);
+        });
         for (const directory of [home, workspace]) {
-            if (directory) rmSync(directory, { recursive: true, force: true });
+            if (directory) {
+                rmSync(directory, {
+                    recursive: true,
+                    force: true,
+                    maxRetries: 10,
+                    retryDelay: 200,
+                });
+            }
         }
     });
 
