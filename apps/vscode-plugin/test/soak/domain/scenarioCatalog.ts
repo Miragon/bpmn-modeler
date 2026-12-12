@@ -34,6 +34,7 @@ const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
         "same element = the same line (a task's name); a change of other lines of one element merges and is not played",
         "peer first is aimed through the page's import throttle with a primer change of another element; a crossing without a waiting import is sampled only by the band staircase of same-element-ours-first",
         "notice timing comes from forced same-line drops; mixed-cause notices and drops covered by an open notice are not timed",
+        "a notice that names another element by its id alone is not seen as naming elements not edited",
     ],
     "same-element-ours-first": [
         "ours first in the room is played by holding the peer's connection (a peer with latency); in VS Code by a staircase on the peer's fire delay",

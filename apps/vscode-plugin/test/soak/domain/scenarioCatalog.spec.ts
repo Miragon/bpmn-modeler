@@ -56,6 +56,7 @@ describe("the same-element scenarios", () => {
         expect(limits).toMatch(/same element = the same line/);
         expect(limits).toMatch(/import throttle/);
         expect(limits).toMatch(/holding the peer's connection/);
+        expect(limits).toMatch(/by its id alone is not seen/);
         expect(limits).toMatch(/criterion 3, not counted as a criterion 4 revert/);
         expect(limits).toMatch(/notice timing comes from forced same-line drops/);
     });
