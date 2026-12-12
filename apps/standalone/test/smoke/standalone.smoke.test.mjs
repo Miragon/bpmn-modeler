@@ -44,6 +44,21 @@ async function poll(describeWait, probe, timeoutMs = TIMEOUT_MS) {
     }
 }
 
+/** Settles as `promise` does, or rejects after `ms`; the timer does not keep the process alive once it settled. */
+async function within(ms, promise, message) {
+    const timer = new globalThis.AbortController();
+    try {
+        return await Promise.race([
+            promise,
+            delay(ms, undefined, { signal: timer.signal }).then(() => {
+                throw new Error(message);
+            }),
+        ]);
+    } finally {
+        timer.abort();
+    }
+}
+
 /** Theia opens a splash window first; the workbench is the window that renders the shell. */
 function workbenchWindow(app) {
     return poll("the workbench window", async () => {
@@ -142,14 +157,11 @@ describe("the packaged standalone app", () => {
     after(async () => {
         await page?.screenshot({ path: path.join(results, "last.png") }).catch(() => {});
         // Theia asks before it closes a window with an unsaved editor, and the undo leaves one.
-        await Promise.race([
-            app?.close(),
-            delay(10_000).then(() => Promise.reject(new Error("the app did not close"))),
-        ]).catch(async () => {
+        await within(10_000, app?.close(), "the app did not close").catch(async () => {
             const electronProcess = app.process();
             const exited = new Promise((resolve) => electronProcess.once("exit", resolve));
             electronProcess.kill("SIGKILL");
-            await Promise.race([exited, delay(5_000)]);
+            await within(5_000, exited, "the killed app did not exit").catch(() => {});
         });
         for (const directory of [home, workspace]) {
             if (directory) {
@@ -179,26 +191,39 @@ describe("the packaged standalone app", () => {
 
     it("draws a change made on disk behind another tab once its tab is shown, and keeps its undo across a tab switch", async () => {
         const first = path.join(workspace, "smoke.bpmn");
+        const second = path.join(workspace, "second.bpmn");
         const firstCanvas = await bpmnCanvasFrame(page);
-        assert.equal(
-            await editorTab(page, "smoke.bpmn").evaluate((tab) =>
-                tab.classList.contains("theia-mod-dirty"),
-            ),
-            false,
-            "Theia reloads only a clean document from disk",
-        );
-        await createBpmnModel(app, page, path.join(workspace, "second.bpmn"));
-        await bpmnCanvasFrame(page, firstCanvas);
+        await createBpmnModel(app, page, second);
+        const secondCanvas = await bpmnCanvasFrame(page, firstCanvas);
+        for (const fileName of ["smoke.bpmn", "second.bpmn"]) {
+            assert.equal(
+                await editorTab(page, fileName).evaluate((tab) =>
+                    tab.classList.contains("theia-mod-dirty"),
+                ),
+                false,
+                `Theia reloads only a clean document from disk: ${fileName}`,
+            );
+        }
 
-        writeFileSync(
-            first,
-            readFileSync(first, "utf8").replace(
-                '<bpmn:startEvent id="StartEvent_1"',
-                '<bpmn:startEvent id="StartEvent_1" name="Changed outside"',
-            ),
+        for (const [file, name] of [
+            [first, "Changed outside"],
+            [second, "Changed beside"],
+        ]) {
+            writeFileSync(
+                file,
+                readFileSync(file, "utf8").replace(
+                    '<bpmn:startEvent id="StartEvent_1"',
+                    `<bpmn:startEvent id="StartEvent_1" name="${name}"`,
+                ),
+            );
+        }
+        // The shown tab draws a change written with the hidden one's, so Theia's watcher has delivered both.
+        await poll(
+            "the shown tab drawing its outside change",
+            async () => (await startEventLabel(secondCanvas))?.text === "Changed beside",
         );
-        // Theia's file watcher and the page's import throttle both answer well within this.
-        await delay(5_000);
+        // Longer than the page's import throttle.
+        await delay(1_500);
         assert.equal(firstCanvas.isDetached(), false, "the hidden tab keeps its page");
         assert.equal(
             await startEventLabel(firstCanvas),
@@ -207,11 +232,10 @@ describe("the packaged standalone app", () => {
         );
         await editorTab(page, "smoke.bpmn").click();
 
-        const shown = await poll("the outside change drawn with a laid-out label", async () => {
+        await poll("the outside change drawn with a laid-out label", async () => {
             const label = await startEventLabel(firstCanvas);
-            return label?.text === "Changed outside" && label.width > 0 ? label : undefined;
+            return label?.text === "Changed outside" && label.width > 0;
         });
-        assert.ok(shown.width > 0);
 
         await firstCanvas.locator('.djs-shape[data-element-id="StartEvent_1"] > .djs-hit').click();
         await firstCanvas.locator('.djs-context-pad .entry[data-action="delete"]').click();
