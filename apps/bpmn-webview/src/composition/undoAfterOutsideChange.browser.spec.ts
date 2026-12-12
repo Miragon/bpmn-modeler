@@ -75,7 +75,10 @@ describe("undo in the BPMN editor after an outside change", () => {
     /** How many imports the surface finished, counted from now on. */
     function importsDone(): { readonly count: number } {
         const done = { count: 0 };
-        webview!.surface.get<EventBus>("eventBus").on("import.done", () => done.count++);
+        // A diagram-js listener that returns a value stops the event for later listeners.
+        webview!.surface.get<EventBus>("eventBus").on("import.done", () => {
+            done.count++;
+        });
         return done;
     }
 
