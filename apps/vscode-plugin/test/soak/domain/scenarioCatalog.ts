@@ -6,7 +6,6 @@ export const SCENARIO_NAMES = [
     "peer-empties",
     "undo-after-peer",
     "save",
-    "save-large-change",
 ] as const;
 
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
@@ -29,34 +28,28 @@ const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
     "peer-empties": [],
     "undo-after-peer": ["Ctrl+Z: which undo stack ran (VS Code's document or bpmn-js) is not seen"],
     "save": [],
-    "save-large-change": [],
 };
 
 /** designIQ's mechanism B of design-iq#522 fails saves of files above this. */
-const MECHANISM_B_BYTES = 192 * 1024;
+export const MECHANISM_B_BYTES = 192 * 1024;
 
 export function isSaveScenario(name: ScenarioName): boolean {
-    return name === "save" || name === "save-large-change";
-}
-
-/** Without `--scenarios`: every scenario that can reach what it is for on a fixture of `fixtureBytes`. */
-export function defaultScenarios(fixtureBytes: number): readonly ScenarioName[] {
-    return fixtureBytes > MECHANISM_B_BYTES
-        ? SCENARIO_NAMES
-        : SCENARIO_NAMES.filter((name) => name !== "save-large-change");
+    return name === "save";
 }
 
 /** What the scenarios run cannot see on a fixture of `fixtureBytes`. */
 export function limitsOf(scenarios: readonly ScenarioName[], fixtureBytes: number): string[] {
     const large = fixtureBytes > MECHANISM_B_BYTES;
-    const coversMechanismB = large && scenarios.includes("save-large-change");
     return [
         ...scenarios.flatMap((scenario) => SCENARIO_LIMITS[scenario]),
-        ...(scenarios.some(isSaveScenario) && !coversMechanismB
+        ...(scenarios.some(isSaveScenario) && !large
             ? ["save: mechanism B of design-iq#522 (files over 192 KiB) is not covered"]
             : []),
-        ...(scenarios.includes("save-large-change") && !large
-            ? ["save-large-change: the fixture is below 192 KiB, so it reaches no mechanism B"]
+        // There a save after a plain drag fails too, so a failed save has no control to tell it by.
+        ...(large
+            ? [
+                  "save: on a fixture over 192 KiB the soak does not tell which of design-iq#522's mechanisms failed a save",
+              ]
             : []),
     ];
 }

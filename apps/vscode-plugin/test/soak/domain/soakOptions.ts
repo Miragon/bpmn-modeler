@@ -10,7 +10,6 @@ export const DEFAULT_TRIES: Record<ScenarioName, number> = {
     "peer-empties": 5,
     "undo-after-peer": 10,
     "save": 10,
-    "save-large-change": 10,
 };
 
 export interface BandHitGoal {
@@ -22,8 +21,7 @@ interface SoakPlan {
     readonly designIqCheckout: string;
     readonly remote: string;
     readonly states: readonly { readonly text: string; readonly spec: DesignIqStateSpec }[];
-    /** `null`: the default set, which depends on the fixture's size (`defaultScenarios`). */
-    readonly scenarios: readonly ScenarioName[] | null;
+    readonly scenarios: readonly ScenarioName[];
     readonly tries: Record<ScenarioName, number>;
     /** The race band goes on past its tries until this many designIQ refusals, or `maxTries`. */
     readonly untilBandHits: BandHitGoal | null;
@@ -46,8 +44,7 @@ export const USAGE = `Usage: soak:real-chain --designiq <checkout> [options]
                              checkout as it is, else <ref>[+<pr>|+<branch>]..., such
                              as main+531+532: merged locally in a throwaway worktree
   --remote <name>            where refs and PRs are fetched from (default origin)
-  --scenarios <list>|all     ${SCENARIO_NAMES.join(", ")};
-                             default: all, save-large-change only on a fixture over 192 KiB
+  --scenarios <list>|all     ${SCENARIO_NAMES.join(", ")}
   --tries <n>|<name>=<n>,default=<n>
   --until-band-hits <n>      the race band goes on until n designIQ refusals...
   --max-tries <n>            ...or this many tries (required with --until-band-hits)
@@ -95,7 +92,7 @@ export function parseSoakOptions(
     let designIqCheckout: string | null = null;
     let remote = "origin";
     const stateTexts: string[] = [];
-    let scenarios: readonly ScenarioName[] | null = null;
+    let scenarios: readonly ScenarioName[] = SCENARIO_NAMES;
     let tries = { ...DEFAULT_TRIES };
     let untilBandHits: number | null = null;
     let maxTries: number | null = null;

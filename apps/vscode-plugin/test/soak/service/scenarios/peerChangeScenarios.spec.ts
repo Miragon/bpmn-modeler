@@ -10,7 +10,6 @@ import { FakeChain, moved, runOn } from "../testing/FakeChain";
 import { DragAcrossPeer } from "./dragAcrossPeer";
 import { LabelTyping } from "./labelTyping";
 import { PanelTyping } from "./panelTyping";
-import { SaveLargeChange } from "./save";
 
 const LARGE = generateLargeC7Model(largeModelPresets[500]).xml;
 const large = { text: LARGE, elements: FIXTURE_PROFILES["large-500"].elements };
@@ -100,16 +99,5 @@ describe("the peer-change scenarios", () => {
             local: "lostSilently",
             panelTiming: "crossedFieldReplaced",
         });
-    });
-
-    it("writes the large-model save's change across the whole text and waits for its label", async () => {
-        const chain = largeChain();
-        const [verdict] = await runOn(
-            chain,
-            [{ scenario: new SaveLargeChange(), tries: 1 }],
-            large,
-        );
-        expect(verdict).toMatchObject({ peer: "kept", local: "kept", peerShown: "shown" });
-        expect(nameIn(chain.room, "start_0")).toBe("Large 0 x");
     });
 });

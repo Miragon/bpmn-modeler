@@ -383,13 +383,6 @@ describe("criterionVerdicts", () => {
         ).toBe("notMeasured");
     });
 
-    it("measures 7 with the large-model save alone", () => {
-        const tally = tallyRun([verdict({ scenario: "save-large-change" })]);
-        expect(criterionVerdicts(tally, ALL_DETECTORS_SEE)[2].lines).not.toContain(
-            "not measured: save not run",
-        );
-    });
-
     it("measures nothing on a run whose tries all failed in the harness", () => {
         const tally = tallyRun([raceTry({ harnessError: "boom", local: "none", peer: "none" })]);
         expect(criterionVerdicts(tally, ALL_DETECTORS_SEE).map(({ status }) => status)).toEqual([

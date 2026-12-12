@@ -2,9 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { isDiagramText, nameIn, renameIn, shapeBoundsIn, shapeIdsIn } from "../../domain/bpmnTextFacts";
 import { FIXTURE_NAMES, FIXTURE_PROFILES } from "../../domain/fixtureCatalog";
+import { MECHANISM_B_BYTES } from "../../domain/scenarioCatalog";
 import { asOurEditorWritesIt, fixtureTextOf } from "./fixtureTexts";
-
-const MECHANISM_B_BYTES = 192 * 1024;
 
 describe("fixtureTextOf", () => {
     it.each(FIXTURE_NAMES)("gives %s a diagram whose roles the scenarios can read and change", async (name) => {

@@ -522,11 +522,11 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | `panel-typing` | Types in the properties panel; the peer's change is aimed to be drawn inside the panel's 600 ms debounce |
 | `peer-empties` | The peer empties the room, then restores it |
 | `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again |
-| `save` | The peer writes a non-ASCII name, we drag and save: mechanism A of design-iq#522 |
-| `save-large-change` | The peer writes an ASCII change whose changed middle spans nearly the whole file, we drag and save: mechanism B of design-iq#522 on a fixture over 192 KiB |
+| `save` | The peer writes a non-ASCII name whose length changes the file's byte size, we drag and save |
 
-Without `--scenarios` every scenario runs, `save-large-change` only on a
-fixture over 192 KiB; `--scenarios all` runs it on any fixture.
+On a fixture over 192 KiB a save after a plain drag fails too, so the soak
+does not tell which mechanism of design-iq#522 failed a save; the summary says
+so.
 
 **The peer's shown time.** Every scenario that waits for the peer's change
 times it from the peer client's write to the change drawn on our canvas: our

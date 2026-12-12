@@ -1,5 +1,4 @@
 import { renameIn } from "../../domain/bpmnTextFacts";
-import { spanningAsciiChange } from "../../domain/largeMiddleChange";
 import type { Scenario, TryContext, TryOutcome } from "../Scenario";
 import { hasMoved, homeOf, isNamed, towardHome } from "./fixtureElements";
 import { watchPeerChange } from "./peerChangeWatch";
@@ -34,10 +33,7 @@ async function peerChangeThenDragAndSave(
     };
 }
 
-/**
- * design-iq#522 mechanism A: a non-ASCII name whose length changes moves the
- * document's byte size, then our drag and Ctrl+S.
- */
+/** The peer renames with a non-ASCII name whose length changes the document's byte size; then our drag and Ctrl+S. */
 export class Save implements Scenario {
     readonly name = "save";
     readonly freshEditorPerTry = false;
@@ -49,25 +45,6 @@ export class Save implements Scenario {
             elementId: peers,
             name,
             text: () => renameIn(context.peer.text(), peers, name),
-        });
-    }
-}
-
-/**
- * design-iq#522 mechanism B: on a model over 192 KiB, an ASCII change whose
- * changed middle spans nearly the whole file, then our drag and Ctrl+S.
- * ASCII keeps mechanism A out, so a failed save here is B's.
- */
-export class SaveLargeChange implements Scenario {
-    readonly name = "save-large-change";
-    readonly freshEditorPerTry = false;
-
-    act(context: TryContext): Promise<TryOutcome> {
-        const { elementId, name } = spanningAsciiChange(context.peer.text(), context.tryIndex);
-        return peerChangeThenDragAndSave(context, {
-            elementId,
-            name,
-            text: () => spanningAsciiChange(context.peer.text(), context.tryIndex).text,
         });
     }
 }
