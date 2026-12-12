@@ -3,6 +3,7 @@ import type { VsCodeSession } from "../../../smoke/vscodeSession";
 import { parsedUri } from "../../../smoke/support/vscodeDriver";
 import {
     canvasScaleInPage,
+    emptyCanvasPointInPage,
     isDragUnderWayInPage,
     revealLayoutInPage,
     shapeCountInPage,
@@ -16,9 +17,8 @@ const LEAST_PRESSABLE_SCALE = 0.7;
 const MOST_PRESSABLE_SCALE = 1.25;
 /** Below the revealed elements, for a drag down. */
 const DRAG_ROOM_UNITS = 70;
-const MAX_WHEEL_STEPS = 40;
-/** diagram-js scrolls the canvas by this times a wheel's delta. */
-const WHEEL_SCROLL_FACTOR = 0.75;
+const MAX_ZOOM_STEPS = 12;
+const MAX_PAN_DRAGS = 30;
 const delay = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
@@ -57,30 +57,25 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         throw new Error(`${this.modelUri} never rendered in our editor`);
     }
 
-    /** diagram-js zooms on Ctrl+wheel around the pointer and scrolls on a plain wheel. */
+    /**
+     * Zooms with our view island's buttons and pans by dragging empty canvas:
+     * VS Code's webview takes Ctrl+wheel for itself.
+     */
     async reveal(elementIds: readonly string[]): Promise<void> {
-        const { mouse, keyboard } = this.session.page;
-        let unchanged = 0;
-        for (let step = 0, previous = Number.NaN; step < MAX_WHEEL_STEPS; step++) {
+        for (let step = 0, unchanged = 0, previous = Number.NaN; step < MAX_ZOOM_STEPS; step++) {
             const scale = await this.canvasScale();
             if (scale >= LEAST_PRESSABLE_SCALE && scale <= MOST_PRESSABLE_SCALE) break;
             unchanged = scale === previous ? unchanged + 1 : 0;
-            if (unchanged >= 3) throw new Error(`Ctrl+wheel does not zoom the canvas off ${scale.toFixed(2)}`);
+            if (unchanged >= 3) throw new Error(`the zoom buttons do not move the canvas off ${scale.toFixed(2)}`);
             previous = scale;
-            const { elements, free } = await this.revealLayout(elementIds);
-            if (!free) throw new Error("our page shows no canvas");
-            const anchor = elements ?? free;
-            await mouse.move(
-                clamp(anchor.left, free.left, free.right),
-                clamp(anchor.top, free.top, free.bottom),
-            );
-            await keyboard.down("Control");
-            await mouse.wheel(0, scale < LEAST_PRESSABLE_SCALE ? -100 : 100);
-            await keyboard.up("Control");
-            await delay(50);
+            await this.session
+                .webview()
+                .locator(scale < LEAST_PRESSABLE_SCALE ? ".view-island .zoom-in" : ".view-island .zoom-out")
+                .click({ timeout: 5_000 });
+            await delay(100);
         }
         this.scale = await this.canvasScale();
-        for (let step = 0; step < MAX_WHEEL_STEPS; step++) {
+        for (let step = 0; step < MAX_PAN_DRAGS; step++) {
             const { elements, free } = await this.revealLayout(elementIds);
             if (!elements || !free) throw new Error(`no hit box for one of ${elementIds.join(", ")}`);
             const needed = { ...elements, bottom: elements.bottom + DRAG_ROOM_UNITS * this.scale };
@@ -92,20 +87,24 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
             ) {
                 return;
             }
-            // Left and top first: what does not fit on the right stays out either way.
-            const dx = needed.left - (free.left + 20);
-            const dy = needed.top - (free.top + 20);
-            await mouse.move((free.left + free.right) / 2, (free.top + free.bottom) / 2);
-            await mouse.wheel(dx / WHEEL_SCROLL_FACTOR, dy / WHEEL_SCROLL_FACTOR);
-            await delay(50);
-            const moved = await this.revealLayout(elementIds);
-            if (moved.elements && moved.elements.left === elements.left && moved.elements.top === elements.top) {
-                break;
+            const reach = { x: (free.right - free.left) / 2, y: (free.bottom - free.top) / 2 };
+            const dx = clamp(free.left + 20 - needed.left, -reach.x, reach.x);
+            const dy = clamp(free.top + 20 - needed.top, -reach.y, reach.y);
+            const start = await this.session
+                .webview()
+                .locator("body")
+                .evaluate(emptyCanvasPointInPage, { free, dx, dy }, { timeout: 5_000 });
+            if (!start) throw new Error("no empty canvas to pan the diagram by");
+            const { mouse } = this.session.page;
+            await mouse.move(start.x, start.y);
+            await mouse.down();
+            for (let move = 1; move <= 5; move++) {
+                await mouse.move(start.x + (dx * move) / 5, start.y + (dy * move) / 5);
             }
+            await mouse.up();
+            await delay(50);
         }
-        throw new Error(
-            `${elementIds.join(", ")} do not fit the canvas at zoom ${this.scale.toFixed(2)}`,
-        );
+        throw new Error(`${elementIds.join(", ")} do not fit the canvas at zoom ${this.scale.toFixed(2)}`);
     }
 
     async pressOn(elementId: string): Promise<void> {

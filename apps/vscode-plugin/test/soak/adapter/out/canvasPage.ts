@@ -135,3 +135,21 @@ export function revealLayoutInPage(
         },
     };
 }
+
+/** A point of bare canvas from which a pan by `dx`, `dy` stays inside `free`; diagram-js pans on a drag there. */
+export function emptyCanvasPointInPage(
+    _body: Element,
+    { free, dx, dy }: { readonly free: ScreenBox; readonly dx: number; readonly dy: number },
+): { readonly x: number; readonly y: number } | null {
+    const canvas = document.querySelector(".djs-container > svg");
+    for (let row = 0; row <= 10; row++) {
+        for (let column = 0; column <= 10; column++) {
+            const x = free.left + ((free.right - free.left) * column) / 10;
+            const y = free.top + ((free.bottom - free.top) * row) / 10;
+            const end = { x: x + dx, y: y + dy };
+            if (end.x < free.left || end.x > free.right || end.y < free.top || end.y > free.bottom) continue;
+            if (document.elementFromPoint(x, y) === canvas) return { x, y };
+        }
+    }
+    return null;
+}
