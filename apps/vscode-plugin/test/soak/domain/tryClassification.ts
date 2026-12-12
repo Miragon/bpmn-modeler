@@ -1,4 +1,5 @@
 import { isDiagramText, shapeIdsIn } from "./bpmnTextFacts";
+import type { DragDelta } from "./dragDelta";
 import {
     isEditRefusal,
     isFileModifiedSince,
@@ -7,6 +8,8 @@ import {
     isSaveError,
 } from "./logLines";
 import { kindOfNotice, type NoticeKind } from "./noticeKinds";
+import type { PanelCrossing } from "./panelCrossing";
+import type { PeerShownOutcome } from "./peerShown";
 import type { ScenarioName } from "./scenarioCatalog";
 import type {
     CanvasObservation,
@@ -68,6 +71,10 @@ export interface TryVerdict {
     readonly undo: UndoAfterPeerOutcome | null;
     readonly undoAfterOwnEdit: OwnEditUndoOutcome | null;
     readonly undoProof: UndoProof | null;
+    readonly peerShown: PeerShownOutcome | null;
+    readonly peerShownMs: number | null;
+    readonly panelCrossing: PanelCrossing | null;
+    readonly dragDelta: DragDelta | null;
     readonly notices: readonly { readonly kind: NoticeKind; readonly text: string }[];
     readonly pageErrors: number;
     readonly findings: readonly string[];
@@ -189,6 +196,10 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         durationMs: observation.endedAt - observation.startedAt,
         offsetMs: observation.race?.offsetMs ?? null,
         fireDelayMs: observation.race?.fireDelayMs ?? null,
+        peerShown: observation.peerShown?.outcome ?? null,
+        peerShownMs: observation.peerShown?.shownMs ?? null,
+        panelCrossing: observation.panelCrossing ?? null,
+        dragDelta: observation.dragDelta ?? null,
         notices,
         pageErrors: observation.pageErrors.length,
         findings: observation.findings ?? [],
@@ -257,6 +268,8 @@ export function isNotable(verdict: TryVerdict): boolean {
         verdict.fileModifiedSince > 0 ||
         verdict.tabLeftDirty ||
         verdict.band === "hit" ||
+        verdict.peerShown === "notShown" ||
+        (verdict.dragDelta !== null && verdict.dragDelta !== "asDragged") ||
         (verdict.undoProof !== null && verdict.undoProof !== "arrived") ||
         verdict.findings.length > 0
     );

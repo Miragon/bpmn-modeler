@@ -2,6 +2,8 @@
 // same document comes second within the round trip to its main thread, a few
 // ms. The aim sweeps the peer's arrival across that window around our write.
 
+import { median } from "./statistics";
+
 /** Wanted offsets of the peer's change event after our write's change event. */
 export const BAND_TARGETS_MS: readonly number[] = [-3, -2, -1, 0, 1, 2, 3];
 
@@ -15,19 +17,16 @@ export interface RaceAim {
 
 export const INITIAL_AIM: RaceAim = { bias: 0, samples: [] };
 
-/** The upper median; `null` of no values. */
-export function median(values: readonly number[]): number | null {
-    if (values.length === 0) return null;
-    const sorted = [...values].sort((left, right) => left - right);
-    return sorted[Math.floor(sorted.length / 2)];
-}
-
 /**
  * Milliseconds from the release of our drag to the peer's write. Negative:
  * the peer writes first and the release follows that much later.
  */
-export function nextFireDelay(aim: RaceAim, tryIndex: number): number {
-    return BAND_TARGETS_MS[tryIndex % BAND_TARGETS_MS.length] - aim.bias;
+export function nextFireDelay(
+    aim: RaceAim,
+    tryIndex: number,
+    targets: readonly number[] = BAND_TARGETS_MS,
+): number {
+    return targets[tryIndex % targets.length] - aim.bias;
 }
 
 /** The aim after a try that fired at `fireDelayMs` and measured `offsetMs`, or nothing. */

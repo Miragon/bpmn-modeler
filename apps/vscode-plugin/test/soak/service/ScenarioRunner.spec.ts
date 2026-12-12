@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { renameIn, shapeBoundsIn } from "../domain/bpmnTextFacts";
 import type { Scenario, TryContext, TryOutcome } from "./Scenario";
-import { FOLLOW_UP_ELEMENT } from "./ScenarioRunner";
+import { FIXTURE_PROFILES } from "../domain/fixtureCatalog";
 import { FakeChain, FIXTURE, moved, runOn } from "./testing/FakeChain";
 
+const FOLLOW_UP_ELEMENT = FIXTURE_PROFILES.order.elements.followUp;
 const OUR_NOTICE = "Your last edit in order.bpmn could not be written to the file.";
 
 function scenario(

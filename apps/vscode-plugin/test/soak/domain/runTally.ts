@@ -1,6 +1,8 @@
+import type { DragDelta } from "./dragDelta";
 import type { NoticeKind } from "./noticeKinds";
+import type { PanelCrossing } from "./panelCrossing";
 import { zeroEventUpperBound } from "./raceAim";
-import type { Criterion, ScenarioName } from "./scenarioCatalog";
+import { type Criterion, isSaveScenario, type ScenarioName } from "./scenarioCatalog";
 import type {
     OwnEditUndoOutcome,
     TryVerdict,
@@ -55,6 +57,12 @@ export interface ScenarioTally {
     undo: Record<UndoAfterPeerOutcome, number>;
     undoAfterOwnEdit: Record<OwnEditUndoOutcome, number>;
     undoProof: Record<UndoProof, number>;
+    /** Per try the peer's change was waited for: its shown time, `null` when not shown within the wait. */
+    peerShownSamples: (number | null)[];
+    /** Drawn, but the page's clock could not time it. */
+    peerShownUntimed: number;
+    panelCrossings: Record<PanelCrossing, number>;
+    dragDeltas: Record<DragDelta, number>;
     noticesByKind: Partial<Record<NoticeKind, number>>;
     noticeTexts: { text: string; count: number }[];
     pageErrors: number;
@@ -109,6 +117,10 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
             localNotInRoom: 0,
         },
         undoProof: { arrived: 0, silent: 0, notJudged: 0 },
+        peerShownSamples: [],
+        peerShownUntimed: 0,
+        panelCrossings: { crossed: 0, peerBeforeTyped: 0, committedBeforePeer: 0, notShown: 0 },
+        dragDeltas: { asDragged: 0, partial: 0, notMoved: 0, offAxis: 0 },
         noticesByKind: {},
         noticeTexts: [],
         pageErrors: 0,
@@ -155,6 +167,11 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     if (verdict.undo !== null) tally.undo[verdict.undo] += 1;
     if (verdict.undoAfterOwnEdit !== null) tally.undoAfterOwnEdit[verdict.undoAfterOwnEdit] += 1;
     if (verdict.undoProof !== null) tally.undoProof[verdict.undoProof] += 1;
+    if (verdict.peerShown === "shown") tally.peerShownSamples.push(verdict.peerShownMs);
+    if (verdict.peerShown === "notShown") tally.peerShownSamples.push(null);
+    if (verdict.peerShown === "clockUnusable") tally.peerShownUntimed += 1;
+    if (verdict.panelCrossing !== null) tally.panelCrossings[verdict.panelCrossing] += 1;
+    if (verdict.dragDelta !== null) tally.dragDeltas[verdict.dragDelta] += 1;
     for (const { kind, text } of verdict.notices) {
         tally.noticesByKind[kind] = (tally.noticesByKind[kind] ?? 0) + 1;
         const known = tally.noticeTexts.find((entry) => entry.text === text);
@@ -295,12 +312,12 @@ function criterionFive(tally: RunTally): CriterionVerdict {
 }
 
 function criterionSeven(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
-    const save = tally.scenarios.find(({ scenario }) => scenario === "save");
+    const saves = tally.scenarios.filter(({ scenario }) => isSaveScenario(scenario));
     const fileModifiedSince = sum(tally.scenarios, (scenario) => scenario.fileModifiedSince);
     const dirty = sum(tally.scenarios, (scenario) => scenario.tabsLeftDirty);
     const lines = [`${fileModifiedSince} "File Modified Since", ${dirty} tries left the tab dirty`];
     const gaps: string[] = [];
-    if (!save || save.tries === 0) gaps.push("save not run");
+    if (sum(saves, (scenario) => scenario.tries) === 0) gaps.push("save not run");
     if (!detectors.saveErrorLog) gaps.push("save-error detector blind");
     gaps.push(...harnessGaps(tally));
     return {

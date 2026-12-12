@@ -5,8 +5,10 @@ import {
     type RunTally,
     type ScenarioTally,
 } from "./runTally";
-import { median } from "./raceAim";
-import { RUN_LIMITS, SCENARIO_LIMITS } from "./scenarioCatalog";
+import type { FixtureName } from "./fixtureCatalog";
+import { PEER_SHOWN_WAIT_MS } from "./peerShown";
+import { limitsOf, RUN_LIMITS } from "./scenarioCatalog";
+import { median, shownTimeSummary } from "./statistics";
 
 export interface DesignIqFacts {
     /** As given on the command line, such as `main+531+532` or `.`. */
@@ -31,6 +33,13 @@ interface RunFacts {
     readonly detectors: DetectorCheck;
     /** The designIQ band hits the race band was asked to go on for, or `null`. */
     readonly untilBandHits: number | null;
+    readonly fixture: {
+        readonly name: FixtureName;
+        readonly bytes: number;
+        readonly shapes: number;
+        /** Generated and written as our editor writes it, rather than a committed file. */
+        readonly generated: boolean;
+    };
 }
 
 export interface StateSummary {
@@ -62,6 +71,45 @@ function designIqLine({ designIq }: RunFacts): string {
         ? `; merged ${designIq.merged.map(({ label, commit }) => `${label} ${short(commit)}`).join(", ")}`
         : "";
     return `${head} (${base}${merged})`;
+}
+
+function fixtureLine({ fixture }: RunFacts): string {
+    const origin = fixture.generated ? ", generated, written as our editor writes it" : "";
+    return `${fixture.name} (${fixture.shapes} shapes, ${Math.round(fixture.bytes / 1024)} KiB${origin})`;
+}
+
+const seconds = (ms: number) => `${ms / 1000} s`;
+
+function shownMsText(rank: number | "aboveTimeout" | null): string {
+    if (rank === "aboveTimeout") return `above ${seconds(PEER_SHOWN_WAIT_MS)}`;
+    return rank === null ? "-" : `${rank} ms`;
+}
+
+function peerShownLine(tally: ScenarioTally): string | null {
+    const samples = tally.peerShownSamples;
+    if (samples.length === 0 && tally.peerShownUntimed === 0) return null;
+    const { notShown, medianMs, p95Ms } = shownTimeSummary(samples);
+    return [
+        `peer's change shown: median ${shownMsText(medianMs)}, p95 ${shownMsText(p95Ms)} over ${samples.length} tries`,
+        ...(notShown > 0 ? [`${notShown} not shown within ${seconds(PEER_SHOWN_WAIT_MS)}`] : []),
+        ...(tally.peerShownUntimed > 0
+            ? [`${tally.peerShownUntimed} drawn but not timed: the page's clock could not be read`]
+            : []),
+    ].join("; ");
+}
+
+function crossingLine({ panelCrossings }: ScenarioTally): string | null {
+    const { crossed, committedBeforePeer, peerBeforeTyped, notShown } = panelCrossings;
+    const total = crossed + committedBeforePeer + peerBeforeTyped + notShown;
+    if (total === 0) return null;
+    return `crossings: ${crossed} of ${total} (the peer's change drawn while our value waited in the field); committed before the peer ${committedBeforePeer}, peer before the typing ended ${peerBeforeTyped}, not shown ${notShown}`;
+}
+
+function dropLine({ dragDeltas }: ScenarioTally): string | null {
+    const { asDragged, partial, offAxis, notMoved } = dragDeltas;
+    const total = asDragged + partial + offAxis + notMoved;
+    if (total === 0) return null;
+    return `drop as dragged ${asDragged} of ${total} (partial ${partial}, off axis ${offAxis}, not moved ${notMoved})`;
 }
 
 function table(rows: readonly (readonly string[])[]): string[] {
@@ -156,6 +204,9 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
             `Ctrl+Z after our own edit on top undid: our edit only ${afterOwnEdit.localUndone}, the peer's change only ${afterOwnEdit.peerReverted}, both ${afterOwnEdit.both}, nothing ${afterOwnEdit.nothing}; our edit not in the room before the key ${afterOwnEdit.localNotInRoom}`,
         );
     }
+    for (const line of [peerShownLine(tally), crossingLine(tally), dropLine(tally)]) {
+        if (line !== null) lines.push(line);
+    }
     if (tally.diverged > 0) lines.push(`document and room diverged after ${tally.diverged} tries`);
     if (tally.followUpLost > 0) {
         lines.push(`follow-up drag lost with a log line in ${tally.followUpLost} tries`);
@@ -209,13 +260,17 @@ export function formatRunSummary({ facts, tally }: StateSummary): string {
                 .map((line) => `criterion ${criterion}: ${line.slice("not measured: ".length)}`),
         ),
         ...blindDetectors(facts.detectors),
-        ...tally.scenarios.flatMap(({ scenario }) => SCENARIO_LIMITS[scenario]),
+        ...limitsOf(
+            tally.scenarios.map(({ scenario }) => scenario),
+            facts.fixture.bytes,
+        ),
         ...RUN_LIMITS,
     ];
     return [
         `designIQ  ${designIqLine(facts)}`,
         `          designIQ VS Code extension ${facts.designIq.extensionVersion}, Live Host from the same commit, Node ${facts.designIq.nodeVersion}`,
         `ours      vs-code-bpmn-modeler ${facts.ours.version} at ${short(facts.ours.commit)}${facts.ours.dirty ? " (uncommitted changes)" : ""}`,
+        `fixture   ${fixtureLine(facts)}`,
         `VS Code ${facts.vscode.version} ${facts.vscode.platform}; started ${facts.startedAt}; ${tries} tries in ${duration(facts.durationMs)}`,
         "",
         ...table([HEADER, ...tally.scenarios.map(scenarioRow)]),
@@ -246,6 +301,23 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
     const count = (label: string, pick: (scenario: ScenarioTally) => number) =>
         row(label, ({ tally }) => String(totalOf(tally, pick)));
     const criteria = summaries.map(({ tally, facts }) => criterionVerdicts(tally, facts.detectors));
+    const timedScenarios = [
+        ...new Set(
+            summaries.flatMap(({ tally }) =>
+                tally.scenarios
+                    .filter(({ peerShownSamples }) => peerShownSamples.length > 0)
+                    .map(({ scenario }) => scenario),
+            ),
+        ),
+    ];
+    const shownP95 = (summary: StateSummary, scenario: string) => {
+        const samples =
+            summary.tally.scenarios.find((tally) => tally.scenario === scenario)
+                ?.peerShownSamples ?? [];
+        return samples.length === 0
+            ? "-"
+            : shownMsText(shownTimeSummary(samples).p95Ms).replace(/ ms$/, "");
+    };
     return table([
         row("", ({ facts }) => facts.designIq.stateSpec),
         row("commit", ({ facts }) => short(facts.designIq.commit)),
@@ -271,6 +343,9 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
         count("File Modified Since", (scenario) => scenario.fileModifiedSince),
         count("tabs left dirty", (scenario) => scenario.tabsLeftDirty),
         count("harness errors", (scenario) => scenario.harnessErrors),
+        ...timedScenarios.map((scenario) =>
+            row(`${scenario}: peer shown p95 (ms)`, (summary) => shownP95(summary, scenario)),
+        ),
         ...[0, 1, 2].map((index) =>
             row(
                 `criterion ${criteria[0][index].criterion}`,

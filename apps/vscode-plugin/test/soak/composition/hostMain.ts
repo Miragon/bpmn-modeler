@@ -23,12 +23,9 @@ import { GitDesignIqCheckout, MergeConflict } from "../adapter/out/GitDesignIqCh
 import { freeDualStackPort, LiveHostProcess } from "../adapter/out/LiveHostProcess";
 import { runCommand } from "../adapter/out/processes";
 import { stateLabel } from "../domain/designIqState";
-import {
-    type ContainerRunPlan,
-    SOAK_REPOSITORY,
-    SOAK_ROOM,
-    type StateRunPlan,
-} from "../domain/runPlan";
+import { fixtureTextOf } from "../adapter/out/fixtureTexts";
+import { FIXTURE_PROFILES, SOAK_REPOSITORY, soakRoomOf } from "../domain/fixtureCatalog";
+import type { ContainerRunPlan, StateRunPlan } from "../domain/runPlan";
 import { parseSoakOptions, USAGE } from "../domain/soakOptions";
 import { formatRunSummary, formatSideBySide, type StateSummary } from "../domain/summaryText";
 
@@ -186,6 +183,9 @@ export async function run(argv: readonly string[]): Promise<number> {
         await saveManifest();
         await mkdir(results, { recursive: true });
         const image = await smokeImage(engine, "real-chain-soak");
+        const fixture = FIXTURE_PROFILES[plan.fixture];
+        const fixtureText = await fixtureTextOf(fixture);
+        await writeFile(join(workDirectory, "fixture.bpmn"), fixtureText);
         const states: StateRunPlan[] = [];
         const labels = new Set<string>();
         for (const { text, spec } of plan.states) {
@@ -210,6 +210,7 @@ export async function run(argv: readonly string[]): Promise<number> {
             const content = join(stateWork, "content");
             // A fresh copy each run: the Live Host writes the room back into its content folder.
             await cp(FIXTURES, content, { recursive: true });
+            await writeFile(join(content, "processes", fixture.fileName), fixtureText);
             await mkdir(join(results, label), { recursive: true });
             const port = await freeDualStackPort();
             const liveHost = LiveHostProcess.spawn({
@@ -244,7 +245,11 @@ export async function run(argv: readonly string[]): Promise<number> {
             untilBandHits: plan.untilBandHits,
             vscodeVersion: plan.vscodeVersion,
             liveHostName: hostNameFor(engine),
-            room: SOAK_ROOM,
+            fixture: {
+                name: fixture.name,
+                room: soakRoomOf(fixture),
+                textPath: "/soak/fixture.bpmn",
+            },
             ours: await ourCommit(),
             resultsDirectory: "/results",
         };

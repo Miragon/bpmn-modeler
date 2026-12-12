@@ -21180,6 +21180,7 @@ __metadata:
     "@vscode/test-electron": "npm:3.1.0"
     "@vscode/vsce": "npm:4.1.1"
     bpmn-moddle: "npm:10.4.0"
+    camunda-bpmn-moddle: "npm:8.0.2"
     copy-webpack-plugin: "npm:14.0.0"
     playwright-core: "npm:1.65.2"
     ts-loader: "npm:9.6.2"

@@ -6,6 +6,7 @@ export const SCENARIO_NAMES = [
     "peer-empties",
     "undo-after-peer",
     "save",
+    "save-large-change",
 ] as const;
 
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
@@ -18,7 +19,7 @@ export function isScenarioName(text: string): text is ScenarioName {
 export type Criterion = 4 | 5 | 7;
 
 /** What each scenario cannot see, printed instead of a 0. */
-export const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
+const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
     "race-band": [
         "race band: only tries with a designIQ refusal test design-iq#521; the others prove nothing about it",
     ],
@@ -27,8 +28,31 @@ export const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
     "panel-typing": [],
     "peer-empties": [],
     "undo-after-peer": ["Ctrl+Z: which undo stack ran (VS Code's document or bpmn-js) is not seen"],
-    "save": ["save: mechanism B of design-iq#522 (files over 192 KiB) is not covered"],
+    "save": [],
+    "save-large-change": [],
 };
+
+/** designIQ's mechanism B of design-iq#522 fails saves of files above this. */
+const MECHANISM_B_BYTES = 192 * 1024;
+
+export function isSaveScenario(name: ScenarioName): boolean {
+    return name === "save" || name === "save-large-change";
+}
+
+/** What the scenarios run cannot see on a fixture of `fixtureBytes`. */
+export function limitsOf(scenarios: readonly ScenarioName[], fixtureBytes: number): string[] {
+    const large = fixtureBytes > MECHANISM_B_BYTES;
+    const coversMechanismB = large && scenarios.includes("save-large-change");
+    return [
+        ...scenarios.flatMap((scenario) => SCENARIO_LIMITS[scenario]),
+        ...(scenarios.some(isSaveScenario) && !coversMechanismB
+            ? ["save: mechanism B of design-iq#522 (files over 192 KiB) is not covered"]
+            : []),
+        ...(scenarios.includes("save-large-change") && !large
+            ? ["save-large-change: the fixture is below 192 KiB, so it reaches no mechanism B"]
+            : []),
+    ];
+}
 
 /** What no scenario can see, printed with every summary. */
 export const RUN_LIMITS: readonly string[] = [

@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 
 import { nameIn, shapeBoundsIn } from "../../domain/bpmnTextFacts";
+import { FIXTURE_PROFILES, type FixtureElements } from "../../domain/fixtureCatalog";
 import type { LogLine } from "../../domain/logLines";
+import type { ClockSample } from "../../domain/pageClock";
+import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 import type { CanvasObservation, SeenNotice } from "../../domain/tryObservation";
 import type { CanvasGestures } from "../../port/CanvasGestures";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
@@ -44,7 +47,16 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     onPress: ((key: string) => void) | null = null;
     /** What the undo history hint shows, or `null`. */
     undoHint: string | null = null;
+    /** The canvas draws a watched peer change this long after the write; `null`: never. */
+    peerShownDelayMs: number | null = 40;
+    scale = 1;
+    /** The panel's Name field; typing fills it, nothing commits it unless `onType` does. */
+    panelValue: string | null = null;
+    onType: ((text: string) => void) | null = null;
     private changedAt = 0;
+    private watch: PeerChangeWatch | null = null;
+    private lastTypedAt: number | null = null;
+    private held: { elementId: string; dx: number; dy: number } | null = null;
 
     // ChainPeer
     text(): string {
@@ -73,14 +85,16 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
         this.canvasShown = null;
         this.document = { text: this.room, isDirty: false };
     }
-    async pressOn(): Promise<void> {
-        return undefined;
+    async pressOn(elementId: string): Promise<void> {
+        this.held = { elementId, dx: 0, dy: 0 };
     }
-    async moveBy(): Promise<void> {
-        return undefined;
+    async moveBy(dx: number, dy: number): Promise<void> {
+        if (this.held) this.held = { ...this.held, dx: this.held.dx + dx, dy: this.held.dy + dy };
     }
     async release(): Promise<void> {
-        return undefined;
+        const held = this.held;
+        this.held = null;
+        if (held && !this.wedged) this.write(moved(this.room, held.elementId, held.dx, held.dy));
     }
     async drag(elementId: string, dx: number, dy: number): Promise<{ made: boolean }> {
         if (this.onDrag) return this.onDrag(elementId, dx, dy);
@@ -99,8 +113,10 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     async focusPanelName(): Promise<void> {
         return undefined;
     }
-    async type(): Promise<void> {
-        return undefined;
+    async type(text: string): Promise<void> {
+        this.panelValue = text;
+        this.lastTypedAt = this.now();
+        this.onType?.(text);
     }
     async press(key: string): Promise<void> {
         this.onPress?.(key);
@@ -127,6 +143,40 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     async labelOnCanvas(elementId: string): Promise<string | null> {
         return nameIn(this.room, elementId);
     }
+    async canvasScale(): Promise<number> {
+        return this.scale;
+    }
+    async pageClockSamples(count: number): Promise<ClockSample[]> {
+        return Array.from({ length: count }, () => {
+            const now = this.now();
+            return { sentAt: now, pageAt: now, receivedAt: now };
+        });
+    }
+    async armPeerChangeWatch(watch: PeerChangeWatch): Promise<void> {
+        this.watch = watch;
+    }
+    async peerChangeSighting(): Promise<PeerChangeSighting | null> {
+        const watch = this.watch;
+        if (
+            !watch ||
+            this.peerShownDelayMs === null ||
+            nameIn(this.room, watch.elementId) !== watch.label
+        ) {
+            return null;
+        }
+        const drawnAt = this.changedAt + this.peerShownDelayMs;
+        return {
+            domAt: drawnAt,
+            paintedAt: drawnAt,
+            ...(watch.panel
+                ? {
+                      panelValue: this.panelValue,
+                      oursLabel: nameIn(this.room, watch.panel.oursId),
+                      lastPanelInputAt: this.lastTypedAt,
+                  }
+                : {}),
+        };
+    }
     async labelEditor() {
         return { open: false, text: null };
     }
@@ -134,7 +184,7 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
         return true;
     }
     async panelNameValue(): Promise<string | null> {
-        return null;
+        return this.panelValue;
     }
     async readOnlyBanner(): Promise<string | null> {
         return null;
@@ -162,11 +212,20 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     }
 }
 
-export function runOn(chain: FakeChain, runs: ScenarioRun[]): Promise<TryVerdict[]> {
+export function runOn(
+    chain: FakeChain,
+    runs: ScenarioRun[],
+    fixture: { readonly text: string; readonly elements: FixtureElements } = {
+        text: FIXTURE,
+        elements: FIXTURE_PROFILES.order.elements,
+    },
+): Promise<TryVerdict[]> {
     const runner = new ScenarioRunner(
         { peer: chain, gestures: chain, observer: chain },
         {
-            fixtureText: FIXTURE,
+            fixtureText: fixture.text,
+            fixture: fixture.elements,
+            peerShownWaitMs: 200,
             settleQuietMs: 0,
             pollMs: 0,
             followUpWaitMs: 20,

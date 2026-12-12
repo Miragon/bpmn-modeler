@@ -1,13 +1,6 @@
-import { nameIn, shapeBoundsIn } from "../../domain/bpmnTextFacts";
+import { nameIn, type ShapeBounds, shapeBoundsIn } from "../../domain/bpmnTextFacts";
 import { movedBetween } from "../../domain/undoKeyEffect";
 import type { TryContext } from "../Scenario";
-
-/** The task our side moves or renames. */
-export const OURS = "Task_ShipOrder";
-/** The task the peer renames: another element than ours, so a merge keeps both. */
-export const PEERS = "Task_CheckOrder";
-/** The element Ctrl+Z's local edit moves. */
-export const END_EVENT = "EndEvent_OrderShipped";
 
 /** A label as compared: the canvas wraps it into lines. */
 export const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "");
@@ -18,19 +11,6 @@ export function hasMoved(start: string, elementId: string): (text: string) => bo
 
 export function isNamed(elementId: string, name: string): (text: string) => boolean {
     return (text) => nameIn(text, elementId) === name;
-}
-
-/** Waits until the canvas draws the element's new label; false after `timeoutMs`. */
-export function labelDrawn(
-    context: TryContext,
-    elementId: string,
-    name: string,
-    timeoutMs = 3_000,
-) {
-    return context.waitFor(
-        async () => squash(await context.observer.labelOnCanvas(elementId)) === squash(name),
-        timeoutMs,
-    );
 }
 
 /**
@@ -49,5 +29,9 @@ export function towardHome(
     return position > home ? -distance : distance;
 }
 
-/** Task_ShipOrder's place in the fixture. */
-export const OURS_HOME = { x: 400, y: 160 } as const;
+/** The element's place in the fixture. */
+export function homeOf(context: TryContext, elementId: string): ShapeBounds {
+    const home = shapeBoundsIn(context.fixtureText, elementId);
+    if (!home) throw new Error(`the fixture holds no shape of ${elementId}`);
+    return home;
+}

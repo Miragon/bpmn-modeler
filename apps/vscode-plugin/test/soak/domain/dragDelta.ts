@@ -1,0 +1,35 @@
+import type { ShapeBounds } from "./bpmnTextFacts";
+
+/**
+ * How a drop held across the peer's change landed. A drag carried across the
+ * import goes on from its start point (docs/adr/editing-across-reimport.md),
+ * so the whole delta lands; a drag restarted midway lands only a part.
+ */
+export type DragDelta = "asDragged" | "partial" | "notMoved" | "offAxis";
+
+/** bpmn-js snaps a moved shape to this grid. */
+const GRID_STEP = 10;
+
+export function judgeDragDelta({
+    before,
+    after,
+    screenDelta,
+    scale,
+}: {
+    readonly before: ShapeBounds;
+    readonly after: ShapeBounds | null;
+    readonly screenDelta: { readonly dx: number; readonly dy: number };
+    readonly scale: number;
+}): DragDelta {
+    if (after === null) return "notMoved";
+    const tolerance = GRID_STEP + Math.ceil(1 / scale);
+    const moved = { dx: after.x - before.x, dy: after.y - before.y };
+    const expected = { dx: screenDelta.dx / scale, dy: screenDelta.dy / scale };
+    const near = (actual: number, wanted: number) => Math.abs(actual - wanted) <= tolerance;
+    if (near(moved.dx, expected.dx) && near(moved.dy, expected.dy)) return "asDragged";
+    if (near(moved.dx, 0) && near(moved.dy, 0)) return "notMoved";
+    const alongX = expected.dx !== 0;
+    const alongY = expected.dy !== 0;
+    if ((!alongX && !near(moved.dx, 0)) || (!alongY && !near(moved.dy, 0))) return "offAxis";
+    return "partial";
+}

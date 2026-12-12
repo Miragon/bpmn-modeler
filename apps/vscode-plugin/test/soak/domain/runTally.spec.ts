@@ -28,6 +28,10 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         undo: null,
         undoAfterOwnEdit: null,
         undoProof: null,
+        peerShown: null,
+        peerShownMs: null,
+        panelCrossing: null,
+        dragDelta: null,
         notices: [],
         pageErrors: 0,
         findings: [],
@@ -149,6 +153,31 @@ describe("tallyRun's Ctrl+Z proof", () => {
             undoTry({ undoProof: "notJudged" }),
         ]);
         expect(tally.scenarios[0].undoProof).toEqual({ arrived: 2, silent: 1, notJudged: 1 });
+    });
+});
+
+describe("tallyRun's shown times, crossings and drops", () => {
+    it("keeps each shown time, a not-shown try as none, and counts an untimed one apart", () => {
+        const [tally] = tallyRun([
+            verdict({ scenario: "label-typing", peerShown: "shown", peerShownMs: 80 }),
+            verdict({ scenario: "label-typing", peerShown: "notShown" }),
+            verdict({ scenario: "label-typing", peerShown: "clockUnusable" }),
+            verdict({ scenario: "label-typing" }),
+        ]).scenarios;
+        expect(tally.peerShownSamples).toEqual([80, null]);
+        expect(tally.peerShownUntimed).toBe(1);
+    });
+
+    it("counts the panel crossings and the drops by outcome", () => {
+        const [panel, drag] = tallyRun([
+            verdict({ scenario: "panel-typing", panelCrossing: "crossed" }),
+            verdict({ scenario: "panel-typing", panelCrossing: "crossed" }),
+            verdict({ scenario: "panel-typing", panelCrossing: "committedBeforePeer" }),
+            verdict({ scenario: "drag-across-peer", dragDelta: "asDragged" }),
+            verdict({ scenario: "drag-across-peer", dragDelta: "partial" }),
+        ]).scenarios;
+        expect(panel.panelCrossings).toMatchObject({ crossed: 2, committedBeforePeer: 1 });
+        expect(drag.dragDeltas).toMatchObject({ asDragged: 1, partial: 1 });
     });
 });
 
@@ -312,6 +341,13 @@ describe("criterionVerdicts", () => {
         expect(
             criterionVerdicts(fullRun(), { ...ALL_DETECTORS_SEE, saveErrorLog: false })[2].status,
         ).toBe("notMeasured");
+    });
+
+    it("measures 7 with the large-model save alone", () => {
+        const tally = tallyRun([verdict({ scenario: "save-large-change" })]);
+        expect(criterionVerdicts(tally, ALL_DETECTORS_SEE)[2].lines).not.toContain(
+            "not measured: save not run",
+        );
     });
 
     it("measures nothing on a run whose tries all failed in the harness", () => {

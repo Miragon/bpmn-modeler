@@ -1,3 +1,7 @@
+import type { DragDelta } from "../domain/dragDelta";
+import type { FixtureElements } from "../domain/fixtureCatalog";
+import type { PanelCrossing } from "../domain/panelCrossing";
+import type { PeerShownObservation } from "../domain/peerShown";
 import type { ScenarioName } from "../domain/scenarioCatalog";
 import type {
     RaceObservation,
@@ -17,6 +21,11 @@ export interface ScenarioPorts {
 /** What a scenario gets for one try. */
 export interface TryContext extends ScenarioPorts {
     readonly tryIndex: number;
+    readonly fixture: FixtureElements;
+    /** The text every fresh start writes into the room. */
+    readonly fixtureText: string;
+    /** How long a scenario waits for the peer's change to be drawn. */
+    readonly peerShownWaitMs: number;
     /** Waits until neither VS Code, the room nor a log changed for a while. */
     settle(): Promise<void>;
     /** Polls `condition` until it holds; false after `timeoutMs`. */
@@ -35,6 +44,12 @@ export interface TryOutcome {
     readonly local?: { readonly made: boolean; landed(roomText: string): boolean };
     readonly peer?: { landed(roomText: string): boolean };
     race?(settled: SettledTry): RaceObservation;
+    readonly peerShown?: PeerShownObservation;
+    panel?(settled: SettledTry): {
+        readonly crossing: PanelCrossing;
+        readonly findings: readonly string[];
+    };
+    dragDelta?(roomText: string): DragDelta;
     readonly undo?: UndoAfterPeerObservation;
     readonly undoAfterOwnEdit?: UndoObservation;
     readonly findings?: readonly string[];

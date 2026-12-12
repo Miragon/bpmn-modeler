@@ -1,23 +1,25 @@
 import { isDiagramText, renameIn, shapeBoundsIn } from "../domain/bpmnTextFacts";
 import { isOurWarning } from "../domain/logLines";
+import { PEER_SHOWN_WAIT_MS } from "../domain/peerShown";
+import type { FixtureElements } from "../domain/fixtureCatalog";
 import type { BandHitGoal } from "../domain/soakOptions";
 import { classifyTry, isCleanChain, type TryVerdict } from "../domain/tryClassification";
 import type { FollowUpResult, TryObservation } from "../domain/tryObservation";
 import type { DocumentChange } from "../port/ChainObserver";
 import type { Scenario, ScenarioPorts, TryContext, TryOutcome } from "./Scenario";
-import { PEERS, towardHome } from "./scenarios/fixtureElements";
+import { towardHome } from "./scenarios/fixtureElements";
 
-// No scenario moves it, and nothing sits next to it whose hit area could take the press.
-export const FOLLOW_UP_ELEMENT = "StartEvent_OrderReceived";
 const FOLLOW_UP_DISTANCE = 30;
 const FOLLOW_UP_WAIT_MS = 3_000;
 
 export interface RunnerOptions {
-    /** The text every fresh start writes into the room: the committed fixture. */
+    /** The text every fresh start writes into the room. */
     readonly fixtureText: string;
+    readonly fixture: FixtureElements;
     readonly settleQuietMs?: number;
     readonly settleMaxMs?: number;
     readonly pollMs?: number;
+    readonly peerShownWaitMs?: number;
     /** How long the follow-up drag may take to reach the room. */
     readonly followUpWaitMs?: number;
     /** Gets each try as it is judged, before anything is reset. */
@@ -140,6 +142,7 @@ export class ScenarioRunner {
             const canvas = await observer.canvas();
             // The follow-up drag's own log lines and notices must not explain the try's loss.
             const endedAt = observer.now();
+            const panel = outcome?.panel?.(settled);
             const followUp: FollowUp = harnessError
                 ? { result: "notProbed" }
                 : await this.followUp();
@@ -159,6 +162,9 @@ export class ScenarioRunner {
                     : {}),
                 ...(outcome?.peer ? { peer: { landed: outcome.peer.landed(roomText) } } : {}),
                 ...(outcome?.race ? { race: outcome.race(settled) } : {}),
+                ...(outcome?.peerShown ? { peerShown: outcome.peerShown } : {}),
+                ...(panel ? { panelCrossing: panel.crossing } : {}),
+                ...(outcome?.dragDelta ? { dragDelta: outcome.dragDelta(roomText) } : {}),
                 ...(outcome?.undo ? { undo: outcome.undo } : {}),
                 ...(outcome?.undoAfterOwnEdit
                     ? { undoAfterOwnEdit: outcome.undoAfterOwnEdit }
@@ -174,7 +180,7 @@ export class ScenarioRunner {
                 followUp: followUp.result,
                 ...(followUp.error !== undefined ? { followUpError: followUp.error } : {}),
                 documentTimeline: this.changes,
-                findings: [...findings, ...(outcome?.findings ?? [])],
+                findings: [...findings, ...(outcome?.findings ?? []), ...(panel?.findings ?? [])],
             };
         } catch (error) {
             return {
@@ -200,6 +206,9 @@ export class ScenarioRunner {
         return {
             ...this.ports,
             tryIndex,
+            fixture: this.options.fixture,
+            fixtureText: this.options.fixtureText,
+            peerShownWaitMs: this.options.peerShownWaitMs ?? PEER_SHOWN_WAIT_MS,
             settle: () => this.settle(),
             waitFor: (condition, timeoutMs) => this.waitFor(condition, timeoutMs),
             delay,
@@ -257,20 +266,21 @@ export class ScenarioRunner {
 
     private async probe(): Promise<FollowUpResult> {
         const { observer, peer, gestures } = this.ports;
+        const { followUp } = this.options.fixture;
         if (!isDiagramText(peer.text()) || (await observer.readOnlyBanner()) !== null) {
             return "notProbed";
         }
-        const home = shapeBoundsIn(this.options.fixtureText, FOLLOW_UP_ELEMENT)?.y ?? 0;
+        const home = shapeBoundsIn(this.options.fixtureText, followUp)?.y ?? 0;
         for (let attempt = 0; attempt < 2; attempt++) {
-            const before = shapeBoundsIn(peer.text(), FOLLOW_UP_ELEMENT);
+            const before = shapeBoundsIn(peer.text(), followUp);
             if (!before) return "notProbed";
             const from = observer.now();
-            const dy = towardHome(peer.text(), FOLLOW_UP_ELEMENT, "y", home, FOLLOW_UP_DISTANCE);
+            const dy = towardHome(peer.text(), followUp, "y", home, FOLLOW_UP_DISTANCE);
             // A selected neighbour's context pad can cover the start event.
             await gestures.clickEmptyCanvas();
-            await gestures.drag(FOLLOW_UP_ELEMENT, 0, dy);
+            await gestures.drag(followUp, 0, dy);
             const landed = await this.waitFor(
-                async () => shapeBoundsIn(peer.text(), FOLLOW_UP_ELEMENT)?.y !== before.y,
+                async () => shapeBoundsIn(peer.text(), followUp)?.y !== before.y,
                 this.options.followUpWaitMs ?? FOLLOW_UP_WAIT_MS,
             );
             await this.settle();
@@ -304,7 +314,7 @@ export class ScenarioRunner {
     private async converge(tryIndex: number): Promise<void> {
         const { peer, observer } = this.ports;
         try {
-            peer.write(renameIn(peer.text(), PEERS, `Converge ${tryIndex}`));
+            peer.write(renameIn(peer.text(), this.options.fixture.peers, `Converge ${tryIndex}`));
             await this.settle();
             const document = await observer.documentState();
             if (document?.text !== peer.text()) this.needsFreshStart = true;

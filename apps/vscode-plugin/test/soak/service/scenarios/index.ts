@@ -5,10 +5,10 @@ import { LabelTyping } from "./labelTyping";
 import { PanelTyping } from "./panelTyping";
 import { PeerEmpties } from "./peerEmpties";
 import { RaceBand } from "./raceBand";
-import { Save } from "./save";
+import { Save, SaveLargeChange } from "./save";
 import { UndoAfterPeer } from "./undoAfterPeer";
 
-/** A new scenario per run, so the race band's aim starts over with each state. */
+/** A new scenario per run, so an aim (race band, panel) starts over with each state. */
 export function scenarioNamed(name: ScenarioName): Scenario {
     switch (name) {
         case "race-band":
@@ -25,5 +25,7 @@ export function scenarioNamed(name: ScenarioName): Scenario {
             return new UndoAfterPeer();
         case "save":
             return new Save();
+        case "save-large-change":
+            return new SaveLargeChange();
     }
 }

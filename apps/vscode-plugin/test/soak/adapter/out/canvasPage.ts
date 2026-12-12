@@ -1,7 +1,9 @@
 // Reads of our page that Playwright runs inside it: each is serialised on its
-// own, so it may use no import and no value of this module.
+// own, so it may use no import and no value of this module; types are erased.
 
-/* global document */
+import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
+
+/* global document, window, performance, MutationObserver, HTMLInputElement, HTMLTextAreaElement, requestAnimationFrame, SVGGElement */
 
 export function isDragUnderWayInPage(): boolean {
     return (
@@ -12,4 +14,81 @@ export function isDragUnderWayInPage(): boolean {
 
 export function shapeCountInPage(): number {
     return document.querySelectorAll(".djs-container .djs-element.djs-shape").length;
+}
+
+interface PeerWatchState {
+    sighting: PeerChangeSighting | null;
+    stop(): void;
+}
+
+/**
+ * Stamps the first mutation that draws the watched label, and the next frame
+ * after it. Armed only for one change: on a 500-shape canvas a watch left
+ * running would cost every later import.
+ */
+export function armPeerChangeWatchInPage(_body: Element, watch: PeerChangeWatch): void {
+    const target = window as unknown as { __soakPeerWatch?: PeerWatchState };
+    target.__soakPeerWatch?.stop();
+    const now = () => performance.timeOrigin + performance.now();
+    const squash = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, "");
+    // An event's or a gateway's name is an external label, a shape of its own.
+    const labelOf = (elementId: string) => {
+        for (const id of [elementId, `${elementId}_label`]) {
+            const text = document.querySelector(`.djs-element[data-element-id="${id}"] .djs-visual text`)?.textContent;
+            if (text) return text;
+        }
+        return null;
+    };
+    const fieldValue = (fieldId: string) => {
+        const field = document.getElementById(fieldId);
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
+        return field?.textContent ?? null;
+    };
+    let lastPanelInputAt: number | null = null;
+    const onInput = (event: Event) => {
+        if (watch.panel && (event.target as Element | null)?.id === watch.panel.fieldId) lastPanelInputAt = now();
+    };
+    const state: PeerWatchState = { sighting: null, stop: () => undefined };
+    const observer = new MutationObserver(() => {
+        if (state.sighting || squash(labelOf(watch.elementId)) !== squash(watch.label)) return;
+        const domAt = now();
+        state.sighting = {
+            domAt,
+            paintedAt: null,
+            ...(watch.panel
+                ? {
+                      panelValue: fieldValue(watch.panel.fieldId),
+                      oursLabel: labelOf(watch.panel.oursId),
+                      lastPanelInputAt,
+                  }
+                : {}),
+        };
+        observer.disconnect();
+        requestAnimationFrame(() =>
+            setTimeout(() => {
+                if (state.sighting) state.sighting = { ...state.sighting, paintedAt: now() };
+            }, 0),
+        );
+    });
+    state.stop = () => {
+        observer.disconnect();
+        document.removeEventListener("input", onInput, true);
+    };
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    document.addEventListener("input", onInput, true);
+    target.__soakPeerWatch = state;
+}
+
+export function peerChangeSightingInPage(): PeerChangeSighting | null {
+    return (window as unknown as { __soakPeerWatch?: PeerWatchState }).__soakPeerWatch?.sighting ?? null;
+}
+
+export function pageNowInPage(): number {
+    return performance.timeOrigin + performance.now();
+}
+
+/** diagram-js's zoom: the scale of the canvas's viewport group. */
+export function canvasScaleInPage(): number {
+    const viewport = document.querySelector<SVGGElement>(".djs-container svg .viewport");
+    return viewport?.transform.baseVal.consolidate()?.matrix.a ?? 1;
 }

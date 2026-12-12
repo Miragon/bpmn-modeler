@@ -2,10 +2,18 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 import { linesBetween, type LogLine, parseVsCodeLog } from "../../domain/logLines";
+import type { ClockSample } from "../../domain/pageClock";
+import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 import type { CanvasObservation, OverlayMarker, SeenNotice } from "../../domain/tryObservation";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
-import { isDragUnderWayInPage } from "./canvasPage";
+import {
+    armPeerChangeWatchInPage,
+    canvasScaleInPage,
+    isDragUnderWayInPage,
+    pageNowInPage,
+    peerChangeSightingInPage,
+} from "./canvasPage";
 import type { RecorderClient } from "./RecorderClient";
 
 /* global document, window, MutationObserver, HTMLElement, HTMLInputElement, HTMLTextAreaElement */
@@ -149,6 +157,31 @@ export class VsCodeChainObserver implements ChainObserver {
                 text: open ? (document.querySelector(".djs-direct-editing-content")?.textContent ?? null) : null,
             };
         });
+    }
+
+    canvasScale(): Promise<number> {
+        return this.inPage(canvasScaleInPage);
+    }
+
+    async pageClockSamples(count: number): Promise<ClockSample[]> {
+        const samples: ClockSample[] = [];
+        for (let index = 0; index < count; index++) {
+            const sentAt = this.now();
+            const pageAt = await this.inPage(pageNowInPage);
+            samples.push({ sentAt, pageAt, receivedAt: this.now() });
+        }
+        return samples;
+    }
+
+    async armPeerChangeWatch(watch: PeerChangeWatch): Promise<void> {
+        await this.session
+            .webview()
+            .locator("body")
+            .evaluate(armPeerChangeWatchInPage, watch, { timeout: 5_000 });
+    }
+
+    peerChangeSighting(): Promise<PeerChangeSighting | null> {
+        return this.inPage(peerChangeSightingInPage);
     }
 
     dragUnderWay(): Promise<boolean> {

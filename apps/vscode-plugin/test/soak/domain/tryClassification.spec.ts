@@ -413,6 +413,44 @@ describe("classifyTry", () => {
     });
 });
 
+describe("classifyTry's timing and crossings", () => {
+    const peerShown = {
+        writtenAt: T0,
+        shownMs: 84.2,
+        domMs: 80,
+        clockUncertaintyMs: 1,
+        outcome: "shown",
+    } as const;
+
+    it("carries the peer's shown time, the panel crossing and the drag delta", () => {
+        expect(
+            classifyTry(
+                observation({ peerShown, panelCrossing: "crossed", dragDelta: "asDragged" }),
+            ),
+        ).toMatchObject({
+            peerShown: "shown",
+            peerShownMs: 84.2,
+            panelCrossing: "crossed",
+            dragDelta: "asDragged",
+        });
+    });
+
+    it("leaves them out of a try that did not measure them", () => {
+        expect(classifyTry(observation())).toMatchObject({
+            peerShown: null,
+            peerShownMs: null,
+            panelCrossing: null,
+            dragDelta: null,
+        });
+    });
+
+    it("passes over a try whose peer change was drawn and whose drop landed as dragged", () => {
+        expect(isNotable(classifyTry(observation({ peerShown, dragDelta: "asDragged" })))).toBe(
+            false,
+        );
+    });
+});
+
 describe("isCleanChain", () => {
     const clean = {
         roomText: ROOM,
@@ -460,6 +498,19 @@ describe("isNotable", () => {
         ["a reverted peer change", { peer: { landed: false } }],
         ["a follow-up drag that could not be made", { followUp: "probeFailed" }],
         ["a finding", { findings: ["something"] }],
+        [
+            "a peer change not drawn within the wait",
+            {
+                peerShown: {
+                    writtenAt: T0,
+                    shownMs: null,
+                    domMs: null,
+                    clockUncertaintyMs: 1,
+                    outcome: "notShown",
+                },
+            },
+        ],
+        ["a drop that did not land as dragged", { dragDelta: "partial" }],
         [
             "a Ctrl+Z that did not undo our own edit",
             {

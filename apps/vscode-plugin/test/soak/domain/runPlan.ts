@@ -1,3 +1,4 @@
+import type { FixtureName } from "./fixtureCatalog";
 import type { ScenarioName } from "./scenarioCatalog";
 import type { BandHitGoal } from "./soakOptions";
 import type { DesignIqFacts } from "./summaryText";
@@ -21,12 +22,13 @@ export interface ContainerRunPlan {
     readonly vscodeVersion: string | null;
     /** How the container reaches the machine that runs it, such as host.docker.internal. */
     readonly liveHostName: string;
-    /** The room every participant opens: `<owner>/<repo>/<path>`. */
-    readonly room: string;
+    readonly fixture: {
+        readonly name: FixtureName;
+        /** The room every participant opens: `<owner>/<repo>/<path>`. */
+        readonly room: string;
+        /** The fixture's text, inside the container. */
+        readonly textPath: string;
+    };
     readonly ours: { readonly commit: string; readonly dirty: boolean };
     readonly resultsDirectory: string;
 }
-
-/** The fixture's place in the Live Host's content folder, and the repository the host serves. */
-export const SOAK_REPOSITORY = "soak/models";
-export const SOAK_ROOM = `${SOAK_REPOSITORY}/processes/order.bpmn`;

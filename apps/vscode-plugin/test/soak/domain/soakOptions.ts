@@ -1,4 +1,5 @@
 import { type DesignIqStateSpec, parseDesignIqStateSpec } from "./designIqState";
+import { FIXTURE_NAMES, type FixtureName, isFixtureName } from "./fixtureCatalog";
 import { isScenarioName, SCENARIO_NAMES, type ScenarioName } from "./scenarioCatalog";
 
 export const DEFAULT_TRIES: Record<ScenarioName, number> = {
@@ -9,6 +10,7 @@ export const DEFAULT_TRIES: Record<ScenarioName, number> = {
     "peer-empties": 5,
     "undo-after-peer": 10,
     "save": 10,
+    "save-large-change": 10,
 };
 
 export interface BandHitGoal {
@@ -27,6 +29,7 @@ interface SoakPlan {
     readonly vscodeVersion: string | null;
     /** The Node that runs designIQ's install, build and Live Host (designIQ needs >= 23.6). */
     readonly designIqNode: string | null;
+    readonly fixture: FixtureName;
     readonly keep: boolean;
 }
 
@@ -48,6 +51,8 @@ export const USAGE = `Usage: soak:real-chain --designiq <checkout> [options]
   --max-tries <n>            ...or this many tries (required with --until-band-hits)
   --vscode <version>         default: the newest stable the extension allows
   --designiq-node <path>     Node >= 23.6 for designIQ (or SOAK_DESIGNIQ_NODE)
+  --fixture <name>           the model in the room: ${FIXTURE_NAMES.join(", ")} (default order);
+                             large-500 is generated, 500 flow nodes, over 192 KiB
   --keep                     keep the worktrees and the run folder`;
 
 const positive = (text: string) => (/^\d+$/.test(text) && Number(text) > 0 ? Number(text) : null);
@@ -94,6 +99,7 @@ export function parseSoakOptions(
     let maxTries: number | null = null;
     let vscodeVersion: string | null = null;
     let designIqNode: string | null = env.SOAK_DESIGNIQ_NODE || null;
+    let fixture: FixtureName = "order";
     let keep = false;
     const error = (message: string): ParsedSoakOptions => ({ kind: "usageError", message });
 
@@ -116,6 +122,7 @@ export function parseSoakOptions(
             "--max-tries",
             "--vscode",
             "--designiq-node",
+            "--fixture",
         ];
         if (!known.includes(option)) return error(`unknown option ${option}`);
         if (value === undefined || value === "") return error(`${option} needs a value`);
@@ -161,6 +168,10 @@ export function parseSoakOptions(
             case "--designiq-node":
                 designIqNode = value;
                 break;
+            case "--fixture":
+                if (!isFixtureName(value)) return error(`--fixture: unknown fixture "${value}"`);
+                fixture = value;
+                break;
         }
     }
     if (designIqCheckout === null)
@@ -196,6 +207,7 @@ export function parseSoakOptions(
                     : null,
             vscodeVersion,
             designIqNode,
+            fixture,
             keep,
         },
     };

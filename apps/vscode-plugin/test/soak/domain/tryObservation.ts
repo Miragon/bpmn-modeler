@@ -1,4 +1,7 @@
+import type { DragDelta } from "./dragDelta";
 import type { LogLine } from "./logLines";
+import type { PanelCrossing } from "./panelCrossing";
+import type { PeerShownObservation } from "./peerShown";
 import type { ScenarioName } from "./scenarioCatalog";
 
 /** Something the workbench showed: a toast or a dialog, with when it appeared. */
@@ -81,6 +84,11 @@ export interface TryObservation {
     readonly undo?: UndoAfterPeerObservation;
     /** Ctrl+Z after an own edit on top of the peer's change. */
     readonly undoAfterOwnEdit?: UndoObservation;
+    /** From the peer's write to its change drawn on our canvas. */
+    readonly peerShown?: PeerShownObservation;
+    readonly panelCrossing?: PanelCrossing;
+    /** How a drop held across the peer's change landed. */
+    readonly dragDelta?: DragDelta;
     /** Scenario checks that failed, by a short name. */
     readonly findings?: readonly string[];
     /** The document's texts as VS Code changed it during the try, for a reader of tries.jsonl. */
