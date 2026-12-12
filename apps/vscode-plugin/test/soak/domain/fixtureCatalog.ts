@@ -44,8 +44,9 @@ export const FIXTURE_PROFILES: Record<FixtureName, FixtureProfile> = {
         },
         source: { kind: "file" },
     },
-    // The top-left corner, visible at the canvas's first zoom; row 0 has free
-    // canvas below it, so a drag down never drops onto row 1.
+    // Four tasks of the top-left corner: a task's press point, unlike an
+    // event's, is clear of its label. Each row has free canvas below it, so a
+    // drag down never drops onto the next row.
     "large-500": {
         name: "large-500",
         fileName: "large-500.bpmn",
@@ -53,7 +54,7 @@ export const FIXTURE_PROFILES: Record<FixtureName, FixtureProfile> = {
             ours: "svc_0_1",
             peers: "user_0_2",
             undoTarget: "svc_1_1",
-            followUp: "start_0",
+            followUp: "user_1_2",
         },
         source: { kind: "generated", preset: 500 },
     },

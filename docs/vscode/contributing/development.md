@@ -476,7 +476,9 @@ the command is used.
 `test/soak/fixtures/processes/order.bpmn`. `--fixture large-500` generates the
 500-node model of `scripts/perf/` (about 303 KiB, over designIQ's 192 KiB of
 design-iq#522) and writes it as our editor does, so our first edit changes
-only the lines it means to. The scenarios act on the top-left corner of it.
+only the lines it means to. Our editor opens it fitted at about 5 %; the
+soak zooms to 74 % with the view island's buttons and drags the canvas until
+the four tasks of the top-left corner the scenarios act on are shown.
 
 **How a run works.**
 
@@ -501,8 +503,8 @@ only the lines it means to. The scenarios act on the top-left corner of it.
    an unclean start or a try that failed in the harness; otherwise a try starts
    from the room the previous one left. It acts with the real mouse and
    keyboard, waits until the chain is quiet, and reads the room, the document,
-   the tab, the canvas, the notices and the logs. Then one drag of the
-   fixture's start event follows: one that never reaches the room counts
+   the tab, the canvas, the notices and the logs. Then one drag of an element
+   no scenario moves follows: one that never reaches the room counts
    as a wedge. One that cannot be made (no hit box, something covers the
    event) leaves the try's wedge unprobed. A try during which the peer lost its
    connection to the Live Host counts as a harness error.
