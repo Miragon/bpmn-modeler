@@ -27,6 +27,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         fireDelayMs: null,
         undo: null,
         undoAfterOwnEdit: null,
+        undoProof: null,
         notices: [],
         pageErrors: 0,
         findings: [],
@@ -37,12 +38,13 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
 const raceTry = (overrides: Partial<TryVerdict> = {}) =>
     verdict({ scenario: "race-band", band: "miss", ...overrides });
 
-/** An undo-after-peer try whose second Ctrl+Z undid our own edit: the key reached the editor. */
+/** An undo-after-peer try whose two Ctrl+Z were both shown to reach the editor. */
 const undoTry = (overrides: Partial<TryVerdict> = {}) =>
     verdict({
         scenario: "undo-after-peer",
         undo: "cleared",
         undoAfterOwnEdit: "localUndone",
+        undoProof: "arrived",
         ...overrides,
     });
 
@@ -138,6 +140,18 @@ describe("tallyRun", () => {
     });
 });
 
+describe("tallyRun's Ctrl+Z proof", () => {
+    it("counts per try whether its Ctrl+Z keys were shown to reach the editor", () => {
+        const tally = tallyRun([
+            undoTry(),
+            undoTry(),
+            undoTry({ undoProof: "silent" }),
+            undoTry({ undoProof: "notJudged" }),
+        ]);
+        expect(tally.scenarios[0].undoProof).toEqual({ arrived: 2, silent: 1, notJudged: 1 });
+    });
+});
+
 describe("criterionVerdicts", () => {
     const bandHits = (count: number) =>
         Array.from({ length: count }, () =>
@@ -199,17 +213,37 @@ describe("criterionVerdicts", () => {
         );
     });
 
-    it("cannot meet 4 when Ctrl+Z undid our own edit in no try: the key may never have arrived", () => {
+    it("says in how many tries both Ctrl+Z keys were shown to reach the editor", () => {
+        const [four] = criterionVerdicts(fullRun(), ALL_DETECTORS_SEE);
+        expect(four.lines.join("\n")).toMatch(
+            /Ctrl\+Z: both keys shown to reach the editor in 1 of 1 tries/,
+        );
+    });
+
+    it("cannot meet 4 when one try's Ctrl+Z showed no sign of reaching the editor, though others did", () => {
         const tally = tallyRun([
             ...bandHits(MIN_BAND_HITS),
-            undoTry({ undoAfterOwnEdit: "nothing" }),
-            undoTry({ undoAfterOwnEdit: "localNotInRoom" }),
+            undoTry(),
+            ...Array.from({ length: 9 }, () =>
+                undoTry({ undo: "lost", undoAfterOwnEdit: "nothing", undoProof: "silent" }),
+            ),
             verdict({ scenario: "save" }),
         ]);
         const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
         expect(four.status).toBe("notMeasured");
         expect(four.lines.join("\n")).toMatch(
-            /not measured: Ctrl\+Z undid our own edit in none of 2 tries, so 0 reverts may mean the key never arrived/,
+            /not measured: Ctrl\+Z showed no sign of reaching the editor in 9 of 10 tries \(no reset hint after the peer's change, or nothing undone after our own edit\), so their 0 reverts say nothing/,
+        );
+    });
+
+    it("cannot meet 4 while a try's own edit was not in the room before a Ctrl+Z", () => {
+        const tally = fullRun([
+            { scenario: "undo-after-peer", undo: "localNotInRoom", undoProof: "notJudged" },
+        ]);
+        const [four] = criterionVerdicts(tally, ALL_DETECTORS_SEE);
+        expect(four.status).toBe("notMeasured");
+        expect(four.lines.join("\n")).toMatch(
+            /not measured: our edit was not in the room before a Ctrl\+Z in 1 of 2 tries, so their keys cannot be shown to arrive/,
         );
     });
 

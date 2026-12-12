@@ -1,7 +1,12 @@
 import type { NoticeKind } from "./noticeKinds";
 import { zeroEventUpperBound } from "./raceAim";
 import type { Criterion, ScenarioName } from "./scenarioCatalog";
-import type { OwnEditUndoOutcome, TryVerdict, UndoAfterPeerOutcome } from "./tryClassification";
+import type {
+    OwnEditUndoOutcome,
+    TryVerdict,
+    UndoAfterPeerOutcome,
+    UndoProof,
+} from "./tryClassification";
 
 /** Whether each detector saw the event the soak caused on purpose before the tries. */
 export interface DetectorCheck {
@@ -49,6 +54,7 @@ export interface ScenarioTally {
     offsetsMs: number[];
     undo: Record<UndoAfterPeerOutcome, number>;
     undoAfterOwnEdit: Record<OwnEditUndoOutcome, number>;
+    undoProof: Record<UndoProof, number>;
     noticesByKind: Partial<Record<NoticeKind, number>>;
     noticeTexts: { text: string; count: number }[];
     pageErrors: number;
@@ -102,6 +108,7 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
             nothing: 0,
             localNotInRoom: 0,
         },
+        undoProof: { arrived: 0, silent: 0, notJudged: 0 },
         noticesByKind: {},
         noticeTexts: [],
         pageErrors: 0,
@@ -147,6 +154,7 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     if (verdict.offsetMs !== null) tally.offsetsMs.push(verdict.offsetMs);
     if (verdict.undo !== null) tally.undo[verdict.undo] += 1;
     if (verdict.undoAfterOwnEdit !== null) tally.undoAfterOwnEdit[verdict.undoAfterOwnEdit] += 1;
+    if (verdict.undoProof !== null) tally.undoProof[verdict.undoProof] += 1;
     for (const { kind, text } of verdict.notices) {
         tally.noticesByKind[kind] = (tally.noticesByKind[kind] ?? 0) + 1;
         const known = tally.noticeTexts.find((entry) => entry.text === text);
@@ -232,14 +240,20 @@ function criterionFour(tally: RunTally, detectors: DetectorCheck): CriterionVerd
     }
     if (!undo || undo.tries === 0) gaps.push("Ctrl+Z not run");
     else {
+        const { arrived, silent, notJudged } = undo.undoProof;
         lines.push(
             `Ctrl+Z: ${undo.peerReverted} of ${undo.tries} tries reverted the peer's change`,
+            `Ctrl+Z: both keys shown to reach the editor in ${arrived} of ${undo.tries} tries`,
             `Ctrl+Z after our own edit: ${undo.undoAfterOwnEdit.localUndone} of ${undo.tries} tries undid it and kept the peer's change`,
         );
-        // Only a key that undid our own edit shows it reached the editor.
-        if (undo.undoAfterOwnEdit.localUndone + undo.undoAfterOwnEdit.both === 0) {
+        if (silent > 0) {
             gaps.push(
-                `Ctrl+Z undid our own edit in none of ${undo.tries} tries, so 0 reverts may mean the key never arrived`,
+                `Ctrl+Z showed no sign of reaching the editor in ${silent} of ${undo.tries} tries (no reset hint after the peer's change, or nothing undone after our own edit), so their 0 reverts say nothing`,
+            );
+        }
+        if (notJudged > 0) {
+            gaps.push(
+                `our edit was not in the room before a Ctrl+Z in ${notJudged} of ${undo.tries} tries, so their keys cannot be shown to arrive`,
             );
         }
     }

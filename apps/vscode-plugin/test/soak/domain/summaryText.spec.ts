@@ -28,6 +28,7 @@ function verdict(overrides: Partial<TryVerdict> = {}): TryVerdict {
         fireDelayMs: -4,
         undo: null,
         undoAfterOwnEdit: null,
+        undoProof: null,
         notices: [],
         pageErrors: 0,
         findings: [],
@@ -129,17 +130,22 @@ describe("formatRunSummary", () => {
                     band: null,
                     undo: "cleared",
                     undoAfterOwnEdit: "localUndone",
+                    undoProof: "arrived",
                 }),
                 verdict({
                     scenario: "undo-after-peer",
                     band: null,
                     undo: "lost",
                     undoAfterOwnEdit: "localNotInRoom",
+                    undoProof: "silent",
                 }),
             ]),
         );
         expect(undo).toMatch(
             /undo-after-peer: Ctrl\+Z after the peer's change: told the undo history was reset 1, nothing undone and no hint 1, undid our edit only 0, the peer's change only 0, both 0; our edit not in the room before the key 0/,
+        );
+        expect(undo).toMatch(
+            /undo-after-peer: both Ctrl\+Z keys shown to reach the editor in 1 tries, no sign of one in 1, not judged in 0/,
         );
         expect(undo).toMatch(
             /undo-after-peer: Ctrl\+Z after our own edit on top undid: our edit only 1, the peer's change only 0, both 0, nothing 0; our edit not in the room before the key 1/,
@@ -212,6 +218,6 @@ describe("formatSideBySide", () => {
         expect(text).toMatch(/edits lost silently\s+0\s+0/);
         expect(text).toMatch(/edits lost with a notice\s+0\s+0/);
         expect(text).toMatch(/criterion 4\s+not met\s+not measured/);
-        expect(text).toMatch(/Ctrl\+Z undid our own edit\s+0\s+0/);
+        expect(text).toMatch(/Ctrl\+Z shown to reach the editor\s+0\s+0/);
     });
 });
