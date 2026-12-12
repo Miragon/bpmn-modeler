@@ -298,7 +298,7 @@ const PATH_TEXT: Record<CrossingPath, string> = {
     pageLabelLoss: "page label loss",
     designIqRefused: "designIQ refused",
     roomCrossing: "room crossing",
-    designIqApplyWindow: "designIQ apply window",
+    bandWithoutRefusal: "band without a refusal",
     sequentialOursThenPeer: "the peer saw our name",
     oursOverPeer: "ours over peer",
     lostUnexplained: "ours lost unexplained",

@@ -25,7 +25,7 @@ export type CrossingPath =
     | "pageLabelLoss"
     | "designIqRefused"
     | "roomCrossing"
-    | "designIqApplyWindow"
+    | "bandWithoutRefusal"
     | "sequentialOursThenPeer"
     | "oursOverPeer"
     | "lostUnexplained"
@@ -129,7 +129,7 @@ export function crossingOf(evidence: CrossingEvidence): Crossing {
         if (evidence.designIqRefusals > 0) return crossing("oursFirst", "designIqRefused");
         return evidence.aim === "roomCrossing"
             ? crossing("oursFirst", "roomCrossing")
-            : crossing("oursFirst", "designIqApplyWindow");
+            : crossing("oursFirst", "bandWithoutRefusal");
     }
     return oursReached ? crossing("none", "oursOverPeer") : crossing("none", "lostUnexplained");
 }

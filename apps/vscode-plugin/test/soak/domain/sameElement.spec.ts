@@ -125,7 +125,7 @@ describe("crossingOf", () => {
         [
             "a blind band write with no refusal",
             { aim: "vsCodeBand", documentNames: ["ours", "mixed"] },
-            { order: "oursFirst", path: "designIqApplyWindow", dropReason: null },
+            { order: "oursFirst", path: "bandWithoutRefusal", dropReason: null },
         ],
         [
             "a peer that saw our name",
