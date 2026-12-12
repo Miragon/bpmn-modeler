@@ -3,7 +3,7 @@
 // same element the losing change never lands, so no offset can be measured
 // (unlike raceAim); a staircase on which change landed first finds the band.
 
-import type { NameWinner } from "./sameElement";
+import { firstLandedOf, type NameWinner } from "./sameElement";
 
 const MIN_STEP_MS = 1;
 export const MAX_STEP_MS = 16;
@@ -63,9 +63,7 @@ export function landingClassOf({
     readonly documentNames: readonly NameWinner[];
 }): LandingClass {
     if (refusals > 0) return "bandHit";
-    const first = documentNames.find(
-        (name) => name === "ours" || name === "peers" || name === "mixed",
-    );
-    if (first === "peers") return "peerLandedFirst";
-    return first === "ours" ? "oursLandedFirst" : "unknown";
+    const first = firstLandedOf(documentNames);
+    if (first === null) return "unknown";
+    return first === "peers" ? "peerLandedFirst" : "oursLandedFirst";
 }

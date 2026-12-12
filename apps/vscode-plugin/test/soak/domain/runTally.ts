@@ -1,18 +1,35 @@
 import type { DragDelta } from "./dragDelta";
+import type { DropReason } from "./logLines";
+import { msText } from "./milliseconds";
 import type { NoticeKind } from "./noticeKinds";
+import type { NoticeNamer } from "./noticeNaming";
 import type { PanelTiming } from "./panelCrossing";
 import { zeroEventUpperBound } from "./raceAim";
 import type {
-    CrossingPath,
+    CrossedOrder,
+    CrossedPath,
     NameWinner,
+    NoCrossingPath,
     RoomWinner,
     SameElementAim,
     SameElementVerdict,
 } from "./sameElement";
 import {
+    CROSSED_ORDERS,
+    CROSSING_VERDICTS,
+    type CrossingVerdict,
+    NAMED_BY_TEXT,
+    NO_CROSSING_PATHS,
+    ORDER_TEXT,
+    PATH_TEXT,
+    VERDICT_TEXT,
+} from "./sameElementText";
+import {
     type Criterion,
+    forcesLoss,
     isSameElementScenario,
     isSaveScenario,
+    SCENARIO_NAMES,
     type ScenarioName,
 } from "./scenarioCatalog";
 import { median, nearestRankPercentile } from "./statistics";
@@ -38,16 +55,13 @@ export const ALL_DETECTORS_SEE: DetectorCheck = {
 
 type Counts<Key extends string> = Partial<Record<Key, number>>;
 
-type CrossedOrder = "peerFirst" | "oursFirst";
-
 /** The same-element tries of a scenario, for criterion 3. */
 interface SameElementTally {
-    /** By order and path, such as `peerFirst hostMergeRefused`. */
-    paths: Record<string, number>;
-    dropReasons: Record<string, number>;
+    paths: Record<CrossedOrder, Counts<CrossedPath>>;
+    dropReasons: Counts<DropReason>;
     verdicts: Record<CrossedOrder, Counts<SameElementVerdict>>;
     /** Tries that were no crossing, by why. */
-    noCrossing: Counts<CrossingPath>;
+    noCrossing: Counts<NoCrossingPath>;
     winners: {
         room: Counts<RoomWinner>;
         document: Counts<RoomWinner>;
@@ -65,10 +79,12 @@ interface SameElementTally {
 interface ForcedLossTally {
     drops: number;
     named: number;
+    /** Of the named: the notice named elements the edit did not change too. */
+    namedOthersToo: number;
     /** A notice showed, but it named neither the element's names nor its id. */
     unnamed: number;
     withoutNotice: number;
-    namedBy: Record<string, number>;
+    namedBy: Counts<NoticeNamer>;
     namedTypedText: number;
     dropToNoticeMs: number[];
     gestureToNoticeMs: number[];
@@ -136,6 +152,22 @@ export interface ScenarioTally {
 
 export interface RunTally {
     readonly scenarios: readonly ScenarioTally[];
+}
+
+function emptyForcedLossTally(): ForcedLossTally {
+    return {
+        drops: 0,
+        named: 0,
+        namedOthersToo: 0,
+        unnamed: 0,
+        withoutNotice: 0,
+        namedBy: {},
+        namedTypedText: 0,
+        dropToNoticeMs: [],
+        gestureToNoticeMs: [],
+        clockUncertaintiesMs: [],
+        clockUnusable: 0,
+    };
 }
 
 function emptyTally(scenario: ScenarioName): ScenarioTally {
@@ -208,7 +240,7 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         pageErrors: 0,
         findings: {},
         sameElement: {
-            paths: {},
+            paths: { peerFirst: {}, oursFirst: {} },
             dropReasons: {},
             verdicts: { peerFirst: {}, oursFirst: {} },
             noCrossing: {},
@@ -218,18 +250,7 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
             mixedNames: {},
             lastAimDelayMs: null,
         },
-        forcedLosses: {
-            drops: 0,
-            named: 0,
-            unnamed: 0,
-            withoutNotice: 0,
-            namedBy: {},
-            namedTypedText: 0,
-            dropToNoticeMs: [],
-            gestureToNoticeMs: [],
-            clockUncertaintiesMs: [],
-            clockUnusable: 0,
-        },
+        forcedLosses: emptyForcedLossTally(),
         durationMs: 0,
     };
 }
@@ -253,7 +274,7 @@ function addSameElement(tally: SameElementTally, { sameElement }: TryVerdict): v
         bump(tally.noCrossing, crossing.path);
         return;
     }
-    bump(tally.paths, `${crossing.order} ${crossing.path}`);
+    bump(tally.paths[crossing.order], crossing.path);
     if (crossing.dropReason !== null) bump(tally.dropReasons, crossing.dropReason);
     bump(tally.verdicts[crossing.order], verdict);
     const examples = (tally.mixedNames[crossing.order] ??= []);
@@ -282,6 +303,7 @@ function addForcedLoss(tally: ForcedLossTally, { lostEdit, sameElement }: TryVer
         tally.withoutNotice += 1;
     } else if (notice.namesElement && notice.by !== null) {
         tally.named += 1;
+        if (notice.namesOtherElements) tally.namedOthersToo += 1;
         bump(tally.namedBy, notice.by);
         if (notice.namesTypedText) tally.namedTypedText += 1;
     } else {
@@ -525,17 +547,16 @@ function criterionSeven(tally: RunTally, detectors: DetectorCheck): CriterionVer
     };
 }
 
-const ms = (value: number | null) => (value === null ? "-" : `${Math.round(value * 10) / 10} ms`);
-
 function timingText(label: string, samples: readonly number[]): string {
-    return `${label}: median ${ms(median(samples))}, p95 ${ms(nearestRankPercentile(samples, 0.95))}`;
+    return `${label}: median ${msText(median(samples))}, p95 ${msText(nearestRankPercentile(samples, 0.95))}`;
 }
 
 function mergedForcedLosses(scenarios: readonly ScenarioTally[]): ForcedLossTally {
-    const merged = emptyTally("same-element-peer-first").forcedLosses;
+    const merged = emptyForcedLossTally();
     for (const { forcedLosses } of scenarios) {
         merged.drops += forcedLosses.drops;
         merged.named += forcedLosses.named;
+        merged.namedOthersToo += forcedLosses.namedOthersToo;
         merged.unnamed += forcedLosses.unnamed;
         merged.withoutNotice += forcedLosses.withoutNotice;
         merged.namedTypedText += forcedLosses.namedTypedText;
@@ -543,18 +564,14 @@ function mergedForcedLosses(scenarios: readonly ScenarioTally[]): ForcedLossTall
         merged.dropToNoticeMs.push(...forcedLosses.dropToNoticeMs);
         merged.gestureToNoticeMs.push(...forcedLosses.gestureToNoticeMs);
         merged.clockUncertaintiesMs.push(...forcedLosses.clockUncertaintiesMs);
-        for (const [by, count] of Object.entries(forcedLosses.namedBy)) {
+        for (const [by, count] of Object.entries(forcedLosses.namedBy) as [NoticeNamer, number][]) {
             merged.namedBy[by] = (merged.namedBy[by] ?? 0) + count;
         }
     }
     return merged;
 }
 
-const NAMED_BY_TEXT: Record<string, string> = {
-    nameBefore: "its name before",
-    peersName: "the peer's name",
-    id: "its id",
-};
+const LOSS_FORCING_SCENARIOS = SCENARIO_NAMES.filter(forcesLoss);
 
 /** Every forced loss gets a notice naming the element, in time; no loss anywhere goes without one. */
 function criterionOne(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
@@ -563,24 +580,28 @@ function criterionOne(tally: RunTally, detectors: DetectorCheck): CriterionVerdi
     const silent = sum(tally.scenarios, (scenario) => scenario.lostSilently);
     const timed = losses.dropToNoticeMs;
     const p95 = nearestRankPercentile(timed, 0.95);
-    const namedBy = Object.entries(losses.namedBy)
-        .map(([by, count]) => `${NAMED_BY_TEXT[by] ?? by} ${count}`)
+    const namedBy = (Object.entries(losses.namedBy) as [NoticeNamer, number][])
+        .map(([by, count]) => `${NAMED_BY_TEXT[by]} ${count}`)
         .join(", ");
+    const naming = [
+        ...(namedBy ? [`by ${namedBy}`] : []),
+        `${losses.namedOthersToo} naming elements not edited too`,
+    ].join("; ");
     const lines = [
-        `forced losses: ${losses.drops} drops: ${losses.named} with a notice naming the element${namedBy ? ` (by ${namedBy})` : ""}, ${losses.unnamed} with a notice that names nothing, ${losses.withoutNotice} without a notice`,
+        `forced losses: ${losses.drops} drops: ${losses.named} with a notice naming the element (${naming}), ${losses.unnamed} with a notice that names nothing, ${losses.withoutNotice} without a notice`,
         ...(timed.length > 0
             ? [
-                  `${timingText("notice after the drop", timed)} over ${timed.length} drops (threshold ${NOTICE_P95_PROPOSAL_MS} ms, a proposal); clock ± ${ms(median(losses.clockUncertaintiesMs))} (median)`,
+                  `${timingText("notice after the drop", timed)} over ${timed.length} drops (threshold ${NOTICE_P95_PROPOSAL_MS} ms, a proposal); clock ± ${msText(median(losses.clockUncertaintiesMs))} (median)`,
                   timingText("notice after the gesture", losses.gestureToNoticeMs),
               ]
             : []),
         `lost without a notice in all scenarios: ${logOnly + silent} (${logOnly} in our log only)`,
     ];
     const gaps: string[] = [];
-    const forcing = tally.scenarios.find(({ scenario }) => scenario === "same-element-peer-first");
-    if (!forcing || forcing.tries === 0)
-        gaps.push("no loss forced: same-element-peer-first not run");
-    else if (timed.length < MIN_FORCED_LOSSES) {
+    const forcing = tally.scenarios.filter(({ scenario }) => forcesLoss(scenario));
+    if (sum(forcing, (scenario) => scenario.tries) === 0) {
+        gaps.push(`no loss forced: ${LOSS_FORCING_SCENARIOS.join(", ")} not run`);
+    } else if (timed.length < MIN_FORCED_LOSSES) {
         gaps.push(`only ${timed.length} forced losses timed, ${MIN_FORCED_LOSSES} needed`);
     }
     if (losses.clockUnusable > 0) {
@@ -591,7 +612,7 @@ function criterionOne(tally: RunTally, detectors: DetectorCheck): CriterionVerdi
     if (!detectors.noticeDom) gaps.push("notice detector blind");
     gaps.push(...harnessGaps(tally));
     const failed =
-        logOnly + silent + losses.unnamed + losses.withoutNotice > 0 ||
+        logOnly + silent + losses.unnamed + losses.namedOthersToo + losses.withoutNotice > 0 ||
         (p95 !== null && p95 > NOTICE_P95_PROPOSAL_MS);
     return {
         criterion: 1,
@@ -600,35 +621,14 @@ function criterionOne(tally: RunTally, detectors: DetectorCheck): CriterionVerdi
     };
 }
 
-const VERDICT_TEXT: Record<Exclude<SameElementVerdict, "notACrossing">, string> = {
-    peerWonAndTold: "peer won and told",
-    peerWonSilently: "peer won silently",
-    oursWon: "ours won",
-    mixed: "mixed",
-    split: "split",
-};
-
-const NO_CROSSING_TEXT: Partial<Record<CrossingPath, string>> = {
-    aimMissed: "aim missed",
-    notMade: "not made",
-    sequentialOursThenPeer: "the peer saw our name",
-    oursOverPeer: "ours over peer",
-    lostUnexplained: "ours lost unexplained",
-};
-
-const ORDER_TEXT: Record<CrossedOrder, string> = {
-    peerFirst: "peer first",
-    oursFirst: "ours first",
-};
-
 /** The same element: in every crossing the peer wins everywhere and the user is told. */
 function criterionThree(tally: RunTally): CriterionVerdict {
     const sameElement = tally.scenarios.filter(({ scenario }) => isSameElementScenario(scenario));
     const lines: string[] = [];
     const gaps: string[] = [];
     let failed = false;
-    for (const order of ["peerFirst", "oursFirst"] as const) {
-        const counts = (verdict: Exclude<SameElementVerdict, "notACrossing">) =>
+    for (const order of CROSSED_ORDERS) {
+        const counts = (verdict: CrossingVerdict) =>
             sum(sameElement, ({ sameElement: tallied }) => tallied.verdicts[order][verdict] ?? 0);
         const crossings = sum(sameElement, ({ sameElement: tallied }) =>
             Object.values(tallied.verdicts[order]).reduce(
@@ -639,7 +639,7 @@ function criterionThree(tally: RunTally): CriterionVerdict {
         const mixedNames = sameElement.flatMap(
             ({ sameElement: tallied }) => tallied.mixedNames[order] ?? [],
         );
-        const verdicts = (Object.keys(VERDICT_TEXT) as (keyof typeof VERDICT_TEXT)[]).map(
+        const verdicts = CROSSING_VERDICTS.map(
             (verdict) =>
                 `${VERDICT_TEXT[verdict]} ${counts(verdict)}${verdict === "mixed" && mixedNames.length > 0 ? ` (${mixedNames.map((name) => JSON.stringify(name)).join(", ")})` : ""}`,
         );
@@ -651,16 +651,14 @@ function criterionThree(tally: RunTally): CriterionVerdict {
             );
         }
     }
-    const noCrossing = (Object.keys(NO_CROSSING_TEXT) as CrossingPath[])
-        .map((path) => ({
-            path,
-            count: sum(sameElement, ({ sameElement: tallied }) => tallied.noCrossing[path] ?? 0),
-        }))
-        .filter(({ count }) => count > 0);
+    const noCrossing = NO_CROSSING_PATHS.map((path) => ({
+        path,
+        count: sum(sameElement, ({ sameElement: tallied }) => tallied.noCrossing[path] ?? 0),
+    })).filter(({ count }) => count > 0);
     if (noCrossing.length > 0) {
         const total = noCrossing.reduce((all, { count }) => all + count, 0);
         lines.push(
-            `no crossing: ${total} tries (${noCrossing.map(({ path, count }) => `${NO_CROSSING_TEXT[path]} ${count}`).join(", ")})`,
+            `no crossing: ${total} tries (${noCrossing.map(({ path, count }) => `${PATH_TEXT[path]} ${count}`).join(", ")})`,
         );
     }
     if (sameElement.length === 0) gaps.push("same element not run");

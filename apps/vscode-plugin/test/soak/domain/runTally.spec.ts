@@ -436,6 +436,13 @@ describe("criterionVerdicts", () => {
     });
 });
 
+const NAMED_NOTICE = {
+    namesElement: true,
+    by: "nameBefore",
+    namesTypedText: false,
+    namesOtherElements: false,
+} as const;
+
 const PEER_WON_AND_TOLD: SameElementJudgement = {
     aim: "throttleHeld",
     aimDelayMs: null,
@@ -444,7 +451,7 @@ const PEER_WON_AND_TOLD: SameElementJudgement = {
     winners: { room: "peers", document: "peers", canvas: "peers" },
     roomName: "Peer 0",
     verdict: "peerWonAndTold",
-    notice: { namesElement: true, by: "nameBefore", namesTypedText: false },
+    notice: NAMED_NOTICE,
 };
 
 const MIXED_IN_THE_ROOM: SameElementJudgement = {
@@ -469,6 +476,7 @@ const forcedLoss = (dropToNoticeMs: number, overrides: Partial<TryVerdict> = {})
             dropToNoticeMs,
             gestureToNoticeMs: dropToNoticeMs + 40,
             uncertaintyMs: 1.5,
+            noticeText: 'Your last edit of "Ship order" in order.bpmn was discarded.',
         },
         ...overrides,
     });
@@ -492,7 +500,12 @@ describe("tallyRun on the same element", () => {
             forcedLoss(1_030, {
                 sameElement: {
                     ...PEER_WON_AND_TOLD,
-                    notice: { namesElement: false, by: null, namesTypedText: false },
+                    notice: {
+                        namesElement: false,
+                        by: null,
+                        namesTypedText: false,
+                        namesOtherElements: false,
+                    },
                     verdict: "peerWonSilently",
                 },
             }),
@@ -501,7 +514,7 @@ describe("tallyRun on the same element", () => {
         ]);
         const [peerFirst, ours] = tally.scenarios;
         expect(peerFirst.sameElement).toMatchObject({
-            paths: { "peerFirst hostMergeRefused": 3 },
+            paths: { peerFirst: { hostMergeRefused: 3 } },
             dropReasons: { sameLines: 3 },
             verdicts: { peerFirst: { peerWonAndTold: 2, peerWonSilently: 1 } },
             winners: { room: { peers: 3 }, document: { peers: 3 }, canvas: { peers: 3 } },
@@ -512,6 +525,7 @@ describe("tallyRun on the same element", () => {
             unnamed: 1,
             withoutNotice: 1,
             namedBy: { nameBefore: 1 },
+            namedOthersToo: 0,
             namedTypedText: 0,
             dropToNoticeMs: [1_010, 1_030],
             gestureToNoticeMs: [1_050, 1_070],
@@ -555,7 +569,23 @@ describe("criterion 1", () => {
                 forcedLoss(1_000, {
                     sameElement: {
                         ...PEER_WON_AND_TOLD,
-                        notice: { namesElement: false, by: null, namesTypedText: false },
+                        notice: {
+                            namesElement: false,
+                            by: null,
+                            namesTypedText: false,
+                            namesOtherElements: false,
+                        },
+                    },
+                }),
+            ],
+        ],
+        [
+            "a notice that names elements not edited too",
+            [
+                forcedLoss(1_000, {
+                    sameElement: {
+                        ...PEER_WON_AND_TOLD,
+                        notice: { ...NAMED_NOTICE, namesOtherElements: true },
                     },
                 }),
             ],
@@ -577,6 +607,30 @@ describe("criterion 1", () => {
         expect(one.lines.join("\n")).toMatch(
             new RegExp(`only 3 forced losses timed, ${MIN_FORCED_LOSSES} needed`),
         );
+    });
+
+    it("counts a notice that names elements not edited too, and says so", () => {
+        const overNamed = forcedLoss(1_000, {
+            sameElement: {
+                ...PEER_WON_AND_TOLD,
+                notice: { ...NAMED_NOTICE, namesOtherElements: true },
+            },
+        });
+        const one = criterionNamed(
+            criterionVerdicts(tallyRun([forcedLoss(1_000), overNamed]), ALL_DETECTORS_SEE),
+            1,
+        );
+        expect(one.lines.join("\n")).toMatch(
+            /2 with a notice naming the element \(by its name before 2; 1 naming elements not edited too\)/,
+        );
+    });
+
+    it("is not measured where no scenario that forces a loss ran", () => {
+        const one = criterionNamed(
+            criterionVerdicts(tallyRun([oursFirst()]), ALL_DETECTORS_SEE),
+            1,
+        );
+        expect(one.lines.join("\n")).toMatch(/no loss forced: same-element-peer-first not run/);
     });
 
     it("is not measured while the notice detector is blind", () => {
@@ -604,13 +658,47 @@ describe("criterion 3", () => {
         expect(three.status).toBe("met");
     });
 
-    it("is not met by one counterexample, in either order", () => {
+    it("is not met by one ours-first counterexample", () => {
         const tally = tallyRun([forcedLoss(1_000), oursFirst(MIXED_IN_THE_ROOM)]);
         const three = criterionNamed(criterionVerdicts(tally, ALL_DETECTORS_SEE), 3);
         expect(three.status).toBe("notMet");
         expect(three.lines.join("\n")).toMatch(
-            /ours first: 1 crossings: peer won and told 0, peer won silently 0, ours won 0, mixed 1 \("Ours 1Peer 1"\), split 0/,
+            /ours first: 1 crossings: peer won and told 0, peer won silently 0, ours won 0, mixed 1 \("Ours 1Peer 1"\), split 0, both lost 0, element gone 0/,
         );
+    });
+
+    it.each([
+        ["peerWonSilently", "peer won silently 1"],
+        ["split", "split 1"],
+        ["bothLost", "both lost 1"],
+    ] as const)("is not met by one peer-first %s", (failing, counted) => {
+        const tally = tallyRun([
+            forcedLoss(1_000),
+            forcedLoss(1_000, { sameElement: { ...PEER_WON_AND_TOLD, verdict: failing } }),
+            oursFirst(),
+        ]);
+        const three = criterionNamed(criterionVerdicts(tally, ALL_DETECTORS_SEE), 3);
+        expect(three.status).toBe("notMet");
+        expect(three.lines.join("\n")).toMatch(new RegExp(`peer first: 2 crossings: .*${counted}`));
+    });
+
+    it("is not met by our rename over the peer's", () => {
+        const tally = tallyRun([
+            verdict({
+                scenario: "same-element-peer-first",
+                local: "kept",
+                sameElement: {
+                    ...PEER_WON_AND_TOLD,
+                    crossing: { order: "peerFirst", path: "oursOverPeer", dropReason: null },
+                    winners: { room: "ours", document: "ours", canvas: "ours" },
+                    verdict: "oursWon",
+                    notice: null,
+                },
+            }),
+        ]);
+        const three = criterionNamed(criterionVerdicts(tally, ALL_DETECTORS_SEE), 3);
+        expect(three.status).toBe("notMet");
+        expect(three.lines.join("\n")).toMatch(/peer first: 1 crossings: .*ours won 1/);
     });
 
     it("is not measured with too few crossings of an order", () => {
@@ -627,12 +715,14 @@ describe("criterion 3", () => {
                 scenario: "same-element-ours-first",
                 sameElement: {
                     ...PEER_WON_AND_TOLD,
-                    crossing: { order: "none", path: "oursOverPeer", dropReason: null },
+                    crossing: { order: "none", path: "neitherLanded", dropReason: null },
                     verdict: "notACrossing",
                 },
             }),
         ]);
         const three = criterionNamed(criterionVerdicts(tally, ALL_DETECTORS_SEE), 3);
-        expect(three.lines.join("\n")).toMatch(/no crossing: 1 tries \(ours over peer 1\)/);
+        expect(three.lines.join("\n")).toMatch(
+            /no crossing: 1 tries \(neither name reached the document 1\)/,
+        );
     });
 });

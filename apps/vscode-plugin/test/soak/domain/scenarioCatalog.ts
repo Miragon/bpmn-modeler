@@ -53,6 +53,11 @@ export function isSameElementScenario(name: ScenarioName): boolean {
     return name === "same-element-peer-first" || name === "same-element-ours-first";
 }
 
+/** A scenario that loses our edit on purpose, so criterion 1 can time and read its notice. */
+export function forcesLoss(name: ScenarioName): boolean {
+    return name === "same-element-peer-first";
+}
+
 /** What the scenarios run cannot see on a fixture of `fixtureBytes`. */
 export function limitsOf(scenarios: readonly ScenarioName[], fixtureBytes: number): string[] {
     const large = fixtureBytes > MECHANISM_B_BYTES;

@@ -6,10 +6,15 @@ export interface NamedEdit {
     readonly typed: string;
 }
 
+/** Which of the element's names a notice named it by. */
+export type NoticeNamer = "nameBefore" | "peersName" | "id";
+
 export interface NoticeNaming {
     readonly namesElement: boolean;
-    readonly by: "nameBefore" | "peersName" | "id" | null;
+    readonly by: NoticeNamer | null;
     readonly namesTypedText: boolean;
+    /** It also names an element the edit did not change: it blames more than the edit. */
+    readonly namesOtherElements: boolean;
 }
 
 // droppedEditNotice's own shortening: a notice is read at a glance.
@@ -33,17 +38,36 @@ const namesId = (text: string, elementId: string) =>
         text,
     );
 
+// droppedEditNotice's element list: names in quotes, and "and 2 more" past three.
+const QUOTED = /"[^"]*"/g;
+const MORE_ELEMENTS = / and \d+ more\b/;
+
+/**
+ * Whether a notice quotes anything but the edit's names and its typed text.
+ * An element without a name is listed by its id, unquoted, and not seen here.
+ */
+function namesOthers(text: string, edit: NamedEdit): boolean {
+    const known = [edit.nameBefore, edit.peersName, edit.typed].map(quoted);
+    const others = (text.match(QUOTED) ?? []).filter((shown) => !known.includes(shown));
+    return others.length > 0 || MORE_ELEMENTS.test(text);
+}
+
 /**
  * Whether a notice names the edit's element. The host names it by its name
  * before the edit; the page by the name it showed, which may be the peer's.
  */
 export function noticeNamesEdit(text: string, edit: NamedEdit): NoticeNaming {
-    const by = quotes(text, edit.nameBefore)
+    const by: NoticeNamer | null = quotes(text, edit.nameBefore)
         ? "nameBefore"
         : quotes(text, edit.peersName)
           ? "peersName"
           : namesId(text, edit.elementId)
             ? "id"
             : null;
-    return { namesElement: by !== null, by, namesTypedText: quotes(text, edit.typed) };
+    return {
+        namesElement: by !== null,
+        by,
+        namesTypedText: quotes(text, edit.typed),
+        namesOtherElements: namesOthers(text, edit),
+    };
 }

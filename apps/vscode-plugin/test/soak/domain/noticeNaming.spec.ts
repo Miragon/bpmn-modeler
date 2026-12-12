@@ -14,6 +14,8 @@ const EDIT = {
 const shown = (drops: DroppedEdits) => droppedEditNotice("order.bpmn", drops).message;
 
 const shipOrder = { elementId: "Task_ShipOrder", elementName: "Ship order" };
+const orderReceived = { elementId: "StartEvent_OrderReceived", elementName: "Order received" };
+const orderShipped = { elementId: "EndEvent_OrderShipped", elementName: "Order shipped" };
 
 // The texts come from the core's own notice, so a rewording fails here.
 describe("noticeNamesEdit", () => {
@@ -22,7 +24,12 @@ describe("noticeNamesEdit", () => {
             "one host edit, by the name before it",
             shown([{ cause: "staleRevision", refusedMerge: "sameLines", elements: [shipOrder] }]),
             EDIT,
-            { namesElement: true, by: "nameBefore", namesTypedText: false },
+            {
+                namesElement: true,
+                by: "nameBefore",
+                namesTypedText: false,
+                namesOtherElements: false,
+            },
         ],
         [
             "several edits, in the file's element list",
@@ -31,13 +38,18 @@ describe("noticeNamesEdit", () => {
                 { cause: "staleRevision", elements: [shipOrder] },
             ]),
             EDIT,
-            { namesElement: true, by: "nameBefore", namesTypedText: false },
+            {
+                namesElement: true,
+                by: "nameBefore",
+                namesTypedText: false,
+                namesOtherElements: false,
+            },
         ],
         [
             "a mixed cause, which names nothing",
             shown([{ cause: "staleRevision", elements: [shipOrder] }, { cause: "writeRefused" }]),
             EDIT,
-            { namesElement: false, by: null, namesTypedText: false },
+            { namesElement: false, by: null, namesTypedText: false, namesOtherElements: false },
         ],
         [
             "a label loss, with the element and the typed text",
@@ -48,7 +60,12 @@ describe("noticeNamesEdit", () => {
                 },
             ]),
             EDIT,
-            { namesElement: true, by: "nameBefore", namesTypedText: true },
+            {
+                namesElement: true,
+                by: "nameBefore",
+                namesTypedText: true,
+                namesOtherElements: false,
+            },
         ],
         [
             "a long name the notice cuts",
@@ -59,13 +76,56 @@ describe("noticeNamesEdit", () => {
                 },
             ]),
             { ...EDIT, nameBefore: "x".repeat(60) },
-            { namesElement: true, by: "nameBefore", namesTypedText: false },
+            {
+                namesElement: true,
+                by: "nameBefore",
+                namesTypedText: false,
+                namesOtherElements: false,
+            },
         ],
         [
             "an element with no name, by its id",
             shown([{ cause: "staleRevision", elements: [{ elementId: "Task_ShipOrder" }] }]),
             { ...EDIT, nameBefore: "" },
-            { namesElement: true, by: "id", namesTypedText: false },
+            { namesElement: true, by: "id", namesTypedText: false, namesOtherElements: false },
+        ],
+        [
+            "a host edit that names elements not edited too",
+            shown([
+                {
+                    cause: "staleRevision",
+                    refusedMerge: "sameLines",
+                    elements: [shipOrder, orderReceived, orderShipped],
+                },
+            ]),
+            EDIT,
+            {
+                namesElement: true,
+                by: "nameBefore",
+                namesTypedText: false,
+                namesOtherElements: true,
+            },
+        ],
+        [
+            "more elements than the notice lists",
+            shown([
+                {
+                    cause: "staleRevision",
+                    elements: [
+                        shipOrder,
+                        orderReceived,
+                        orderShipped,
+                        { elementId: "Task_CheckOrder", elementName: "Check order" },
+                    ],
+                },
+            ]),
+            EDIT,
+            {
+                namesElement: true,
+                by: "nameBefore",
+                namesTypedText: false,
+                namesOtherElements: true,
+            },
         ],
         [
             "a label loss that names the peer's name",
@@ -76,7 +136,12 @@ describe("noticeNamesEdit", () => {
                 },
             ]),
             EDIT,
-            { namesElement: true, by: "peersName", namesTypedText: false },
+            {
+                namesElement: true,
+                by: "peersName",
+                namesTypedText: false,
+                namesOtherElements: false,
+            },
         ],
     ] as const)("tells %s", (_name, text, edit, naming) => {
         expect(noticeNamesEdit(text, edit)).toEqual(naming);

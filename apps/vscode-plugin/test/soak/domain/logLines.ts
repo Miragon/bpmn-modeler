@@ -1,3 +1,5 @@
+import type { MergeRefusal } from "../../../../../libs/modeler-core/src/editorSession/domain/documentWrite";
+
 /** One entry of a VS Code log file, with its continuation lines. */
 export interface LogLine {
     readonly at: number;
@@ -61,15 +63,7 @@ export function isOurWarning({ level }: LogLine): boolean {
 }
 
 /** Why the host did not write our edit, as its log line says; `null` where the line does not say. */
-export type DropReason =
-    | "noBase"
-    | "sameLines"
-    | "lineBound"
-    | "invalidMerge"
-    | "unreadableDocument"
-    | "keptChanging"
-    | "staleUnmerged"
-    | "writeRefused";
+export type DropReason = MergeRefusal | "staleUnmerged" | "writeRefused";
 
 /** One edit of ours that did not reach the document: dropped by the host, or lost in the page. */
 export interface OurDroppedEdit {
@@ -98,4 +92,18 @@ export function ourDroppedEditOf(line: LogLine): OurDroppedEdit | null {
     if (!/was not written/.test(line.text)) return { source: "page", reason: null };
     const reason = HOST_DROP_REASONS.find(([pattern]) => pattern.test(line.text))?.[1] ?? null;
     return { source: "host", reason };
+}
+
+/**
+ * The try's drop of ours and its log line's time: the host's drop where it
+ * logged one, else the page's first warning, which an unrelated warning can be.
+ */
+export function ourDropOf(
+    lines: readonly LogLine[],
+): { readonly at: number; readonly drop: OurDroppedEdit } | null {
+    const drops = lines.flatMap((line) => {
+        const drop = ourDroppedEditOf(line);
+        return drop ? [{ at: line.at, drop }] : [];
+    });
+    return drops.find(({ drop }) => drop.source === "host") ?? drops[0] ?? null;
 }

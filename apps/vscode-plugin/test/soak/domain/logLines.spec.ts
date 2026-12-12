@@ -15,6 +15,7 @@ import {
     linesBetween,
     type LogLine,
     ourDroppedEditOf,
+    ourDropOf,
     parseVsCodeLog,
 } from "./logLines";
 
@@ -91,19 +92,25 @@ describe("ourDroppedEditOf", () => {
             editedElements: [{ elementId: "Task_ShipOrder", elementName: "Ship order" }],
         });
 
-    it.each([
-        "noBase",
-        "sameLines",
-        "lineBound",
-        "invalidMerge",
-        "unreadableDocument",
-        "keptChanging",
-    ] as const)("reads the host's drop of a merge refused as %s", (reason) => {
-        expect(ourDroppedEditOf(warning(refusedMerge(reason)))).toEqual({
-            source: "host",
-            reason,
-        });
-    });
+    // A Record, so a new refusal of the core fails to compile here until it is read.
+    const EVERY_MERGE_REFUSAL: Record<MergeRefusal, true> = {
+        noBase: true,
+        sameLines: true,
+        lineBound: true,
+        invalidMerge: true,
+        unreadableDocument: true,
+        keptChanging: true,
+    };
+
+    it.each(Object.keys(EVERY_MERGE_REFUSAL) as MergeRefusal[])(
+        "reads the host's drop of a merge refused as %s",
+        (reason) => {
+            expect(ourDroppedEditOf(warning(refusedMerge(reason)))).toEqual({
+                source: "host",
+                reason,
+            });
+        },
+    );
 
     it.each([
         [
@@ -130,5 +137,32 @@ describe("ourDroppedEditOf", () => {
         expect(
             ourDroppedEditOf(warning(refusedForOutsideChangeLogLine("order.bpmn", 4, 5), "info")),
         ).toBeNull();
+    });
+});
+
+describe("ourDropOf", () => {
+    const line = (at: number, text: string, level = "warning"): LogLine => ({ at, level, text });
+    const hostDrop = line(
+        20,
+        droppedEditLogLine("order.bpmn", "staleRevision", { via: "sync", documentRevision: 3 }),
+    );
+    const pageWarning = line(10, "template marketplace: a template could not be read");
+
+    it("takes the host's drop over an earlier warning of the page", () => {
+        expect(ourDropOf([line(5, "opened", "info"), pageWarning, hostDrop])).toEqual({
+            at: 20,
+            drop: { source: "host", reason: "staleUnmerged" },
+        });
+    });
+
+    it("takes the first warning of the page where the host dropped nothing", () => {
+        expect(ourDropOf([pageWarning, line(30, "another warning")])).toEqual({
+            at: 10,
+            drop: { source: "page", reason: null },
+        });
+    });
+
+    it("finds none in a log without a warning", () => {
+        expect(ourDropOf([line(5, "opened", "info")])).toBeNull();
     });
 });

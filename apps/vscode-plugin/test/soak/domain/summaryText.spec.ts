@@ -339,7 +339,12 @@ const PEER_WON: SameElementJudgement = {
     winners: { room: "peers", document: "peers", canvas: "peers" },
     roomName: "Peer 0",
     verdict: "peerWonAndTold",
-    notice: { namesElement: true, by: "nameBefore", namesTypedText: false },
+    notice: {
+        namesElement: true,
+        by: "nameBefore",
+        namesTypedText: false,
+        namesOtherElements: false,
+    },
 };
 
 const peerFirstTry = (dropToNoticeMs: number) =>
@@ -354,6 +359,7 @@ const peerFirstTry = (dropToNoticeMs: number) =>
             dropToNoticeMs,
             gestureToNoticeMs: dropToNoticeMs + 50,
             uncertaintyMs: 1.5,
+            noticeText: 'Your last edit of "Ship order" in order.bpmn was discarded.',
         },
     });
 
@@ -407,11 +413,11 @@ describe("formatRunSummary on the same element", () => {
     );
 
     it.each([
-        /same-element-peer-first: aim: throttle held 3; crossings: peer first, host merge refused 2 \(sameLines 2\); no crossing: aim missed 1 \(editorNotReopened 1\)/,
+        /same-element-peer-first: aim: throttle held 3; crossings: peer first \(host merge refused 2\); drop reasons: sameLines 2; no crossing: aim missed 1 \(editorNotReopened 1\)/,
         /same-element-peer-first: winner room\/document\/canvas: peer 3\/3\/3/,
-        /same-element-peer-first: notice named the element in 2 of 2 drops \(by its name before 2\), our typed text in 0; with a notice that names nothing 0; no notice 0/,
+        /same-element-peer-first: notice named the element in 2 of 2 drops \(by its name before 2\), elements not edited too in 0, our typed text in 0; with a notice that names nothing 0; no notice 0/,
         /same-element-peer-first: drop log line to notice: median 1030 ms, p95 1030 ms over 2 drops \(clock ± 1\.5 ms\); gesture to notice: median 1080 ms, p95 1080 ms/,
-        /same-element-ours-first: aim: room crossing 1, VS Code band 1; crossings: ours first, room crossing 1, ours first, designIQ refused 1; staircase at \+4 ms/,
+        /same-element-ours-first: aim: room crossing 1, VS Code band 1; crossings: ours first \(room crossing 1, designIQ refused 1\); staircase at \+4 ms/,
         /same-element-ours-first: winner room\/document\/canvas: ours 1\/1\/1, mixed 1\/1\/1 \("Ours 1Peer 1"\)/,
         /criterion 1: not measured/,
         /criterion 3: not met/,
@@ -460,6 +466,9 @@ describe("formatSideBySide", () => {
         expect(text).toMatch(/same element: peer won and told\s+1\s+1/);
         expect(text).toMatch(/same element: ours won\s+1\s+0/);
         expect(text).toMatch(/same element: mixed\s+0\s+0/);
+        for (const failing of ["peer won silently", "split", "both lost", "element gone"]) {
+            expect(text).toMatch(new RegExp(`same element: ${failing}\\s+0\\s+0`));
+        }
         expect(text).toMatch(/notice after the drop p95 \(ms\)\s+1010\s+1050/);
         for (const criterion of [1, 3, 4, 5, 7]) {
             expect(text).toMatch(new RegExp(`criterion ${criterion}\\s+(met|not)`));

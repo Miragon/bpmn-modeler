@@ -520,13 +520,19 @@ describe("classifyTry on the same element", () => {
             winners: { room: "peers", document: "peers", canvas: "peers" },
             roomName: "Peer 3",
             verdict: "peerWonAndTold",
-            notice: { namesElement: true, by: "nameBefore", namesTypedText: false },
+            notice: {
+                namesElement: true,
+                by: "nameBefore",
+                namesTypedText: false,
+                namesOtherElements: false,
+            },
         });
         expect(verdict.lostEdit).toEqual({
             outcome: "timed",
             dropToNoticeMs: 1_020,
             gestureToNoticeMs: 1_060.5,
             uncertaintyMs: 2,
+            noticeText: notice.text,
         });
         expect(verdict.local).toBe("lostWithNotice");
         expect(isNotable(verdict)).toBe(true);
@@ -563,6 +569,27 @@ describe("classifyTry on the same element", () => {
         const verdict = classifyTry(peerFirst({ notices: [] }));
         expect(verdict.lostEdit).toEqual({ outcome: "noNotice" });
         expect(verdict.sameElement?.verdict).toBe("peerWonSilently");
+    });
+
+    it("times and judges the host's drop, not an earlier warning of the page", () => {
+        const unrelated = line(T0 + 30, "template marketplace: a template could not be read");
+        const verdict = classifyTry(peerFirst({ ourLog: [unrelated, sameLinesDrop] }));
+        expect(verdict.sameElement?.crossing).toEqual({
+            order: "peerFirst",
+            path: "hostMergeRefused",
+            dropReason: "sameLines",
+        });
+        expect(verdict.lostEdit).toMatchObject({ outcome: "timed", dropToNoticeMs: 1_020 });
+    });
+
+    it("judges the naming of the notice it timed, not of an earlier one", () => {
+        const earlier = {
+            at: T0 - 500,
+            text: "Your last edit of Task_Other in order.bpmn was discarded.",
+        };
+        const verdict = classifyTry(peerFirst({ notices: [earlier, notice] }));
+        expect(verdict.lostEdit).toMatchObject({ outcome: "timed", noticeText: notice.text });
+        expect(verdict.sameElement?.notice).toMatchObject({ namesElement: true });
     });
 
     it("judges no same element on other scenarios", () => {

@@ -7,10 +7,10 @@ import {
     isOurWarning,
     isSaveError,
     type LogLine,
-    ourDroppedEditOf,
+    ourDropOf,
 } from "./logLines";
-import { type LostEditTiming, lostEditTiming } from "./lostEditTiming";
-import { kindOfNotice, type NoticeKind } from "./noticeKinds";
+import { judgedNoticeOf, type LostEditTiming, lostEditTiming } from "./lostEditTiming";
+import { isOurDroppedEditNotice, kindOfNotice, type NoticeKind } from "./noticeKinds";
 import { type NoticeNaming, noticeNamesEdit } from "./noticeNaming";
 import type { PanelTiming } from "./panelCrossing";
 import type { PeerShownOutcome } from "./peerShown";
@@ -133,9 +133,7 @@ function localOutcome(observation: TryObservation): LocalOutcome {
     if (!local) return "none";
     if (!local.made) return "notMade";
     if (keptAsMade(observation) || sameElementReachedDocument(observation)) return "kept";
-    if (observation.notices.some(({ text }) => kindOfNotice(text) === "ourDroppedEdit")) {
-        return "lostWithNotice";
-    }
+    if (observation.notices.some(isOurDroppedEditNotice)) return "lostWithNotice";
     return observation.ourLog.some(isOurWarning) ? "lostLogOnly" : "lostSilently";
 }
 
@@ -152,26 +150,19 @@ function sameElementReachedDocument(observation: TryObservation): boolean {
     );
 }
 
-const isOurNotice = ({ text }: { readonly text: string }) =>
-    kindOfNotice(text) === "ourDroppedEdit";
-
-function firstDropLine(observation: TryObservation): LogLine | undefined {
-    return observation.ourLog.find((line) => ourDroppedEditOf(line) !== null);
-}
-
 function sameElementJudgement(
     observation: TryObservation,
     designIqRefusals: number,
+    lostEdit: LostEditTiming | null,
 ): SameElementJudgement | null {
     const { sameElement } = observation;
     if (!sameElement) return null;
     const { elementId, names } = sameElement;
-    const dropLine = firstDropLine(observation);
     const crossing = crossingOf({
         aim: sameElement.aim,
         aimMissed: sameElement.aimMissed,
         made: observation.local?.made ?? false,
-        drop: dropLine ? ourDroppedEditOf(dropLine) : null,
+        drop: ourDropOf(observation.ourLog)?.drop ?? null,
         ourWriteRefused: observation.ourLog.some(isOurRefusedWrite),
         designIqRefusals,
         documentNames: sameElementNames(observation),
@@ -186,15 +177,16 @@ function sameElementJudgement(
             : "missing",
         canvas: drawnWinnerOf(sameElement.drawnLabel, names),
     };
-    const firstNotice = observation.notices.find(isOurNotice);
-    const notice = firstNotice
-        ? noticeNamesEdit(firstNotice.text, {
-              elementId,
-              nameBefore: names.before,
-              peersName: names.peers,
-              typed: names.ours,
-          })
-        : null;
+    const noticeText = judgedNoticeOf(lostEdit, observation.notices);
+    const notice =
+        noticeText === null
+            ? null
+            : noticeNamesEdit(noticeText, {
+                  elementId,
+                  nameBefore: names.before,
+                  peersName: names.peers,
+                  typed: names.ours,
+              });
     return {
         aim: sameElement.aim,
         aimDelayMs: sameElement.aimDelayMs,
@@ -210,7 +202,7 @@ function sameElementJudgement(
 function lostEditOf(observation: TryObservation): LostEditTiming | null {
     if (!observation.lostEditClocks) return null;
     return lostEditTiming({
-        dropAt: firstDropLine(observation)?.at ?? null,
+        dropAt: ourDropOf(observation.ourLog)?.at ?? null,
         notices: observation.notices,
         clocks: observation.lostEditClocks,
     });
@@ -373,6 +365,7 @@ export function classifyTry(observation: TryObservation): TryVerdict {
             lostEdit: null,
         };
     }
+    const lostEdit = lostEditOf(observation);
     const fileModifiedSinceLogged = count(observation.rendererLog, isFileModifiedSince);
     const fileModifiedSinceShown = count(notices, ({ kind }) => kind === "fileModifiedSince");
     return {
@@ -399,8 +392,8 @@ export function classifyTry(observation: TryObservation): TryVerdict {
         refusals: { total: refusalsTotal, ours: refusalsOurs, designIq: designIqRefusals },
         band: observation.race ? (designIqRefusals > 0 ? "hit" : "miss") : null,
         ...undoVerdict(observation),
-        sameElement: sameElementJudgement(observation, designIqRefusals),
-        lostEdit: lostEditOf(observation),
+        sameElement: sameElementJudgement(observation, designIqRefusals, lostEdit),
+        lostEdit,
     };
 }
 

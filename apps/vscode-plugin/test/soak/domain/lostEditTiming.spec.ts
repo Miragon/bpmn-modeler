@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { type LostEditClocks, lostEditTiming } from "./lostEditTiming";
+import { judgedNoticeOf, type LostEditClocks, lostEditTiming } from "./lostEditTiming";
 
 const T0 = 1_000_000;
 const OUR_NOTICE = 'Your last edit of "Ship order" in order.bpmn was discarded: the file changed.';
@@ -25,6 +25,7 @@ describe("lostEditTiming", () => {
             dropToNoticeMs: 1_020,
             gestureToNoticeMs: 1_060.5,
             uncertaintyMs: 2,
+            noticeText: OUR_NOTICE,
         });
     });
 
@@ -98,5 +99,30 @@ describe("lostEditTiming", () => {
                 clocks: clocks(),
             }),
         ).toMatchObject({ outcome: "timed", dropToNoticeMs: 0 });
+    });
+});
+
+describe("judgedNoticeOf", () => {
+    const EARLIER = 'Your label "Ours 3" for "Ship order" in order.bpmn was discarded.';
+    const notices = [
+        { at: T0, text: "designIQ: reconnecting" },
+        { at: T0 + 10, text: EARLIER },
+        { at: T0 + 1_040, text: OUR_NOTICE },
+    ];
+
+    it("judges the notice the drop was timed by", () => {
+        const timing = lostEditTiming({ dropAt: T0 + 400, notices, clocks: clocks() });
+        expect(judgedNoticeOf(timing, notices)).toBe(OUR_NOTICE);
+    });
+
+    it.each([
+        ["an untimed drop", { outcome: "noDrop" } as const],
+        ["a try that forced no loss", null],
+    ])("judges the try's first notice of ours for %s", (_name, timing) => {
+        expect(judgedNoticeOf(timing, notices)).toBe(EARLIER);
+    });
+
+    it("judges none without a notice of ours", () => {
+        expect(judgedNoticeOf(null, [notices[0]])).toBeNull();
     });
 });

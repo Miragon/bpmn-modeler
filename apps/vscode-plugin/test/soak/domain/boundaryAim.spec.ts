@@ -82,7 +82,8 @@ describe("landingClassOf", () => {
         ["any refusal as a band hit", 1, ["peers"], "bandHit"],
         ["the peer's name first", 0, ["before", "peers", "ours"], "peerLandedFirst"],
         ["our name first", 0, ["ours", "mixed"], "oursLandedFirst"],
-        ["a mixed name first as unknown", 0, ["mixed"], "unknown"],
+        ["our name first after a mixed one", 0, ["before", "mixed", "ours"], "oursLandedFirst"],
+        ["a mixed name alone as unknown", 0, ["mixed"], "unknown"],
         ["no change as unknown", 0, [], "unknown"],
     ] as const)("reads %s", (_name, refusals, documentNames, landing) => {
         expect(landingClassOf({ refusals, documentNames })).toBe(landing);

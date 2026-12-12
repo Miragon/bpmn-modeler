@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isSameElementScenario, limitsOf, MECHANISM_B_BYTES } from "./scenarioCatalog";
+import { forcesLoss, isSameElementScenario, limitsOf, MECHANISM_B_BYTES } from "./scenarioCatalog";
 
 const MECHANISM_B_NOT_COVERED =
     /mechanism B of design-iq#522 \(files over 192 KiB\) is not covered/;
@@ -39,6 +39,14 @@ describe("the same-element scenarios", () => {
         ["label-typing", false],
     ] as const)("tells %s apart", (name, sameElement) => {
         expect(isSameElementScenario(name)).toBe(sameElement);
+    });
+
+    it.each([
+        ["same-element-peer-first", true],
+        ["same-element-ours-first", false],
+        ["label-typing", false],
+    ] as const)("tells whether %s forces a loss", (name, forces) => {
+        expect(forcesLoss(name)).toBe(forces);
     });
 
     it("say that same element means the same line, and how each order is aimed", () => {

@@ -3,7 +3,8 @@
 // by the workbench renderer's clock when the toast enters its DOM; the
 // gesture by the runner. Each is put on the runner's clock first.
 
-import { kindOfNotice } from "./noticeKinds";
+import { isOurDroppedEditNotice } from "./noticeKinds";
+import { toTenthMs } from "./milliseconds";
 import { type PageClockOffset, toRunnerTime } from "./pageClock";
 import type { SeenNotice } from "./tryObservation";
 
@@ -29,10 +30,10 @@ export type LostEditTiming =
           readonly gestureToNoticeMs: number;
           /** Both clocks' uncertainties and the log's resolution, ± ms. */
           readonly uncertaintyMs: number;
+          /** The notice timed, so its naming is judged on the same one. */
+          readonly noticeText: string;
       }
     | { readonly outcome: "noDrop" | "noNotice" | "clockUnusable" };
-
-const tenth = (ms: number) => Math.round(ms * 10) / 10;
 
 /**
  * The first of our dropped-edit notices at or after the drop. A notice
@@ -50,20 +51,30 @@ export function lostEditTiming({
     readonly clocks: LostEditClocks;
 }): LostEditTiming {
     if (dropAt === null) return { outcome: "noDrop" };
-    const ours = notices.filter(({ text }) => kindOfNotice(text) === "ourDroppedEdit");
+    const ours = notices.filter(isOurDroppedEditNotice);
     if (ours.length === 0) return { outcome: "noNotice" };
     const { workbench, hostWall } = clocks;
     if (workbench === null || hostWall === null) return { outcome: "clockUnusable" };
     const uncertaintyMs = workbench.uncertaintyMs + hostWall.uncertaintyMs + LOG_RESOLUTION_MS / 2;
     const droppedAt = toRunnerTime(dropAt + LOG_RESOLUTION_MS / 2, hostWall);
-    const shownAt = ours
-        .map(({ at }) => toRunnerTime(at, workbench))
-        .find((at) => at >= droppedAt - uncertaintyMs);
-    if (shownAt === undefined) return { outcome: "clockUnusable" };
+    const shown = ours
+        .map(({ at, text }) => ({ shownAt: toRunnerTime(at, workbench), text }))
+        .find(({ shownAt }) => shownAt >= droppedAt - uncertaintyMs);
+    if (shown === undefined) return { outcome: "clockUnusable" };
     return {
         outcome: "timed",
-        dropToNoticeMs: tenth(Math.max(0, shownAt - droppedAt)),
-        gestureToNoticeMs: tenth(shownAt - clocks.gesture.startedAt),
-        uncertaintyMs: tenth(uncertaintyMs),
+        dropToNoticeMs: toTenthMs(Math.max(0, shown.shownAt - droppedAt)),
+        gestureToNoticeMs: toTenthMs(shown.shownAt - clocks.gesture.startedAt),
+        uncertaintyMs: toTenthMs(uncertaintyMs),
+        noticeText: shown.text,
     };
+}
+
+/** The notice whose naming criteria 1 and 3 judge: the one timed, else the try's first of ours. */
+export function judgedNoticeOf(
+    timing: LostEditTiming | null,
+    notices: readonly { readonly text: string }[],
+): string | null {
+    if (timing?.outcome === "timed") return timing.noticeText;
+    return notices.find(isOurDroppedEditNotice)?.text ?? null;
 }

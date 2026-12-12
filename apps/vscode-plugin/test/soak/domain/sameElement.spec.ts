@@ -8,6 +8,7 @@ import {
     crossingOf,
     documentNamesOf,
     drawnWinnerOf,
+    firstLandedOf,
     type NameWinner,
     roomWinnerOf,
     sameElementVerdict,
@@ -66,6 +67,17 @@ describe("documentNamesOf", () => {
             renameIn(ROOM, ID, "Ours 3Peer 3"),
         ].map((text) => ({ at: 0, text }));
         expect(documentNamesOf(texts, ID, NAMES)).toEqual(["before", "ours", "mixed"]);
+    });
+});
+
+describe("firstLandedOf", () => {
+    it.each([
+        [["before", "mixed", "ours"], "ours"],
+        [["peers", "ours"], "peers"],
+        [["before", "mixed"], null],
+        [[], null],
+    ] as const)("reads %j as %s first", (documentNames, first) => {
+        expect(firstLandedOf(documentNames)).toBe(first);
     });
 });
 
@@ -128,6 +140,20 @@ describe("crossingOf", () => {
             { order: "oursFirst", path: "bandWithoutRefusal", dropReason: null },
         ],
         [
+            "a held throttle whose peer came after ours",
+            { documentNames: ["ours", "peers"] },
+            { order: "oursFirst", path: "peerLate", dropReason: null },
+        ],
+        [
+            "a page warning with nothing showing the peer first",
+            {
+                drop: { source: "page", reason: null },
+                peerShownBeforeEnter: false,
+                documentNames: ["peers"],
+            },
+            { order: "peerFirst", path: "lostUnexplained", dropReason: null },
+        ],
+        [
             "a peer that saw our name",
             { aim: "vsCodeBand", peerSawOurs: true, documentNames: ["ours", "peers"] },
             { order: "none", path: "sequentialOursThenPeer", dropReason: null },
@@ -185,7 +211,12 @@ const PEER_FIRST = {
     path: "hostMergeRefused",
     dropReason: "sameLines",
 } as const;
-const named = { namesElement: true, by: "nameBefore", namesTypedText: false } as const;
+const named = {
+    namesElement: true,
+    by: "nameBefore",
+    namesTypedText: false,
+    namesOtherElements: false,
+} as const;
 
 describe("sameElementVerdict", () => {
     it.each([
@@ -207,6 +238,8 @@ describe("sameElementVerdict", () => {
         ["ours wins everywhere", PEER_FIRST, all("ours"), null, "oursWon"],
         ["a mixed name everywhere", PEER_FIRST, all("mixed"), null, "mixed"],
         ["the views disagree", PEER_FIRST, { ...all("peers"), canvas: "ours" }, named, "split"],
+        ["both renames lost", PEER_FIRST, all("before"), named, "bothLost"],
+        ["the element gone", PEER_FIRST, all("missing"), named, "elementMissing"],
         [
             "no crossing",
             { order: "none", path: "aimMissed", dropReason: null },
