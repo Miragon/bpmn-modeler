@@ -434,11 +434,14 @@ describe("the BPMN visual diff in a real VS Code", () => {
                 .filter({ hasText: `${BEFORE_FILE} ↔ ${AFTER_FILE}` })
                 .click();
 
-            await expectNoChanges(
-                vscode().webviewNamed(afterFrame),
-                "Activity_review",
-                "diff-added",
-            );
+            // The review task exists only in the changed version, so the shown pane drops it.
+            const shown = vscode().webviewNamed(afterFrame);
+            await expect
+                .poll(() => shown.locator(".diff-legend__none").getAttribute("hidden"))
+                .toBeNull();
+            expect(
+                await shown.locator('.djs-element[data-element-id="Activity_review"]').count(),
+            ).toBe(0);
         } finally {
             await copyCompareFixture("example-b.bpmn", afterPath);
         }
