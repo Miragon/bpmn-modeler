@@ -74,6 +74,8 @@ describe("ScenarioRunner", () => {
         const drag = chain.drag.bind(chain);
         chain.drag = async (elementId, dx, dy) => {
             const made = await drag(elementId, dx, dy);
+            // Past the try's end on a millisecond clock.
+            await new Promise((done) => setTimeout(done, 2));
             if (chain.document) chain.document = { ...chain.document, isDirty: true };
             chain.rendererLines.push({
                 at: chain.now(),
