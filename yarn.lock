@@ -1446,15 +1446,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@codemirror/view@npm:6.43.9, @codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.28.1, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.39.12, @codemirror/view@npm:^6.42.0, @codemirror/view@npm:^6.43.1":
-  version: 6.43.9
-  resolution: "@codemirror/view@npm:6.43.9"
+"@codemirror/view@npm:6.44.2, @codemirror/view@npm:^6.0.0, @codemirror/view@npm:^6.17.0, @codemirror/view@npm:^6.23.0, @codemirror/view@npm:^6.27.0, @codemirror/view@npm:^6.28.1, @codemirror/view@npm:^6.37.0, @codemirror/view@npm:^6.39.12, @codemirror/view@npm:^6.42.0, @codemirror/view@npm:^6.43.1":
+  version: 6.44.2
+  resolution: "@codemirror/view@npm:6.44.2"
   dependencies:
     "@codemirror/state": "npm:^6.7.0"
     crelt: "npm:^1.0.6"
     style-mod: "npm:^4.1.0"
     w3c-keyname: "npm:^2.2.4"
-  checksum: 10c0/c64b076f2739a9fa8b8c67e01091ddc8d7f653dd66954088fa5837ab30b59152efb959b359b7806662add8cd97011030e0eef8eb77ca71840acd5d824af00b8e
+  checksum: 10c0/7f1ec7e22b56ebcaf6c57d919dedfa2b4f234a979b120635c8fc52f46c53aa297b5fd2c2bf355b6b6da01de0d21001e2f9175adfb7ec7bc17573d6eaba1230bc
   languageName: node
   linkType: hard
 
@@ -3426,7 +3426,7 @@ __metadata:
   resolution: "@miragon/bpmn-modeler-properties-panel@workspace:libs/properties-panel"
   dependencies:
     "@bpmn-io/properties-panel": "npm:3.57.1"
-    "@codemirror/view": "npm:6.43.9"
+    "@codemirror/view": "npm:6.44.2"
     "@miragon/bpmn-modeler-types": "workspace:*"
     "@typescript/native": "npm:typescript@7.0.2"
     "@vitest/coverage-v8": "npm:5.1.2"
@@ -3443,7 +3443,7 @@ __metadata:
     vitest: "npm:5.1.2"
   peerDependencies:
     "@bpmn-io/properties-panel": 3.57.1
-    "@codemirror/view": 6.43.9
+    "@codemirror/view": 6.44.2
     bpmn-js: 18.33.1
     diagram-js: 15.30.1
     ids: 3.0.2
@@ -3617,7 +3617,7 @@ __metadata:
     "@bpmn-io/properties-panel": "npm:3.57.1"
     "@bpmn-io/variable-resolver": "npm:3.4.0"
     "@camunda/example-data-properties-provider": "npm:1.5.2"
-    "@codemirror/view": "npm:6.43.9"
+    "@codemirror/view": "npm:6.44.2"
     "@lezer/lr": "npm:1.4.13"
     "@microsoft/api-extractor": "npm:7.60.2"
     "@miragon/architecture-testing": "workspace:*"

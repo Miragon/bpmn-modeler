@@ -238,7 +238,7 @@
         "@bpmn-io/properties-panel": "3.57.1",
         "@bpmn-io/variable-resolver": "3.4.0",
         "@camunda/example-data-properties-provider": "1.5.2",
-        "@codemirror/view": "6.43.9",
+        "@codemirror/view": "6.44.2",
         "@lezer/lr": "1.4.13",
         "@miragon/bpmn-modeler-i18n": "0.2.2",
         "@miragon/bpmnlint-plugin-rules": "0.26.0",
