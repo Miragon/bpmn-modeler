@@ -1,4 +1,9 @@
-import { PageVisibility, postsNow, settlesOwedPosts } from "../../kernel/domain/pageVisibility";
+import {
+    OwedOrPosted,
+    PageVisibility,
+    postsNow,
+    settlesOwedPosts,
+} from "../../kernel/domain/pageVisibility";
 
 /** What a page re-imports when it gets it: the document's newest text, or the language its labels are drawn in. */
 export type OwedPost = "language" | "document";
@@ -20,7 +25,7 @@ export class OwedPosts {
         this.payable.add(kind);
     }
 
-    post(kind: OwedPost, page: PageVisibility | undefined): "post" | "owe" {
+    post(kind: OwedPost, page: PageVisibility | undefined): OwedOrPosted {
         if (!this.payable.has(kind) || postsNow(page)) {
             this.owed.delete(kind);
             return "post";

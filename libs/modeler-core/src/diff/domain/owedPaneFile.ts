@@ -1,4 +1,9 @@
-import { PageVisibility, postsNow, settlesOwedPosts } from "../../kernel/domain/pageVisibility";
+import {
+    OwedOrPosted,
+    PageVisibility,
+    postsNow,
+    settlesOwedPosts,
+} from "../../kernel/domain/pageVisibility";
 import {
     type DiffPaneImport,
     fileOwed,
@@ -11,7 +16,7 @@ import {
 export class OwedPaneFile {
     private owed: DiffPaneImport | undefined;
 
-    send(next: DiffPaneImport, page: PageVisibility | undefined): "post" | "owe" {
+    send(next: DiffPaneImport, page: PageVisibility | undefined): OwedOrPosted {
         if (postsNow(page)) {
             this.owed = undefined;
             return "post";

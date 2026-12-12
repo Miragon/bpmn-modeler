@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { PageVisibility } from "../../kernel/domain/pageVisibility";
+import { OwedOrPosted, PageVisibility } from "../../kernel/domain/pageVisibility";
 import { OwedPost, OwedPosts } from "./owedPosts";
 
 type Post = readonly [OwedPost, PageVisibility | undefined];
 
-function afterPosts(...posts: Post[]): { outcomes: ("post" | "owe")[]; owed: OwedPosts } {
+function afterPosts(...posts: Post[]): { outcomes: OwedOrPosted[]; owed: OwedPosts } {
     const owed = new OwedPosts();
     owed.paidOnShow("document");
     owed.paidOnShow("language");

@@ -22,6 +22,9 @@ export function postsNow(page: PageVisibility | undefined): boolean {
     return page !== "keptHidden";
 }
 
+/** A post sent to a page now, or owed to it until it is shown. */
+export type OwedOrPosted = "post" | "owe";
+
 /** Whether a page, now `page`, is paid the posts kept from it: only a drawn one is. */
 export function settlesOwedPosts(page: PageVisibility): boolean {
     return page === "shown";

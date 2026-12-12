@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PageVisibility } from "../../kernel/domain/pageVisibility";
+import { OwedOrPosted, PageVisibility } from "../../kernel/domain/pageVisibility";
 import { DiffPaneImport } from "./diffPaneImport";
 import { OwedPaneFile } from "./owedPaneFile";
 
@@ -9,7 +9,7 @@ const takingFilesOn = (sentText: string): DiffPaneImport => ({ sentText, takesFi
 
 type Send = readonly [DiffPaneImport, PageVisibility | undefined];
 
-function afterSends(...sends: Send[]): { outcomes: ("post" | "owe")[]; owed: OwedPaneFile } {
+function afterSends(...sends: Send[]): { outcomes: OwedOrPosted[]; owed: OwedPaneFile } {
     const owed = new OwedPaneFile();
     return { outcomes: sends.map(([next, page]) => owed.send(next, page)), owed };
 }
