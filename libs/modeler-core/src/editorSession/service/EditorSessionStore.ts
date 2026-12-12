@@ -6,12 +6,16 @@ import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandTarget } from "../domain/CommandTarget";
 import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
+import { OwedRender } from "../domain/owedRender";
 import { RevisionTextHistory } from "../domain/revisionTextHistory";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
 
 /** What became of a message: delivered, kept back from a hidden editor, or dropped by the host. */
 export type PostOutcome = "sent" | "hidden" | "undelivered";
+
+/** What became of a document render: posted, or owed to a page kept hidden until it is shown. */
+export type RenderOutcome = PostOutcome | "owed";
 
 /**
  * Pure, host-agnostic registry of open editor sessions plus active-editor
@@ -37,6 +41,7 @@ export class EditorSessionStore {
     private readonly latestDocumentSync: Map<EditorHandle, string> = new Map();
     private readonly hostDocumentRevisions: Map<EditorHandle, number> = new Map();
     private readonly revisionTexts: Map<EditorHandle, RevisionTextHistory> = new Map();
+    private readonly owedRenders: Map<EditorHandle, OwedRender> = new Map();
 
     private readonly commandTarget = new CommandTarget();
     private readonly statusSlots = new StatusSlotOwnership();
@@ -70,6 +75,7 @@ export class EditorSessionStore {
         if (!this.hostDocumentRevisions.has(handle)) this.hostDocumentRevisions.set(handle, 0);
         if (!this.revisionTexts.has(handle))
             this.revisionTexts.set(handle, new RevisionTextHistory());
+        if (!this.owedRenders.has(handle)) this.owedRenders.set(handle, new OwedRender());
         this.announceActiveEditor(this.commandTarget.open(handle.id, handle.isActive()));
         this.onOpenCountChanged(this.editors.size);
     }
@@ -349,6 +355,16 @@ export class EditorSessionStore {
         );
     }
 
+    /** Fires when the page is shown again after a document render was kept from it while hidden. */
+    subscribeToOwedRenderEvent(editorId: string, callback: () => void): void {
+        const handle = this.requireHandle(editorId);
+        const subscription = handle.onDidChangePageVisibility?.((page) => {
+            if (this.editors.get(editorId) !== handle) return;
+            if (this.owedRenders.get(handle)?.pageChanged(page)) callback();
+        });
+        if (subscription) handle.addSubscription(subscription);
+    }
+
     subscribeToTabChangeEvent(editorId: string): void {
         const handle = this.requireHandle(editorId);
         handle.onDidChangeActive((active) => {
@@ -361,16 +377,17 @@ export class EditorSessionStore {
     }
 
     /**
-     * @throws If the editor is hidden without `retainContextWhenHidden`, or if
-     *   the post fails — both surfaced by the underlying handle.
+     * @throws If the editor's page is torn down while hidden, or if the post
+     *   fails — both surfaced by the underlying handle.
      */
     postMessage(editorId: string, message: Command | Query): Promise<boolean> {
         return this.requireHandle(editorId).postMessage(message);
     }
 
     /**
-     * Posts something a webview asks for again once it is shown: a hidden
-     * editor is no failure, it restarts and catches up by itself.
+     * Posts something a webview asks for again once it is shown: a page torn
+     * down while hidden is no failure, it restarts and catches up by itself.
+     * A page kept alive while hidden takes the post.
      *
      * @throws If the post fails for any other reason.
      */
@@ -383,6 +400,20 @@ export class EditorSessionStore {
             }
             throw error;
         }
+    }
+
+    /**
+     * Posts the document's render, or owes it to a page kept hidden: the store
+     * reports {@link subscribeToOwedRenderEvent} once the page is shown, and the
+     * caller renders the newest text then.
+     *
+     * @throws If the post fails for any other reason than a hidden page.
+     */
+    async postDocumentRender(editorId: string, message: Command | Query): Promise<RenderOutcome> {
+        const handle = this.requireHandle(editorId);
+        const page = handle.pageVisibility?.() ?? "shown";
+        if (this.owedRenders.get(handle)?.render(page) === "owe") return "owed";
+        return this.postUnlessHidden(editorId, message);
     }
 
     /**
@@ -431,6 +462,7 @@ export class EditorSessionStore {
         this.latestDocumentSync.clear();
         this.hostDocumentRevisions.clear();
         this.revisionTexts.clear();
+        this.owedRenders.clear();
     }
 
     private disposeEditor(editorId: string, expected?: EditorHandle): boolean {
@@ -451,6 +483,7 @@ export class EditorSessionStore {
         this.latestDocumentSync.delete(handle);
         this.hostDocumentRevisions.delete(handle);
         this.revisionTexts.delete(handle);
+        this.owedRenders.delete(handle);
     }
 
     // Never creates a history: a late record after dispose() would keep one that nothing frees.

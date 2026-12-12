@@ -68,6 +68,7 @@ export * from "./editorSession/domain/EditorSession";
 export * from "./editorSession/domain/documentRendering";
 export * from "./editorSession/domain/documentWrite";
 export * from "./editorSession/domain/EditorSessionParticipant";
+export { pageVisibility, type PageVisibility } from "./editorSession/domain/owedRender";
 export * from "./editorSession/domain/session";
 export * from "./editorSession/service/DocumentFlushService";
 export * from "./editorSession/service/DroppedEditNotices";

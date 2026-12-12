@@ -379,8 +379,8 @@ export class BpmnLintConfigService implements BpmnlintChangeTarget {
     /**
      * Posts the results to the webview, the sole results transport.
      *
-     * A hidden panel (no `retainContextWhenHidden`) makes `postMessage` reject;
-     * the webview re-requests on reload, so the drop is recoverable. Swallowing it
+     * A page torn down while hidden makes `postMessage` reject; the webview
+     * re-requests on reload, so the drop is recoverable. Swallowing it
      * here — at warning level, mirroring `CodeLinkMapService.pushStatus` — keeps
      * fire-and-forget callers from leaking an unhandled rejection.
      */

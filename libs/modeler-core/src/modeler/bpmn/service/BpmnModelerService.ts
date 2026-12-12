@@ -99,7 +99,7 @@ export class BpmnModelerService {
                 // `undefined` rather than throwing, and the webview routes to
                 // Design. The default mode seeds the editor's initial surface.
                 const engine = doc.detectEngine();
-                const outcome = await this.editorStore.postUnlessHidden(
+                const outcome = await this.editorStore.postDocumentRender(
                     editorId,
                     new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
                         defaultMode: this.settings.getDefaultMode(),
@@ -108,7 +108,7 @@ export class BpmnModelerService {
                         modeSwitch: this.options.modeSwitch ?? true,
                     }),
                 );
-                if (outcome === "hidden") {
+                if (outcome === "hidden" || outcome === "owed") {
                     return false;
                 }
 

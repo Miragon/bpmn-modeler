@@ -52,8 +52,8 @@ export class WebviewStateManager {
     /**
      * Must be called after importXML — the canvas does not exist before that.
      *
-     * A saved viewbox only exists after a tab-switch rebuild (VS Code retains
-     * `getState()`); a fresh open/reopen starts with empty state and keeps the
+     * A saved viewbox only exists after a page rebuild in an open tab (VS Code
+     * retains `getState()`); a fresh open/reopen starts with empty state and keeps the
      * fit the surface armed on import. A restore while the host has not laid
      * the canvas out yet is held by the surface and applied once it has a size.
      */

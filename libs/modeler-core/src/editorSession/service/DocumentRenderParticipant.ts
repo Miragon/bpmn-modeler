@@ -5,8 +5,9 @@ import { RenderedDocumentService } from "./EditorDocumentSync";
 
 /**
  * Owns a modeler editor's render lifecycle: registers the document session,
- * re-renders on a host change to this editor's document, and tears the session
- * down on close.
+ * re-renders on a host change to this editor's document and when a page kept
+ * hidden is shown after a render was kept from it, and tears the session down
+ * on close.
  */
 export class DocumentRenderParticipant implements EditorSessionParticipant {
     /** @param fileExtension The editor's document type, e.g. `.bpmn`. */
@@ -31,6 +32,9 @@ export class DocumentRenderParticipant implements EditorSessionParticipant {
                 void this.service.display(session.editorId, true);
             }
         });
+
+        // The revision already moved when the render was kept back.
+        session.onOwedRenderDue(() => void this.service.display(session.editorId));
 
         session.onDispose(() => this.service.disposeSession(session.editorId));
     }

@@ -731,6 +731,79 @@ describe("EditorSessionStore", () => {
         });
     });
 
+    describe("rendering the document of a page that may be hidden", () => {
+        function open() {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            store.register(handle);
+            const catchUps: string[] = [];
+            store.subscribeToOwedRenderEvent(A_ID, () => catchUps.push(A_ID));
+            return { store, handle, catchUps };
+        }
+
+        it("posts the render to a shown page", async () => {
+            const { store, handle } = open();
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("keeps the render from a page kept hidden and asks for it once when the page is shown", async () => {
+            const { store, handle, catchUps } = open();
+            handle.hidePage({ keep: true });
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("owed");
+            handle.showPage();
+            handle.showPage();
+
+            expect({ posted: handle.posted, catchUps }).toEqual({ posted: [], catchUps: [A_ID] });
+        });
+
+        it("asks for nothing when a page is shown that was owed nothing", () => {
+            const { handle, catchUps } = open();
+            handle.hidePage({ keep: true });
+
+            handle.showPage();
+
+            expect(catchUps).toEqual([]);
+        });
+
+        // The torn-down page asks for its document itself when it loads again.
+        it("answers hidden for a torn-down page and owes it nothing", async () => {
+            const { store, handle, catchUps } = open();
+            handle.hidePage({ keep: false });
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("hidden");
+            handle.showPage();
+
+            expect(catchUps).toEqual([]);
+        });
+
+        it("posts to a host that does not report its page's visibility", async () => {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            Object.assign(handle, {
+                pageVisibility: undefined,
+                onDidChangePageVisibility: undefined,
+            });
+            store.register(handle);
+            store.subscribeToOwedRenderEvent(A_ID, () => undefined);
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+        });
+
+        it("asks a replaced session for nothing", async () => {
+            const { store, handle, catchUps } = open();
+            handle.hidePage({ keep: true });
+            await store.postDocumentRender(A_ID, aCommand);
+
+            store.register(new FakeEditorHandle(A_PATH));
+            handle.showPage();
+
+            expect(catchUps).toEqual([]);
+        });
+    });
+
     describe("pushing the language", () => {
         function open() {
             const store = new EditorSessionStore(vi.fn());

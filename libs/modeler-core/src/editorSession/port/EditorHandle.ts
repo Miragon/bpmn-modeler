@@ -12,6 +12,7 @@ import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import { DocumentWriteOutcome } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
+import { PageVisibility } from "../domain/owedRender";
 
 /**
  * One open editor session: document access, webview messaging, and the
@@ -48,9 +49,19 @@ export interface EditorHandle {
     postMessage(message: Command | Query): Promise<boolean>;
 
     /**
+     * Whether the page is drawn, kept alive behind another tab, or torn down
+     * until shown. Optional: a host that never hides or tears down its page
+     * omits it and {@link onDidChangePageVisibility}, and counts as `shown`.
+     */
+    pageVisibility?(): PageVisibility;
+
+    /** Fires with {@link pageVisibility} on a view state change; it may repeat a value. */
+    onDidChangePageVisibility?(callback: (page: PageVisibility) => void): EditorSubscription;
+
+    /**
      * Reloads the webview UI, re-requesting document content, element
      * templates, plugins and settings from the host — the same startup
-     * handshake a tab-switch-back triggers on a non-retained webview. The
+     * handshake a tab-switch-back triggers on a webview that is not retained. The
      * IntelliJ bridge reloads the whole page. Optional so a host that cannot
      * restart its webview omits it.
      */
