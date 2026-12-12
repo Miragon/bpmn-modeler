@@ -275,6 +275,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         const file = suite.file(BPMN_FILE);
         let webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
+        const bpmnFrame = await vscode().visibleWebviewName();
         await openTemplatedDiagram();
         const endEventLabel = (page: FrameLocator) =>
             page
@@ -288,7 +289,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
             .toBe("Order verified");
         // Longer than the page's import throttle: the hidden page imports nothing.
         await new Promise((resolve) => setTimeout(resolve, 1_000));
-        expect(await endEventLabel(vscode().hiddenWebview())).toContain("Order checked");
+        expect(await endEventLabel(vscode().webviewNamed(bpmnFrame))).toContain("Order checked");
         webview = await suite.open(BPMN_FILE, async (shown) =>
             ((await endEventLabel(shown)) ?? "").includes("Order verified"),
         );
