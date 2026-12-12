@@ -21,6 +21,8 @@ export interface PeerChangeSighting {
     readonly oursLabel?: string | null;
     /** The last input event of the panel's Name field before the drawn change. */
     readonly lastPanelInputAt?: number | null;
+    /** The field's value after that input event. */
+    readonly lastPanelInputValue?: string | null;
 }
 
 /** `clockUnusable`: drawn, but the time cannot be told, so it counts in no statistic. */

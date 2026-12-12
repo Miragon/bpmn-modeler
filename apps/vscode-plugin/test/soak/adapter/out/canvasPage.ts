@@ -45,8 +45,11 @@ export function armPeerChangeWatchInPage(_body: Element, watch: PeerChangeWatch)
         return field?.textContent ?? null;
     };
     let lastPanelInputAt: number | null = null;
+    let lastPanelInputValue: string | null = null;
     const onInput = (event: Event) => {
-        if (watch.panel && (event.target as Element | null)?.id === watch.panel.fieldId) lastPanelInputAt = now();
+        if (!watch.panel || (event.target as Element | null)?.id !== watch.panel.fieldId) return;
+        lastPanelInputAt = now();
+        lastPanelInputValue = fieldValue(watch.panel.fieldId);
     };
     const state: PeerWatchState = { sighting: null, stop: () => undefined };
     const observer = new MutationObserver(() => {
@@ -60,6 +63,7 @@ export function armPeerChangeWatchInPage(_body: Element, watch: PeerChangeWatch)
                       panelValue: fieldValue(watch.panel.fieldId),
                       oursLabel: labelOf(watch.panel.oursId),
                       lastPanelInputAt,
+                      lastPanelInputValue,
                   }
                 : {}),
         };

@@ -57,6 +57,7 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     private changedAt = 0;
     private watch: PeerChangeWatch | null = null;
     private lastTypedAt: number | null = null;
+    private lastTyped: string | null = null;
     private held: { elementId: string; dx: number; dy: number } | null = null;
 
     // ChainPeer
@@ -120,6 +121,7 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     async type(text: string): Promise<void> {
         this.panelValue = text;
         this.lastTypedAt = this.now();
+        this.lastTyped = text;
         this.onType?.(text);
     }
     async press(key: string): Promise<void> {
@@ -177,6 +179,7 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
                       panelValue: this.panelValue,
                       oursLabel: nameIn(this.room, watch.panel.oursId),
                       lastPanelInputAt: this.lastTypedAt,
+                      lastPanelInputValue: this.lastTyped,
                   }
                 : {}),
         };

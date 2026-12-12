@@ -11,9 +11,12 @@ export const PANEL_WINDOW_TARGETS_MS: readonly number[] = [50, 150, 250, 350, 45
 
 /**
  * `crossed`: the peer's change was drawn while our typed value waited in the
- * field and not yet in the model. The others say why a try did not cross.
+ * field and not yet in the model. `fieldRedrawn`: the field had our whole
+ * value, but showed another when the peer's change was drawn. The others say
+ * why a try did not cross.
  */
-export type PanelCrossing = "crossed" | "peerBeforeTyped" | "committedBeforePeer" | "notShown";
+export type PanelCrossing =
+    "crossed" | "peerBeforeTyped" | "fieldRedrawn" | "committedBeforePeer" | "notShown";
 
 const squash = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, "");
 
@@ -26,7 +29,8 @@ export function classifyPanelCrossing({
 }): PanelCrossing {
     if (sighting === null || sighting.paintedAt === null) return "notShown";
     if (squash(sighting.oursLabel) === squash(typed)) return "committedBeforePeer";
-    return sighting.panelValue === typed ? "crossed" : "peerBeforeTyped";
+    if (sighting.panelValue === typed) return "crossed";
+    return sighting.lastPanelInputValue === typed ? "fieldRedrawn" : "peerBeforeTyped";
 }
 
 /** On a crossing the peer's change reaches the document before ours; `true` where the order cannot be told. */

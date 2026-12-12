@@ -86,7 +86,7 @@ describe("the peer-change scenarios", () => {
             setTimeout(() => chain.write(renameIn(chain.room, ours, text)), 60);
         };
         const [verdict] = await runOn(chain, [{ scenario: new PanelTyping(), tries: 1 }], large);
-        expect(verdict).toMatchObject({ local: "kept", panelCrossing: "peerBeforeTyped" });
+        expect(verdict).toMatchObject({ local: "kept", panelCrossing: "fieldRedrawn" });
         expect(chain.observations[0]?.panelValueWhenShown).toBe(before);
     });
 

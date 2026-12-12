@@ -12,12 +12,17 @@ import {
 import { aimAfter, INITIAL_AIM } from "./raceAim";
 
 const TYPED = "Ship parcel 3";
-const drawn = (panelValue: string | null, oursLabel: string | null) => ({
+const drawn = (
+    panelValue: string | null,
+    oursLabel: string | null,
+    lastPanelInputValue: string | null = panelValue,
+) => ({
     domAt: 10,
     paintedAt: 12,
     panelValue,
     oursLabel,
     lastPanelInputAt: 5,
+    lastPanelInputValue,
 });
 
 describe("classifyPanelCrossing", () => {
@@ -29,6 +34,11 @@ describe("classifyPanelCrossing", () => {
             "committedBeforePeer",
         ],
         ["drawn before the typing ended", drawn("Ship par", "Ship order"), "peerBeforeTyped"],
+        [
+            "drawn after the field was redrawn without our value",
+            drawn("", "Ship order", TYPED),
+            "fieldRedrawn",
+        ],
         ["never drawn", null, "notShown"],
         [
             "drawn, but not yet painted",

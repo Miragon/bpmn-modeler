@@ -99,10 +99,11 @@ function peerShownLine(tally: ScenarioTally): string | null {
 }
 
 function crossingLine({ panelCrossings }: ScenarioTally): string | null {
-    const { crossed, committedBeforePeer, peerBeforeTyped, notShown } = panelCrossings;
-    const total = crossed + committedBeforePeer + peerBeforeTyped + notShown;
+    const { crossed, committedBeforePeer, peerBeforeTyped, fieldRedrawn, notShown } =
+        panelCrossings;
+    const total = crossed + committedBeforePeer + peerBeforeTyped + fieldRedrawn + notShown;
     if (total === 0) return null;
-    return `crossings: ${crossed} of ${total} (the peer's change drawn while our value waited in the field); committed before the peer ${committedBeforePeer}, peer before the typing ended ${peerBeforeTyped}, not shown ${notShown}`;
+    return `crossings: ${crossed} of ${total} (the peer's change drawn while our value waited in the field); committed before the peer ${committedBeforePeer}, peer before the typing ended ${peerBeforeTyped}, field redrawn without our value ${fieldRedrawn}, not shown ${notShown}`;
 }
 
 function dropLine({ dragDeltas }: ScenarioTally): string | null {

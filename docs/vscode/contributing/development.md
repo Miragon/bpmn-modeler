@@ -529,7 +529,8 @@ ranks above every shown one, so the p95 can read "above 3 s".
 `panel-typing` aims its write from the time it measured between our last key
 and the drawing, and calls a try a crossing only when the page drew the
 peer's change while our typed value waited in the field and not yet on the
-canvas.
+canvas. A try whose field had our whole value but showed another one at the
+drawing counts as "field redrawn"; tries.jsonl keeps that value.
 
 An outside change clears the editor's own undo stack, so the first Ctrl+Z of
 `undo-after-peer` should take back nothing and show the hint "Undo history was

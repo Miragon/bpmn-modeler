@@ -250,7 +250,7 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
             ]),
         );
         expect(text).toMatch(
-            /panel-typing: crossings: 1 of 2 \(the peer's change drawn while our value waited in the field\); committed before the peer 1, peer before the typing ended 0, not shown 0/,
+            /panel-typing: crossings: 1 of 2 \(the peer's change drawn while our value waited in the field\); committed before the peer 1, peer before the typing ended 0, field redrawn without our value 0, not shown 0/,
         );
         expect(text).toMatch(
             /drag-across-peer: drop as dragged 1 of 2 \(partial 1, off axis 0, not moved 0\)/,
