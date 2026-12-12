@@ -78,6 +78,18 @@ describe("the peer-change scenarios", () => {
         expect(verdict).toMatchObject({ local: "kept", peer: "kept", panelCrossing: crossing });
     });
 
+    it("counts a panel value that reached the room as made, though the field no longer showed it", async () => {
+        const chain = largeChain();
+        const before = nameIn(LARGE, ours);
+        chain.onType = (text) => {
+            setTimeout(() => (chain.panelValue = before), 20);
+            setTimeout(() => chain.write(renameIn(chain.room, ours, text)), 60);
+        };
+        const [verdict] = await runOn(chain, [{ scenario: new PanelTyping(), tries: 1 }], large);
+        expect(verdict).toMatchObject({ local: "kept", panelCrossing: "peerBeforeTyped" });
+        expect(chain.observations[0]?.panelValueWhenShown).toBe(before);
+    });
+
     it("writes the large-model save's change across the whole text and waits for its label", async () => {
         const chain = largeChain();
         const [verdict] = await runOn(

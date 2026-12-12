@@ -107,18 +107,21 @@ function isBlankCanvas({ roomText, canvas }: ChainState): boolean {
     );
 }
 
-/** A chain a try can start from: a drawn diagram, its document equal to the room, nothing dirty or stuck. */
-export function isCleanChain(state: ChainState): boolean {
-    return (
-        state.document !== null &&
-        state.document.text === state.roomText &&
-        !state.document.isDirty &&
-        !state.tabDirty &&
-        isDiagramText(state.roomText) &&
-        shapeIdsIn(state.roomText).length > 0 &&
-        !isBlankCanvas(state) &&
-        state.canvas.overlays.length === 0
-    );
+/**
+ * Why a try cannot start from this chain, or `null` when it can: a drawn
+ * diagram, its document equal to the room, nothing dirty or stuck.
+ */
+export function uncleanReason(state: ChainState): string | null {
+    if (state.document === null) return "no document";
+    if (!isDiagramText(state.roomText) || shapeIdsIn(state.roomText).length === 0) {
+        return "a room with no diagram";
+    }
+    if (state.document.text !== state.roomText) return "a document unlike the room";
+    if (state.document.isDirty) return "a dirty document";
+    if (state.tabDirty) return "a dirty tab";
+    if (isBlankCanvas(state)) return "a blank canvas";
+    if (state.canvas.overlays.length > 0) return "a stuck overlay";
+    return null;
 }
 
 function undone(undo: UndoObservation): UndoneOutcome | null {

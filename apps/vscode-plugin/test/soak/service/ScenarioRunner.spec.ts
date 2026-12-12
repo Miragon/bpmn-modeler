@@ -66,7 +66,7 @@ describe("ScenarioRunner", () => {
         ]);
         expect(verdicts[0].findings).toEqual([]);
         expect(verdicts[1].findings).toEqual([
-            "start recovered: the previous try left the chain unclean",
+            "start recovered: the previous try left a dirty tab",
         ]);
     });
 
@@ -224,7 +224,7 @@ describe("ScenarioRunner", () => {
         ]);
         expect(verdicts[0].blankCanvas).toBe(true);
         expect(verdicts[1].findings).toEqual([
-            "start recovered: the previous try left the chain unclean",
+            "start recovered: the previous try left a blank canvas",
         ]);
     });
 

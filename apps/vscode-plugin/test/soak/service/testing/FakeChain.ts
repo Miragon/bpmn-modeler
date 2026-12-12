@@ -5,7 +5,7 @@ import { FIXTURE_PROFILES, type FixtureElements } from "../../domain/fixtureCata
 import type { LogLine } from "../../domain/logLines";
 import type { ClockSample } from "../../domain/pageClock";
 import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
-import type { CanvasObservation, SeenNotice } from "../../domain/tryObservation";
+import type { CanvasObservation, SeenNotice, TryObservation } from "../../domain/tryObservation";
 import type { CanvasGestures } from "../../port/CanvasGestures";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
 import type { ChainPeer } from "../../port/ChainPeer";
@@ -53,6 +53,7 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     /** The panel's Name field; typing fills it, nothing commits it unless `onType` does. */
     panelValue: string | null = null;
     onType: ((text: string) => void) | null = null;
+    readonly observations: TryObservation[] = [];
     private changedAt = 0;
     private watch: PeerChangeWatch | null = null;
     private lastTypedAt: number | null = null;
@@ -232,7 +233,9 @@ export function runOn(
             settleQuietMs: 0,
             pollMs: 0,
             followUpWaitMs: 20,
-            onTry: async () => undefined,
+            onTry: async (observation) => {
+                chain.observations.push(observation);
+            },
             log: () => undefined,
         },
     );

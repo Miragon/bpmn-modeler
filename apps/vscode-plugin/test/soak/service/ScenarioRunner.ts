@@ -3,7 +3,7 @@ import { isOurWarning } from "../domain/logLines";
 import { PEER_SHOWN_WAIT_MS } from "../domain/peerShown";
 import type { FixtureElements } from "../domain/fixtureCatalog";
 import type { BandHitGoal } from "../domain/soakOptions";
-import { classifyTry, isCleanChain, type TryVerdict } from "../domain/tryClassification";
+import { classifyTry, type TryVerdict, uncleanReason } from "../domain/tryClassification";
 import type { FollowUpResult, TryObservation } from "../domain/tryObservation";
 import type { DocumentChange } from "../port/ChainObserver";
 import type { Scenario, ScenarioPorts, TryContext, TryOutcome } from "./Scenario";
@@ -89,9 +89,12 @@ export class ScenarioRunner {
         try {
             if (scenario.freshEditorPerTry || this.needsFreshStart) {
                 await this.freshStart();
-            } else if (!(await this.isCleanStart())) {
-                findings.push("start recovered: the previous try left the chain unclean");
-                await this.freshStart();
+            } else {
+                const unclean = await this.uncleanStart();
+                if (unclean !== null) {
+                    findings.push(`start recovered: the previous try left ${unclean}`);
+                    await this.freshStart();
+                }
             }
             await observer.clearNotifications();
             await observer.takeRecorderEvents();
@@ -163,7 +166,9 @@ export class ScenarioRunner {
                 ...(outcome?.peer ? { peer: { landed: outcome.peer.landed(roomText) } } : {}),
                 ...(outcome?.race ? { race: outcome.race(settled) } : {}),
                 ...(outcome?.peerShown ? { peerShown: outcome.peerShown } : {}),
-                ...(panel ? { panelCrossing: panel.crossing } : {}),
+                ...(panel
+                    ? { panelCrossing: panel.crossing, panelValueWhenShown: panel.valueWhenShown }
+                    : {}),
                 ...(outcome?.dragDelta ? { dragDelta: outcome.dragDelta(roomText) } : {}),
                 ...(outcome?.undo ? { undo: outcome.undo } : {}),
                 ...(outcome?.undoAfterOwnEdit
@@ -302,9 +307,9 @@ export class ScenarioRunner {
         this.needsFreshStart = false;
     }
 
-    private async isCleanStart(): Promise<boolean> {
+    private async uncleanStart(): Promise<string | null> {
         const { observer, peer } = this.ports;
-        return isCleanChain({
+        return uncleanReason({
             roomText: peer.text(),
             document: await observer.documentState(),
             tabDirty: await observer.tabDirty(),

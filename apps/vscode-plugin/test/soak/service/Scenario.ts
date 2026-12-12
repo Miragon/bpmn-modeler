@@ -47,6 +47,7 @@ export interface TryOutcome {
     readonly peerShown?: PeerShownObservation;
     panel?(settled: SettledTry): {
         readonly crossing: PanelCrossing;
+        readonly valueWhenShown: string | null;
         readonly findings: readonly string[];
     };
     dragDelta?(roomText: string): DragDelta;

@@ -87,6 +87,8 @@ export interface TryObservation {
     /** From the peer's write to its change drawn on our canvas. */
     readonly peerShown?: PeerShownObservation;
     readonly panelCrossing?: PanelCrossing;
+    /** The panel's Name field when the peer's change was drawn. */
+    readonly panelValueWhenShown?: string | null;
     /** How a drop held across the peer's change landed. */
     readonly dragDelta?: DragDelta;
     /** Scenario checks that failed, by a short name. */

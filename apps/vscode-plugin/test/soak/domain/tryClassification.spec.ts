@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { droppedEditLogLine } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
 import type { LogLine } from "./logLines";
-import { classifyTry, isCleanChain, isNotable } from "./tryClassification";
+import { classifyTry, isNotable, uncleanReason } from "./tryClassification";
 import type { OverlayMarker, TryObservation } from "./tryObservation";
 
 const ROOM = readFileSync(new URL("../fixtures/processes/order.bpmn", import.meta.url), "utf8");
@@ -451,7 +451,7 @@ describe("classifyTry's timing and crossings", () => {
     });
 });
 
-describe("isCleanChain", () => {
+describe("uncleanReason", () => {
     const clean = {
         roomText: ROOM,
         document: { text: ROOM, isDirty: false },
@@ -460,23 +460,40 @@ describe("isCleanChain", () => {
     };
 
     it("accepts a drawn diagram whose document matches the room", () => {
-        expect(isCleanChain(clean)).toBe(true);
+        expect(uncleanReason(clean)).toBeNull();
     });
 
     it.each([
-        ["no document", { document: null }],
-        ["a diverged document", { document: { text: `${ROOM} `, isDirty: false } }],
-        ["a dirty document", { document: { text: ROOM, isDirty: true } }],
-        ["a dirty tab", { tabDirty: true }],
-        ["an empty room", { roomText: "", document: { text: "", isDirty: false } }],
-        ["no shapes drawn", { canvas: { shapes: 0, containerArea: 1000, overlays: [] } }],
-        ["a canvas of no area", { canvas: { shapes: 7, containerArea: 0, overlays: [] } }],
+        ["no document", { document: null }, "no document"],
+        [
+            "a diverged document",
+            { document: { text: `${ROOM} `, isDirty: false } },
+            "a document unlike the room",
+        ],
+        ["a dirty document", { document: { text: ROOM, isDirty: true } }, "a dirty document"],
+        ["a dirty tab", { tabDirty: true }, "a dirty tab"],
+        [
+            "an empty room",
+            { roomText: "", document: { text: "", isDirty: false } },
+            "a room with no diagram",
+        ],
+        [
+            "no shapes drawn",
+            { canvas: { shapes: 0, containerArea: 1000, overlays: [] } },
+            "a blank canvas",
+        ],
+        [
+            "a canvas of no area",
+            { canvas: { shapes: 7, containerArea: 0, overlays: [] } },
+            "a blank canvas",
+        ],
         [
             "a stuck overlay",
             { canvas: { shapes: 7, containerArea: 1000, overlays: ["dragGroup" as const] } },
+            "a stuck overlay",
         ],
-    ])("rejects %s", (_name, overrides) => {
-        expect(isCleanChain({ ...clean, ...overrides })).toBe(false);
+    ])("names %s", (_name, overrides, reason) => {
+        expect(uncleanReason({ ...clean, ...overrides })).toBe(reason);
     });
 });
 

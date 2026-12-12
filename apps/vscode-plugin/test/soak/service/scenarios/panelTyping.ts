@@ -43,8 +43,10 @@ export class PanelTyping implements Scenario {
         await waitPrecisely(() => observer.now(), writeDelayMs);
         watch.write(() => peer.write(renameIn(peer.text(), peers, name)));
         const { observation, sighting } = await watch.shown();
-        const made = sighting?.panelValue === typed || (await observer.panelNameValue()) === typed;
-        await context.waitFor(
+        const shownInField =
+            sighting?.panelValue === typed || (await observer.panelNameValue()) === typed;
+        // The peer's change can redraw the field with the model's value while ours still commits.
+        const reachedRoom = await context.waitFor(
             async () => isNamed(ours, typed)(peer.text()),
             PANEL_DEBOUNCE_MS + 1_500,
         );
@@ -59,11 +61,12 @@ export class PanelTyping implements Scenario {
         }
         const crossing = classifyPanelCrossing({ typed, sighting });
         return {
-            local: { made, landed: isNamed(ours, typed) },
+            local: { made: shownInField || reachedRoom, landed: isNamed(ours, typed) },
             peer: { landed: isNamed(peers, name) },
             peerShown: observation,
             panel: ({ changes }) => ({
                 crossing,
+                valueWhenShown: sighting?.panelValue ?? null,
                 findings:
                     crossing === "crossed" &&
                     !documentOrderAgrees(changes, isNamed(ours, typed), isNamed(peers, name))
