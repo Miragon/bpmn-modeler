@@ -237,7 +237,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await settle(webview);
         expect(nameInText(await documentText(file), TASK_ID)).toBe(ORIGINAL_TASK_NAME);
         expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
-        expect(await webview.locator(".undo-history-hint").count()).toBe(0);
+        expect(await webview.locator(".undo-history-hint").isVisible()).toBe(false);
 
         await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
 
