@@ -59,6 +59,15 @@ async function within(ms, promise, message) {
     }
 }
 
+/** Playwright starts Electron as the leader of its own process group; its helpers die with it. */
+function killProcessGroup(child) {
+    try {
+        process.kill(-child.pid, "SIGKILL");
+    } catch {
+        child.kill("SIGKILL");
+    }
+}
+
 /** Theia opens a splash window first; the workbench is the window that renders the shell. */
 function workbenchWindow(app) {
     return poll("the workbench window", async () => {
@@ -157,12 +166,15 @@ describe("the packaged standalone app", () => {
     after(async () => {
         await page?.screenshot({ path: path.join(results, "last.png") }).catch(() => {});
         // Theia asks before it closes a window with an unsaved editor, and the undo leaves one.
+        const electronProcess = app?.process();
         await within(10_000, app?.close(), "the app did not close").catch(async () => {
-            const electronProcess = app.process();
             const exited = new Promise((resolve) => electronProcess.once("exit", resolve));
-            electronProcess.kill("SIGKILL");
+            killProcessGroup(electronProcess);
             await within(5_000, exited, "the killed app did not exit").catch(() => {});
         });
+        // A child that outlives the app holds the log pipes open, and with them this process.
+        electronProcess?.stdout?.destroy();
+        electronProcess?.stderr?.destroy();
         for (const directory of [home, workspace]) {
             if (directory) {
                 rmSync(directory, {
