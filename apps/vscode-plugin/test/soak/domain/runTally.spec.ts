@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type { CriterionVerdict } from "./criterionVerdict";
+import { ALL_DETECTORS_SEE, criterionVerdicts, MIN_BAND_HITS, tallyRun } from "./runTally";
 import {
-    ALL_DETECTORS_SEE,
-    type CriterionVerdict,
-    criterionVerdicts,
-    MIN_BAND_HITS,
     MIN_FORCED_LOSSES,
     MIN_SAME_ELEMENT_CROSSINGS,
     NOTICE_P95_PROPOSAL_MS,
-    tallyRun,
-} from "./runTally";
+} from "./sameElementCriteria";
 import type { Criterion } from "./scenarioCatalog";
 import type { SameElementJudgement, TryVerdict } from "./tryClassification";
 

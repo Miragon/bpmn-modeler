@@ -1,6 +1,6 @@
+import type { CriterionStatus } from "./criterionVerdict";
 import {
     criterionVerdicts,
-    type CriterionStatus,
     type DetectorCheck,
     type RunTally,
     type ScenarioTally,
