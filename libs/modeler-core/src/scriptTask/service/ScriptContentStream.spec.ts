@@ -125,9 +125,9 @@ describe("ScriptContentStream", () => {
         expect(diagram.posted).toEqual([contentOf(task, "reopened")]);
     });
 
-    it("reports the editor of an edit its hidden webview missed, without logging", async () => {
+    it("reports the editor of an edit its unloaded webview missed, without logging", async () => {
         const { host, diagram, stream, hiddenEditors, task } = createStream();
-        diagram.hidden = true;
+        diagram.page = "unloaded";
 
         stream.push(TASK_PATH, task, "typed while hidden");
         await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
@@ -136,9 +136,9 @@ describe("ScriptContentStream", () => {
         expect(host.notifier.loggedErrors).toEqual([]);
     });
 
-    it("reports a hidden webview's missed edit before flush resolves", async () => {
+    it("reports an unloaded webview's missed edit before flush resolves", async () => {
         const { diagram, stream, hiddenEditors, task } = createStream();
-        diagram.hidden = true;
+        diagram.page = "unloaded";
 
         stream.push(TASK_PATH, task, "typed while hidden");
         await stream.flush(TASK_PATH);
@@ -160,10 +160,10 @@ describe("ScriptContentStream", () => {
         expect(diagram.posted).toEqual([contentOf(task, "kept")]);
     });
 
-    it("needs no listener for hidden webviews", async () => {
+    it("needs no listener for unloaded webviews", async () => {
         const host = createTestHost();
         const diagram = host.openEditor("/ws/order.bpmn");
-        diagram.hidden = true;
+        diagram.page = "unloaded";
         const stream = new ScriptContentStream(host.store, host.notifier);
 
         stream.push(TASK_PATH, scriptTaskOf(diagram.id), "typed while hidden");

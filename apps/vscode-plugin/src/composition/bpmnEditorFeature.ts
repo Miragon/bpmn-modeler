@@ -136,6 +136,7 @@ export function register(
         participants: [...editor.participants, handles.conflictMarkers],
         delegateResolve: handles.diffController.resolveWhenDiffPane,
         initialPanelVisible: () => editor.initialPanelVisible(),
+        retainContextWhenHidden: true,
     }).register(context);
 
     new ElementIdReviewController(elementIdReview, editor.elementIdReview, deps.notifier).register(

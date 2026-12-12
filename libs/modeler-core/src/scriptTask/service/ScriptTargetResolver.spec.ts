@@ -78,7 +78,7 @@ describe("ScriptTargetResolver", () => {
 
     it("logs a pick the model cannot take and still resolves the picked language", async () => {
         const { host, diagram, resolver } = createResolver("ruby");
-        diagram.hidden = true;
+        diagram.page = "unloaded";
 
         const target = await resolver.resolve(diagram.id, { ...startListener, scriptFormat: "" });
 

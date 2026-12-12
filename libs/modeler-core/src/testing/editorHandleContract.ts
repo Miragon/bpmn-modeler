@@ -10,7 +10,7 @@ import {
 
 import { EditorSubscription, SettingChange } from "../editorSession/domain/EditorSession";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
-import { isHiddenEditorError } from "../kernel/domain/errors";
+import { isUnloadedPageError } from "../kernel/domain/errors";
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 import { RawModelerSettings, SettingKey } from "../kernel/domain/modelerSettings";
 
@@ -44,8 +44,12 @@ export interface EditorHandleContractFixture {
     refuseSaves(): void;
     /** The user closes the editor's tab. */
     close(): void;
-    /** The user switches away and the host hides the webview; absent where the host never hides one. */
+    /** The user switches away and the host tears the webview down; absent where the host never does. */
     hideWebview?(): void;
+    /** The user switches away and the host keeps the webview alive; absent where the host never does. */
+    hideWebviewKeepingPage?(): void;
+    /** The user switches back to the editor's tab; absent where the host never hides its webview. */
+    showWebview?(): void;
 }
 
 interface HandleEvent {
@@ -120,6 +124,8 @@ const HANDLE_EVENTS: readonly HandleEvent[] = [
  *   on a read-only file system, where the bridge leaves the write to its host.
  * - `reload` and `webviewUrlOf`: optional, and each host restarts its webview
  *   and spells a webview URL its own way.
+ * - A host that never hides its page (the bridge) leaves out the page
+ *   visibility and the hide and show fixtures.
  */
 export function describeEditorHandleContract(
     adapter: string,
@@ -232,8 +238,21 @@ export function describeEditorHandleContract(
                     (reason: unknown) => reason,
                 );
 
-                expect(isHiddenEditorError(error)).toBe(true);
+                expect(isUnloadedPageError(error)).toBe(true);
                 expect(fixture.receivedByWebview()).toEqual([]);
+                expect(fixture.handle.pageVisibility?.current() ?? "unloaded").toBe("unloaded");
+            });
+
+            it("delivers a post to a webview kept alive while hidden", async ({ skip }) => {
+                const hideWebviewKeepingPage = fixture.hideWebviewKeepingPage?.bind(fixture);
+                if (!hideWebviewKeepingPage) return skip("the host never keeps a hidden webview");
+                hideWebviewKeepingPage();
+                const query = new LanguageQuery("de");
+
+                await expect(fixture.handle.postMessage(query)).resolves.toBe(true);
+
+                expect(fixture.receivedByWebview()).toEqual([query]);
+                expect(fixture.handle.pageVisibility?.current() ?? "keptHidden").toBe("keptHidden");
             });
         });
 

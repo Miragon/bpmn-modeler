@@ -122,7 +122,7 @@ merge's obstacle rules. Rejected:
 the outcome in the header, far from the element and uneven in height; the acting pane in
 `lastOutcome`; a scored placement, which jumped from pick to pick; the pane reading the refusal's
 blockers, which took a picked dependant for the only obstacle an undo clears and missed a pick
-made after the refusal (#2699). Cost: a reload or tab switch loses the card; the badge and the pad's restore
+made after the refusal (#2699). Cost: a reload loses the card; the badge and the pad's restore
 offer stay, as the core projects them.
 
 **Keeping a removed element offers what the other side removed with it.** The library's offer

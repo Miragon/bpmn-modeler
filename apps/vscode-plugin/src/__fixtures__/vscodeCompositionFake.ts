@@ -74,6 +74,12 @@ const viewProviders = new Map<string, { provider: unknown; options: unknown }>()
 export const registeredViewProviders: ReadonlyMap<string, { provider: unknown; options: unknown }> =
     viewProviders;
 
+const customEditors = new Map<string, { provider: unknown; options: unknown }>();
+
+/** The custom editor providers registered so far, by view type. */
+export const registeredCustomEditors: ReadonlyMap<string, { provider: unknown; options: unknown }> =
+    customEditors;
+
 export const window = {
     ...windowFake.window,
     onDidChangeWindowState: (listener: (state: { focused: boolean }) => void) => {
@@ -86,7 +92,10 @@ export const window = {
         onDidChangeTabGroups: () => disposable,
     },
     onDidChangeActiveTextEditor: () => disposable,
-    registerCustomEditorProvider: () => disposable,
+    registerCustomEditorProvider: (viewType: string, provider: unknown, options?: unknown) => {
+        customEditors.set(viewType, { provider, options });
+        return { dispose: () => customEditors.delete(viewType) };
+    },
     registerWebviewViewProvider: (viewId: string, provider: unknown, options?: unknown) => {
         viewProviders.set(viewId, { provider, options });
         return { dispose: () => viewProviders.delete(viewId) };

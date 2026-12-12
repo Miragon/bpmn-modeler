@@ -186,8 +186,9 @@ cannot disagree while a pane is open. `MergeMode` and `DiffMode` share `DiffPane
 (viewport, plane and selection sync, the element XML pad, the plane missing) instead of a copy
 of it; a merge pane names its side in its bar, not in the canvas's side label.
 
-**The full projection on every ready.** A custom editor's webview is not retained, and a post
-to a hidden pane is dropped, so a pane reloads after a tab switch with nothing. Each
+**The full projection on every ready.** A pane reloads with nothing after a window reload or
+Reload Webviews, and a post to a pane torn down is dropped; a tab switch keeps the BPMN editor's
+panes alive, since retain applies to its whole view type. Each
 `DiffReadyCommand` of a merge pane sends both panes the whole state again, never a change.
 Cost: one projection per ready, cheap beside the import.
 
@@ -196,7 +197,7 @@ conflicts in flow order, or every element either pane marks, which the menu's ra
 both lists are the same on both panes, and a cursor travels as its index in the second. The core
 keeps the list (`MergeStepListChangedCommand`) and the step a pane moved to per tab and sends
 them with every `ApplyMergeStatesQuery`, so both panes walk one list and a pane that reloaded
-after a tab switch goes back to the step. Rejected: relaying the toggle pane to pane, which a
+goes back to the step. Rejected: relaying the toggle pane to pane, which a
 reload loses; the webview's `setState`, which keeps one pane only. Each pane keeps its cursor by
 element id, so a repaint or a pick keeps the user's place, also on an element the walked list
 lacks. A shape-less step opens the right pane's menu at its row and leaves the focus on ‹ ›. A

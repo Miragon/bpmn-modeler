@@ -47,7 +47,7 @@ describe("PropertiesPanelService.sendPropertiesPanelState", () => {
 
     it("logs and returns false when posting throws", async () => {
         const { service, host, editor } = createService();
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         const result = await service.sendPropertiesPanelState(editor.id);
 

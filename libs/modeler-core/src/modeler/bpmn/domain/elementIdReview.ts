@@ -3,7 +3,7 @@ import type { ElementIdProposalsStatus, ElementIdRow } from "@miragon/bpmn-model
 import {
     elementIdReviewView,
     type ElementIdReviewView,
-    hiddenEditorReviewView,
+    unloadedEditorReviewView,
     unsupportedReviewView,
 } from "./elementIdReviewView";
 import { SWITCH_MODE_TO_GENERATE_IDS } from "./elementIdTexts";
@@ -47,7 +47,7 @@ export type ElementIdReviewEvent =
     | { readonly type: "reveal"; readonly elementId: string }
     | { readonly type: "resumed"; readonly editorId: string }
     | { readonly type: "ended"; readonly editorId: string }
-    | { readonly type: "editorHidden"; readonly editorId: string };
+    | { readonly type: "editorUnloaded"; readonly editorId: string };
 
 /** What the service carries out, in this order. */
 export type ElementIdReviewAction =
@@ -247,10 +247,10 @@ export function reduceElementIdReview(
             return whenListedOn(review, event.editorId, (listed) =>
                 stay(listed, askForRows(listed)),
             );
-        case "editorHidden":
-            // A hidden editor's page cannot answer until it is shown, so the panel says so.
+        case "editorUnloaded":
+            // An unloaded editor's page cannot answer until it is shown, so the panel says so.
             return whenListedOn(review, event.editorId, (listed) =>
-                stay(listed, { kind: "show", view: hiddenEditorReviewView(listedView(listed)) }),
+                stay(listed, { kind: "show", view: unloadedEditorReviewView(listedView(listed)) }),
             );
     }
 }

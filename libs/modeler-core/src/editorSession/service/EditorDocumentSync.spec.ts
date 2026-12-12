@@ -190,10 +190,10 @@ describe.each(KINDS)("an emptied open $name document", (kind) => {
     it("writes, saves and asks nothing when the page of a re-shown tab asks for the emptied file", async () => {
         const { host, editor, service } = openEditor(kind, kind.model);
         await service.display(editor.id);
-        editor.hidden = true;
+        editor.page = "unloaded";
         editor.changeDocument("");
         await service.display(editor.id, true);
-        editor.hidden = false;
+        editor.page = "shown";
 
         const rendered = await service.display(editor.id);
 

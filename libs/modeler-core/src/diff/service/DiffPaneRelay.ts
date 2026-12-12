@@ -8,6 +8,7 @@ import {
     fileRequested,
     readyReported,
 } from "../domain/diffPaneImport";
+import { OwedPaneFile } from "../domain/owedPaneFile";
 import { DiffPaneHandle } from "../port/DiffPaneHandle";
 import { DiffPaneStore } from "./DiffPaneStore";
 import { DiffSession } from "./DiffSession";
@@ -28,11 +29,13 @@ export type FileQueryOf = (handle: DiffPaneHandle, text: string) => Query;
  * pane its file again when its document changed, relays a pane's message to
  * its partner, and keeps each pane's locale current.
  *
- * A post to a pane that is hidden or gone is dropped with an info log line: the
- * pane asks again on its next resolve.
+ * A file for a pane kept alive behind another tab waits until it is shown
+ * ({@link OwedPaneFile}). A post to a pane torn down while hidden, or gone,
+ * is dropped with an info log line: the pane asks again on its next resolve.
  */
 export class DiffPaneRelay {
     private readonly imports = new WeakMap<DiffPaneHandle, DiffPaneImport>();
+    private readonly owedFiles = new WeakMap<DiffPaneHandle, OwedPaneFile>();
 
     constructor(
         private readonly notifier: NotifierPort,
@@ -99,11 +102,30 @@ export class DiffPaneRelay {
     private async send(handle: DiffPaneHandle, importOf: () => DiffPaneImport): Promise<void> {
         try {
             const paneImport = importOf();
+            if (this.oweWhileHidden(handle, paneImport)) return;
             this.imports.set(handle, paneImport);
             await handle.postMessage(this.fileQueryOf(handle, paneImport.sentText));
         } catch (error) {
             this.notifier.logError(error as Error);
         }
+    }
+
+    private oweWhileHidden(handle: DiffPaneHandle, paneImport: DiffPaneImport): boolean {
+        const owedFile = this.owedFiles.get(handle) ?? new OwedPaneFile();
+        if (owedFile.send(paneImport, handle.pageVisibility?.current()) === "post") return false;
+        if (!this.owedFiles.has(handle)) this.sendWhenShown(handle, owedFile);
+        return true;
+    }
+
+    private sendWhenShown(handle: DiffPaneHandle, owedFile: OwedPaneFile): void {
+        this.owedFiles.set(handle, owedFile);
+        const subscription = handle.pageVisibility?.onDidChange((page) => {
+            const step = owedFile.pageChanged(page, this.imports.get(handle), handle.getText());
+            if (!step) return;
+            subscription?.dispose();
+            this.owedFiles.delete(handle);
+            if (step.kind === "sendFile") void this.send(handle, () => step.next);
+        });
     }
 
     /** Re-posts the current locale to every ready pane of every session. */

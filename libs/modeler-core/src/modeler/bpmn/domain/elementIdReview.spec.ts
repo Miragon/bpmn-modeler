@@ -11,7 +11,7 @@ import {
 } from "./elementIdReview";
 import {
     elementIdReviewView,
-    hiddenEditorReviewView,
+    unloadedEditorReviewView,
     unsupportedReviewView,
 } from "./elementIdReviewView";
 import { SWITCH_MODE_TO_GENERATE_IDS } from "./elementIdTexts";
@@ -333,30 +333,30 @@ const ROWS_OF_TRANSITIONS: Row[] = [
         actions: [],
     },
     {
-        name: "asks the user to show a hidden editor and keeps the choices",
+        name: "asks the user to show an unloaded editor and keeps the choices",
         review: BOTH_UNCHECKED,
-        event: { type: "editorHidden", editorId: "order" },
+        event: { type: "editorUnloaded", editorId: "order" },
         next: BOTH_UNCHECKED,
         actions: [
             {
                 kind: "show",
-                view: hiddenEditorReviewView(
+                view: unloadedEditorReviewView(
                     elementIdReviewView("order.bpmn", ROWS, new Set(["Process_1", "Activity_1"])),
                 ),
             },
         ],
     },
     {
-        name: "shows nothing for a hidden editor before the first listing",
+        name: "shows nothing for an unloaded editor before the first listing",
         review: OPENING,
-        event: { type: "editorHidden", editorId: "order" },
+        event: { type: "editorUnloaded", editorId: "order" },
         next: OPENING,
         actions: [],
     },
     {
-        name: "shows nothing for a hidden editor whose review it is not",
+        name: "shows nothing for an unloaded editor whose review it is not",
         review: LISTED,
-        event: { type: "editorHidden", editorId: "other" },
+        event: { type: "editorUnloaded", editorId: "other" },
         next: LISTED,
         actions: [],
     },

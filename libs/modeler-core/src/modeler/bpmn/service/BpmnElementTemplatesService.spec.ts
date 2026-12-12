@@ -405,13 +405,13 @@ describe("BpmnElementTemplatesService template cache", () => {
         expect(postedNames(secondEditor)).toEqual(["Apple"]);
     });
 
-    it("passes a hidden editor by without an error; shown again, it gets the change", async () => {
+    it("passes an unloaded editor by without an error; shown again, it gets the change", async () => {
         vi.useFakeTimers();
         const { service, host, editor, secondEditor, addTemplate, fileContents } = createService();
         const file = addTemplate(ROOT_TEMPLATES, "a.json", { name: "Apple" });
         await service.setElementTemplates(editor.id);
         await service.setElementTemplates(secondEditor.id);
-        secondEditor.hidden = true;
+        secondEditor.page = "unloaded";
         fileContents.set(file, JSON.stringify({ name: "Avocado" }));
 
         service.refreshElementTemplates(editor.id);
@@ -423,7 +423,7 @@ describe("BpmnElementTemplatesService template cache", () => {
         expect(postedTemplates(editor)).toEqual([[{ name: "Apple" }], [{ name: "Avocado" }]]);
 
         // A webview shown again asks for its templates.
-        secondEditor.hidden = false;
+        secondEditor.page = "shown";
         await service.setElementTemplates(secondEditor.id);
         expect(postedTemplates(secondEditor)).toEqual([[{ name: "Apple" }], [{ name: "Avocado" }]]);
     });
@@ -618,15 +618,15 @@ describe("BpmnElementTemplatesService with the user's template switches", () => 
         expect(postedHidden(editor)).toHaveLength(1);
     });
 
-    it("passes a hidden editor by on a switch change; shown again, it gets the current refs", async () => {
+    it("passes an unloaded editor by on a switch change; shown again, it gets the current refs", async () => {
         const { service, host, editor, addTemplate } = createService({ switches: true });
         addTemplate(ROOT_TEMPLATES, "mail.json", { id: "mail", name: "Mail" });
         await service.setElementTemplates(editor.id);
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await host.templatePreferences.change(templatePreferenceChange("project", [MAIL_OFF], []));
         await service.refreshOffers();
-        editor.hidden = false;
+        editor.page = "shown";
         await service.setElementTemplates(editor.id);
 
         expect(postedHidden(editor)).toEqual([

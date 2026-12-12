@@ -8,12 +8,14 @@ import {
     EditorHandle,
     EditorSubscription,
     minimalReplacement,
+    PageVisibilityReport,
     SettingChange,
 } from "@miragon/bpmn-modeler-core";
 import { bootstrapWebview } from "./bootstrapWebview";
 import { toUri } from "./uriPath";
 import { onDidChangeModelerSetting } from "./modelerConfiguration";
 import { canonicalPath } from "../../domain/canonicalPath";
+import { webviewPanelVisibility } from "./webviewPanelVisibility";
 
 /**
  * VS Code adapter for {@link EditorHandle}: wraps a `WebviewPanel` + the
@@ -40,7 +42,11 @@ export class VsCodeEditorHandle implements EditorHandle {
         // keeps the properties panel from flashing on the re-render).
         private readonly viewType: string,
         private readonly initialPanelVisible: boolean,
-    ) {}
+    ) {
+        this.pageVisibility = webviewPanelVisibility(panel);
+    }
+
+    readonly pageVisibility: PageVisibilityReport;
 
     /**
      * Bootstraps the webview HTML and returns a ready handle. The webview is
@@ -124,13 +130,13 @@ export class VsCodeEditorHandle implements EditorHandle {
     }
 
     /**
-     * @throws If the panel is hidden without `retainContextWhenHidden`, or if
-     *   `webview.postMessage` returns `false`. The hidden case is load-bearing:
-     *   callers (e.g. the script-task replay) detect this exact message to
-     *   buffer the edit until the webview is shown again.
+     * @throws If the page is torn down while hidden, or if
+     *   `webview.postMessage` returns `false`. Only a page that is not retained
+     *   (DMN, Form) is torn down; callers detect this exact message to know the
+     *   page asks again once shown.
      */
     async postMessage(message: Command | Query): Promise<boolean> {
-        if (!this.panel.options.retainContextWhenHidden && !this.panel.visible) {
+        if (this.pageVisibility.current() === "unloaded") {
             throw new Error("The active editor is hidden.");
         }
         if (await this.panel.webview.postMessage(message)) {
@@ -144,7 +150,7 @@ export class VsCodeEditorHandle implements EditorHandle {
      * in place. Reloading always retears the iframe even for identical content,
      * so the restarted app re-runs its startup handshake — re-requesting the
      * document (its dirty `TextDocument` text survives), element templates, and
-     * settings. Equivalent to switching away from and back to a non-retained tab.
+     * settings. Equivalent to switching away from and back to a tab that is not retained.
      */
     reload(): void {
         bootstrapWebview(this.panel, {

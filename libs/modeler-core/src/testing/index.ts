@@ -35,6 +35,7 @@ export * from "./marketplaceRegistrationsContract";
 export * from "./mergeSidesViewContract";
 export * from "./mergeWorkingFileContract";
 export * from "./notifierContract";
+export * from "./pageVisibilityContract";
 export * from "./pickerContract";
 export * from "./pluginApprovalStoreContract";
 export * from "./propertiesPanelStateContract";

@@ -1,10 +1,11 @@
 import { TextDocument, WebviewPanel } from "vscode";
 
-import { DiffPaneHandle, DiffRevision } from "@miragon/bpmn-modeler-core";
+import { DiffPaneHandle, DiffRevision, PageVisibilityReport } from "@miragon/bpmn-modeler-core";
 import {
     bootstrapWebview,
     DiffPaneSurface,
 } from "../../../shared/adapter/out/bootstrapWebview";
+import { webviewPanelVisibility } from "../../../shared/adapter/out/webviewPanelVisibility";
 import { revisionOfDocument, type StagedChangesLookup } from "../../domain/documentRevision";
 
 /**
@@ -27,7 +28,11 @@ export class WebviewPaneHandle implements DiffPaneHandle {
         readonly document: TextDocument,
         private readonly surface: DiffPaneSurface,
         private readonly hasStagedChanges: StagedChangesLookup,
-    ) {}
+    ) {
+        this.pageVisibility = webviewPanelVisibility(panel);
+    }
+
+    readonly pageVisibility: PageVisibilityReport;
 
     get uri(): string {
         return this.document.uri.toString();

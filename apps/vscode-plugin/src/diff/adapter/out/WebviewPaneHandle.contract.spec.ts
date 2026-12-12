@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import type { TextDocument, WebviewPanel } from "vscode";
 
-import { describeDiffPaneContract } from "@miragon/bpmn-modeler-core/testing";
+import {
+    describeDiffPaneContract,
+    describePageVisibilityContract,
+} from "@miragon/bpmn-modeler-core/testing";
 
 import { bootstrapWebview } from "../../../shared/adapter/out/bootstrapWebview";
 import { WebviewPaneHandle } from "./WebviewPaneHandle";
@@ -112,3 +115,37 @@ describe("WebviewPaneHandle.revision", () => {
         expect(asked).toStrictEqual(["/repo/order.bpmn", "/repo/order.bpmn"]);
     });
 });
+
+// Retain is per view type: the BPMN editor's keeps its diff panes alive too.
+for (const retainContextWhenHidden of [true, false]) {
+    describePageVisibilityContract(
+        `WebviewPaneHandle of a panel retained ${retainContextWhenHidden}`,
+        () => {
+            const listeners = new Set<() => void>();
+            const panel = {
+                visible: true,
+                options: { retainContextWhenHidden },
+                onDidChangeViewState: (listener: () => void) => {
+                    listeners.add(listener);
+                    return { dispose: () => listeners.delete(listener) };
+                },
+            };
+            const show = (visible: boolean) => {
+                panel.visible = visible;
+                listeners.forEach((listener) => listener());
+            };
+            const pane = new WebviewPaneHandle(
+                panel as unknown as WebviewPanel,
+                {} as TextDocument,
+                "bpmnDiffPane",
+                GIT_CANNOT_TELL,
+            );
+            return {
+                report: pane.pageVisibility,
+                keepsPageWhenHidden: retainContextWhenHidden,
+                hideTab: () => show(false),
+                showTab: () => show(true),
+            };
+        },
+    );
+}

@@ -120,14 +120,14 @@ export class ElementIdReviewService {
     }
 
     private async post(editorId: string, message: Command | Query): Promise<void> {
-        if ((await this.editorStore.postUnlessHidden(editorId, message)) === "hidden") {
-            await this.dispatch({ type: "editorHidden", editorId });
+        if ((await this.editorStore.postUnlessUnloaded(editorId, message)) === "unloaded") {
+            await this.dispatch({ type: "editorUnloaded", editorId });
         }
     }
 
     private async postQuietly(editorId: string, message: Command | Query): Promise<void> {
         try {
-            await this.editorStore.postUnlessHidden(editorId, message);
+            await this.editorStore.postUnlessUnloaded(editorId, message);
         } catch (error) {
             this.notifier.logDebug(`Element ID review: ${String(error)}`);
         }

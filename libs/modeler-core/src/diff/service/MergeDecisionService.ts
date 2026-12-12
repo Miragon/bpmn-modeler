@@ -232,7 +232,7 @@ export class MergeDecisionService {
         return this.stepping.get(diffSession) ?? FIRST_STEPPING;
     }
 
-    // A pane that is hidden or gone drops the post; it gets everything again on its next ready.
+    // A pane torn down while hidden, or gone, drops the post; it gets everything again on its next ready.
     private async post(pane: DiffPaneHandle, query: ApplyMergeStatesQuery): Promise<void> {
         try {
             await pane.postMessage(query);

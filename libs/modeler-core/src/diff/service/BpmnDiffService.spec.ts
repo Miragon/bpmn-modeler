@@ -291,6 +291,80 @@ describe("BpmnDiffService", () => {
         ]);
     });
 
+    describe("a pane kept alive while hidden", () => {
+        async function readyPair() {
+            const { service, store } = createService();
+            const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);
+            await service.sendViewerFile(before);
+            await service.sendViewerFile(after);
+            await service.markReady(before);
+            await service.markReady(after);
+            before.posted.length = 0;
+            after.posted.length = 0;
+            return { service, before, after };
+        }
+
+        it("keeps a changed file from it and sends the newest text once it is shown", async () => {
+            const { service, after } = await readyPair();
+            after.hidePage({ keep: true });
+            after.changeText(beforeBpmn);
+            await service.followFileChange(RIGHT);
+            after.changeText(`${beforeBpmn}\n`);
+            await service.followFileChange(RIGHT);
+
+            expect(after.posted).toEqual([]);
+
+            after.showPage();
+            after.showPage();
+
+            await expect
+                .poll(() => after.posted)
+                .toEqual([
+                    expect.objectContaining({ type: "BpmnFileQuery", content: `${beforeBpmn}\n` }),
+                ]);
+        });
+
+        it("sends nothing once shown when its document went back to the text it shows", async () => {
+            const { service, after } = await readyPair();
+            after.hidePage({ keep: true });
+            after.changeText(beforeBpmn);
+            await service.followFileChange(RIGHT);
+            after.changeText(afterBpmn);
+
+            after.showPage();
+            await Promise.resolve();
+
+            expect(after.posted).toEqual([]);
+        });
+
+        it("answers its file request once it is shown", async () => {
+            const { service, store } = createService();
+            const { after } = attachedPair(store, beforeBpmn, afterBpmn);
+            after.hidePage({ keep: true });
+
+            await service.sendViewerFile(after);
+            expect(after.posted).toEqual([]);
+            after.showPage();
+
+            await expect
+                .poll(() => after.posted)
+                .toEqual([expect.objectContaining({ type: "BpmnFileQuery", content: afterBpmn })]);
+        });
+
+        // A pane torn down while hidden drops the post and asks again when it loads.
+        it("sends a changed file to a pane torn down while hidden as before", async () => {
+            const { service, after } = await readyPair();
+            after.hidePage({ keep: false });
+            after.changeText(beforeBpmn);
+
+            await service.followFileChange(RIGHT);
+
+            expect(after.posted).toEqual([
+                expect.objectContaining({ type: "BpmnFileQuery", content: beforeBpmn }),
+            ]);
+        });
+    });
+
     it("sends nothing to a pane that has its document's text already", async () => {
         const { service, store } = createService();
         const { before, after } = attachedPair(store, beforeBpmn, afterBpmn);

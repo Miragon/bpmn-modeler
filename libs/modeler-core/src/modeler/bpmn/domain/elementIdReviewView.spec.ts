@@ -7,7 +7,7 @@ import type { ElementIdRow } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     elementIdReviewView,
-    hiddenEditorReviewView,
+    unloadedEditorReviewView,
     unsupportedReviewView,
 } from "./elementIdReviewView";
 
@@ -184,10 +184,10 @@ describe("the review's other states", () => {
         });
     });
 
-    it("keeps the rows of a hidden editor and asks to show it", () => {
+    it("keeps the rows of an unloaded editor and asks to show it", () => {
         const listed = elementIdReviewView("order.bpmn", ROWS, new Set());
 
-        expect(hiddenEditorReviewView(listed)).toEqual({
+        expect(unloadedEditorReviewView(listed)).toEqual({
             ...listed,
             message: "Show order.bpmn to change its IDs.",
         });

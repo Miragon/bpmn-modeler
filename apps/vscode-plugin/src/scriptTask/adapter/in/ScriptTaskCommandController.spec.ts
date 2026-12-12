@@ -71,10 +71,10 @@ describe("ScriptTaskCommandController", () => {
         expect(host.notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
     });
 
-    it("logs and hints when the active editor is hidden, without rejecting", async () => {
+    it("logs and hints when the active editor's page is unloaded, without rejecting", async () => {
         const host = createTestHost();
         const editor = host.openEditor("/work/diagram.bpmn");
-        editor.hidden = true;
+        editor.page = "unloaded";
 
         await expect(registerAndGetHandler(host.store, host.notifier)()).resolves.toBeUndefined();
 

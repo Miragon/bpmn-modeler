@@ -99,7 +99,7 @@ export class BpmnModelerService {
                 // `undefined` rather than throwing, and the webview routes to
                 // Design. The default mode seeds the editor's initial surface.
                 const engine = doc.detectEngine();
-                const outcome = await this.editorStore.postUnlessHidden(
+                const outcome = await this.editorStore.postDocumentRender(
                     editorId,
                     new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
                         defaultMode: this.settings.getDefaultMode(),
@@ -108,7 +108,7 @@ export class BpmnModelerService {
                         modeSwitch: this.options.modeSwitch ?? true,
                     }),
                 );
-                if (outcome === "hidden") {
+                if (outcome === "unloaded" || outcome === "owed") {
                     return false;
                 }
 
@@ -128,7 +128,7 @@ export class BpmnModelerService {
     /** The page has no diagram to show; it offers to ask again by requesting the file. */
     private async reportNewModelEngineDismissed(editorId: string): Promise<false> {
         try {
-            await this.editorStore.postUnlessHidden(
+            await this.editorStore.postUnlessUnloaded(
                 editorId,
                 new NewModelEngineDismissedQuery(this.settings.getLanguage()),
             );

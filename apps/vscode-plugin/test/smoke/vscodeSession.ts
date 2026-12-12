@@ -127,6 +127,8 @@ interface ChangingUserSettings {
 
 /** One of the extension's webviews: VS Code's outer frame and the extension's own page inside it. */
 export interface WebviewFrame {
+    /** The frame name VS Code gave the webview; a retained webview keeps it while hidden. */
+    name: string;
     frame: Locator;
     page: FrameLocator;
 }
@@ -469,6 +471,18 @@ export class VsCodeSession {
         return pageOf(this.editorFrames().filter({ visible: true }).first());
     }
 
+    /** The name of the visible editor webview's frame; a retained page keeps its frame, and the name, behind another tab. */
+    async visibleWebviewName(): Promise<string> {
+        const [editor] = await this.visibleEditors();
+        if (!editor) throw new Error("no editor webview of the extension is visible");
+        return editor.name;
+    }
+
+    /** The page in the editor webview frame of that name, shown or hidden. */
+    webviewNamed(name: string): FrameLocator {
+        return pageOf(this.page.locator(`iframe.webview[name="${name}"]`));
+    }
+
     /** The outer frames of every editor webview, visible or not. */
     editorFrames(): Locator {
         return this.page.locator(
@@ -484,7 +498,7 @@ export class VsCodeSession {
         const frames = this.page.locator(
             `iframe.webview[src*="extensionId=${this.options.extensionId}" i][src*="purpose=webviewView"]`,
         );
-        return this.firstShowing(frames, shows, "view");
+        return (await this.firstShowing(frames, shows, "view")).page;
     }
 
     /** Closes the editor tabs whose title matches, whichever editor is active. */
@@ -500,23 +514,28 @@ export class VsCodeSession {
     }
 
     /** The extension's visible editor webview whose page holds `shows`, such as one side of a diff. */
-    editorWebview(shows: string): Promise<FrameLocator> {
-        return this.firstShowing(this.editorFrames(), shows, "editor");
+    async editorWebview(shows: string): Promise<FrameLocator> {
+        return (await this.firstShowing(this.editorFrames(), shows, "editor")).page;
+    }
+
+    /** The frame name of the visible editor webview whose page holds `shows`; see {@link webviewNamed}. */
+    async editorWebviewName(shows: string): Promise<string> {
+        return (await this.firstShowing(this.editorFrames(), shows, "editor")).name;
     }
 
     private async firstShowing(
         frames: Locator,
         shows: string,
         kind: string,
-    ): Promise<FrameLocator> {
+    ): Promise<WebviewFrame> {
         const deadline = Date.now() + this.options.timeoutMs;
         while (Date.now() < deadline) {
-            for (const { page } of await this.visibleWebviews(frames)) {
-                const matches = await page
+            for (const webview of await this.visibleWebviews(frames)) {
+                const matches = await webview.page
                     .locator(shows)
                     .count()
                     .catch(() => 0);
-                if (matches > 0) return page;
+                if (matches > 0) return webview;
             }
             await delay(200);
         }
@@ -541,7 +560,7 @@ export class VsCodeSession {
             .filter((name): name is string => name !== null)
             .map((name) => {
                 const frame = this.page.locator(`iframe.webview[name="${name}"]`);
-                return { frame, page: pageOf(frame) };
+                return { name, frame, page: pageOf(frame) };
             });
     }
 

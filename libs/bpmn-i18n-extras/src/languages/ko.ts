@@ -650,8 +650,8 @@ const dictionary: Record<string, string> = {
     "The diagram can be edited again.": "다이어그램을 다시 편집할 수 있습니다.",
     "Undo history was reset by a change made outside this editor.":
         "이 편집기 외부에서 변경되어 실행 취소 기록이 초기화되었습니다.",
-    "Undo history was reset when this editor was hidden or reloaded.":
-        "이 편집기가 숨겨지거나 다시 로드되어 실행 취소 기록이 초기화되었습니다.",
+    "Undo history was reset when this editor was reloaded.":
+        "이 편집기가 다시 로드되어 실행 취소 기록이 초기화되었습니다.",
 };
 
 export default dictionary;

@@ -691,9 +691,9 @@ describe("EditorSessionStore", () => {
         expect(event.affects("language")).toBe(true);
     });
 
-    // ─── postUnlessHidden ──────────────────────────────────────────────────
+    // ─── postUnlessUnloaded ──────────────────────────────────────────────────
 
-    describe("posting to an editor that may be hidden", () => {
+    describe("posting to an editor whose page may be unloaded", () => {
         function open() {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
@@ -704,22 +704,22 @@ describe("EditorSessionStore", () => {
         it("reports a delivered message as sent", async () => {
             const { store, handle } = open();
 
-            await expect(store.postUnlessHidden(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
-        it("keeps a message back from a hidden editor without failing", async () => {
+        it("keeps a message back from an unloaded page without failing", async () => {
             const { store, handle } = open();
-            handle.hidden = true;
+            handle.page = "unloaded";
 
-            await expect(store.postUnlessHidden(A_ID, aCommand)).resolves.toBe("hidden");
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("unloaded");
         });
 
-        it("tells a message the host dropped apart from a hidden editor", async () => {
+        it("tells a message the host dropped apart from an unloaded page", async () => {
             const { store, handle } = open();
             vi.spyOn(handle, "postMessage").mockResolvedValue(false);
 
-            await expect(store.postUnlessHidden(A_ID, aCommand)).resolves.toBe("undelivered");
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("undelivered");
         });
 
         it("still fails on any other error", async () => {
@@ -727,7 +727,106 @@ describe("EditorSessionStore", () => {
             const failure = new Error("Webview disposed");
             vi.spyOn(handle, "postMessage").mockRejectedValue(failure);
 
-            await expect(store.postUnlessHidden(A_ID, aCommand)).rejects.toBe(failure);
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).rejects.toBe(failure);
+        });
+    });
+
+    describe("rendering the document of a page that may be hidden", () => {
+        function open() {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            store.register(handle);
+            const paid: string[] = [];
+            store.subscribeToOwedPostEvent(A_ID, "document", () => paid.push("document"));
+            return { store, handle, paid };
+        }
+
+        it("posts the render to a shown page", async () => {
+            const { store, handle } = open();
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("keeps the render from a page kept hidden and asks for it once when the page is shown", async () => {
+            const { store, handle, paid } = open();
+            handle.hidePage({ keep: true });
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("owed");
+            handle.showPage();
+            handle.showPage();
+
+            expect({ posted: handle.posted, paid }).toEqual({
+                posted: [],
+                paid: ["document"],
+            });
+        });
+
+        it("asks for nothing when a page is shown that was owed nothing", () => {
+            const { handle, paid } = open();
+            handle.hidePage({ keep: true });
+
+            handle.showPage();
+
+            expect(paid).toEqual([]);
+        });
+
+        // The torn-down page asks for its document itself when it loads again.
+        it("answers unloaded for a torn-down page and owes it nothing", async () => {
+            const { store, handle, paid } = open();
+            handle.hidePage({ keep: false });
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("unloaded");
+            handle.showPage();
+
+            expect(paid).toEqual([]);
+        });
+
+        it("posts to a host that does not report its page's visibility", async () => {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            Object.assign(handle, { pageVisibility: undefined });
+            store.register(handle);
+            store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+        });
+
+        // Nothing would pay the debt, so the page would keep its old text.
+        it("posts to a page kept hidden when nothing renders it once shown", async () => {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            store.register(handle);
+            handle.hidePage({ keep: true });
+
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("asks a replaced session for nothing", async () => {
+            const { store, handle, paid } = open();
+            handle.hidePage({ keep: true });
+            await store.postDocumentRender(A_ID, aCommand);
+
+            store.register(new FakeEditorHandle(A_PATH));
+            handle.showPage();
+
+            expect(paid).toEqual([]);
+        });
+
+        it("asks for the document before the language when both were kept from the page", async () => {
+            const { store, handle, paid } = open();
+            store.subscribeToOwedPostEvent(A_ID, "language", () => paid.push("language"));
+            handle.hidePage({ keep: true });
+
+            store.pushLanguage(A_ID, "de", { logError: vi.fn() } as unknown as LoggerPort);
+            await store.postDocumentRender(A_ID, aCommand);
+            handle.showPage();
+
+            expect({ posted: handle.posted, paid }).toEqual({
+                posted: [],
+                paid: ["document", "language"],
+            });
         });
     });
 
@@ -748,14 +847,30 @@ describe("EditorSessionStore", () => {
             expect(handle.posted).toEqual([new LanguageQuery("de")]);
         });
 
-        it("passes a hidden editor by quietly", async () => {
+        it("passes an unloaded editor by quietly", async () => {
             const { store, handle, logger } = open();
-            handle.hidden = true;
+            handle.page = "unloaded";
 
             store.pushLanguage(A_ID, "de", logger);
             await vi.waitFor(() => Promise.resolve());
 
             expect(logger.logError).not.toHaveBeenCalled();
+        });
+
+        // The page re-imports to draw the new language, so it waits like a document render.
+        it("keeps the language from a page kept hidden and asks for it once when the page is shown", () => {
+            const { store, handle, logger } = open();
+            const paid: string[] = [];
+            store.subscribeToOwedPostEvent(A_ID, "language", () => paid.push("language"));
+            handle.hidePage({ keep: true });
+
+            store.pushLanguage(A_ID, "de", logger);
+            handle.showPage();
+
+            expect({ posted: handle.posted, paid }).toEqual({
+                posted: [],
+                paid: ["language"],
+            });
         });
 
         it("logs any other failure", async () => {

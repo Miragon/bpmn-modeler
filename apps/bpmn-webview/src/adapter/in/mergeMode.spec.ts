@@ -598,7 +598,7 @@ describe("MergeMode", () => {
             expect(legendButton("All merged elements").getAttribute("aria-checked")).toBe("true");
         });
 
-        it("goes back to the step the host kept, as after a tab switch, without echoing it", async () => {
+        it("goes back to the step the host kept, as after a reload, without echoing it", async () => {
             await startMergePane();
 
             dispatch(mergeStates({ stepping: { list: "openConflicts", cursor: "Task_Pack" } }));

@@ -19,11 +19,11 @@ type ContentSender = AsyncDebounced<(tab: OpenScriptTab, content: string) => Pro
 export class ScriptContentStream {
     private readonly senders = new Map<string, ContentSender>();
 
-    /** `onHidden` hears of each editor whose hidden webview missed an edit, so its host can replay it once shown. */
+    /** `onUnloaded` hears of each editor whose torn-down webview missed an edit, so its host can replay it once shown. */
     constructor(
         private readonly store: EditorSessionStore,
         private readonly logger: LoggerPort,
-        private readonly onHidden?: (editorId: string) => void,
+        private readonly onUnloaded?: (editorId: string) => void,
     ) {}
 
     push(tabPath: string, tab: OpenScriptTab, content: string): void {
@@ -63,12 +63,12 @@ export class ScriptContentStream {
         content: string,
     ): Promise<void> {
         try {
-            const outcome = await this.store.postUnlessHidden(
+            const outcome = await this.store.postUnlessUnloaded(
                 editorId,
                 new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),
             );
-            if (outcome === "hidden") {
-                this.onHidden?.(editorId);
+            if (outcome === "unloaded") {
+                this.onUnloaded?.(editorId);
             }
         } catch (error) {
             this.logger.logError(error as Error);

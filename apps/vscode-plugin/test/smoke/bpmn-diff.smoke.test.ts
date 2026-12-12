@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { FrameLocator, Page } from "playwright-core";
@@ -406,5 +406,44 @@ describe("the BPMN visual diff in a real VS Code", () => {
         await runGit(repository, "add", SCM_DIFF_FILE);
 
         await expectNoChanges(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+    });
+
+    // Theia hides a kept page with display: none, where an import may lay the diagram out wrong.
+    it("imports a file changed while its diff was behind another tab only once the diff is shown", async () => {
+        const { after } = await compareFromExplorer(BEFORE_FILE, AFTER_FILE);
+        await expectMarked(after, "Activity_review", "diff-added");
+        const afterFrame = await vscode().editorWebviewName('body[data-diff-side="after"]');
+        const afterPath = suite.file(AFTER_FILE);
+        await suite.open(XML_DIFF_BEFORE_FILE, diagramRendered);
+        try {
+            const beforeText = await readFile(suite.file(BEFORE_FILE), "utf8");
+            await copyCompareFixture("example.bpmn", afterPath);
+            await expect
+                .poll(async () => {
+                    const documents = await vscode().documentTexts("file");
+                    return documents.find(({ path }) => path === afterPath)?.text;
+                })
+                .toBe(beforeText);
+            // Longer than the diff's file change debounce: the hidden pane imports nothing.
+            await new Promise((resolve) => setTimeout(resolve, 1_000));
+            const addedReview = '.djs-element.diff-added[data-element-id="Activity_review"]';
+            expect(await vscode().webviewNamed(afterFrame).locator(addedReview).count()).toBe(1);
+
+            await vscode()
+                .page.locator(".tabs-container .tab")
+                .filter({ hasText: `${BEFORE_FILE} ↔ ${AFTER_FILE}` })
+                .click();
+
+            // The review task exists only in the changed version, so the shown pane drops it.
+            const shown = vscode().webviewNamed(afterFrame);
+            await expect
+                .poll(() => shown.locator(".diff-legend__none").getAttribute("hidden"))
+                .toBeNull();
+            expect(
+                await shown.locator('.djs-element[data-element-id="Activity_review"]').count(),
+            ).toBe(0);
+        } finally {
+            await copyCompareFixture("example-b.bpmn", afterPath);
+        }
     });
 });

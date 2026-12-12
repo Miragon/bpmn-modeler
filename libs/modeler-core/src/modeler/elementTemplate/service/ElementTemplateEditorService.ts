@@ -40,7 +40,7 @@ export class ElementTemplateEditorService implements ModelerDocumentService {
         try {
             const snapshot = this.documents.read(editorId, hostUpdated);
             if (!snapshot) return false;
-            const outcome = await this.editorStore.postUnlessHidden(
+            const outcome = await this.editorStore.postUnlessUnloaded(
                 editorId,
                 new ElementTemplateFileQuery(
                     snapshot.content,

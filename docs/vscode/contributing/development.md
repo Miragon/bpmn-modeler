@@ -280,7 +280,7 @@ its own VS Code window, profile and workspace:
 
 | Suite | Covers |
 | --- | --- |
-| `bpmn-editor` | Open, direct editing, save, the editor's own undo (after an own edit, an outside change, a hidden tab, a save, and from the palette), fit, modes, the FEEL editor, Copy Diagram as SVG, template icons under the CSP and in View mode |
+| `bpmn-editor` | Open, direct editing, save, the editor's own undo (after an own edit, an outside change, a tab switch, an outside change to a hidden tab, Reload Modeler, a save, and from the palette), fit, modes, the FEEL editor, Copy Diagram as SVG, template icons under the CSP and in View mode |
 | `themes` | The BPMN editor, the element template editor and the Add-ons view in Default Light+, Dark+ and High Contrast |
 | `element-ids` | Generate IDs from Names with its review panel, and its undo |
 | `bpmn-diff` | Compare Selected (BPMN), template icons in both panes, the element XML diff, a Source Control diff |
@@ -351,8 +351,10 @@ its own VS Code window, profile and workspace:
   while they load still reach it, and the next one stays blank. The reset
   between tests waits for this itself; before a tab switch or a reload inside
   a test, wait for what the tab shows or call `session.webviewsLoaded()`.
-- Look a webview up again after a tab switch (`editorWebview`): VS Code makes
-  a new one for a tab that comes back.
+- Look a webview up again after a tab switch (`editorWebview`): the visible
+  frame changes. A BPMN tab keeps its page behind another tab (its hidden frame
+  is `vscode.hiddenWebview()`); a DMN or Form tab gets a new one when it comes
+  back.
 - Click nothing in the window's lower right corner, where a notice can cover
   it.
 - The extension starts with the window when the workspace holds a `.bpmn`

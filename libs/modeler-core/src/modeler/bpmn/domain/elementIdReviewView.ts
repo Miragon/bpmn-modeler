@@ -129,7 +129,7 @@ export function unsupportedReviewView(title: string): ElementIdReviewView {
     return { title, message: SWITCH_MODE_TO_GENERATE_IDS, groups: [], renameCount: 0 };
 }
 
-/** A hidden editor's page cannot list or rename until it is shown again. */
-export function hiddenEditorReviewView(view: ElementIdReviewView): ElementIdReviewView {
+/** An unloaded editor's page cannot list or rename until it is shown again. */
+export function unloadedEditorReviewView(view: ElementIdReviewView): ElementIdReviewView {
     return { ...view, message: `Show ${view.title} to change its IDs.` };
 }

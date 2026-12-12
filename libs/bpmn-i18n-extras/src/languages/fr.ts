@@ -683,8 +683,8 @@ const dictionary: Record<string, string> = {
     "The diagram can be edited again.": "Le diagramme peut de nouveau être modifié.",
     "Undo history was reset by a change made outside this editor.":
         "L’historique d’annulation a été réinitialisé par une modification faite en dehors de cet éditeur.",
-    "Undo history was reset when this editor was hidden or reloaded.":
-        "L’historique d’annulation a été réinitialisé lorsque cet éditeur a été masqué ou rechargé.",
+    "Undo history was reset when this editor was reloaded.":
+        "L’historique d’annulation a été réinitialisé lorsque cet éditeur a été rechargé.",
 };
 
 export default dictionary;

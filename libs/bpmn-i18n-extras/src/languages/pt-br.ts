@@ -674,8 +674,8 @@ const dictionary: Record<string, string> = {
     "The diagram can be edited again.": "O diagrama pode ser editado novamente.",
     "Undo history was reset by a change made outside this editor.":
         "O histórico de desfazer foi redefinido por uma alteração feita fora deste editor.",
-    "Undo history was reset when this editor was hidden or reloaded.":
-        "O histórico de desfazer foi redefinido quando este editor foi ocultado ou recarregado.",
+    "Undo history was reset when this editor was reloaded.":
+        "O histórico de desfazer foi redefinido quando este editor foi recarregado.",
 };
 
 export default dictionary;

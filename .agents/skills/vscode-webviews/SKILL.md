@@ -271,14 +271,16 @@ if (state?.viewbox) {
 }
 ```
 
-Note: BPMN/DMN editors do **not** set `retainContextWhenHidden`: their
-webviews are torn down when hidden and recreated when shown, so `getState`/
-`setState` is the _only_ thing that survives a hide, not just a restart.
-(`VsCodeEditorHandle.postMessage` throws for a hidden panel precisely because
-the webview is gone.) Only the two side bar views set
-`retainContextWhenHidden: true` (`DeploymentController.ts`,
-`AddOnsViewProvider.ts`), because they use `registerWebviewViewProvider`, not a
-custom editor, and the core posts nothing to a hidden one.
+Note: the BPMN editor sets `retainContextWhenHidden` (its page owns the undo
+history), so its page survives a hide and `getState`/`setState` matters only
+across a restart. The DMN and Form editors do not: their webviews are torn down
+when hidden and recreated when shown, so `getState`/`setState` is the _only_
+thing that survives a hide (`VsCodeEditorHandle.postMessage` throws for such a
+hidden panel because the webview is gone). A hidden BPMN page takes posts but
+is owed its document render until shown (`EditorSessionStore.postDocumentRender`).
+The two side bar views set `retainContextWhenHidden: true` too
+(`DeploymentController.ts`, `AddOnsViewProvider.ts`); they use
+`registerWebviewViewProvider`, and the core posts nothing to a hidden one.
 
 The Add-ons view persists `PersistedChoices` (`src/domain/viewState.ts`): the
 open or closed headers, the tab, each tab's selection and the last reveal id,

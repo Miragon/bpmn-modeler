@@ -1,17 +1,42 @@
 import { Command, LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 
-import { isHiddenEditorError } from "../../kernel/domain/errors";
+import { isUnloadedPageError } from "../../kernel/domain/errors";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandTarget } from "../domain/CommandTarget";
 import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
+import { OwedPost, OwedPosts } from "../domain/owedPosts";
 import { RevisionTextHistory } from "../domain/revisionTextHistory";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
 
-/** What became of a message: delivered, kept back from a hidden editor, or dropped by the host. */
-export type PostOutcome = "sent" | "hidden" | "undelivered";
+/** What became of a message: delivered, kept back from a page torn down while hidden, or dropped by the host. */
+export type PostOutcome = "sent" | "unloaded" | "undelivered";
+
+/** What became of a document render: posted, or owed to a page kept hidden until it is shown. */
+export type RenderOutcome = PostOutcome | "owed";
+
+/** What the store keeps for one exact session; it is created on register and dropped as one. */
+interface SessionState {
+    /** Keeps ordering-sensitive work scoped to the editor session that caused it. */
+    queue?: Promise<void>;
+    latestDocumentSync?: string;
+    hostDocumentRevision: number;
+    readonly revisionTexts: RevisionTextHistory;
+    readonly owedPosts: OwedPosts;
+    /** Pays a post kept from the page while hidden, once it is shown. */
+    readonly payers: Map<OwedPost, () => void>;
+}
+
+function newSessionState(): SessionState {
+    return {
+        hostDocumentRevision: 0,
+        revisionTexts: new RevisionTextHistory(),
+        owedPosts: new OwedPosts(),
+        payers: new Map(),
+    };
+}
 
 /**
  * Pure, host-agnostic registry of open editor sessions plus active-editor
@@ -32,11 +57,7 @@ export class EditorSessionStore {
      */
     private readonly editors: Map<string, EditorHandle> = new Map();
 
-    /** Keeps ordering-sensitive work scoped to the editor session that caused it. */
-    private readonly editorQueues: Map<EditorHandle, Promise<void>> = new Map();
-    private readonly latestDocumentSync: Map<EditorHandle, string> = new Map();
-    private readonly hostDocumentRevisions: Map<EditorHandle, number> = new Map();
-    private readonly revisionTexts: Map<EditorHandle, RevisionTextHistory> = new Map();
+    private readonly sessions: Map<EditorHandle, SessionState> = new Map();
 
     private readonly commandTarget = new CommandTarget();
     private readonly statusSlots = new StatusSlotOwnership();
@@ -62,14 +83,12 @@ export class EditorSessionStore {
         // current and leaves the open count and the command target alone.
         this.editors.set(handle.id, handle);
         if (replaced && replaced !== handle) {
-            this.forgetSessionState(replaced);
+            this.sessions.delete(replaced);
             // Retire the exact old session before the replacement's participants
             // register URI-keyed services and subscriptions.
             replaced.dispose();
         }
-        if (!this.hostDocumentRevisions.has(handle)) this.hostDocumentRevisions.set(handle, 0);
-        if (!this.revisionTexts.has(handle))
-            this.revisionTexts.set(handle, new RevisionTextHistory());
+        if (!this.sessions.has(handle)) this.sessions.set(handle, newSessionState());
         this.announceActiveEditor(this.commandTarget.open(handle.id, handle.isActive()));
         this.onOpenCountChanged(this.editors.size);
     }
@@ -120,23 +139,21 @@ export class EditorSessionStore {
 
     /** Advances the causation revision for a genuine host-side document update. */
     markHostDocumentUpdated(editorId: string): number {
-        const handle = this.requireHandle(editorId);
-        const revision = (this.hostDocumentRevisions.get(handle) ?? 0) + 1;
-        this.hostDocumentRevisions.set(handle, revision);
+        const state = this.sessions.get(this.requireHandle(editorId));
+        const revision = (state?.hostDocumentRevision ?? 0) + 1;
+        if (state) state.hostDocumentRevision = revision;
         return revision;
     }
 
     currentHostDocumentRevision(editorId: string): number {
-        const handle = this.requireHandle(editorId);
-        return this.hostDocumentRevisions.get(handle) ?? 0;
+        return this.sessions.get(this.requireHandle(editorId))?.hostDocumentRevision ?? 0;
     }
 
     /** Seeds or advances a host-owned revision when a session is restored. */
     setHostDocumentRevision(editorId: string, revision: number): boolean {
-        const handle = this.requireHandle(editorId);
-        const current = this.hostDocumentRevisions.get(handle) ?? 0;
-        if (revision < current) return false;
-        this.hostDocumentRevisions.set(handle, revision);
+        const state = this.sessions.get(this.requireHandle(editorId));
+        if (revision < (state?.hostDocumentRevision ?? 0)) return false;
+        if (state) state.hostDocumentRevision = revision;
         return true;
     }
 
@@ -150,18 +167,18 @@ export class EditorSessionStore {
     recordDocumentSync(editorId: string, session: object, content: string): void {
         const handle = this.editors.get(editorId);
         if (handle !== session) return;
-        if (sameDocumentText(handle.getContent(), content)) {
-            this.latestDocumentSync.delete(handle);
-        } else {
-            this.latestDocumentSync.set(handle, content);
-        }
+        const state = this.sessions.get(handle);
+        if (!state) return;
+        state.latestDocumentSync = sameDocumentText(handle.getContent(), content)
+            ? undefined
+            : content;
     }
 
     /** Whether the host document contains the latest normal sync from this session. */
     isLatestDocumentSyncApplied(editorId: string, session: object): boolean {
         const handle = this.editors.get(editorId);
         if (handle !== session) return false;
-        const expected = this.latestDocumentSync.get(handle);
+        const expected = this.sessions.get(handle)?.latestDocumentSync;
         return expected === undefined || sameDocumentText(handle.getContent(), expected);
     }
 
@@ -272,7 +289,8 @@ export class EditorSessionStore {
      */
     runInEditorQueue<T>(editorId: string, task: () => T | Promise<T>): Promise<T | undefined> {
         const handle = this.requireHandle(editorId);
-        const previous = this.editorQueues.get(handle);
+        const state = this.sessions.get(handle);
+        const previous = state?.queue;
         const run = (): T | Promise<T> | undefined => {
             if (this.editors.get(editorId) !== handle) return undefined;
             return task();
@@ -292,11 +310,9 @@ export class EditorSessionStore {
             () => undefined,
             () => undefined,
         );
-        this.editorQueues.set(handle, settled);
+        if (state) state.queue = settled;
         void settled.then(() => {
-            if (this.editorQueues.get(handle) === settled) {
-                this.editorQueues.delete(handle);
-            }
+            if (state?.queue === settled) state.queue = undefined;
         });
         return result;
     }
@@ -304,7 +320,7 @@ export class EditorSessionStore {
     /** Waits for the work currently queued for this editor. */
     waitForEditorQueue(editorId: string): Promise<void> {
         const handle = this.editors.get(editorId);
-        return (handle && this.editorQueues.get(handle)) ?? Promise.resolve();
+        return (handle && this.sessions.get(handle)?.queue) ?? Promise.resolve();
     }
 
     /**
@@ -349,6 +365,20 @@ export class EditorSessionStore {
         );
     }
 
+    /**
+     * Fires when the page is shown again after a post of `kind` was kept from
+     * it while hidden. Until a session subscribes for a kind, its page is
+     * posted that kind even while kept hidden, since nothing would pay it.
+     */
+    subscribeToOwedPostEvent(editorId: string, kind: OwedPost, callback: () => void): void {
+        const handle = this.requireHandle(editorId);
+        const state = this.sessions.get(handle);
+        if (!state) return;
+        if (state.payers.size === 0) this.followPageVisibility(handle, state);
+        state.payers.set(kind, callback);
+        state.owedPosts.paidOnShow(kind);
+    }
+
     subscribeToTabChangeEvent(editorId: string): void {
         const handle = this.requireHandle(editorId);
         handle.onDidChangeActive((active) => {
@@ -361,36 +391,51 @@ export class EditorSessionStore {
     }
 
     /**
-     * @throws If the editor is hidden without `retainContextWhenHidden`, or if
-     *   the post fails — both surfaced by the underlying handle.
+     * @throws If the editor's page is torn down while hidden, or if the post
+     *   fails — both surfaced by the underlying handle.
      */
     postMessage(editorId: string, message: Command | Query): Promise<boolean> {
         return this.requireHandle(editorId).postMessage(message);
     }
 
     /**
-     * Posts something a webview asks for again once it is shown: a hidden
-     * editor is no failure, it restarts and catches up by itself.
+     * Posts something a webview asks for again once it is shown: a page torn
+     * down while hidden is no failure, it restarts and catches up by itself.
+     * A page kept alive while hidden takes the post.
      *
      * @throws If the post fails for any other reason.
      */
-    async postUnlessHidden(editorId: string, message: Command | Query): Promise<PostOutcome> {
+    async postUnlessUnloaded(editorId: string, message: Command | Query): Promise<PostOutcome> {
         try {
             return (await this.postMessage(editorId, message)) ? "sent" : "undelivered";
         } catch (error) {
-            if (isHiddenEditorError(error)) {
-                return "hidden";
+            if (isUnloadedPageError(error)) {
+                return "unloaded";
             }
             throw error;
         }
     }
 
     /**
-     * Tells the editor the language now chosen. It has no caller to answer to,
-     * so a failure ends in the log.
+     * Posts the document's render, or owes it to a page kept hidden: the store
+     * reports {@link subscribeToOwedPostEvent} once the page is shown, and the
+     * caller renders the newest text then.
+     *
+     * @throws If the post fails for any other reason than a page torn down while hidden.
+     */
+    async postDocumentRender(editorId: string, message: Command | Query): Promise<RenderOutcome> {
+        if (this.owes(this.requireHandle(editorId), "document")) return "owed";
+        return this.postUnlessUnloaded(editorId, message);
+    }
+
+    /**
+     * Tells the editor the language now chosen, or owes it to a page kept
+     * hidden, which re-imports to draw it. It has no caller to answer to, so a
+     * failure ends in the log.
      */
     pushLanguage(editorId: string, locale: string, logger: LoggerPort): void {
-        this.postUnlessHidden(editorId, new LanguageQuery(locale)).catch((error: unknown) => {
+        if (this.owes(this.requireHandle(editorId), "language")) return;
+        this.postUnlessUnloaded(editorId, new LanguageQuery(locale)).catch((error: unknown) => {
             logger.logError(error instanceof Error ? error : new Error(String(error)));
         });
     }
@@ -427,10 +472,7 @@ export class EditorSessionStore {
 
     dispose(): void {
         this.activeEditorListeners.clear();
-        this.editorQueues.clear();
-        this.latestDocumentSync.clear();
-        this.hostDocumentRevisions.clear();
-        this.revisionTexts.clear();
+        this.sessions.clear();
     }
 
     private disposeEditor(editorId: string, expected?: EditorHandle): boolean {
@@ -438,7 +480,7 @@ export class EditorSessionStore {
         if (!handle || (expected && handle !== expected)) return false;
         handle.dispose();
         this.editors.delete(editorId);
-        this.forgetSessionState(handle);
+        this.sessions.delete(handle);
 
         this.onOpenCountChanged(this.editors.size);
 
@@ -446,17 +488,23 @@ export class EditorSessionStore {
         return true;
     }
 
-    private forgetSessionState(handle: EditorHandle): void {
-        this.editorQueues.delete(handle);
-        this.latestDocumentSync.delete(handle);
-        this.hostDocumentRevisions.delete(handle);
-        this.revisionTexts.delete(handle);
+    private followPageVisibility(handle: EditorHandle, state: SessionState): void {
+        const subscription = handle.pageVisibility?.onDidChange((page) => {
+            if (this.sessions.get(handle) !== state) return;
+            for (const kind of state.owedPosts.pageChanged(page)) state.payers.get(kind)?.();
+        });
+        if (subscription) handle.addSubscription(subscription);
+    }
+
+    private owes(handle: EditorHandle, kind: OwedPost): boolean {
+        const page = handle.pageVisibility?.current();
+        return this.sessions.get(handle)?.owedPosts.post(kind, page) === "owe";
     }
 
     // Never creates a history: a late record after dispose() would keep one that nothing frees.
     private revisionTextsOf(editorId: string, session: object): RevisionTextHistory | undefined {
         const handle = this.editors.get(editorId);
-        return handle === session ? this.revisionTexts.get(handle) : undefined;
+        return handle === session ? this.sessions.get(handle)?.revisionTexts : undefined;
     }
 
     private announceActiveEditor(editorId: string | undefined): void {
