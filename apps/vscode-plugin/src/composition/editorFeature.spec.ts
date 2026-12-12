@@ -4,10 +4,11 @@ vi.mock("vscode", () => import("../__fixtures__/vscodeCompositionFake"));
 
 import { ExtensionContext, Uri } from "vscode";
 
-import { WebviewMessageRouter } from "@miragon/bpmn-modeler-core";
+import { DMN_VIEW_TYPE, FORM_VIEW_TYPE, WebviewMessageRouter } from "@miragon/bpmn-modeler-core";
 import { SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
 import { FakeEditorHandle } from "@miragon/bpmn-modeler-core/testing";
 
+import { registeredCustomEditors } from "../__fixtures__/vscodeCompositionFake";
 import { InMemoryMemento } from "../__fixtures__/vscodeStorage";
 import { setContext } from "../shared/adapter/out/extensionContext";
 import * as diffFeature from "./diffFeature";
@@ -55,4 +56,17 @@ describe("VS Code's Form editor", () => {
             "Your last edit in request.form could not be written to the file.",
         ]);
     });
+});
+
+describe("VS Code's DMN and Form editors", () => {
+    it.each([DMN_VIEW_TYPE, FORM_VIEW_TYPE])(
+        "lets VS Code tear down the page of a hidden %s editor",
+        (viewType) => {
+            registerEditors();
+
+            expect(registeredCustomEditors.get(viewType)?.options).toEqual({
+                webviewOptions: { retainContextWhenHidden: false },
+            });
+        },
+    );
 });

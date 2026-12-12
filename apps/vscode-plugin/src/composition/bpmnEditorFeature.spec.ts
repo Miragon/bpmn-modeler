@@ -43,6 +43,7 @@ import { ExtensionContext, Uri } from "vscode";
 import {
     allowanceOf,
     allowanceRowOf,
+    BPMN_VIEW_TYPE,
     BpmnDiffService,
     BpmnEditorFeature,
     BpmnEditorHostPorts,
@@ -64,6 +65,7 @@ import { RecordingScriptEditor } from "@miragon/bpmn-modeler-core/testing";
 
 import {
     changeWindowFocus,
+    registeredCustomEditors,
     resetVscodeWindow,
     vscodeWindow,
 } from "../__fixtures__/vscodeCompositionFake";
@@ -302,6 +304,15 @@ describe("VS Code's BPMN editor", () => {
         for (const subscription of context.subscriptions) {
             subscription.dispose();
         }
+    });
+
+    // The page owns the editor's undo history.
+    it("keeps the page of a hidden BPMN editor alive, diff panes included", () => {
+        createVsCodeBpmnEditor();
+
+        expect(registeredCustomEditors.get(BPMN_VIEW_TYPE)?.options).toEqual({
+            webviewOptions: { retainContextWhenHidden: true },
+        });
     });
 
     it("routes the whole document group to the core's document services", () => {

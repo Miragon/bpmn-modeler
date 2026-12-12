@@ -2,7 +2,11 @@ import { vi } from "vitest";
 import type { TextDocument, WebviewPanel } from "vscode";
 
 import { ModelerSettingsSnapshot, settingKeyOf } from "@miragon/bpmn-modeler-core";
-import { describeEditorHandleContract } from "@miragon/bpmn-modeler-core/testing";
+import {
+    describeEditorHandleContract,
+    EditorHandleContractDocument,
+    EditorHandleContractFixture,
+} from "@miragon/bpmn-modeler-core/testing";
 
 import { Uri } from "../../../__fixtures__/vscodeFileSystemFake";
 import { VsCodeEditorHandle } from "./VsCodeEditorHandle";
@@ -120,7 +124,7 @@ class FakeTextDocument {
 
 /** A custom editor's panel: VS Code opens it focused and fires a view state change only on a change. */
 class FakeWebviewPanel {
-    readonly options = { retainContextWhenHidden: false };
+    readonly options: { readonly retainContextWhenHidden: boolean };
     active = true;
     visible = true;
     readonly posted: unknown[] = [];
@@ -139,6 +143,10 @@ class FakeWebviewPanel {
             return true;
         },
     };
+
+    constructor(retainContextWhenHidden: boolean) {
+        this.options = { retainContextWhenHidden };
+    }
 
     /** VS Code disposes the panel of a closed tab, and fires its dispose event once. */
     dispose(): void {
@@ -159,7 +167,10 @@ class FakeWebviewPanel {
     }
 }
 
-describeEditorHandleContract("VsCodeEditorHandle", ({ fileName, content }) => {
+/** `retainContextWhenHidden`: the editor's registration keeps its webview alive while hidden. */
+const vsCodeEditorFixture =
+    (retainContextWhenHidden: boolean) =>
+    ({ fileName, content }: EditorHandleContractDocument): EditorHandleContractFixture => {
     const textDocumentChanges = new Emitter<unknown>();
     const configurationChanges = new Emitter<unknown>();
     const document = new FakeTextDocument(Uri.file(`/work/${fileName}`), content, textDocumentChanges);
@@ -168,7 +179,7 @@ describeEditorHandleContract("VsCodeEditorHandle", ({ fileName, content }) => {
         content,
         textDocumentChanges,
     );
-    const panel = new FakeWebviewPanel();
+    const panel = new FakeWebviewPanel(retainContextWhenHidden);
     let refusesEdits = false;
 
     vscodeHost.onDidChangeTextDocument = textDocumentChanges.event;
@@ -219,6 +230,14 @@ describeEditorHandleContract("VsCodeEditorHandle", ({ fileName, content }) => {
             document.refusesSave = true;
         },
         close: () => panel.dispose(),
-        hideWebview: () => panel.show({ active: false, visible: false }),
+        [retainContextWhenHidden ? "hideWebviewKeepingPage" : "hideWebview"]: () =>
+            panel.show({ active: false, visible: false }),
+        showWebview: () => panel.show({ active: true, visible: true }),
     };
-});
+};
+
+describeEditorHandleContract("VsCodeEditorHandle", vsCodeEditorFixture(false));
+describeEditorHandleContract(
+    "VsCodeEditorHandle retained when hidden",
+    vsCodeEditorFixture(true),
+);

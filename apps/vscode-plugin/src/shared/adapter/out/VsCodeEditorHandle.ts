@@ -8,6 +8,8 @@ import {
     EditorHandle,
     EditorSubscription,
     minimalReplacement,
+    PageVisibility,
+    pageVisibility,
     SettingChange,
 } from "@miragon/bpmn-modeler-core";
 import { bootstrapWebview } from "./bootstrapWebview";
@@ -124,13 +126,13 @@ export class VsCodeEditorHandle implements EditorHandle {
     }
 
     /**
-     * @throws If the panel is hidden without `retainContextWhenHidden`, or if
+     * @throws If the page is torn down while hidden, or if
      *   `webview.postMessage` returns `false`. The hidden case is load-bearing:
      *   callers (e.g. the script-task replay) detect this exact message to
      *   buffer the edit until the webview is shown again.
      */
     async postMessage(message: Command | Query): Promise<boolean> {
-        if (!this.panel.options.retainContextWhenHidden && !this.panel.visible) {
+        if (this.pageVisibility() === "unloaded") {
             throw new Error("The active editor is hidden.");
         }
         if (await this.panel.webview.postMessage(message)) {
@@ -144,7 +146,7 @@ export class VsCodeEditorHandle implements EditorHandle {
      * in place. Reloading always retears the iframe even for identical content,
      * so the restarted app re-runs its startup handshake — re-requesting the
      * document (its dirty `TextDocument` text survives), element templates, and
-     * settings. Equivalent to switching away from and back to a non-retained tab.
+     * settings. Equivalent to switching away from and back to a tab that is not retained.
      */
     reload(): void {
         bootstrapWebview(this.panel, {
@@ -188,6 +190,18 @@ export class VsCodeEditorHandle implements EditorHandle {
 
     onDidChangeActive(callback: (active: boolean) => void): EditorSubscription {
         return this.panel.onDidChangeViewState(() => callback(this.isActive()));
+    }
+
+    /** VS Code and Theia copy the registration's `retainContextWhenHidden` into the panel's options. */
+    pageVisibility(): PageVisibility {
+        return pageVisibility({
+            visible: this.panel.visible,
+            keptWhenHidden: this.panel.options.retainContextWhenHidden === true,
+        });
+    }
+
+    onDidChangePageVisibility(callback: (page: PageVisibility) => void): EditorSubscription {
+        return this.panel.onDidChangeViewState(() => callback(this.pageVisibility()));
     }
 
     /**
