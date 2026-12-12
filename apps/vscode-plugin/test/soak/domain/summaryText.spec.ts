@@ -286,7 +286,7 @@ describe("formatRunSummary's shown times, crossings and drops", () => {
             /panel-typing: crossings: 3 of 4 \(the peer's change painted while our value waited in the debounce: the field showed our value 1, another value 2\); committed before the peer 1, peer before the typing ended 0, not shown 0/,
         );
         expect(text).toMatch(
-            /drag-across-peer: drop as dragged 1 of 2 \(partial 1, off axis 0, not moved 0\)/,
+            /drag-across-peer: drop as dragged 1 of 2 \(partial 1, overshot 0, reversed 0, off axis 0, not moved 0\)/,
         );
     });
 

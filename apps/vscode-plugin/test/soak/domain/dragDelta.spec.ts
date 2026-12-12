@@ -12,7 +12,16 @@ describe("judgeDragDelta", () => {
         ["nothing", { x: 260, y: 80 }, 60, 1, "notMoved"],
         ["a sideways move", { x: 290, y: 140 }, 60, 1, "offAxis"],
         ["a pixel's more units off at a coarser zoom", { x: 260, y: 152 }, 60, 0.5, "asDragged"],
-        ["beyond the grid and a pixel", { x: 260, y: 153 }, 60, 1, "partial"],
+        ["beyond the grid and a pixel", { x: 260, y: 153 }, 60, 1, "overshot"],
+        [
+            "twice the delta, a drag that went on from the redrawn shape",
+            { x: 260, y: 200 },
+            60,
+            1,
+            "overshot",
+        ],
+        ["the other way", { x: 260, y: 20 }, 60, 1, "reversed"],
+        ["the other way, upward", { x: 260, y: 140 }, -60, 1, "reversed"],
         ["upward", { x: 260, y: 20 }, -60, 1, "asDragged"],
         ["a shape no longer in the room", null, 60, 1, "notMoved"],
     ] as const)("%s", (_name, after, dy, scale, expected) => {

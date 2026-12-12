@@ -3,9 +3,11 @@ import type { ShapeBounds } from "./bpmnTextFacts";
 /**
  * How a drop held across the peer's change landed. A drag carried across the
  * import goes on from its start point (docs/adr/editing-across-reimport.md),
- * so the whole delta lands; a drag restarted midway lands only a part.
+ * so the whole delta lands; a drag restarted midway lands only a part
+ * (`partial`). `overshot` went further than dragged, `reversed` the other way.
+ * Every outcome but `asDragged` is a lost edit.
  */
-export type DragDelta = "asDragged" | "partial" | "notMoved" | "offAxis";
+export type DragDelta = "asDragged" | "partial" | "overshot" | "reversed" | "notMoved" | "offAxis";
 
 /** bpmn-js snaps a moved shape to this grid. */
 const GRID_STEP = 10;
@@ -32,5 +34,9 @@ export function judgeDragDelta({
     const alongX = expected.dx !== 0;
     const alongY = expected.dy !== 0;
     if ((!alongX && !near(moved.dx, 0)) || (!alongY && !near(moved.dy, 0))) return "offAxis";
-    return "partial";
+    const share =
+        (moved.dx * expected.dx + moved.dy * expected.dy) /
+        (expected.dx * expected.dx + expected.dy * expected.dy);
+    if (share <= 0) return "reversed";
+    return share < 1 ? "partial" : "overshot";
 }

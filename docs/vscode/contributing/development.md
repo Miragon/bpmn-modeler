@@ -517,7 +517,7 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | Scenario | Does |
 | --- | --- |
 | `race-band` | Drags a task while the peer renames another, aimed at our write: the refused-pull band of design-iq#521 |
-| `drag-across-peer` | Holds a drag while the peer's change is drawn, then drops it; a drop that lands only part of the delta, or off its axis, is a lost edit |
+| `drag-across-peer` | Holds a drag while the peer's change is drawn, then drops it; a drop that lands only part of the delta, further or the other way, or off its axis, is a lost edit |
 | `label-typing` | Types a label while the peer's change is drawn |
 | `panel-typing` | Types in the properties panel; the peer's change is aimed to be drawn inside the panel's 600 ms debounce |
 | `peer-empties` | The peer empties the room, then restores it |

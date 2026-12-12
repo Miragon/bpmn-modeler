@@ -143,6 +143,8 @@ function crossingLine({ panelTimings }: ScenarioTally): string | null {
 const DRAG_DELTA_TEXT: Record<DragDelta, string> = {
     asDragged: "as dragged",
     partial: "partial",
+    overshot: "overshot",
+    reversed: "reversed",
     offAxis: "off axis",
     notMoved: "not moved",
 };
