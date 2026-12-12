@@ -98,6 +98,14 @@ outside this repository.
   change and the next frame after it; the offset to the runner's clock is measured by round trips
   before each try, since the renderer's and Node's epoch clocks can drift apart over a long run.
   Polling the canvas from the runner would add its own round trips to every sample.
+- **The same element is played in both orders, and a loss is forced.** Both sides rename one
+  task, one line, which neither side can merge. Peer first: a primer change of another element
+  starts the page's import throttle, and the peer's rename lands in VS Code while the page holds
+  its import, so the host drops our rename as `sameLines`; that forced loss times the notice from
+  the drop's log line and from Enter, and checks that it names the element. Ours first: the peer's
+  own relay is held, so it renames blind while ours reaches the room (a peer with latency), or a
+  staircase on its fire delay aims at VS Code's refusal band. Each try records who won in the
+  room, the document and on the canvas; criterion 3 needs the peer to win everywhere with a notice.
 - **The large model is generated, as our editor writes it.** `--fixture large-500` runs on the
   500-node model of `scripts/perf/`, passed once through bpmn-moddle with the Camunda descriptor,
   which is what bpmn-js's `saveXML` runs. The generator's raw text orders Camunda attributes
@@ -114,5 +122,9 @@ it is merged. Specs build both lines with the core's own functions, so a rewordi
 The large fixture assumes moddle's output equals our webview's export; if a moddle extension of
 the webview changes that, crossings on it read as losses until the fixture follows. It adds
 `camunda-bpmn-moddle` (the core's version) to the extension's dev dependencies. The shown time
-starts at the peer client's write, so it includes designIQ's line diff of the whole text.
+starts at the peer client's write, so it includes designIQ's line diff of the whole text. The
+peer-first aim depends on the page's 300 ms import throttle: a change of the throttle turns it
+into a miss, which the summary prints as such, never as a pass. The peer gets a second relay that
+can hold its connection. A notice's delay reads our log line on the extension host's wall clock
+and the toast on the workbench's clock, each measured by round trips before the try.
 
