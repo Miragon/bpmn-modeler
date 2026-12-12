@@ -186,7 +186,7 @@ failing session hooks); the price is indirection.
   others nor their teardown. Participants never see a host panel. A hidden editor is no
   failure: `postUnlessUnloaded` holds back what a torn-down webview asks for and reports
   `"unloaded"` for what must be replayed. A page kept alive while hidden takes posts, but
-  its document render and language are owed until shown (`OwedRender`), as
+  its document render and language are owed until shown (`OwedPosts`), as
   [editing across a re-import](editing-across-reimport.md) records.
 - A `*Feature` module (`BpmnEditorFeature`, `ElementTemplateEditorFeature`,
   `DeploymentFeature`, …) builds a context's services, one router from a `CommandTable`

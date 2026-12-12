@@ -42,8 +42,9 @@ undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Pale
 
 - A change from outside clears the undo history. The first undo or redo that then finds nothing says so once, at the
   bottom of the canvas.
-- Switching to another tab and back keeps the history. **Reload Modeler**, Reload Window and, in the desktop app,
-  moving the tab to another area clear it, and the first empty undo says that. Closing the tab and opening the file
+- Switching to another tab and back keeps the history. **Reload Modeler**, Reload Window, a change to the BPMN
+  add-ons the editor runs and, in the desktop app, moving the tab to another area clear it, and the first empty undo
+  says that. Closing the tab and opening the file
   again clears it too, without that message
   ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)).
 - In a text field, the key undoes your typing in that field. In the properties panel it undoes the diagram.

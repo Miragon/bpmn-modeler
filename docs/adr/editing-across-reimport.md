@@ -1,7 +1,7 @@
 # Editing across a re-import
 
 - Status: accepted
-- Last reviewed: 2026-12-12
+- Last reviewed: 2026-12-13
 
 ## Context
 
@@ -243,11 +243,11 @@ made it, so a co-writer's change came undone for everyone
 - **Clearing.** An import of a host text empties the stack (diagram-js clears it on
   `diagram.clear`); keeping it is the element-level import's job
   ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). A rebuilt page starts empty too:
-  a window reload, Reload Webviews, Reload Modeler, an engine switch, or a tab moved to another
-  area in the desktop app. The first undo or redo that then finds nothing says why, once per reset
-  (`UndoHistoryReset`); a flag in the webview state carries "had history" across a rebuild. A
-  language refresh and a switch to or from View clear silently. The hint wraps the stack's `undo`
-  and `redo`, since the C7 and C8 panels undo on it past the editor actions.
+  a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch, or a tab
+  moved to another area in the desktop app. The first undo or redo that then finds nothing says
+  why, once per reset (`UndoHistoryReset`); a flag in the webview state carries "had history"
+  across a rebuild. A language refresh and a switch to or from View clear silently. The hint wraps
+  the stack's `undo` and `redo`, since the C7 and C8 panels undo on it past the editor actions.
 - **The hint is the page's**, over the canvas, translated and announced politely: it shows where
   the eyes are when a key seems to do nothing, needs no host round trip and no status slot (which
   IntelliJ would have to place), and reads the same in every host of the page, IntelliJ and the
@@ -255,28 +255,27 @@ made it, so a co-writer's change came undone for everyone
 - **A tab switch keeps the history.** The BPMN editor registers with `retainContextWhenHidden`
   in VS Code and the desktop app, so its page lives on behind another tab
   ([#3072](https://github.com/Miragon/bpmn-modeler/issues/3072)): a user working alone lost undo
-  on every tab switch. Costs: about 54 MB (PSS) per hidden 281 KB diagram and about 14 MB per
-  hidden small one (Linux); every BPMN page runs in one shared renderer process, so one crash
-  takes every BPMN tab; retain is per view type, so the diff and merge panes are kept too, at
-  pure cost. A reload still clears the history; closing and reopening a tab clears it with no hint
-  ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)). Showing a hidden tab gets faster
-  (about 120 ms against 440 ms on the large diagram).
-- **A hidden page imports nothing.** What makes a page kept hidden re-import waits until the host
-  reports it shown and then goes out once, newest value only: the editor's document render and
-  language (`OwedRender`, document last) and a diff or merge pane's file (`fileOwed`). The catch-up
-  is an ordinary import: it clears the history and owes the outside-change hint. Theia hides a
-  widget with `display: none`, where an import may lay the diagram out wrong (not observed), and a
-  hidden tab should cost no CPU. Templates, lint, settings and plugins still reach the live page
-  without a re-import (a template change may redraw shapes there: accepted). A page torn down while
-  hidden (DMN, Form) is posted to as before; IntelliJ keeps its JCEF page and reports no visibility.
+  on every tab switch. Costs: about 54 MB (PSS) per hidden 281 KB diagram, 14 MB per small one
+  (Linux); all BPMN pages share one renderer process, so one crash takes every BPMN tab; retain is
+  per view type, so the diff and merge panes are kept too, at pure cost. Closing and reopening a
+  tab clears the history with no hint ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)).
+- **A hidden page imports nothing.** What makes a page kept hidden re-import (an editor's document
+  and language, a diff or merge pane's file) waits until it is shown, then goes out once with the
+  newest value; the document first, since the language's re-import clears the history silently
+  and the document's must still owe the outside-change hint. Theia hides a widget with
+  `display: none`, where an import may lay the diagram out wrong (not observed), and a hidden tab
+  should cost no CPU. Templates, lint and settings reach the live page without a re-import (a
+  template change may redraw shapes there: accepted); a plugin change rebuilds every BPMN page it
+  affects, hidden ones too. A page torn down while hidden (DMN, Form) is posted to as before;
+  IntelliJ keeps its JCEF page and reports no visibility.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core. Parking the least recent
   hidden pages is held in reserve should the memory cost bite.
 
 DMN and the form editor keep the document undo and are not retained
 ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)): outside the collaboration scope,
-and dmn-js keeps one stack per view. Costs: undo reaches back only to the last outside change or rebuild, and an
-undo back to the saved text leaves the tab dirty, since it is a normal edit.
+and dmn-js keeps one stack per view. Costs: undo reaches back only to the last outside change or
+rebuild, and an undo back to the saved text leaves the tab dirty, since it is a normal edit.
 
 ## Consequences and enforcement
 
@@ -297,6 +296,5 @@ tag's end, and a rejection leaves no trace), the gated
 and the webview's `peerChange*` browser specs. Undo is held by `undoHistoryReset.spec.ts`,
 `undoKeyGuard.spec.ts`, the webview's `undoAfterOutsideChange.browser.spec.ts`,
 `EditorHistoryController.spec.ts`, the manifest contract and the `bpmn-editor` VS Code smoke suite.
-The owed render is held by `owedRender.spec.ts`, `diffPaneImport.spec.ts`, the store's, the
-services' and the handle contract specs, the composition specs that pin which editors retain, and
-the standalone smoke, which CI does not run.
+The owed posts are held by their domain specs, the store's, the services' and the contract specs,
+and the composition specs that pin which editors retain.
