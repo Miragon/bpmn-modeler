@@ -1,6 +1,6 @@
+import type { CriterionStatus } from "./criterionVerdict";
 import {
     criterionVerdicts,
-    type CriterionStatus,
     type DetectorCheck,
     type RunTally,
     type ScenarioTally,
@@ -9,8 +9,23 @@ import type { DragDelta } from "./dragDelta";
 import type { FixtureName } from "./fixtureCatalog";
 import { isPanelCrossing, type PanelTiming } from "./panelCrossing";
 import { PEER_SHOWN_WAIT_MS } from "./peerShown";
+import { msText, toTenthMs } from "./milliseconds";
+import type { NoticeNamer } from "./noticeNaming";
+import type { RoomWinner } from "./sameElement";
+import {
+    AIM_TEXT,
+    CROSSED_ORDERS,
+    CROSSING_VERDICTS,
+    type CrossingVerdict,
+    NAMED_BY_TEXT,
+    ORDER_TEXT,
+    PATH_TEXT,
+    ROOM_WINNERS,
+    VERDICT_TEXT,
+    WINNER_TEXT,
+} from "./sameElementText";
 import { limitsOf, RUN_LIMITS } from "./scenarioCatalog";
-import { median, shownTimeSummary } from "./statistics";
+import { median, nearestRankPercentile, shownTimeSummary } from "./statistics";
 
 export interface DesignIqFacts {
     /** As given on the command line, such as `main+531+532` or `.`. */
@@ -81,7 +96,6 @@ function fixtureLine({ fixture }: RunFacts): string {
 }
 
 const seconds = (ms: number) => `${ms / 1000} s`;
-const roundedMs = (ms: number) => Math.round(ms * 10) / 10;
 
 function shownMsText(rank: number | "aboveTimeout" | null): string {
     if (rank === "aboveTimeout") return `above ${seconds(PEER_SHOWN_WAIT_MS)}`;
@@ -97,7 +111,7 @@ function peerShownLine(tally: ScenarioTally): string | null {
         `peer's change shown: median ${shownMsText(medianMs)}, p95 ${shownMsText(p95Ms)} over ${samples.length} tries`,
         ...(uncertainty !== null
             ? [
-                  `page clock within ± ${roundedMs(uncertainty)} ms (median), ± ${roundedMs(Math.max(...tally.clockUncertaintiesMs))} ms at most`,
+                  `page clock within ± ${toTenthMs(uncertainty)} ms (median), ± ${toTenthMs(Math.max(...tally.clockUncertaintiesMs))} ms at most`,
               ]
             : []),
         ...(notShown > 0 ? [`${notShown} not shown within ${seconds(PEER_SHOWN_WAIT_MS)}`] : []),
@@ -249,6 +263,7 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
             `Ctrl+Z after our own edit on top undid: our edit only ${afterOwnEdit.localUndone}, the peer's change only ${afterOwnEdit.peerReverted}, both ${afterOwnEdit.both}, nothing ${afterOwnEdit.nothing}; our edit not in the room before the key ${afterOwnEdit.localNotInRoom}`,
         );
     }
+    lines.push(...sameElementLines(tally));
     for (const line of [peerShownLine(tally), crossingLine(tally), dropLine(tally)]) {
         if (line !== null) lines.push(line);
     }
@@ -282,6 +297,81 @@ function detailLines(tally: ScenarioTally, untilBandHits: number | null): string
     if (tally.pageErrors > 0) lines.push(`page errors: ${tally.pageErrors}`);
     for (const { text, count } of tally.noticeTexts) lines.push(`${count}× ${text}`);
     return lines.map((line) => `  ${tally.scenario}: ${line}`);
+}
+
+const countList = <Key extends string>(
+    counts: Partial<Record<Key, number>>,
+    text: (key: Key) => string,
+) =>
+    (Object.entries(counts) as [Key, number | undefined][])
+        .filter(([, count]) => (count ?? 0) > 0)
+        .map(([key, count]) => `${text(key)} ${count}`)
+        .join(", ");
+
+function sameElementAimLine({ sameElement }: ScenarioTally): string {
+    const crossings = CROSSED_ORDERS.flatMap((order) => {
+        const paths = countList(sameElement.paths[order], (path) => PATH_TEXT[path]);
+        return paths ? [`${ORDER_TEXT[order]} (${paths})`] : [];
+    });
+    const dropReasons = countList(sameElement.dropReasons, (reason) => reason);
+    const missed = countList(sameElement.aimsMissed, (reason) => reason);
+    const noCrossing = countList(sameElement.noCrossing, (path) => PATH_TEXT[path]);
+    return [
+        `aim: ${countList(sameElement.aims, (aim) => AIM_TEXT[aim])}`,
+        ...(crossings.length > 0 ? [`crossings: ${crossings.join(", ")}`] : []),
+        ...(dropReasons ? [`drop reasons: ${dropReasons}`] : []),
+        ...(noCrossing ? [`no crossing: ${noCrossing}${missed ? ` (${missed})` : ""}`] : []),
+        ...(sameElement.lastAimDelayMs !== null
+            ? [
+                  `staircase at ${sameElement.lastAimDelayMs >= 0 ? "+" : ""}${sameElement.lastAimDelayMs} ms`,
+              ]
+            : []),
+    ].join("; ");
+}
+
+function sameElementWinnerLine({ sameElement }: ScenarioTally): string {
+    const { room, document, canvas } = sameElement.winners;
+    const canvasByRoomWinner: Partial<Record<RoomWinner, number>> = canvas;
+    const mixedNames = [
+        ...new Set(Object.values(sameElement.mixedNames).flatMap((names) => names ?? [])),
+    ];
+    const winners = ROOM_WINNERS.map((winner) => {
+        const counts = [room, document, canvasByRoomWinner].map((view) => view[winner] ?? 0);
+        if (counts.every((count) => count === 0)) return null;
+        const names =
+            winner === "mixed" && mixedNames.length > 0
+                ? ` (${mixedNames.map((name) => JSON.stringify(name)).join(", ")})`
+                : "";
+        return `${WINNER_TEXT[winner]} ${counts.join("/")}${names}`;
+    }).filter((text): text is string => text !== null);
+    return `winner room/document/canvas: ${winners.join(", ")}`;
+}
+
+const medianAndP95 = (samples: readonly number[]) =>
+    `median ${msText(median(samples))}, p95 ${msText(nearestRankPercentile(samples, 0.95))}`;
+
+function forcedLossLines({ forcedLosses }: ScenarioTally): string[] {
+    if (forcedLosses.drops === 0) return [];
+    const by = countList<NoticeNamer>(forcedLosses.namedBy, (key) => NAMED_BY_TEXT[key]);
+    const lines = [
+        `notice named the element in ${forcedLosses.named} of ${forcedLosses.drops} drops${by ? ` (by ${by})` : ""}, elements not edited too in ${forcedLosses.namedOthersToo}, our typed text in ${forcedLosses.namedTypedText}; with a notice that names nothing ${forcedLosses.unnamed}; no notice ${forcedLosses.withoutNotice}`,
+    ];
+    if (forcedLosses.dropToNoticeMs.length > 0) {
+        lines.push(
+            `drop log line to notice: ${medianAndP95(forcedLosses.dropToNoticeMs)} over ${forcedLosses.dropToNoticeMs.length} drops (clock ± ${msText(median(forcedLosses.clockUncertaintiesMs))}); gesture to notice: ${medianAndP95(forcedLosses.gestureToNoticeMs)}`,
+        );
+    }
+    if (forcedLosses.clockUnusable > 0) {
+        lines.push(
+            `${forcedLosses.clockUnusable} drops not timed: the clocks put the notice before the drop`,
+        );
+    }
+    return lines;
+}
+
+function sameElementLines(tally: ScenarioTally): string[] {
+    if (Object.keys(tally.sameElement.aims).length === 0) return [];
+    return [sameElementAimLine(tally), sameElementWinnerLine(tally), ...forcedLossLines(tally)];
 }
 
 function blindDetectors(detectors: DetectorCheck): string[] {
@@ -371,6 +461,14 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
             ? "-"
             : shownMsText(shownTimeSummary(samples).p95Ms).replace(/ ms$/, "");
     };
+    const sameElementCount = (verdict: CrossingVerdict) => (scenario: ScenarioTally) =>
+        (scenario.sameElement.verdicts.peerFirst[verdict] ?? 0) +
+        (scenario.sameElement.verdicts.oursFirst[verdict] ?? 0);
+    const noticeP95 = ({ tally }: StateSummary) => {
+        const samples = tally.scenarios.flatMap(({ forcedLosses }) => forcedLosses.dropToNoticeMs);
+        const p95 = nearestRankPercentile(samples, 0.95);
+        return p95 === null ? "-" : String(toTenthMs(p95));
+    };
     return table([
         row("", ({ facts }) => facts.designIq.stateSpec),
         row("commit", ({ facts }) => short(facts.designIq.commit)),
@@ -402,14 +500,20 @@ export function formatSideBySide(summaries: readonly StateSummary[]): string {
         count("after the follow-up: tabs left dirty", (scenario) => scenario.followUpTabsLeftDirty),
         count("tries started on a dirty tab", (scenario) => scenario.dirtyStarts),
         count("harness errors", (scenario) => scenario.harnessErrors),
+        ...CROSSING_VERDICTS.map((verdict) =>
+            count(`same element: ${VERDICT_TEXT[verdict]}`, sameElementCount(verdict)),
+        ),
+        row("notice after the drop p95 (ms)", noticeP95),
         ...timedScenarios.map((scenario) =>
             row(`${scenario}: peer shown p95 (ms)`, (summary) => shownP95(summary, scenario)),
         ),
-        ...[0, 1, 2].map((index) =>
-            row(
-                `criterion ${criteria[0][index].criterion}`,
-                (_summary) => STATUS_TEXT[criteria[summaries.indexOf(_summary)][index].status],
-            ),
+        ...criteria[0].map(({ criterion }) =>
+            row(`criterion ${criterion}`, (summary) => {
+                const verdict = criteria[summaries.indexOf(summary)].find(
+                    (candidate) => candidate.criterion === criterion,
+                );
+                return verdict ? STATUS_TEXT[verdict.status] : "-";
+            }),
         ),
     ]).join("\n");
 }

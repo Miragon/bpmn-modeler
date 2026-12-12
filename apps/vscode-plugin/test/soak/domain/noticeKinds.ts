@@ -15,3 +15,7 @@ export function kindOfNotice(text: string): NoticeKind {
     if (/designIQ|Live Host/i.test(text)) return "designIq";
     return "other";
 }
+
+export function isOurDroppedEditNotice({ text }: { readonly text: string }): boolean {
+    return kindOfNotice(text) === "ourDroppedEdit";
+}

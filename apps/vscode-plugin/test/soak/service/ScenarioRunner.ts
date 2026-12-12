@@ -126,7 +126,7 @@ export class ScenarioRunner {
         this.previousTryEndedAt = observation.endedAt;
         await this.options.onTry(observation, verdict);
         this.options.log(
-            `${scenario.name} #${tryIndex}: ${verdict.harnessError ? `harness error ${verdict.harnessError}` : `local ${verdict.local}, peer ${verdict.peer}${verdict.band ? `, band ${verdict.band}` : ""}${verdict.wedged ? ", WEDGED" : ""}`}`,
+            `${scenario.name} #${tryIndex}: ${verdict.harnessError ? `harness error ${verdict.harnessError}` : `local ${verdict.local}, peer ${verdict.peer}${verdict.band ? `, band ${verdict.band}` : ""}${verdict.sameElement ? `, same element ${verdict.sameElement.crossing.order} ${verdict.sameElement.crossing.path} ${verdict.sameElement.verdict}` : ""}${verdict.wedged ? ", WEDGED" : ""}`}`,
         );
         if (verdict.harnessError !== null) this.needsFreshStart = true;
         else if (verdict.diverged) await this.converge(tryIndex);
@@ -148,6 +148,10 @@ export class ScenarioRunner {
             const document = await observer.documentState();
             const tabDirty = await observer.tabDirty();
             const canvas = await observer.canvas();
+            const sameElement = outcome?.sameElement?.(settled);
+            const drawnLabel = sameElement
+                ? await observer.drawnLabel(sameElement.elementId)
+                : null;
             // The follow-up drag's own log lines and notices must not explain the try's loss.
             const endedAt = observer.now();
             const panel = outcome?.panel?.(settled);
@@ -180,6 +184,8 @@ export class ScenarioRunner {
                 ...(outcome?.undoAfterOwnEdit
                     ? { undoAfterOwnEdit: outcome.undoAfterOwnEdit }
                     : {}),
+                ...(sameElement ? { sameElement: { ...sameElement, drawnLabel } } : {}),
+                ...(outcome?.lostEditClocks ? { lostEditClocks: outcome.lostEditClocks } : {}),
                 roomText,
                 document,
                 tabDirty,

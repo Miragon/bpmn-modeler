@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { droppedEditNotice } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEditNotice";
 import type { DroppedEdits } from "../../../../../libs/modeler-core/src/editorSession/domain/droppedEdit";
-import { kindOfNotice } from "./noticeKinds";
+import { isOurDroppedEditNotice, kindOfNotice } from "./noticeKinds";
 
 // Every wording the core shows for a dropped edit, so the classifier cannot drift from it.
 const OUR_DROPS: readonly [string, DroppedEdits][] = [
@@ -56,5 +56,14 @@ describe("kindOfNotice", () => {
         ["Extension host terminated unexpectedly.", "other"],
     ])("classifies %j", (text, kind) => {
         expect(kindOfNotice(text)).toBe(kind);
+    });
+});
+
+describe("isOurDroppedEditNotice", () => {
+    it.each([
+        ['Your last edit of "A" in order.bpmn was discarded.', true],
+        ["designIQ: reconnecting", false],
+    ] as const)("tells %j as %s", (text, ours) => {
+        expect(isOurDroppedEditNotice({ text })).toBe(ours);
     });
 });

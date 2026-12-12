@@ -98,6 +98,11 @@ outside this repository.
   change and the next frame after it; the offset to the runner's clock is measured by round trips
   before each try, since the renderer's and Node's epoch clocks can drift apart over a long run.
   Polling the canvas from the runner would add its own round trips to every sample.
+- **The same element is played in both orders, and a loss is forced.** Both sides rename one
+  task, a single line neither side can merge, where the peer must win and the user be told.
+  Crossings of one line are too rare to time a notice 100 times, so peer first is forced through
+  the page's import throttle. Ours first holds the peer's own connection, a peer with latency: a
+  delayed write would see our rename and not cross it.
 - **The large model is generated, as our editor writes it.** `--fixture large-500` runs on the
   500-node model of `scripts/perf/`, passed once through bpmn-moddle with the Camunda descriptor,
   which is what bpmn-js's `saveXML` runs. The generator's raw text orders Camunda attributes
@@ -114,5 +119,9 @@ it is merged. Specs build both lines with the core's own functions, so a rewordi
 The large fixture assumes moddle's output equals our webview's export; if a moddle extension of
 the webview changes that, crossings on it read as losses until the fixture follows. It adds
 `camunda-bpmn-moddle` (the core's version) to the extension's dev dependencies. The shown time
-starts at the peer client's write, so it includes designIQ's line diff of the whole text.
+starts at the peer client's write, so it includes designIQ's line diff of the whole text. The
+peer-first aim depends on the page's 300 ms import throttle: a change of the throttle turns it
+into a miss, which the summary prints as such, never as a pass. The peer's relay is one more port
+in the container. A notice's delay rests on two more clocks, the extension host's and the
+workbench's, each off by about 1 ms, and on the recorder extension answering a clock request.
 

@@ -491,8 +491,9 @@ the four tasks of the top-left corner the scenarios act on are shown.
    window per state, with designIQ's extension and the recorder extension
    (`test/soak/recorder/`) beside ours. The container reaches the Live Host
    through `host.docker.internal` (podman: `host.containers.internal`), and a
-   relay makes it `localhost` to VS Code. The peer syncing through that relay
-   is the readiness check. The image is built for the machine's own
+   relay makes it `localhost` to VS Code. The peer gets a relay of its own,
+   which can hold its connection; the peer syncing through it is the readiness
+   check. The image is built for the machine's own
    architecture, so x64 and arm64 need no option.
 3. A detector check causes one refused edit, one notice and one "File Modified
    Since" on a scratch file. A detector that misses its own event is printed
@@ -523,6 +524,8 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | `peer-empties` | The peer empties the room, then restores it |
 | `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again |
 | `save` | The peer writes a non-ASCII name whose length changes the file's byte size, we drag and save |
+| `same-element-peer-first` | Renames the task the peer renames, one line neither side can merge. A primer change of another task holds the page's import, the peer's rename reaches VS Code, then Enter: the host drops our rename, a forced lost edit |
+| `same-element-ours-first` | The same renames, ours first. Even tries hold the peer's relay, so it renames blind while ours reaches the room; odd tries fire the peer's rename at a delay from Enter that a staircase moves toward VS Code's refusal band |
 
 On a fixture over 192 KiB designIQ `main` also fails the save after a plain
 drag, so the soak does not tell which mechanism of design-iq#522 failed a
@@ -554,6 +557,17 @@ show they arrived; a try in which a key showed nothing, or in which our drag
 was not in the room before a key that showed no hint, leaves criterion 4 "not
 measured".
 
+**The same element.** Each same-element try records which name won in the
+room, in the document and on our canvas, and whether a notice named the
+element, and only it. Criterion 3 is met when the peer won in every view and
+the user was told, in every crossing of both orders, 100 per order. A forced
+loss times its notice from the drop's log line and from Enter; the log line
+carries the extension host's clock and the toast the workbench's, each put on
+the runner's clock by round trips before the try. Criterion 1 fails on a loss
+without a notice, a notice that names nothing or names elements not edited,
+and a notice p95 above 1200 ms. That threshold is a proposal: the core alone
+waits 1 s before it shows the notice. It needs 100 timed losses.
+
 `race-band` aims the peer's write at our write and corrects the aim from the
 offset it measured. Only a try in which designIQ refused a pull says anything
 about the band; `--until-band-hits <n> --max-tries <m>` goes on until n such
@@ -564,9 +578,9 @@ merged pull requests, designIQ's extension version, our commit and version and
 the VS Code version. Per scenario it counts edits lost (with a notice, or
 silently: in our log only or not even there), peer changes reverted, wedges,
 blank canvases, stuck overlays, "File Modified Since", tabs left dirty and the
-notices shown, the peer's shown time (median and p95), the panel crossings
-and how the held drags dropped, then the verdict on criteria 4, 5 and 7 of the
-epic. What a run
+notices shown, the peer's shown time (median and p95), the panel crossings,
+how the held drags dropped, and the same element's crossings, winners and
+notices, then the verdict on criteria 1, 3, 4, 5 and 7 of the epic. What a run
 could not see is printed as "not measured", never as 0; a try that failed in
 the harness keeps every criterion from reading "met". With two
 states a side-by-side table follows. Everything lands in

@@ -9,6 +9,7 @@ import type { CanvasObservation, SeenNotice, TryObservation } from "../../domain
 import type { CanvasGestures } from "../../port/CanvasGestures";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
 import type { ChainPeer } from "../../port/ChainPeer";
+import type { PeerLink } from "../../port/PeerLink";
 import type { TryVerdict } from "../../domain/tryClassification";
 import { ScenarioRunner, type ScenarioRun } from "../ScenarioRunner";
 
@@ -27,7 +28,7 @@ export function moved(text: string, elementId: string, dx: number, dy: number): 
 }
 
 /** VS Code, designIQ and our editor as one in-memory chain: a write reaches the room and the document. */
-export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
+export class FakeChain implements ChainPeer, PeerLink, CanvasGestures, ChainObserver {
     room = FIXTURE;
     document: { text: string; isDirty: boolean } | null = null;
     wedged = false;
@@ -54,6 +55,17 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     panelValue: string | null = null;
     onType: ((text: string) => void) | null = null;
     readonly observations: TryObservation[] = [];
+    /** The label editor shows the last typed text while this is set. */
+    labelEditorOpen = false;
+    /** Records each document change for the try's timeline, as the recorder extension does. */
+    recordsChanges = false;
+    /** What a held peer write becomes when the link resumes, as the room merges it. */
+    onResume: ((peerText: string) => string) | null = null;
+    /** Gestures, peer writes, holds and releases in the order they happened. */
+    readonly events: string[] = [];
+    private recorded: { at: number; text: string }[] = [];
+    private heldPeerText: string | null = null;
+    private linkHeld = false;
     private changedAt = 0;
     private watch: PeerChangeWatch | null = null;
     private lastTypedAt: number | null = null;
@@ -62,12 +74,26 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
 
     // ChainPeer
     text(): string {
-        return this.room;
+        return this.heldPeerText ?? this.room;
     }
     write(text: string): number {
-        this.room = this.onWrite ? this.onWrite(text) : text;
+        this.events.push(this.linkHeld ? "peer write (held)" : "peer write");
+        if (this.linkHeld) {
+            this.heldPeerText = text;
+            return Date.now();
+        }
+        return this.change(this.onWrite ? this.onWrite(text) : text);
+    }
+    /** Our editor's own write: the document and the room take it whatever the peer's link does. */
+    commitLocal(text: string): void {
+        this.events.push("local write");
+        this.change(text);
+    }
+    private change(text: string): number {
+        this.room = text;
         if (this.document) this.document = { text: this.room, isDirty: false };
         this.changedAt = Date.now();
+        if (this.recordsChanges) this.recorded.push({ at: this.changedAt, text });
         return this.changedAt;
     }
     lastChangeAt(): number {
@@ -75,6 +101,19 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     }
     connectionLosses(): number {
         return this.connectionLossCount;
+    }
+
+    // PeerLink
+    hold(): void {
+        this.events.push("hold");
+        this.linkHeld = true;
+    }
+    resume(): void {
+        this.events.push("resume");
+        this.linkHeld = false;
+        const held = this.heldPeerText;
+        this.heldPeerText = null;
+        if (held !== null) this.change(this.onResume ? this.onResume(held) : held);
     }
 
     // CanvasGestures
@@ -125,6 +164,7 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
         this.onType?.(text);
     }
     async press(key: string): Promise<void> {
+        this.events.push(key);
         this.onPress?.(key);
     }
 
@@ -148,6 +188,15 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
     }
     async canvasScale(): Promise<number> {
         return this.scale;
+    }
+    async workbenchClockSamples(count: number): Promise<ClockSample[]> {
+        return this.pageClockSamples(count);
+    }
+    async hostWallClockSamples(count: number): Promise<ClockSample[]> {
+        return this.pageClockSamples(count);
+    }
+    async drawnLabel(elementId: string): Promise<string | null> {
+        return nameIn(this.room, elementId);
     }
     async pageClockSamples(count: number): Promise<ClockSample[]> {
         return Array.from({ length: count }, () => {
@@ -182,7 +231,9 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
         };
     }
     async labelEditor() {
-        return { open: false, text: null };
+        return this.labelEditorOpen
+            ? { open: true, text: this.lastTyped }
+            : { open: false, text: null };
     }
     async dragUnderWay(): Promise<boolean> {
         return true;
@@ -197,7 +248,9 @@ export class FakeChain implements ChainPeer, CanvasGestures, ChainObserver {
         return this.undoHint;
     }
     async takeRecorderEvents(): Promise<RecorderEvents> {
-        return { changes: [], saves: 0 };
+        const changes = this.recorded;
+        this.recorded = [];
+        return { changes, saves: 0 };
     }
     async notices(from: number): Promise<SeenNotice[]> {
         return this.shownNotices.filter(({ at }) => at >= from);
@@ -225,7 +278,7 @@ export function runOn(
     },
 ): Promise<TryVerdict[]> {
     const runner = new ScenarioRunner(
-        { peer: chain, gestures: chain, observer: chain },
+        { peer: chain, peerLink: chain, gestures: chain, observer: chain },
         {
             fixtureText: fixture.text,
             fixture: fixture.elements,

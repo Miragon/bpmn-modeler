@@ -83,15 +83,17 @@ async function runState(
     await mkdir(results, { recursive: true });
     log(`${state.label}: relay to ${plan.liveHostName}:${state.port}`);
     const relay = await LiveHostRelay.start(state.port, plan.liveHostName);
+    // The peer's own relay, so holding it delays the peer and not VS Code.
+    const peerRelay = await LiveHostRelay.start(state.port, plan.liveHostName, 0);
     try {
-        // Syncing through the relay proves the path VS Code takes, not just a listening port.
+        // Syncing through its relay proves the relay and the Live Host behind it, not just a listening port.
         const peer = await LiveClientPeer.open(
             state.peerBundle,
-            `ws://localhost:${state.port}`,
+            `ws://localhost:${peerRelay.port}`,
             plan.fixture.room,
             importModule,
         );
-        log(`${state.label}: the peer synced the room through the relay`);
+        log(`${state.label}: the peer synced the room through its relay on ${peerRelay.port}`);
         await runFile("unzip", [
             "-q",
             state.designIqVsix,
@@ -144,7 +146,7 @@ async function runState(
                 }
             };
             const runner = new ScenarioRunner(
-                { peer, gestures, observer },
+                { peer, peerLink: peerRelay, gestures, observer },
                 {
                     fixtureText: environment.fixtureText,
                     fixture: FIXTURE_PROFILES[plan.fixture.name].elements,
@@ -188,6 +190,7 @@ async function runState(
             peer.destroy();
         }
     } finally {
+        await peerRelay.close();
         await relay.close();
     }
 }

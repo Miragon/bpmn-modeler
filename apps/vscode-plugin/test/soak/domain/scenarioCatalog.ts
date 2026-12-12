@@ -6,6 +6,8 @@ export const SCENARIO_NAMES = [
     "peer-empties",
     "undo-after-peer",
     "save",
+    "same-element-peer-first",
+    "same-element-ours-first",
 ] as const;
 
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
@@ -15,7 +17,7 @@ export function isScenarioName(text: string): text is ScenarioName {
 }
 
 /** The criteria of "usable" on the epic the soak checks. */
-export type Criterion = 4 | 5 | 7;
+export type Criterion = 1 | 3 | 4 | 5 | 7;
 
 /** What each scenario cannot see, printed instead of a 0. */
 const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
@@ -28,6 +30,16 @@ const SCENARIO_LIMITS: Record<ScenarioName, readonly string[]> = {
     "peer-empties": [],
     "undo-after-peer": ["Ctrl+Z: which undo stack ran (VS Code's document or bpmn-js) is not seen"],
     "save": [],
+    "same-element-peer-first": [
+        "same element = the same line (a task's name); a change of other lines of one element merges and is not played",
+        "peer first is aimed through the page's import throttle with a primer change of another element; a crossing without a waiting import is sampled only by the band staircase of same-element-ours-first",
+        "notice timing comes from forced same-line drops; mixed-cause notices and drops covered by an open notice are not timed",
+        "a notice that names another element by its id alone is not seen as naming elements not edited",
+    ],
+    "same-element-ours-first": [
+        "ours first in the room is played by holding the peer's connection (a peer with latency); in VS Code by a staircase on the peer's fire delay",
+        "the loser of a same-element conflict is judged by criterion 3, not counted as a criterion 4 revert",
+    ],
 };
 
 /** designIQ's mechanism B of design-iq#522 fails saves of files above this. */
@@ -35,6 +47,16 @@ export const MECHANISM_B_BYTES = 192 * 1024;
 
 export function isSaveScenario(name: ScenarioName): boolean {
     return name === "save";
+}
+
+/** Our edit and the peer's change of one element, judged by criteria 1 and 3. */
+export function isSameElementScenario(name: ScenarioName): boolean {
+    return name === "same-element-peer-first" || name === "same-element-ours-first";
+}
+
+/** A scenario that loses our edit on purpose, so criterion 1 can time and read its notice. */
+export function forcesLoss(name: ScenarioName): boolean {
+    return name === "same-element-peer-first";
 }
 
 /** What the scenarios run cannot see on a fixture of `fixtureBytes`. */

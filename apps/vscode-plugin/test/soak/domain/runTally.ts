@@ -1,8 +1,18 @@
+import { type CriterionVerdict, harnessGaps, statusOf, sum } from "./criterionVerdict";
 import type { DragDelta } from "./dragDelta";
 import type { NoticeKind } from "./noticeKinds";
 import type { PanelTiming } from "./panelCrossing";
 import { zeroEventUpperBound } from "./raceAim";
-import { type Criterion, isSaveScenario, type ScenarioName } from "./scenarioCatalog";
+import { criterionOne, criterionThree } from "./sameElementCriteria";
+import {
+    addForcedLoss,
+    addSameElement,
+    emptyForcedLossTally,
+    emptySameElementTally,
+    type ForcedLossTally,
+    type SameElementTally,
+} from "./sameElementTally";
+import { isSaveScenario, type ScenarioName } from "./scenarioCatalog";
 import type {
     OwnEditUndoOutcome,
     TryVerdict,
@@ -76,6 +86,8 @@ export interface ScenarioTally {
     noticeTexts: { text: string; count: number }[];
     pageErrors: number;
     findings: Record<string, number>;
+    sameElement: SameElementTally;
+    forcedLosses: ForcedLossTally;
     durationMs: number;
 }
 
@@ -152,6 +164,8 @@ function emptyTally(scenario: ScenarioName): ScenarioTally {
         noticeTexts: [],
         pageErrors: 0,
         findings: {},
+        sameElement: emptySameElementTally(),
+        forcedLosses: emptyForcedLossTally(),
         durationMs: 0,
     };
 }
@@ -222,6 +236,8 @@ function add(tally: ScenarioTally, verdict: TryVerdict): void {
     for (const finding of verdict.findings) {
         tally.findings[finding] = (tally.findings[finding] ?? 0) + 1;
     }
+    addSameElement(tally.sameElement, verdict);
+    addForcedLoss(tally.forcedLosses, verdict);
 }
 
 export function tallyRun(verdicts: readonly TryVerdict[]): RunTally {
@@ -237,31 +253,10 @@ export function tallyRun(verdicts: readonly TryVerdict[]): RunTally {
     return { scenarios };
 }
 
-export type CriterionStatus = "met" | "notMet" | "notMeasured";
-
-export interface CriterionVerdict {
-    readonly criterion: Criterion;
-    readonly status: CriterionStatus;
-    readonly lines: readonly string[];
-}
-
-const sum = (tallies: readonly ScenarioTally[], pick: (tally: ScenarioTally) => number) =>
-    tallies.reduce((total, tally) => total + pick(tally), 0);
-
 const percent = (share: number) => `${Math.round(share * 1000) / 10} %`;
 
 /** "At least 100 tries in the band" of the soak's brief: band hits, not aimed tries. */
 export const MIN_BAND_HITS = 100;
-
-/** A try that failed in the harness may have hidden anything, so no criterion is met past it. */
-function harnessGaps(tally: RunTally): string[] {
-    const errors = sum(tally.scenarios, (scenario) => scenario.harnessErrors);
-    return errors > 0 ? [`${errors} tries failed in the harness`] : [];
-}
-
-function statusOf(failed: boolean, gaps: readonly string[]): CriterionStatus {
-    return failed ? "notMet" : gaps.length > 0 ? "notMeasured" : "met";
-}
 
 function criterionFour(tally: RunTally, detectors: DetectorCheck): CriterionVerdict {
     const race = tally.scenarios.find(({ scenario }) => scenario === "race-band");
@@ -377,12 +372,14 @@ function criterionSeven(tally: RunTally, detectors: DetectorCheck): CriterionVer
     };
 }
 
-/** Criteria 4, 5 and 7 of "usable"; "not measured" where the run cannot tell. */
+/** Criteria 1, 3, 4, 5 and 7 of "usable"; "not measured" where the run cannot tell. */
 export function criterionVerdicts(
     tally: RunTally,
     detectors: DetectorCheck,
 ): readonly CriterionVerdict[] {
     return [
+        criterionOne(tally, detectors),
+        criterionThree(tally),
         criterionFour(tally, detectors),
         criterionFive(tally),
         criterionSeven(tally, detectors),

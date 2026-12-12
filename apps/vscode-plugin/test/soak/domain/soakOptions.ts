@@ -10,6 +10,8 @@ export const DEFAULT_TRIES: Record<ScenarioName, number> = {
     "peer-empties": 5,
     "undo-after-peer": 10,
     "save": 10,
+    "same-element-peer-first": 10,
+    "same-element-ours-first": 10,
 };
 
 export interface BandHitGoal {
