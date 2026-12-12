@@ -87,9 +87,9 @@ export function pageNowInPage(): number {
     return performance.timeOrigin + performance.now();
 }
 
-/** diagram-js's zoom: the scale of the canvas's viewport group. */
+/** diagram-js's zoom: the scale of the canvas's viewport group, not the minimap's. */
 export function canvasScaleInPage(): number {
-    const viewport = document.querySelector<SVGGElement>(".djs-container svg .viewport");
+    const viewport = document.querySelector<SVGGElement>(".djs-container > svg > .viewport");
     return viewport?.transform.baseVal.consolidate()?.matrix.a ?? 1;
 }
 

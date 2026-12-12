@@ -60,9 +60,13 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
     /** diagram-js zooms on Ctrl+wheel around the pointer and scrolls on a plain wheel. */
     async reveal(elementIds: readonly string[]): Promise<void> {
         const { mouse, keyboard } = this.session.page;
-        for (let step = 0; step < MAX_WHEEL_STEPS; step++) {
+        let unchanged = 0;
+        for (let step = 0, previous = Number.NaN; step < MAX_WHEEL_STEPS; step++) {
             const scale = await this.canvasScale();
             if (scale >= LEAST_PRESSABLE_SCALE && scale <= MOST_PRESSABLE_SCALE) break;
+            unchanged = scale === previous ? unchanged + 1 : 0;
+            if (unchanged >= 3) throw new Error(`Ctrl+wheel does not zoom the canvas off ${scale.toFixed(2)}`);
+            previous = scale;
             const { elements, free } = await this.revealLayout(elementIds);
             if (!free) throw new Error("our page shows no canvas");
             const anchor = elements ?? free;

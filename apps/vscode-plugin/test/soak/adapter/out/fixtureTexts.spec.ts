@@ -27,6 +27,13 @@ describe("fixtureTextOf", () => {
         expect(await fixtureTextOf(profile)).toBe(text);
     });
 
+    it("shows the marker of every exclusive gateway, as bpmn-js's import sets it", async () => {
+        const text = await fixtureTextOf(FIXTURE_PROFILES["large-500"]);
+        const gatewayShapes = [...text.matchAll(/<bpmndi:BPMNShape [^>]*bpmnElement="gw_[^"]*"[^>]*>/g)];
+        expect(gatewayShapes).toHaveLength(90);
+        for (const [shape] of gatewayShapes) expect(shape).toContain('isMarkerVisible="true"');
+    });
+
     it("writes large-500 so that writing it again changes nothing", async () => {
         const text = await fixtureTextOf(FIXTURE_PROFILES["large-500"]);
         expect(await asOurEditorWritesIt(text)).toBe(text);
