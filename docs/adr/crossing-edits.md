@@ -44,7 +44,9 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   because its echo guard keeps the change event from doing so.
 - **Conflict rule.** Where both changed the same lines, past the line diff's bound, or where the
   gate refuses, the document's change wins: the sync is dropped and the notice names the elements
-  the edit changed, by the names they had before it.
+  the edit changed, by the names they had before it. An element counts only where its own lines
+  differ, not where its block only moved: bpmn-js writes the DI in canvas order on export, and a
+  drag followed by a re-import changes that order without an edit.
 - **Scope.** IntelliJ owns the revision, so the history's texts are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.
