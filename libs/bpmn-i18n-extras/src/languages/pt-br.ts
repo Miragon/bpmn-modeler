@@ -676,6 +676,8 @@ const dictionary: Record<string, string> = {
         "O histórico de desfazer foi redefinido por uma alteração feita fora deste editor.",
     "Undo history was reset when this editor was reloaded.":
         "O histórico de desfazer foi redefinido quando este editor foi recarregado.",
+    "Undo history was reset when this editor was closed.":
+        "O histórico de desfazer foi redefinido quando este editor foi fechado.",
 };
 
 export default dictionary;

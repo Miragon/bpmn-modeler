@@ -654,6 +654,8 @@ const dictionary: Record<string, string> = {
         "Undo history was reset by a change made outside this editor.",
     "Undo history was reset when this editor was reloaded.":
         "Undo history was reset when this editor was reloaded.",
+    "Undo history was reset when this editor was closed.":
+        "Undo history was reset when this editor was closed.",
 };
 
 export default dictionary;

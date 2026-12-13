@@ -682,6 +682,8 @@ const dictionary: Record<string, string> = {
         "La cronologia di annullamento è stata reimpostata da una modifica fatta al di fuori di questo editor.",
     "Undo history was reset when this editor was reloaded.":
         "La cronologia di annullamento è stata reimpostata quando questo editor è stato ricaricato.",
+    "Undo history was reset when this editor was closed.":
+        "La cronologia di annullamento è stata reimpostata quando questo editor è stato chiuso.",
 };
 
 export default dictionary;

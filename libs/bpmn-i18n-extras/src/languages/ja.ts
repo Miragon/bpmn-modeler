@@ -664,6 +664,8 @@ const dictionary: Record<string, string> = {
         "このエディターの外部で行われた変更により、元に戻す履歴がリセットされました。",
     "Undo history was reset when this editor was reloaded.":
         "このエディターが再読み込みされたため、元に戻す履歴がリセットされました。",
+    "Undo history was reset when this editor was closed.":
+        "このエディターが閉じられたため、元に戻す履歴がリセットされました。",
 };
 
 export default dictionary;

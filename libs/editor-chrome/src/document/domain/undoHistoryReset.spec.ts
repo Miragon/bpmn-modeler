@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { UNDO_HISTORY_RESET_CAUSES } from "@miragon/bpmn-modeler-shared";
+
 import {
     type HostImportFacts,
     UNDO_HISTORY_RESET_KEYS,
@@ -99,12 +101,18 @@ describe("UndoHistoryReset", () => {
 });
 
 describe("the undo history hint's texts", () => {
-    it.each(["outsideChange", "pageReloaded"] as const)("has its own text for %s", (cause) => {
+    it.each(UNDO_HISTORY_RESET_CAUSES)("has its own text for %s", (cause) => {
         expect(UNDO_HISTORY_RESET_KEYS).toContain(undoHistoryResetText(cause));
+    });
+
+    it("says that a closed editor took the history with it", () => {
+        expect(undoHistoryResetText("editorClosed")).toBe(
+            "Undo history was reset when this editor was closed.",
+        );
     });
 
     it("lists each text once", () => {
         expect(new Set(UNDO_HISTORY_RESET_KEYS).size).toBe(UNDO_HISTORY_RESET_KEYS.length);
-        expect(UNDO_HISTORY_RESET_KEYS).toHaveLength(2);
+        expect(UNDO_HISTORY_RESET_KEYS).toHaveLength(UNDO_HISTORY_RESET_CAUSES.length);
     });
 });

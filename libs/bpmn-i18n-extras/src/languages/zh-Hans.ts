@@ -606,6 +606,7 @@ const dictionary: Record<string, string> = {
         "撤消历史记录已被此编辑器之外的更改重置。",
     "Undo history was reset when this editor was reloaded.":
         "此编辑器重新加载时，撤消历史记录已重置。",
+    "Undo history was reset when this editor was closed.": "此编辑器关闭时，撤消历史记录已重置。",
 };
 
 export default dictionary;

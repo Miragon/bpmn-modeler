@@ -1,5 +1,6 @@
-/** What emptied the editor's own undo history without the user asking. */
-export type UndoHistoryResetCause = "outsideChange" | "pageReloaded";
+import type { UndoHistoryResetCause } from "@miragon/bpmn-modeler-shared";
+
+export type { UndoHistoryResetCause };
 
 /** What the page saw around one import of a host text. */
 export interface HostImportFacts {
@@ -50,6 +51,7 @@ export class UndoHistoryReset {
 const RESET_TEXTS: Record<UndoHistoryResetCause, string> = {
     outsideChange: "Undo history was reset by a change made outside this editor.",
     pageReloaded: "Undo history was reset when this editor was reloaded.",
+    editorClosed: "Undo history was reset when this editor was closed.",
 };
 
 /** The English source text; the page translates it. */

@@ -687,6 +687,8 @@ const dictionary: Record<string, string> = {
         "De geschiedenis voor ongedaan maken is gewist door een wijziging buiten deze editor.",
     "Undo history was reset when this editor was reloaded.":
         "De geschiedenis voor ongedaan maken is gewist toen deze editor opnieuw werd geladen.",
+    "Undo history was reset when this editor was closed.":
+        "De geschiedenis voor ongedaan maken is gewist toen deze editor werd gesloten.",
 };
 
 export default dictionary;

@@ -688,6 +688,8 @@ const dictionary: Record<string, string> = {
         "Der Rückgängig-Verlauf wurde durch eine Änderung außerhalb dieses Editors zurückgesetzt.",
     "Undo history was reset when this editor was reloaded.":
         "Der Rückgängig-Verlauf wurde zurückgesetzt, als dieser Editor neu geladen wurde.",
+    "Undo history was reset when this editor was closed.":
+        "Der Rückgängig-Verlauf wurde zurückgesetzt, als dieser Editor geschlossen wurde.",
 };
 
 export default dictionary;

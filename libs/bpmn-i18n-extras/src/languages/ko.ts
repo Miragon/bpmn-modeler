@@ -652,6 +652,8 @@ const dictionary: Record<string, string> = {
         "이 편집기 외부에서 변경되어 실행 취소 기록이 초기화되었습니다.",
     "Undo history was reset when this editor was reloaded.":
         "이 편집기가 다시 로드되어 실행 취소 기록이 초기화되었습니다.",
+    "Undo history was reset when this editor was closed.":
+        "이 편집기가 닫혀서 실행 취소 기록이 초기화되었습니다.",
 };
 
 export default dictionary;

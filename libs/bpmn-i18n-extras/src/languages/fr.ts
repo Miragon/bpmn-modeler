@@ -685,6 +685,8 @@ const dictionary: Record<string, string> = {
         "L’historique d’annulation a été réinitialisé par une modification faite en dehors de cet éditeur.",
     "Undo history was reset when this editor was reloaded.":
         "L’historique d’annulation a été réinitialisé lorsque cet éditeur a été rechargé.",
+    "Undo history was reset when this editor was closed.":
+        "L’historique d’annulation a été réinitialisé lorsque cet éditeur a été fermé.",
 };
 
 export default dictionary;

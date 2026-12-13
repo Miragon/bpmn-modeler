@@ -674,6 +674,8 @@ const dictionary: Record<string, string> = {
         "История отмены сброшена изменением, сделанным вне этого редактора.",
     "Undo history was reset when this editor was reloaded.":
         "История отмены сброшена, когда этот редактор был перезагружен.",
+    "Undo history was reset when this editor was closed.":
+        "История отмены сброшена, когда этот редактор был закрыт.",
 };
 
 export default dictionary;
