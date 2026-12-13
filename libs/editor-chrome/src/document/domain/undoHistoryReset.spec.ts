@@ -80,7 +80,7 @@ describe("UndoHistoryReset", () => {
     });
 
     it.each([
-        { hadHistory: true, tells: "pageReloaded" },
+        { hadHistory: true, tells: "pageRebuilt" },
         { hadHistory: false, tells: undefined },
     ])(
         "a page its host rebuilt owes the hint when the page before had history: $hadHistory",
@@ -91,6 +91,40 @@ describe("UndoHistoryReset", () => {
         },
     );
 
+    it.each([
+        { reopenedWithoutHistory: true, tells: "pageRebuilt" },
+        { reopenedWithoutHistory: false, tells: undefined },
+    ])(
+        "a page reopened after its editor closed owes the hint when that editor held history: $reopenedWithoutHistory",
+        ({ reopenedWithoutHistory, tells }) => {
+            const reset = UndoHistoryReset.nothingToTell.afterEditorOpened(reopenedWithoutHistory);
+
+            expect(reset.stepRequested(false).tells).toBe(tells);
+        },
+    );
+
+    it("keeps the hint a reopened page owes across its first import", () => {
+        const reset = UndoHistoryReset.nothingToTell.afterEditorOpened(true).afterHostImport({
+            hadHistoryBefore: false,
+            importCompleted: true,
+            hasHistoryAfter: false,
+        });
+
+        expect(reset.stepRequested(false).tells).toBe("pageRebuilt");
+    });
+
+    it("keeps what a reloaded page owes when the closed editor held no history", () => {
+        const reset = UndoHistoryReset.afterPageReload(true).afterEditorOpened(false);
+
+        expect(reset.stepRequested(false).tells).toBe("pageRebuilt");
+    });
+
+    it("says the editor was closed or reloaded", () => {
+        expect(undoHistoryResetText("pageRebuilt")).toBe(
+            "Undo history was reset when this editor was closed or reloaded.",
+        );
+    });
+
     it("names the newest reset when two are owed", () => {
         const reset = UndoHistoryReset.afterPageReload(true).afterHostImport(discardingImport);
 
@@ -99,7 +133,7 @@ describe("UndoHistoryReset", () => {
 });
 
 describe("the undo history hint's texts", () => {
-    it.each(["outsideChange", "pageReloaded"] as const)("has its own text for %s", (cause) => {
+    it.each(["outsideChange", "pageRebuilt"] as const)("has its own text for %s", (cause) => {
         expect(UNDO_HISTORY_RESET_KEYS).toContain(undoHistoryResetText(cause));
     });
 

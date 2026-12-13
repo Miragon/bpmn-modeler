@@ -42,10 +42,26 @@ describe("UndoHistoryNotice", () => {
 
         notice.historyStepRequested(false);
 
-        expect(shown).toEqual([undoHistoryResetText("pageReloaded")]);
+        expect(shown).toEqual([undoHistoryResetText("pageRebuilt")]);
         // The next rebuild has nothing more to tell.
         expect(remembered).toEqual([false]);
     });
+
+    it.each([
+        { reopenedWithoutHistory: true, shown: [undoHistoryResetText("pageRebuilt")] },
+        { reopenedWithoutHistory: false, shown: [] },
+    ])(
+        "tells a reopened page why the history its closed editor held is gone: $reopenedWithoutHistory",
+        ({ reopenedWithoutHistory, shown: expected }) => {
+            const { notice, shown } = setup();
+
+            notice.editorOpened(reopenedWithoutHistory);
+            notice.historyStepRequested(false);
+            notice.historyStepRequested(false);
+
+            expect(shown).toEqual(expected);
+        },
+    );
 
     it("remembers each change of whether the page has a history, once", () => {
         const { notice, remembered } = setup();

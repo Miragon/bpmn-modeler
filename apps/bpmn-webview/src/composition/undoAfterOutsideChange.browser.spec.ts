@@ -268,7 +268,35 @@ describe("undo in the BPMN editor after an outside change", () => {
         await pressWithControl("z");
 
         await vi.waitFor(() => expect(hints.count).toBe(1));
-        expect(hints.text()).toBe(undoHistoryResetText("pageReloaded"));
+        expect(hints.text()).toBe(undoHistoryResetText("pageRebuilt"));
         expect(webview!.host.getState()?.hadUndoHistory).toBe(false);
+    });
+
+    it("tells a page reopened after its editor closed with edits why its history is gone", async () => {
+        const { host } = await boot({ reopenedWithoutHistory: true });
+        const before = host.text;
+        const hints = hintsShown();
+        await focusCanvasByClick();
+
+        await pressWithControl("z");
+        await pressWithControl("z");
+
+        await vi.waitFor(() => expect(hints.count).toBe(1));
+        expect(hints.text()).toBe(undoHistoryResetText("pageRebuilt"));
+        await settle();
+        expect(hints.count).toBe(1);
+        expect(host.text).toBe(before);
+        expect(labelText(OWN)).toBe("Ship order");
+    });
+
+    it("says nothing on the first empty undo of a file opened for the first time", async () => {
+        await boot();
+        const hints = hintsShown();
+        await focusCanvasByClick();
+
+        await pressWithControl("z");
+        await settle();
+
+        expect(hints.count).toBe(0);
     });
 });

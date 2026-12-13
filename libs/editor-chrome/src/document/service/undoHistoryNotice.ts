@@ -20,6 +20,10 @@ export class UndoHistoryNotice {
         if (pageBeforeHadHistory) memory.remember(false);
     }
 
+    editorOpened(reopenedWithoutHistory: boolean): void {
+        this.reset = this.reset.afterEditorOpened(reopenedWithoutHistory);
+    }
+
     hostTextImported(facts: HostImportFacts): void {
         this.reset = this.reset.afterHostImport(facts);
         this.historyChanged(facts.hasHistoryAfter);

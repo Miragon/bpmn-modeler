@@ -141,6 +141,12 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
      */
     public readonly modeSwitch?: boolean;
 
+    /**
+     * An editor of this file closed holding its own undo history earlier in
+     * this window session, so this one starts without that history.
+     */
+    public readonly reopenedWithoutHistory?: boolean;
+
     constructor(
         content: string,
         engine: DetectedEngine,
@@ -148,7 +154,11 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
         documentRevision = 0,
         hostOffer: Pick<
             BpmnFileQuery,
-            "defaultMode" | "locale" | "hostElementIdReview" | "modeSwitch"
+            | "defaultMode"
+            | "locale"
+            | "hostElementIdReview"
+            | "modeSwitch"
+            | "reopenedWithoutHistory"
         > = {},
     ) {
         super("BpmnFileQuery");
@@ -160,6 +170,7 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
         this.locale = hostOffer.locale;
         this.hostElementIdReview = hostOffer.hostElementIdReview;
         this.modeSwitch = hostOffer.modeSwitch;
+        this.reopenedWithoutHistory = hostOffer.reopenedWithoutHistory;
     }
 }
 

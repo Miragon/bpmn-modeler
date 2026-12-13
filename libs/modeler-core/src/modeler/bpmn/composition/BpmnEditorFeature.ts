@@ -29,6 +29,7 @@ import {
 } from "../../../kernel/port/hostPorts";
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
 import { ArtifactService } from "../../../kernel/service/ArtifactService";
+import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
@@ -146,6 +147,12 @@ export interface BpmnEditorHostExtensions {
     readonly propertiesPanelState?: PropertiesPanelStatePort;
     /** `false`: the editor shows no View / Design / Implement switch. Absent: it offers one. */
     readonly modeSwitch?: boolean;
+    /**
+     * `true` where the page's undo history replaced one the host restored on
+     * reopen: a reopened editor tells its page that the history ended with the
+     * closed editor. Absent: it tells nothing.
+     */
+    readonly undoHintAfterReopen?: boolean;
 }
 
 /** The other features' handlers and participants, which the hosts' composition hands over. */
@@ -208,6 +215,9 @@ export class BpmnEditorFeature {
             {
                 hostElementIdReview: ports.elementIdReview !== undefined,
                 modeSwitch: extensions.modeSwitch,
+                closedHistories: extensions.undoHintAfterReopen
+                    ? new ClosedEditorHistories()
+                    : undefined,
                 // A host that owns the revision keeps no exact text of each one to merge with.
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
