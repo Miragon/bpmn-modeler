@@ -251,17 +251,21 @@ describe("DMN bootstrap", () => {
             }),
         );
 
-        mocks.handle.exportDiagram.mockResolvedValueOnce("<flush />");
+        // A save sends the sync it owes ahead of its own export of the same text.
+        mocks.handle.exportDiagram
+            .mockResolvedValueOnce("<flush />")
+            .mockResolvedValueOnce("<flush />");
         options().onContentChanged?.();
         dispatch({ type: "FlushDocumentQuery", token: 41, exportWhenEdited: true });
         await settle();
-        expect(posted).toContainEqual(
+        expect(posted.slice(-2)).toEqual([
+            expect.objectContaining({ type: "SyncDocumentCommand", content: "<flush />" }),
             expect.objectContaining({
                 type: "DocumentFlushedCommand",
                 token: 41,
                 content: "<flush />",
             }),
-        );
+        ]);
 
         // A forced colorTheme setting drives the instance's live setTheme.
         mocks.handle.setTheme.mockClear();
