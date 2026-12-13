@@ -99,6 +99,27 @@ describe("bpmnElementsEditedBetween", () => {
             [SHIP],
         ],
         [
+            "names each element of a removal that spans two",
+            BASE.replace(
+                blockOf(BASE, '    <bpmn:task id="Task_Ship"') +
+                    '    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_Check" targetRef="Task_Ship" />\n',
+                "",
+            ),
+            [SHIP, { elementId: "Flow_1" }],
+        ],
+        [
+            "names each element of an addition that spans two, after an earlier removal",
+            BASE.replace('          <camunda:property name="owner" value="sales" />\n', "").replace(
+                "  </bpmn:process>",
+                '    <bpmn:task id="Task_Bill" name="Bill order" />\n    <bpmn:task id="Task_File" name="File order" />\n  </bpmn:process>',
+            ),
+            [
+                CHECK,
+                { elementId: "Task_Bill", elementName: "Bill order" },
+                { elementId: "Task_File", elementName: "File order" },
+            ],
+        ],
+        [
             "names nothing for a change of the definitions",
             BASE.replace('exporter="Camunda Modeler"', 'exporter="Miragon"'),
             [],
@@ -106,6 +127,23 @@ describe("bpmnElementsEditedBetween", () => {
         ["names nothing where nothing changed", BASE, []],
     ])("%s", (_case, edited, elements) => {
         expect(bpmnElementsEditedBetween(BASE, edited)).toEqual(elements);
+    });
+
+    it.each<[string, string, string, EditedElement[]]>([
+        [
+            "names nothing for a change inside a child of the definitions without an id",
+            '<bpmn:definitions id="Definitions_1">\n  <bpmn:documentation>\n    Orders\n  </bpmn:documentation>\n</bpmn:definitions>',
+            '<bpmn:definitions id="Definitions_1">\n  <bpmn:documentation>\n    Shipments\n  </bpmn:documentation>\n</bpmn:definitions>',
+            [],
+        ],
+        [
+            "names the changed element after closing tags that close nothing",
+            '</bpmn:process>\n</bpmn:definitions>\n<bpmn:task id="Task_A" name="A" />',
+            '</bpmn:process>\n</bpmn:definitions>\n<bpmn:task id="Task_A" name="B" />',
+            [{ elementId: "Task_A", elementName: "A" }],
+        ],
+    ])("%s", (_case, base, edited, elements) => {
+        expect(bpmnElementsEditedBetween(base, edited)).toEqual(elements);
     });
 
     it("names nothing past the line diff's bound", () => {
