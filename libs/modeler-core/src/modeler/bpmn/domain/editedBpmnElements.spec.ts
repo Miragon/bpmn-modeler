@@ -126,7 +126,7 @@ describe("bpmnElementsEditedBetween", () => {
         ],
         ["names nothing where nothing changed", BASE, []],
     ])("%s", (_case, edited, elements) => {
-        expect(bpmnElementsEditedBetween(BASE, edited)).toEqual(elements);
+        expect(bpmnElementsEditedBetween(BASE, edited)).toStrictEqual(elements);
     });
 
     it.each<[string, string, string, EditedElement[]]>([
@@ -143,7 +143,7 @@ describe("bpmnElementsEditedBetween", () => {
             [{ elementId: "Task_A", elementName: "A" }],
         ],
     ])("%s", (_case, base, edited, elements) => {
-        expect(bpmnElementsEditedBetween(base, edited)).toEqual(elements);
+        expect(bpmnElementsEditedBetween(base, edited)).toStrictEqual(elements);
     });
 
     it("names nothing past the line diff's bound", () => {
@@ -152,7 +152,7 @@ describe("bpmnElementsEditedBetween", () => {
             Number(index) < 600 ? `B${index}"` : match,
         );
 
-        expect(bpmnElementsEditedBetween(base, edited)).toEqual([]);
+        expect(bpmnElementsEditedBetween(base, edited)).toStrictEqual([]);
     });
 
     it("reads Windows line breaks on either side", () => {
@@ -161,7 +161,7 @@ describe("bpmnElementsEditedBetween", () => {
             "\r\n",
         );
 
-        expect(bpmnElementsEditedBetween(BASE, edited)).toEqual([SHIP]);
+        expect(bpmnElementsEditedBetween(BASE, edited)).toStrictEqual([SHIP]);
     });
 });
 
@@ -371,7 +371,7 @@ describe("bpmnElementsEditedBetween with blocks that only moved", () => {
             [{ elementId: "Task_Weigh", elementName: "Weigh" }],
         ],
     ])("%s", (_case, base, edited, elements) => {
-        expect(bpmnElementsEditedBetween(base, edited)).toEqual(elements);
+        expect(bpmnElementsEditedBetween(base, edited)).toStrictEqual(elements);
     });
 
     it.each([
@@ -389,6 +389,21 @@ describe("bpmnElementsEditedBetween with blocks that only moved", () => {
             ["Sub_Pick", "Task_Take", "Task_Find"],
         );
 
-        expect(bpmnElementsEditedBetween(base, edited)).toEqual([]);
+        expect(bpmnElementsEditedBetween(base, edited)).toStrictEqual([]);
+    });
+
+    it("names a removed child, not its sub-process that moved", () => {
+        const base = subProcesses(
+            oneLineTask,
+            ["Sub_Pick", "Task_Find", "Task_Take"],
+            ["Sub_Pack", "Task_Wrap", "Task_Label"],
+        );
+        const edited = subProcesses(
+            oneLineTask,
+            ["Sub_Pack", "Task_Wrap", "Task_Label"],
+            ["Sub_Pick", "Task_Find"],
+        );
+
+        expect(bpmnElementsEditedBetween(base, edited)).toStrictEqual([{ elementId: "Task_Take" }]);
     });
 });
