@@ -355,6 +355,8 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await expect.poll(() => taskLabel(webview)).toBe(RENAMED_TASK_NAME);
         await settle(webview);
         expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+        expect(await webview.locator(".undo-history-hint").isVisible()).toBe(false);
     });
 
     it("keeps the history across a save with the final-newline and trim save participants on", async () => {
