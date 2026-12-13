@@ -1,4 +1,7 @@
-import type { UndoHistoryResetCause } from "@miragon/bpmn-modeler-shared";
+import type {
+    HostUndoHistoryResetCause,
+    UndoHistoryResetCause,
+} from "@miragon/bpmn-modeler-shared";
 
 export type { UndoHistoryResetCause };
 
@@ -15,15 +18,30 @@ export interface HostImportFacts {
  * history the user may expect to step back through. Told once per reset.
  */
 export class UndoHistoryReset {
-    static readonly nothingToTell = new UndoHistoryReset(undefined);
+    static readonly nothingToTell = new UndoHistoryReset(undefined, false);
 
-    private constructor(private readonly owed: UndoHistoryResetCause | undefined) {}
+    private constructor(
+        private readonly owed: UndoHistoryResetCause | undefined,
+        /** The next import shows a step the host's own-edit history took, not an outside change. */
+        private readonly ownStepImportExpected: boolean,
+    ) {}
 
     /** A reloaded page starts with no history. */
     static afterPageReload(pageBeforeHadHistory: boolean): UndoHistoryReset {
         return pageBeforeHadHistory
-            ? new UndoHistoryReset("pageReloaded")
+            ? new UndoHistoryReset("pageReloaded", false)
             : UndoHistoryReset.nothingToTell;
+    }
+
+    /**
+     * A host text arrived. One that is a step the host took means the history
+     * the page lost is not lost, so nothing is owed, and its import owes
+     * nothing either; folded behind a later ordinary text, the import owes again.
+     */
+    hostFileArrived(ownHistoryStep: boolean): UndoHistoryReset {
+        return ownHistoryStep
+            ? new UndoHistoryReset(undefined, true)
+            : new UndoHistoryReset(this.owed, false);
     }
 
     /**
@@ -35,17 +53,31 @@ export class UndoHistoryReset {
         importCompleted,
         hasHistoryAfter,
     }: HostImportFacts): UndoHistoryReset {
+        if (this.ownStepImportExpected) return new UndoHistoryReset(this.owed, false);
         const discarded = hadHistoryBefore && (importCompleted || !hasHistoryAfter);
-        return discarded ? new UndoHistoryReset("outsideChange") : this;
+        return discarded ? new UndoHistoryReset("outsideChange", false) : this;
     }
 
-    stepRequested(canTakeStep: boolean): {
-        readonly tells: UndoHistoryResetCause | undefined;
-        readonly next: UndoHistoryReset;
-    } {
+    stepRequested(canTakeStep: boolean): ResetToTell {
         if (canTakeStep || this.owed === undefined) return { tells: undefined, next: this };
-        return { tells: this.owed, next: UndoHistoryReset.nothingToTell };
+        return { tells: this.owed, next: this.told() };
     }
+
+    /** The host found no step: its own cause first, else the page's, once. */
+    hostAnswered(tells: HostUndoHistoryResetCause | undefined): ResetToTell {
+        return { tells: tells ?? this.owed, next: this.told() };
+    }
+
+    private told(): UndoHistoryReset {
+        return this.ownStepImportExpected
+            ? new UndoHistoryReset(undefined, true)
+            : UndoHistoryReset.nothingToTell;
+    }
+}
+
+export interface ResetToTell {
+    readonly tells: UndoHistoryResetCause | undefined;
+    readonly next: UndoHistoryReset;
 }
 
 const RESET_TEXTS: Record<UndoHistoryResetCause, string> = {

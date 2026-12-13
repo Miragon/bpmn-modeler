@@ -1,5 +1,6 @@
 import {
     type DocumentFlushedCommand,
+    type HistoryMove,
     type HostDocumentReceipt,
     HostDocumentRevisions,
     LogErrorCommand,
@@ -7,13 +8,14 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 import { serializeAsync } from "@miragon/bpmn-modeler-types";
 
+import { HistoryMoveLedger } from "../domain/historyMoveLedger";
 import {
     HostDocumentReadability,
     type ReadabilityChange,
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
-import { createFlushResponder, type FlushSource } from "./flushResponder";
+import { createFlushResponder, type FlushExport, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
 import { OutboundSync } from "./outboundSync";
@@ -44,6 +46,7 @@ type DocumentSyncChannel = { postMessage: (message: DocumentSyncMessage) => void
  */
 export class WebviewDocumentSync implements FlushSource {
     private readonly revisions = new HostDocumentRevisions();
+    private readonly historyMoves = new HistoryMoveLedger();
     private readonly surface: DocumentSyncSurface;
     private readonly flushLock: InertLock;
     private disposed = false;
@@ -170,9 +173,15 @@ export class WebviewDocumentSync implements FlushSource {
         return this.latestDocument;
     }
 
-    async exportContent(): Promise<string> {
+    async exportContent(): Promise<FlushExport> {
         this.surface.flushPendingInput?.();
-        return this.surface.exportDocument();
+        const historyMoves = this.historyMoves.takeAll();
+        return { content: await this.surface.exportDocument(), historyMoves };
+    }
+
+    /** A move of the page's command stack, sent with the next text the page exports. */
+    noteHistoryMove(move: HistoryMove): void {
+        this.historyMoves.note(move);
     }
 
     /** Stops posting to the host and drops every pending import and sync. */
@@ -188,6 +197,7 @@ export class WebviewDocumentSync implements FlushSource {
         this.runningImport = new Promise<void>((resolve) => {
             ended = resolve;
         });
+        this.historyMoves.discardAll();
         try {
             await this.surface.importDocument(content);
             this.latestDocument = { content };
@@ -216,10 +226,12 @@ export class WebviewDocumentSync implements FlushSource {
         try {
             const revisionAtExport = this.revisions.representedRevision;
             const importsAtExport = this.revisions.importCount;
+            // Taken in the task the export reads the document in, so they match its text.
+            const historyMoves = this.historyMoves.takeAll();
             const content = await this.surface.exportDocument();
             // Sent even when a host import finished meanwhile: the content was made
             // against `revisionAtExport`, and the host decides on that revision.
-            this.post(new SyncDocumentCommand(content, revisionAtExport));
+            this.post(new SyncDocumentCommand(content, revisionAtExport, historyMoves));
             if (!this.revisions.importedSince(importsAtExport)) {
                 this.latestDocument = { content };
                 this.surface.afterSync?.();

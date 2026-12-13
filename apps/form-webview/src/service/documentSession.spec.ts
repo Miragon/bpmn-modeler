@@ -268,7 +268,7 @@ describe("FormDocumentSession", () => {
             await vi.runAllTimersAsync();
 
             expect(host.postMessage).not.toHaveBeenCalled();
-            expect(await session.exportContent()).toBe(ORIGINAL);
+            expect(await session.exportContent()).toEqual({ content: ORIGINAL });
 
             editor.edit({ ...IMPORTED, id: "Form_Changed" });
             await vi.runAllTimersAsync();
@@ -366,7 +366,7 @@ describe("FormDocumentSession", () => {
             expect(session.hasPendingSync()).toBe(true);
             session.cancelPendingSync();
             expect(session.hasPendingSync()).toBe(false);
-            expect(await session.exportContent()).toBe(serialized(editor.schema));
+            expect(await session.exportContent()).toEqual({ content: serialized(editor.schema) });
             expect(host.postMessage).toHaveBeenCalledWith(
                 new SyncDocumentCommand(serialized(editor.schema)),
             );
@@ -423,7 +423,7 @@ describe("FormDocumentSession", () => {
             const typed = { ...IMPORTED, id: "Form_Typed" };
             typeDebouncedEdit(typed);
 
-            const exported = await session.exportContent();
+            const { content: exported } = await session.exportContent();
 
             expect(exported).toBe(serialized(typed));
             expect(host.postMessage).toHaveBeenCalledWith(new SyncDocumentCommand(exported, 1));

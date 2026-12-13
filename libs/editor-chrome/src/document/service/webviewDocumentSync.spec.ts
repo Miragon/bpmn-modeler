@@ -548,6 +548,97 @@ describe("WebviewDocumentSync", () => {
         });
     });
 
+    describe("the command-stack moves", () => {
+        it("go out with the sync of the text they made", async () => {
+            const { sync, posted } = createSync();
+
+            sync.noteHistoryMove("execute");
+            sync.noteHistoryMove("undo");
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<exported/>", 0, ["execute", "undo"]),
+            ]);
+        });
+
+        it("are left out of a sync when none were noted", async () => {
+            const { sync, posted } = createSync();
+
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(posted[0]).not.toHaveProperty("historyMoves");
+        });
+
+        it("noted while an export is awaited go out with the next text, which they made", async () => {
+            const firstExport = deferred<string>();
+            const exportDocument = vi
+                .fn()
+                .mockReturnValueOnce(firstExport.promise)
+                .mockResolvedValueOnce("<second/>");
+            const { sync, posted } = createSync({ exportDocument });
+
+            sync.noteHistoryMove("execute");
+            sync.scheduleSync();
+            await endOfTask();
+            sync.noteHistoryMove("execute");
+            sync.scheduleSync();
+            firstExport.resolve("<first/>");
+            await endOfTask();
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<first/>", 0, ["execute"]),
+                new SyncDocumentCommand("<second/>", 0, ["execute"]),
+            ]);
+        });
+
+        it("noted before a host import are dropped, and those of a command the import ran are kept", async () => {
+            const context = createSync({
+                importDocument: async () => {
+                    context.sync.noteHistoryMove("execute");
+                },
+            });
+            const { sync, posted } = context;
+            sync.noteHistoryMove("undo");
+
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1, ["execute"])]);
+        });
+
+        it("go out with a save's export, and the sync after it carries none", async () => {
+            const { sync, posted } = createSync();
+
+            sync.noteHistoryMove("execute");
+            sync.scheduleSync();
+            await sync.respondToFlush(new FlushDocumentQuery(3));
+            await endOfTask();
+
+            expect(posted).toHaveLength(2);
+            expect(posted).toContainEqual(
+                new DocumentFlushedCommand(3, "<exported/>", "flushed", 0, ["execute"]),
+            );
+            expect(posted).toContainEqual(new SyncDocumentCommand("<exported/>", 0));
+        });
+
+        it("go out with the drained sync of a destructive flush, not with its export", async () => {
+            const { sync, posted } = createSync();
+
+            sync.noteHistoryMove("execute");
+            sync.scheduleSync();
+            await sync.respondToFlush(new FlushDocumentQuery(7, true));
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<exported/>", 0, ["execute"]),
+                new DocumentFlushedCommand(7, "<exported/>", "flushed", 0),
+            ]);
+        });
+    });
+
     it("drains the pending sync under the flush lock before answering a destructive flush", async () => {
         const { sync, posted, flushLock } = createSync();
         sync.scheduleSync();

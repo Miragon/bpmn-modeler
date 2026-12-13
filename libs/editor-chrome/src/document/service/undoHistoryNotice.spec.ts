@@ -57,4 +57,51 @@ describe("UndoHistoryNotice", () => {
 
         expect(remembered).toEqual([true, false]);
     });
+
+    describe("with the host's own-edit history", () => {
+        it("shows nothing for the import of a step the host took", () => {
+            const { notice, shown } = setup();
+
+            notice.hostFileArrived(true);
+            notice.hostTextImported(DISCARDING_IMPORT);
+            notice.historyStepRequested(false);
+
+            expect(shown).toEqual([]);
+        });
+
+        it("forgets the rebuilt page's hint once the host took a step", () => {
+            const { notice, shown } = setup(true);
+
+            notice.hostFileArrived(true);
+            notice.historyStepRequested(false);
+
+            expect(shown).toEqual([]);
+        });
+
+        it("shows the host's cause when the host found no step, once", () => {
+            const { notice, shown } = setup(true);
+
+            notice.ownHistoryStepAnswered("editorClosed");
+            notice.ownHistoryStepAnswered(undefined);
+            notice.historyStepRequested(false);
+
+            expect(shown).toEqual([undoHistoryResetText("editorClosed")]);
+        });
+
+        it("shows the page's own cause when the host found no step and owes nothing", () => {
+            const { notice, shown } = setup(true);
+
+            notice.ownHistoryStepAnswered(undefined);
+
+            expect(shown).toEqual([undoHistoryResetText("pageReloaded")]);
+        });
+
+        it("shows nothing when neither owes a word", () => {
+            const { notice, shown } = setup();
+
+            notice.ownHistoryStepAnswered(undefined);
+
+            expect(shown).toEqual([]);
+        });
+    });
 });

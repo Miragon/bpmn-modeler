@@ -20,6 +20,7 @@ export type {
 } from "./document/domain/documentReadability";
 export { UNDO_HISTORY_RESET_KEYS, undoHistoryResetText } from "./document/domain/undoHistoryReset";
 export type { HostImportFacts, UndoHistoryResetCause } from "./document/domain/undoHistoryReset";
+export { historyStepRoute, type HistoryStepRoute } from "./document/domain/historyStepRoute";
 export * from "./document/port/readOnlyCanvas";
 export * from "./document/port/undoHistoryHint";
 export * from "./document/adapter/in/undoHistoryHint";

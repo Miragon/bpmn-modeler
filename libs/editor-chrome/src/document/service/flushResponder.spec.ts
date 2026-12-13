@@ -6,7 +6,7 @@ import {
     ReleaseDocumentFlushQuery,
 } from "@miragon/bpmn-modeler-shared";
 
-import type { FlushSource } from "./flushResponder";
+import type { FlushExport, FlushSource } from "./flushResponder";
 import { createFlushResponder } from "./flushResponder";
 
 /**
@@ -26,13 +26,13 @@ describe("createFlushResponder", () => {
             flushPendingSync: vi.fn().mockResolvedValue(undefined),
             beginDestructiveFlush: vi.fn(),
             endDestructiveFlush: vi.fn(),
-            exportContent: vi.fn().mockResolvedValue("<xml/>"),
+            exportContent: vi.fn().mockResolvedValue({ content: "<xml/>" }),
             ...overrides,
         };
     }
 
     it("reports unavailable immediately when the modeler is not ready", async () => {
-        const exportContent = vi.fn().mockResolvedValue("<xml/>");
+        const exportContent = vi.fn().mockResolvedValue({ content: "<xml/>" });
         const cancelPendingSync = vi.fn();
         const source = {
             ...makeSource({ isReady: () => false, exportContent }),
@@ -48,7 +48,7 @@ describe("createFlushResponder", () => {
     });
 
     it("replies undefined without exporting when nothing is pending", async () => {
-        const exportContent = vi.fn().mockResolvedValue("<xml/>");
+        const exportContent = vi.fn().mockResolvedValue({ content: "<xml/>" });
         const cancelPendingSync = vi.fn();
         const source = {
             ...makeSource({ hasPendingSync: () => false, exportContent }),
@@ -65,7 +65,7 @@ describe("createFlushResponder", () => {
 
     it("posts the exported content without cancelling the normal sync fallback", async () => {
         const exportContent = vi.fn(async () => {
-            return "<xml/>";
+            return { content: "<xml/>" };
         });
         const cancelPendingSync = vi.fn();
         const source = { ...makeSource({ exportContent }), cancelPendingSync };
@@ -115,7 +115,7 @@ describe("createFlushResponder", () => {
             flushPendingSync: vi.fn(async () => void order.push("flush")),
             exportContent: vi.fn(async () => {
                 order.push("export");
-                return "<stable/>";
+                return { content: "<stable/>" };
             }),
         });
         const post = vi.fn(() => void order.push("post"));
@@ -146,6 +146,19 @@ describe("createFlushResponder", () => {
 
         await respond(new ReleaseDocumentFlushQuery(7));
         expect(source.endDestructiveFlush).toHaveBeenCalledOnce();
+    });
+
+    it("sends the moves that made the export with it", async () => {
+        const source = makeSource({
+            exportContent: vi.fn().mockResolvedValue({ content: "<xml/>", historyMoves: ["undo"] }),
+        });
+        const post = vi.fn();
+
+        await createFlushResponder(source, post)(new FlushDocumentQuery(5));
+
+        expect(post).toHaveBeenCalledWith(
+            new DocumentFlushedCommand(5, "<xml/>", "flushed", 0, ["undo"]),
+        );
     });
 
     it("exports for a destructive host that cannot drain an already-posted sync", async () => {
@@ -204,8 +217,8 @@ describe("createFlushResponder", () => {
             hostUpdateVersion: () => version,
             exportContent: vi.fn(
                 () =>
-                    new Promise<string>((resolve) => {
-                        finishExport = resolve;
+                    new Promise<FlushExport>((resolve) => {
+                        finishExport = (content) => resolve({ content });
                     }),
             ),
         });
@@ -272,9 +285,9 @@ describe("createFlushResponder", () => {
             exportContent: vi
                 .fn()
                 .mockImplementationOnce(
-                    () => new Promise<string>((_, reject) => (failOlderExport = reject)),
+                    () => new Promise<FlushExport>((_, reject) => (failOlderExport = reject)),
                 )
-                .mockResolvedValue("<newer/>"),
+                .mockResolvedValue({ content: "<newer/>" }),
         });
         const post = vi.fn();
         const respond = createFlushResponder(source, post);
@@ -306,7 +319,7 @@ describe("createFlushResponder", () => {
                   exportContent: vi.fn(async () => {
                       arrive();
                       if (exportFails) throw new Error("no diagram");
-                      return "<stale/>";
+                      return { content: "<stale/>" };
                   }),
               };
     }

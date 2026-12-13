@@ -1,4 +1,14 @@
-import { DocumentFlushedCommand, type FlushQuery } from "@miragon/bpmn-modeler-shared";
+import {
+    DocumentFlushedCommand,
+    type FlushQuery,
+    type HistoryMove,
+} from "@miragon/bpmn-modeler-shared";
+
+/** A flush's export, with the command-stack moves that made it since the last sync. */
+export interface FlushExport {
+    readonly content: string;
+    readonly historyMoves?: readonly HistoryMove[];
+}
 
 /**
  * The webview-side capabilities the flush responder drives, named in domain
@@ -32,7 +42,7 @@ export interface FlushSource {
     /** Restores interaction when the host declines the destructive action. */
     endDestructiveFlush(): void;
     /** Exports the full document, with the waiting input the source tracks applied. */
-    exportContent(): Promise<string>;
+    exportContent(): Promise<FlushExport>;
 }
 
 /**
@@ -115,7 +125,7 @@ export function createFlushResponder(
                     return;
                 }
             }
-            const content = await source.exportContent();
+            const { content, historyMoves } = await source.exportContent();
             if (hostUpdated()) {
                 postWithoutExport("host-updated");
                 return;
@@ -126,6 +136,7 @@ export function createFlushResponder(
                     content,
                     "flushed",
                     source.documentRevision(),
+                    historyMoves,
                 ),
             );
         } catch {

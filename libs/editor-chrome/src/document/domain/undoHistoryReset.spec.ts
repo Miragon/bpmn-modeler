@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { UNDO_HISTORY_RESET_CAUSES } from "@miragon/bpmn-modeler-shared";
+import {
+    type HostUndoHistoryResetCause,
+    UNDO_HISTORY_RESET_CAUSES,
+} from "@miragon/bpmn-modeler-shared";
 
 import {
     type HostImportFacts,
     UNDO_HISTORY_RESET_KEYS,
     UndoHistoryReset,
+    type UndoHistoryResetCause,
     undoHistoryResetText,
 } from "./undoHistoryReset";
 
@@ -97,6 +101,112 @@ describe("UndoHistoryReset", () => {
         const reset = UndoHistoryReset.afterPageReload(true).afterHostImport(discardingImport);
 
         expect(reset.stepRequested(false).tells).toBe("outsideChange");
+    });
+});
+
+describe("UndoHistoryReset with the host's own-edit history", () => {
+    const reloaded = UndoHistoryReset.afterPageReload(true);
+
+    it("owes nothing for the import of a step the host took, though it cleared the page's steps", () => {
+        const reset = UndoHistoryReset.nothingToTell
+            .hostFileArrived(true)
+            .afterHostImport(discardingImport);
+
+        expect(reset.stepRequested(false).tells).toBeUndefined();
+    });
+
+    it("owes the hint for a later import again", () => {
+        const reset = UndoHistoryReset.nothingToTell
+            .hostFileArrived(true)
+            .afterHostImport(discardingImport)
+            .hostFileArrived(false)
+            .afterHostImport(discardingImport);
+
+        expect(reset.stepRequested(false).tells).toBe("outsideChange");
+    });
+
+    it("skips only the one import of the step's text", () => {
+        const reset = UndoHistoryReset.nothingToTell
+            .hostFileArrived(true)
+            .afterHostImport(discardingImport)
+            .afterHostImport(discardingImport);
+
+        expect(reset.stepRequested(false).tells).toBe("outsideChange");
+    });
+
+    it("owes the hint when a host text folded the step's text into its own import", () => {
+        const reset = UndoHistoryReset.nothingToTell
+            .hostFileArrived(true)
+            .hostFileArrived(false)
+            .afterHostImport(discardingImport);
+
+        expect(reset.stepRequested(false).tells).toBe("outsideChange");
+    });
+
+    it("owes no hint for an ordinary host text that arrives", () => {
+        expect(
+            UndoHistoryReset.nothingToTell.hostFileArrived(false).stepRequested(false).tells,
+        ).toBeUndefined();
+    });
+
+    it.each([
+        { case: "a rebuilt page", reset: reloaded },
+        {
+            case: "an outside change",
+            reset: UndoHistoryReset.nothingToTell.afterHostImport(discardingImport),
+        },
+    ])("a step the host took clears what $case owed: the history was not lost", ({ reset }) => {
+        expect(reset.hostFileArrived(true).stepRequested(false).tells).toBeUndefined();
+    });
+
+    it.each<{
+        case: string;
+        reset: UndoHistoryReset;
+        hostTells: HostUndoHistoryResetCause | undefined;
+        tells: UndoHistoryResetCause | undefined;
+    }>([
+        {
+            case: "the host's closed editor before the page's rebuild",
+            reset: reloaded,
+            hostTells: "editorClosed",
+            tells: "editorClosed",
+        },
+        {
+            case: "the host's outside change before the page's rebuild",
+            reset: reloaded,
+            hostTells: "outsideChange",
+            tells: "outsideChange",
+        },
+        {
+            case: "the page's rebuild when the host owes nothing",
+            reset: reloaded,
+            hostTells: undefined,
+            tells: "pageReloaded",
+        },
+        {
+            case: "nothing when neither owes",
+            reset: UndoHistoryReset.nothingToTell,
+            hostTells: undefined,
+            tells: undefined,
+        },
+    ])("a host that found no step tells $case", ({ reset, hostTells, tells }) => {
+        expect(reset.hostAnswered(hostTells).tells).toBe(tells);
+    });
+
+    it("tells once: after the host's answer neither owes", () => {
+        const answered = reloaded.hostAnswered("editorClosed").next;
+
+        expect(answered.stepRequested(false).tells).toBeUndefined();
+        expect(answered.hostAnswered(undefined).tells).toBeUndefined();
+    });
+
+    it("still skips the import of a step the host took after an answer", () => {
+        const reset = UndoHistoryReset.nothingToTell
+            .hostFileArrived(true)
+            .hostAnswered(undefined)
+            .next.afterHostImport(discardingImport);
+
+        expect(reset.stepRequested(false).tells).toBeUndefined();
     });
 });
 

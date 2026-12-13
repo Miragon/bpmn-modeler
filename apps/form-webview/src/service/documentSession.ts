@@ -1,4 +1,9 @@
-import type { FlushSource, InertLock, InertLockGroup } from "@miragon/bpmn-modeler-editor-chrome";
+import type {
+    FlushExport,
+    FlushSource,
+    InertLock,
+    InertLockGroup,
+} from "@miragon/bpmn-modeler-editor-chrome";
 import {
     FORM_INVALID_JSON_MESSAGE,
     FORM_SCHEMA_IMPORT_ERROR_MESSAGE,
@@ -145,9 +150,9 @@ export class FormDocumentSession implements FlushSource {
         this.flushLock.release();
     }
 
-    async exportContent(): Promise<string> {
+    async exportContent(): Promise<FlushExport> {
         this.editorInput.flush();
-        return this.currentContent();
+        return { content: this.currentContent() };
     }
 
     private fail(listener: FormDocumentLoadListener, message: string, cause: unknown): void {
