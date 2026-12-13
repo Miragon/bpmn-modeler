@@ -87,10 +87,11 @@ applied: it was typed against the revision the import replaces, and applied insi
 lands on removed elements, adds an implicit root and breaks the import or every later export. The
 panel's text fields also commit on blur outside the debounce, and removing a focused field fires
 that blur, so the cancel takes the focus out of a focused panel field with its blur commit held
-back, on every import. It moves the focus into a hidden holder, not onto the page's body: there
-the canvas would take it (the bridged clipboard's focus repair after `selection.changed`), and a
-key meant for the field would run a diagram shortcut; Backspace deleted the selected element. The
-holder collects the keys typed meanwhile.
+back, on every import: both `blur` and `focusout`, since preact/compat registers the panel's
+`onBlur` as a `focusout` listener. It moves the focus into a hidden holder, not onto the page's
+body: there the canvas would take it (the bridged clipboard's focus repair after
+`selection.changed`), and a key meant for the field would run a diagram shortcut; Backspace deleted
+the selected element. The holder collects the keys typed meanwhile.
 
 After a re-import the focused field's last dropped value goes back into the same field of the
 element with the same id, once the panel drew that field again, and waits in the debounce like a
