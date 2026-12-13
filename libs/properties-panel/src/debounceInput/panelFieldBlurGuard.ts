@@ -1,6 +1,7 @@
 import { PANEL_FIELD_CONTAINERS } from "./panelFieldText";
 
-// preact/compat registers the panel's `onBlur` on an input as a `focusout` listener.
+// preact/compat registers the panel's `onBlur` on an input as a `focusout` listener; the FEEL
+// editor's CodeMirror listens to `blur`.
 const BLUR_EVENTS = ["blur", "focusout"] as const;
 
 /**
