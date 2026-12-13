@@ -6,9 +6,14 @@ const ORDER = "file:///work/order.bpmn";
 const SHIPPING = "file:///work/shipping.bpmn";
 
 /** Opens `editorId` on `T0` and syncs one own edit to `T1`. */
-function edited(histories: OwnEditHistories, editorId = ORDER): void {
-    histories.open(editorId, "T0");
+function edited(histories: OwnEditHistories, editorId = ORDER, scheme = "file"): void {
+    histories.open(editorId, "T0", scheme);
     histories.pageSynced(editorId, "T1", ["execute"]);
+}
+
+/** A host that keeps the closed histories of the schemes it lists. */
+function keeping(...schemes: string[]) {
+    return { keepsClosedHistory: (scheme: string) => schemes.includes(scheme) };
 }
 
 describe("OwnEditHistories", () => {
@@ -17,7 +22,7 @@ describe("OwnEditHistories", () => {
         edited(histories);
         histories.close(ORDER);
 
-        histories.open(ORDER, "T1");
+        histories.open(ORDER, "T1", "file");
 
         expect(histories.requestStep(ORDER, "undo", "T1")).toEqual({
             kind: "write",
@@ -31,7 +36,7 @@ describe("OwnEditHistories", () => {
         edited(histories);
         histories.close(ORDER);
 
-        histories.open(ORDER, "P");
+        histories.open(ORDER, "P", "file");
 
         expect(histories.requestStep(ORDER, "undo", "P")).toEqual({
             kind: "nothing",
@@ -39,15 +44,13 @@ describe("OwnEditHistories", () => {
         });
     });
 
-    it.each([
-        ["the user turned the restore off", ORDER, false],
-        ["the document cannot come back with the same text", "untitled:Untitled-1", true],
-    ])("keeps no history when %s, and tells the closed editor", (_, editorId, restores) => {
-        const histories = new OwnEditHistories({ restoresClosedUndoHistory: () => restores });
-        edited(histories, editorId);
+    it("keeps no history for a document whose scheme the host keeps none of, and tells the closed editor", () => {
+        const editorId = "untitled:Untitled-1";
+        const histories = new OwnEditHistories(keeping("file"));
+        edited(histories, editorId, "untitled");
         histories.close(editorId);
 
-        histories.open(editorId, "T1");
+        histories.open(editorId, "T1", "untitled");
 
         expect(histories.requestStep(editorId, "undo", "T1")).toEqual({
             kind: "nothing",
@@ -56,24 +59,32 @@ describe("OwnEditHistories", () => {
         expect(histories.requestStep(editorId, "undo", "T1")).toEqual({ kind: "nothing" });
     });
 
-    it("reads the restore setting when an editor closes", () => {
-        let restores = false;
-        const histories = new OwnEditHistories({ restoresClosedUndoHistory: () => restores });
-        edited(histories);
-        restores = true;
+    it("asks the host when an editor closes, for the scheme its document opened with", () => {
+        let keeps = false;
+        const asked: string[] = [];
+        const histories = new OwnEditHistories({
+            keepsClosedHistory: (scheme) => {
+                asked.push(scheme);
+                return keeps;
+            },
+        });
+        edited(histories, ORDER, "vscode-remote");
+        keeps = true;
         histories.close(ORDER);
 
-        histories.open(ORDER, "T1");
+        expect(asked).toEqual(["vscode-remote"]);
+
+        histories.open(ORDER, "T1", "file");
 
         expect(histories.requestStep(ORDER, "undo", "T1").kind).toBe("write");
     });
 
     it("tells nothing for a closed document that held no own edit", () => {
-        const histories = new OwnEditHistories({ restoresClosedUndoHistory: () => false });
-        histories.open(ORDER, "T0");
+        const histories = new OwnEditHistories(keeping());
+        histories.open(ORDER, "T0", "file");
         histories.close(ORDER);
 
-        histories.open(ORDER, "T0");
+        histories.open(ORDER, "T0", "file");
 
         expect(histories.requestStep(ORDER, "undo", "T0")).toEqual({ kind: "nothing" });
     });
@@ -89,8 +100,8 @@ describe("OwnEditHistories", () => {
         histories.close(ORDER);
         histories.close(SHIPPING);
 
-        histories.open(ORDER, "T1");
-        histories.open(SHIPPING, "T1");
+        histories.open(ORDER, "T1", "file");
+        histories.open(SHIPPING, "T1", "file");
 
         expect(histories.requestStep(ORDER, "undo", "T1")).toEqual({
             kind: "nothing",
@@ -107,7 +118,7 @@ describe("OwnEditHistories", () => {
         });
         edited(histories, ORDER);
         histories.close(ORDER);
-        histories.open(ORDER, "T1");
+        histories.open(ORDER, "T1", "file");
         edited(histories, SHIPPING);
         histories.close(SHIPPING);
 
@@ -115,17 +126,18 @@ describe("OwnEditHistories", () => {
     });
 
     it("forgets the oldest lost history past its cap", () => {
-        const histories = new OwnEditHistories(
-            { restoresClosedUndoHistory: () => false },
-            { perHistoryCharacters: 100, parkedCharacters: 100, tombstones: 1 },
-        );
+        const histories = new OwnEditHistories(keeping(), {
+            perHistoryCharacters: 100,
+            parkedCharacters: 100,
+            tombstones: 1,
+        });
         edited(histories, ORDER);
         histories.close(ORDER);
         edited(histories, SHIPPING);
         histories.close(SHIPPING);
 
-        histories.open(ORDER, "T1");
-        histories.open(SHIPPING, "T1");
+        histories.open(ORDER, "T1", "file");
+        histories.open(SHIPPING, "T1", "file");
 
         expect(histories.requestStep(ORDER, "undo", "T1")).toEqual({ kind: "nothing" });
         expect(histories.requestStep(SHIPPING, "undo", "T1")).toEqual({
@@ -140,7 +152,7 @@ describe("OwnEditHistories", () => {
             parkedCharacters: 100,
             tombstones: 10,
         });
-        histories.open(ORDER, "T0");
+        histories.open(ORDER, "T0", "file");
         for (const text of ["T1", "T2", "T3"]) histories.pageSynced(ORDER, text, ["execute"]);
 
         const first = histories.requestStep(ORDER, "undo", "T3");
@@ -154,7 +166,7 @@ describe("OwnEditHistories", () => {
         const histories = new OwnEditHistories();
         edited(histories);
 
-        histories.open(ORDER, "T1");
+        histories.open(ORDER, "T1", "file");
 
         expect(histories.requestStep(ORDER, "undo", "T1").kind).toBe("write");
     });
@@ -180,6 +192,46 @@ describe("OwnEditHistories", () => {
 
         expect(histories.tellOwed(ORDER)).toBe("outsideChange");
         expect(histories.tellOwed(ORDER)).toBeUndefined();
+    });
+
+    it("takes a text into a closed history, as a write its editor closed during landed", () => {
+        const histories = new OwnEditHistories();
+        edited(histories);
+        histories.close(ORDER);
+
+        histories.pageSynced(ORDER, "T2", ["execute"]);
+        histories.open(ORDER, "T2", "file");
+
+        expect(histories.requestStep(ORDER, "undo", "T2")).toMatchObject({ text: "T1" });
+    });
+
+    it("sets a checkpoint in a closed history, as a core write its editor closed during landed", () => {
+        const histories = new OwnEditHistories();
+        edited(histories);
+        histories.close(ORDER);
+
+        histories.checkpoint(ORDER, "M");
+        histories.open(ORDER, "M", "file");
+
+        expect(histories.requestStep(ORDER, "undo", "M")).toEqual({ kind: "nothing" });
+    });
+
+    it("evicts a closed history that a late text grew past the budget", () => {
+        const histories = new OwnEditHistories(undefined, {
+            perHistoryCharacters: 100,
+            parkedCharacters: 5,
+            tombstones: 10,
+        });
+        edited(histories);
+        histories.close(ORDER);
+
+        histories.pageSynced(ORDER, "T2", ["execute"]);
+        histories.open(ORDER, "T2", "file");
+
+        expect(histories.requestStep(ORDER, "undo", "T2")).toEqual({
+            kind: "nothing",
+            tells: "editorClosed",
+        });
     });
 
     it("holds nothing for a document it never opened", () => {

@@ -4,6 +4,7 @@ import {
     Command,
     EditorHistoryStep,
     LogErrorCommand,
+    type ReportedHistoryMoves,
     SyncDocumentCommand,
     TakeOwnHistoryStepCommand,
 } from "@miragon/bpmn-modeler-shared";
@@ -78,12 +79,12 @@ describe("syncDocumentHandler", () => {
             EDITOR,
         );
 
-        expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3, undefined);
+        expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3, []);
     });
 
-    it.each<[string, unknown, readonly string[] | undefined]>([
+    it.each<[string, unknown, ReportedHistoryMoves]>([
         ["the moves that made the content", ["undo", "execute"], ["undo", "execute"]],
-        ["no moves for a list with an unknown move", ["execute", "clear"], undefined],
+        ["a list with an unknown move as unreadable", ["execute", "clear"], "unreadable"],
     ])("forwards %s", async (_case, historyMoves, forwarded) => {
         const service = createService();
         const sync = {

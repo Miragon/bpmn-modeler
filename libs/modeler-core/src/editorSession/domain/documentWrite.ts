@@ -66,6 +66,18 @@ export function writeChangedDocument(outcome: DocumentSyncOutcome): boolean {
     return outcome === "applied";
 }
 
+/** Where the own-edit history puts a text the core wrote: no step of the page's, or one of its own. */
+export type CoreTextPlace =
+    { readonly kind: "checkpoint" } | { readonly kind: "ownStep"; readonly toIndex: number };
+
+export const CHECKPOINT: CoreTextPlace = { kind: "checkpoint" };
+
+export interface CoreWrite {
+    readonly outcome: DocumentWriteOutcome;
+    /** The editor's document holds the text at the revision it was written at, which then advanced. */
+    readonly settled: boolean;
+}
+
 /** Whether two document texts are the same once line endings are normalized. */
 export function sameDocumentText(actual: string, expected: string): boolean {
     return normalizeLineEndings(actual) === normalizeLineEndings(expected);

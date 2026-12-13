@@ -1,9 +1,8 @@
 import {
     BpmnFileQuery,
     type EditorHistoryStep,
-    type HistoryMove,
     NewModelEngineDismissedQuery,
-    OwnHistoryStepUnavailableQuery,
+    type ReportedHistoryMoves,
 } from "@miragon/bpmn-modeler-shared";
 
 import {
@@ -104,8 +103,7 @@ export class BpmnModelerService {
             locale: this.settings.getLanguage(),
             hostElementIdReview: this.options.hostElementIdReview ?? false,
             modeSwitch: this.options.modeSwitch ?? true,
-            ...(this.documents.keepsOwnHistory() && { ownHistory: true }),
-            ...(render.ownHistoryStep && { ownHistoryStep: true }),
+            ...this.documents.ownHistoryOffer(render.ownHistoryStep),
         };
     }
 
@@ -186,7 +184,7 @@ export class BpmnModelerService {
         editorId: string,
         content: string,
         documentRevision?: number,
-        historyMoves?: readonly HistoryMove[],
+        historyMoves?: ReportedHistoryMoves,
     ): Promise<DocumentSyncOutcome> {
         try {
             const outcome = await this.documents.sync(
@@ -210,17 +208,9 @@ export class BpmnModelerService {
      */
     async takeOwnHistoryStep(editorId: string, step: EditorHistoryStep): Promise<void> {
         try {
-            await this.editorStore.runInEditorQueue(editorId, async () => {
-                const outcome = await this.documents.takeOwnHistoryStep(editorId, step);
-                if (outcome.kind === "taken") {
-                    await this.display(editorId, false, { ownHistoryStep: true });
-                    return;
-                }
-                await this.editorStore.postUnlessUnloaded(
-                    editorId,
-                    new OwnHistoryStepUnavailableQuery(step, outcome.tells),
-                );
-            });
+            await this.documents.runOwnHistoryStep(editorId, step, () =>
+                this.display(editorId, false, { ownHistoryStep: true }),
+            );
         } catch (error) {
             this.handleSyncError(error as Error);
         }

@@ -1,8 +1,9 @@
 import type {
     EditorHistoryStep,
-    HistoryMove,
     HostUndoHistoryResetCause,
+    ReportedHistoryMoves,
 } from "@miragon/bpmn-modeler-shared";
+import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     replaceBackward,
@@ -30,8 +31,9 @@ const STEP_DIRECTION: Record<EditorHistoryStep, -1 | 1> = { undo: -1, redo: 1 };
  * stack's position. Only a text the page synced is ever written back, and only
  * while the document holds the text at the cursor, so a step never takes back
  * a change someone else made. The cursor's text is kept whole, every other one
- * as the replacement between it and its stored neighbour; the first stored
- * position is the checkpoint, below which nothing is own.
+ * as the replacement between it and its stored neighbour, all with the page's
+ * line breaks, which the host turns into the document's at a write. The first
+ * stored position is the checkpoint, below which nothing is own.
  */
 export class OwnEditHistory {
     /** The command-stack positions that hold a text, ascending. */
@@ -41,10 +43,12 @@ export class OwnEditHistory {
     private cursor = 0;
     private cursorText: string;
     private owed?: HostUndoHistoryResetCause;
+    /** The budget dropped own steps the page may still hold, which a closed editor then loses. */
+    private droppedOwnSteps = false;
 
     private constructor(text: string, owes?: HostUndoHistoryResetCause) {
         this.indices = [0];
-        this.cursorText = text;
+        this.cursorText = normalizeLineEndings(text);
         this.owed = owes;
     }
 
@@ -55,11 +59,17 @@ export class OwnEditHistory {
 
     /**
      * Replays the moves on the cursor and stores `text` where they end: an
-     * execute drops every position above it, an undo stops at the checkpoint.
-     * A text that changed without a move amends the step the cursor is at.
+     * execute drops every position above the first one's, an undo below the
+     * oldest stored position stores the page's text there, since the page
+     * still holds the steps the budget dropped. A text that changed without a
+     * move amends the step the cursor is at; one whose moves are unreadable
+     * has no known step and sets a checkpoint.
      */
-    pageSynced(text: string, moves: readonly HistoryMove[]): void {
-        const floor = this.indices[0];
+    pageSynced(text: string, moves: ReportedHistoryMoves): void {
+        if (moves === "unreadable") {
+            this.checkpoint(text);
+            return;
+        }
         let index = this.indices[this.cursor];
         let keepUpTo = Infinity;
         for (const move of moves) {
@@ -69,12 +79,16 @@ export class OwnEditHistory {
                     index += 1;
                     break;
                 case "undo":
-                    index = Math.max(floor, index - 1);
+                    index -= 1;
                     break;
                 case "redo":
                     index += 1;
                     break;
             }
+        }
+        if (keepUpTo < this.indices[0]) {
+            this.restartAt(index, text);
+            return;
         }
         this.moveTo(this.positionAtOrBelow(Math.min(index, keepUpTo)));
         this.dropAbove(keepUpTo);
@@ -83,22 +97,25 @@ export class OwnEditHistory {
 
     /** A text the core wrote that is no step of the page's (a merge, an engine version, a new file's scaffold). */
     checkpoint(text: string): void {
-        this.indices = [this.indices[this.cursor]];
-        this.steps = [];
-        this.cursor = 0;
-        this.cursorText = text;
+        this.restartAt(this.indices[this.cursor], text);
+        this.droppedOwnSteps = false;
     }
 
     /** Someone else changed the document: steps from before it would take that change back. */
     outsideChange(text: string): void {
         if (sameDocumentText(text, this.cursorText)) return;
-        if (this.hasSteps()) this.owed = "outsideChange";
+        if (this.holdsOwnSteps()) this.owed = "outsideChange";
         this.checkpoint(text);
     }
 
     /** As VS Code restores a closed file's undo stack only on the same text. */
     resumeWith(currentText: string): OwnHistoryResume {
-        if (sameDocumentText(currentText, this.cursorText)) return "resumed";
+        if (sameDocumentText(currentText, this.cursorText)) {
+            // The closed page took the steps the budget dropped with it.
+            if (this.droppedOwnSteps) this.owed ??= "editorClosed";
+            this.droppedOwnSteps = false;
+            return "resumed";
+        }
         this.outsideChange(currentText);
         return "dropped";
     }
@@ -142,7 +159,7 @@ export class OwnEditHistory {
 
     /** What the next session of the document owes the user when this history is not kept. */
     causeLostOnClose(): HostUndoHistoryResetCause | undefined {
-        return this.hasSteps() ? "editorClosed" : this.owed;
+        return this.holdsOwnSteps() ? "editorClosed" : this.owed;
     }
 
     sizeInCharacters(): number {
@@ -156,18 +173,30 @@ export class OwnEditHistory {
     trimTo(budget: number): void {
         let size = this.sizeInCharacters();
         while (size > budget && this.cursor > 0) {
-            size -= stepSize(this.steps.shift());
+            size -= this.dropStep(this.steps.shift());
             this.indices.shift();
             this.cursor--;
         }
         while (size > budget && this.cursor < this.steps.length) {
-            size -= stepSize(this.steps.pop());
+            size -= this.dropStep(this.steps.pop());
             this.indices.pop();
         }
     }
 
-    private hasSteps(): boolean {
-        return this.steps.some((step) => step !== undefined);
+    private dropStep(step: Step): number {
+        if (step) this.droppedOwnSteps = true;
+        return stepSize(step);
+    }
+
+    private holdsOwnSteps(): boolean {
+        return this.droppedOwnSteps || this.steps.some((step) => step !== undefined);
+    }
+
+    private restartAt(index: number, text: string): void {
+        this.indices = [index];
+        this.steps = [];
+        this.cursor = 0;
+        this.cursorText = normalizeLineEndings(text);
     }
 
     private nothing(): OwnHistoryStepTarget {
@@ -199,7 +228,15 @@ export class OwnEditHistory {
         this.steps.length = kept - 1;
     }
 
-    private store(index: number, text: string): void {
+    private store(index: number, pageText: string): void {
+        const text = normalizeLineEndings(pageText);
+        if (index < this.indices[0]) {
+            this.moveTo(0);
+            this.indices.unshift(index);
+            this.steps.unshift(reversibleReplacement(text, this.cursorText));
+            this.cursorText = text;
+            return;
+        }
         const at = this.positionAtOrBelow(index);
         this.moveTo(at);
         const next = at < this.steps.length ? forward(this.cursorText, this.steps[at]) : undefined;

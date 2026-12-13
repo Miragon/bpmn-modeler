@@ -1,6 +1,6 @@
 import type { Engine } from "@miragon/bpmn-modeler-types/domain";
 
-import { documentHoldsWrite, sameDocumentText } from "../../../editorSession/domain/documentWrite";
+import { documentHoldsWrite } from "../../../editorSession/domain/documentWrite";
 import {
     DocumentSnapshot,
     EditorDocumentSync,
@@ -83,19 +83,17 @@ export class BpmnEngineVersionChange {
         const migration = doc.migratedTo(platform, newVersion);
         if (migration.kind === "unchanged") return false;
         const xml = migration.document.xml;
-        if (!documentHoldsWrite(await this.documents.write(editorId, xml, current.revision))) {
+        const { outcome, settled } = await this.documents.writeAsCore(
+            editorId,
+            xml,
+            current.revision,
+        );
+        if (!documentHoldsWrite(outcome)) {
             this.reportVersionNotChanged(editorId);
             return false;
         }
         // An outside change during the write advanced the revision and re-renders.
-        if (
-            !current.isCurrent() ||
-            !sameDocumentText(this.documents.snapshot(editorId).content, xml)
-        ) {
-            return false;
-        }
-        this.editorStore.markHostDocumentUpdated(editorId);
-        this.documents.coreRewrote(editorId, xml);
+        if (!settled) return false;
         return this.host.display(editorId);
     }
 

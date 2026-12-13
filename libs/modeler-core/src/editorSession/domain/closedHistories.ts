@@ -1,15 +1,6 @@
-/**
- * The schemes whose closed editor keeps its undo history, as VS Code's
- * `ModelService` keeps a closed model's stack only for these: an untitled or
- * virtual document cannot come back with the same text.
- */
-const RETAINED_SCHEMES: ReadonlySet<string> = new Set(["file", "vscode-remote", "vscode-userdata"]);
+import type { HostUndoHistoryResetCause } from "@miragon/bpmn-modeler-shared";
 
-/** Whether a closed editor's own-edit history is kept for its document's next editor. */
-export function retainsClosedHistory(editorId: string, restoreUndoStack: boolean): boolean {
-    const scheme = editorId.slice(0, Math.max(0, editorId.indexOf(":"))).toLowerCase();
-    return restoreUndoStack && RETAINED_SCHEMES.has(scheme);
-}
+import { OwnEditHistory } from "./ownEditHistory";
 
 export interface ParkedHistorySize {
     readonly editorId: string;
@@ -42,3 +33,79 @@ export const OWN_HISTORY_LIMITS = {
 } as const;
 
 export type OwnHistoryLimits = { readonly [Limit in keyof typeof OWN_HISTORY_LIMITS]: number };
+
+interface ParkedHistory {
+    readonly history: OwnEditHistory;
+    readonly closeOrder: number;
+}
+
+/**
+ * The own-edit histories of closed editors, by `editorId`: parked while the
+ * host keeps them and they fit the budget, else the cause the document's next
+ * editor tells at its first undo that finds nothing, so no loss is silent.
+ */
+export class ClosedHistories {
+    private readonly parked = new Map<string, ParkedHistory>();
+    private readonly lost = new Map<string, HostUndoHistoryResetCause>();
+    private closeCount = 0;
+
+    constructor(
+        private readonly limits: Pick<OwnHistoryLimits, "parkedCharacters" | "tombstones">,
+    ) {}
+
+    /** `kept`: whether the host keeps a closed history of this document. */
+    close(editorId: string, history: OwnEditHistory, kept: boolean): void {
+        const lost = history.causeLostOnClose();
+        // A new history on the same text holds as much.
+        if (lost === undefined) return;
+        if (!kept) {
+            this.remember(editorId, lost);
+            return;
+        }
+        this.parked.set(editorId, { history, closeOrder: this.closeCount++ });
+        this.evictPastBudget();
+    }
+
+    /** The history the document's next editor takes: the parked one, resumed on `currentText`, or a new one. */
+    reopen(editorId: string, currentText: string): OwnEditHistory {
+        const parked = this.parked.get(editorId)?.history;
+        this.parked.delete(editorId);
+        if (parked) {
+            parked.resumeWith(currentText);
+            return parked;
+        }
+        const owes = this.lost.get(editorId);
+        this.lost.delete(editorId);
+        return OwnEditHistory.startedAt(currentText, owes);
+    }
+
+    /** A write whose editor closed while it ran landed: the parked history takes it, within the budget. */
+    update(editorId: string, change: (history: OwnEditHistory) => void): void {
+        const parked = this.parked.get(editorId);
+        if (!parked) return;
+        change(parked.history);
+        this.evictPastBudget();
+    }
+
+    private evictPastBudget(): void {
+        const sizes = [...this.parked].map(([editorId, { history, closeOrder }]) => ({
+            editorId,
+            closeOrder,
+            size: history.sizeInCharacters(),
+        }));
+        for (const editorId of historiesToEvict(sizes, this.limits.parkedCharacters)) {
+            const lost = this.parked.get(editorId)?.history.causeLostOnClose();
+            this.parked.delete(editorId);
+            if (lost !== undefined) this.remember(editorId, lost);
+        }
+    }
+
+    private remember(editorId: string, cause: HostUndoHistoryResetCause): void {
+        this.lost.delete(editorId);
+        this.lost.set(editorId, cause);
+        for (const oldest of this.lost.keys()) {
+            if (this.lost.size <= this.limits.tombstones) break;
+            this.lost.delete(oldest);
+        }
+    }
+}

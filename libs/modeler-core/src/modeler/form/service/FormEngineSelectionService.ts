@@ -1,6 +1,7 @@
 import { FORM_INVALID_JSON_MESSAGE } from "@miragon/bpmn-modeler-shared";
 
 import { NotifierPort, PickerPort } from "../../../kernel/port/hostPorts";
+import { documentHoldsWrite } from "../../../editorSession/domain/documentWrite";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
@@ -78,23 +79,15 @@ export class FormEngineSelectionService {
                         this.documents.snapshot(editorId).content !== baseline.content
                     )
                         return refuse();
-                    if (
-                        !(await this.documents.writeBehindPage(
-                            editorId,
-                            content,
-                            baseline.revision,
-                        ))
-                    ) {
-                        return refuse();
-                    }
+                    const { outcome, settled } = await this.documents.writeAsCore(
+                        editorId,
+                        content,
+                        baseline.revision,
+                        { behindPage: true },
+                    );
+                    if (!documentHoldsWrite(outcome)) return refuse();
                     // A confirmed write must not be reported as a refused selection.
-                    if (
-                        !baseline.isCurrent() ||
-                        this.documents.snapshot(editorId).content !== content
-                    ) {
-                        return false;
-                    }
-                    this.editorStore.markHostDocumentUpdated(editorId);
+                    if (!settled) return false;
                     await this.display(editorId);
                     return true;
                 })) ?? false

@@ -40,6 +40,7 @@ import { NOTICE_DELAY_MS } from "../../../editorSession/domain/droppedEditFold";
 import { DocumentFlushService } from "../../../editorSession/service/DocumentFlushService";
 import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
 import { MessageRoute } from "../../../editorSession/service/WebviewMessageRouter";
+import { UndoHistoryRetentionPort } from "../../../editorSession/port/UndoHistoryRetentionPort";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
 import {
     createTestHost,
@@ -193,7 +194,12 @@ function createFeature(
     {
         servesPlugins = false,
         keepsSwitches = false,
-    }: { servesPlugins?: boolean; keepsSwitches?: boolean } = {},
+        undoHistoryRetention,
+    }: {
+        servesPlugins?: boolean;
+        keepsSwitches?: boolean;
+        undoHistoryRetention?: UndoHistoryRetentionPort;
+    } = {},
 ) {
     const host = createTestHost({ folders: ["/work"] });
     const calls: string[] = [];
@@ -224,6 +230,7 @@ function createFeature(
                   },
                   lintingPreference: host.lintingPreference,
                   propertiesPanelState: host.propertiesPanelState,
+                  ...(undoHistoryRetention && { undoHistoryRetention }),
               }
             : { rendering };
     const feature = new BpmnEditorFeature(
@@ -1357,6 +1364,32 @@ describe("BpmnEditorFeature keeping a document's own edits past its editor", () 
 
         expect(editor.disposed).toBe(true);
         expect(replacement.editor.content).toBe(named("Check order"));
+    });
+
+    it("keeps no closed history where the host keeps none, and tells the page its editor closed", async () => {
+        const asked: string[] = [];
+        const created = createFeature("full", "on-host-document-change", undefined, {
+            undoHistoryRetention: {
+                keepsClosedHistory: (scheme) => {
+                    asked.push(scheme);
+                    return false;
+                },
+            },
+        });
+        const { host, feature, editor } = await openOn(named("Check order"), created);
+        await received(host, editor, new SyncDocumentCommand(named("Ship order"), 0, ["execute"]));
+        editor.dispose();
+
+        const reopened = await openOn(editor.content, { host, feature });
+        await received(host, reopened.editor, new TakeOwnHistoryStepCommand("undo"));
+
+        expect(asked).toEqual([editor.documentScheme()]);
+        expect(reopened.editor.content).toBe(named("Ship order"));
+        expect(
+            reopened.editor.postedOfType<OwnHistoryStepUnavailableQuery>(
+                "OwnHistoryStepUnavailableQuery",
+            ),
+        ).toEqual([new OwnHistoryStepUnavailableQuery("undo", "editorClosed")]);
     });
 
     it("tells the page that the file changed while its editor was closed, and writes nothing", async () => {

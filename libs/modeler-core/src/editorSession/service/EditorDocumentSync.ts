@@ -1,11 +1,14 @@
-import type { EditorHistoryStep, HistoryMove } from "@miragon/bpmn-modeler-shared";
+import type { EditorHistoryStep, ReportedHistoryMoves } from "@miragon/bpmn-modeler-shared";
 
 import { DocumentReadHistory } from "../domain/documentReadHistory";
 import {
+    CHECKPOINT,
+    CoreTextPlace,
+    CoreWrite,
     DocumentSyncOutcome,
     DocumentWriteOutcome,
     documentHoldsWrite,
-    mergedIntoDocument,
+    sameDocumentText,
     writeBaseRevision,
     writeChangedDocument,
 } from "../domain/documentWrite";
@@ -38,13 +41,26 @@ export interface ModelerDocumentService extends RenderedDocumentService {
         editorId: string,
         content: string,
         documentRevision?: number,
-        historyMoves?: readonly HistoryMove[],
+        historyMoves?: ReportedHistoryMoves,
     ): Promise<DocumentSyncOutcome>;
 }
 
 /** Where the core keeps the page's own edits: an undo or redo the page's stack cannot take goes here. */
 export interface OwnHistoryStepService {
     takeOwnHistoryStep(editorId: string, step: EditorHistoryStep): Promise<void>;
+}
+
+export interface CoreWriteOptions {
+    readonly place?: CoreTextPlace;
+    readonly behindPage?: boolean;
+}
+
+/** What a file query offers the page of the own-edit history. */
+export interface OwnHistoryOffer {
+    /** The host keeps the document's own edits: an undo or redo the page's stack cannot take asks it. */
+    readonly ownHistory?: true;
+    /** The text is a step of that history, which the page must not read as an outside change. */
+    readonly ownHistoryStep?: true;
 }
 
 /**
@@ -75,12 +91,13 @@ export class EditorDocumentSync {
         crossingEditRules?: CrossingEditDocumentRules,
         private readonly ownEditHistories?: OwnEditHistories,
     ) {
-        const write = (id: string, content: string, revision: number) =>
-            this.write(id, content, revision);
+        const writeAsCore = (id: string, text: string, revision: number, place: CoreTextPlace) =>
+            this.writeAsCore(id, text, revision, { place });
         this.crossingEdits =
-            crossingEditRules && new CrossingEditMerge(store, document, crossingEditRules, write);
+            crossingEditRules &&
+            new CrossingEditMerge(store, document, crossingEditRules, writeAsCore);
         this.ownHistoryStep =
-            ownEditHistories && new OwnHistoryStep(store, document, ownEditHistories, write);
+            ownEditHistories && new OwnHistoryStep(store, document, ownEditHistories, writeAsCore);
     }
 
     register(editorId: string): void {
@@ -88,7 +105,11 @@ export class EditorDocumentSync {
         this.histories.set(editorId, new DocumentReadHistory());
         this.initializations.delete(editorId);
         if (this.store.hasEditor(editorId)) {
-            this.ownEditHistories?.open(editorId, this.document.getContent(editorId));
+            this.ownEditHistories?.open(
+                editorId,
+                this.document.getContent(editorId),
+                this.store.documentScheme(editorId),
+            );
         }
     }
 
@@ -103,6 +124,12 @@ export class EditorDocumentSync {
         return this.ownEditHistories !== undefined;
     }
 
+    /** The offer of a file query whose text is a step of the own-edit history when `ownHistoryStep`. */
+    ownHistoryOffer(ownHistoryStep = false): OwnHistoryOffer {
+        if (!this.ownEditHistories) return {};
+        return ownHistoryStep ? { ownHistory: true, ownHistoryStep: true } : { ownHistory: true };
+    }
+
     /** Runs in the editor queue. */
     takeOwnHistoryStep(editorId: string, step: EditorHistoryStep): Promise<OwnHistoryStepOutcome> {
         return (
@@ -110,9 +137,17 @@ export class EditorDocumentSync {
         );
     }
 
-    /** The core rewrote the text the page shows (an engine version): no step of the page's to take back. */
-    coreRewrote(editorId: string, text: string): void {
-        this.ownEditHistories?.checkpoint(editorId, text);
+    /**
+     * Takes an undo or redo the page's own stack could not take, behind the
+     * syncs the page sent before asking, and calls `render` for the text it
+     * wrote or tells the page there was none.
+     */
+    async runOwnHistoryStep(
+        editorId: string,
+        step: EditorHistoryStep,
+        render: () => Promise<unknown>,
+    ): Promise<void> {
+        await this.ownHistoryStep?.run(editorId, step, render);
     }
 
     /**
@@ -187,7 +222,7 @@ export class EditorDocumentSync {
             if (written) {
                 this.histories.get(editorId)?.recordInitialization(content);
                 this.rememberText(editorId, session, { content, revision: snapshot.revision });
-                this.coreRewrote(editorId, content);
+                this.placeCoreText(editorId, content, CHECKPOINT);
             }
             if (!snapshot.isCurrent()) return undefined;
             if (!written) {
@@ -213,7 +248,7 @@ export class EditorDocumentSync {
         editorId: string,
         content: string,
         documentRevision?: number,
-        historyMoves: readonly HistoryMove[] = [],
+        historyMoves: ReportedHistoryMoves = [],
     ): Promise<DocumentSyncOutcome> {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
             return this.mergeOrStale(editorId, content, documentRevision);
@@ -226,10 +261,7 @@ export class EditorDocumentSync {
                 content,
                 revision: writeBaseRevision(documentRevision),
             });
-            // A change read during the write reset the history; stacking this text on it would let an undo revert that change.
-            if (this.store.isHostDocumentRevisionCurrent(editorId, revision)) {
-                this.ownEditHistories?.pageSynced(editorId, content, historyMoves);
-            }
+            this.placePageText(editorId, session, revision, content, historyMoves);
         }
         if (outcome === "stale") return this.mergeOrStale(editorId, content, documentRevision);
         return outcome;
@@ -240,13 +272,42 @@ export class EditorDocumentSync {
         content: string,
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
-        const outcome =
-            (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
-        // The merged text holds the peer's change, so the page's steps before it are not own.
-        if (mergedIntoDocument(outcome) && this.store.hasEditor(editorId)) {
-            this.coreRewrote(editorId, this.document.getContent(editorId));
+        return (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
+    }
+
+    /**
+     * Writes a text of the core's own at `revision` and settles it, the rule
+     * every guarded core write shares: when the editor's document holds it at
+     * that revision afterwards, the revision advances, so a page edit made on
+     * the text before is merged or refused rather than written over it, and the
+     * own-edit history places the text. A change that crossed the write was
+     * read, which advanced the revision and reset the history. When the editor
+     * closed during the write, its parked history places the text it landed.
+     * `behindPage`: the page may still show the text before it, so a written
+     * text leaves no base at `revision`, as {@link writeBehindPage}.
+     */
+    async writeAsCore(
+        editorId: string,
+        text: string,
+        revision: number,
+        { place = CHECKPOINT, behindPage = false }: CoreWriteOptions = {},
+    ): Promise<CoreWrite> {
+        const session = this.store.captureEditorSession(editorId);
+        const outcome = await this.write(editorId, text, revision);
+        if (!documentHoldsWrite(outcome)) return { outcome, settled: false };
+        if (behindPage && session) this.store.closeRevisionText(editorId, session, revision);
+        if (!session || !this.store.isCurrentEditorSession(editorId, session)) {
+            if (!this.store.hasEditor(editorId)) this.placeCoreText(editorId, text, place);
+            return { outcome, settled: false };
         }
-        return outcome;
+        const settled =
+            this.store.isHostDocumentRevisionCurrent(editorId, revision) &&
+            sameDocumentText(this.document.getContent(editorId), text);
+        if (settled) {
+            this.store.markHostDocumentUpdated(editorId);
+            this.placeCoreText(editorId, text, place);
+        }
+        return { outcome, settled };
     }
 
     /**
@@ -286,9 +347,35 @@ export class EditorDocumentSync {
         const written = documentHoldsWrite(await this.write(editorId, content, documentRevision));
         if (written && session) {
             this.store.closeRevisionText(editorId, session, writeBaseRevision(documentRevision));
-            this.coreRewrote(editorId, content);
+            this.placeCoreText(editorId, content, CHECKPOINT);
         }
         return written;
+    }
+
+    /**
+     * A change read during the write reset the history, and stacking this text
+     * on it would let an undo revert that change. When the editor closed
+     * meanwhile, its parked history takes the text the document now holds; a
+     * reopen on another text drops it.
+     */
+    private placePageText(
+        editorId: string,
+        session: object | undefined,
+        revision: number,
+        content: string,
+        historyMoves: ReportedHistoryMoves,
+    ): void {
+        if (!this.ownEditHistories) return;
+        const open = session !== undefined && this.store.isCurrentEditorSession(editorId, session);
+        const places = open
+            ? this.store.isHostDocumentRevisionCurrent(editorId, revision)
+            : !this.store.hasEditor(editorId);
+        if (places) this.ownEditHistories.pageSynced(editorId, content, historyMoves);
+    }
+
+    private placeCoreText(editorId: string, text: string, place: CoreTextPlace): void {
+        if (place.kind === "checkpoint") this.ownEditHistories?.checkpoint(editorId, text);
+        else this.ownEditHistories?.stepWritten(editorId, place.toIndex);
     }
 
     private rememberText(

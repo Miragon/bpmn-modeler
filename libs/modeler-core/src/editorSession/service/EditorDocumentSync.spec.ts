@@ -550,6 +550,23 @@ describe.each(KINDS)("the text of recent revisions of an open $name document", (
     });
 });
 
+describe("a sync whose editor closed while it was written", () => {
+    it("answers what the host made of the write", async () => {
+        const host = createTestHost();
+        const sync = new EditorDocumentSync(host.store, host.documents);
+        const editor = host.openEditor("/work/order.bpmn", "<a/>");
+        sync.register(editor.id);
+        const held = holdNext(editor, "writeContent");
+        const synced = sync.sync(editor.id, "<b/>", 0);
+        await held.reached;
+        host.store.unregister(editor.id, editor);
+        sync.dispose(editor.id);
+        held.release();
+
+        expect(await synced).toBe("applied");
+    });
+});
+
 describe("the own-edit history of a document", () => {
     const PATH = "/work/order.bpmn";
     const OPENED = "<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n";
@@ -705,10 +722,7 @@ describe("the own-edit history of a document", () => {
         ],
         [
             "a rewrite of the current text",
-            async (sync, editor, text) => {
-                await sync.write(editor.id, text, 0);
-                sync.coreRewrote(editor.id, text);
-            },
+            (sync, editor, text) => sync.writeAsCore(editor.id, text, 0),
         ],
     ])("steps back no further than %s of the core's", async (_, rewrite) => {
         const { sync, editor } = openWithHistory();
@@ -719,6 +733,63 @@ describe("the own-edit history of a document", () => {
 
         expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
         expect(editor.content).toBe(rewritten);
+    });
+
+    it("keeps the text of a sync written while its editor closed for the next editor", async () => {
+        const opened = openWithHistory();
+        const { host, sync, editor } = opened;
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        const held = holdNext(editor, "writeContent");
+        const synced = sync.sync(editor.id, T2, 0, ["execute"]);
+        await held.reached;
+        host.store.unregister(editor.id, editor);
+        sync.dispose(editor.id);
+        held.release();
+
+        expect(await synced).toBe("applied");
+        const next = host.openEditor(PATH, T2);
+        sync.register(next.id);
+        expect(await sync.takeOwnHistoryStep(next.id, "undo")).toEqual({ kind: "taken" });
+        expect(next.content).toBe(T1);
+    });
+
+    it("sets a checkpoint at a sync whose moves it could not read", async () => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+
+        await sync.sync(editor.id, T2, 0, "unreadable");
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
+        expect(editor.content).toBe(T2);
+    });
+
+    // The page holds its edits while it waits for a step, so only a page that does not gets here.
+    it("restarts from a page edit merged across its own step", async () => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        await sync.sync(editor.id, T2, 0, ["execute"]);
+        await sync.takeOwnHistoryStep(editor.id, "undo");
+
+        expect(await sync.sync(editor.id, edit(T2, "b", "ours"), 0, ["execute"])).toBe("merged");
+        expect(editor.content).toBe(edit(T1, "b", "ours"));
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
+    });
+
+    it("asks the host whether it keeps the closed history of the document's scheme", () => {
+        const asked: string[] = [];
+        const { sync, editor } = openWithHistory(
+            OPENED,
+            new OwnEditHistories({
+                keepsClosedHistory: (scheme) => {
+                    asked.push(scheme);
+                    return true;
+                },
+            }),
+        );
+
+        sync.dispose(editor.id);
+
+        expect(asked).toEqual([editor.documentScheme()]);
     });
 
     it("keeps no history for a service built without one", () => {

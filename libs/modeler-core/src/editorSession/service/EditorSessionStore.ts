@@ -110,6 +110,11 @@ export class EditorSessionStore {
         return this.editors.has(editorId);
     }
 
+    /** The URI scheme of the editor's document, such as `file`. */
+    documentScheme(editorId: string): string {
+        return this.requireHandle(editorId).documentScheme();
+    }
+
     /** Captures the identity of the currently registered editor session. */
     captureEditorSession(editorId: string): object | undefined {
         return this.editors.get(editorId);

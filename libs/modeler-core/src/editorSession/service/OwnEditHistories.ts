@@ -1,80 +1,68 @@
 import type {
     EditorHistoryStep,
-    HistoryMove,
     HostUndoHistoryResetCause,
+    ReportedHistoryMoves,
 } from "@miragon/bpmn-modeler-shared";
 
-import {
-    historiesToEvict,
-    OWN_HISTORY_LIMITS,
-    OwnHistoryLimits,
-    retainsClosedHistory,
-} from "../domain/closedHistories";
+import { ClosedHistories, OWN_HISTORY_LIMITS, OwnHistoryLimits } from "../domain/closedHistories";
 import { OwnEditHistory, OwnHistoryStepTarget } from "../domain/ownEditHistory";
 import { UndoHistoryRetentionPort } from "../port/UndoHistoryRetentionPort";
 
-interface ParkedHistory {
+interface OpenHistory {
     readonly history: OwnEditHistory;
-    readonly closeOrder: number;
+    readonly documentScheme: string;
 }
 
 /**
  * Every document's own-edit history for the window's lifetime, by `editorId`:
- * open while an editor shows the document, parked once it closes, resumed
- * when it reopens. A history that is not kept leaves the cause its next
- * editor tells at the first undo that finds nothing, so no loss is silent.
+ * open while an editor shows the document, then the {@link ClosedHistories}'.
+ * A change for a closed document reaches its parked history: a write its
+ * editor closed during landed all the same.
  */
 export class OwnEditHistories {
-    private readonly openHistories = new Map<string, OwnEditHistory>();
-    private readonly parked = new Map<string, ParkedHistory>();
-    private readonly lost = new Map<string, HostUndoHistoryResetCause>();
-    private closeCount = 0;
+    private readonly openHistories = new Map<string, OpenHistory>();
+    private readonly closed: ClosedHistories;
 
-    /** @param retention Absent: the host keeps every closed history, as Theia, which has no such setting. */
+    /** @param retention Absent: the host keeps every closed history, as on a host with no such setting. */
     constructor(
         private readonly retention?: UndoHistoryRetentionPort,
         private readonly limits: OwnHistoryLimits = OWN_HISTORY_LIMITS,
-    ) {}
+    ) {
+        this.closed = new ClosedHistories(limits);
+    }
 
-    open(editorId: string, currentText: string): void {
-        const history = this.openHistories.get(editorId) ?? this.parked.get(editorId)?.history;
-        this.parked.delete(editorId);
-        if (history) {
-            history.resumeWith(currentText);
-            this.openHistories.set(editorId, history);
-            return;
-        }
-        const owes = this.lost.get(editorId);
-        this.lost.delete(editorId);
-        this.openHistories.set(editorId, OwnEditHistory.startedAt(currentText, owes));
+    open(editorId: string, currentText: string, documentScheme: string): void {
+        const replaced = this.openHistories.get(editorId)?.history;
+        replaced?.resumeWith(currentText);
+        const history = replaced ?? this.closed.reopen(editorId, currentText);
+        this.openHistories.set(editorId, { history, documentScheme });
     }
 
     close(editorId: string): void {
-        const history = this.openHistories.get(editorId);
+        const open = this.openHistories.get(editorId);
+        if (!open) return;
         this.openHistories.delete(editorId);
-        const lost = history?.causeLostOnClose();
-        if (!history || lost === undefined) return;
-        const restores = this.retention?.restoresClosedUndoHistory() ?? true;
-        if (!retainsClosedHistory(editorId, restores)) {
-            this.remember(editorId, lost);
-            return;
-        }
-        this.parked.set(editorId, { history, closeOrder: this.closeCount++ });
-        this.evictPastBudget();
+        const kept = this.retention?.keepsClosedHistory(open.documentScheme) ?? true;
+        this.closed.close(editorId, open.history, kept);
     }
 
-    pageSynced(editorId: string, text: string, moves: readonly HistoryMove[]): void {
-        const history = this.openHistories.get(editorId);
-        history?.pageSynced(text, moves);
-        history?.trimTo(this.limits.perHistoryCharacters);
+    pageSynced(editorId: string, text: string, moves: ReportedHistoryMoves): void {
+        this.change(editorId, (history) => {
+            history.pageSynced(text, moves);
+            history.trimTo(this.limits.perHistoryCharacters);
+        });
     }
 
     checkpoint(editorId: string, text: string): void {
-        this.openHistories.get(editorId)?.checkpoint(text);
+        this.change(editorId, (history) => history.checkpoint(text));
+    }
+
+    stepWritten(editorId: string, toIndex: number): void {
+        this.change(editorId, (history) => history.stepWritten(toIndex));
     }
 
     outsideChange(editorId: string, text: string): void {
-        this.openHistories.get(editorId)?.outsideChange(text);
+        this.openHistories.get(editorId)?.history.outsideChange(text);
     }
 
     requestStep(
@@ -83,37 +71,19 @@ export class OwnEditHistories {
         currentText: string,
     ): OwnHistoryStepTarget {
         return (
-            this.openHistories.get(editorId)?.requestStep(step, currentText) ?? { kind: "nothing" }
+            this.openHistories.get(editorId)?.history.requestStep(step, currentText) ?? {
+                kind: "nothing",
+            }
         );
     }
 
-    stepWritten(editorId: string, toIndex: number): void {
-        this.openHistories.get(editorId)?.stepWritten(toIndex);
-    }
-
     tellOwed(editorId: string): HostUndoHistoryResetCause | undefined {
-        return this.openHistories.get(editorId)?.tellOwed();
+        return this.openHistories.get(editorId)?.history.tellOwed();
     }
 
-    private evictPastBudget(): void {
-        const sizes = [...this.parked].map(([editorId, { history, closeOrder }]) => ({
-            editorId,
-            closeOrder,
-            size: history.sizeInCharacters(),
-        }));
-        for (const editorId of historiesToEvict(sizes, this.limits.parkedCharacters)) {
-            const evicted = this.parked.get(editorId)?.history.causeLostOnClose();
-            this.parked.delete(editorId);
-            this.remember(editorId, evicted ?? "editorClosed");
-        }
-    }
-
-    private remember(editorId: string, cause: HostUndoHistoryResetCause): void {
-        this.lost.delete(editorId);
-        this.lost.set(editorId, cause);
-        for (const oldest of this.lost.keys()) {
-            if (this.lost.size <= this.limits.tombstones) break;
-            this.lost.delete(oldest);
-        }
+    private change(editorId: string, change: (history: OwnEditHistory) => void): void {
+        const open = this.openHistories.get(editorId);
+        if (open) change(open.history);
+        else this.closed.update(editorId, change);
     }
 }

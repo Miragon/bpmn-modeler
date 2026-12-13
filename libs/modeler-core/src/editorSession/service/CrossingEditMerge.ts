@@ -1,13 +1,15 @@
 import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
 
 import {
+    CHECKPOINT,
+    CoreTextPlace,
+    CoreWrite,
     CrossingEditOutcome,
     DocumentSyncOutcome,
     DocumentWriteOutcome,
     documentHoldsWrite,
     MergeRefusal,
     RefusedMerge,
-    sameDocumentText,
     writeBaseRevision,
 } from "../domain/documentWrite";
 import { CrossingEditDocumentRules } from "../port/CrossingEditDocumentRules";
@@ -17,12 +19,13 @@ import { EditorSessionStore } from "./EditorSessionStore";
 // A document that changes under every gate run is a stream the merge cannot catch.
 const MAX_MERGE_ATTEMPTS = 3;
 
-/** The core's write that the document's change event reads as its own echo. */
-export type GuardedWrite = (
+/** A text of the core's own, written and settled as `EditorDocumentSync.writeAsCore` does. */
+export type CoreWriter = (
     editorId: string,
     content: string,
     documentRevision: number,
-) => Promise<DocumentWriteOutcome>;
+    place: CoreTextPlace,
+) => Promise<CoreWrite>;
 
 /**
  * Merges a page edit made against a replaced revision into the document's
@@ -36,7 +39,7 @@ export class CrossingEditMerge {
         private readonly store: EditorSessionStore,
         private readonly documents: EditorSessionDocuments,
         private readonly rules: CrossingEditDocumentRules,
-        private readonly write: GuardedWrite,
+        private readonly writeAsCore: CoreWriter,
     ) {}
 
     async merge(
@@ -83,22 +86,19 @@ export class CrossingEditMerge {
         return refused("keptChanging");
     }
 
-    /** `undefined` when the revision moved before the write: merge again. */
+    /**
+     * `undefined` when the revision moved before the write: merge again. The
+     * merged text holds the change the edit crossed, so the page's steps before
+     * it are not own: it is a checkpoint.
+     */
     private async writeMerged(
         editorId: string,
         merged: string,
         revision: number,
     ): Promise<CrossingEditOutcome | DocumentWriteOutcome | undefined> {
-        const outcome = await this.write(editorId, merged, revision);
+        const { outcome } = await this.writeAsCore(editorId, merged, revision, CHECKPOINT);
         if (outcome === "stale") return undefined;
         if (!documentHoldsWrite(outcome)) return outcome;
-        // An outside change that landed during the write already advanced the revision and re-rendered.
-        if (
-            this.store.isHostDocumentRevisionCurrent(editorId, revision) &&
-            sameDocumentText(this.documents.getContent(editorId), merged)
-        ) {
-            this.store.markHostDocumentUpdated(editorId);
-        }
         return "merged";
     }
 

@@ -1,4 +1,8 @@
-/** Whether the host keeps a closed editor's undo history, as VS Code's `files.restoreUndoStack` does. */
+/**
+ * Whether the host keeps a closed editor's undo history for a document of this
+ * scheme, as VS Code keeps a closed model's stack only for some schemes and
+ * while `files.restoreUndoStack` is on.
+ */
 export interface UndoHistoryRetentionPort {
-    restoresClosedUndoHistory(): boolean;
+    keepsClosedHistory(documentScheme: string): boolean;
 }

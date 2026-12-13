@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { OwnHistoryStepUnavailableQuery } from "@miragon/bpmn-modeler-shared";
+
 import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
 import { EditorDocumentSync } from "./EditorDocumentSync";
 import { OwnEditHistories } from "./OwnEditHistories";
@@ -131,5 +133,71 @@ describe("taking a step of the own-edit history", () => {
         expect(sync.keepsOwnHistory()).toBe(false);
         expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
         expect(editor.content).toBe(T1);
+    });
+
+    it("counts a step written while its editor closed for the document's next editor", async () => {
+        const { host, sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        await sync.sync(editor.id, T2, 0, ["execute"]);
+        const held = holdNext(editor, "writeContent");
+        const taken = sync.takeOwnHistoryStep(editor.id, "undo");
+        await held.reached;
+        host.store.unregister(editor.id, editor);
+        sync.dispose(editor.id);
+        held.release();
+
+        await taken;
+        const next = host.openEditor(PATH, T1);
+        sync.register(next.id);
+        expect(await sync.takeOwnHistoryStep(next.id, "undo")).toEqual({ kind: "taken" });
+        expect(next.content).toBe(T0);
+    });
+});
+
+describe("running a step of the own-edit history for the page", () => {
+    it("renders the text it took, and tells the page nothing", async () => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        const rendered: string[] = [];
+
+        await sync.runOwnHistoryStep(editor.id, "undo", async () => {
+            rendered.push(editor.content);
+        });
+
+        expect(rendered).toEqual([T0]);
+        expect(editor.postedOfType("OwnHistoryStepUnavailableQuery")).toEqual([]);
+    });
+
+    it("tells the page it found no step, with what the history owes", async () => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        outsideChange(sync, editor, PEER);
+
+        await sync.runOwnHistoryStep(editor.id, "undo", async () => {
+            throw new Error("nothing to render");
+        });
+
+        expect(editor.postedOfType("OwnHistoryStepUnavailableQuery")).toEqual([
+            new OwnHistoryStepUnavailableQuery("undo", "outsideChange"),
+        ]);
+    });
+
+    it("renders and tells nothing once its editor closed while the step was written", async () => {
+        const { host, sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        const held = holdNext(editor, "writeContent");
+        let rendered = false;
+
+        const run = sync.runOwnHistoryStep(editor.id, "undo", async () => {
+            rendered = true;
+        });
+        await held.reached;
+        host.store.unregister(editor.id, editor);
+        sync.dispose(editor.id);
+        held.release();
+
+        await expect(run).resolves.toBeUndefined();
+        expect(rendered).toBe(false);
+        expect(editor.postedOfType("OwnHistoryStepUnavailableQuery")).toEqual([]);
     });
 });

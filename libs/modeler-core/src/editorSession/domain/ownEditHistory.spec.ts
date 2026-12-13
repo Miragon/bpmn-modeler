@@ -100,6 +100,19 @@ describe("OwnEditHistory", () => {
                 redo: [],
             },
             {
+                case: "two executes in one sync after undos drop the tail above the first",
+                syncs: [
+                    ["T1", EXECUTE],
+                    ["T2", EXECUTE],
+                    ["T3", EXECUTE],
+                    ["T1", ["undo", "undo"]],
+                    ["T5", ["execute", "execute"]],
+                ],
+                current: "T5",
+                undo: ["T1", "T0"],
+                redo: [],
+            },
+            {
                 case: "two executes in one sync leave a step without a text, which a step skips",
                 syncs: [["T2", ["execute", "execute"]]],
                 current: "T2",
@@ -127,7 +140,7 @@ describe("OwnEditHistory", () => {
                 redo: [],
             },
             {
-                case: "an undo past the first step stays at it",
+                case: "an undo past the first step stores the page's text below it",
                 syncs: [
                     ["T1", EXECUTE],
                     ["T0", ["undo", "undo"]],
@@ -175,6 +188,39 @@ describe("OwnEditHistory", () => {
 
             expect(stepsFrom(history, "redo", "T3")).toEqual([]);
             expect(stepsFrom(history, "undo", "T3")).toEqual(["T1", "T0"]);
+        });
+
+        it("sets a checkpoint at a text whose moves it could not read", () => {
+            const history = historyOf("T0", [
+                ["T1", EXECUTE],
+                ["T2", EXECUTE],
+            ]);
+
+            history.pageSynced("T3", "unreadable");
+
+            expect(stepsFrom(history, "undo", "T3")).toEqual([]);
+            expect(stepsFrom(history, "redo", "T3")).toEqual([]);
+            expect(history.causeLostOnClose()).toBeUndefined();
+        });
+
+        it("keeps the page's order when the page undoes below the oldest text it kept", () => {
+            const undoneBelowTrim = () => {
+                const history = historyOf("T0", [
+                    ["T1", EXECUTE],
+                    ["T2", EXECUTE],
+                    ["T3", EXECUTE],
+                ]);
+                history.trimTo(2 + 2);
+                history.pageSynced("T2", ["undo"]);
+                history.pageSynced("T1", ["undo"]);
+                return history;
+            };
+            const redoneAfter = undoneBelowTrim();
+            redoneAfter.pageSynced("T2", ["redo"]);
+            redoneAfter.pageSynced("T3", ["redo"]);
+
+            expect(stepsFrom(undoneBelowTrim(), "redo", "T1")).toEqual(["T2", "T3"]);
+            expect(stepsFrom(redoneAfter, "undo", "T3")).toEqual(["T2", "T1"]);
         });
 
         it("keeps its texts across many steps of large texts", () => {
@@ -365,6 +411,15 @@ describe("OwnEditHistory", () => {
                 lost: "outsideChange",
             },
             {
+                case: "the steps it dropped to fit, when none is left",
+                history: () => {
+                    const history = historyOf("T0", [["T1", EXECUTE]]);
+                    history.trimTo(0);
+                    return history;
+                },
+                lost: "editorClosed",
+            },
+            {
                 case: "its steps over a cause it owes",
                 history: () => {
                     const history = historyOf("T0", [["T1", EXECUTE]]);
@@ -380,6 +435,13 @@ describe("OwnEditHistory", () => {
     });
 
     describe("its size", () => {
+        it("counts an edit of a document with other line breaks at the edit's size", () => {
+            const history = historyOf("<a/>\r\n<b/>\r\n", [["<a/>\n<c/>\n", EXECUTE]]);
+
+            expect(history.sizeInCharacters()).toBe("<a/>\n<c/>\n".length + 2);
+            expect(stepsFrom(history, "undo", "<a/>\r\n<c/>\r\n")).toEqual(["<a/>\n<b/>\n"]);
+        });
+
         it("counts the cursor's text and what each step replaced", () => {
             const history = historyOf("abc", [
                 ["abcd", EXECUTE],
@@ -425,7 +487,7 @@ describe("OwnEditHistory", () => {
             history.trimTo(2);
 
             expect(stepsFrom(history, "redo", "T0")).toEqual([]);
-            expect(history.causeLostOnClose()).toBeUndefined();
+            expect(history.causeLostOnClose()).toBe("editorClosed");
             history.pageSynced("T5", EXECUTE);
             expect(stepsFrom(history, "undo", "T5")).toEqual(["T0"]);
         });
@@ -443,6 +505,58 @@ describe("OwnEditHistory", () => {
             history.trimTo(budget);
 
             expect(stepsFrom(history, "redo", "T0")).toEqual(redo);
+        });
+
+        it("tells the closed editor at the first undo past the steps it dropped, once resumed", () => {
+            const history = historyOf("T0", [
+                ["T1", EXECUTE],
+                ["T2", EXECUTE],
+            ]);
+            history.trimTo(2 + 2);
+
+            expect(history.resumeWith("T2")).toBe("resumed");
+            expect(history.requestStep("undo", "T2")).toEqual({
+                kind: "write",
+                text: "T1",
+                toIndex: 1,
+            });
+            history.stepWritten(1);
+            expect(history.requestStep("undo", "T1")).toEqual({
+                kind: "nothing",
+                tells: "editorClosed",
+            });
+        });
+
+        it("tells nothing past the steps it dropped while its editor stayed open", () => {
+            const history = historyOf("T0", [
+                ["T1", EXECUTE],
+                ["T2", EXECUTE],
+            ]);
+            history.trimTo(2 + 2);
+
+            history.stepWritten(1);
+            expect(history.requestStep("undo", "T1")).toEqual({ kind: "nothing" });
+        });
+
+        it("owes the outside change that clears a history it trimmed to nothing", () => {
+            const history = historyOf("T0", [["T1", EXECUTE]]);
+            history.trimTo(0);
+
+            history.outsideChange("P");
+
+            expect(history.requestStep("undo", "P")).toEqual({
+                kind: "nothing",
+                tells: "outsideChange",
+            });
+        });
+
+        it("loses nothing on close for the steps it dropped below a later checkpoint", () => {
+            const history = historyOf("T0", [["T1", EXECUTE]]);
+            history.trimTo(0);
+
+            history.checkpoint("M");
+
+            expect(history.causeLostOnClose()).toBeUndefined();
         });
 
         it("keeps a step the budget fits", () => {
