@@ -1,14 +1,21 @@
 import {
     Command,
+    isEditorHistoryStep,
     LogErrorCommand,
     LogWarningCommand,
+    readHistoryMoves,
     readPageEditLoss,
     SyncDocumentCommand,
+    TakeOwnHistoryStepCommand,
 } from "@miragon/bpmn-modeler-shared";
 
 import { LoggerPort } from "../../../kernel/port/hostPorts";
 import { DroppedEditNotices } from "../../service/DroppedEditNotices";
-import { ModelerDocumentService, RenderedDocumentService } from "../../service/EditorDocumentSync";
+import {
+    ModelerDocumentService,
+    OwnHistoryStepService,
+    RenderedDocumentService,
+} from "../../service/EditorDocumentSync";
 import { MessageHandler } from "../../service/WebviewMessageRouter";
 
 /** `GetBpmnFileCommand` / `GetDmnFileCommand` / `GetFormFileCommand` / `GetElementTemplateFileCommand` → render the document. */
@@ -38,7 +45,25 @@ export function syncDocumentHandler(
             documentRevision: sync.documentRevision,
             via: "sync",
         });
-        report(await service.sync(editorId, sync.content, sync.documentRevision));
+        report(
+            await service.sync(
+                editorId,
+                sync.content,
+                sync.documentRevision,
+                readHistoryMoves(sync.historyMoves),
+            ),
+        );
+    };
+}
+
+/** `TakeOwnHistoryStepCommand` → take the undo or redo the page's own stack could not take. */
+export function takeOwnHistoryStepHandler(
+    service: OwnHistoryStepService,
+): MessageHandler<TakeOwnHistoryStepCommand> {
+    return async (command, editorId) => {
+        if (isEditorHistoryStep(command.step)) {
+            await service.takeOwnHistoryStep(editorId, command.step);
+        }
     };
 }
 

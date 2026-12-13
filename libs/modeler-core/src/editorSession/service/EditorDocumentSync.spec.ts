@@ -8,9 +8,10 @@ import { BpmnModelerService } from "../../modeler/bpmn/service/BpmnModelerServic
 import { DmnModelerService } from "../../modeler/dmn/service/DmnModelerService";
 import { JsonFormTextEdits } from "../../modeler/form/adapter/out/JsonFormTextEdits";
 import { FormModelerService } from "../../modeler/form/service/FormModelerService";
-import { createTestHost, holdNext, TestHost } from "../../testing";
+import { createTestHost, FakeEditorHandle, holdNext, TestHost } from "../../testing";
 import { DocumentFlushService } from "./DocumentFlushService";
-import { ModelerDocumentService } from "./EditorDocumentSync";
+import { EditorDocumentSync, ModelerDocumentService } from "./EditorDocumentSync";
+import { OwnEditHistories } from "./OwnEditHistories";
 import { PendingEditsFlush } from "./PendingEditsFlush";
 
 interface ModelerKind {
@@ -546,5 +547,184 @@ describe.each(KINDS)("the text of recent revisions of an open $name document", (
         expect(outcome).toBe("stale");
         expect(editor.content).toBe(outsideChange(kind));
         expect(editor.posted).toEqual(posted);
+    });
+});
+
+describe("the own-edit history of a document", () => {
+    const PATH = "/work/order.bpmn";
+    const OPENED = "<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n";
+    const edit = (text: string, tag: string, name: string) =>
+        text.replace(`<${tag}/>`, `<${tag} name="${name}"/>`);
+    const T1 = edit(OPENED, "c", "ours");
+    const T2 = edit(T1, "d", "ours");
+
+    function openWithHistory(content = OPENED, histories = new OwnEditHistories()) {
+        const host = createTestHost({ promptAnswers: { newModelEngine: "c8" } });
+        const sync = new EditorDocumentSync(
+            host.store,
+            host.documents,
+            { admitMerged: async () => "admitted", elementsEditedBetween: () => [] },
+            histories,
+        );
+        const editor = host.openEditor(PATH, content);
+        sync.register(editor.id);
+        sync.read(editor.id, false);
+        return { host, sync, editor, histories };
+    }
+
+    /** Closes the editor and opens the document's next one on `content`. */
+    function reopen({ host, sync, editor }: ReturnType<typeof openWithHistory>, content: string) {
+        sync.dispose(editor.id);
+        const next = host.openEditor(PATH, content);
+        sync.register(next.id);
+        return next;
+    }
+
+    function outsideChange(sync: EditorDocumentSync, editor: FakeEditorHandle, content: string) {
+        editor.content = content;
+        sync.read(editor.id, true);
+    }
+
+    it("takes an own edit back after the document's editor closed and reopened on its text", async () => {
+        const opened = openWithHistory();
+        await opened.sync.sync(opened.editor.id, T1, 0, ["execute"]);
+
+        const next = reopen(opened, T1);
+
+        expect(await opened.sync.takeOwnHistoryStep(next.id, "undo")).toEqual({ kind: "taken" });
+        expect(next.content).toBe(OPENED);
+    });
+
+    it("tells the outside change when the document reopened on another text", async () => {
+        const opened = openWithHistory();
+        await opened.sync.sync(opened.editor.id, T1, 0, ["execute"]);
+
+        const next = reopen(opened, edit(T1, "b", "peer"));
+
+        expect(await opened.sync.takeOwnHistoryStep(next.id, "undo")).toEqual({
+            kind: "unavailable",
+            tells: "outsideChange",
+        });
+    });
+
+    it("resets at an outside change it reads", async () => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+
+        outsideChange(sync, editor, edit(T1, "b", "peer"));
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({
+            kind: "unavailable",
+            tells: "outsideChange",
+        });
+    });
+
+    it.each<[string, (sync: EditorDocumentSync, editor: FakeEditorHandle) => void]>([
+        ["the echo of its own write", (sync, editor) => sync.read(editor.id, true)],
+        ["a read for display", (sync, editor) => sync.read(editor.id, false)],
+    ])("keeps its steps at %s", async (_, read) => {
+        const { sync, editor } = openWithHistory();
+        editor.onDidChangeDocument(() => read(sync, editor));
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "taken" });
+        expect(editor.content).toBe(OPENED);
+    });
+
+    it("counts the moves of a sync that changed nothing", async () => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        await sync.sync(editor.id, T2, 0, ["undo"]);
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "redo")).toEqual({ kind: "taken" });
+        expect(editor.content).toBe(T1);
+    });
+
+    it("counts no own step for a sync the host refused", async () => {
+        const { sync, editor } = openWithHistory();
+        editor.refusesWrites = true;
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        editor.refusesWrites = false;
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
+    });
+
+    it("never stacks a sync on a change read while it was written, so no undo reverts that change", async () => {
+        const { sync, editor } = openWithHistory();
+        const peer = edit(T1, "b", "peer");
+        let peerLanded = false;
+        editor.onDidChangeDocument(() => {
+            if (peerLanded || editor.content !== T1) return;
+            peerLanded = true;
+            outsideChange(sync, editor, peer);
+        });
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        const ours = edit(peer, "d", "ours");
+        await sync.sync(editor.id, ours, 1, ["execute"]);
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "taken" });
+        expect(editor.content).toBe(peer);
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
+    });
+
+    it("steps back no further than a page edit it merged into an outside change", async () => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        const peer = edit(T1, "b", "peer");
+        outsideChange(sync, editor, peer);
+        await sync.takeOwnHistoryStep(editor.id, "undo");
+
+        expect(await sync.sync(editor.id, T2, 0, ["execute"])).toBe("merged");
+        const merged = editor.content;
+        await sync.sync(editor.id, merged.replace("</a>", "  <e/>\n</a>"), 2, ["execute"]);
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "taken" });
+        expect(editor.content).toBe(merged);
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
+    });
+
+    it("steps back no further than the model it wrote into an empty file", async () => {
+        const { sync, editor } = openWithHistory("");
+        const snapshot = sync.snapshot(editor.id);
+        const scaffold = await sync.initializeEmpty(editor.id, snapshot, () => OPENED);
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+
+        expect(scaffold).toBe(OPENED);
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "taken" });
+        expect(editor.content).toBe(OPENED);
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
+    });
+
+    it.each<
+        [string, (sync: EditorDocumentSync, editor: FakeEditorHandle, text: string) => unknown]
+    >([
+        [
+            "a write behind the page",
+            (sync, editor, text) => sync.writeBehindPage(editor.id, text, 0),
+        ],
+        [
+            "a rewrite of the current text",
+            async (sync, editor, text) => {
+                await sync.write(editor.id, text, 0);
+                sync.coreRewrote(editor.id, text);
+            },
+        ],
+    ])("steps back no further than %s of the core's", async (_, rewrite) => {
+        const { sync, editor } = openWithHistory();
+        await sync.sync(editor.id, T1, 0, ["execute"]);
+        const rewritten = edit(T1, "a", "version");
+
+        await rewrite(sync, editor, rewritten);
+
+        expect(await sync.takeOwnHistoryStep(editor.id, "undo")).toEqual({ kind: "unavailable" });
+        expect(editor.content).toBe(rewritten);
+    });
+
+    it("keeps no history for a service built without one", () => {
+        const host = createTestHost();
+        const sync = new EditorDocumentSync(host.store, host.documents);
+
+        expect(sync.keepsOwnHistory()).toBe(false);
     });
 });

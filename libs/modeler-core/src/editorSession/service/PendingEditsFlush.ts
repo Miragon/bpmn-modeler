@@ -93,6 +93,7 @@ export class PendingEditsFlush {
                     editorId,
                     decision.content,
                     decision.documentRevision,
+                    decision.kind === "writeExport" ? decision.historyMoves : undefined,
                 );
                 report(synced);
                 return synced;

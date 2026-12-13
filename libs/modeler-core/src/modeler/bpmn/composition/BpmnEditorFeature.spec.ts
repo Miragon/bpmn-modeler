@@ -22,8 +22,10 @@ import {
     GetBpmnModelerSettingCommand,
     GetPropertiesPanelStateCommand,
     LogWarningCommand,
+    OwnHistoryStepUnavailableQuery,
     SetLintingEnabledCommand,
     SyncDocumentCommand,
+    TakeOwnHistoryStepCommand,
 } from "@miragon/bpmn-modeler-shared";
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
@@ -89,6 +91,7 @@ const FULL_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     ShowInfoCommand: HANDLED,
     RequestFocusCommand: HANDLED,
     GetBpmnFileCommand: HANDLED,
+    TakeOwnHistoryStepCommand: ignored("the host keeps no own-edit history"),
     GetDiagramAsSVGCommand: ignored("the SVG export awaits this reply outside the router"),
     GetElementTemplatesCommand: HANDLED,
     GetBpmnPluginsCommand: HANDLED,
@@ -269,6 +272,38 @@ describe("BpmnEditorFeature", () => {
 
         expect(routesOf(feature.router, BPMN_EDITOR_COMMAND_TYPES)).toEqual(BARE_HOST_ROUTES);
     });
+
+    it.each<{
+        capabilities: HostCapabilities;
+        rendering: BpmnEditorHostExtensions["rendering"];
+        route: MessageRoute;
+    }>([
+        { capabilities: "full", rendering: "on-host-document-change", route: HANDLED },
+        {
+            capabilities: "full",
+            rendering: "host-driven",
+            route: ignored("the host keeps no own-edit history"),
+        },
+        {
+            capabilities: "bare",
+            rendering: "on-host-document-change",
+            route: ignored("the host keeps no own-edit history"),
+        },
+    ])(
+        "keeps an own-edit history only where the core owns the document and counts its revisions ($capabilities, $rendering)",
+        async ({ capabilities, rendering, route }) => {
+            const { host, feature } = createFeature(capabilities, rendering);
+            const editor = host.openEditor(DIAGRAM, C7_XML);
+            feature.bpmnService.registerSession(editor.id);
+
+            await feature.bpmnService.display(editor.id);
+
+            expect(feature.router.routeOf("TakeOwnHistoryStepCommand")).toEqual(route);
+            expect(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery")[0].ownHistory).toBe(
+                route === HANDLED ? true : undefined,
+            );
+        },
+    );
 
     it.each<HostCapabilities>(["full", "bare"])(
         "handles or ignores the document group as a whole on a %s host",
@@ -1258,5 +1293,85 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe("BpmnEditorFeature keeping a document's own edits past its editor", () => {
+    const named = (name: string) =>
+        C7_XML.replace(
+            "></bpmn:definitions>",
+            `><bpmn:process id="Order" name="${name}"/></bpmn:definitions>`,
+        );
+
+    async function openOn(
+        content: string,
+        {
+            host,
+            feature,
+        }: Pick<ReturnType<typeof createFeature>, "host" | "feature"> = createFeature(
+            "full",
+            "on-host-document-change",
+        ),
+    ) {
+        const editor = await host.openSession(DIAGRAM, [...feature.participants], {
+            content,
+            router: feature.router,
+        });
+        // The page asks for the file when it boots.
+        await feature.bpmnService.display(editor.id);
+        return { host, feature, editor };
+    }
+
+    async function received(
+        host: ReturnType<typeof createTestHost>,
+        editor: FakeEditorHandle,
+        command: Command,
+    ) {
+        editor.receive(command);
+        await settle();
+        await host.store.waitForEditorQueue(editor.id);
+    }
+
+    it("takes an own edit back after the editor closed and the file reopened on its text", async () => {
+        const { host, feature, editor } = await openOn(named("Check order"));
+        await received(host, editor, new SyncDocumentCommand(named("Ship order"), 0, ["execute"]));
+        editor.dispose();
+
+        const reopened = await openOn(editor.content, { host, feature });
+        await received(host, reopened.editor, new TakeOwnHistoryStepCommand("undo"));
+
+        expect(reopened.editor.content).toBe(named("Check order"));
+        expect(reopened.editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)).toMatchObject({
+            content: named("Check order"),
+            ownHistory: true,
+            ownHistoryStep: true,
+        });
+    });
+
+    it("hands the history to an editor that replaces the open one", async () => {
+        const { host, feature, editor } = await openOn(named("Check order"));
+        await received(host, editor, new SyncDocumentCommand(named("Ship order"), 0, ["execute"]));
+
+        const replacement = await openOn(editor.content, { host, feature });
+        await received(host, replacement.editor, new TakeOwnHistoryStepCommand("undo"));
+
+        expect(editor.disposed).toBe(true);
+        expect(replacement.editor.content).toBe(named("Check order"));
+    });
+
+    it("tells the page that the file changed while its editor was closed, and writes nothing", async () => {
+        const { host, feature, editor } = await openOn(named("Check order"));
+        await received(host, editor, new SyncDocumentCommand(named("Ship order"), 0, ["execute"]));
+        editor.dispose();
+
+        const reopened = await openOn(named("Verify order"), { host, feature });
+        await received(host, reopened.editor, new TakeOwnHistoryStepCommand("undo"));
+
+        expect(reopened.editor.content).toBe(named("Verify order"));
+        expect(
+            reopened.editor.postedOfType<OwnHistoryStepUnavailableQuery>(
+                "OwnHistoryStepUnavailableQuery",
+            ),
+        ).toEqual([new OwnHistoryStepUnavailableQuery("undo", "outsideChange")]);
     });
 });

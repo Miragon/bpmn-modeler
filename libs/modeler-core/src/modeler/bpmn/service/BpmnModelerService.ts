@@ -1,4 +1,10 @@
-import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
+import {
+    BpmnFileQuery,
+    type EditorHistoryStep,
+    type HistoryMove,
+    NewModelEngineDismissedQuery,
+    OwnHistoryStepUnavailableQuery,
+} from "@miragon/bpmn-modeler-shared";
 
 import {
     DocumentSyncOutcome,
@@ -18,6 +24,7 @@ import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { updateStatusSlot } from "../../../kernel/service/updateStatusSlot";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
+import { OwnEditHistories } from "../../../editorSession/service/OwnEditHistories";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
 import { BpmnEngineVersionChange } from "./BpmnEngineVersionChange";
 
@@ -32,6 +39,18 @@ export interface BpmnModelerServiceOptions {
      * write leaves no base at its revision.
      */
     readonly crossingEdits?: CrossingEditDocumentRules;
+    /**
+     * Given where the core counts the document's revisions, as the merge: an
+     * undo or redo the page's own stack cannot take is taken in the core's
+     * history of the page's own edits, also after its tab was closed.
+     */
+    readonly ownEditHistories?: OwnEditHistories;
+}
+
+/** What a render says about the text it posts. */
+export interface BpmnRender {
+    /** The text is a step of the core's own-edit history, which the page must not read as an outside change. */
+    readonly ownHistoryStep?: boolean;
 }
 
 /**
@@ -52,7 +71,12 @@ export class BpmnModelerService {
         private readonly settings: SettingsPort,
         private readonly options: BpmnModelerServiceOptions = {},
     ) {
-        this.documents = new EditorDocumentSync(editorStore, document, options.crossingEdits);
+        this.documents = new EditorDocumentSync(
+            editorStore,
+            document,
+            options.crossingEdits,
+            options.ownEditHistories,
+        );
         this.engineVersion = new BpmnEngineVersionChange(
             editorStore,
             this.documents,
@@ -66,15 +90,34 @@ export class BpmnModelerService {
         );
     }
 
+    keepsOwnHistory(): boolean {
+        return this.documents.keepsOwnHistory();
+    }
+
     registerSession(editorId: string): void {
         this.documents.register(editorId);
+    }
+
+    private hostOffer(render: BpmnRender): ConstructorParameters<typeof BpmnFileQuery>[4] {
+        return {
+            defaultMode: this.settings.getDefaultMode(),
+            locale: this.settings.getLanguage(),
+            hostElementIdReview: this.options.hostElementIdReview ?? false,
+            modeSwitch: this.options.modeSwitch ?? true,
+            ...(this.documents.keepsOwnHistory() && { ownHistory: true }),
+            ...(render.ownHistoryStep && { ownHistoryStep: true }),
+        };
     }
 
     disposeSession(editorId: string): void {
         this.documents.dispose(editorId);
     }
 
-    async display(editorId: string, hostUpdated = false): Promise<boolean> {
+    async display(
+        editorId: string,
+        hostUpdated = false,
+        render: BpmnRender = {},
+    ): Promise<boolean> {
         const session = this.editorStore.captureEditorSession(editorId);
         try {
             const snapshot = this.documents.read(editorId, hostUpdated);
@@ -101,12 +144,13 @@ export class BpmnModelerService {
                 const engine = doc.detectEngine();
                 const outcome = await this.editorStore.postDocumentRender(
                     editorId,
-                    new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
-                        defaultMode: this.settings.getDefaultMode(),
-                        locale: this.settings.getLanguage(),
-                        hostElementIdReview: this.options.hostElementIdReview ?? false,
-                        modeSwitch: this.options.modeSwitch ?? true,
-                    }),
+                    new BpmnFileQuery(
+                        doc.xml,
+                        engine,
+                        "modeler",
+                        snapshot.revision,
+                        this.hostOffer(render),
+                    ),
                 );
                 if (outcome === "unloaded" || outcome === "owed") {
                     return false;
@@ -142,14 +186,43 @@ export class BpmnModelerService {
         editorId: string,
         content: string,
         documentRevision?: number,
+        historyMoves?: readonly HistoryMove[],
     ): Promise<DocumentSyncOutcome> {
         try {
-            const outcome = await this.documents.sync(editorId, content, documentRevision);
+            const outcome = await this.documents.sync(
+                editorId,
+                content,
+                documentRevision,
+                historyMoves,
+            );
             // The core's own write is an echo it does not render, so it pushes the merged text.
             if (mergedIntoDocument(outcome)) await this.display(editorId);
             return outcome;
         } catch (error) {
             return this.handleSyncError(error as Error);
+        }
+    }
+
+    /**
+     * Takes an undo or redo the page's own stack could not take in the core's
+     * own-edit history, behind the syncs the page sent before asking, and
+     * renders the text or tells the page there was none.
+     */
+    async takeOwnHistoryStep(editorId: string, step: EditorHistoryStep): Promise<void> {
+        try {
+            await this.editorStore.runInEditorQueue(editorId, async () => {
+                const outcome = await this.documents.takeOwnHistoryStep(editorId, step);
+                if (outcome.kind === "taken") {
+                    await this.display(editorId, false, { ownHistoryStep: true });
+                    return;
+                }
+                await this.editorStore.postUnlessUnloaded(
+                    editorId,
+                    new OwnHistoryStepUnavailableQuery(step, outcome.tells),
+                );
+            });
+        } catch (error) {
+            this.handleSyncError(error as Error);
         }
     }
 

@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { Command, LogErrorCommand, SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    Command,
+    EditorHistoryStep,
+    LogErrorCommand,
+    SyncDocumentCommand,
+    TakeOwnHistoryStepCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { RecordingNotifier } from "../../../testing";
 import { DocumentSyncOutcome } from "../../domain/documentWrite";
@@ -9,6 +15,7 @@ import {
     displayDocumentHandler,
     failedExportHandler,
     syncDocumentHandler,
+    takeOwnHistoryStepHandler,
 } from "./documentMessageHandlers";
 
 const EDITOR = "file:///work/decision.dmn";
@@ -71,7 +78,22 @@ describe("syncDocumentHandler", () => {
             EDITOR,
         );
 
-        expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3);
+        expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3, undefined);
+    });
+
+    it.each<[string, unknown, readonly string[] | undefined]>([
+        ["the moves that made the content", ["undo", "execute"], ["undo", "execute"]],
+        ["no moves for a list with an unknown move", ["execute", "clear"], undefined],
+    ])("forwards %s", async (_case, historyMoves, forwarded) => {
+        const service = createService();
+        const sync = {
+            ...new SyncDocumentCommand("<bpmn/>", 3),
+            historyMoves,
+        } as SyncDocumentCommand;
+
+        await syncDocumentHandler(service, new RecordingDroppedEdits())(sync, EDITOR);
+
+        expect(service.sync).toHaveBeenCalledWith(EDITOR, "<bpmn/>", 3, forwarded);
     });
 
     it.each<DocumentSyncOutcome>(["stale", "refused", "applied"])(
@@ -115,5 +137,35 @@ describe("failedExportHandler", () => {
         failedExportHandler(droppedEdits)(new LogErrorCommand("Something else"), EDITOR);
 
         expect(droppedEdits.failedExports).toEqual([]);
+    });
+});
+
+describe("takeOwnHistoryStepHandler", () => {
+    class RecordingSteps {
+        readonly taken: Array<[string, EditorHistoryStep]> = [];
+
+        async takeOwnHistoryStep(editorId: string, step: EditorHistoryStep): Promise<void> {
+            this.taken.push([editorId, step]);
+        }
+    }
+
+    it("takes the step the page asks for", async () => {
+        const steps = new RecordingSteps();
+
+        await takeOwnHistoryStepHandler(steps)(new TakeOwnHistoryStepCommand("redo"), EDITOR);
+
+        expect(steps.taken).toEqual([[EDITOR, "redo"]]);
+    });
+
+    it("ignores a step it does not know", async () => {
+        const steps = new RecordingSteps();
+        const unknown = {
+            type: "TakeOwnHistoryStepCommand",
+            step: "rewind",
+        } as unknown as TakeOwnHistoryStepCommand;
+
+        await takeOwnHistoryStepHandler(steps)(unknown, EDITOR);
+
+        expect(steps.taken).toEqual([]);
     });
 });

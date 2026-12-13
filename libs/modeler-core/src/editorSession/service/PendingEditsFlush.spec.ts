@@ -4,6 +4,7 @@ import {
     DocumentFlushedCommand,
     DocumentFlushStatus,
     FlushDocumentQuery,
+    HistoryMove,
     ReleaseDocumentFlushQuery,
 } from "@miragon/bpmn-modeler-shared";
 
@@ -17,6 +18,7 @@ interface RecordedSync {
     editorId: string;
     content: string;
     documentRevision?: number;
+    historyMoves?: readonly HistoryMove[];
 }
 
 /** Writes each sync into the host document, as the modeler services do. */
@@ -29,8 +31,9 @@ class RecordingModeler {
         editorId: string,
         content: string,
         documentRevision?: number,
+        historyMoves?: readonly HistoryMove[],
     ): Promise<DocumentSyncOutcome> {
-        this.syncs.push({ editorId, content, documentRevision });
+        this.syncs.push({ editorId, content, documentRevision, historyMoves });
         return this.host.documents.write(editorId, content);
     }
 }
@@ -129,6 +132,24 @@ describe("PendingEditsFlush", () => {
             expect(editor.content).toBe("<v2/>");
         },
     );
+
+    it("syncs a flushed export with the command-stack moves that made it", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id);
+        flushes.handleReply(
+            new DocumentFlushedCommand(lastFlushQuery(editor).token, "<v2/>", "flushed", 0, [
+                "undo",
+                "execute",
+            ]),
+            editor.id,
+        );
+
+        await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+        expect(modelers[".bpmn"].syncs.map(({ historyMoves }) => historyMoves)).toEqual([
+            ["undo", "execute"],
+        ]);
+    });
 
     it("logs and reports a flushed write the document refuses", async () => {
         const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");

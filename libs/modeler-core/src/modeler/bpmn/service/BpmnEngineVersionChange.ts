@@ -95,6 +95,7 @@ export class BpmnEngineVersionChange {
             return false;
         }
         this.editorStore.markHostDocumentUpdated(editorId);
+        this.documents.coreRewrote(editorId, xml);
         return this.host.display(editorId);
     }
 

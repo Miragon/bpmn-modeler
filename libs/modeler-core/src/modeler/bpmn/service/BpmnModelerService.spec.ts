@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { BpmnFileQuery, NewModelEngineDismissedQuery } from "@miragon/bpmn-modeler-shared";
+import {
+    BpmnFileQuery,
+    NewModelEngineDismissedQuery,
+    OwnHistoryStepUnavailableQuery,
+} from "@miragon/bpmn-modeler-shared";
 
 import { DocumentWriteOutcome } from "../../../editorSession/domain/documentWrite";
 import { ModdleBpmnTextParser } from "../adapter/out/moddle/ModdleBpmnTextParser";
@@ -11,6 +15,7 @@ import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
+import { OwnEditHistories } from "../../../editorSession/service/OwnEditHistories";
 import { createTestHost, PromptAnswers, TestHost } from "../../../testing";
 
 const PATH = "/work/diagram.bpmn";
@@ -914,6 +919,108 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
         expect(host.notifier.infos).toEqual([
             "This diagram has no execution platform, so there is no engine version to change.",
         ]);
+    });
+});
+
+describe("BpmnModelerService with an own-edit history", () => {
+    const START = '<bpmn:startEvent id="StartEvent_1" />';
+    const NAMED_START = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
+    const NAMED = C8_DOC.replace(START, NAMED_START);
+    const keeping = (): BpmnModelerServiceOptions => ({
+        crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+        ownEditHistories: new OwnEditHistories(),
+    });
+
+    it("offers its history with every file it posts", async () => {
+        const { service, editor } = createService(C8_DOC, {}, keeping());
+
+        await service.display(editor.id);
+
+        const [query] = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery");
+        expect(query.ownHistory).toBe(true);
+        expect(query.ownHistoryStep).toBeUndefined();
+    });
+
+    it("offers no history without one", async () => {
+        const { service, editor } = createService(C8_DOC);
+
+        await service.display(editor.id);
+
+        const [query] = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery");
+        expect(JSON.parse(JSON.stringify(query))).not.toHaveProperty("ownHistory");
+    });
+
+    it("takes back an own edit the page synced with its moves, and flags the text it posts", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, keeping());
+        await service.display(editor.id);
+        await service.sync(editor.id, NAMED, 0, ["execute"]);
+
+        await service.takeOwnHistoryStep(editor.id, "undo");
+
+        expect(editor.content).toBe(C8_DOC);
+        const step = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)!;
+        expect(step).toMatchObject({
+            content: C8_DOC,
+            documentRevision: host.store.currentHostDocumentRevision(editor.id),
+            ownHistory: true,
+            ownHistoryStep: true,
+        });
+    });
+
+    it("answers the page when the history holds no step, with what it owes", async () => {
+        const { service, editor } = createService(C8_DOC, {}, keeping());
+        await service.display(editor.id);
+        await service.sync(editor.id, NAMED, 0, ["execute"]);
+        editor.content = C7_DOC;
+        await service.display(editor.id, true);
+
+        await service.takeOwnHistoryStep(editor.id, "undo");
+
+        expect(
+            editor.postedOfType<OwnHistoryStepUnavailableQuery>("OwnHistoryStepUnavailableQuery"),
+        ).toEqual([new OwnHistoryStepUnavailableQuery("undo", "outsideChange")]);
+        expect(editor.content).toBe(C7_DOC);
+    });
+
+    it("takes the step after the syncs queued before it", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, keeping());
+        await service.display(editor.id);
+        void host.store.runInEditorQueue(editor.id, () =>
+            service.sync(editor.id, NAMED, 0, ["execute"]),
+        );
+
+        await service.takeOwnHistoryStep(editor.id, "undo");
+
+        expect(editor.content).toBe(C8_DOC);
+    });
+
+    it("tells the user and the page nothing more when the step's write fails", async () => {
+        const { service, host, editor } = createService(C8_DOC, {}, keeping());
+        await service.display(editor.id);
+        await service.sync(editor.id, NAMED, 0, ["execute"]);
+        vi.spyOn(host.documents, "write").mockRejectedValueOnce(new Error("disk full"));
+
+        await service.takeOwnHistoryStep(editor.id, "undo");
+
+        expect(host.notifier.errors).toEqual([
+            "A problem occurred while trying to sync the BPMN file.\ndisk full",
+        ]);
+        expect(editor.content).toBe(NAMED);
+    });
+
+    it("cannot step back across an engine version change", async () => {
+        const { service, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" }, keeping());
+        await service.display(editor.id);
+        await service.sync(editor.id, NAMED, 0, ["execute"]);
+
+        expect(await service.changeEngineVersion(editor.id)).toBe(true);
+        const migrated = editor.content;
+        await service.takeOwnHistoryStep(editor.id, "undo");
+
+        expect(editor.content).toBe(migrated);
+        expect(
+            editor.postedOfType<OwnHistoryStepUnavailableQuery>("OwnHistoryStepUnavailableQuery"),
+        ).toEqual([new OwnHistoryStepUnavailableQuery("undo")]);
     });
 });
 

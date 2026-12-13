@@ -40,6 +40,7 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
         ShowInfoCommand: HANDLED,
         RequestFocusCommand: HANDLED,
         GetBpmnFileCommand: HANDLED,
+        TakeOwnHistoryStepCommand: HANDLED,
         GetDiagramAsSVGCommand: ignored("the SVG export awaits this reply outside the router"),
         GetElementTemplatesCommand: HANDLED,
         GetBpmnPluginsCommand: HANDLED,

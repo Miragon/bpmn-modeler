@@ -22,6 +22,7 @@ const INTELLIJ_SURFACES: HostSurfaceCoverage = {
         ShowInfoCommand: HANDLED,
         RequestFocusCommand: HANDLED,
         GetBpmnFileCommand: HANDLED,
+        TakeOwnHistoryStepCommand: ignored("the host keeps no own-edit history"),
         GetDiagramAsSVGCommand: ignored("the SVG export awaits this reply outside the router"),
         GetElementTemplatesCommand: HANDLED,
         GetBpmnPluginsCommand: HANDLED,

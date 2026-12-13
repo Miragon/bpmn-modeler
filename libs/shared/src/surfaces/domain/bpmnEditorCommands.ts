@@ -15,6 +15,7 @@ export const BPMN_EDITOR_COMMAND_TYPES = [
     "ShowInfoCommand",
     "RequestFocusCommand",
     "GetBpmnFileCommand",
+    "TakeOwnHistoryStepCommand",
     "GetDiagramAsSVGCommand",
     "GetElementTemplatesCommand",
     "GetBpmnPluginsCommand",

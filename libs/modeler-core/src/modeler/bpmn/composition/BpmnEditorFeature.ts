@@ -35,6 +35,7 @@ import {
     failedExportHandler,
     pageEditLossHandler,
     syncDocumentHandler,
+    takeOwnHistoryStepHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
 import { propertiesPanelRoutes } from "../../../editorSession/adapter/in/propertiesPanelMessageHandlers";
 import { requestFocusHandler } from "../../../editorSession/adapter/in/webviewFocusMessageHandlers";
@@ -47,6 +48,8 @@ import { EditorSessionStore } from "../../../editorSession/service/EditorSession
 import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
 import { PropertiesPanelService } from "../../../editorSession/service/PropertiesPanelService";
 import { PropertiesPanelStatePort } from "../../../editorSession/port/PropertiesPanelStatePort";
+import { UndoHistoryRetentionPort } from "../../../editorSession/port/UndoHistoryRetentionPort";
+import { OwnEditHistories } from "../../../editorSession/service/OwnEditHistories";
 import {
     CommandTable,
     MessageHandler,
@@ -146,6 +149,8 @@ export interface BpmnEditorHostExtensions {
     readonly propertiesPanelState?: PropertiesPanelStatePort;
     /** `false`: the editor shows no View / Design / Implement switch. Absent: it offers one. */
     readonly modeSwitch?: boolean;
+    /** Absent: a closed editor's own-edit history is kept, as on a host with no such setting. */
+    readonly undoHistoryRetention?: UndoHistoryRetentionPort;
 }
 
 /** The other features' handlers and participants, which the hosts' composition hands over. */
@@ -198,6 +203,8 @@ export class BpmnEditorFeature {
         contributions: BpmnEditorContributions,
     ) {
         this.rendering = extensions.rendering;
+        const coreOwnsRevisions =
+            coreCountsRevisions(extensions.rendering) && extensions.documentSync !== undefined;
         this.bpmnService = new BpmnModelerService(
             ports.store,
             ports.documents,
@@ -211,6 +218,10 @@ export class BpmnEditorFeature {
                 // A host that owns the revision keeps no exact text of each one to merge with.
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
+                    : undefined,
+                // Only where the core reads every outside change, which resets the history.
+                ownEditHistories: coreOwnsRevisions
+                    ? new OwnEditHistories(extensions.undoHistoryRetention)
                     : undefined,
             },
         );
@@ -272,6 +283,9 @@ export class BpmnEditorFeature {
 
         const commands: CommandTable<BpmnEditorCommand> = {
             ...this.documentSyncRoutes(extensions.documentSync),
+            TakeOwnHistoryStepCommand: this.bpmnService.keepsOwnHistory()
+                ? [takeOwnHistoryStepHandler(this.bpmnService)]
+                : { ignored: "the host keeps no own-edit history" },
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],

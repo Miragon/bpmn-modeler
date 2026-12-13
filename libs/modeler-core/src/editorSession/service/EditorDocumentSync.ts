@@ -1,8 +1,11 @@
+import type { EditorHistoryStep, HistoryMove } from "@miragon/bpmn-modeler-shared";
+
 import { DocumentReadHistory } from "../domain/documentReadHistory";
 import {
     DocumentSyncOutcome,
     DocumentWriteOutcome,
     documentHoldsWrite,
+    mergedIntoDocument,
     writeBaseRevision,
     writeChangedDocument,
 } from "../domain/documentWrite";
@@ -11,6 +14,8 @@ import { CrossingEditDocumentRules } from "../port/CrossingEditDocumentRules";
 import { CrossingEditMerge } from "./CrossingEditMerge";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
+import { OwnEditHistories } from "./OwnEditHistories";
+import { OwnHistoryStep, OwnHistoryStepOutcome } from "./OwnHistoryStep";
 
 /** The document as one display call found it; async work re-checks it before acting. */
 export interface DocumentSnapshot {
@@ -33,7 +38,13 @@ export interface ModelerDocumentService extends RenderedDocumentService {
         editorId: string,
         content: string,
         documentRevision?: number,
+        historyMoves?: readonly HistoryMove[],
     ): Promise<DocumentSyncOutcome>;
+}
+
+/** Where the core keeps the page's own edits: an undo or redo the page's stack cannot take goes here. */
+export interface OwnHistoryStepService {
+    takeOwnHistoryStep(editorId: string, step: EditorHistoryStep): Promise<void>;
 }
 
 /**
@@ -48,34 +59,60 @@ export class EditorDocumentSync {
     private readonly initializations = new Map<string, DocumentSnapshot>();
     private readonly histories = new Map<string, DocumentReadHistory>();
     private readonly crossingEdits?: CrossingEditMerge;
+    private readonly ownHistoryStep?: OwnHistoryStep;
 
     /**
      * @param crossingEditRules Merge a page edit made against a replaced
      *   revision instead of answering it `stale`. Only where the core counts the
      *   revisions, so its revision texts are exact.
+     * @param ownEditHistories Keep each document's own edits for undo and redo
+     *   past its page and its editor. Only where the core counts the
+     *   revisions, so it reads every outside change.
      */
     constructor(
         private readonly store: EditorSessionStore,
         private readonly document: EditorSessionDocuments,
         crossingEditRules?: CrossingEditDocumentRules,
+        private readonly ownEditHistories?: OwnEditHistories,
     ) {
+        const write = (id: string, content: string, revision: number) =>
+            this.write(id, content, revision);
         this.crossingEdits =
-            crossingEditRules &&
-            new CrossingEditMerge(store, document, crossingEditRules, (id, content, revision) =>
-                this.write(id, content, revision),
-            );
+            crossingEditRules && new CrossingEditMerge(store, document, crossingEditRules, write);
+        this.ownHistoryStep =
+            ownEditHistories && new OwnHistoryStep(store, document, ownEditHistories, write);
     }
 
     register(editorId: string): void {
         this.guards.set(editorId, new ModelerSession(editorId));
         this.histories.set(editorId, new DocumentReadHistory());
         this.initializations.delete(editorId);
+        if (this.store.hasEditor(editorId)) {
+            this.ownEditHistories?.open(editorId, this.document.getContent(editorId));
+        }
     }
 
     dispose(editorId: string): void {
         this.guards.delete(editorId);
         this.histories.delete(editorId);
         this.initializations.delete(editorId);
+        this.ownEditHistories?.close(editorId);
+    }
+
+    keepsOwnHistory(): boolean {
+        return this.ownEditHistories !== undefined;
+    }
+
+    /** Runs in the editor queue. */
+    takeOwnHistoryStep(editorId: string, step: EditorHistoryStep): Promise<OwnHistoryStepOutcome> {
+        return (
+            this.ownHistoryStep?.take(editorId, step) ?? Promise.resolve({ kind: "unavailable" })
+        );
+    }
+
+    /** The core rewrote the text the page shows (an engine version): no step of the page's to take back. */
+    coreRewrote(editorId: string, text: string): void {
+        this.ownEditHistories?.checkpoint(editorId, text);
     }
 
     /**
@@ -86,7 +123,10 @@ export class EditorDocumentSync {
         const content = this.document.getContent(editorId);
         this.histories.get(editorId)?.recordContent(content);
         if (this.guards.get(editorId)?.isGuarded(content)) return undefined;
-        if (hostUpdated) this.store.markHostDocumentUpdated(editorId);
+        if (hostUpdated) {
+            this.store.markHostDocumentUpdated(editorId);
+            this.ownEditHistories?.outsideChange(editorId, content);
+        }
         const snapshot = this.snapshot(editorId);
         this.rememberText(editorId, this.store.captureEditorSession(editorId), snapshot);
         return snapshot;
@@ -147,6 +187,7 @@ export class EditorDocumentSync {
             if (written) {
                 this.histories.get(editorId)?.recordInitialization(content);
                 this.rememberText(editorId, session, { content, revision: snapshot.revision });
+                this.coreRewrote(editorId, content);
             }
             if (!snapshot.isCurrent()) return undefined;
             if (!written) {
@@ -166,23 +207,29 @@ export class EditorDocumentSync {
      * Applies a webview edit made against `documentRevision`. When the host
      * changed the document since, also while the edit was written, it merges
      * the edit, or answers `stale` without merge rules. A write failure
-     * propagates.
+     * propagates. `historyMoves` place the text in the own-edit history.
      */
     async sync(
         editorId: string,
         content: string,
         documentRevision?: number,
+        historyMoves: readonly HistoryMove[] = [],
     ): Promise<DocumentSyncOutcome> {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
             return this.mergeOrStale(editorId, content, documentRevision);
         }
         const session = this.store.captureEditorSession(editorId);
+        const revision = this.store.currentHostDocumentRevision(editorId);
         const outcome = await this.write(editorId, content, documentRevision);
         if (documentHoldsWrite(outcome)) {
             this.rememberText(editorId, session, {
                 content,
                 revision: writeBaseRevision(documentRevision),
             });
+            // A change read during the write reset the history; stacking this text on it would let an undo revert that change.
+            if (this.store.isHostDocumentRevisionCurrent(editorId, revision)) {
+                this.ownEditHistories?.pageSynced(editorId, content, historyMoves);
+            }
         }
         if (outcome === "stale") return this.mergeOrStale(editorId, content, documentRevision);
         return outcome;
@@ -193,7 +240,13 @@ export class EditorDocumentSync {
         content: string,
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
-        return (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
+        const outcome =
+            (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
+        // The merged text holds the peer's change, so the page's steps before it are not own.
+        if (mergedIntoDocument(outcome) && this.store.hasEditor(editorId)) {
+            this.coreRewrote(editorId, this.document.getContent(editorId));
+        }
+        return outcome;
     }
 
     /**
@@ -233,6 +286,7 @@ export class EditorDocumentSync {
         const written = documentHoldsWrite(await this.write(editorId, content, documentRevision));
         if (written && session) {
             this.store.closeRevisionText(editorId, session, writeBaseRevision(documentRevision));
+            this.coreRewrote(editorId, content);
         }
         return written;
     }
