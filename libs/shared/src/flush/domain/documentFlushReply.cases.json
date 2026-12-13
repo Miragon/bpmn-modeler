@@ -193,5 +193,79 @@
             "destructive": true,
             "decision": { "kind": "syncFailed" }
         }
+    ],
+    "parseWithMoves": [
+        {
+            "case": "the moves of an export",
+            "message": {
+                "status": "flushed",
+                "content": "<x/>",
+                "documentRevision": 2,
+                "historyMoves": ["undo", "execute"]
+            },
+            "reply": {
+                "status": "flushed",
+                "content": "<x/>",
+                "documentRevision": 2,
+                "historyMoves": ["undo", "execute"]
+            }
+        },
+        {
+            "case": "an empty list of moves as no moves",
+            "message": { "status": "flushed", "content": "<x/>", "historyMoves": [] },
+            "reply": { "status": "flushed", "content": "<x/>" }
+        },
+        {
+            "case": "a list with an unknown move as unreadable moves",
+            "message": {
+                "status": "flushed",
+                "content": "<x/>",
+                "historyMoves": ["execute", "clear"]
+            },
+            "reply": { "status": "flushed", "content": "<x/>", "historyMoves": "unreadable" }
+        },
+        {
+            "case": "moves that are no list as unreadable moves",
+            "message": { "status": "flushed", "content": "<x/>", "historyMoves": "execute" },
+            "reply": { "status": "flushed", "content": "<x/>", "historyMoves": "unreadable" }
+        },
+        {
+            "case": "no moves with a reply that has no export",
+            "message": { "status": "clean", "documentRevision": 2, "historyMoves": ["execute"] },
+            "reply": { "status": "clean", "documentRevision": 2 }
+        }
+    ],
+    "decideWithMoves": [
+        {
+            "case": "writes an export with the moves that made it, at its revision",
+            "reply": {
+                "status": "flushed",
+                "content": "<x/>",
+                "documentRevision": 2,
+                "historyMoves": ["execute"]
+            },
+            "observedSync": null,
+            "destructive": false,
+            "decision": {
+                "kind": "writeExport",
+                "content": "<x/>",
+                "documentRevision": 2,
+                "historyMoves": ["execute"]
+            }
+        },
+        {
+            "case": "writes an export with the moves that made it, without a revision",
+            "reply": { "status": "flushed", "content": "<x/>", "historyMoves": ["execute"] },
+            "observedSync": null,
+            "destructive": false,
+            "decision": { "kind": "writeExport", "content": "<x/>", "historyMoves": ["execute"] }
+        },
+        {
+            "case": "writes an export with moves it could not read as such",
+            "reply": { "status": "flushed", "content": "<x/>", "historyMoves": "unreadable" },
+            "observedSync": null,
+            "destructive": true,
+            "decision": { "kind": "writeExport", "content": "<x/>", "historyMoves": "unreadable" }
+        }
     ]
 }

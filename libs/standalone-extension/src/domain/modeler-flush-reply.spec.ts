@@ -8,6 +8,7 @@ import type {
     FlushReply as SharedFlushReply,
     FlushWriteDecision as SharedFlushWriteDecision,
     ObservedPageSync as SharedObservedPageSync,
+    ReportedHistoryMoves as SharedReportedHistoryMoves,
 } from "@miragon/bpmn-modeler-shared";
 
 import {
@@ -17,7 +18,22 @@ import {
     type FlushWriteDecision,
     type ObservedPageSync,
     parseFlushReply,
+    type ReportedHistoryMoves,
 } from "./modeler-flush-reply";
+
+interface ParseRow {
+    case: string;
+    message: Record<string, unknown>;
+    reply: FlushReply | null;
+}
+
+interface DecideRow {
+    case: string;
+    reply: FlushReply;
+    observedSync: ObservedPageSync | null;
+    destructive: boolean;
+    decision: FlushWriteDecision;
+}
 
 const CASES = JSON.parse(
     readFileSync(
@@ -25,14 +41,10 @@ const CASES = JSON.parse(
         "utf8",
     ),
 ) as {
-    parse: { case: string; message: Record<string, unknown>; reply: FlushReply | null }[];
-    decide: {
-        case: string;
-        reply: FlushReply;
-        observedSync: ObservedPageSync | null;
-        destructive: boolean;
-        decision: FlushWriteDecision;
-    }[];
+    parse: ParseRow[];
+    decide: DecideRow[];
+    parseWithMoves: ParseRow[];
+    decideWithMoves: DecideRow[];
 };
 
 describe("the copy of the shared flush reply table", () => {
@@ -41,13 +53,19 @@ describe("the copy of the shared flush reply table", () => {
         expectTypeOf<FlushReply>().toEqualTypeOf<SharedFlushReply>();
         expectTypeOf<ObservedPageSync>().toEqualTypeOf<SharedObservedPageSync>();
         expectTypeOf<FlushWriteDecision>().toEqualTypeOf<SharedFlushWriteDecision>();
+        expectTypeOf<ReportedHistoryMoves>().toEqualTypeOf<SharedReportedHistoryMoves>();
     });
 
-    it.each(CASES.parse)("reads $case", ({ message, reply }) => {
+    it.each([...CASES.parse, ...CASES.parseWithMoves])("reads $case", ({ message, reply }) => {
         expect(parseFlushReply(message) ?? null).toEqual(reply);
     });
 
-    it.each(CASES.decide)("$case", ({ reply, observedSync, destructive, decision }) => {
-        expect(decideFlushWrite(reply, observedSync ?? undefined, destructive)).toEqual(decision);
-    });
+    it.each([...CASES.decide, ...CASES.decideWithMoves])(
+        "$case",
+        ({ reply, observedSync, destructive, decision }) => {
+            expect(decideFlushWrite(reply, observedSync ?? undefined, destructive)).toEqual(
+                decision,
+            );
+        },
+    );
 });

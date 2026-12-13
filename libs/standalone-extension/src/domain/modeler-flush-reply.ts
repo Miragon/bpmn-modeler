@@ -5,8 +5,17 @@ const FLUSH_REPLY_STATUSES = ["clean", "flushed", "host-updated", "unavailable"]
 
 export type FlushReplyStatus = (typeof FLUSH_REPLY_STATUSES)[number];
 
+const HISTORY_MOVES = ["execute", "undo", "redo"] as const;
+
+export type ReportedHistoryMoves = readonly (typeof HISTORY_MOVES)[number][] | "unreadable";
+
 export type FlushReply =
-    | { readonly status: "flushed"; readonly content: string; readonly documentRevision?: number }
+    | {
+          readonly status: "flushed";
+          readonly content: string;
+          readonly documentRevision?: number;
+          readonly historyMoves?: ReportedHistoryMoves;
+      }
     | {
           readonly status: Exclude<FlushReplyStatus, "flushed">;
           readonly documentRevision?: number;
@@ -17,7 +26,12 @@ export type ObservedPageSync =
     | { readonly status: "synced"; readonly content: string; readonly documentRevision: number };
 
 export type FlushWriteDecision =
-    | { readonly kind: "writeExport"; readonly content: string; readonly documentRevision?: number }
+    | {
+          readonly kind: "writeExport";
+          readonly content: string;
+          readonly documentRevision?: number;
+          readonly historyMoves?: ReportedHistoryMoves;
+      }
     | {
           readonly kind: "writeObservedSync";
           readonly content: string;
@@ -28,10 +42,18 @@ export type FlushWriteDecision =
     | { readonly kind: "syncFailed" }
     | { readonly kind: "unavailable" };
 
+function readHistoryMoves(value: unknown): ReportedHistoryMoves {
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value)) return "unreadable";
+    const moves = value.filter((move) => HISTORY_MOVES.some((known) => known === move));
+    return moves.length === value.length ? moves : "unreadable";
+}
+
 export function parseFlushReply(message: {
     readonly content?: unknown;
     readonly status?: unknown;
     readonly documentRevision?: unknown;
+    readonly historyMoves?: unknown;
 }): FlushReply | undefined {
     const content = message.content ?? undefined;
     if (content !== undefined && typeof content !== "string") {
@@ -47,8 +69,10 @@ export function parseFlushReply(message: {
     if (status !== "flushed") {
         return { status, ...revision };
     }
-    return content === undefined
-        ? { status: "unavailable", ...revision }
+    if (content === undefined) return { status: "unavailable", ...revision };
+    const historyMoves = readHistoryMoves(message.historyMoves);
+    return historyMoves === "unreadable" || historyMoves.length > 0
+        ? { status, content, ...revision, historyMoves }
         : { status, content, ...revision };
 }
 
@@ -58,13 +82,13 @@ export function decideFlushWrite(
     destructive: boolean,
 ): FlushWriteDecision {
     if (reply.status === "flushed") {
-        return reply.documentRevision === undefined
-            ? { kind: "writeExport", content: reply.content }
-            : {
-                  kind: "writeExport",
-                  content: reply.content,
-                  documentRevision: reply.documentRevision,
-              };
+        const { content, documentRevision, historyMoves } = reply;
+        return {
+            kind: "writeExport",
+            content,
+            ...(documentRevision === undefined ? {} : { documentRevision }),
+            ...(historyMoves === undefined ? {} : { historyMoves }),
+        };
     }
     if (observedSync?.status === "failed") {
         return { kind: "syncFailed" };

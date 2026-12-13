@@ -20,12 +20,22 @@ export function isHistoryMove(value: unknown): value is HistoryMove {
 }
 
 /**
- * Reads moves the host has not validated. One unknown move drops the list:
- * moves read without it would place the text at the wrong step.
+ * The moves a page reported with a text: none when it sent none, `unreadable`
+ * when one of them is unknown, since moves read without it would place the
+ * text at the wrong step.
  */
-export function readHistoryMoves(value: unknown): HistoryMove[] | undefined {
-    if (!Array.isArray(value) || !value.every(isHistoryMove)) return undefined;
+export type ReportedHistoryMoves = readonly HistoryMove[] | "unreadable";
+
+/** Reads moves the host has not validated. */
+export function readHistoryMoves(value: unknown): ReportedHistoryMoves {
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value) || !value.every(isHistoryMove)) return "unreadable";
     return [...value];
+}
+
+/** Whether a page reported anything with its text: a reader leaves an empty list out. */
+export function reportsHistoryMoves(moves: ReportedHistoryMoves): boolean {
+    return moves === "unreadable" || moves.length > 0;
 }
 
 /** What emptied an editor's own undo history without the user asking. */

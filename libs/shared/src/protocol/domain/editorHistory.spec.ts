@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { isEditorHistoryStep, isHistoryMove, readHistoryMoves } from "./editorHistory";
+import {
+    isEditorHistoryStep,
+    isHistoryMove,
+    readHistoryMoves,
+    type ReportedHistoryMoves,
+    reportsHistoryMoves,
+} from "./editorHistory";
 import { SyncDocumentCommand } from "./messages";
 import {
     BpmnFileQuery,
@@ -40,14 +46,27 @@ describe("the moves of a page's command stack", () => {
         expect(isHistoryMove(value)).toBe(move);
     });
 
-    it.each<[string, unknown, readonly string[] | undefined]>([
+    it.each<[string, unknown, ReportedHistoryMoves]>([
         ["a list of moves", ["execute", "undo", "redo"], ["execute", "undo", "redo"]],
         ["an empty list", [], []],
-        ["no list", undefined, undefined],
-        ["a list with an unknown move, as a whole", ["execute", "clear"], undefined],
-        ["a text", "execute", undefined],
+        ["no list as no moves", undefined, []],
+        ["null as no moves", null, []],
+        [
+            "a list with an unknown move as unreadable, as a whole",
+            ["execute", "clear"],
+            "unreadable",
+        ],
+        ["a text as unreadable", "execute", "unreadable"],
     ])("reads %s", (_case, value, moves) => {
         expect(readHistoryMoves(value)).toEqual(moves);
+    });
+
+    it.each<[string, ReportedHistoryMoves, boolean]>([
+        ["moves", ["execute"], true],
+        ["unreadable moves", "unreadable", true],
+        ["no moves", [], false],
+    ])("reports %s: %s", (_case, moves, reported) => {
+        expect(reportsHistoryMoves(moves)).toBe(reported);
     });
 
     it("sends the moves with the text they made", () => {

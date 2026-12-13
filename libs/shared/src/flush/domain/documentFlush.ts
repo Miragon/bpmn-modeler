@@ -1,4 +1,8 @@
-import { type HistoryMove, readHistoryMoves } from "../../protocol/domain/editorHistory";
+import {
+    readHistoryMoves,
+    type ReportedHistoryMoves,
+    reportsHistoryMoves,
+} from "../../protocol/domain/editorHistory";
 import {
     DOCUMENT_FLUSH_STATUSES,
     type DocumentFlushStatus,
@@ -27,7 +31,7 @@ export type FlushReply =
           readonly status: "flushed";
           readonly content: string;
           readonly documentRevision?: number;
-          readonly historyMoves?: readonly HistoryMove[];
+          readonly historyMoves?: ReportedHistoryMoves;
       }
     | {
           readonly status: Exclude<DocumentFlushStatus, "flushed">;
@@ -47,7 +51,7 @@ export type FlushWriteDecision =
           readonly kind: "writeExport";
           readonly content: string;
           readonly documentRevision?: number;
-          readonly historyMoves?: readonly HistoryMove[];
+          readonly historyMoves?: ReportedHistoryMoves;
       }
     | {
           readonly kind: "writeObservedSync";
@@ -87,7 +91,7 @@ export function parseFlushReply(message: {
     }
     if (content === undefined) return { status: "unavailable", ...revision };
     const historyMoves = readHistoryMoves(message.historyMoves);
-    return historyMoves?.length
+    return reportsHistoryMoves(historyMoves)
         ? { status, content, ...revision, historyMoves }
         : { status, content, ...revision };
 }
