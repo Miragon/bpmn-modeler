@@ -92,16 +92,6 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
         }
     });
 
-    afterAll(async () => {
-        const requestAnimationFrame = window.requestAnimationFrame;
-        let lateFrameRequests = 0;
-        window.requestAnimationFrame = () => ++lateFrameRequests;
-        await new Promise((resolve) => setTimeout(resolve, 1200));
-        window.requestAnimationFrame = requestAnimationFrame;
-
-        expect(lateFrameRequests).toBe(0);
-    }, 5000);
-
     afterEach(() => {
         vi.useRealTimers();
         modeler?.destroy();
@@ -125,6 +115,8 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
         "reports and applies input waiting in the %s view",
         async (viewType) => {
             const handle = await openDecisions();
+            // dmn-js never destroys a FEEL editor, so its real lint timer would fire after jsdom closes.
+            vi.useFakeTimers();
             await openViewOfType(handle, viewType);
             const applied = typeIntoActiveView(handle, "typed");
 
@@ -163,8 +155,8 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
         "applies input waiting in the %s view before dmn-js leaves it for the %s view",
         async (viewType, nextViewType) => {
             const handle = await openDecisions();
-            await openViewOfType(handle, viewType);
             vi.useFakeTimers();
+            await openViewOfType(handle, viewType);
             const applied = typeIntoActiveView(handle, "typed");
 
             await openViewOfType(handle, nextViewType);
