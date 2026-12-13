@@ -209,6 +209,55 @@ const NESTED = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100
 </bpmn:definitions>
 `;
 
+type ChildTask = (id: string) => string;
+
+const oneLineTask: ChildTask = (id) => `      <bpmn:task id="${id}" />`;
+const multiLineTask: ChildTask = (id) =>
+    `      <bpmn:task id="${id}">\n        <bpmn:incoming>Flow_${id}</bpmn:incoming>\n      </bpmn:task>`;
+
+/** A process of sub-processes, each given as its id followed by its child tasks' ids. */
+function subProcesses(task: ChildTask, ...subs: (readonly [string, ...string[]])[]): string {
+    const body = subs
+        .map(([id, ...children]) =>
+            [
+                `    <bpmn:subProcess id="${id}">`,
+                ...children.map(task),
+                "    </bpmn:subProcess>",
+            ].join("\n"),
+        )
+        .join("\n");
+    return `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_Siblings">
+  <bpmn:process id="Process_Siblings">
+${body}
+  </bpmn:process>
+</bpmn:definitions>
+`;
+}
+
+// A collapsed sub-process: its shape in the process's diagram, its plane in a diagram of its own.
+const COLLAPSED = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_Collapsed">
+  <bpmn:process id="Process_Collapsed">
+    <bpmn:subProcess id="Sub_Pack" name="Pack">
+      <bpmn:task id="Task_Wrap" name="Wrap" />
+    </bpmn:subProcess>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Process">
+    <bpmndi:BPMNPlane id="BPMNPlane_Process" bpmnElement="Process_Collapsed">
+      <bpmndi:BPMNShape id="Sub_Pack_di" bpmnElement="Sub_Pack" isExpanded="false">
+        <dc:Bounds x="160" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Pack">
+    <bpmndi:BPMNPlane id="BPMNPlane_Pack" bpmnElement="Sub_Pack">
+      <bpmndi:BPMNShape id="Task_Wrap_di" bpmnElement="Task_Wrap">
+        <dc:Bounds x="160" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+
 describe("bpmnElementsEditedBetween with blocks that only moved", () => {
     it.each<[string, string, string, EditedElement[]]>([
         [
@@ -265,6 +314,16 @@ describe("bpmnElementsEditedBetween with blocks that only moved", () => {
             [],
         ],
         [
+            "names nothing when the diagrams of a collapsed sub-process swapped",
+            COLLAPSED,
+            moveBlock(
+                COLLAPSED,
+                '  <bpmndi:BPMNDiagram id="BPMNDiagram_Pack"',
+                '  <bpmndi:BPMNDiagram id="BPMNDiagram_Process"',
+            ),
+            [],
+        ],
+        [
             "names a task moved into a sub-process, not the sub-process",
             NESTED,
             NESTED.replace('    <bpmn:task id="Task_Weigh" name="Weigh" />\n', "").replace(
@@ -275,5 +334,23 @@ describe("bpmnElementsEditedBetween with blocks that only moved", () => {
         ],
     ])("%s", (_case, base, edited, elements) => {
         expect(bpmnElementsEditedBetween(base, edited)).toEqual(elements);
+    });
+
+    it.each([
+        ["several lines", multiLineTask],
+        ["one line", oneLineTask],
+    ])("names no sub-process that moved while its children of %s swapped", (_lines, task) => {
+        const base = subProcesses(
+            task,
+            ["Sub_Pick", "Task_Find", "Task_Take"],
+            ["Sub_Pack", "Task_Wrap", "Task_Label"],
+        );
+        const edited = subProcesses(
+            task,
+            ["Sub_Pack", "Task_Wrap", "Task_Label"],
+            ["Sub_Pick", "Task_Take", "Task_Find"],
+        );
+
+        expect(bpmnElementsEditedBetween(base, edited)).toEqual([]);
     });
 });
