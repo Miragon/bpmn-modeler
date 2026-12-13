@@ -43,10 +43,13 @@ function answerPopupRequests(eventBus: EventBus): void {
     });
 }
 
-/** The panel's own blur handler: it commits the field's value outside the debounce. */
+/**
+ * The panel's own blur handler: it commits the field's value outside the debounce. preact/compat
+ * registers an input's `onBlur` as a native `focusout` listener.
+ */
 function commitOnBlur(input: HTMLElement): string[] {
     const committed: string[] = [];
-    input.addEventListener("blur", () => committed.push("blur commit"));
+    input.addEventListener("focusout", () => committed.push("blur commit"));
     return committed;
 }
 
