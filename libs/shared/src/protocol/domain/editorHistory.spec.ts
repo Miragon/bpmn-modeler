@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { isEditorHistoryStep } from "./editorHistory";
-import { EditorHistoryStepQuery } from "./modeler";
+import { isEditorHistoryStep, isHistoryMove, readHistoryMoves } from "./editorHistory";
+import { SyncDocumentCommand } from "./messages";
+import {
+    BpmnFileQuery,
+    EditorHistoryStepQuery,
+    OwnHistoryStepUnavailableQuery,
+    TakeOwnHistoryStepCommand,
+} from "./modeler";
 
 describe("the editor's history steps", () => {
     it.each([
@@ -18,5 +24,86 @@ describe("the editor's history steps", () => {
             type: "EditorHistoryStepQuery",
             step: "redo",
         });
+    });
+});
+
+describe("the moves of a page's command stack", () => {
+    it.each<[unknown, boolean]>([
+        ["execute", true],
+        ["undo", true],
+        ["redo", true],
+        ["clear", false],
+        ["Execute", false],
+        [1, false],
+        [undefined, false],
+    ])("reads %s as a move: %s", (value, move) => {
+        expect(isHistoryMove(value)).toBe(move);
+    });
+
+    it.each<[string, unknown, readonly string[] | undefined]>([
+        ["a list of moves", ["execute", "undo", "redo"], ["execute", "undo", "redo"]],
+        ["an empty list", [], []],
+        ["no list", undefined, undefined],
+        ["a list with an unknown move, as a whole", ["execute", "clear"], undefined],
+        ["a text", "execute", undefined],
+    ])("reads %s", (_case, value, moves) => {
+        expect(readHistoryMoves(value)).toEqual(moves);
+    });
+
+    it("sends the moves with the text they made", () => {
+        const sync = new SyncDocumentCommand("<x/>", 3, ["undo", "execute"]);
+
+        expect(sync).toMatchObject({ content: "<x/>", documentRevision: 3 });
+        expect(sync.historyMoves).toEqual(["undo", "execute"]);
+    });
+
+    it.each<[string, SyncDocumentCommand]>([
+        ["no moves", new SyncDocumentCommand("<x/>", 3)],
+        ["an empty list", new SyncDocumentCommand("<x/>", 3, [])],
+    ])("leaves the wire as it was with %s", (_case, sync) => {
+        expect(JSON.parse(JSON.stringify(sync))).toEqual({
+            type: "SyncDocumentCommand",
+            content: "<x/>",
+            documentRevision: 3,
+        });
+    });
+});
+
+describe("the host's own-edit history", () => {
+    it("asks the host for one step of it", () => {
+        expect(new TakeOwnHistoryStepCommand("undo")).toMatchObject({
+            type: "TakeOwnHistoryStepCommand",
+            step: "undo",
+        });
+    });
+
+    it.each([undefined, "outsideChange", "editorClosed"] as const)(
+        "answers that it holds no step, telling %s",
+        (tells) => {
+            expect(new OwnHistoryStepUnavailableQuery("redo", tells)).toMatchObject({
+                type: "OwnHistoryStepUnavailableQuery",
+                step: "redo",
+                tells,
+            });
+        },
+    );
+
+    it("offers the history and flags a text that is one of its steps", () => {
+        const query = new BpmnFileQuery("<x/>", "c8", "modeler", 2, {
+            ownHistory: true,
+            ownHistoryStep: true,
+        });
+
+        expect(query).toMatchObject({ ownHistory: true, ownHistoryStep: true });
+    });
+
+    it("leaves the file's wire as it was without the history", () => {
+        expect(Object.keys(JSON.parse(JSON.stringify(new BpmnFileQuery("<x/>", "c8"))))).toEqual([
+            "type",
+            "content",
+            "engine",
+            "viewerMode",
+            "documentRevision",
+        ]);
     });
 });

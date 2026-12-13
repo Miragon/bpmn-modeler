@@ -44,11 +44,91 @@ describe("parseFlushReply", () => {
             documentRevision: 2,
         });
     });
+
+    // TypeScript-only rows: the IntelliJ host never offers an own-edit history.
+    it.each<[string, unknown, FlushReply]>([
+        [
+            "the moves of an export",
+            ["undo", "execute"],
+            {
+                status: "flushed",
+                content: "<x/>",
+                documentRevision: 2,
+                historyMoves: ["undo", "execute"],
+            },
+        ],
+        [
+            "a list with an unknown move as no moves",
+            ["execute", "clear"],
+            { status: "flushed", content: "<x/>", documentRevision: 2 },
+        ],
+        [
+            "moves that are no list as none",
+            "execute",
+            { status: "flushed", content: "<x/>", documentRevision: 2 },
+        ],
+    ])("reads %s", (_case, historyMoves, reply) => {
+        expect(
+            parseFlushReply({
+                content: "<x/>",
+                status: "flushed",
+                documentRevision: 2,
+                historyMoves,
+            }),
+        ).toEqual(reply);
+    });
+
+    it("reads the moves of the reply the page posts", () => {
+        expect(
+            parseFlushReply(new DocumentFlushedCommand(4, "<x/>", "flushed", 2, ["execute"])),
+        ).toEqual({
+            status: "flushed",
+            content: "<x/>",
+            documentRevision: 2,
+            historyMoves: ["execute"],
+        });
+    });
+
+    it("reads no moves with a reply that has no export", () => {
+        expect(
+            parseFlushReply({ status: "clean", documentRevision: 2, historyMoves: ["execute"] }),
+        ).toEqual({
+            status: "clean",
+            documentRevision: 2,
+        });
+    });
 });
 
 describe("decideFlushWrite", () => {
     it.each(CASES.decide)("$case", ({ reply, observedSync, destructive, decision }) => {
         expect(decideFlushWrite(reply, observedSync ?? undefined, destructive)).toEqual(decision);
+    });
+
+    it.each<[string, number | undefined, FlushWriteDecision]>([
+        [
+            "at its revision",
+            2,
+            {
+                kind: "writeExport",
+                content: "<x/>",
+                documentRevision: 2,
+                historyMoves: ["execute"],
+            },
+        ],
+        [
+            "without a revision",
+            undefined,
+            { kind: "writeExport", content: "<x/>", historyMoves: ["execute"] },
+        ],
+    ])("writes an export with the moves that made it, %s", (_case, documentRevision, decision) => {
+        const reply: FlushReply = {
+            status: "flushed",
+            content: "<x/>",
+            historyMoves: ["execute"],
+            ...(documentRevision === undefined ? {} : { documentRevision }),
+        };
+
+        expect(decideFlushWrite(reply, undefined, false)).toEqual(decision);
     });
 
     it("has a row for every status a page sends", () => {

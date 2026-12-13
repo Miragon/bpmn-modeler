@@ -30,6 +30,7 @@
  * - {@link ApplyElementIdsQuery}          — rename the rows the host's panel left checked
  * - {@link CloseElementIdReviewQuery}     — stop posting the review's rows
  * - {@link WorkspaceDefinitionsQuery}     — answer a definition search with matches from other models
+ * - {@link OwnHistoryStepUnavailableQuery} — the host's own-edit history holds no step to take
  *
  * Commands (webview → extension host):
  * - {@link GetBpmnFileCommand}                — webview is ready; request the BPMN file
@@ -60,10 +61,11 @@
  * - {@link NavigateToImplementationCommand}   — jump to the source file implementing a task
  * - {@link SyncActivitiesCommand}             — push the diagram's task implementation references so the host maintains the activity→code map
  * - {@link SearchWorkspaceDefinitionsCommand} — search other models for messages, signals, errors or escalations
+ * - {@link TakeOwnHistoryStepCommand}         — the page's own stack holds no step; ask the host's own-edit history
  *
  * @see messages.ts for the base {@link Query} and {@link Command} classes.
  */
-import type { EditorHistoryStep } from "./editorHistory";
+import type { EditorHistoryStep, HostUndoHistoryResetCause } from "./editorHistory";
 import { Command, Query } from "./messages";
 import { DEFAULT_FORM_PREVIEW_AUTOMATIC } from "@miragon/bpmn-modeler-types/domain";
 import type {
@@ -141,6 +143,15 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
      */
     public readonly modeSwitch?: boolean;
 
+    /**
+     * The host keeps this document's own edits across a rebuilt page and a
+     * closed tab: an undo or redo the page's own stack cannot take asks it.
+     */
+    public readonly ownHistory?: boolean;
+
+    /** This text is a step the host took in that history, not an outside change. */
+    public readonly ownHistoryStep?: boolean;
+
     constructor(
         content: string,
         engine: DetectedEngine,
@@ -148,7 +159,12 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
         documentRevision = 0,
         hostOffer: Pick<
             BpmnFileQuery,
-            "defaultMode" | "locale" | "hostElementIdReview" | "modeSwitch"
+            | "defaultMode"
+            | "locale"
+            | "hostElementIdReview"
+            | "modeSwitch"
+            | "ownHistory"
+            | "ownHistoryStep"
         > = {},
     ) {
         super("BpmnFileQuery");
@@ -160,6 +176,8 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
         this.locale = hostOffer.locale;
         this.hostElementIdReview = hostOffer.hostElementIdReview;
         this.modeSwitch = hostOffer.modeSwitch;
+        this.ownHistory = hostOffer.ownHistory;
+        this.ownHistoryStep = hostOffer.ownHistoryStep;
     }
 }
 
@@ -374,6 +392,21 @@ export class EditorHistoryStepQuery extends Query<"EditorHistoryStepQuery"> {
     constructor(step: EditorHistoryStep) {
         super("EditorHistoryStepQuery");
         this.step = step;
+    }
+}
+
+/**
+ * The host's own-edit history holds no step the page asked for with
+ * {@link TakeOwnHistoryStepCommand}; `tells` is why it was reset, once.
+ */
+export class OwnHistoryStepUnavailableQuery extends Query<"OwnHistoryStepUnavailableQuery"> {
+    public readonly step: EditorHistoryStep;
+    public readonly tells?: HostUndoHistoryResetCause;
+
+    constructor(step: EditorHistoryStep, tells?: HostUndoHistoryResetCause) {
+        super("OwnHistoryStepUnavailableQuery");
+        this.step = step;
+        this.tells = tells;
     }
 }
 
@@ -598,6 +631,20 @@ export class WorkspaceDefinitionsQuery extends Query<"WorkspaceDefinitionsQuery"
 export class GetBpmnFileCommand extends Command<"GetBpmnFileCommand"> {
     constructor() {
         super("GetBpmnFileCommand");
+    }
+}
+
+/**
+ * The page's own stack holds no step for an undo or redo: the host takes it in
+ * its own-edit history, which a {@link BpmnFileQuery} offered, and renders the
+ * text, or answers {@link OwnHistoryStepUnavailableQuery}.
+ */
+export class TakeOwnHistoryStepCommand extends Command<"TakeOwnHistoryStepCommand"> {
+    public readonly step: EditorHistoryStep;
+
+    constructor(step: EditorHistoryStep) {
+        super("TakeOwnHistoryStepCommand");
+        this.step = step;
     }
 }
 

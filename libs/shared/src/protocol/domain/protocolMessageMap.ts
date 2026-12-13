@@ -104,6 +104,7 @@ import type {
     LanguageQuery,
     NewModelEngineDismissedQuery,
     NavigateToImplementationCommand,
+    OwnHistoryStepUnavailableQuery,
     NavigateToReferencedModelCommand,
     OpenAllScriptTasksQuery,
     OpenScriptEditorCommand,
@@ -133,6 +134,7 @@ import type {
     SyncDiffPlaneQuery,
     SyncDiffSelectionQuery,
     SyncViewportQuery,
+    TakeOwnHistoryStepCommand,
     TargetSavedQuery,
     TextClipboardQuery,
     UpdateFormOutputValuesCommand,
@@ -164,6 +166,7 @@ export type ProtocolQuery =
     | BpmnlintInPageQuery
     | FocusElementQuery
     | EditorHistoryStepQuery
+    | OwnHistoryStepUnavailableQuery
     | BpmnModelerSettingQuery
     | DmnModelerSettingQuery
     | PropertiesPanelStateQuery
@@ -220,6 +223,7 @@ export type ProtocolCommand =
     | ShowInfoCommand
     | RequestFocusCommand
     | GetBpmnFileCommand
+    | TakeOwnHistoryStepCommand
     | GetDiagramAsSVGCommand
     | GetDmnFileCommand
     | GetFormFileCommand

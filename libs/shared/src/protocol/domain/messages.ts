@@ -1,5 +1,7 @@
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
+import type { HistoryMove } from "./editorHistory";
+
 /**
  * Base message abstractions for the VS Code extension ↔ webview communication protocol.
  *
@@ -42,11 +44,14 @@ export abstract class Command<TType extends string = string> {
 export class SyncDocumentCommand extends Command<"SyncDocumentCommand"> {
     public readonly content: string;
     public readonly documentRevision: number;
+    /** The command-stack moves that made `content`; absent on a page that reports none. */
+    public readonly historyMoves?: readonly HistoryMove[];
 
-    constructor(content: string, documentRevision = 0) {
+    constructor(content: string, documentRevision = 0, historyMoves?: readonly HistoryMove[]) {
         super("SyncDocumentCommand");
         this.content = content;
         this.documentRevision = documentRevision;
+        if (historyMoves?.length) this.historyMoves = historyMoves;
     }
 }
 
@@ -107,18 +112,22 @@ export class DocumentFlushedCommand extends Command<"DocumentFlushedCommand"> {
 
     public readonly status: DocumentFlushStatus;
     public readonly documentRevision?: number;
+    /** The command-stack moves that made `content`, as on {@link SyncDocumentCommand}. */
+    public readonly historyMoves?: readonly HistoryMove[];
 
     constructor(
         token: number,
         content?: string,
         status: DocumentFlushStatus = content === undefined ? "clean" : "flushed",
         documentRevision?: number,
+        historyMoves?: readonly HistoryMove[],
     ) {
         super("DocumentFlushedCommand");
         this.token = token;
         this.content = content;
         this.status = status;
         this.documentRevision = documentRevision;
+        if (historyMoves?.length) this.historyMoves = historyMoves;
     }
 }
 

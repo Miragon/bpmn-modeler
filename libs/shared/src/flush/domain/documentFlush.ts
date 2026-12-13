@@ -1,3 +1,4 @@
+import { type HistoryMove, readHistoryMoves } from "../../protocol/domain/editorHistory";
 import {
     DOCUMENT_FLUSH_STATUSES,
     type DocumentFlushStatus,
@@ -22,7 +23,12 @@ export function isFlushQuery(message: {
 
 /** A page's `DocumentFlushedCommand` as a host acts on it. */
 export type FlushReply =
-    | { readonly status: "flushed"; readonly content: string; readonly documentRevision?: number }
+    | {
+          readonly status: "flushed";
+          readonly content: string;
+          readonly documentRevision?: number;
+          readonly historyMoves?: readonly HistoryMove[];
+      }
     | {
           readonly status: Exclude<DocumentFlushStatus, "flushed">;
           readonly documentRevision?: number;
@@ -37,7 +43,12 @@ export type ObservedPageSync =
     | { readonly status: "synced"; readonly content: string; readonly documentRevision: number };
 
 export type FlushWriteDecision =
-    | { readonly kind: "writeExport"; readonly content: string; readonly documentRevision?: number }
+    | {
+          readonly kind: "writeExport";
+          readonly content: string;
+          readonly documentRevision?: number;
+          readonly historyMoves?: readonly HistoryMove[];
+      }
     | {
           readonly kind: "writeObservedSync";
           readonly content: string;
@@ -58,6 +69,7 @@ export function parseFlushReply(message: {
     readonly content?: unknown;
     readonly status?: unknown;
     readonly documentRevision?: unknown;
+    readonly historyMoves?: unknown;
 }): FlushReply | undefined {
     const content = message.content ?? undefined;
     if (content !== undefined && typeof content !== "string") {
@@ -73,8 +85,10 @@ export function parseFlushReply(message: {
     if (status !== "flushed") {
         return { status, ...revision };
     }
-    return content === undefined
-        ? { status: "unavailable", ...revision }
+    if (content === undefined) return { status: "unavailable", ...revision };
+    const historyMoves = readHistoryMoves(message.historyMoves);
+    return historyMoves?.length
+        ? { status, content, ...revision, historyMoves }
         : { status, content, ...revision };
 }
 
@@ -85,13 +99,13 @@ export function decideFlushWrite(
     destructive: boolean,
 ): FlushWriteDecision {
     if (reply.status === "flushed") {
-        return reply.documentRevision === undefined
-            ? { kind: "writeExport", content: reply.content }
-            : {
-                  kind: "writeExport",
-                  content: reply.content,
-                  documentRevision: reply.documentRevision,
-              };
+        const { content, documentRevision, historyMoves } = reply;
+        return {
+            kind: "writeExport",
+            content,
+            ...(documentRevision === undefined ? {} : { documentRevision }),
+            ...(historyMoves === undefined ? {} : { historyMoves }),
+        };
     }
     if (observedSync?.status === "failed") {
         return { kind: "syncFailed" };
