@@ -46,9 +46,10 @@ made it, so a co-writer's change came undone for everyone
   `diagram.clear`); keeping it is the element-level import's job
   ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). A rebuilt page starts empty too:
   a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch, or a tab
-  moved to another area in the desktop app. The first undo or redo that then finds nothing says
-  why, once per reset (`UndoHistoryReset`); a flag in the webview state carries "had history"
-  across a rebuild. A language refresh and a switch to or from View clear silently. The hint wraps
+  moved to another area in the desktop app. Where the core keeps the own-edit history (below), an
+  undo or redo the emptied stack cannot take asks it. The first one that then finds nothing on the
+  page and in the core says why, once per reset (`UndoHistoryReset`); a flag in the webview state
+  carries "had history" across a rebuild. A language refresh and a switch to or from View clear silently. The hint wraps
   the stack's `undo` and `redo`, since the C7 and C8 panels undo on it past the editor actions.
 - **The hint is the page's**, over the canvas, translated and announced politely: it shows where
   the eyes are when a key seems to do nothing, needs no host round trip and no status slot (which
@@ -87,8 +88,8 @@ page's stack cannot take (after a rebuilt page, a re-import of a language or mod
 asks it ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)). This reverses the earlier
 rejection of a history kept in the core: users had undo after closing and reopening a tab through
 VS Code's document undo until #2990 gave that up, and a history of own texts brings it back without
-its flaw. The core half landed first; the page's moves and routing and the VS Code retention
-adapter follow in #3088's next PRs, and until then no page sends a move or asks.
+its flaw. The VS Code retention adapter follows in #3088's last PR; until then every closed history
+is kept.
 
 - **Own texts only.** The history holds the texts the page synced, placed by the command-stack moves
   each sync and save flush carries with its text (`historyMoves`), so an undo after a page undo goes
@@ -117,6 +118,22 @@ adapter follow in #3088's next PRs, and until then no page sends a move or asks.
 - **Bounds.** 8 Mi characters per history (the oldest steps go; the page still holds them while it
   is open, and after a reopen the first undo past them tells the closed editor) and 16 Mi across
   closed ones (the earliest closed goes, leaving its cause).
+- **The page's side.** The BPMN page notes each `commandStack.changed` call (execute, undo, redo; a
+  clear is none) in a `HistoryMoveLedger` while the newest host file offers the history
+  (`ownHistory`), so IntelliJ's wire is unchanged. A sync or a save's export takes the moves in the
+  task that reads the text, before its first await, so a command run while the export is awaited
+  goes with the next text. A host import drops the moves noted before it: they made a text it
+  replaced; a command the import ran is kept. Ctrl+Z, Ctrl+Shift+Z and the panels reach the stack's
+  wrapped `undo` and `redo`, which ask the core (`TakeOwnHistoryStepCommand`) only when the stack
+  holds no step and the core offers the history (`historyStepRoute`). The page first sends its
+  pending sync, so the core takes the step behind it, and holds its edits under an inert lock until
+  the step's text was imported or the core answered `OwnHistoryStepUnavailableQuery`, at most
+  `HOST_REPLY_TIMEOUT_MS`: an edit that crossed the step would be merged and end the history there.
+- **One hint per reset, the core's cause first.** A file flagged `ownHistoryStep` owes no
+  outside-change hint at its import, unless an ordinary file folded it into its own import, and it
+  clears what the page owed: the history the page lost was not lost. When the core finds no step it
+  tells its own cause (`editorClosed`, `outsideChange`), else the page tells its own
+  (`outsideChange`, `pageReloaded`), once. Asking the core needs no hint of the page's on the way.
 - **Hosts.** IntelliJ keeps none: its revisions are the host's, and its page dies with its editor, so
   it never had a restore; Orca has no core session. The desktop app's flush before a tab move or a
   shutdown writes an unsynced export into Theia's model itself, without moves, which the core reads
@@ -140,4 +157,9 @@ store's, the services' and the contract specs, and the composition specs that pi
 retain. The own-edit history is held by `ownEditHistory.spec.ts`, `closedHistories.spec.ts`,
 `OwnEditHistories.spec.ts`, `OwnHistoryStep.spec.ts`, the own-history cases of
 `EditorDocumentSync.spec.ts`, `BpmnModelerService.spec.ts` and `BpmnEditorFeature.spec.ts`, and the
-surface coverage tables, which route `TakeOwnHistoryStepCommand` only where the history is kept.
+surface coverage tables, which route `TakeOwnHistoryStepCommand` only where the history is kept. The
+page's side is held by `historyMoveLedger.spec.ts`, `historyStepRoute.spec.ts`, the move cases of
+`webviewDocumentSync.spec.ts` and `flushResponder.spec.ts`, `ownHistorySteps.spec.ts`,
+`surfaceUndoHistory.spec.ts`, the webview's `ownEditHistory.browser.spec.ts` against the emulated
+host's copy of the core's rule (`testing/hostOwnHistory.ts`, which the webview cannot import), and
+the `bpmn-editor` smoke cases for Reload Modeler and a closed and reopened tab.
