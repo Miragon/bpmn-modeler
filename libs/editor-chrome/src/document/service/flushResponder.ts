@@ -41,7 +41,10 @@ export interface FlushSource {
     beginDestructiveFlush(): void;
     /** Restores interaction when the host declines the destructive action. */
     endDestructiveFlush(): void;
-    /** Exports the full document, with the waiting input the source tracks applied. */
+    /**
+     * Exports the full document, with the waiting input the source tracks
+     * applied and the sync it owes sent ahead.
+     */
     exportContent(): Promise<FlushExport>;
 }
 
@@ -52,7 +55,7 @@ export interface FlushSource {
  *
  * - **the normal sync remains a fallback.** An edit goes out with its change,
  *   so a flush finds pending only panel input still in its debounce or a sync
- *   a running import holds back. A save leaves that sync to its own path; a
+ *   a running import holds back. A save's export sends that sync ahead of it; a
  *   destructive flush locks interaction and drains it before exporting. In
  *   either case a lost reply cannot strand the only copy of an edit.
  * - **the pending gates protect host-authoritative content.** The webview model

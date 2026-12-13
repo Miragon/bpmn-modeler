@@ -610,7 +610,7 @@ describe("WebviewDocumentSync", () => {
             expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1, ["execute"])]);
         });
 
-        it("go out with a save's export, and the sync after it carries none", async () => {
+        it("go out with the sync a save sends ahead of its export, so the host stores the text before the save writes it", async () => {
             const { sync, posted } = createSync();
 
             sync.noteHistoryMove("execute");
@@ -618,11 +618,66 @@ describe("WebviewDocumentSync", () => {
             await sync.respondToFlush(new FlushDocumentQuery(3));
             await endOfTask();
 
-            expect(posted).toHaveLength(2);
-            expect(posted).toContainEqual(
-                new DocumentFlushedCommand(3, "<exported/>", "flushed", 0, ["execute"]),
-            );
-            expect(posted).toContainEqual(new SyncDocumentCommand("<exported/>", 0));
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<exported/>", 0, ["execute"]),
+                new DocumentFlushedCommand(3, "<exported/>", "flushed", 0),
+            ]);
+        });
+
+        it("of panel input a save applies go out with the sync it sends ahead of its export", async () => {
+            let inputWaits = true;
+            const context = createSync({
+                hasPendingInput: () => inputWaits,
+                flushPendingInput: () => {
+                    if (!inputWaits) return;
+                    inputWaits = false;
+                    context.sync.noteHistoryMove("execute");
+                    context.sync.scheduleSync();
+                },
+            });
+            const { sync, posted } = context;
+
+            await sync.respondToFlush(new FlushDocumentQuery(3));
+            await endOfTask();
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<exported/>", 0, ["execute"]),
+                new DocumentFlushedCommand(3, "<exported/>", "flushed", 0),
+            ]);
+        });
+
+        it("of a sync whose export failed go out with the next sync", async () => {
+            const exportDocument = vi
+                .fn()
+                .mockRejectedValueOnce(new Error("no diagram"))
+                .mockResolvedValue("<second/>");
+            const { sync, posted } = createSync({ exportDocument });
+
+            sync.noteHistoryMove("execute");
+            sync.scheduleSync();
+            await endOfTask();
+            sync.noteHistoryMove("undo");
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(posted.filter((message) => message instanceof SyncDocumentCommand)).toEqual([
+                new SyncDocumentCommand("<second/>", 0, ["execute", "undo"]),
+            ]);
+        });
+
+        it("of a save whose export failed go out with the next sync", async () => {
+            const exportDocument = vi
+                .fn()
+                .mockRejectedValueOnce(new Error("no diagram"))
+                .mockResolvedValue("<second/>");
+            const { sync, posted } = createSync({ exportDocument });
+
+            sync.noteHistoryMove("undo");
+            await expect(sync.exportContent()).rejects.toThrow("no diagram");
+            sync.scheduleSync();
+            await endOfTask();
+
+            expect(posted).toEqual([new SyncDocumentCommand("<second/>", 0, ["undo"])]);
         });
 
         it("go out with the drained sync of a destructive flush, not with its export", async () => {

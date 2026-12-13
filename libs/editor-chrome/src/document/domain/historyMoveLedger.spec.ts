@@ -46,4 +46,25 @@ describe("HistoryMoveLedger", () => {
 
         expect(ledger.takeAll()).toEqual(["execute"]);
     });
+
+    it("puts moves an export could not send back ahead of the ones noted since", () => {
+        const ledger = ledgerWith(["execute"]);
+
+        const unsent = ledger.take();
+        ledger.note("undo");
+        unsent.putBack();
+
+        expect(ledger.takeAll()).toEqual(["execute", "undo"]);
+    });
+
+    it("does not put back moves a host import made void after they were taken", () => {
+        const ledger = ledgerWith(["execute"]);
+
+        const unsent = ledger.take();
+        ledger.discardAll();
+        ledger.note("undo");
+        unsent.putBack();
+
+        expect(ledger.takeAll()).toEqual(["undo"]);
+    });
 });

@@ -175,8 +175,10 @@ export class WebviewDocumentSync implements FlushSource {
 
     async exportContent(): Promise<FlushExport> {
         this.surface.flushPendingInput?.();
-        const historyMoves = this.historyMoves.takeAll();
-        return { content: await this.surface.exportDocument(), historyMoves };
+        // The sync owed goes out first with its moves: a save's write of the same
+        // text that reached the host ahead of it would place that text without them.
+        await this.outbound.drain();
+        return this.exportWithMoves();
     }
 
     /** A move of the page's command stack, sent with the next text the page exports. */
@@ -226,9 +228,7 @@ export class WebviewDocumentSync implements FlushSource {
         try {
             const revisionAtExport = this.revisions.representedRevision;
             const importsAtExport = this.revisions.importCount;
-            // Taken in the task the export reads the document in, so they match its text.
-            const historyMoves = this.historyMoves.takeAll();
-            const content = await this.surface.exportDocument();
+            const { content, historyMoves } = await this.exportWithMoves();
             // Sent even when a host import finished meanwhile: the content was made
             // against `revisionAtExport`, and the host decides on that revision.
             this.post(new SyncDocumentCommand(content, revisionAtExport, historyMoves));
@@ -243,6 +243,17 @@ export class WebviewDocumentSync implements FlushSource {
                     documentSyncFailed: true,
                 }),
             );
+        }
+    }
+
+    private async exportWithMoves(): Promise<Required<FlushExport>> {
+        // Taken in the task the export reads the document in, so they match its text.
+        const taken = this.historyMoves.take();
+        try {
+            return { content: await this.surface.exportDocument(), historyMoves: taken.moves };
+        } catch (error) {
+            taken.putBack();
+            throw error;
         }
     }
 
