@@ -1026,3 +1026,92 @@ describe("BpmnModelerService with a page kept alive behind another tab", () => {
         expect(editor.posted).toEqual([]);
     });
 });
+
+describe("a BPMN editor reopened after one of its file closed", () => {
+    async function openEditor(host: TestHost, service: BpmnModelerService) {
+        const editor = await host.openSession(PATH, [
+            new DocumentRenderParticipant(service, ".bpmn", host.notifier),
+        ]);
+        editor.content = C8_DOC;
+        return editor;
+    }
+
+    async function closedWithEdit(options: BpmnModelerServiceOptions) {
+        const host = createTestHost({});
+        const service = createServiceFor(host, options);
+        const closing = await openEditor(host, service);
+        await service.sync(closing.id, C7_DOC);
+        closing.dispose();
+        return { host, service };
+    }
+
+    async function firstRender(host: TestHost, service: BpmnModelerService) {
+        const reopened = await openEditor(host, service);
+        await service.display(reopened.id);
+        return reopened.postedOfType<BpmnFileQuery>("BpmnFileQuery")[0];
+    }
+
+    it.each([
+        { options: { undoHintAfterReopen: true }, told: true },
+        { options: {}, told: false },
+    ])(
+        "tells the page the closed editor held undo history ($options)",
+        async ({ options, told }) => {
+            const { host, service } = await closedWithEdit(options);
+
+            const query = await firstRender(host, service);
+
+            expect(query.undoHistoryClosedWithEditor).toBe(told);
+        },
+    );
+
+    it("tells the page nothing at a first open", async () => {
+        const host = createTestHost({});
+        const service = createServiceFor(host, { undoHintAfterReopen: true });
+
+        const query = await firstRender(host, service);
+
+        expect(query.undoHistoryClosedWithEditor).toBe(false);
+    });
+
+    it.each<{ case: string; content: string; outcome: DocumentWriteOutcome }>([
+        { case: "refused", content: C7_DOC, outcome: "refused" },
+        { case: "stale", content: C7_DOC, outcome: "stale" },
+    ])("counts no page edit the host $case", async ({ content, outcome }) => {
+        const host = createTestHost({});
+        const service = createServiceFor(host, { undoHintAfterReopen: true });
+        const closing = await openEditor(host, service);
+        vi.spyOn(host.documents, "write").mockResolvedValueOnce(outcome);
+        await service.sync(closing.id, content);
+        closing.dispose();
+
+        const query = await firstRender(host, service);
+
+        expect(query.undoHistoryClosedWithEditor).toBe(false);
+    });
+
+    it("tells every render of the reopened editor, as a page rebuilt later starts empty too", async () => {
+        const { host, service } = await closedWithEdit({ undoHintAfterReopen: true });
+        const reopened = await openEditor(host, service);
+        await service.display(reopened.id);
+
+        await service.display(reopened.id);
+
+        expect(
+            reopened
+                .postedOfType<BpmnFileQuery>("BpmnFileQuery")
+                .map((query) => query.undoHistoryClosedWithEditor),
+        ).toEqual([true, true]);
+    });
+
+    it("hands the history's end to an editor that replaces the open one", async () => {
+        const host = createTestHost({});
+        const service = createServiceFor(host, { undoHintAfterReopen: true });
+        const replaced = await openEditor(host, service);
+        await service.sync(replaced.id, C7_DOC);
+
+        const query = await firstRender(host, service);
+
+        expect(query.undoHistoryClosedWithEditor).toBe(true);
+    });
+});

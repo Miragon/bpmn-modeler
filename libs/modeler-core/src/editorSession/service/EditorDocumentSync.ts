@@ -1,3 +1,4 @@
+import { ClosedEditorHistories } from "../domain/closedEditorHistories";
 import { DocumentReadHistory } from "../domain/documentReadHistory";
 import {
     DocumentSyncOutcome,
@@ -53,11 +54,14 @@ export class EditorDocumentSync {
      * @param crossingEditRules Merge a page edit made against a replaced
      *   revision instead of answering it `stale`. Only where the core counts the
      *   revisions, so its revision texts are exact.
+     * @param closedHistories Remembers which documents an editor closed with
+     *   page edits, for the page of the editor that reopens one.
      */
     constructor(
         private readonly store: EditorSessionStore,
         private readonly document: EditorSessionDocuments,
         crossingEditRules?: CrossingEditDocumentRules,
+        private readonly closedHistories?: ClosedEditorHistories,
     ) {
         this.crossingEdits =
             crossingEditRules &&
@@ -70,12 +74,19 @@ export class EditorDocumentSync {
         this.guards.set(editorId, new ModelerSession(editorId));
         this.histories.set(editorId, new DocumentReadHistory());
         this.initializations.delete(editorId);
+        this.closedHistories?.opened(editorId);
     }
 
     dispose(editorId: string): void {
         this.guards.delete(editorId);
         this.histories.delete(editorId);
         this.initializations.delete(editorId);
+        this.closedHistories?.closed(editorId);
+    }
+
+    /** Whether the editor started after one of its document closed holding page edits. */
+    reopenedWithoutHistory(editorId: string): boolean {
+        return this.closedHistories?.reopenedWithoutHistory(editorId) ?? false;
     }
 
     /**
@@ -179,6 +190,7 @@ export class EditorDocumentSync {
         const session = this.store.captureEditorSession(editorId);
         const outcome = await this.write(editorId, content, documentRevision);
         if (documentHoldsWrite(outcome)) {
+            this.closedHistories?.edited(editorId);
             this.rememberText(editorId, session, {
                 content,
                 revision: writeBaseRevision(documentRevision),

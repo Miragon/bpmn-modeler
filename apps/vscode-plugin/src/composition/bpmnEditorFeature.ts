@@ -118,6 +118,7 @@ export function register(
             },
             lintingPreference: new VsCodeLintingPreference(),
             propertiesPanelState: new PropertiesPanelStateRepository(context),
+            undoHintAfterReopen: true,
         },
         {
             navigation: navigation.editorContribution,

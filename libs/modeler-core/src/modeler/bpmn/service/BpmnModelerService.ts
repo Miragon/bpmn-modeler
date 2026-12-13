@@ -4,6 +4,7 @@ import {
     DocumentSyncOutcome,
     mergedIntoDocument,
 } from "../../../editorSession/domain/documentWrite";
+import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
 import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
@@ -32,6 +33,12 @@ export interface BpmnModelerServiceOptions {
      * write leaves no base at its revision.
      */
     readonly crossingEdits?: CrossingEditDocumentRules;
+    /**
+     * Given where a page's undo history ends with its editor: an editor
+     * reopened after one of its file closed holding page edits tells its page,
+     * which says so when an undo then finds nothing.
+     */
+    readonly undoHintAfterReopen?: boolean;
 }
 
 /**
@@ -52,7 +59,12 @@ export class BpmnModelerService {
         private readonly settings: SettingsPort,
         private readonly options: BpmnModelerServiceOptions = {},
     ) {
-        this.documents = new EditorDocumentSync(editorStore, document, options.crossingEdits);
+        this.documents = new EditorDocumentSync(
+            editorStore,
+            document,
+            options.crossingEdits,
+            options.undoHintAfterReopen ? new ClosedEditorHistories() : undefined,
+        );
         this.engineVersion = new BpmnEngineVersionChange(
             editorStore,
             this.documents,
@@ -106,6 +118,8 @@ export class BpmnModelerService {
                         locale: this.settings.getLanguage(),
                         hostElementIdReview: this.options.hostElementIdReview ?? false,
                         modeSwitch: this.options.modeSwitch ?? true,
+                        undoHistoryClosedWithEditor:
+                            this.documents.reopenedWithoutHistory(editorId),
                     }),
                 );
                 if (outcome === "unloaded" || outcome === "owed") {

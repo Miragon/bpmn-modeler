@@ -17,7 +17,7 @@ const ORIGINAL_TASK_NAME = "Check order";
 const RENAMED_TASK_NAME = "Ship order";
 const END_EVENT_ID = "End_Order";
 const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";
-const PAGE_RELOADED_HINT = "Undo history was reset when this editor was reloaded.";
+const PAGE_REBUILT_HINT = "Undo history was reset when this editor was closed or reloaded.";
 
 async function taskNameInFile(file: string): Promise<string | undefined> {
     try {
@@ -321,8 +321,31 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await clickEmptyCanvas(webview);
         await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
 
-        await undoHistoryHint(webview, PAGE_RELOADED_HINT).waitFor({ state: "visible" });
+        await undoHistoryHint(webview, PAGE_REBUILT_HINT).waitFor({ state: "visible" });
         await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("takes back nothing by Ctrl+Z after the tab is closed and the file reopened, and says why", async () => {
+        const file = suite.file(BPMN_FILE);
+        let webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+s`);
+        await expect.poll(() => vscode().isActiveTabDirty()).toBe(false);
+        await vscode().closeEditorTab(/^smoke\.bpmn/);
+
+        webview = await suite.open(
+            BPMN_FILE,
+            async (shown) => (await taskLabel(shown)) === RENAMED_TASK_NAME,
+        );
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await undoHistoryHint(webview, PAGE_REBUILT_HINT).waitFor({ state: "visible" });
+        await settle(webview);
+        expect(await taskLabel(webview)).toBe(RENAMED_TASK_NAME);
         expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
         expect(await vscode().takeDocumentChanges(file)).toEqual([]);
     });

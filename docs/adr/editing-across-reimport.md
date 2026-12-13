@@ -257,8 +257,14 @@ made it, so a co-writer's change came undone for everyone
   ([#3072](https://github.com/Miragon/bpmn-modeler/issues/3072)): a user working alone lost undo
   on every tab switch. Costs: about 54 MB (PSS) per hidden 281 KB diagram, 14 MB per small one
   (Linux); all BPMN pages share one renderer process, so one crash takes every BPMN tab; retain is
-  per view type, so the diff and merge panes are kept too, at pure cost. Closing and reopening a
-  tab clears the history with no hint ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)).
+  per view type, so the diff and merge panes are kept too, at pure cost.
+- **Closing a tab ends its history**, as in other web modelers; the reopened page's first empty
+  undo says so ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)). The core marks,
+  per file and window session, an editor closed after a held page edit or itself reopened so
+  (`ClosedEditorHistories`); the next page reads the mark from `BpmnFileQuery`. An outside change
+  keeps the mark, so the cause can be off. VS Code and the desktop app only: IntelliJ never
+  restored a history. Cost: Ctrl+Z after save, close and reopen undoes nothing, where the
+  document undo restored its stack.
 - **A hidden page imports nothing.** What makes a page kept hidden re-import (an editor's document
   and language, a diff or merge pane's file) waits until it is shown, then goes out once with the
   newest value; the document first, since the language's re-import clears the history silently
@@ -269,8 +275,9 @@ made it, so a co-writer's change came undone for everyone
   affects, hidden ones too. A page torn down while hidden (DMN, Form) is posted to as before;
   IntelliJ keeps its JCEF page and reports no visibility.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
-  tell for sure whose change is on top), and a history kept in the core. Parking the least recent
-  hidden pages is held in reserve should the memory cost bite.
+  tell for sure whose change is on top), and a history kept in the core to restore after a reopen
+  (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the least
+  recent hidden pages is held in reserve should the memory cost bite.
 
 DMN and the form editor keep the document undo and are not retained
 ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)): outside the collaboration scope,
@@ -287,14 +294,14 @@ panel DOM and the CodeMirror lookup the panel input put-back reads. The rules ar
 specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
 `gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`), the panel library's
 `panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
-`editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock,
-`diagramXml.spec.ts`, `diagramTextGuard.spec.ts` and `diagramTextGuard.browser.spec.ts` for the
-guard (on every surface it agrees with bpmn-js's import on fixed texts and on each cut of four at a
-tag's end, and a rejection leaves no trace), the gated
-`importBlock.browser.spec.ts` for its cost, the
-[editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
-and the webview's `peerChange*` browser specs. Undo is held by `undoHistoryReset.spec.ts`,
-`undoKeyGuard.spec.ts`, the webview's `undoAfterOutsideChange.browser.spec.ts`,
-`EditorHistoryController.spec.ts`, the manifest contract and the `bpmn-editor` VS Code smoke suite.
-The owed posts are held by their domain specs, the store's, the services' and the contract specs,
-and the composition specs that pin which editors retain.
+`editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock, `diagramXml.spec.ts`,
+`diagramTextGuard.spec.ts` and `diagramTextGuard.browser.spec.ts` for the guard (on every surface it
+agrees with bpmn-js's import on fixed texts and on each cut of four at a tag's end, and a rejection
+leaves no trace), the gated `importBlock.browser.spec.ts` for its cost, the [editable-surface
+contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts) and the webview's
+`peerChange*` browser specs. Undo is held by `undoHistoryReset.spec.ts`,
+`closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`, the webview's
+`undoAfterOutsideChange.browser.spec.ts`, `EditorHistoryController.spec.ts`, the manifest contract
+and the `bpmn-editor` VS Code smoke suite. The owed posts are held by their domain specs, the
+store's, the services' and the contract specs, and the composition specs that pin which editors
+retain.
