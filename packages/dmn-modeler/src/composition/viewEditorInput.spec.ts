@@ -92,6 +92,16 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
         }
     });
 
+    afterAll(async () => {
+        const requestAnimationFrame = window.requestAnimationFrame;
+        let lateFrameRequests = 0;
+        window.requestAnimationFrame = () => ++lateFrameRequests;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        window.requestAnimationFrame = requestAnimationFrame;
+
+        expect(lateFrameRequests).toBe(0);
+    }, 5000);
+
     afterEach(() => {
         vi.useRealTimers();
         modeler?.destroy();
