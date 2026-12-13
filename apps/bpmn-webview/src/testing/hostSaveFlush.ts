@@ -1,5 +1,6 @@
 import {
     decideFlushWrite,
+    type ReportedHistoryMoves,
     type DocumentFlushStatus,
     type FlushWriteDecision,
 } from "@miragon/bpmn-modeler-shared";
@@ -34,7 +35,11 @@ export interface DocumentFlushRecord {
 type SavedDocument = Pick<HostDocument, "isDirty" | "revision" | "markSaved">;
 
 /** The revision-checked write a page sync takes, whose echo the host does not render. */
-type WebviewWrite = (content: string, documentRevision: number | undefined) => DocumentSyncOutcome;
+type WebviewWrite = (
+    content: string,
+    documentRevision: number | undefined,
+    historyMoves: ReportedHistoryMoves | undefined,
+) => DocumentSyncOutcome;
 
 /**
  * VS Code saving the document with our save participant: the
@@ -77,7 +82,7 @@ export class HostSaveFlush {
         const hostRevision = this.document.revision;
         const outcome =
             decision.kind === "writeExport"
-                ? this.write(decision.content, decision.documentRevision)
+                ? this.write(decision.content, decision.documentRevision, decision.historyMoves)
                 : "none";
         this.document.markSaved();
         const record: DocumentFlushRecord = {

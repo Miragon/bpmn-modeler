@@ -69,11 +69,22 @@ function setup(surfaceOverrides: Partial<SurfaceFake> = {}) {
     const surface = makeSurface(surfaceOverrides);
     const page = makePage();
     const translator = makeTranslator();
+    const hostFiles: string[] = [];
+    const ownHistory = {
+        hostFileArrived: (file: BpmnFileQuery) => hostFiles.push(`arrived ${file.content}`),
+        hostFileSettled: (file: BpmnFileQuery) => hostFiles.push(`settled ${file.content}`),
+    };
     const session = new BpmnDocumentSession(
         { postMessage: (m) => posted.push(m) },
-        { surface, page, translator, pageInertLocks: createInertLockGroup(document.body) },
+        {
+            surface,
+            page,
+            translator,
+            pageInertLocks: createInertLockGroup(document.body),
+            ownHistory,
+        },
     );
-    return { session, surface, page, translator, posted };
+    return { session, surface, page, translator, posted, hostFiles };
 }
 
 // Applying the held value edits the diagram, as the panel's modeling command does.
@@ -592,6 +603,59 @@ describe("BpmnDocumentSession", () => {
             expect(context.page.reloadPage).toHaveBeenCalledOnce();
             expect(context.surface.importDocument).not.toHaveBeenCalledWith("<c8 />");
             expect(document.body.inert).toBe(true);
+        });
+    });
+
+    describe("the host's own-edit history", () => {
+        it("hears of each host file before its import and once it settled", async () => {
+            const context = setup({
+                importDocument: vi.fn(async (content: string | undefined) => {
+                    context.hostFiles.push(`imported ${content}`);
+                }),
+            });
+            await openSession(context);
+            context.hostFiles.length = 0;
+
+            await pushHostFile(context.session, hostFile("<step />", 2));
+
+            expect(context.hostFiles).toEqual([
+                "arrived <step />",
+                "imported <step />",
+                "settled <step />",
+            ]);
+        });
+
+        it("hears of the first host file, which tells whether the host keeps a history", async () => {
+            const context = setup();
+
+            await importInitialFile(context);
+
+            expect(context.hostFiles[0]).toBe("arrived <initial />");
+        });
+
+        it("hears that a stale host file settled without arriving", async () => {
+            const context = setup();
+            await openSession(context, 3);
+            context.hostFiles.length = 0;
+
+            await context.session.receiveHostFile(hostFile("<old />", 2));
+
+            expect(context.hostFiles).toEqual(["settled <old />"]);
+        });
+
+        it("hears that a file settled when its import failed", async () => {
+            const context = setup();
+            await openSession(context);
+            context.surface.importDocument.mockRejectedValueOnce(new Error("broken"));
+            context.hostFiles.length = 0;
+
+            const received = context.session
+                .receiveHostFile(hostFile("<broken />", 2))
+                .catch(() => {});
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+            await received;
+
+            expect(context.hostFiles).toEqual(["arrived <broken />", "settled <broken />"]);
         });
     });
 

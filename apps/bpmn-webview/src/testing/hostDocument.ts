@@ -28,7 +28,7 @@ export type WebviewWriteResult =
 export interface HostTextVersion {
     readonly revision: number;
     readonly text: string;
-    readonly cause: "opened" | "outsideChange" | "webviewWrite" | "mergedWrite";
+    readonly cause: "opened" | "outsideChange" | "webviewWrite" | "mergedWrite" | "ownHistoryStep";
 }
 
 /** `merge` as VS Code and the standalone app do, `drop` as before the merge and as IntelliJ does. */
@@ -140,6 +140,17 @@ export class HostDocument {
         this.change(text, "outsideChange");
         this.rememberText(this.currentRevision, text);
         return true;
+    }
+
+    /**
+     * The core's guarded write of a step of its own-edit history: it advances
+     * the revision as `EditorDocumentSync.writeAsCore` does, so a page edit made
+     * before the page saw the step is merged against it.
+     */
+    applyOwnHistoryStep(text: string): void {
+        this.currentRevision += 1;
+        this.change(text, "ownHistoryStep");
+        this.rememberText(this.currentRevision, text);
     }
 
     markSaved(): void {

@@ -1,5 +1,10 @@
-import type { UndoHistoryNotice } from "@miragon/bpmn-modeler-editor-chrome";
-import { EDITOR_HISTORY_STEPS, type EditorHistoryStep } from "@miragon/bpmn-modeler-shared";
+import { historyStepRoute, type UndoHistoryNotice } from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    EDITOR_HISTORY_STEPS,
+    type EditorHistoryStep,
+    type HistoryMove,
+    isHistoryMove,
+} from "@miragon/bpmn-modeler-shared";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
 
 import type { SurfaceHandle } from "../../port/surface";
@@ -8,6 +13,17 @@ type HistoryStack = Record<EditorHistoryStep, () => void> & {
     canUndo(): boolean;
     canRedo(): boolean;
 };
+
+interface CommandStackEvents {
+    on(event: "commandStack.changed", listener: (event: { trigger?: unknown }) => void): void;
+}
+
+/** The host's own-edit history, which takes a step the page's own stack cannot. */
+export interface HostOwnHistory {
+    offered(): boolean;
+    ask(step: EditorHistoryStep): void;
+    noteMove(move: HistoryMove): void;
+}
 
 interface EditorActionsLike {
     trigger(action: string): void;
@@ -43,18 +59,33 @@ export function takeHistoryStep(surface: SurfaceHandle | undefined, step: Editor
 /**
  * Hears every undo and redo of the surface's command stack and every change
  * of its history. The stack itself is wrapped, since the C7 and C8 properties
- * panels undo on it directly, past the editor actions.
+ * panels undo on it directly, past the editor actions. A step the stack cannot
+ * take goes to the host's own-edit history when the host keeps one, which
+ * then answers for the hint too.
  */
-export function watchUndoHistory(surface: SurfaceHandle, notice: UndoHistoryNotice): void {
+export function watchUndoHistory(
+    surface: SurfaceHandle,
+    notice: UndoHistoryNotice,
+    ownHistory: HostOwnHistory,
+): void {
     if (!isEditableSurface(surface)) return;
     const stack = surface.getService<HistoryStack>("commandStack");
     for (const step of EDITOR_HISTORY_STEPS) {
         const take = stack[step].bind(stack);
         stack[step] = () => {
-            notice.historyStepRequested(CAN_TAKE[step](stack));
+            const canTakeStep = CAN_TAKE[step](stack);
+            if (historyStepRoute(canTakeStep, ownHistory.offered()) === "host") {
+                ownHistory.ask(step);
+                return;
+            }
+            notice.historyStepRequested(canTakeStep);
             take();
         };
     }
+    // One event per outermost command-stack call, with the call that made it; a clear moves nothing.
+    surface.getService<CommandStackEvents>("eventBus").on("commandStack.changed", ({ trigger }) => {
+        if (isHistoryMove(trigger)) ownHistory.noteMove(trigger);
+    });
     // A surface a mode switch built starts without the history of the one before.
     notice.historyChanged(hasUndoHistory(surface));
     surface.onCommandStackChanged(() => notice.historyChanged(hasUndoHistory(surface)));

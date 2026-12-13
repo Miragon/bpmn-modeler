@@ -3,10 +3,14 @@ import {
     type EditorHistoryStep,
     EditorHistoryStepQuery,
     LanguageQuery,
+    OwnHistoryStepUnavailableQuery,
     type PreviewCommandTable,
     type Query,
+    readHistoryMoves,
+    type ReportedHistoryMoves,
     routePreviewCommand,
     type SyncDocumentCommand,
+    type TakeOwnHistoryStepCommand,
 } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback, type PageEditLoss } from "@miragon/bpmn-modeler-types";
 
@@ -26,6 +30,7 @@ import {
     HostDocument,
     type HostTextVersion,
 } from "./hostDocument";
+import type { HostOwnHistory, HostOwnHistoryStep } from "./hostOwnHistory";
 import { type DocumentFlushRecord, HostSaveFlush } from "./hostSaveFlush";
 import { OrderedDelivery } from "./orderedDelivery";
 
@@ -33,6 +38,7 @@ export interface DocumentSyncRecord {
     readonly outcome: DocumentSyncOutcome;
     readonly documentRevision: number | undefined;
     readonly content: string;
+    readonly historyMoves: SyncDocumentCommand["historyMoves"];
     /** `performance.now()` when the host handled the sync. */
     readonly at: number;
 }
@@ -64,6 +70,18 @@ export interface EmulatedExtensionHostOptions {
     readonly crossingEdits?: CrossingEdits;
     /** The state VS Code kept for the page before, as for a tab shown again. */
     readonly webviewState?: WebviewState;
+    /**
+     * The core's own-edit history of the document, offered to the page as VS
+     * Code's core does. Pass one an earlier host held to play a reopened tab or
+     * a rebuilt page; none offers no history, as IntelliJ.
+     */
+    readonly ownHistory?: HostOwnHistory;
+}
+
+/** One undo or redo the page asked the host's own-edit history for, and what the host did. */
+export interface OwnHistoryStepRecord {
+    readonly step: EditorHistoryStep;
+    readonly outcome: HostOwnHistoryStep;
 }
 
 // BpmnModelerService.ts:82 with VS Code's default settings; the review stays in the webview.
@@ -84,6 +102,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     readonly syncs: DocumentSyncRecord[] = [];
     readonly droppedWrites: DroppedWebviewWrite[] = [];
     readonly receivedCommands: BpmnWebviewCommand[] = [];
+    readonly ownHistorySteps: OwnHistoryStepRecord[] = [];
 
     private webviewState: WebviewState | undefined;
     private readonly document: HostDocument;
@@ -92,11 +111,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     private readonly flushRoundTrip = new FlushRoundTrip((query) => this.sendToWebview(query));
     private readonly saves: HostSaveFlush;
     private readonly designIq: DesignIqSavePolicy | undefined;
+    private readonly ownHistory: HostOwnHistory | undefined;
     private readonly commands: PreviewCommandTable<BpmnWebviewCommand, PreviewSession> = {
         ...PREVIEW_COMMANDS,
         GetBpmnFileCommand: () => this.display(),
         SyncDocumentCommand: (sync) => this.applySync(sync),
         DocumentFlushedCommand: (reply) => this.flushRoundTrip.handleReply(reply),
+        TakeOwnHistoryStepCommand: (command) => this.takeOwnHistoryStep(command),
     };
     private readonly previewSession: PreviewSession = {
         mode: "modeler",
@@ -110,13 +131,15 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
         this.webviewState = options.webviewState;
+        this.ownHistory = options.ownHistory;
+        this.ownHistory?.resumeWith(initialText);
         this.document = new HostDocument(initialText, { crossingEdits: options.crossingEdits });
         this.toWebview = new OrderedDelivery(options.latency?.hostToWebviewMs);
         this.toHost = new OrderedDelivery(options.latency?.webviewToHostMs);
         this.saves = new HostSaveFlush(
             this.document,
-            (content, documentRevision) =>
-                this.writeFromWebview(content, documentRevision, "flush"),
+            (content, documentRevision, historyMoves) =>
+                this.writeFromWebview(content, documentRevision, "flush", historyMoves),
             this.flushRoundTrip,
         );
         this.designIq = options.designIqSaves
@@ -195,6 +218,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
      */
     peerWrite(text: string): void {
         if (!this.document.applyOutsideChange(text)) return;
+        this.ownHistory?.outsideChange(text);
         this.display();
         this.designIq?.documentChanged();
     }
@@ -250,25 +274,50 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         routePreviewCommand(this.commands, command, this.previewSession);
     }
 
-    private display(): void {
+    private display(ownHistoryStep = false): void {
         const { text, revision } = this.document;
+        // EditorDocumentSync.ownHistoryOffer
+        const offer: HostFileOffer = this.ownHistory
+            ? { ...VS_CODE_FILE_OFFER, ownHistory: true, ...(ownHistoryStep && { ownHistoryStep }) }
+            : VS_CODE_FILE_OFFER;
         this.sendToWebview(
             new BpmnFileQuery(
                 text,
                 detectEngineWithNamespaceFallback(text),
                 "modeler",
                 revision,
-                VS_CODE_FILE_OFFER,
+                offer,
             ),
         );
     }
 
+    /** OwnHistoryStep.run: a forward write at the revision the document holds, then a render. */
+    private takeOwnHistoryStep({ step }: TakeOwnHistoryStepCommand): void {
+        if (!this.ownHistory) return;
+        const outcome = this.ownHistory.requestStep(step, this.document.text);
+        this.ownHistorySteps.push({ step, outcome });
+        if (outcome.kind === "nothing") {
+            this.sendToWebview(new OwnHistoryStepUnavailableQuery(step, outcome.tells));
+            return;
+        }
+        this.document.applyOwnHistoryStep(outcome.text);
+        this.ownHistory.stepWritten(outcome.toIndex);
+        this.designIq?.documentChanged();
+        this.display(true);
+    }
+
     private applySync(sync: SyncDocumentCommand): void {
-        const outcome = this.writeFromWebview(sync.content, sync.documentRevision, "sync");
+        const outcome = this.writeFromWebview(
+            sync.content,
+            sync.documentRevision,
+            "sync",
+            readHistoryMoves(sync.historyMoves),
+        );
         this.syncs.push({
             outcome,
             documentRevision: sync.documentRevision,
             content: sync.content,
+            historyMoves: sync.historyMoves,
             at: performance.now(),
         });
     }
@@ -277,9 +326,11 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         content: string,
         documentRevision: number | undefined,
         via: DroppedWebviewWrite["via"],
+        historyMoves: ReportedHistoryMoves = [],
     ): DocumentSyncOutcome {
         const textBefore = this.document.text;
         const written = this.document.receiveWebviewWrite(content, documentRevision);
+        this.placeOwnText(written.outcome, historyMoves);
         if (written.outcome === "dropped") {
             this.droppedWrites.push({
                 via,
@@ -295,6 +346,17 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         if (written.outcome === "merged") this.display();
         if (this.document.text !== textBefore) this.designIq?.documentChanged();
         return written.outcome;
+    }
+
+    /** EditorDocumentSync.sync: a write the document holds is placed, a merge is a checkpoint. */
+    private placeOwnText(outcome: DocumentSyncOutcome, historyMoves: ReportedHistoryMoves): void {
+        if (!this.ownHistory) return;
+        if (outcome === "merged") {
+            this.ownHistory.checkpoint(this.document.text);
+        } else if (outcome === "accepted") {
+            if (historyMoves === "unreadable") this.ownHistory.checkpoint(this.document.text);
+            else this.ownHistory.pageSynced(this.document.text, historyMoves);
+        }
     }
 
     private sendToWebview(query: Query): void {

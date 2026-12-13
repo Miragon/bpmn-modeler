@@ -31,6 +31,7 @@ export type SessionMessageType =
     | "WorkspaceDefinitionsQuery"
     | "FocusElementQuery"
     | "EditorHistoryStepQuery"
+    | "OwnHistoryStepUnavailableQuery"
     | "TakeFocusQuery"
     | "FlushDocumentQuery"
     | "ReleaseDocumentFlushQuery";

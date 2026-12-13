@@ -41,6 +41,7 @@ import { editingLockOf } from "@miragon/bpmn-modeler/unpublished-editing";
 import { HostModelerState } from "../domain/hostModelerState";
 import { BpmnDocumentSession } from "../service/documentSession";
 import { createHostElementIdReview } from "../service/hostElementIdReview";
+import { OwnHistorySteps } from "../service/ownHistorySteps";
 import { mountEditorChrome } from "../adapter/in/editorChrome";
 import { createNewModelOffer, type NewModelOffer } from "../adapter/in/newModelOffer";
 import type { Translator } from "../port/documentSessionPorts";
@@ -158,12 +159,19 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             remember: (hasHistory) => editorHost.updateState({ hadUndoHistory: hasHistory }),
         },
     );
+    const ownHistorySteps = new OwnHistorySteps({
+        host: editorHost,
+        notice: undoHistoryNotice,
+        hold: pageInertLocks.createLock(),
+        flushPendingSync: () => session.flushPendingSync(),
+        noteHistoryMove: (move) => session.document.noteHistoryMove(move),
+    });
     const modeController = createModeController(editorHost, {
         hostModelerState,
         pageInertLocks,
         onSurfaceCreated: (surface) => {
             readOnlyCanvas.applyTo(editingLockOf(surface));
-            watchUndoHistory(surface, undoHistoryNotice);
+            watchUndoHistory(surface, undoHistoryNotice, ownHistorySteps);
         },
     });
     const { getSurface, focusCanvas } = modeController;
@@ -236,6 +244,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         translator,
         pageInertLocks,
         onReadabilityChanged: (change) => readOnlyCanvas.follow(change),
+        ownHistory: ownHistorySteps,
     });
 
     let offer: NewModelOffer | undefined;
@@ -257,6 +266,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
             BpmnPluginsQuery: (query) => pluginsResolver.done(query),
             TakeFocusQuery: () => startupFocus.hostAskedForFocus(),
             EditorHistoryStepQuery: (query) => takeHistoryStep(getSurface(), query.step),
+            OwnHistoryStepUnavailableQuery: (query) => ownHistorySteps.stepUnavailable(query),
             NewModelEngineDismissedQuery: (query) => {
                 if (query.locale) translator.setLanguage(query.locale);
                 newModelOffer()?.show();

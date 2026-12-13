@@ -25,6 +25,7 @@ import type {
     Translator,
 } from "../port/documentSessionPorts";
 import type { HostChannel } from "../port/hostChannel";
+import type { OwnHistorySteps } from "./ownHistorySteps";
 
 interface BpmnDocumentSessionPorts {
     readonly surface: BpmnDocumentSurface;
@@ -33,6 +34,8 @@ interface BpmnDocumentSessionPorts {
     readonly pageInertLocks: InertLockGroup;
     /** Hears when the host's text becomes unreadable or readable again. */
     readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
+    /** Hears of every host file, whose offer and step flag the host's own-edit history reads. */
+    readonly ownHistory?: Pick<OwnHistorySteps, "hostFileArrived" | "hostFileSettled">;
 }
 
 interface DocumentSessionHandlers {
@@ -69,6 +72,7 @@ export class BpmnDocumentSession {
     private readonly surface: BpmnDocumentSurface;
     private readonly page: BpmnPageLifecycle;
     private readonly translator: Translator;
+    private readonly ownHistory: BpmnDocumentSessionPorts["ownHistory"];
 
     readonly handlers: DocumentSessionHandlers = {
         BpmnFileQuery: (query) => this.receiveHostFile(query),
@@ -86,9 +90,11 @@ export class BpmnDocumentSession {
             translator,
             pageInertLocks,
             onReadabilityChanged,
+            ownHistory,
         }: BpmnDocumentSessionPorts,
     ) {
         this.surface = surface;
+        this.ownHistory = ownHistory;
         this.page = page;
         this.translator = translator;
         this.document = new WebviewDocumentSync(host, {
@@ -118,10 +124,19 @@ export class BpmnDocumentSession {
     }
 
     async receiveHostFile(query: BpmnFileQuery): Promise<void> {
+        try {
+            await this.takeHostFile(query);
+        } finally {
+            this.ownHistory?.hostFileSettled(query);
+        }
+    }
+
+    private async takeHostFile(query: BpmnFileQuery): Promise<void> {
         const documentRevision = query.documentRevision ?? 0;
         const receipt = this.document.receive(documentRevision);
         if (receipt === "stale") return;
         this.latestFile = query;
+        this.ownHistory?.hostFileArrived(query);
 
         if (receipt === "initial") {
             this.initialHostFile.done(query);

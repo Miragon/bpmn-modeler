@@ -204,6 +204,8 @@ function makeCanvas() {
         canRedo: () => false,
         undo: vi.fn(),
         redo: vi.fn(),
+        // The event bus: the page notes the command stack's moves on it.
+        on: vi.fn(),
     };
 }
 
