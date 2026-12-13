@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { copyFile, readFile } from "node:fs/promises";
 
 import { BpmnModdle } from "bpmn-moddle";
 import type { FrameLocator, Locator } from "playwright-core";
@@ -328,15 +328,18 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
     });
 
     it("takes back nothing by Ctrl+Z after the tab is closed and the file reopened, and says why", async () => {
-        const file = suite.file(BPMN_FILE);
-        let webview = await suite.open(BPMN_FILE, diagramRendered);
+        // The extension remembers closed editors per file across tests; only this one closes this file.
+        const reopenedFile = "reopened.bpmn";
+        const file = suite.file(reopenedFile);
+        await copyFile(suite.file(BPMN_FILE), file);
+        let webview = await suite.open(reopenedFile, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
         await vscode().page.keyboard.press(`${COMMAND_KEY}+s`);
         await expect.poll(() => vscode().isActiveTabDirty()).toBe(false);
-        await vscode().closeEditorTab(/^smoke\.bpmn/);
+        await vscode().closeEditorTab(/^reopened\.bpmn/);
 
         webview = await suite.open(
-            BPMN_FILE,
+            reopenedFile,
             async (shown) => (await taskLabel(shown)) === RENAMED_TASK_NAME,
         );
         await vscode().takeDocumentChanges(file);

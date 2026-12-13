@@ -29,6 +29,7 @@ import {
 } from "../../../kernel/port/hostPorts";
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
 import { ArtifactService } from "../../../kernel/service/ArtifactService";
+import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
@@ -214,7 +215,9 @@ export class BpmnEditorFeature {
             {
                 hostElementIdReview: ports.elementIdReview !== undefined,
                 modeSwitch: extensions.modeSwitch,
-                undoHintAfterReopen: extensions.undoHintAfterReopen,
+                closedHistories: extensions.undoHintAfterReopen
+                    ? new ClosedEditorHistories()
+                    : undefined,
                 // A host that owns the revision keeps no exact text of each one to merge with.
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())

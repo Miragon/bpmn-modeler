@@ -65,7 +65,7 @@ export interface EmulatedExtensionHostOptions {
     /** The state VS Code kept for the page before, as for a tab shown again. */
     readonly webviewState?: WebviewState;
     /** The page reopens a file whose editor closed holding page edits. */
-    readonly reopenedAfterEditedClose?: boolean;
+    readonly reopenedWithoutHistory?: boolean;
 }
 
 // BpmnModelerService.ts:82 with VS Code's default settings; the review stays in the webview.
@@ -74,7 +74,7 @@ const VS_CODE_FILE_OFFER: HostFileOffer = {
     locale: "en",
     hostElementIdReview: false,
     modeSwitch: true,
-    undoHistoryClosedWithEditor: false,
+    reopenedWithoutHistory: false,
 };
 
 /**
@@ -116,7 +116,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.webviewState = options.webviewState;
         this.fileOffer = {
             ...VS_CODE_FILE_OFFER,
-            undoHistoryClosedWithEditor: options.reopenedAfterEditedClose ?? false,
+            reopenedWithoutHistory: options.reopenedWithoutHistory ?? false,
         };
         this.document = new HostDocument(initialText, { crossingEdits: options.crossingEdits });
         this.toWebview = new OrderedDelivery(options.latency?.hostToWebviewMs);

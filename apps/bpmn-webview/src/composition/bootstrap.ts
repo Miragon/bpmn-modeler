@@ -313,7 +313,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
 
         const bpmnFileQuery = await session.waitForInitialHostFile();
         offer?.remove();
-        undoHistoryNotice.editorReopened(bpmnFileQuery?.undoHistoryClosedWithEditor === true);
+        undoHistoryNotice.editorOpened(bpmnFileQuery?.reopenedWithoutHistory === true);
 
         // Before any surface exists, so the matching LanguageQuery later skips the re-import.
         if (bpmnFileQuery?.locale) {

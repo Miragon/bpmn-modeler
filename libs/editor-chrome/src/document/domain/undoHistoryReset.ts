@@ -26,8 +26,8 @@ export class UndoHistoryReset {
     }
 
     /** A reopened editor's page starts without the history its closed editor held. */
-    afterEditorReopened(closedWithHistory: boolean): UndoHistoryReset {
-        return closedWithHistory ? new UndoHistoryReset("pageRebuilt") : this;
+    afterEditorOpened(reopenedWithoutHistory: boolean): UndoHistoryReset {
+        return reopenedWithoutHistory ? new UndoHistoryReset("pageRebuilt") : this;
     }
 
     /**

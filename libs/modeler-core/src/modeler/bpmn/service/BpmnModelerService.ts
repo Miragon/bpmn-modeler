@@ -38,7 +38,7 @@ export interface BpmnModelerServiceOptions {
      * reopened after one of its file closed holding page edits tells its page,
      * which says so when an undo then finds nothing.
      */
-    readonly undoHintAfterReopen?: boolean;
+    readonly closedHistories?: ClosedEditorHistories;
 }
 
 /**
@@ -63,7 +63,7 @@ export class BpmnModelerService {
             editorStore,
             document,
             options.crossingEdits,
-            options.undoHintAfterReopen ? new ClosedEditorHistories() : undefined,
+            options.closedHistories,
         );
         this.engineVersion = new BpmnEngineVersionChange(
             editorStore,
@@ -118,8 +118,7 @@ export class BpmnModelerService {
                         locale: this.settings.getLanguage(),
                         hostElementIdReview: this.options.hostElementIdReview ?? false,
                         modeSwitch: this.options.modeSwitch ?? true,
-                        undoHistoryClosedWithEditor:
-                            this.documents.reopenedWithoutHistory(editorId),
+                        reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
                     }),
                 );
                 if (outcome === "unloaded" || outcome === "owed") {

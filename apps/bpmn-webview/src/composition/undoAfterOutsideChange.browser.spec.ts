@@ -273,7 +273,7 @@ describe("undo in the BPMN editor after an outside change", () => {
     });
 
     it("tells a page reopened after its editor closed with edits why its history is gone", async () => {
-        const { host } = await boot({ reopenedAfterEditedClose: true });
+        const { host } = await boot({ reopenedWithoutHistory: true });
         const before = host.text;
         const hints = hintsShown();
         await focusCanvasByClick();

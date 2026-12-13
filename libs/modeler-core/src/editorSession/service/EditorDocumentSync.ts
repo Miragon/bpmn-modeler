@@ -3,6 +3,7 @@ import { DocumentReadHistory } from "../domain/documentReadHistory";
 import {
     DocumentSyncOutcome,
     DocumentWriteOutcome,
+    documentHoldsMergedEdit,
     documentHoldsWrite,
     writeBaseRevision,
     writeChangedDocument,
@@ -205,7 +206,10 @@ export class EditorDocumentSync {
         content: string,
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
-        return (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
+        const outcome =
+            (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
+        if (documentHoldsMergedEdit(outcome)) this.closedHistories?.edited(editorId);
+        return outcome;
     }
 
     /**

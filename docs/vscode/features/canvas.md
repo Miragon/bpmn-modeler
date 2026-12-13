@@ -45,8 +45,9 @@ undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Pale
 - Switching to another tab and back keeps the history. **Reload Modeler**, Reload Window, a change to the BPMN
   add-ons the editor runs and, in the desktop app, moving the tab to another area clear it, and the first empty undo
   says that.
-- Closing the tab ends the history. When you open the file again, the first undo or redo that finds nothing says the
-  history was reset when the editor was closed or reloaded.
+- Closing the tab ends the history. If you changed the diagram there, the first undo or redo that finds nothing after
+  you open the file again says so, until the window reloads. After Reload Window or a restart, the reopened file starts
+  with an empty history and no message.
 - In a text field, the key undoes your typing in that field. In the properties panel it undoes the diagram.
 - **Edit > Undo** in the menu bar and the Command Palette's own **Undo** undo the file's last change, whoever made it.
   Use the keys or **Undo in Diagram** instead.

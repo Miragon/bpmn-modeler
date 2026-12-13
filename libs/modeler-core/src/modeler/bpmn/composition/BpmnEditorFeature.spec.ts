@@ -18,6 +18,7 @@ import {
     Command,
     DocumentFlushedCommand,
     FlushDocumentQuery,
+    GetBpmnFileCommand,
     HiddenElementTemplatesQuery,
     GetBpmnModelerSettingCommand,
     GetPropertiesPanelStateCommand,
@@ -190,7 +191,8 @@ function createFeature(
     {
         servesPlugins = false,
         keepsSwitches = false,
-    }: { servesPlugins?: boolean; keepsSwitches?: boolean } = {},
+        undoHintAfterReopen,
+    }: { servesPlugins?: boolean; keepsSwitches?: boolean; undoHintAfterReopen?: boolean } = {},
 ) {
     const host = createTestHost({ folders: ["/work"] });
     const calls: string[] = [];
@@ -221,6 +223,7 @@ function createFeature(
                   },
                   lintingPreference: host.lintingPreference,
                   propertiesPanelState: host.propertiesPanelState,
+                  undoHintAfterReopen,
               }
             : { rendering };
     const feature = new BpmnEditorFeature(
@@ -499,6 +502,38 @@ describe("BpmnEditorFeature", () => {
             expect(logged).toHaveLength(1);
         });
     });
+
+    it.each([
+        { undoHintAfterReopen: true, told: true },
+        { undoHintAfterReopen: undefined, told: false },
+    ])(
+        "tells the page of a reopened editor that the closed one held history (undoHintAfterReopen: $undoHintAfterReopen)",
+        async ({ undoHintAfterReopen, told }) => {
+            const { host, feature } = createFeature("full", "on-host-document-change", undefined, {
+                undoHintAfterReopen,
+            });
+            const open = () =>
+                host.openSession(DIAGRAM, [...feature.participants], {
+                    content: C7_XML,
+                    router: feature.router,
+                });
+            const closing = await open();
+            closing.receive(new SyncDocumentCommand(C7_XML.replace("7.22.0", "7.23.0"), 0));
+            await host.store.waitForEditorQueue(closing.id);
+            closing.dispose();
+
+            const reopened = await open();
+            reopened.receive(new GetBpmnFileCommand());
+            await host.store.waitForEditorQueue(reopened.id);
+            await settle();
+
+            expect(
+                reopened
+                    .postedOfType<BpmnFileQuery>("BpmnFileQuery")
+                    .map((query) => query.reopenedWithoutHistory),
+            ).toEqual([told]);
+        },
+    );
 
     it("reports no error when the editor closed between the core's write and its render", async () => {
         const { host, feature } = createFeature("full", "host-driven");

@@ -92,19 +92,19 @@ describe("UndoHistoryReset", () => {
     );
 
     it.each([
-        { closedWithHistory: true, tells: "pageRebuilt" },
-        { closedWithHistory: false, tells: undefined },
+        { reopenedWithoutHistory: true, tells: "pageRebuilt" },
+        { reopenedWithoutHistory: false, tells: undefined },
     ])(
-        "a page reopened after its editor closed owes the hint when that editor held history: $closedWithHistory",
-        ({ closedWithHistory, tells }) => {
-            const reset = UndoHistoryReset.nothingToTell.afterEditorReopened(closedWithHistory);
+        "a page reopened after its editor closed owes the hint when that editor held history: $reopenedWithoutHistory",
+        ({ reopenedWithoutHistory, tells }) => {
+            const reset = UndoHistoryReset.nothingToTell.afterEditorOpened(reopenedWithoutHistory);
 
             expect(reset.stepRequested(false).tells).toBe(tells);
         },
     );
 
     it("keeps the hint a reopened page owes across its first import", () => {
-        const reset = UndoHistoryReset.nothingToTell.afterEditorReopened(true).afterHostImport({
+        const reset = UndoHistoryReset.nothingToTell.afterEditorOpened(true).afterHostImport({
             hadHistoryBefore: false,
             importCompleted: true,
             hasHistoryAfter: false,
@@ -114,7 +114,7 @@ describe("UndoHistoryReset", () => {
     });
 
     it("keeps what a reloaded page owes when the closed editor held no history", () => {
-        const reset = UndoHistoryReset.afterPageReload(true).afterEditorReopened(false);
+        const reset = UndoHistoryReset.afterPageReload(true).afterEditorOpened(false);
 
         expect(reset.stepRequested(false).tells).toBe("pageRebuilt");
     });

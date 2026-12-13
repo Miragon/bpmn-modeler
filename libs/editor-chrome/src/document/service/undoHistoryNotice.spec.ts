@@ -48,14 +48,14 @@ describe("UndoHistoryNotice", () => {
     });
 
     it.each([
-        { closedWithHistory: true, shown: [undoHistoryResetText("pageRebuilt")] },
-        { closedWithHistory: false, shown: [] },
+        { reopenedWithoutHistory: true, shown: [undoHistoryResetText("pageRebuilt")] },
+        { reopenedWithoutHistory: false, shown: [] },
     ])(
-        "tells a reopened page why the history its closed editor held is gone: $closedWithHistory",
-        ({ closedWithHistory, shown: expected }) => {
+        "tells a reopened page why the history its closed editor held is gone: $reopenedWithoutHistory",
+        ({ reopenedWithoutHistory, shown: expected }) => {
             const { notice, shown } = setup();
 
-            notice.editorReopened(closedWithHistory);
+            notice.editorOpened(reopenedWithoutHistory);
             notice.historyStepRequested(false);
             notice.historyStepRequested(false);
 
