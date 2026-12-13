@@ -1,13 +1,13 @@
-import { historyStepRoute, type UndoHistoryNotice } from "@miragon/bpmn-modeler-editor-chrome";
+import { historyStepAsksHost, type UndoHistoryNotice } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     EDITOR_HISTORY_STEPS,
     type EditorHistoryStep,
-    type HistoryMove,
     isHistoryMove,
 } from "@miragon/bpmn-modeler-shared";
 import { isEditableSurface } from "@miragon/bpmn-modeler/mode";
 
 import type { SurfaceHandle } from "../../port/surface";
+import type { OwnHistorySteps } from "../../service/ownHistorySteps";
 
 type HistoryStack = Record<EditorHistoryStep, () => void> & {
     canUndo(): boolean;
@@ -18,12 +18,7 @@ interface CommandStackEvents {
     on(event: "commandStack.changed", listener: (event: { trigger?: unknown }) => void): void;
 }
 
-/** The host's own-edit history, which takes a step the page's own stack cannot. */
-export interface HostOwnHistory {
-    offered(): boolean;
-    ask(step: EditorHistoryStep): void;
-    noteMove(move: HistoryMove): void;
-}
+type OwnHistoryAsk = Pick<OwnHistorySteps, "offered" | "stepUnanswered" | "ask" | "noteMove">;
 
 interface EditorActionsLike {
     trigger(action: string): void;
@@ -61,12 +56,13 @@ export function takeHistoryStep(surface: SurfaceHandle | undefined, step: Editor
  * of its history. The stack itself is wrapped, since the C7 and C8 properties
  * panels undo on it directly, past the editor actions. A step the stack cannot
  * take goes to the host's own-edit history when the host keeps one, which
- * then answers for the hint too.
+ * then answers for the hint too, and so does every step while one asked of
+ * the host is unanswered: the page's own would cross the host's write.
  */
 export function watchUndoHistory(
     surface: SurfaceHandle,
     notice: UndoHistoryNotice,
-    ownHistory: HostOwnHistory,
+    ownHistory: OwnHistoryAsk,
 ): void {
     if (!isEditableSurface(surface)) return;
     const stack = surface.getService<HistoryStack>("commandStack");
@@ -74,8 +70,13 @@ export function watchUndoHistory(
         const take = stack[step].bind(stack);
         stack[step] = () => {
             const canTakeStep = CAN_TAKE[step](stack);
-            if (historyStepRoute(canTakeStep, ownHistory.offered()) === "host") {
-                ownHistory.ask(step);
+            const asksHost = historyStepAsksHost({
+                canTakeStep,
+                hostKeepsOwnHistory: ownHistory.offered(),
+                hostStepUnanswered: ownHistory.stepUnanswered(),
+            });
+            if (asksHost) {
+                void ownHistory.ask(step);
                 return;
             }
             notice.historyStepRequested(canTakeStep);

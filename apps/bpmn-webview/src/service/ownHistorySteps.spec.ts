@@ -180,4 +180,51 @@ describe("OwnHistorySteps", () => {
 
         expect(order.filter((entry) => entry === "release")).toEqual(["release", "release"]);
     });
+    it("keeps holding for a newer step when the late answer of one that timed out arrives", async () => {
+        const { steps, held } = setup();
+        await steps.ask("undo");
+        vi.advanceTimersByTime(ANSWER_TIMEOUT_MS);
+        await steps.ask("undo");
+
+        steps.hostFileSettled(fileWith({ ownHistory: true, ownHistoryStep: true }));
+        expect(held.count).toBe(1);
+        steps.stepUnavailable(new OwnHistoryStepUnavailableQuery("undo"));
+
+        expect(held.count).toBe(0);
+    });
+
+    it("lets go of the newer step at its own timeout, not at the older one's", async () => {
+        const { steps, held } = setup();
+        await steps.ask("undo");
+        vi.advanceTimersByTime(ANSWER_TIMEOUT_MS / 2);
+        await steps.ask("undo");
+
+        steps.stepUnavailable(new OwnHistoryStepUnavailableQuery("undo"));
+        vi.advanceTimersByTime(ANSWER_TIMEOUT_MS / 2);
+        expect(held.count).toBeGreaterThan(0);
+        vi.advanceTimersByTime(ANSWER_TIMEOUT_MS / 2);
+
+        expect(held.count).toBe(0);
+    });
+
+    it("tells whether a step it asked for still waits for its answer", async () => {
+        const { steps } = setup();
+        expect(steps.stepUnanswered()).toBe(false);
+
+        const asking = steps.ask("undo");
+        expect(steps.stepUnanswered()).toBe(true);
+        await asking;
+        steps.stepUnavailable(new OwnHistoryStepUnavailableQuery("undo"));
+
+        expect(steps.stepUnanswered()).toBe(false);
+    });
+
+    it("no longer counts a step as unanswered once it timed out", async () => {
+        const { steps } = setup();
+        await steps.ask("undo");
+
+        vi.advanceTimersByTime(ANSWER_TIMEOUT_MS);
+
+        expect(steps.stepUnanswered()).toBe(false);
+    });
 });

@@ -11,6 +11,7 @@ import {
     createStartupCanvasFocus,
     HOST_REPLY_TIMEOUT_MS,
     installCanvasAutoFocus,
+    focusKeepingLock,
     installGlobalErrorForwarding,
     installHostEditorActions,
     installUndoKeyGuard,
@@ -162,7 +163,7 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
     const ownHistorySteps = new OwnHistorySteps({
         host: editorHost,
         notice: undoHistoryNotice,
-        hold: pageInertLocks.createLock(),
+        hold: focusKeepingLock(pageInertLocks.createLock(), document),
         flushPendingSync: () => session.flushPendingSync(),
         noteHistoryMove: (move) => session.document.noteHistoryMove(move),
     });

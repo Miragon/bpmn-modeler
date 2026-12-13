@@ -11,6 +11,8 @@ import {
     labelText,
     pressWithControl,
     requireElement,
+    selectElement,
+    typeIntoPropertiesField,
 } from "../testing/editorGestures";
 import { HostOwnHistory } from "../testing/hostOwnHistory";
 import { peerRenames } from "../testing/peerChange";
@@ -137,6 +139,81 @@ describe("the BPMN editor's own-edit history in the host", () => {
         await shows("Ship order");
         await vi.waitFor(() => expect(document.body.inert).toBe(false), STEP_WAIT);
         expect(live().surface.get<{ isFocused(): boolean }>("canvas").isFocused()).toBe(true);
+    });
+
+    it("gives the canvas its keys back when the host has no step to take", async () => {
+        await open();
+        await focusCanvasByClick();
+
+        await pressWithControl("z");
+
+        await vi.waitFor(() => expect(live().host.ownHistorySteps).toHaveLength(1), STEP_WAIT);
+        await vi.waitFor(() => expect(document.body.inert).toBe(false), STEP_WAIT);
+        expect(live().host.ownHistorySteps[0]?.outcome.kind).toBe("nothing");
+        expect(live().surface.get<{ isFocused(): boolean }>("canvas").isFocused()).toBe(true);
+    });
+
+    it("takes a redo pressed while the host's step is on its way in the host's history, not on the page", async () => {
+        const history = await open();
+        await renameOnCanvas(OWN, "Pack order");
+        await rebuild(history);
+        await renameOnCanvas(OWN, "Wrap order");
+        await focusCanvasByClick();
+        await pressWithControl("z");
+        await shows("Pack order");
+        await untilSyncsSettle(live());
+        live().host.setLatency({ webviewToHostMs: 150 });
+        const syncsBefore = live().host.syncs.length;
+
+        await pressWithControl("z");
+        await pressRedo();
+
+        await vi.waitFor(
+            () =>
+                expect(live().host.ownHistorySteps.map(({ step }) => step)).toEqual([
+                    "undo",
+                    "redo",
+                ]),
+            STEP_WAIT,
+        );
+        await shows("Pack order");
+        await untilSyncsSettle(live());
+        expect(live().host.syncs).toHaveLength(syncsBefore);
+        expect(live().host.ownHistorySteps.map(({ outcome }) => outcome.kind)).toEqual([
+            "write",
+            "write",
+        ]);
+    });
+
+    it("sends panel input still in its debounce before it asks the host, which then takes that input back", async () => {
+        const history = await open();
+        await renameOnCanvas(OWN, "Pack order");
+        await rebuild(history);
+        await selectElement(OWN);
+        await typeIntoPropertiesField("name", "Wrap order");
+
+        live().host.takeHistoryStep("undo");
+
+        await vi.waitFor(() => expect(live().host.ownHistorySteps).toHaveLength(1), STEP_WAIT);
+        await shows("Pack order");
+        await untilSyncsSettle(live());
+        expect(live().host.syncs.at(-1)?.historyMoves).toEqual(["execute"]);
+        expect(nameIn(live().host.text, OWN)).toBe("Pack order");
+    });
+
+    it("keeps the text from before panel input a save applied, so an undo after a reopen takes only that input back", async () => {
+        const history = await open();
+        await renameOnCanvas(OWN, "Pack order");
+        await selectElement(OWN);
+        await typeIntoPropertiesField("name", "Wrap order");
+        await live().host.saveFlush();
+        await untilSyncsSettle(live());
+        await rebuild(history);
+        await focusCanvasByClick();
+
+        await pressWithControl("z");
+
+        await shows("Pack order");
     });
 
     it("goes below a page undo, not forward again, and redoes both texts", async () => {

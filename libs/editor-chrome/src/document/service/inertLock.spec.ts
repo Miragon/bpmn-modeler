@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { createInertLock, createInertLockGroup, type InertLock } from "./inertLock";
+import {
+    createInertLock,
+    createInertLockGroup,
+    focusKeepingLock,
+    type InertLock,
+} from "./inertLock";
 
 describe("createInertLock", () => {
     it("locks an interactive target and unlocks it on release", () => {
@@ -213,5 +218,88 @@ describe("createInertLockGroup", () => {
                 }
             }
         });
+    });
+});
+
+describe("focusKeepingLock", () => {
+    function pageWithFocusedCanvas() {
+        const body = { isConnected: true, focus: () => (page.activeElement = body) };
+        const canvas = {
+            isConnected: true,
+            focus: () => (page.activeElement = canvas),
+        };
+        const page = {
+            body,
+            canvas,
+            activeElement: canvas as unknown,
+        };
+        const target = {
+            get inert() {
+                return inert;
+            },
+            set inert(value: boolean) {
+                inert = value;
+                // As a browser does: an inert body blurs the element that had the focus.
+                if (value) page.activeElement = body;
+            },
+        };
+        let inert = false;
+        return { page, target };
+    }
+
+    it("gives the focus back to the element that had it when the hold began", () => {
+        const { page, target } = pageWithFocusedCanvas();
+        const lock = focusKeepingLock(createInertLock(target), page as never);
+
+        lock.acquire();
+        expect(page.activeElement).toBe(page.body);
+        lock.release();
+
+        expect(target.inert).toBe(false);
+        expect(page.activeElement).toBe(page.canvas);
+    });
+
+    it("leaves the focus where the page put it during the hold", () => {
+        const { page, target } = pageWithFocusedCanvas();
+        const field = { isConnected: true, focus: () => (page.activeElement = field) };
+        const lock = focusKeepingLock(createInertLock(target), page as never);
+
+        lock.acquire();
+        page.activeElement = field;
+        lock.release();
+
+        expect(page.activeElement).toBe(field);
+    });
+
+    it("does not focus an element the hold outlived", () => {
+        const { page, target } = pageWithFocusedCanvas();
+        const lock = focusKeepingLock(createInertLock(target), page as never);
+
+        lock.acquire();
+        page.canvas.isConnected = false;
+        lock.release();
+
+        expect(page.activeElement).toBe(page.body);
+    });
+
+    it("remembers the focus of the first acquire only", () => {
+        const { page, target } = pageWithFocusedCanvas();
+        const lock = focusKeepingLock(createInertLock(target), page as never);
+
+        lock.acquire();
+        lock.acquire();
+        lock.release();
+
+        expect(page.activeElement).toBe(page.canvas);
+    });
+
+    it("moves no focus on a release without a hold", () => {
+        const { page, target } = pageWithFocusedCanvas();
+        const lock = focusKeepingLock(createInertLock(target), page as never);
+        page.activeElement = page.body;
+
+        lock.release();
+
+        expect(page.activeElement).toBe(page.body);
     });
 });

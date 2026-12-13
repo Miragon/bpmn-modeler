@@ -11,6 +11,7 @@ import {
     TakeOwnHistoryStepCommand,
 } from "@miragon/bpmn-modeler-shared";
 
+import { OwnHistoryAsks } from "../domain/ownHistoryAsks";
 import type { HostChannel } from "../port/hostChannel";
 
 export interface OwnHistoryStepsPorts {
@@ -35,7 +36,8 @@ type FileOffer = Pick<BpmnFileQuery, "ownHistory" | "ownHistoryStep">;
  */
 export class OwnHistorySteps {
     private hostKeepsHistory = false;
-    private readonly unanswered: ReturnType<typeof setTimeout>[] = [];
+    private readonly asks = new OwnHistoryAsks();
+    private readonly answerTimers = new Map<number, ReturnType<typeof setTimeout>>();
 
     constructor(private readonly ports: OwnHistoryStepsPorts) {}
 
@@ -60,6 +62,11 @@ export class OwnHistorySteps {
         this.answered();
     }
 
+    /** Whether the page still waits for the answer to a step it asked for. */
+    stepUnanswered(): boolean {
+        return this.asks.holds();
+    }
+
     /** A host that keeps no history gets the wire it had: no moves. */
     noteMove(move: HistoryMove): void {
         if (this.hostKeepsHistory) this.ports.noteHistoryMove(move);
@@ -67,17 +74,28 @@ export class OwnHistorySteps {
 
     async ask(step: EditorHistoryStep): Promise<void> {
         this.ports.hold.acquire();
-        this.unanswered.push(
-            setTimeout(() => this.answered(), this.ports.answerTimeoutMs ?? HOST_REPLY_TIMEOUT_MS),
-        );
+        const ask = this.asks.asked();
+        const timeout = setTimeout(() => {
+            this.answerTimers.delete(ask);
+            this.asks.timedOut(ask);
+            this.releaseUnlessHeld();
+        }, this.ports.answerTimeoutMs ?? HOST_REPLY_TIMEOUT_MS);
+        this.answerTimers.set(ask, timeout);
         await this.ports.flushPendingSync();
         this.ports.host.postMessage(new TakeOwnHistoryStepCommand(step));
     }
 
     private answered(): void {
-        const oldest = this.unanswered.shift();
-        if (oldest === undefined) return;
-        clearTimeout(oldest);
-        if (this.unanswered.length === 0) this.ports.hold.release();
+        const ask = this.asks.answered();
+        const timeout = ask === undefined ? undefined : this.answerTimers.get(ask);
+        // An ask that timed out let go of the page then.
+        if (ask === undefined || timeout === undefined) return;
+        clearTimeout(timeout);
+        this.answerTimers.delete(ask);
+        this.releaseUnlessHeld();
+    }
+
+    private releaseUnlessHeld(): void {
+        if (!this.asks.holds()) this.ports.hold.release();
     }
 }

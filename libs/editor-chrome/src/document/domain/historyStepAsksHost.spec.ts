@@ -1,17 +1,52 @@
 import { describe, expect, it } from "vitest";
 
-import { type HistoryStepRoute, historyStepRoute } from "./historyStepRoute";
+import { historyStepAsksHost } from "./historyStepAsksHost";
 
-describe("historyStepRoute", () => {
-    it.each<{ canTakeStep: boolean; hostKeepsOwnHistory: boolean; route: HistoryStepRoute }>([
-        { canTakeStep: true, hostKeepsOwnHistory: true, route: "page" },
-        { canTakeStep: true, hostKeepsOwnHistory: false, route: "page" },
-        { canTakeStep: false, hostKeepsOwnHistory: true, route: "host" },
-        { canTakeStep: false, hostKeepsOwnHistory: false, route: "pageWithHint" },
+describe("historyStepAsksHost", () => {
+    it.each<{
+        canTakeStep: boolean;
+        hostKeepsOwnHistory: boolean;
+        hostStepUnanswered: boolean;
+        asksHost: boolean;
+    }>([
+        {
+            canTakeStep: true,
+            hostKeepsOwnHistory: true,
+            hostStepUnanswered: false,
+            asksHost: false,
+        },
+        {
+            canTakeStep: true,
+            hostKeepsOwnHistory: false,
+            hostStepUnanswered: false,
+            asksHost: false,
+        },
+        {
+            canTakeStep: false,
+            hostKeepsOwnHistory: true,
+            hostStepUnanswered: false,
+            asksHost: true,
+        },
+        {
+            canTakeStep: false,
+            hostKeepsOwnHistory: false,
+            hostStepUnanswered: false,
+            asksHost: false,
+        },
+        { canTakeStep: true, hostKeepsOwnHistory: true, hostStepUnanswered: true, asksHost: true },
+        { canTakeStep: false, hostKeepsOwnHistory: true, hostStepUnanswered: true, asksHost: true },
+        {
+            canTakeStep: true,
+            hostKeepsOwnHistory: false,
+            hostStepUnanswered: true,
+            asksHost: false,
+        },
     ])(
-        "takes a step the page can take: $canTakeStep, host keeps a history: $hostKeepsOwnHistory → $route",
-        ({ canTakeStep, hostKeepsOwnHistory, route }) => {
-            expect(historyStepRoute(canTakeStep, hostKeepsOwnHistory)).toBe(route);
+        "page can take it: $canTakeStep, host keeps a history: $hostKeepsOwnHistory, a host step unanswered: $hostStepUnanswered → asks the host: $asksHost",
+        ({ canTakeStep, hostKeepsOwnHistory, hostStepUnanswered, asksHost }) => {
+            expect(
+                historyStepAsksHost({ canTakeStep, hostKeepsOwnHistory, hostStepUnanswered }),
+            ).toBe(asksHost);
         },
     );
 });

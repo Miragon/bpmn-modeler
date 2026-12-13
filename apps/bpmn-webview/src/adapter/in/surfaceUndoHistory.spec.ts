@@ -49,7 +49,7 @@ function fakeSurface({ undoable = 0, redoable = 0 } = {}) {
     };
 }
 
-function setup({ offered = true, pageBeforeHadHistory = false } = {}) {
+function setup({ offered = true, pageBeforeHadHistory = false, stepUnanswered = false } = {}) {
     const shown: string[] = [];
     const notice = new UndoHistoryNotice(
         { show: (text) => shown.push(text) },
@@ -59,7 +59,8 @@ function setup({ offered = true, pageBeforeHadHistory = false } = {}) {
     const noted: HistoryMove[] = [];
     const ownHistory = {
         offered: () => offered,
-        ask: (step: EditorHistoryStep) => {
+        stepUnanswered: () => stepUnanswered,
+        ask: async (step: EditorHistoryStep) => {
             asked.push(step);
         },
         noteMove: (move: HistoryMove) => noted.push(move),
@@ -92,6 +93,20 @@ describe("watchUndoHistory", () => {
         expect(taken).toEqual(["undo"]);
         expect(asked).toEqual([]);
     });
+
+    it.each<EditorHistoryStep>(["undo", "redo"])(
+        "sends a %s the page's stack holds to the host while a step asked of it is unanswered",
+        (step) => {
+            const { notice, ownHistory, asked } = setup({ stepUnanswered: true });
+            const { surface, commandStack, taken } = fakeSurface({ undoable: 1, redoable: 1 });
+            watchUndoHistory(surface, notice, ownHistory);
+
+            commandStack[step]();
+
+            expect(asked).toEqual([step]);
+            expect(taken).toEqual([]);
+        },
+    );
 
     it("leaves the hint to the host's answer when it asks the host", () => {
         const { notice, ownHistory, shown } = setup({ pageBeforeHadHistory: true });

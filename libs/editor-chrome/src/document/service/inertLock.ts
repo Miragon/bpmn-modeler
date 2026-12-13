@@ -52,3 +52,50 @@ export function createInertLockGroup(target: InertTarget): InertLockGroup {
 export function createInertLock(target: InertTarget): InertLock {
     return createInertLockGroup(target).createLock();
 }
+
+interface Focusable {
+    readonly isConnected: boolean;
+    focus(): void;
+}
+
+/** The document whose focus a {@link focusKeepingLock} keeps. */
+export interface FocusOwner {
+    readonly activeElement: Element | null;
+    readonly body: Element | null;
+}
+
+function isFocusable(element: Element | null): element is Element & Focusable {
+    return typeof (element as Partial<Focusable> | null)?.focus === "function";
+}
+
+/**
+ * A lock that gives the focus back on its release: an inert body blurs the
+ * element that had the focus, and the browser leaves it on the body, where
+ * the canvas's keyboard hears nothing. Focus the page moved during the hold,
+ * or an element the hold outlived, is left alone.
+ */
+export function focusKeepingLock(lock: InertLock, document: FocusOwner): InertLock {
+    let held = false;
+    let focusedAtHold: Focusable | undefined;
+    return {
+        acquire: () => {
+            if (!held) {
+                const focused = document.activeElement;
+                focusedAtHold =
+                    focused !== document.body && isFocusable(focused) ? focused : undefined;
+            }
+            held = true;
+            lock.acquire();
+        },
+        release: () => {
+            lock.release();
+            if (!held) return;
+            held = false;
+            const focused = focusedAtHold;
+            focusedAtHold = undefined;
+            const focusLost =
+                document.activeElement === null || document.activeElement === document.body;
+            if (focused?.isConnected && focusLost) focused.focus();
+        },
+    };
+}
