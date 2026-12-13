@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { minimalReplacement } from "./textReplacement";
+import {
+    minimalReplacement,
+    replaceBackward,
+    replaceForward,
+    replacementSize,
+    reversibleReplacement,
+} from "./textReplacement";
 
 describe("minimalReplacement", () => {
     it("finds nothing to replace in identical texts", () => {
@@ -59,3 +65,49 @@ function splitsPair(text: string, index: number): boolean {
     const surrogate = before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff;
     return crlf || surrogate;
 }
+
+describe("reversibleReplacement", () => {
+    it("finds nothing to replace in identical texts", () => {
+        expect(reversibleReplacement("a\nb", "a\nb")).toBeUndefined();
+    });
+
+    const FORMATTED = Array.from({ length: 400 }, (_, line) => `  <shape id="S${line}"/>`).join(
+        "\n",
+    );
+
+    it.each([
+        ["a renamed label", '<task name="Ship order"/>', '<task name="Check order"/>'],
+        ["an insertion", "abc", "abXc"],
+        ["a deletion", "abXc", "abc"],
+        ["an emptied text", "abc", ""],
+        ["a text written into an empty one", "", "abc"],
+        ["a changed line break", "a\r\nb", "a\nb"],
+        ["an inserted carriage return", "a\r\nb", "a\r\r\nb"],
+        ["a changed emoji", "a😀b", "a😁b"],
+        ["a format run", FORMATTED, FORMATTED.replace(/ {2}/g, "    ")],
+    ])("takes %s forward and back", (_, oldText, newText) => {
+        const step = reversibleReplacement(oldText, newText)!;
+
+        expect(replaceForward(oldText, step)).toBe(newText);
+        expect(replaceBackward(newText, step)).toBe(oldText);
+    });
+
+    it("keeps only what it replaced, with its place", () => {
+        expect(reversibleReplacement('{"name":"Old"}', '{"name":"Newer"}')).toEqual({
+            start: 9,
+            removed: "Old",
+            inserted: "Newer",
+        });
+    });
+
+    it.each([
+        ["a changed line break", "a\r\nb", "a\nb", { start: 1, removed: "\r\n", inserted: "\n" }],
+        ["a changed emoji", "a😀b", "a😁b", { start: 1, removed: "😀", inserted: "😁" }],
+    ])("never splits %s", (_, oldText, newText, step) => {
+        expect(reversibleReplacement(oldText, newText)).toEqual(step);
+    });
+
+    it("measures what it holds in characters", () => {
+        expect(replacementSize({ start: 4, removed: "Old", inserted: "Newer" })).toBe(8);
+    });
+});
