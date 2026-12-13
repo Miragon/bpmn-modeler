@@ -17,7 +17,6 @@ const ORIGINAL_TASK_NAME = "Check order";
 const RENAMED_TASK_NAME = "Ship order";
 const END_EVENT_ID = "End_Order";
 const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";
-const PAGE_RELOADED_HINT = "Undo history was reset when this editor was reloaded.";
 
 async function taskNameInFile(file: string): Promise<string | undefined> {
     try {
@@ -307,7 +306,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         expect(await vscode().takeDocumentChanges(file)).toEqual([]);
     });
 
-    it("takes back nothing by Ctrl+Z after Reload Modeler, and says why", async () => {
+    it("undoes an own edit by Ctrl+Z after Reload Modeler, from the core's history", async () => {
         const file = suite.file(BPMN_FILE);
         let webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
@@ -321,10 +320,41 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await clickEmptyCanvas(webview);
         await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
 
-        await undoHistoryHint(webview, PAGE_RELOADED_HINT).waitFor({ state: "visible" });
+        await expect.poll(() => taskLabel(webview)).toBe(ORIGINAL_TASK_NAME);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(ORIGINAL_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+        expect(await webview.locator(".undo-history-hint").isVisible()).toBe(false);
+    });
+
+    it("undoes a saved edit by Ctrl+Z after the tab was closed and the file reopened, and redoes it", async () => {
+        const file = suite.file(BPMN_FILE);
+        let webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+s`);
+        await expect.poll(() => taskNameInFile(file)).toBe(RENAMED_TASK_NAME);
+
+        await vscode().closeEditorTab(/smoke\.bpmn/);
+        webview = await suite.open(
+            BPMN_FILE,
+            async (shown) => (await taskLabel(shown)) === RENAMED_TASK_NAME,
+        );
+        await vscode().takeDocumentChanges(file);
+        await clickEmptyCanvas(webview);
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await expect.poll(() => taskLabel(webview)).toBe(ORIGINAL_TASK_NAME);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(ORIGINAL_TASK_NAME);
+        await expect.poll(() => vscode().isActiveTabDirty()).toBe(true);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+        expect(await webview.locator(".undo-history-hint").isVisible()).toBe(false);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+Shift+z`);
+
+        await expect.poll(() => taskLabel(webview)).toBe(RENAMED_TASK_NAME);
         await settle(webview);
         expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
-        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
     });
 
     it("keeps the history across a save with the final-newline and trim save participants on", async () => {
