@@ -87,30 +87,43 @@ page's stack cannot take (after a rebuilt page, a re-import of a language or mod
 asks it ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)). This reverses the earlier
 rejection of a history kept in the core: users had undo after closing and reopening a tab through
 VS Code's document undo until #2990 gave that up, and a history of own texts brings it back without
-its flaw.
+its flaw. The core half landed first; the page's moves and routing and the VS Code retention
+adapter follow in #3088's next PRs, and until then no page sends a move or asks.
 
 - **Own texts only.** The history holds the texts the page synced, placed by the command-stack moves
   each sync and save flush carries with its text (`historyMoves`), so an undo after a page undo goes
-  to the text before both edits, not forward again. One whole text is kept at the cursor and a
-  reversible `minimalReplacement` between stored neighbours; a line-diff codec was rejected, the
-  minimal replacement already has its home in the kernel.
+  to the text before both edits, not forward again; moves it cannot read set a checkpoint. One whole
+  text is kept at the cursor and a reversible `minimalReplacement` between stored neighbours, all with
+  the page's line breaks, so a CRLF file's first step is not the whole file; a line-diff codec was
+  rejected, the minimal replacement already has its home in the kernel.
 - **Never a peer's change.** A step is a forward write of an earlier own text at the revision the
   document holds, guarded as the core's echo; VS Code refuses it if the document changed meanwhile.
   It is written only while the document holds the cursor's text. An outside change resets the
   history to a checkpoint, read where `EditorDocumentSync.read` reads it, never at the core's own
-  writes; a merged crossing edit, an engine-version write and a new file's model set a checkpoint,
-  not a step; a sync whose revision moved during its write adds none.
+  writes. Every guarded core write settles through `EditorDocumentSync.writeAsCore`: it advances the
+  revision only when the document holds the text at the revision it was written at, and places the
+  text, a step for a history step and a checkpoint for a merged crossing edit, an engine-version
+  write or a new file's model; a sync whose revision moved during its write adds none. The page holds
+  its edits while it waits for a step, so its edit never crosses the core's own step; one that does
+  is merged and sets a checkpoint.
 - **A closed tab.** The history is parked when its editor closes and resumed only when the reopened
-  document holds the same text, as VS Code restores a closed model's stack only on the same text.
-  It is kept for `file`, `vscode-remote` and `vscode-userdata` documents, and only while the host's
-  `UndoHistoryRetentionPort` (`files.restoreUndoStack`) allows it; a host without that port keeps
-  it. A history that is dropped, evicted or not kept leaves its cause, and the first undo that finds
-  nothing says so once (`OwnHistoryStepUnavailableQuery`): no loss is silent.
-- **Bounds.** 8 Mi characters per history (the oldest steps go silently, as VS Code drops at its own
-  limits) and 16 Mi across closed ones (the earliest closed goes, leaving its cause).
+  document holds the same text, as VS Code restores a closed model's stack only on the same text. A
+  sync or step whose editor closed while it was written still lands in the parked history. The host
+  answers whether it keeps a closed history for the document's scheme (`UndoHistoryRetentionPort`):
+  VS Code's adapter keeps `file`, `vscode-remote` and `vscode-userdata` documents while
+  `files.restoreUndoStack` is on; a host without that port keeps every one. A history that is
+  dropped, evicted or not kept leaves its cause, and the first undo that finds nothing says so once
+  (`OwnHistoryStepUnavailableQuery`): no loss is silent.
+- **Bounds.** 8 Mi characters per history (the oldest steps go; the page still holds them while it
+  is open, and after a reopen the first undo past them tells the closed editor) and 16 Mi across
+  closed ones (the earliest closed goes, leaving its cause).
 - **Hosts.** IntelliJ keeps none: its revisions are the host's, and its page dies with its editor, so
-  it never had a restore; Orca has no core session. DMN and Form can opt in through
-  `EditorDocumentSync`'s optional collaborator ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)).
+  it never had a restore; Orca has no core session. The desktop app's flush before a tab move or a
+  shutdown writes an unsynced export into Theia's model itself, without moves, which the core reads
+  as an outside change: the history resets there and says so. DMN and Form can opt in
+  ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)): they pass `OwnEditHistories` to
+  `EditorDocumentSync`, route `TakeOwnHistoryStepCommand` to `runOwnHistoryStep` with their render,
+  add `ownHistoryOffer` to their file query, and their page sends moves and asks.
 
 Costs: one whole text per open or parked document plus the replaced spans; a step is as coarse as a
 sync; each step is one document edit plus a re-import of the page; Don't Save on close no longer
