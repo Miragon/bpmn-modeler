@@ -126,3 +126,154 @@ describe("bpmnElementsEditedBetween", () => {
         expect(bpmnElementsEditedBetween(BASE, edited)).toEqual([SHIP]);
     });
 });
+
+// Start and end event draw a label, so their DI blocks share the same tail lines.
+const ORDER = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_Order">
+  <bpmn:process id="Process_Order" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_OrderReceived" name="Order received">
+      <bpmn:outgoing>Flow_ToShip</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_ShipOrder" name="Ship order">
+      <bpmn:incoming>Flow_ToShip</bpmn:incoming>
+      <bpmn:outgoing>Flow_ToEnd</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="EndEvent_OrderShipped" name="Order shipped">
+      <bpmn:incoming>Flow_ToEnd</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_ToShip" sourceRef="StartEvent_OrderReceived" targetRef="Task_ShipOrder" />
+    <bpmn:sequenceFlow id="Flow_ToEnd" sourceRef="Task_ShipOrder" targetRef="EndEvent_OrderShipped" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Order">
+    <bpmndi:BPMNPlane id="BPMNPlane_Order" bpmnElement="Process_Order">
+      <bpmndi:BPMNShape id="StartEvent_OrderReceived_di" bpmnElement="StartEvent_OrderReceived">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="134" y="225" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ShipOrder_di" bpmnElement="Task_ShipOrder">
+        <dc:Bounds x="240" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_OrderShipped_di" bpmnElement="EndEvent_OrderShipped">
+        <dc:Bounds x="402" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="386" y="225" width="69" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_ToShip_di" bpmnElement="Flow_ToShip">
+        <di:waypoint x="188" y="200" />
+        <di:waypoint x="240" y="200" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ToEnd_di" bpmnElement="Flow_ToEnd">
+        <di:waypoint x="340" y="200" />
+        <di:waypoint x="402" y="200" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+
+const SHIP_ORDER: EditedElement = { elementId: "Task_ShipOrder", elementName: "Ship order" };
+
+function blockOf(text: string, opening: string): string {
+    const start = text.indexOf(opening);
+    const tag = /<([\w:]+)/.exec(opening)![1];
+    const closing = `</${tag}>\n`;
+    return text.slice(start, text.indexOf(closing, start) + closing.length);
+}
+
+function moveBlock(text: string, opening: string, before: string): string {
+    const block = blockOf(text, opening);
+    const without = text.replace(block, "");
+    const at = without.indexOf(before);
+    return without.slice(0, at) + block + without.slice(at);
+}
+
+const START_SHAPE = '      <bpmndi:BPMNShape id="StartEvent_OrderReceived_di"';
+const startShapeAfterShapes = (text: string) =>
+    moveBlock(text, START_SHAPE, '      <bpmndi:BPMNEdge id="Flow_ToShip_di"');
+const startShapeAtPlaneEnd = (text: string) =>
+    moveBlock(text, START_SHAPE, "    </bpmndi:BPMNPlane>");
+const renameShipOrder = (text: string) => text.replace('name="Ship order"', 'name="Peer 0"');
+
+// A sub-process drawn without DI: only the semantic nesting matters here.
+const NESTED = `<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_Nested">
+  <bpmn:process id="Process_Nested">
+    <bpmn:subProcess id="Sub_Pack" name="Pack">
+      <bpmn:task id="Task_Wrap" name="Wrap" />
+      <bpmn:task id="Task_Label" name="Label" />
+    </bpmn:subProcess>
+    <bpmn:task id="Task_Weigh" name="Weigh" />
+  </bpmn:process>
+</bpmn:definitions>
+`;
+
+describe("bpmnElementsEditedBetween with blocks that only moved", () => {
+    it.each<[string, string, string, EditedElement[]]>([
+        [
+            "names only the renamed task when the base draws the start event after the other shapes",
+            startShapeAfterShapes(ORDER),
+            renameShipOrder(ORDER),
+            [SHIP_ORDER],
+        ],
+        [
+            "names only the renamed task when the edit draws the start event after the other shapes",
+            ORDER,
+            startShapeAfterShapes(renameShipOrder(ORDER)),
+            [SHIP_ORDER],
+        ],
+        [
+            "names only the renamed task when the base draws the start event at the plane's end",
+            startShapeAtPlaneEnd(ORDER),
+            renameShipOrder(ORDER),
+            [SHIP_ORDER],
+        ],
+        ["names nothing when a DI block only moved", ORDER, startShapeAfterShapes(ORDER), []],
+        [
+            "names the start event whose DI block moved and changed",
+            ORDER,
+            startShapeAfterShapes(ORDER.replace('x="152" y="182"', 'x="152" y="300"')),
+            [{ elementId: "StartEvent_OrderReceived", elementName: "Order received" }],
+        ],
+        [
+            "names a flow whose waypoints swapped",
+            ORDER,
+            ORDER.replace(
+                '<di:waypoint x="188" y="200" />\n        <di:waypoint x="240" y="200" />',
+                '<di:waypoint x="240" y="200" />\n        <di:waypoint x="188" y="200" />',
+            ),
+            [{ elementId: "Flow_ToShip" }],
+        ],
+        [
+            "names nothing when a semantic block only moved",
+            ORDER,
+            moveBlock(
+                ORDER,
+                '    <bpmn:endEvent id="EndEvent_OrderShipped"',
+                '    <bpmn:serviceTask id="Task_ShipOrder"',
+            ),
+            [],
+        ],
+        [
+            "names neither a sub-process nor its children when the children only swapped",
+            NESTED,
+            NESTED.replace(
+                '      <bpmn:task id="Task_Wrap" name="Wrap" />\n      <bpmn:task id="Task_Label" name="Label" />',
+                '      <bpmn:task id="Task_Label" name="Label" />\n      <bpmn:task id="Task_Wrap" name="Wrap" />',
+            ),
+            [],
+        ],
+        [
+            "names a task moved into a sub-process, not the sub-process",
+            NESTED,
+            NESTED.replace('    <bpmn:task id="Task_Weigh" name="Weigh" />\n', "").replace(
+                "    </bpmn:subProcess>",
+                '      <bpmn:task id="Task_Weigh" name="Weigh" />\n    </bpmn:subProcess>',
+            ),
+            [{ elementId: "Task_Weigh", elementName: "Weigh" }],
+        ],
+    ])("%s", (_case, base, edited, elements) => {
+        expect(bpmnElementsEditedBetween(base, edited)).toEqual(elements);
+    });
+});
