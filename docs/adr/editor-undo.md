@@ -122,13 +122,21 @@ is kept.
   clear is none) in a `HistoryMoveLedger` while the newest host file offers the history
   (`ownHistory`), so IntelliJ's wire is unchanged. A sync or a save's export takes the moves in the
   task that reads the text, before its first await, so a command run while the export is awaited
-  goes with the next text. A host import drops the moves noted before it: they made a text it
-  replaced; a command the import ran is kept. Ctrl+Z, Ctrl+Shift+Z and the panels reach the stack's
-  wrapped `undo` and `redo`, which ask the core (`TakeOwnHistoryStepCommand`) only when the stack
-  holds no step and the core offers the history (`historyStepRoute`). The page first sends its
-  pending sync, so the core takes the step behind it, and holds its edits under an inert lock until
-  the step's text was imported or the core answered `OwnHistoryStepUnavailableQuery`, at most
-  `HOST_REPLY_TIMEOUT_MS`: an edit that crossed the step would be merged and end the history there.
+  goes with the next text; an export that fails puts them back. A save first sends the sync it owes,
+  panel input it applied included: the core queues a sync on arrival but a save's write only after
+  the reply, so a sync without its moves that overtook the save would overwrite the step before it.
+  A host import drops the moves noted before it: they made a text it replaced; a command the import
+  ran is kept. Ctrl+Z, Ctrl+Shift+Z and the panels reach the stack's wrapped `undo` and `redo`, which
+  ask the core (`TakeOwnHistoryStepCommand`) when the stack holds no step and the core offers the
+  history (`historyStepAsksHost`). The page first sends its pending sync, so the core takes the step
+  behind it, and holds its edits under an inert lock until the step's text was imported or the core
+  answered `OwnHistoryStepUnavailableQuery`, at most `HOST_REPLY_TIMEOUT_MS`: an edit that crossed
+  the step would be merged and end the history there. While a step is unanswered every undo and
+  redo goes to the core too, since the inert lock stops no key the document hears, nor a host
+  command. The core answers each ask once and in order, so the page pairs answers with asks by
+  order (`OwnHistoryAsks`) and needs no request id; the late answer of an ask that timed out is that
+  ask's, not a newer one's. The lock gives the focus back on release (`focusKeepingLock`): an inert
+  body blurs the canvas, and diagram-js hears its keys only while the canvas has the focus.
 - **One hint per reset, the core's cause first.** A file flagged `ownHistoryStep` owes no
   outside-change hint at its import, unless an ordinary file folded it into its own import, and it
   clears what the page owed: the history the page lost was not lost. When the core finds no step it
@@ -143,7 +151,8 @@ is kept.
   add `ownHistoryOffer` to their file query, and their page sends moves and asks.
 
 Costs: one whole text per open or parked document plus the replaced spans; a step is as coarse as a
-sync; each step is one document edit plus a re-import of the page; Don't Save on close no longer
+sync; each step is one document edit plus a re-import of the page; a save waits for the sync it
+owes; Don't Save on close no longer
 brings the discarded edits back after reopening (the revert reads as an outside change, which the
 core cannot tell from a peer's); an undo cannot cross an engine-version change; a window reload
 loses every history, as VS Code's.
@@ -158,8 +167,9 @@ retain. The own-edit history is held by `ownEditHistory.spec.ts`, `closedHistori
 `OwnEditHistories.spec.ts`, `OwnHistoryStep.spec.ts`, the own-history cases of
 `EditorDocumentSync.spec.ts`, `BpmnModelerService.spec.ts` and `BpmnEditorFeature.spec.ts`, and the
 surface coverage tables, which route `TakeOwnHistoryStepCommand` only where the history is kept. The
-page's side is held by `historyMoveLedger.spec.ts`, `historyStepRoute.spec.ts`, the move cases of
-`webviewDocumentSync.spec.ts` and `flushResponder.spec.ts`, `ownHistorySteps.spec.ts`,
+page's side is held by `historyMoveLedger.spec.ts`, `historyStepAsksHost.spec.ts`, the move cases of
+`webviewDocumentSync.spec.ts` and `flushResponder.spec.ts`, the `focusKeepingLock` cases of
+`inertLock.spec.ts`, `ownHistoryAsks.spec.ts`, `ownHistorySteps.spec.ts`,
 `surfaceUndoHistory.spec.ts`, the webview's `ownEditHistory.browser.spec.ts` against the emulated
 host's copy of the core's rule (`testing/hostOwnHistory.ts`, which the webview cannot import), and
 the `bpmn-editor` smoke cases for Reload Modeler and a closed and reopened tab.

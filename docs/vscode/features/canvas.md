@@ -46,7 +46,9 @@ undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Pale
   the editor runs.
 - Closing the tab and opening the file again keeps the history while the file is unchanged. A change made while the
   tab was closed, or closing it with **Don't Save**, clears it, and the first empty undo says so.
-- Reload Window and, in the desktop app, moving the tab to another area clear it, and the first empty undo says that.
+- Reload Window clears it, and the first empty undo says that. In the desktop app, moving the tab to another area
+  keeps it, unless the tab moves before your last edit reached the file's editor; then it is cleared and the first
+  empty undo says so.
 - In a text field, the key undoes your typing in that field. In the properties panel it undoes the diagram.
 - **Edit > Undo** in the menu bar and the Command Palette's own **Undo** undo the file's last change, whoever made it.
   Use the keys or **Undo in Diagram** instead.
