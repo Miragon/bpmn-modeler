@@ -523,6 +523,7 @@ the four tasks of the top-left corner the scenarios act on are shown.
 | `drag-across-peer` | Holds a drag while the peer's change is drawn, then drops it; a drop that lands only part of the delta, further or the other way, or off its axis, is a lost edit |
 | `label-typing` | Types a label while the peer's change is drawn |
 | `panel-typing` | Types in the properties panel; the peer's change is aimed to be drawn inside the panel's 600 ms debounce |
+| `panel-list-item-typing` | Types into the name field of our task's first input parameter, inside its list item; the peer renames another task 100 ms after the last key. Then two more keys, a second rename and Backspace |
 | `peer-empties` | The peer empties the room, then restores it |
 | `undo-after-peer` | A drag, then the peer's change, then Ctrl+Z; then a drag of ours on top and Ctrl+Z again |
 | `save` | The peer writes a non-ASCII name whose length changes the file's byte size, we drag and save |
@@ -549,6 +550,24 @@ before the editor puts our input back; tries.jsonl keeps that value. The panel
 is read at the paint, not at the mutation: the mutation can fire mid-import,
 before the selection is back, while the panel shows the process. A typed value
 that never reaches the room is a lost edit, whatever the field showed.
+
+**A field in a list item.** `panel-list-item-typing` plays criterion 6 for a
+field the panel keeps inside a collapsible list item, a C7 input parameter's
+name. The fixture has no input parameter, so the peer adds one to our task
+before the first try; after a Backspace deleted the task, the peer writes
+the fixture back with it. The other scenarios keep their fixture as it is. A try counts as a finding when
+the text of either key run did not reach the room as typed, when the list
+item was collapsed or the field had lost the focus once the chain settled
+after a peer's change, when Backspace deleted the task, or when it did not
+edit the field. Keys that never reach the room count as a lost edit too. The
+field is read once the chain settled, not at the paint, and a C8 input
+mapping, a header, an extension property or a FEEL field is not played. Run
+it alone with:
+
+```bash
+corepack yarn workspace vs-code-bpmn-modeler soak:real-chain \
+  --designiq ../design-iq --scenarios panel-list-item-typing --tries 10
+```
 
 An outside change clears the editor's own undo stack, so the first Ctrl+Z of
 `undo-after-peer` should take back nothing and show the hint "Undo history was

@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { nameIn, shapeBoundsIn } from "../../domain/bpmnTextFacts";
 import { FIXTURE_PROFILES, type FixtureElements } from "../../domain/fixtureCatalog";
 import type { LogLine } from "../../domain/logLines";
+import type { ListItemFieldState } from "../../domain/panelListItem";
 import type { ClockSample } from "../../domain/pageClock";
 import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 import type { CanvasObservation, SeenNotice, TryObservation } from "../../domain/tryObservation";
@@ -54,6 +55,8 @@ export class FakeChain implements ChainPeer, PeerLink, CanvasGestures, ChainObse
     /** The panel's Name field; typing fills it, nothing commits it unless `onType` does. */
     panelValue: string | null = null;
     onType: ((text: string) => void) | null = null;
+    /** The panel list item the last `focusPanelListItemField` opened; its field shows `panelValue`. */
+    listItem: Omit<ListItemFieldState, "fieldValue"> = { listItemOpen: false, fieldFocused: false };
     readonly observations: TryObservation[] = [];
     /** The label editor shows the last typed text while this is set. */
     labelEditorOpen = false;
@@ -157,6 +160,10 @@ export class FakeChain implements ChainPeer, PeerLink, CanvasGestures, ChainObse
     async focusPanelName(): Promise<void> {
         return undefined;
     }
+    async focusPanelListItemField(): Promise<void> {
+        this.events.push("focus list item field");
+        this.listItem = { listItemOpen: true, fieldFocused: true };
+    }
     async type(text: string): Promise<void> {
         this.panelValue = text;
         this.lastTypedAt = this.now();
@@ -240,6 +247,9 @@ export class FakeChain implements ChainPeer, PeerLink, CanvasGestures, ChainObse
     }
     async panelNameValue(): Promise<string | null> {
         return this.panelValue;
+    }
+    async panelListItemField(): Promise<ListItemFieldState> {
+        return { ...this.listItem, fieldValue: this.panelValue };
     }
     async readOnlyBanner(): Promise<string | null> {
         return null;

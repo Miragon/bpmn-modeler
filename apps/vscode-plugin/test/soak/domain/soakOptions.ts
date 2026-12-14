@@ -7,6 +7,7 @@ export const DEFAULT_TRIES: Record<ScenarioName, number> = {
     "drag-across-peer": 10,
     "label-typing": 10,
     "panel-typing": 10,
+    "panel-list-item-typing": 10,
     "peer-empties": 5,
     "undo-after-peer": 10,
     "save": 10,
