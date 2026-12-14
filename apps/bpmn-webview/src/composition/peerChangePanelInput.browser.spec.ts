@@ -438,10 +438,14 @@ async function typeIntoFeelPopup(text: string): Promise<void> {
             '[data-entry-id="taskDefinitionType"] .bio-properties-panel-open-feel-popup',
         ),
     );
-    const popupEditor = await vi.waitFor(() =>
-        requireElement('.bio-properties-panel-feel-popup [contenteditable="true"]'),
-    );
-    await userEvent.type(popupEditor, text);
+    // The pop-up focuses its editor, caret at the end, a frame after drawing it; typing
+    // before then focused the editor itself with the caret at the start.
+    await vi.waitFor(() => {
+        if (!document.activeElement?.matches(".bio-properties-panel-feel-popup .cm-content")) {
+            throw new Error("The pop-up has not focused its editor yet");
+        }
+    });
+    await userEvent.keyboard(text);
 }
 
 describe("a peer's change while input waits in the properties panel's debounce", () => {
@@ -670,11 +674,7 @@ describe("a peer's change while input waits in the properties panel's debounce",
                 expect
                     .soft(observation.droppedInputWarnings, "dropped input the host logged")
                     .toEqual([
-                        expect.stringMatching(
-                            new RegExp(
-                                `^Dropped "=.*${TYPED_NAME}.*" typed into the taskDefinitionType field of Task_ShipOrder: the re-imported diagram changed that field$`,
-                            ),
-                        ),
+                        `Dropped "${typedJobType}" typed into the taskDefinitionType field of Task_ShipOrder: the re-imported diagram changed that field`,
                     ]);
                 expect.soft(observation.lostEdits, "losses the page reported").toEqual([
                     expect.objectContaining({
