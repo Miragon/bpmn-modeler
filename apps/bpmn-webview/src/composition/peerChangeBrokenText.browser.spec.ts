@@ -17,7 +17,9 @@ import {
     movePointerInSteps,
     pointer,
     requireElement,
+    selectElement,
     typeIntoLabelEditor,
+    typeIntoPropertiesField,
 } from "../testing/editorGestures";
 import { renameElement, shapePositionIn } from "../testing/peerEdits";
 import { pause, SYNC_QUIET_MS, SYNC_WAIT } from "../testing/syncTiming";
@@ -276,6 +278,29 @@ describe("a peer's broken intermediate text in the host document", () => {
                     reason: "importFailed",
                     elementId: "Task_CheckOrder",
                     elementName: "Check order",
+                },
+            ]);
+            expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);
+        });
+
+        it("reports the name waiting in the panel as lost to the failed re-import, and no refused edit", async () => {
+            webview = await WebviewUnderTest.boot(bootstrap);
+            const validText = webview.host.text;
+            await selectElement("Task_ShipOrder");
+            await typeIntoPropertiesField("name", "Dispatch order");
+            const commandsBefore = webview.host.receivedCommands.length;
+
+            webview.host.peerWrite(variant.breakText(validText));
+            await waitForRejection(webview);
+            await pause(SYNC_QUIET_MS);
+
+            expect(webview.host.lostEdits).toEqual([
+                {
+                    edit: "panelInput",
+                    reason: "importFailed",
+                    elementId: "Task_ShipOrder",
+                    elementName: "Ship order",
+                    text: "Dispatch order",
                 },
             ]);
             expect(syncsPostedSince(webview, commandsBefore)).toEqual([]);

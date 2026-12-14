@@ -20,6 +20,19 @@ function focusEntryInput(entryId: string, container = panelContainer()): HTMLInp
     return input;
 }
 
+/** A FEEL entry's CodeMirror editor: a focusable content-editable element, no input. */
+function focusEntryEditor(entryId: string): HTMLElement {
+    const entry = document.createElement("div");
+    entry.dataset.entryId = entryId;
+    const editor = document.createElement("div");
+    editor.contentEditable = "true";
+    editor.tabIndex = 0;
+    entry.append(editor);
+    panelContainer().append(entry);
+    editor.focus();
+    return editor;
+}
+
 function panelContainer(className = "bio-properties-panel"): HTMLElement {
     const container = document.createElement("div");
     container.className = className;
@@ -43,10 +56,13 @@ function answerPopupRequests(eventBus: EventBus): void {
     });
 }
 
-/** The panel's own blur handler: it commits the field's value outside the debounce. */
+/**
+ * The panel's own blur handler: it commits the field's value outside the debounce. preact/compat
+ * registers an input's `onBlur` as a native `focusout` listener.
+ */
 function commitOnBlur(input: HTMLElement): string[] {
     const committed: string[] = [];
-    input.addEventListener("blur", () => committed.push("blur commit"));
+    input.addEventListener("focusout", () => committed.push("blur commit"));
     return committed;
 }
 
@@ -230,6 +246,21 @@ describe("FlushableDebounceInputModule", () => {
             expect(committed).toEqual(["blur commit"]);
         },
     );
+
+    // The FEEL editor is CodeMirror, which listens to the native `blur`, not preact's `focusout`.
+    it("takes the focus out of a CodeMirror field in the panel without its blur commit", () => {
+        const debounceInput = panelDebounceInput();
+        const setExpression = debounceInput((_expression: string) => {});
+        const editor = focusEntryEditor("conditionExpression");
+        const committed: string[] = [];
+        editor.addEventListener("blur", () => committed.push("blur commit"));
+        setExpression("=amount > 100");
+
+        debounceInput.cancel();
+
+        expect(document.activeElement).not.toBe(editor);
+        expect(committed).toEqual([]);
+    });
 
     // An applied value with an edge space still commits on blur, trimmed.
     it("takes the focus out of a panel field without its blur commit when nothing was dropped", () => {
