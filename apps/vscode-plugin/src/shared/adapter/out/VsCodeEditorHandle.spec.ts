@@ -21,6 +21,7 @@ vi.mock("vscode", () => ({
     WorkspaceEdit: class {
         replace = replaceMock;
     },
+    EndOfLine: { LF: 1, CRLF: 2 },
     // Records the two positions, which the fake document reports as offsets.
     Range: class {
         constructor(
@@ -37,7 +38,7 @@ vi.mock("./bootstrapWebview", () => ({
     bootstrapWebview: vi.fn(() => nextPanel),
 }));
 
-import { workspace } from "vscode";
+import { EndOfLine, workspace } from "vscode";
 
 import { EditorSessionStore, SettingChange } from "@miragon/bpmn-modeler-core";
 
@@ -74,6 +75,7 @@ interface FakeDocument {
         toString: () => string;
     };
     getText: () => string;
+    eol: number;
     positionAt: (offset: number) => { offset: number };
     lineCount: number;
     isDirty: boolean;
@@ -90,6 +92,7 @@ function makeDocument(overrides: Partial<FakeDocument> = {}): FakeDocument {
             toString: () => `${scheme}:/a.bpmn`,
         },
         getText: () => "<old/>",
+        eol: EndOfLine.LF,
         positionAt: (offset) => ({ offset }),
         lineCount: 3,
         isDirty: false,
@@ -188,6 +191,33 @@ describe("VsCodeEditorHandle.writeContent", () => {
             { start: { offset: 13 }, end: { offset: 16 } },
             "New",
         );
+    });
+
+    // VS Code holds a CRLF file with CRLF line breaks, and the page writes LF.
+    it("replaces only the text that changed in a CRLF document", async () => {
+        applyEditMock.mockResolvedValue(true);
+        const document = makeDocument({
+            getText: () => '{\r\n  "name": "Old"\r\n}',
+            eol: EndOfLine.CRLF,
+        });
+        const handle = createHandle(makePanel(), document);
+
+        await expect(handle.writeContent('{\n  "name": "New"\n}')).resolves.toBe("applied");
+
+        expect(replaceMock).toHaveBeenCalledWith(
+            document.uri,
+            { start: { offset: 14 }, end: { offset: 17 } },
+            "New",
+        );
+    });
+
+    it("answers unchanged without an edit when a CRLF document holds the content with other line endings", async () => {
+        const document = makeDocument({ getText: () => "<a>\r\n</a>\r\n", eol: EndOfLine.CRLF });
+        const handle = createHandle(makePanel(), document);
+
+        await expect(handle.writeContent("<a>\n</a>\n")).resolves.toBe("unchanged");
+
+        expect(applyEditMock).not.toHaveBeenCalled();
     });
 });
 

@@ -344,6 +344,12 @@ export function describeEditorHandleContract(
                     result: "unchanged",
                 },
                 {
+                    write: "that differs only in its line endings",
+                    prepare: () => undefined,
+                    content: DOCUMENT.content.replace(/\n/g, "\r\n"),
+                    result: "unchanged",
+                },
+                {
                     write: "the host refuses",
                     prepare: (host: EditorHandleContractFixture) => host.refuseWrites(),
                     content: EDITED,
