@@ -12,6 +12,7 @@ import { readRemountablePanel } from "@miragon/bpmn-modeler-properties-panel/ups
 
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
 import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
+import { laneRefUpdatesOf } from "./kernel/service/upstreamInternals/bpmnUpdaterInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
 import {
     DRY_RUN_SERVICES,
@@ -297,6 +298,80 @@ describe("importInternals (bpmn-js import shape pin)", () => {
 
         await expect(dryRunImport(rootElement, asked)).resolves.toEqual({ kind: "drawable" });
         expect([...new Set(asked)].sort()).toEqual([...DRY_RUN_SERVICES].sort());
+    });
+});
+
+describe("bpmnUpdaterInternals (bpmn-js semantic parent and lane refs shape pin)", () => {
+    const LANE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_1" processRef="Process_1" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_1">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_1"><bpmn:flowNodeRef>Task_1</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:task id="Task_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Participant_1_di" bpmnElement="Participant_1" isHorizontal="true"><dc:Bounds x="100" y="60" width="600" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_1_di" bpmnElement="Lane_1" isHorizontal="true"><dc:Bounds x="130" y="60" width="570" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1"><dc:Bounds x="200" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+    interface LaneElement {
+        businessObject: { lanes: unknown[]; $parent: unknown };
+        parent: { businessObject: unknown };
+    }
+
+    const laneTask = () =>
+        modeler!.get<{ get(id: string): LaneElement }>("elementRegistry").get("Task_1");
+
+    it("computes a staying flow node's update as leaving and entering its lane", async () => {
+        await modeler!.importXML(LANE_XML);
+        const task = laneTask();
+        const lane = task.businessObject.lanes[0];
+
+        expect(laneRefUpdatesOf([task], [])).toEqual([
+            { flowNode: task.businessObject, add: [lane], remove: [lane] },
+        ]);
+    });
+
+    it("applies the updates preset in the lane.updateRefs context", async () => {
+        await modeler!.importXML(LANE_XML);
+        const task = laneTask();
+        const lane = task.businessObject.lanes[0];
+
+        modeler!
+            .get<{ execute(command: string, context: object): void }>("commandStack")
+            .execute("lane.updateRefs", {
+                flowNodeShapes: [task],
+                laneShapes: [],
+                updates: [{ flowNode: task.businessObject, add: [], remove: [lane] }],
+            });
+
+        expect(task.businessObject.lanes).toEqual([]);
+    });
+
+    it("hands a move inside a pool to updateSemanticParent with the participant", async () => {
+        await modeler!.importXML(LANE_XML);
+        const task = laneTask();
+        const updateSemanticParent = vi.spyOn(
+            modeler!.get<{ updateSemanticParent(...args: unknown[]): void }>("bpmnUpdater"),
+            "updateSemanticParent",
+        );
+
+        modeler!
+            .get<{ moveElements(elements: unknown[], delta: object): void }>("modeling")
+            .moveElements([task], { x: 0, y: 10 });
+
+        expect(updateSemanticParent).toHaveBeenCalledWith(
+            task.businessObject,
+            task.parent.businessObject,
+        );
     });
 });
 
