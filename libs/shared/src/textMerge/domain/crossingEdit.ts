@@ -38,12 +38,19 @@ export type CrossingEditMerge =
  * why it is not: whole or not at all, and the document's change wins a clash.
  * Line endings are read as LF on every side, as a host keeps them as written.
  * A change both made alike goes in once, so a repeated insertion is not doubled.
+ * An insertion is placed after the lines it repeats, so a block appended at
+ * the end lands as in the middle, and two insertions at one point that start
+ * alike clash: two first children of one element would leave one of them out.
  */
 export function mergeCrossingEdit(sides: CrossingEditSides): CrossingEditMerge {
     const base = normalizeLineEndings(sides.base);
     const ours = normalizeLineEndings(sides.ours);
     const theirs = normalizeLineEndings(sides.theirs);
-    const outcome = lineMergeOf(base, theirs, ours, { sameOnce: true });
+    const outcome = lineMergeOf(base, theirs, ours, {
+        sameOnce: true,
+        slideDown: true,
+        sameStartClash: true,
+    });
     if (outcome.kind !== "merged") return outcome;
     const text = patchText(theirs, outcome.hunks);
     return text === theirs ? { kind: "alreadyMerged" } : { kind: "merged", text };

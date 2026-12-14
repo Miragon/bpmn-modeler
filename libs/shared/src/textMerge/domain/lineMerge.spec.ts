@@ -110,7 +110,7 @@ describe("mergeTextsByLine", () => {
         ).toBeUndefined();
     });
 
-    describe("with insertions slid down", () => {
+    describe("with insertions and deletions slid down", () => {
         // The peer changes the header and appends a block after one that ends with the same closing line.
         const base = "<p>\n<h/>\n<e1>\n<w1/>\n</e>\n</p>";
         const appended = "<p>\n<H/>\n<e1>\n<w1/>\n</e>\n<e2>\n<w2/>\n</e>\n</p>";
@@ -118,7 +118,7 @@ describe("mergeTextsByLine", () => {
         const both = "<p>\n<H/>\n<e1>\n<w1/>\n<label/>\n</e>\n<e2>\n<w2/>\n</e>\n</p>";
 
         it("places a block appended at the end of a text after the closing line it repeats", () => {
-            expect(merged(base, appended, labelled, { slideInsertions: true })).toBe(both);
+            expect(merged(base, appended, labelled, { slideDown: true })).toBe(both);
         });
 
         it("records it inside the older block without the slide, as designIQ does", () => {
@@ -132,14 +132,27 @@ describe("mergeTextsByLine", () => {
             const peer = "<p>\n<H/>\n<b1>\n<a>\n</a>\n</b>\n<b2>\n<a>\n</a>\n</b>\n</p>";
             const local = "<p>\n<h/>\n<b1>\n<a>\n<x/>\n</a>\n</b>\n</p>";
 
-            expect(merged(nested, peer, local, { slideInsertions: true })).toBe(
+            expect(merged(nested, peer, local, { slideDown: true })).toBe(
                 "<p>\n<H/>\n<b1>\n<a>\n<x/>\n</a>\n</b>\n<b2>\n<a>\n</a>\n</b>\n</p>",
+            );
+        });
+
+        it("conflicts on an insertion into the last block the peer deleted", () => {
+            const removed = "<p>\n<H/>\n<e1>\n<w1/>\n</e>\n</p>";
+            const labelledLast = "<p>\n<h/>\n<e1>\n<w1/>\n</e>\n<e2>\n<w2/>\n<label/>\n</e>\n</p>";
+            const lastTwo = "<p>\n<h/>\n<e1>\n<w1/>\n</e>\n<e2>\n<w2/>\n</e>\n</p>";
+
+            expect(lineMergeOf(lastTwo, removed, labelledLast, { slideDown: true })).toEqual({
+                kind: "sameLines",
+            });
+            expect(merged(lastTwo, removed, labelledLast)).toBe(
+                "<p>\n<H/>\n<e1>\n<w1/>\n<label/>\n</e>\n</p>",
             );
         });
     });
 
     describe("with insertions at one point whose first lines are equal clashing", () => {
-        const options = { sameOnce: true, slideInsertions: true, sameStartClash: true };
+        const options = { sameOnce: true, slideDown: true, sameStartClash: true };
 
         it("conflicts on two insertions at one point that start alike", () => {
             const base = "<task>\n<incoming/>\n</task>";
@@ -167,7 +180,7 @@ describe("mergeTextsByLine", () => {
             expect(merged(base, peer, local, options)).toBe(
                 "<p>\n<H/>\n<G/>\n<e1>\n</e>\n<e2>\n</e>\n<e3>\n</e>\n</p>",
             );
-            expect(lineMergeOf(base, peer, local, { ...options, slideInsertions: false })).toEqual({
+            expect(lineMergeOf(base, peer, local, { ...options, slideDown: false })).toEqual({
                 kind: "sameLines",
             });
         });

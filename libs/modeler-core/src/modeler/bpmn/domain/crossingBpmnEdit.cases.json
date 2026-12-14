@@ -499,6 +499,102 @@
             }
         },
         {
+            "name": "keeps the document's deletion of a flow whose waypoint the edit added",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">",
+                    "  <di:waypoint x=\"340\" y=\"120\" />",
+                    "  <di:waypoint x=\"400\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"Start_1_di\" bpmnElement=\"Start_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"Task_1_di\" bpmnElement=\"Task_1\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>",
+                    "<bpmndi:BPMNShape id=\"Task_2_di\" bpmnElement=\"Task_2\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">",
+                    "  <di:waypoint x=\"340\" y=\"120\" />",
+                    "  <di:waypoint x=\"400\" y=\"120\" />",
+                    "  <di:waypoint x=\"400\" y=\"140\" />",
+                    "</bpmndi:BPMNEdge>"
+                ]
+            },
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "  <bpmn:outgoing>Flow_2</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\">",
+                "  <bpmn:incoming>Flow_2</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_1\" targetRef=\"Task_2\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "  <bpmn:outgoing>Flow_2</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />",
+                "<bpmn:task id=\"Task_2\">",
+                "  <bpmn:incoming>Flow_2</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_1\" targetRef=\"Task_2\" />"
+            ],
+            "expected": {
+                "refused": "sameLines"
+            }
+        },
+        {
             "name": "merges two elements added at one place",
             "planes": {
                 "base": [
@@ -534,9 +630,7 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"B\" name=\"Pack\" />"
@@ -598,9 +692,7 @@
         },
         {
             "name": "writes nothing for an added element the document added with another",
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />",
