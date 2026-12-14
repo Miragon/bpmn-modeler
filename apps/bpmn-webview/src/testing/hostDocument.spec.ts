@@ -88,7 +88,12 @@ describe("the emulated host document", () => {
         expect(document.text).toBe(BOTH);
         expect(document.revision).toBe(2);
         expect(document.textAt(2)).toBe(BOTH);
-        expect(document.history.at(-1)).toEqual({ revision: 2, text: BOTH, cause: "mergedWrite" });
+        expect(document.history.at(-1)).toEqual({
+            revision: 2,
+            text: BOTH,
+            cause: "mergedWrite",
+            sides: { base: LINES, ours: OURS, theirs: PEER },
+        });
     });
 
     it("takes the merged sync as the base of its revision, so the next one there adds only itself", () => {

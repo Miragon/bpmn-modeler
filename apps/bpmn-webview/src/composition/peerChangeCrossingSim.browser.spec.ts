@@ -4,7 +4,7 @@ import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
-import { edgesTouchTheirShapes, isWellFormed } from "../testing/mergedModel";
+import { edgesTouchTheirShapes, isWellFormed, misplacedElements } from "../testing/mergedModel";
 import type { WebviewUnderTest } from "../testing/webviewUnderTest";
 
 /**
@@ -23,7 +23,10 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`;
  *   all of them when unset. The baseline is
  *   '^(small|medium500|large2000)-n[24]-P(3|10)s-ours$'. '^pairs$' runs the
- *   timing-free pairs of edits instead and logs `PEER_PAIRS_RESULT`.
+ *   timing-free pairs of edits instead and logs `PEER_PAIRS_RESULT`: a move,
+ *   rename, append, flow label, bend point or first extension element on
+ *   each element it applies to, merged with every other by each strategy;
+ *   it took 19 s.
  * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default; each one run per
  *   configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
@@ -31,6 +34,17 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * - VITE_PEER_SIM_MERGE: `0` has the host drop a write made against a replaced
  *   revision, as before the host merged it and as IntelliJ still does. When
  *   the host merges, only the writes it dropped are merged offline.
+ *
+ * The offline merge strategies are designIQ's line merges (`lineMerge`,
+ * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` before
+ * the host's gate).
+ *
+ * Line presence (`both=`, a marker in the final text) does not show where an
+ * edit landed. `misplacedElements` does: a pair's `placed=` and `totals`, a
+ * run's `mergedWrites` for each text the host merged. It does not flag a
+ * doubled child that holds no elements, such as two `zeebe:taskDefinition`. A run's `misplaced`
+ * counts kept local edits whose marker is not in their element's name. A run
+ * only renames, so it cannot make the append-and-label shape the pairs find.
  *
  * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
@@ -127,6 +141,14 @@ async function loadSimulation() {
             webCanvas: lineMerge.mergedEdit,
             // text-diff.ts mergeTexts: sameOnce + edgesClash
             liveHost: lineMerge.mergeTexts,
+            // mergeCrossingEdit, before its gate: what VS Code and the standalone app run
+            ourHost: (base: string, current: string, next: string) => {
+                const merge = shared.mergeCrossingEdit({ base, ours: next, theirs: current });
+                if (merge.kind === "alreadyMerged") return [];
+                return merge.kind === "merged"
+                    ? [{ at: 0, deleteCount: current.length, insert: merge.text }]
+                    : undefined;
+            },
         } satisfies Record<string, MergeStrategy>,
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         foreignSerialization: peerEdits.foreignSerialization,
@@ -596,6 +618,24 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 const canvasOnly = markersIn(canvasXml, "L")
                     .concat(markersIn(canvasXml, "P"))
                     .filter((m) => !finalText.includes(m));
+                // Kept, but not in the name of the element it was made on.
+                const outOfPlace = (edit: { marker: string; elementId: string }) =>
+                    finalText.includes(edit.marker) &&
+                    !(sim.nameIn(finalText, edit.elementId) ?? "").includes(edit.marker);
+                const misplaced = made.filter(outOfPlace);
+                const peerMisplaced = written.filter(outOfPlace);
+                const mergedWrites = host.history.flatMap((version) =>
+                    version.sides
+                        ? [
+                              misplacedElements(
+                                  version.sides.base,
+                                  version.sides.ours,
+                                  version.sides.theirs,
+                                  version.text,
+                              ) ?? ["(does not parse)"],
+                          ]
+                        : [],
+                );
 
                 const toRun = (at: number) => at - startedAt;
                 const acceptedWrites = [
@@ -893,6 +933,16 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     peerRetries: written.reduce((sum, write) => sum + write.retries, 0),
                     peerLost: peerLost.map((write) => write.marker),
                     canvasOnlyMarkers: canvasOnly,
+                    misplaced: misplaced.length,
+                    misplacedEdits: misplaced.map((edit) => `${edit.marker} ${edit.elementId}`),
+                    peerMisplaced: peerMisplaced.map(
+                        (write) => `${write.marker} ${write.elementId}`,
+                    ),
+                    mergedWrites: {
+                        count: mergedWrites.length,
+                        misplaced: mergedWrites.filter((ids) => ids.length > 0).length,
+                        ids: [...new Set(mergedWrites.flat())],
+                    },
                     lostCauses: Object.fromEntries(
                         [...new Set(lostDetails.map((detail) => detail.cause))].map((cause) => [
                             cause,
@@ -991,16 +1041,52 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
     },
 );
 
-type PairKind = "move" | "rename";
+// Each kind on the elements it applies to; append with label or waypoint can land an edge's line in the peer's new edge.
+type PairKind = "move" | "rename" | "append" | "label" | "waypoint" | "extension";
 
 interface PairEdit {
     readonly kind: PairKind;
     readonly elementId: string;
     readonly text: string;
+    /** The name the edit adds, which the import check looks for. */
+    readonly marker?: string;
+    /** Canvas elements the edit adds: a shape, a connection or a label. */
+    readonly addedElements: number;
+}
+
+interface Point {
+    readonly x: number;
+    readonly y: number;
+}
+
+interface PairElement extends NamedElement {
+    readonly x?: number;
+    readonly y?: number;
+    readonly width?: number;
+    readonly height?: number;
+    readonly waypoints?: Point[];
+    readonly source?: PairElement;
+    readonly target?: PairElement;
+    readonly incoming?: PairElement[];
+    readonly outgoing?: PairElement[];
 }
 
 interface PairModeling extends LabelModeling {
-    moveElements(elements: NamedElement[], delta: { x: number; y: number }): void;
+    moveElements(elements: NamedElement[], delta: Point): void;
+    appendShape(source: NamedElement, shape: { type: string }, position: Point): PairElement;
+    updateWaypoints(connection: NamedElement, waypoints: Point[]): void;
+    updateProperties(element: NamedElement, properties: Record<string, unknown>): void;
+}
+
+interface Moddle {
+    create(type: string, properties?: Record<string, unknown>): unknown;
+}
+
+interface PairTally {
+    pairs: number;
+    clean: number;
+    placed: number;
+    misplaced: number;
 }
 
 function addedLines(before: string, after: string): string[] {
@@ -1018,7 +1104,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
             sim.WebviewUnderTest.disposeLive();
         });
 
-        it("merges a local and a peer's bpmn-js move or rename of every pair of flow nodes", async ({
+        it("merges a local and a peer's bpmn-js edit of every pair of elements", async ({
             signal,
         }) => {
             const opened = await ourSerialization(signal, sim.smallModelXml);
@@ -1027,64 +1113,117 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
             const { surface } = webview;
             const registry = surface.get<ElementRegistry>("elementRegistry");
             const modeling = surface.get<PairModeling>("modeling");
+            const moddle = surface.get<Moddle>("moddle");
             const saver = surface.get<XmlSaver & { importXML(xml: string): Promise<unknown> }>(
                 "bpmnjs",
             );
             const elementCount = registry.getAll().length;
-            const elements = registry.getAll() as unknown as Array<
-                NamedElement & { incoming?: NamedElement[]; outgoing?: NamedElement[] }
-            >;
-            const ids = elements
-                .filter(
+            const elements = (registry.getAll() as unknown as PairElement[]).filter(
+                (element) => element.type !== "label",
+            );
+            const isA = (element: PairElement, type: string) =>
+                element.businessObject?.$instanceOf?.(type) ?? false;
+            const idsOf = (keep: (element: PairElement) => boolean) =>
+                elements
+                    .filter(keep)
+                    .map((element) => element.id)
+                    .sort();
+            const flowNodes = idsOf((element) => isA(element, "bpmn:FlowNode"));
+            const targets: Record<PairKind, string[]> = {
+                move: flowNodes,
+                rename: flowNodes,
+                append: idsOf(
                     (element) =>
-                        element.type !== "label" &&
-                        element.businessObject?.$instanceOf?.("bpmn:FlowNode"),
-                )
-                .map((element) => element.id)
-                .sort();
+                        isA(element, "bpmn:FlowNode") && (element.outgoing?.length ?? 0) > 0,
+                ),
+                label: idsOf((element) => isA(element, "bpmn:SequenceFlow")),
+                waypoint: idsOf((element) => isA(element, "bpmn:SequenceFlow")),
+                extension: idsOf((element) => isA(element, "bpmn:Activity")),
+            };
+            // A node's linked nodes and flows; a flow's ends and the flows at them.
             const neighbours = new Map(
-                ids.map((id) => {
-                    const element = elements.find((candidate) => candidate.id === id);
-                    const linked = [...(element?.incoming ?? []), ...(element?.outgoing ?? [])];
+                elements.map((element) => {
+                    const ends = element.waypoints ? [element.source, element.target] : [element];
+                    const flows = ends.flatMap((end) => [
+                        ...(end?.incoming ?? []),
+                        ...(end?.outgoing ?? []),
+                    ]);
+                    const linked = element.waypoints
+                        ? [...ends, ...flows]
+                        : flows.flatMap((flow) => [flow, flow.source, flow.target]);
                     return [
-                        id,
+                        element.id,
                         new Set(
-                            linked.flatMap((flow) => {
-                                const ends = flow as unknown as {
-                                    source?: NamedElement;
-                                    target?: NamedElement;
-                                };
-                                return [ends.source?.id, ends.target?.id].filter(
-                                    (end): end is string => end !== undefined && end !== id,
-                                );
-                            }),
+                            linked
+                                .map((linkedElement) => linkedElement?.id)
+                                .filter(
+                                    (id): id is string => id !== undefined && id !== element.id,
+                                ),
                         ),
                     ] as const;
                 }),
             );
 
-            // An undo does not restore a moved event's label height, so each edit starts from a fresh import.
-            const editedText = async (kind: PairKind, id: string, tag: "L" | "P") => {
-                await saver.importXML(opened);
-                const element = registry.get(id) as unknown as NamedElement;
+            const makeEdit = (kind: PairKind, element: PairElement, tag: "L" | "P"): void => {
+                const sign = tag === "L" ? 1 : -1;
                 if (kind === "move") {
-                    modeling.moveElements([element], { x: 0, y: tag === "L" ? 80 : -80 });
-                } else {
+                    modeling.moveElements([element], { x: 0, y: 80 * sign });
+                } else if (kind === "rename") {
                     const name = element.businessObject?.name ?? "";
                     modeling.updateLabel(element, `${name} [${tag}]`);
+                } else if (kind === "append") {
+                    const appended = modeling.appendShape(
+                        element,
+                        { type: "bpmn:Task" },
+                        {
+                            x: (element.x ?? 0) + (element.width ?? 0) / 2,
+                            y: (element.y ?? 0) + (element.height ?? 0) / 2 + 150 * sign,
+                        },
+                    );
+                    modeling.updateLabel(appended, `[${tag}]`);
+                } else if (kind === "label") {
+                    modeling.updateLabel(element, `[${tag}]`);
+                } else if (kind === "waypoint") {
+                    const [first, ...rest] = element.waypoints ?? [];
+                    const last = rest.at(-1) ?? first;
+                    const bend = {
+                        x: Math.round((first.x + last.x) / 2),
+                        y: Math.round((first.y + last.y) / 2) + 30 * sign,
+                    };
+                    modeling.updateWaypoints(element, [first, bend, ...rest]);
+                } else {
+                    const property = moddle.create("camunda:Property", {
+                        name: tag,
+                        value: `[${tag}]`,
+                    });
+                    const properties = moddle.create("camunda:Properties", { values: [property] });
+                    modeling.updateProperties(element, {
+                        extensionElements: moddle.create("bpmn:ExtensionElements", {
+                            values: [properties],
+                        }),
+                    });
                 }
+            };
+            const markerOf = (kind: PairKind, tag: "L" | "P") =>
+                kind === "rename" || kind === "append" || kind === "label" ? `[${tag}]` : undefined;
+            // An undo does not restore a moved event's label height, so each edit starts from a fresh import.
+            const editOf = async (kind: PairKind, id: string, tag: "L" | "P") => {
+                await saver.importXML(opened);
+                makeEdit(kind, registry.get(id) as unknown as PairElement, tag);
                 const { xml = "" } = await saver.saveXML({ format: true });
-                return xml;
+                return {
+                    kind,
+                    elementId: id,
+                    text: xml,
+                    marker: markerOf(kind, tag),
+                    addedElements: registry.getAll().length - elementCount,
+                } satisfies PairEdit;
             };
             const edits: Record<"L" | "P", PairEdit[]> = { L: [], P: [] };
             for (const tag of ["L", "P"] as const) {
-                for (const kind of ["move", "rename"] as const) {
-                    for (const elementId of ids) {
-                        edits[tag].push({
-                            kind,
-                            elementId,
-                            text: await editedText(kind, elementId, tag),
-                        });
+                for (const kind of Object.keys(targets) as PairKind[]) {
+                    for (const elementId of targets[kind]) {
+                        edits[tag].push(await editOf(kind, elementId, tag));
                     }
                 }
             }
@@ -1095,6 +1234,9 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
             );
             const importChecks = new Map<string, boolean>();
             const rows: Array<Record<string, string | number>> = [];
+            const totals: Record<string, Record<string, PairTally>> = {};
+            const misplacedKinds: Record<string, Record<string, number>> = {};
+            const startedAt = performance.now();
             for (const local of edits.L) {
                 for (const peer of edits.P) {
                     const relation =
@@ -1108,6 +1250,13 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                         ...addedLines(opened, peer.text),
                     ];
                     for (const [strategyName, strategy] of Object.entries(sim.mergeStrategies)) {
+                        const tally = ((totals[strategyName] ??= {})[relation] ??= {
+                            pairs: 0,
+                            clean: 0,
+                            placed: 0,
+                            misplaced: 0,
+                        });
+                        tally.pairs++;
                         const hunks = strategy(opened, peer.text, local.text);
                         let outcome = "conflict";
                         if (hunks) {
@@ -1120,19 +1269,32 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                     await importsInEditor(
                                         signal,
                                         merged,
-                                        [local, peer]
-                                            .filter((edit) => edit.kind === "rename")
-                                            .map((edit) => (edit === local ? "[L]" : "[P]")),
-                                        elementCount,
+                                        [local.marker, peer.marker].filter(
+                                            (marker): marker is string => marker !== undefined,
+                                        ),
+                                        elementCount + local.addedElements + peer.addedElements,
                                     )
                                 ).imports;
                                 importChecks.set(merged, imports);
+                            }
+                            const misplaced = wellFormed
+                                ? (misplacedElements(opened, local.text, peer.text, merged) ?? [])
+                                : [];
+                            tally.clean++;
+                            if (wellFormed && misplaced.length === 0) tally.placed++;
+                            if (misplaced.length > 0) {
+                                tally.misplaced++;
+                                const kinds = `${local.kind}/${peer.kind}`;
+                                const byKinds = (misplacedKinds[strategyName] ??= {});
+                                byKinds[kinds] = (byKinds[kinds] ?? 0) + 1;
                             }
                             outcome = [
                                 "clean",
                                 `wf=${wellFormed}`,
                                 `imports=${imports ?? false}`,
                                 `both=${wanted.every((line) => lines.has(line))}`,
+                                `placed=${wellFormed && misplaced.length === 0}`,
+                                ...(misplaced.length ? [`misplaced=${misplaced.join(",")}`] : []),
                                 `edgesTouch=${edgesTouchTheirShapes(merged)}`,
                             ].join(" ");
                         }
@@ -1147,7 +1309,15 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 }
             }
             console.log(
-                `PEER_PAIRS_RESULT ${JSON.stringify({ controlsTouch, importsChecked: importChecks.size, rows })}`,
+                `PEER_PAIRS_RESULT ${JSON.stringify({
+                    controlsTouch,
+                    edits: edits.L.length,
+                    importsChecked: importChecks.size,
+                    mergeAndCheckS: Math.round((performance.now() - startedAt) / 1000),
+                    totals,
+                    misplacedKinds,
+                    rows,
+                })}`,
             );
             expect(controlsTouch).toBe(true);
         }, 600_000);

@@ -1,5 +1,6 @@
 import {
     CROSSING_EDIT_BASE_LIMITS,
+    type CrossingEditSides,
     type CrossingEditVerdict,
     mergeCrossingEdit,
 } from "@miragon/bpmn-modeler-shared";
@@ -29,6 +30,8 @@ export interface HostTextVersion {
     readonly revision: number;
     readonly text: string;
     readonly cause: "opened" | "outsideChange" | "webviewWrite" | "mergedWrite";
+    /** What a merged write merged, so a measurement can tell where each edit landed. */
+    readonly sides?: CrossingEditSides;
 }
 
 /** `merge` as VS Code and the standalone app do, `drop` as before the merge and as IntelliJ does. */
@@ -154,16 +157,21 @@ export class HostDocument {
         const verdict = this.admitMerged(merge.text, ours, theirs);
         if (verdict !== "admitted") return { outcome: "dropped", reason: verdict, base };
         this.currentRevision += 1;
-        this.change(merge.text, "mergedWrite");
+        this.change(merge.text, "mergedWrite", { base, ours, theirs });
         this.rememberText(this.currentRevision, merge.text);
         return { outcome: "merged" };
     }
 
-    private change(text: string, cause: HostTextVersion["cause"]): void {
+    private change(text: string, cause: HostTextVersion["cause"], sides?: CrossingEditSides): void {
         if (text === this.currentText) return;
         this.currentText = text;
         this.dirty = true;
-        this.versions.push({ revision: this.currentRevision, text, cause });
+        this.versions.push({
+            revision: this.currentRevision,
+            text,
+            cause,
+            ...(sides && { sides }),
+        });
     }
 
     private rememberText(revision: number, text: string): void {
