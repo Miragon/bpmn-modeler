@@ -51,6 +51,9 @@ undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Pale
 - In a text field, the key undoes your typing in that field. In the properties panel it undoes the diagram.
 - **Edit > Undo** in the menu bar and the Command Palette's own **Undo** undo the file's last change, whoever made it.
   Use the keys or **Undo in Diagram** instead.
+- In VS Code, the keys act on the diagram also with the focus elsewhere, such as the Problems view or the Outline; in
+  the desktop app they do nothing there. Only in the VS Code Explorer do they undo a file operation and, with none
+  left, the file's last change, whoever made it.
 
 The DMN and form editors keep VS Code's undo of the file.
 

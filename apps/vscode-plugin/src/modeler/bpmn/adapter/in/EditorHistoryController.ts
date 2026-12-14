@@ -10,8 +10,11 @@ import {
 export const UNDO_IN_DIAGRAM_CMD = "bpmn-modeler.undoInDiagram";
 export const REDO_IN_DIAGRAM_CMD = "bpmn-modeler.redoInDiagram";
 
-/** Where the keys reach these commands: the BPMN editor's tab, or its page before it can take them. */
-export const DIAGRAM_HISTORY_KEY_WHEN = `activeCustomEditorId == '${BPMN_VIEW_TYPE}' && editorAreaFocus && !inputFocus`;
+/**
+ * Wherever the focus is while a BPMN tab is active, as VS Code's undo of the document reads no focus,
+ * except a surface with its own undo: a text input (the terminal's too) and the Explorer's file operations.
+ */
+export const DIAGRAM_HISTORY_KEY_WHEN = `activeCustomEditorId == '${BPMN_VIEW_TYPE}' && !inputFocus && !terminalFocus && !filesExplorerFocus`;
 
 const STEP_COMMANDS: Record<EditorHistoryStep, string> = {
     undo: UNDO_IN_DIAGRAM_CMD,
