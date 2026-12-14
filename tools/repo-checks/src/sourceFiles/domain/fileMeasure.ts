@@ -23,11 +23,17 @@ export function mostComplexFunction(file: FileMeasure): FunctionMeasure | undefi
     );
 }
 
+// An arrow is named by its property key, so the entries of a table keyed by kind share one name.
+function nameInFile({ name, line }: FunctionMeasure, file: FileMeasure): string {
+    const sharesName = file.functions.filter((other) => other.name === name).length > 1;
+    return sharesName ? `${name}, line ${line}` : name;
+}
+
 export function complexityPhrase(file: FileMeasure): string {
     const most = mostComplexFunction(file);
     return most === undefined
         ? "no function"
-        : `highest complexity ${most.complexity} (${most.name})`;
+        : `highest complexity ${most.complexity} (${nameInFile(most, file)})`;
 }
 
 /** The finding points at the most complex function, or at the top of a file without one. */
