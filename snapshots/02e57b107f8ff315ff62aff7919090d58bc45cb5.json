@@ -2374,7 +2374,7 @@
       ]
     },
     "repeated-value-sets": {
-      "version": 3,
+      "version": 4,
       "findings": [
         {
           "key": ".claude/hooks/decision-home-reminder.mjs — [\"spec\",\"test\"]",
@@ -2485,12 +2485,6 @@
           "message": "`groups` · `properties` · `template`, also at `libs/element-template-builder/src/domain/builderNavigation.ts:1`, `libs/element-template-builder/src/domain/builderNavigation.ts:6`"
         },
         {
-          "key": "libs/bpmn-layout/src/composition/layoutModule.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/bpmn-layout/src/composition/layoutModule.ts",
-          "line": 51,
-          "message": "`eventBus` · `injector`, also at `libs/element-ids/src/adapter/in/ElementIdCommands.ts:27`, `libs/properties-panel/src/cmd/index.ts:33`"
-        },
-        {
           "key": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts — [\"source\",\"target\"]",
           "path": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts",
           "line": 87,
@@ -2507,12 +2501,6 @@
           "path": "libs/editor-chrome/scripts/derive-modeler-brand-tokens.mjs",
           "line": 32,
           "message": "`dark` · `light`, also at `libs/modeler-types/src/surface/domain/surfaceThemeMode.ts:12`"
-        },
-        {
-          "key": "libs/element-ids/src/adapter/in/ElementIdCommands.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/element-ids/src/adapter/in/ElementIdCommands.ts",
-          "line": 27,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/composition/layoutModule.ts:51`, `libs/properties-panel/src/cmd/index.ts:33`"
         },
         {
           "key": "libs/element-template-builder/src/adapter/in/entries.tsx — [\"name\",\"value\"]",
@@ -2621,12 +2609,6 @@
           "path": "libs/modeler-types/src/surface/domain/surfaceThemeMode.ts",
           "line": 12,
           "message": "`dark` · `light`, also at `libs/editor-chrome/scripts/derive-modeler-brand-tokens.mjs:32`"
-        },
-        {
-          "key": "libs/properties-panel/src/cmd/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/properties-panel/src/cmd/index.ts",
-          "line": 33,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/composition/layoutModule.ts:51`, `libs/element-ids/src/adapter/in/ElementIdCommands.ts:27`"
         },
         {
           "key": "libs/shared/src/protocol/domain/addOnsView.ts — [\"plugin\",\"rulePackage\"]",

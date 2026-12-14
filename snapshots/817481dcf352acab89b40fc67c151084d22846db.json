@@ -2405,7 +2405,7 @@
       ]
     },
     "repeated-value-sets": {
-      "version": 3,
+      "version": 4,
       "findings": [
         {
           "key": ".claude/hooks/decision-home-reminder.mjs — [\"spec\",\"test\"]",
@@ -2454,12 +2454,6 @@
           "path": "apps/bpmn-webview/src/adapter/in/mergeMenu.ts",
           "line": 27,
           "message": "`canBuild` · `openConflicts`, also at `apps/bpmn-webview/src/adapter/in/mergeBuildButton.ts:31`"
-        },
-        {
-          "key": "apps/bpmn-webview/src/testing/surfaceServices.ts — [\"eventBus\",\"injector\"]",
-          "path": "apps/bpmn-webview/src/testing/surfaceServices.ts",
-          "line": 40,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/composition/layoutModule.ts:51`, `libs/element-ids/src/adapter/in/ElementIdCommands.ts:27`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/tokenSimulation/adapter/in/simulationRun.ts:67`; in another order at `libs/bpmn-layout/src/composition/layoutModule.ts:51`, `libs/element-ids/src/adapter/in/ElementIdCommands.ts:27`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/tokenSimulation/adapter/in/simulationRun.ts:67`: pin the copy to the home's type, and derive it from the home only where the order is the same concern"
         },
         {
           "key": "apps/deployment-webview/src/adapter/in/form.ts — [\" \",\"Enter\"]",
@@ -2522,12 +2516,6 @@
           "message": "`groups` · `properties` · `template`, also at `libs/element-template-builder/src/domain/builderNavigation.ts:1`, `libs/element-template-builder/src/domain/builderNavigation.ts:6`"
         },
         {
-          "key": "libs/bpmn-layout/src/composition/layoutModule.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/bpmn-layout/src/composition/layoutModule.ts",
-          "line": 51,
-          "message": "`eventBus` · `injector`, also at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`, `libs/element-ids/src/adapter/in/ElementIdCommands.ts:27`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/tokenSimulation/adapter/in/simulationRun.ts:67`; in another order at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`: pin the copy to the home's type, and derive it from the home only where the order is the same concern"
-        },
-        {
           "key": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts — [\"source\",\"target\"]",
           "path": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts",
           "line": 87,
@@ -2544,12 +2532,6 @@
           "path": "libs/editor-chrome/scripts/derive-modeler-brand-tokens.mjs",
           "line": 32,
           "message": "`dark` · `light`, also at `libs/modeler-types/src/surface/domain/surfaceThemeMode.ts:12`"
-        },
-        {
-          "key": "libs/element-ids/src/adapter/in/ElementIdCommands.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/element-ids/src/adapter/in/ElementIdCommands.ts",
-          "line": 27,
-          "message": "`eventBus` · `injector`, also at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`, `libs/bpmn-layout/src/composition/layoutModule.ts:51`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/tokenSimulation/adapter/in/simulationRun.ts:67`; in another order at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`: pin the copy to the home's type, and derive it from the home only where the order is the same concern"
         },
         {
           "key": "libs/element-template-builder/src/adapter/in/entries.tsx — [\"name\",\"value\"]",
@@ -2660,24 +2642,6 @@
           "message": "`dark` · `light`, also at `libs/editor-chrome/scripts/derive-modeler-brand-tokens.mjs:32`"
         },
         {
-          "key": "libs/properties-panel/src/cmd/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/properties-panel/src/cmd/index.ts",
-          "line": 33,
-          "message": "`eventBus` · `injector`, also at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`, `libs/bpmn-layout/src/composition/layoutModule.ts:51`, `libs/element-ids/src/adapter/in/ElementIdCommands.ts:27`, `packages/bpmn-modeler/src/tokenSimulation/adapter/in/simulationRun.ts:67`; in another order at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`: pin the copy to the home's type, and derive it from the home only where the order is the same concern"
-        },
-        {
-          "key": "libs/properties-panel/src/editingLock/EditingLockProvider.ts — [\"eventBus\",\"injector\",\"propertiesPanel\"]",
-          "path": "libs/properties-panel/src/editingLock/EditingLockProvider.ts",
-          "line": 52,
-          "message": "`eventBus` · `injector` · `propertiesPanel`, also at `libs/properties-panel/src/modeFilter/ModeFilterProvider.ts:80`"
-        },
-        {
-          "key": "libs/properties-panel/src/modeFilter/ModeFilterProvider.ts — [\"eventBus\",\"injector\",\"propertiesPanel\"]",
-          "path": "libs/properties-panel/src/modeFilter/ModeFilterProvider.ts",
-          "line": 80,
-          "message": "`eventBus` · `injector` · `propertiesPanel`, also at `libs/properties-panel/src/editingLock/EditingLockProvider.ts:52`"
-        },
-        {
           "key": "libs/shared/src/protocol/domain/addOnsView.ts — [\"plugin\",\"rulePackage\"]",
           "path": "libs/shared/src/protocol/domain/addOnsView.ts",
           "line": 18,
@@ -2742,12 +2706,6 @@
           "path": "packages/bpmn-modeler/src/popupMenuAnnotations/domain/popupMenuAnnotations.ts",
           "line": 16,
           "message": "`append` · `create`, also at `libs/append-menu/src/domain/plainEntryCatalog.ts:37`"
-        },
-        {
-          "key": "packages/bpmn-modeler/src/tokenSimulation/adapter/in/simulationRun.ts — [\"eventBus\",\"injector\"]",
-          "path": "packages/bpmn-modeler/src/tokenSimulation/adapter/in/simulationRun.ts",
-          "line": 67,
-          "message": "`eventBus` · `injector`, also at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`, `libs/bpmn-layout/src/composition/layoutModule.ts:51`, `libs/element-ids/src/adapter/in/ElementIdCommands.ts:27`, `libs/properties-panel/src/cmd/index.ts:33`; in another order at `apps/bpmn-webview/src/testing/surfaceServices.ts:40`: pin the copy to the home's type, and derive it from the home only where the order is the same concern"
         },
         {
           "key": "packages/dmn-modeler/scripts/smoke-consumer.mjs — [\"dependencies\",\"devDependencies\",\"optionalDependencies\",\"peerDependencies\"]",
