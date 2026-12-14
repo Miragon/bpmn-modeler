@@ -53,12 +53,16 @@ const C8_INPUT_MAPPING_XML = C7_ORDER_PROCESS_XML.replace(
         <zeebe:ioMapping>
           <zeebe:input source="=order.carrier" target="carrier" />
         </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="carrier" value="DHL" />
+        </zeebe:taskHeaders>
       </bpmn:extensionElements>`,
     );
 
 interface ExtensionValue {
     readonly $type: string;
-    readonly inputParameters?: readonly { name?: string; target?: string }[];
+    readonly inputParameters?: readonly { name?: string; target?: string; source?: string }[];
+    readonly values?: readonly { key?: string }[];
 }
 
 function extensionValue(businessObject: unknown, type: string): ExtensionValue | undefined {
@@ -109,6 +113,17 @@ const C8_INPUT_MAPPING_TARGET: PanelFieldCase = {
     valueInModel: (businessObject) =>
         extensionValue(businessObject, "zeebe:IoMapping")?.inputParameters?.[0]?.target,
     valueInHostText: (text) => /<zeebe:input [^>]*target="([^"]*)"/.exec(text)?.[1],
+};
+
+const C8_TASK_HEADER_KEY: PanelFieldCase = {
+    label: "a C8 task header's key field in its list item",
+    xml: C8_INPUT_MAPPING_XML,
+    listItemId: `${TASK_ID}-header-0`,
+    fieldId: `${TASK_ID}-header-0-key`,
+    startText: "carrier",
+    valueInModel: (businessObject) =>
+        extensionValue(businessObject, "zeebe:TaskHeaders")?.values?.[0]?.key,
+    valueInHostText: (text) => /<zeebe:header [^>]*key="([^"]*)"/.exec(text)?.[1],
 };
 
 /** What the page shows and holds at one moment. */
@@ -378,38 +393,40 @@ describe("a peer's change while the user types into a field of a properties pane
         webview = undefined;
     });
 
-    describe.each([NAME_FIELD, C7_INPUT_PARAMETER_NAME, C8_INPUT_MAPPING_TARGET])(
-        "$label",
-        (fieldCase) => {
-            it("keeps input waiting in the debounce, the focus and the later keys across a peer's change to another task", async () => {
-                const observation = await playFieldInputPeerChange(fieldCase, {
-                    delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
-                });
-
-                expect(
-                    observation.beforePeerWrite.inputPending,
-                    "the input waits in the debounce when the peer writes",
-                ).toBe(true);
-                expectFieldKeptAcrossImport(observation, fieldCase);
+    describe.each([
+        NAME_FIELD,
+        C7_INPUT_PARAMETER_NAME,
+        C8_INPUT_MAPPING_TARGET,
+        C8_TASK_HEADER_KEY,
+    ])("$label", (fieldCase) => {
+        it("keeps input waiting in the debounce, the focus and the later keys across a peer's change to another task", async () => {
+            const observation = await playFieldInputPeerChange(fieldCase, {
+                delayAfterLastKeyMs: PENDING_INPUT_DELAY_MS,
             });
 
-            it("keeps the focus and the later keys across a peer's change once the typed input was applied", async () => {
-                const observation = await playFieldInputPeerChange(fieldCase, {
-                    delayAfterLastKeyMs: SETTLED_INPUT_DELAY_MS,
-                });
+            expect(
+                observation.beforePeerWrite.inputPending,
+                "the input waits in the debounce when the peer writes",
+            ).toBe(true);
+            expectFieldKeptAcrossImport(observation, fieldCase);
+        });
 
-                expect(
-                    observation.beforePeerWrite.inputPending,
-                    "nothing waits in the debounce when the peer writes",
-                ).toBe(false);
-                expect(
-                    observation.beforePeerWrite.valueInHostText,
-                    "the host has the typed text before the peer writes",
-                ).toBe(fieldCase.startText + TYPED_KEYS);
-                expectFieldKeptAcrossImport(observation, fieldCase);
+        it("keeps the focus and the later keys across a peer's change once the typed input was applied", async () => {
+            const observation = await playFieldInputPeerChange(fieldCase, {
+                delayAfterLastKeyMs: SETTLED_INPUT_DELAY_MS,
             });
-        },
-    );
+
+            expect(
+                observation.beforePeerWrite.inputPending,
+                "nothing waits in the debounce when the peer writes",
+            ).toBe(false);
+            expect(
+                observation.beforePeerWrite.valueInHostText,
+                "the host has the typed text before the peer writes",
+            ).toBe(fieldCase.startText + TYPED_KEYS);
+            expectFieldKeptAcrossImport(observation, fieldCase);
+        });
+    });
 
     // The ADR's reason for the focus hold: a key meant for the field must not run a canvas shortcut.
     describe.each([NAME_FIELD, C7_INPUT_PARAMETER_NAME])(
@@ -453,4 +470,61 @@ describe("a peer's change while the user types into a field of a properties pane
             });
         },
     );
+
+    it("keeps a list item open that has no focus in it", async () => {
+        const open = await WebviewUnderTest.boot(bootstrap, { xml: C7_INPUT_PARAMETER_XML });
+        webview = open;
+        await selectElement(TASK_ID);
+        await focusFieldByClicks(C7_INPUT_PARAMETER_NAME);
+        (document.activeElement as HTMLElement).blur();
+
+        open.host.peerWrite(renameElement(open.host.text, "Task_CheckOrder", PEER_NAME));
+        await pause(SETTLE_MS);
+
+        const afterImport = snapshot(C7_INPUT_PARAMETER_NAME, open);
+        expect
+            .soft(afterImport.peerNameInHostText, "the peer's name in the host's text")
+            .toBe(PEER_NAME);
+        expect.soft(afterImport.listItemOpen, "the list item is open after the import").toBe(true);
+        expect.soft(afterImport.fieldVisible, "the field is visible after the import").toBe(true);
+    });
+
+    it("keeps the focus and the later keys in a FEEL field of a list item", async () => {
+        const open = await WebviewUnderTest.boot(bootstrap, { xml: C8_INPUT_MAPPING_XML });
+        webview = open;
+        const { host, surface } = open;
+        await selectElement(TASK_ID);
+        // Opens the group and the list item; the FEEL editor sits beside the target field.
+        await focusFieldByClicks(C8_INPUT_MAPPING_TARGET);
+        const feelSelector = `${listItemSelector(`${TASK_ID}-input-0`)} [data-entry-id="${TASK_ID}-input-0-source"] .cm-content`;
+        await userEvent.click(requireElement(feelSelector));
+        await userEvent.keyboard("{End}XY");
+        await pause(PENDING_INPUT_DELAY_MS);
+
+        host.peerWrite(renameElement(host.text, "Task_CheckOrder", PEER_NAME));
+        await pause(SETTLE_MS);
+        const listItemOpen = requireElement(
+            listItemSelector(`${TASK_ID}-input-0`),
+        ).classList.contains("open");
+        const focusInFeelField = document.activeElement === document.querySelector(feelSelector);
+        await userEvent.keyboard(LATER_KEYS);
+        await pause(SETTLE_MS);
+
+        const sourceInHostText = /<zeebe:input source="([^"]*)"/.exec(host.text)?.[1];
+        const sourceInModel = extensionValue(
+            surface.get<ElementRegistry>("elementRegistry").get(TASK_ID)?.businessObject,
+            "zeebe:IoMapping",
+        )?.inputParameters?.[0]?.source;
+        expect.soft(nameIn(host.text, "Task_CheckOrder"), "the peer's name").toBe(PEER_NAME);
+        expect.soft(listItemOpen, "the list item is open after the import").toBe(true);
+        expect.soft(focusInFeelField, "the FEEL field has the focus after the import").toBe(true);
+        expect
+            .soft(sourceInModel, "the later keys in the model")
+            .toBe(`=order.carrierXY${LATER_KEYS}`);
+        expect
+            .soft(sourceInHostText, "the later keys in the host's text")
+            .toBe(`=order.carrierXY${LATER_KEYS}`);
+        expect.soft([...host.lostEdits], "losses the page reported").toEqual([]);
+        expect.soft([...host.loggedErrors], "errors the host logged").toEqual([]);
+    });
 });

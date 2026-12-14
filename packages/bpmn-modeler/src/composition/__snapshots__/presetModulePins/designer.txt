@@ -103,6 +103,7 @@ customTranslator=value(CustomTranslator) translate=factory(<anonymous>(customTra
 init[fn CommandInitializer]
 debounceInput=factory(debounceInputFactory) init[debounceInput]
 feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer]
+propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelListItemsCarry]
 propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel]
 neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider]
 propertiesPanelRoot=value(HTMLDivElement#3)
@@ -351,6 +352,7 @@ previewSupport: type(PreviewSupport)
 processBehavior: type(ProcessBehavior)
 propertiesPanel: type(PropertiesPanelRenderer)
 propertiesPanelEditingLock: type(EditingLockProvider)
+propertiesPanelListItemsCarry: type(PanelListItemsCarry)
 propertiesPanelModeFilter: type(ModeFilterProvider)
 propertiesPanelRoot: value(HTMLDivElement#3)
 removeElementBehavior: type(RemoveElementBehavior)
@@ -577,6 +579,7 @@ fn CommandInitializer
 debounceInput
 feelPopup
 feelPopupRenderer @feelPopup
+propertiesPanelListItemsCarry
 propertiesPanel
 neutralPropertiesProvider
 propertiesPanelModeFilter

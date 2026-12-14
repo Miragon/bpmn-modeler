@@ -9,9 +9,15 @@ import PropertiesPanelRenderer from "./PropertiesPanelRenderer";
 import Commands from "../cmd";
 import { FlushableDebounceInputModule } from "../debounceInput/flushableDebounceInput";
 import { FeelPopupModule } from "@bpmn-io/properties-panel";
+import { PanelListItemsCarryModule } from "../viewState/panelListItemsCarry";
 
 export default {
-    __depends__: [Commands, FlushableDebounceInputModule, FeelPopupModule],
+    __depends__: [
+        Commands,
+        FlushableDebounceInputModule,
+        FeelPopupModule,
+        PanelListItemsCarryModule,
+    ],
     __init__: ["propertiesPanel"],
     propertiesPanel: ["type", PropertiesPanelRenderer],
 };

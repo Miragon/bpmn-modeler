@@ -6,6 +6,7 @@ import type {
     InputFieldWrite,
 } from "@miragon/bpmn-modeler-types";
 
+import { openListItemsAround } from "../viewState/panelViewState";
 import type { PanelFocusHold } from "./panelFocusHold";
 import {
     isFieldReady,
@@ -119,7 +120,8 @@ export class PanelFieldRestore implements InputFieldRestore {
             return { kind: "absent" };
         }
         const editable = this.inlineEditable(entry, target.fieldId);
-        if (!editable) {
+        // A hidden field cannot take the focus back; the panel shows it a microtask after the open.
+        if (!editable || openListItemsAround(editable)) {
             return NOT_DRAWN;
         }
         const text = readFieldText(editable);

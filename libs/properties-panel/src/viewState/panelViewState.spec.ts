@@ -1,6 +1,12 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import { readPanelViewState, restorePanelViewState } from "./panelViewState";
+import {
+    openListItemsAround,
+    readOpenListItems,
+    readPanelViewState,
+    reopenListItems,
+    restorePanelViewState,
+} from "./panelViewState";
 
 const item = (id: string) => `
     <div class="bio-properties-panel-list-item">
@@ -117,5 +123,41 @@ describe("the panel's view state across a redraw", () => {
         restorePanelViewState(drawPanel(), state);
 
         expect(document.activeElement).toBe(outside);
+    });
+});
+
+describe("the panel's list items", () => {
+    it("are read by the ids of those shown open", () => {
+        const panel = drawPanel();
+        itemOf(panel, "input-1").classList.add("open");
+
+        expect(readOpenListItems(panel)).toEqual(["input-1"]);
+    });
+
+    it("open again by id, leaving an open one open, and tell whether one was closed", () => {
+        const panel = drawPanel();
+        itemOf(panel, "input-1").classList.add("open");
+
+        expect(reopenListItems(panel, ["input-0", "input-1"])).toBe(true);
+        expect(itemOf(panel, "input-0").classList).toContain("open");
+        expect(itemOf(panel, "input-1").classList).toContain("open");
+        expect(reopenListItems(panel, ["input-0", "input-1", "input-gone"])).toBe(false);
+    });
+
+    it("around a field open, with the one it is nested in", () => {
+        const panel = drawPanel();
+        const outer = itemOf(panel, "input-0");
+        outer.querySelector(".bio-properties-panel-collapsible-entry-entries")!.innerHTML =
+            item("input-0-header-0");
+        const inner = itemOf(panel, "input-0-header-0");
+        inner
+            .querySelector(":scope > .bio-properties-panel-collapsible-entry-header")!
+            .addEventListener("click", () => inner.classList.toggle("open"));
+
+        expect(openListItemsAround(field(panel, "input-0-header-0"))).toBe(true);
+        expect(outer.classList).toContain("open");
+        expect(inner.classList).toContain("open");
+        expect(itemOf(panel, "input-1").classList).not.toContain("open");
+        expect(openListItemsAround(field(panel, "input-0-header-0"))).toBe(false);
     });
 });

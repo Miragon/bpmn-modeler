@@ -11,7 +11,7 @@ import {
 } from "../upstreamInternals/panelRendererInternals";
 import { type InertableGroup, makeEntriesInert, makeHeaderActionsInert } from "./inertWhileLocked";
 import { PanelViewMemory } from "./panelViewMemory";
-import { restorePanelViewState } from "./panelViewState";
+import { restorePanelViewState } from "../viewState/panelViewState";
 
 /** The DI value a panel sets whose entries do not pass `disabled` on to their fields. */
 export const PANEL_ENTRIES_IGNORE_DISABLED = "propertiesPanelEntriesIgnoreDisabled";

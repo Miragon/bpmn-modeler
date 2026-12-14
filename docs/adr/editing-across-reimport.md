@@ -100,7 +100,16 @@ element with the same id, once the panel drew that field again, and waits in the
 key, so it commits as one normal edit at the imported revision; the focus and caret come back, and
 the keys the holder collected are inserted at the caret. A text or FEEL pop-up the input was typed
 into reopens with it, since the panel's redraw closes it; a flush meanwhile writes into the field.
-A focused field with nothing waiting gets its focus and caret back the same way. The peer wins on
+A focused field with nothing waiting gets its focus and caret back the same way. The import draws the panel
+anew, and a list item (an input mapping, a header, an extension property) keeps its open state in
+component state, so it came back collapsed: the restore focused a hidden field, the focus fell to
+the page's body, and after the next import the canvas took it. The panel library therefore keeps
+the list items it showed open for the element across every import: it reads them at the clear and
+opens them again once the panel shows that element after the import (the root the import shows
+first keeps the wait, another element ends it), and the restore opens the list item around its
+field before it writes. The bridged clipboard's focus repair stays as it is: it leaves a focused
+field alone, and only a focus on the body, which a text field's restore no longer leaves, reached
+the canvas. The peer wins on
 the same field: the conflict is decided on the field alone, against the field's start text, its
 text before the first key of the waiting input, which the panel records (with nothing waiting a
 field shows the document's value; a field with a validation error keeps the start of its earlier
@@ -120,7 +129,10 @@ CodeMirror's `findFromDOM` (see [Dependencies](dependencies.md#private-upstream-
 renamed class drops the input as before; a reopened pop-up comes back at its default size and
 place; the holder swallows the keys typed after a dropped input until the user clicks, and it
 keeps only typed characters, so Backspace, Delete or an arrow key pressed during the hold is lost;
-only text fields are held, so a focused checkbox loses the focus as before; input of a
+only text fields are held, so a focused checkbox loses the focus as before; a reopened list item can
+show collapsed for a frame, since it opens a task after the panel's redraw; the reopen clicks the item's header,
+so a renamed panel class leaves it collapsed again; after `loadDiagram` or `newDiagram` the kept
+list items open again when the user first selects an element with the same id; input of a
 second field typed within the debounce is dropped; under imports slower than the 600 ms debounce
 a restored edit can go out while a throttled import waits, and the host drops it as stale until
 [#3005](https://github.com/Miragon/bpmn-modeler/issues/3005); a `debounceInput` slot without
@@ -244,11 +256,11 @@ panel DOM and the CodeMirror lookup the panel input put-back reads. The rules ar
 specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
 `gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`,
 `searchPadCarry.browser.spec.ts`), the panel library's
-`panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
+`panelFieldRestore.spec.ts`, `listItemsAcrossImport.spec.ts` and `panelListItemsCarry.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
 `editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock,
 `diagramXml.spec.ts`, `diagramTextGuard.spec.ts` and `diagramTextGuard.browser.spec.ts` for the
 guard (on every surface it agrees with bpmn-js's import on fixed texts and on each cut of four at a
 tag's end, and a rejection leaves no trace), the gated
 `importBlock.browser.spec.ts` for its cost, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
-and the webview's `peerChange*` browser specs.
+and the webview's `peerChange*` and `panelListItem` browser specs.
