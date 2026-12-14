@@ -23,6 +23,7 @@ import {
 } from "./diagramXml";
 import { createDiagramTextGuardModule } from "./diagramTextGuard";
 import { createEditingLockModule, EditingGuard } from "./editingLock";
+import { createMinimalWritesModule } from "./minimalWrites";
 import { ElementNames } from "./elementNames";
 import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
@@ -169,7 +170,7 @@ export class KernelSurface {
         const mode = this.modeOn(kind);
         const kernelModules = [
             ...(mode === undefined ? [] : [createSurfaceModeModule(mode)]),
-            ...(kind === "modeler" ? [createEditingLockModule()] : []),
+            ...(kind === "modeler" ? [createEditingLockModule(), createMinimalWritesModule()] : []),
             createDiagramTextGuardModule(),
             this.core.rootsModule(),
         ];

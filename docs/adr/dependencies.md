@@ -1,7 +1,7 @@
 # Dependencies
 
 - Status: accepted
-- Last reviewed: 2026-11-15
+- Last reviewed: 2026-12-14
 
 ## Context
 
@@ -36,6 +36,7 @@ Callers use narrow public concepts, never private member names.
 | Kernel `directEditingInternals` | `_active.element`, `_active.context.text`, `_textbox.content`; installed shape tested in Chromium. The kernel keeps its own copy because it imports no feature library; on a shape change the import reports the error and commits the editor as before |
 | Kernel `commandStackInternals` | `_currentExecution` (`actions`, `dirty`, `trigger`) and each action's `command`; installed shape tested in Chromium. On a shape change the kernel reports that error beside the command's, and the stack stays stuck as before |
 | Kernel `importInternals` | No private member: `importXML` parses through the `moddle` service before its first await, and `importBpmnDiagram` reads only `bpmnImporter`, `eventBus` and `canvas`, and ends by finding its root by id; the upstream-shape test, and the guard spec's comparison with bpmn-js for the root. On a shape change the import guard parses twice or accepts a text unchecked, and the kernel reports it once |
+| Kernel `bpmnUpdaterInternals` | `BpmnUpdater.updateSemanticParent`, which every semantic reparent runs through and the kernel's `bpmnUpdater` overrides, and the private `UpdateFlowNodeRefsHandler.prototype._computeUpdates`, whose result the handler takes from a preset `context.updates`; installed shape tested in Chromium. On a shape change an edit writes what stock bpmn-js writes ([what an edit writes](crossing-edits.md#what-an-edit-writes)) |
 | Diff `differResult` | Private differ category keys; real differ-result test |
 | Diff `moddleNamespaces` | moddle-xml's `nsMap` option, its private `DEFAULT_NS_MAP` prefixes and the serializer declaring every `nsMap` prefix it writes (the [merge build](merge-build.md) relies on it); real parser and serializer test |
 | Append-menu `popupMenuInternals` | `_getContext`; installed shape tested in Chromium |

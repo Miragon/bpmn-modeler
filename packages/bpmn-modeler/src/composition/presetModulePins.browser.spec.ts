@@ -232,6 +232,11 @@ const EDITING_OVERRIDES: Record<string, Override> = {
             "type(MessageFlowBehavior) @adaptiveLabelPositioningBehavior",
         ],
     },
+    // The kernel's: a move inside a pool keeps the element's place in its process.
+    bpmnUpdater: {
+        winner: "type(PlaceKeepingBpmnUpdater) @minimalWrites",
+        over: ["type(BpmnUpdater) @bpmnFactory"],
+    },
     createMoveSnapping: {
         winner: "type(BpmnCreateMoveSnapping) @connectSnapping",
         over: ["type(CreateMoveSnapping) @createMoveSnapping"],

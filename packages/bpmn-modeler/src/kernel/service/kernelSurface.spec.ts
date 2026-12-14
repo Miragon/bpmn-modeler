@@ -193,8 +193,9 @@ describe("KernelSurface construction", () => {
         const modules = lastConstructed().options.additionalModules;
         expect(Object.keys(modules[0])).toEqual([SURFACE_MODE_SERVICE]);
         expect(Object.keys(modules[1])).toEqual([EDITING_LOCK_SERVICE]);
-        expect(Object.keys(modules[2])).toEqual([DIAGRAM_TEXT_GUARD]);
-        expect(Object.keys(modules[3])).toContain(SURFACE_ROOTS);
+        expect(Object.keys(modules[2])).toEqual(["__init__", "minimalWrites", "bpmnUpdater"]);
+        expect(Object.keys(modules[3])).toEqual([DIAGRAM_TEXT_GUARD]);
+        expect(Object.keys(modules[4])).toContain(SURFACE_ROOTS);
         expect(order).toEqual(["default", "feature", "plugin"]);
     });
 

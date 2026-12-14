@@ -94,6 +94,7 @@ bpmnSearch=type(BpmnSearchProvider) init[bpmnSearch]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 surfaceMode=factory(surfaceMode)
 editingLock=factory(editingLock)
+minimalWrites=type(MinimalWrites) bpmnUpdater=type(PlaceKeepingBpmnUpdater) init[minimalWrites]
 diagramTextGuard=factory(diagramTextGuard)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
@@ -228,7 +229,7 @@ bpmnReplace: type(BpmnReplace)
 bpmnReplacePreview: type(BpmnReplacePreview)
 bpmnRules: type(BpmnRules)
 bpmnSearch: type(BpmnSearchProvider)
-bpmnUpdater: type(BpmnUpdater)
+bpmnUpdater: type(PlaceKeepingBpmnUpdater) @minimalWrites ×2 over type(BpmnUpdater) @bpmnFactory
 bpmnjs: value(Modeler)
 bridgedClipboard: type(BridgedClipboard)
 camunda7Engine: value("c7")
@@ -364,6 +365,7 @@ linting: type(Linting)
 lintingEditorActions: type(EditorActions)
 log: type(Log)
 messageFlowBehavior: type(MessageFlowBehavior) @simulatorBoundaryEventBehavior ×4 over type(AnimatedMessageFlowBehavior) @sequenceFlowBehavior, type(MessageFlowBehavior) @startEventBehavior, type(MessageFlowBehavior) @adaptiveLabelPositioningBehavior
+minimalWrites: type(MinimalWrites)
 minimap: type(Minimap)
 minimapToggleTool: type(MinimapToggleTool)
 moddle: value(Moddle)
@@ -628,6 +630,7 @@ connectSnapping
 createMoveSnapping @connectSnapping
 bpmnSearch
 outlineProvider
+minimalWrites
 fn watchConstruction @surfaceRoots
 surfaceKeyboardFocus
 bottomLeftCorner

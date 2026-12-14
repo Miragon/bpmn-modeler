@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-11
+- Last reviewed: 2026-12-14
 
 ## Context
 
@@ -73,6 +73,27 @@ per merge in the editor queue, three times when the merged text warns: a merge t
 the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
 are each valid but do not fit together (a shape the peer moved and a waypoint the user dragged to
 its old place); only the moddle warnings are checked.
+
+### What an edit writes
+
+A line merge keeps two edits only where they changed different lines, so an edit writes only the
+lines it asked for. On every editing surface the kernel replaces bpmn-js's `bpmnUpdater` and adds
+`minimalWrites` (`kernel/service/minimalWrites.ts`, its rules in `kernel/domain/minimalWrites.ts`):
+
+- A rename, its undo and its redo write no bare `bpmndi:BPMNLabel`, which bpmn-js adds to an
+  internal label for a colour the stack never sets; an undo gives back the label the DI had.
+- A move inside a pool keeps the element's place in its process, and a lane its place in its lane
+  set; `lane.updateRefs` leaves the lanes a flow node stays in alone, so its `flowNodeRef` keeps
+  its place on undo and redo too.
+- A moved shape's DI block still goes last among its siblings: that order is the z-order.
+
+Without it a first rename and a move of one task change the same `BPMNShape` block, and a move
+inside a pool rewrites its process's and lane's lists. Rejected: cleaning the text at export, which
+would also strip labels a file had and leaves the undo stack as it was; restoring the indexes after
+each command, which fights every write instead of preventing it. Costs: every editing surface of
+`@miragon/bpmn-modeler` writes other XML than stock bpmn-js for the same edit; a peer on stock
+bpmn-js still re-appends; a bpmn-js bump that moves the overridden members falls back to stock
+writes until the pin follows ([private upstream APIs](dependencies.md#private-upstream-apis)).
 
 ## Measuring it against designIQ
 

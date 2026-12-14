@@ -103,6 +103,7 @@ interface Services {
             delta: { x: number; y: number },
             target?: DiagramElement,
         ): void;
+        removeElements(elements: DiagramElement[]): void;
         resizeLane(
             lane: DiagramElement,
             bounds: { x: number; y: number; width: number; height: number },
@@ -315,6 +316,17 @@ describe("a move into another parent still rewires it", () => {
         opened.services.commandStack.undo();
         expect(task.businessObject.$parent?.id).toBe("Process_1");
         expect(inner.businessObject.$parent?.id).toBe("SubProcess_1");
+    });
+    it("deletes a task from a pool, and its undo puts it back", async () => {
+        const opened = await open(POOL_XML);
+        const task = opened.element("Task_2");
+
+        opened.services.modeling.removeElements([task]);
+        const deleted = await opened.exported();
+        opened.services.commandStack.undo();
+
+        expect(deleted).not.toContain('id="Task_2"');
+        expect(task.businessObject.$parent?.id).toBe("Process_1");
     });
 });
 
