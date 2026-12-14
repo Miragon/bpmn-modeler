@@ -35,9 +35,14 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   revision, as before the host merged it and as IntelliJ still does. When
  *   the host merges, only the writes it dropped are merged offline.
  *
+ * The offline merge strategies are designIQ's line merges (`lineMerge`,
+ * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` before
+ * the host's gate).
+ *
  * Line presence (`both=`, a marker in the final text) does not show where an
  * edit landed. `misplacedElements` does: a pair's `placed=` and `totals`, a
- * run's `mergedWrites` for each text the host merged. A run's `misplaced`
+ * run's `mergedWrites` for each text the host merged. It does not flag a
+ * doubled child that holds no elements, such as two `zeebe:taskDefinition`. A run's `misplaced`
  * counts kept local edits whose marker is not in their element's name. A run
  * only renames, so it cannot make the append-and-label shape the pairs find.
  *
@@ -1036,7 +1041,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
     },
 );
 
-// Each kind on the elements it applies to; append, label, waypoint and extension make the shapes of #3113 and #3114.
+// Each kind on the elements it applies to; append with label or waypoint can land an edge's line in the peer's new edge.
 type PairKind = "move" | "rename" | "append" | "label" | "waypoint" | "extension";
 
 interface PairEdit {
@@ -1315,7 +1320,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 })}`,
             );
             expect(controlsTouch).toBe(true);
-        }, 1_800_000);
+        }, 600_000);
 
         it("names the lines our export changes in a foreign-serialized raw 500-node model", async ({
             signal,

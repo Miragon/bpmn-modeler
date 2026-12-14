@@ -58,11 +58,18 @@ export function edgesTouchTheirShapes(xml: string): boolean {
 
 const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 
-/** An element's own content: its attributes and children, each child with an id cut to `#id`. */
+/** An element's own content: its tag, attributes and children, each child with an id cut to `#id`. */
 interface OwnContent {
+    readonly tag: string;
     readonly attributes: ReadonlyMap<string, string>;
-    readonly children: readonly string[];
+    readonly children: readonly Child[];
     readonly key: string;
+}
+
+interface Child {
+    readonly token: string;
+    /** Set for a child element without an id, which has no entry of its own. */
+    readonly content?: OwnContent;
 }
 
 type Occurrence = OwnContent | "absent" | "twice";
@@ -71,11 +78,13 @@ type Occurrence = OwnContent | "absent" | "twice";
  * The ids of the elements, model and DI alike, whose own content in `merged`
  * is not what the two edits allow: `local`'s where only it changed the
  * element, `peer`'s where only the peer did, `base`'s where neither did. Where
- * both did, either side's, or both changes combined: each attribute from the
- * side that changed it, each child as either side added or removed it, each
- * side's child order kept, and no second child of a kind every side holds at
- * most once. An id missing or held twice is flagged too. `undefined` when a
- * text does not parse.
+ * both did, either side's, or both changes combined: the tag and each
+ * attribute from the side that changed it, each child as either side added or
+ * removed it, each side's child order kept, and no second child that holds
+ * elements of a kind every side holds at most once. A child without an id
+ * that each text holds at most once is compared by the same rule, so two
+ * sides' additions may meet inside it. An id missing or held twice is flagged
+ * too. `undefined` when a text does not parse.
  */
 export function misplacedElements(
     base: string,
@@ -115,13 +124,12 @@ function isPlaced(
     if (!localChanged) return sameOccurrence(merged, peerChanged ? peer : base);
     if (!peerChanged) return sameOccurrence(merged, local);
     if (sameOccurrence(merged, local) || sameOccurrence(merged, peer)) return true;
-    return (
-        typeof base === "object" &&
-        typeof local === "object" &&
-        typeof peer === "object" &&
-        typeof merged === "object" &&
-        combinesBoth(base, local, peer, merged)
-    );
+    if (typeof local !== "object" || typeof peer !== "object" || typeof merged !== "object") {
+        return false;
+    }
+    // Both sides added it: their additions meet in an element that was empty.
+    const baseContent = base === "absent" ? emptyContent("") : base;
+    return typeof baseContent === "object" && combinesBoth(baseContent, local, peer, merged);
 }
 
 function sameOccurrence(a: Occurrence, b: Occurrence): boolean {
@@ -134,6 +142,7 @@ function combinesBoth(
     peer: OwnContent,
     merged: OwnContent,
 ): boolean {
+    if (!threeWayAllows(base.tag, local.tag, peer.tag, merged.tag)) return false;
     const attributeNames = new Set(
         [base, local, peer, merged].flatMap((own) => [...own.attributes.keys()]),
     );
@@ -141,17 +150,30 @@ function combinesBoth(
         const [b, l, p, m] = [base, local, peer, merged].map((own) => own.attributes.get(name));
         if (!threeWayAllows(b, l, p, m)) return false;
     }
-    const tokens = new Set([...base.children, ...local.children, ...peer.children]);
-    for (const token of [...tokens, ...merged.children]) {
-        const [b, l, p, m] = [base, local, peer, merged].map((own) => countOf(own.children, token));
+    const singleKinds = kindsHeldOnce([base, local, peer, merged]);
+    for (const kind of singleKinds) {
+        const [b, l, p, m] = [base, local, peer, merged].map((own) => onlyChildOf(own, kind));
+        if (!isPlaced(b, l, p, m)) return false;
+    }
+    const tokensOf = (own: OwnContent) =>
+        own.children
+            .filter((child) => !child.content || !singleKinds.has(child.content.tag))
+            .map((child) => child.token);
+    const [baseTokens, localTokens, peerTokens, mergedTokens] = [base, local, peer, merged].map(
+        tokensOf,
+    );
+    for (const token of new Set([...baseTokens, ...localTokens, ...peerTokens, ...mergedTokens])) {
+        const [b, l, p, m] = [baseTokens, localTokens, peerTokens, mergedTokens].map((tokens) =>
+            countOf(tokens, token),
+        );
         // A child both added alike goes in once or, at two places, twice.
         const allowed = l === b ? [p] : p === b ? [l] : [l + p - b, ...(l === p ? [l] : [])];
         if (!allowed.includes(m)) return false;
     }
     return (
-        keepsOrderOf(local.children, merged.children) &&
-        keepsOrderOf(peer.children, merged.children) &&
-        !doublesASingleChild([base, local, peer], merged)
+        keepsOrderOf(local, merged) &&
+        keepsOrderOf(peer, merged) &&
+        !doublesASingleContainer([base, local, peer], merged)
     );
 }
 
@@ -165,34 +187,54 @@ function countOf(items: readonly string[], item: string): number {
     return items.filter((candidate) => candidate === item).length;
 }
 
+// The tags of the children without an id that no text holds twice.
+function kindsHeldOnce(contents: readonly OwnContent[]): Set<string> {
+    const kinds = new Set(contents.flatMap((own) => own.children.flatMap(kindOf)));
+    return new Set(
+        [...kinds].filter((kind) => contents.every((own) => countOfKind(own, kind) <= 1)),
+    );
+}
+
+function onlyChildOf(own: OwnContent, kind: string): Occurrence {
+    return own.children.find((child) => child.content?.tag === kind)?.content ?? "absent";
+}
+
 // The side's children that the merge kept stand in the side's order.
-function keepsOrderOf(side: readonly string[], merged: readonly string[]): boolean {
-    const present = new Set(merged);
+function keepsOrderOf(side: OwnContent, merged: OwnContent): boolean {
+    const mergedTokens = merged.children.map((child) => child.token);
+    const present = new Set(mergedTokens);
     let at = 0;
-    for (const token of side.filter((candidate) => present.has(candidate))) {
-        at = merged.indexOf(token, at);
+    for (const child of side.children.filter((candidate) => present.has(candidate.token))) {
+        at = mergedTokens.indexOf(child.token, at);
         if (at < 0) return false;
         at++;
     }
     return true;
 }
 
-function doublesASingleChild(sides: readonly OwnContent[], merged: OwnContent): boolean {
-    const kinds = new Set(merged.children.map(kindOf).filter((kind) => kind !== undefined));
-    return [...kinds].some(
+// A second extensionElements or label, say; a list item, a reference or a waypoint may repeat.
+function doublesASingleContainer(sides: readonly OwnContent[], merged: OwnContent): boolean {
+    const containerKinds = new Set(
+        merged.children
+            .filter((child) => child.content && holdsElements(child.content))
+            .flatMap(kindOf),
+    );
+    return [...containerKinds].some(
         (kind) =>
-            countOfKind(merged.children, kind) > 1 &&
-            sides.every((side) => countOfKind(side.children, kind) <= 1),
+            countOfKind(merged, kind) > 1 && sides.every((side) => countOfKind(side, kind) <= 1),
     );
 }
 
-function countOfKind(children: readonly string[], kind: string): number {
-    return children.filter((child) => kindOf(child) === kind).length;
+function holdsElements(own: OwnContent): boolean {
+    return own.children.some((child) => !child.token.startsWith('"'));
 }
 
-// An element child's tag; an id child or a text has no kind here.
-function kindOf(token: string): string | undefined {
-    return token.startsWith("<") ? token.slice(0, token.indexOf(" ")) : undefined;
+function countOfKind(own: OwnContent, kind: string): number {
+    return own.children.filter((child) => child.content?.tag === kind).length;
+}
+
+function kindOf(child: Child): string[] {
+    return child.content ? [child.content.tag] : [];
 }
 
 function occurrenceIn(contents: ReadonlyMap<string, OwnContent[]>, id: string): Occurrence {
@@ -223,21 +265,36 @@ function ownContentOf(element: Element): OwnContent {
                 attribute.value,
             ]),
     );
-    const children = [...element.childNodes].flatMap((child) => childToken(child));
-    const sortedAttributes = [...attributes].sort(([a], [b]) => a.localeCompare(b));
-    const key = `${tagOf(element)} ${JSON.stringify(sortedAttributes)} ${JSON.stringify(children)}`;
-    return { attributes, children, key };
+    const children = [...element.childNodes].flatMap((child) => childOf(child));
+    return withKey(tagOf(element), attributes, children);
 }
 
-function childToken(node: Node): string[] {
+function emptyContent(tag: string): OwnContent {
+    return withKey(tag, new Map(), []);
+}
+
+function withKey(
+    tag: string,
+    attributes: ReadonlyMap<string, string>,
+    children: readonly Child[],
+): OwnContent {
+    const sortedAttributes = [...attributes].sort(([a], [b]) => a.localeCompare(b));
+    const tokens = children.map((child) => child.token);
+    const key = `${tag} ${JSON.stringify(sortedAttributes)} ${JSON.stringify(tokens)}`;
+    return { tag, attributes, children, key };
+}
+
+function childOf(node: Node): Child[] {
     if (node.nodeType === Node.TEXT_NODE || node.nodeType === Node.CDATA_SECTION_NODE) {
         const text = node.textContent?.trim() ?? "";
-        return text ? [`"${text}`] : [];
+        return text ? [{ token: `"${text}` }] : [];
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return [];
     const element = node as Element;
     const id = element.getAttribute("id");
-    return [id === null ? ownContentOf(element).key : `#${id}`];
+    if (id !== null) return [{ token: `#${id}` }];
+    const content = ownContentOf(element);
+    return [{ token: content.key, content }];
 }
 
 function tagOf(element: Element): string {

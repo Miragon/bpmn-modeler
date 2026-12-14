@@ -89,7 +89,7 @@ const PEER_APPENDS_TASK_2 = model(
     ],
 );
 
-/** Our edit of `Flow_1_di` merged where it belongs, and where #3113's merge puts it: into `Flow_2_di`. */
+/** Our edit of `Flow_1_di` merged where it belongs, and into `Flow_2_di`, the edge the peer appended after it. */
 function flow1Edit(process: readonly string[], ownLines: readonly string[]) {
     const local = model(process, [
         ...SHAPES,
@@ -152,12 +152,24 @@ const IO_MAPPING = [
     "</bpmn:extensionElements>",
 ];
 
+function properties(names: readonly string[]): string[] {
+    return names.length === 0
+        ? []
+        : [
+              "<bpmn:extensionElements>",
+              "  <zeebe:properties>",
+              ...names.map((name) => `    <zeebe:property name="${name}" value="1" />`),
+              "  </zeebe:properties>",
+              "</bpmn:extensionElements>",
+          ];
+}
+
 describe("misplacedElements", () => {
     it.each([
         ["a flow's label", LABEL],
         ["a flow's bend point", BEND],
     ])(
-        "flags %s merged into the edge a peer appended after it (#3113)",
+        "flags %s merged into the edge a peer appended after it",
         (_edit, { local, intoPeersEdge }) => {
             expect(misplacedElements(BASE, local, PEER_APPENDS_TASK_2, intoPeersEdge)).toEqual([
                 "Flow_1_di",
@@ -249,7 +261,7 @@ describe("misplacedElements", () => {
         expect(misplacedElements(BASE, localTask, peerTask, both)).toEqual([]);
     });
 
-    it("flags a task both gave its first extensionElements that ends up with two (#3114)", () => {
+    it("flags a task both gave its first extensionElements that ends up with two", () => {
         const base = serviceTask([]);
         const local = serviceTask(TASK_DEFINITION);
         const peer = serviceTask(IO_MAPPING);
@@ -258,6 +270,98 @@ describe("misplacedElements", () => {
             misplacedElements(base, local, peer, serviceTask([...IO_MAPPING, ...TASK_DEFINITION])),
         ).toEqual(["Task_1"]);
         expect(misplacedElements(base, local, peer, peer)).toEqual([]);
+    });
+
+    it("passes a task both gave its first extensionElements, merged into one that holds both", () => {
+        const combined = serviceTask([
+            "<bpmn:extensionElements>",
+            '  <zeebe:taskDefinition type="ours" />',
+            "  <zeebe:ioMapping>",
+            '    <zeebe:input source="=a" target="a" />',
+            "  </zeebe:ioMapping>",
+            "</bpmn:extensionElements>",
+        ]);
+
+        expect(
+            misplacedElements(
+                serviceTask([]),
+                serviceTask(TASK_DEFINITION),
+                serviceTask(IO_MAPPING),
+                combined,
+            ),
+        ).toEqual([]);
+    });
+
+    it.each([
+        ["no properties", [], ["L"], ["P"], ["L", "P"]],
+        ["a property", ["X"], ["X", "L"], ["X", "P"], ["X", "L", "P"]],
+    ])(
+        "passes a task whose %s both sides added one to, merged into one list",
+        (_base, base, local, peer, merged) => {
+            expect(
+                misplacedElements(
+                    serviceTask(properties(base)),
+                    serviceTask(properties(local)),
+                    serviceTask(properties(peer)),
+                    serviceTask(properties(merged)),
+                ),
+            ).toEqual([]);
+        },
+    );
+
+    it("flags a merged list of properties that lost one neither side removed", () => {
+        expect(
+            misplacedElements(
+                serviceTask(properties(["X"])),
+                serviceTask(properties(["X", "L"])),
+                serviceTask(properties(["X", "P"])),
+                serviceTask(properties(["L", "P"])),
+            ),
+        ).toEqual(["Task_1"]);
+    });
+
+    it("passes a task each side connected a different new flow into", () => {
+        const process = (flows: ReadonlyArray<readonly [string, string]>) =>
+            model(
+                [
+                    ...START,
+                    ...TASK_1,
+                    FLOW_1,
+                    '<bpmn:task id="Task_3">',
+                    ...flows.map(([flow]) => `  <bpmn:incoming>${flow}</bpmn:incoming>`),
+                    "</bpmn:task>",
+                    ...flows.map(
+                        ([flow, source]) =>
+                            `<bpmn:sequenceFlow id="${flow}" sourceRef="${source}" targetRef="Task_3" />`,
+                    ),
+                ],
+                [...SHAPES, EDGE_1_OPEN, ...EDGE_1_WAYPOINTS, EDGE_CLOSE],
+            );
+
+        expect(
+            misplacedElements(
+                process([]),
+                process([["Flow_L", "Task_1"]]),
+                process([["Flow_P", "Start_1"]]),
+                process([
+                    ["Flow_L", "Task_1"],
+                    ["Flow_P", "Start_1"],
+                ]),
+            ),
+        ).toEqual([]);
+    });
+
+    it("flags a combined element whose tag neither side gave it", () => {
+        const named = (text: string) =>
+            text.replace('<bpmn:task id="Task_1">', '<bpmn:task id="Task_1" name="Check">');
+        const asUserTask = named(PEER_APPENDS_TASK_2).replace(
+            /<bpmn:task (id="Task_1" name="Check">[\s\S]*?)<\/bpmn:task>/,
+            "<bpmn:userTask $1</bpmn:userTask>",
+        );
+
+        expect(misplacedElements(BASE, named(BASE), PEER_APPENDS_TASK_2, asUserTask)).toEqual([
+            "Task_1",
+        ]);
     });
 
     it("flags bend points of one edge that lose the order a side gave them", () => {
