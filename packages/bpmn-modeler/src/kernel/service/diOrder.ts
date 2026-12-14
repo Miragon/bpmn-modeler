@@ -32,12 +32,25 @@ interface DiCanvas {
 
 const diOf = (element: CanvasElement) => getDi(element as never) as object;
 
+/** A root's DI-bearing elements by their DI: no labels, which share their element's DI. */
+function elementsByDi(root: CanvasElement): Map<object, CanvasElement> {
+    const elements = (selfAndAllChildren([root as never], false) as CanvasElement[]).filter(
+        (element) => element !== root && !element.labelTarget,
+    );
+    return new Map(elements.map((element) => [diOf(element), element]));
+}
+
+/** The DI of the container and the host an element's DI must come after. */
+const containerAndHostDi = ({ parent, host }: CanvasElement): readonly object[] =>
+    [parent, host].filter((element) => element !== undefined).map(diOf);
+
 /** Writes each plane in the DI order the file had, not in bpmn-js's canvas order. */
 export class FileDiOrdering {
     static readonly $inject = ["eventBus", "canvas"];
 
     private remembered = new WeakMap<object, readonly object[]>();
     private replaced = new WeakMap<object, object>();
+    private followedOnOpen = new WeakMap<object, readonly object[]>();
 
     constructor(
         eventBus: DiEventBus,
@@ -53,28 +66,24 @@ export class FileDiOrdering {
     }
 
     private rememberFileOrder(): void {
-        this.remembered = new WeakMap();
-        this.replaced = new WeakMap();
         for (const root of this.canvas.getRootElements()) {
             const plane = diOf(root) as Plane;
             this.remembered.set(plane, [...plane.get(PLANE_ELEMENT)]);
+            for (const [di, element] of elementsByDi(root)) {
+                this.followedOnOpen.set(di, containerAndHostDi(element));
+            }
         }
     }
 
     private order(): void {
         for (const root of this.canvas.getRootElements()) {
             const plane = diOf(root) as Plane;
-            const elements = (selfAndAllChildren([root as never], false) as CanvasElement[]).filter(
-                (element) => element !== root && !element.labelTarget,
-            );
-            const elementOf = new Map(elements.map((element) => [diOf(element), element]));
+            const elementOf = elementsByDi(root);
             const { remembered, written } = diOrderOnExport(this.remembered.get(plane) ?? [], {
                 canvasOrder: [...elementOf.keys()],
-                mustFollow: (di) => {
-                    const { parent, host } = elementOf.get(di)!;
-                    return [parent, host].filter((element) => element !== undefined).map(diOf);
-                },
+                mustFollow: (di) => containerAndHostDi(elementOf.get(di)!),
                 replaced: (di) => this.replaced.get(di),
+                followedOnOpen: (di) => this.followedOnOpen.get(di) ?? [],
             });
             this.remembered.set(plane, remembered);
             plane.set(PLANE_ELEMENT, [...written]);

@@ -153,7 +153,7 @@ async function open(xml: string): Promise<Opened> {
         modeling: get("modeling") as Services["modeling"],
         commandStack: get("commandStack") as Services["commandStack"],
     };
-    // A first export settles what bpmn-js writes for any opened file, such as the lane DI order.
+    // A first export settles what bpmn-js writes for any opened file, such as its formatting.
     const settled = await handle.exportDiagram();
     await handle.loadDiagram(settled);
     return {
