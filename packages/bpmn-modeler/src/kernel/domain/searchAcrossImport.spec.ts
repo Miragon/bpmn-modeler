@@ -50,6 +50,7 @@ describe("searchAcrossImport", () => {
             name: "preselects nothing when nothing matches any more",
             reimported: { resultIds: [] },
             expected: {
+                preselectId: undefined,
                 rootId: "Sub_1_plane",
                 selectedIds: ["Task_Ship", "Flow_1"],
                 restoresViewbox: true,
@@ -110,6 +111,7 @@ describe("searchAcrossImport", () => {
             reimported: { rootIds: [] },
             expected: {
                 preselectId: "Task_CheckStock",
+                rootId: undefined,
                 selectedIds: ["Task_Ship", "Flow_1"],
                 restoresViewbox: false,
             },

@@ -371,6 +371,12 @@ element leaves the selection, so a key meant for the editor deletes nothing, and
 the dropped text. `loadDiagram` and `newDiagram` replace the document: they end a running drag and
 close an open label editor without carrying either, and warn for nothing they drop.
 
+An open search pad stays open across every import, with its query and the focus, so the next key
+still goes into the search. After `reloadDiagram` it searches the new diagram again and keeps the
+result the user moved to while it is still found; Escape returns to the plane and selection from
+before the search, as far as they still exist. After `loadDiagram`, `newDiagram` or a failed
+import it shows no results until the next key. Nothing is warned: a search changes nothing.
+
 ```ts
 await handle.reloadDiagram( textFromDisk );  // same plane, viewbox and selection, as far as they exist
 ```

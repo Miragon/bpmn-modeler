@@ -10,6 +10,7 @@ import { userEvent } from "vitest/browser";
 import { createModeler } from "../../composition/createModeler";
 import type { BpmnModelerHandle } from "../../modeler/port/publicApi";
 import { mountWithPanel, removeMounts, settleObserver } from "../../testing/surfaceMount";
+import { editingLockOf } from "./editingLock";
 
 const SEARCH_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
@@ -290,6 +291,28 @@ describe("an open search pad across reloadDiagram", () => {
         expect({ open: searchPadIsOpen(), selected: open.selected() }).toEqual({
             open: false,
             selected: ["Task_CheckOrder"],
+        });
+    });
+});
+
+describe("an open search pad under the editing lock", () => {
+    it("keeps its results and finds on, since a search edits nothing", async () => {
+        const open = await openSession();
+        await open.search("Check");
+
+        editingLockOf(open.modeler)!.lock("documentUnreadable");
+        await userEvent.keyboard("{ArrowDown}");
+
+        expect({
+            open: searchPadIsOpen(),
+            results: resultIds(),
+            current: currentResultId(),
+            selected: open.selected(),
+        }).toEqual({
+            open: true,
+            results: ["Task_CheckOrder", "Task_CheckStock"],
+            current: "Task_CheckStock",
+            selected: ["Task_CheckStock"],
         });
     });
 });

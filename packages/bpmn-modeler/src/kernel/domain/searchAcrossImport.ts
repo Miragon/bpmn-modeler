@@ -18,15 +18,28 @@ export interface ReimportedSearch {
 
 /** The pad's state on the re-imported diagram. */
 export interface SearchAfterImport {
-    readonly preselectId?: string;
-    readonly rootId?: string;
+    readonly preselectId: string | undefined;
+    readonly rootId: string | undefined;
     readonly selectedIds: readonly string[];
     readonly restoresViewbox: boolean;
 }
 
+/**
+ * The peer wins, and an id that is gone is dropped quietly: a query is not an
+ * edit, so nothing is lost. The held result stays preselected while it is still
+ * one, else the first. A viewbox is plane-relative, so it is kept only with its
+ * plane; without that plane Escape returns to the one the import opens on.
+ */
 export function searchAcrossImport(
-    _held: HeldSearch,
-    _reimported: ReimportedSearch,
+    held: HeldSearch,
+    reimported: ReimportedSearch,
 ): SearchAfterImport {
-    return { selectedIds: [], restoresViewbox: false };
+    const { resultIds, rootIds, elementIds } = reimported;
+    const keptRootId = rootIds.find((id) => id === held.rootId);
+    return {
+        preselectId: resultIds.find((id) => id === held.preselectedId) ?? resultIds[0],
+        rootId: keptRootId ?? rootIds[0],
+        selectedIds: held.selectedIds.filter((id) => elementIds.has(id)),
+        restoresViewbox: keptRootId !== undefined,
+    };
 }

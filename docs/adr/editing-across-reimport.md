@@ -1,14 +1,14 @@
 # Editing across a re-import
 
 - Status: accepted
-- Last reviewed: 2026-12-13
+- Last reviewed: 2026-12-14
 
 ## Context
 
 An outside change (a text editor, Git, an agent or a peer in a collaborative session) re-imports
 the diagram on the same modeler instance. bpmn-js replaces every element on an import, so input
-the user has in flight (panel input in its debounce, a running drag, an open label editor) would
-otherwise land on removed elements, break the import or wedge the command stack. The surfaces,
+the user has in flight (panel input in its debounce, a running drag, an open label editor or
+search pad) would otherwise land on removed elements, break the import or wedge the command stack. The surfaces,
 modes and session around it are in [BPMN modeler](bpmn-modeler.md); the host's document sync is in
 [Webview protocol and sync](webview-protocol-and-sync.md); private upstream members are gated as in
 [Dependencies](dependencies.md#private-upstream-apis).
@@ -62,7 +62,7 @@ covers every entry point (`reloadDiagram`, `loadDiagram`, `newDiagram`, a direct
 is the last synchronous point before the importer draws; a cancel in the page's document sync
 would leave the async parse in between and reach neither Orca nor npm embedders. Only
 `reloadDiagram` resumes, once, after the view restore, in the same order (panel input, gesture,
-label editor), and tells each resume whether the import failed; what a resume cannot put back is a
+search pad, label editor), and tells each resume whether the import failed; what a resume cannot put back is a
 `LocalInputLoss`, one warning line from one builder.
 
 Each loss, and each command the kernel stops below, goes to the reporter as a lost-edit report: its
@@ -175,6 +175,23 @@ of the text it opened with, which diagram-js sends when only an external label's
 refused without a report. Ending the editor at the lock lost the text of every keystroke a typing
 peer broke; freezing it would swallow keys silently.
 
+### Search pad across a re-import
+
+diagram-js closes its search pad on `elements.changed` but not on `diagram.clear`, so after an
+import an open pad held results and an Escape restore (plane, selection, viewbox) of removed
+elements: Enter selected nothing live and Escape threw, since the restored plane's id was taken.
+The search participant keeps the pad open: closing it hands the focus to the canvas, so the next
+typed key would run a canvas shortcut and Delete would remove the previewed hit, at every peer
+change. It empties the results and the restore at the clear and, after the view restore, runs the
+query again on the re-imported diagram. The peer wins and a removed id drops out unsaid, as a
+search edits nothing: the arrowed-to result stays preselected while it is still a result, else the
+first; Escape returns to the plane from before the search, else to the one the import opens on
+without the old viewbox, which belongs to its plane. After a failed re-import, `loadDiagram` and
+`newDiagram` the pad stays open and empty until the next key. It is kept under the editing lock,
+where find stays. Costs: ten private SearchPad members, read through the kernel's
+`upstreamInternals/` adapter and pinned by the upstream-shape test; a refresh preselects twice when
+the held result is not the first.
+
 ### A command that throws
 
 diagram-js's `CommandStack` empties its current execution only when
@@ -212,84 +229,16 @@ rejected: it blocks hand, lasso, copy, selection and find, lets programmatic com
 fades the canvas with opacity. Cost: the veto events and action names are upstream vocabulary; an
 editor action the kernel does not know is refused, and a spec fails until it is classified.
 
-### Undo
-
-Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor run the editor's own command stack, and its
-result is written as a normal edit, merged like any other ([Crossing edits](crossing-edits.md)).
-Rejected: VS Code's undo of the shared document. Its `custom-editor` handler takes every `undo`
-while a custom editor is active, checks no focus, and undoes the document's last change, whoever
-made it, so a co-writer's change came undone for everyone
-([#2990](https://github.com/Miragon/bpmn-modeler/issues/2990)).
-
-- **The page keeps the chords.** VS Code and Theia forward a key that reaches the frame's window to
-  the workbench, after the canvas has undone, so a keybinding alone would undo twice.
-  `installUndoKeyGuard` stops every chord VS Code binds to undo and redo on the document, as the
-  zoom guard does; ⇧Y, which diagram-js also reads as redo, stays the host's Debug Console. The
-  canvas, the properties panel and a code editor take the chord for themselves, another text field
-  gets the browser's text undo through `execCommand`, anything else the diagram's undo. The text undo prevents the
-  default, so macOS's native Edit menu accelerator cannot undo a second time. Diff and merge panes
-  install no guard and keep the document undo, as before.
-- **A keybinding covers what the page cannot see**: the editor's tab, and a page still loading.
-  It and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
-  active tab, since the palette can leave the panel inactive; a pane without a session gets VS
-  Code's own undo. Its `when` needs `editorAreaFocus`; an older VS Code in the engine range that
-  lacks the key keeps the document undo on the tab.
-- **Not routed:** a click on Edit > Undo or Redo and the palette's built-in Undo stay the
-  document undo, so they can still take back a co-writer's change. No contribution point reaches
-  that menu, and the handler checks no focus. The user guide says so.
-- **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
-  `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
-  browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
-- **Clearing.** An import of a host text empties the stack (diagram-js clears it on
-  `diagram.clear`); keeping it is the element-level import's job
-  ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). A rebuilt page starts empty too:
-  a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch, or a tab
-  moved to another area in the desktop app. The first undo or redo that then finds nothing says
-  why, once per reset (`UndoHistoryReset`); a flag in the webview state carries "had history"
-  across a rebuild. A language refresh and a switch to or from View clear silently. The hint wraps
-  the stack's `undo` and `redo`, since the C7 and C8 panels undo on it past the editor actions.
-- **The hint is the page's**, over the canvas, translated and announced politely: it shows where
-  the eyes are when a key seems to do nothing, needs no host round trip or status slot, and reads
-  the same in every host of the page.
-- **A tab switch keeps the history.** The BPMN editor registers with `retainContextWhenHidden`
-  in VS Code and the desktop app, so its page lives on behind another tab
-  ([#3072](https://github.com/Miragon/bpmn-modeler/issues/3072)): a user working alone lost undo
-  on every tab switch. Costs: about 54 MB (PSS) per hidden 281 KB diagram, 14 MB per small one
-  (Linux); all BPMN pages share one renderer process, so one crash takes every BPMN tab; retain is
-  per view type, so the diff and merge panes are kept too, at pure cost.
-- **Closing a tab ends its history**; the reopened page's first empty undo says so
-  ([#3088](https://github.com/Miragon/bpmn-modeler/issues/3088)), by a mark the core keeps for one
-  window session and up to 512 files (`ClosedEditorHistories`) on a file whose editor closed after
-  a held page edit. A first open shows no hint, nor does a file closed before a Reload Window; an
-  outside change keeps the mark. Cost: Ctrl+Z after a reopen no longer takes back the last edit.
-- **A hidden page imports nothing.** What makes a page kept hidden re-import (an editor's document
-  and language, a diff or merge pane's file) waits until it is shown, then goes out once with the
-  newest value; the document first, since the language's re-import clears the history silently
-  and the document's must still owe the outside-change hint. Theia hides a widget with
-  `display: none`, where an import may lay the diagram out wrong (not observed), and a hidden tab
-  should cost no CPU. Templates, lint and settings reach the live page without a re-import (a
-  template change may redraw shapes there: accepted); a plugin change rebuilds every BPMN page it
-  affects, hidden ones too. A page torn down while hidden (DMN, Form) is posted to as before;
-  IntelliJ keeps its JCEF page and reports no visibility.
-- **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
-  tell for sure whose change is on top), and a history kept in the core, also to restore it on a
-  reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the
-  least recent hidden pages is held in reserve should the memory cost bite.
-
-DMN and the form editor keep the document undo and are not retained
-([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)): outside the collaboration scope,
-and dmn-js keeps one stack per view. Costs: undo reaches back only to the last outside change or
-rebuild, and an undo back to the saved text leaves the tab dirty, since it is a normal edit.
-
 ## Consequences and enforcement
 
-The label participant and the command-stack wrap read private upstream members, pinned by the
-[upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts); the gesture
+The label and search participants and the command-stack wrap read private upstream members,
+pinned by the [upstream-shape test](../../packages/bpmn-modeler/src/upstreamShape.browser.spec.ts); the gesture
 participant reads `dragging.context()`, pinned by the kernel's gesture spec; the same test pins the
 panel DOM and the CodeMirror lookup the panel input put-back reads. The rules are held by
 `viewState.spec.ts` and `viewState.browser.spec.ts` (the view kept across a re-import), the kernel
 specs beside each participant (`importCarry.spec.ts`, `panelInputCarry.spec.ts`,
-`gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`), the panel library's
+`gestureCarry.browser.spec.ts`, `labelEditorCarry.browser.spec.ts`,
+`searchPadCarry.browser.spec.ts`), the panel library's
 `panelFieldRestore.spec.ts`, `commandStackRecovery.browser.spec.ts` for the wrap,
 `editingLock.spec.ts` and `editingLock.browser.spec.ts` for the lock,
 `diagramXml.spec.ts`, `diagramTextGuard.spec.ts` and `diagramTextGuard.browser.spec.ts` for the
@@ -297,8 +246,4 @@ guard (on every surface it agrees with bpmn-js's import on fixed texts and on ea
 tag's end, and a rejection leaves no trace), the gated
 `importBlock.browser.spec.ts` for its cost, the
 [editable-surface contract](../../packages/bpmn-modeler/src/editableSurfaceContract.browser.spec.ts)
-and the webview's `peerChange*` browser specs. Undo is held by `undoHistoryReset.spec.ts`,
-`closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`, `undoAfterOutsideChange.browser.spec.ts`,
-`EditorHistoryController.spec.ts`, the manifest contract and the `bpmn-editor` VS Code smoke suite.
-The owed posts are held by their domain specs, the store's, the services' and the contract specs,
-and the composition specs that pin which editors retain.
+and the webview's `peerChange*` browser specs.
