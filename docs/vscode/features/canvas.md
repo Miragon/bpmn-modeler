@@ -49,7 +49,8 @@ undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Pale
   you open the file again says so, until the window reloads. After Reload Window or a restart, the reopened file starts
   with an empty history and no message.
 - In a text field, the key undoes your typing in that field, also in the **Deploy** and **Add-ons** views. In the
-  properties panel it undoes the diagram, and in VS Code so it does in a field of another extension's webview.
+  properties panel it undoes the diagram, and in VS Code so it does in a field of another extension's view in the side
+  bar or panel.
 - **Edit > Undo** in the menu bar and the Command Palette's own **Undo** undo the file's last change, whoever made it.
   Use the keys or **Undo in Diagram** instead.
 - In VS Code, the keys act on the diagram also with the focus elsewhere, such as the Problems view or the Outline; in

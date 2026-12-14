@@ -4,6 +4,7 @@ import type { Alias } from "vite";
 import type { ViteUserConfig } from "vitest/config";
 
 type CoverageOptions = NonNullable<NonNullable<ViteUserConfig["test"]>["coverage"]>;
+type BrowserOptions = NonNullable<NonNullable<ViteUserConfig["test"]>["browser"]>;
 
 const repoRoot = __dirname;
 
@@ -44,4 +45,10 @@ export function coveragePreset(
         include: ["src/**/*.{ts,tsx}"],
         exclude: ["src/**/*.d.ts", "src/**/__fixtures__/**", ...exclude],
     };
+}
+
+// The caller passes the provider: every workspace's config loads this file, and only the
+// browser targets install Playwright.
+export function chromiumBrowserPreset(provider: BrowserOptions["provider"]): BrowserOptions {
+    return { enabled: true, headless: true, provider, instances: [{ browser: "chromium" }] };
 }

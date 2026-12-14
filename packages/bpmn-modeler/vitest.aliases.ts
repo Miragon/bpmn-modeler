@@ -4,7 +4,7 @@ import type { Alias } from "vite";
 import type { ViteUserConfig } from "vitest/config";
 
 import { modelerBundlePreset } from "../../vite.shared";
-import { workspaceAliases } from "../../vitest.shared";
+import { chromiumBrowserPreset, workspaceAliases } from "../../vitest.shared";
 
 export const bpmnModelerTestAliases: Alias[] = [
     // The minimap's CJS build wraps diagram-js's ESM `IdGenerator` in an
@@ -49,11 +49,6 @@ export const bpmnModelerBrowserPreset: ViteUserConfig = {
     test: {
         include: ["src/**/*.browser.spec.ts"],
         server: { deps: { inline: [/@miragon\/bpmnlint-plugin-rules/] } },
-        browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: "chromium" }],
-        },
+        browser: chromiumBrowserPreset(playwright()),
     },
 };
