@@ -24,6 +24,7 @@ beforeEach(() => {
             "}",
         ].join("\n"),
         "b/service/route.ts": "export const AUTH_PATH = /^\\/auth\\/(none|basic)$/;",
+        "b/service/wiring.ts": 'export class Wiring {\n    static $inject = ["none", "basic"];\n}',
         "b/protocol/messages.ts": 'export type AuthPayload = "none" | "basic" | "oauth2";',
         "b/protocol/messages.spec.ts": [
             'import type { AuthType } from "@scope/auth";',
@@ -52,7 +53,7 @@ afterEach(() => {
 });
 
 describe("the engine value set sources", () => {
-    it("read the sets of the tracked script files and the type equality pins between them", () => {
+    it("read the sets of the tracked script files, the member one is assigned to and the type equality pins between them", () => {
         expect(new EngineValueSetSources().read(repository.root)).toEqual({
             occurrences: [
                 {
@@ -69,6 +70,13 @@ describe("the engine value set sources", () => {
                 },
                 { path: "b/service/check.mjs", line: 2, values: ["none", "basic"], inPattern: false },
                 { path: "b/service/route.ts", line: 1, values: ["none", "basic"], inPattern: true },
+                {
+                    path: "b/service/wiring.ts",
+                    line: 2,
+                    values: ["none", "basic"],
+                    inPattern: false,
+                    assignedMember: "$inject",
+                },
             ],
             pins: [{ path: "b/protocol/messages.ts", pinnedPath: "a/domain/auth.ts" }],
         });

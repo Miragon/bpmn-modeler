@@ -134,6 +134,31 @@ describe("the repeated value set findings", () => {
         expect(findingsOf(occurrences)).toEqual([]);
     });
 
+    it("read no set from a list of injected service names, wherever its copies are", () => {
+        const injected: ValueSetOccurrence[] = [
+            { ...AUTH_HOME, assignedMember: "$inject" },
+            { ...AUTH_COPY, assignedMember: "$inject" },
+        ];
+
+        expect(findingsOf(injected)).toEqual([]);
+        expect(findingsOf([AUTH_HOME, ...injected])).toEqual([]);
+        expect(
+            findingsOf([AUTH_HOME, AUTH_CHAIN, ...injected]).map(({ message }) => message),
+        ).toEqual([
+            "`basic` · `none` · `oauth2`, also at `c/adapter/in/check.ts:7`",
+            "`basic` · `none` · `oauth2`, also at `a/domain/auth.ts:1`",
+        ]);
+    });
+
+    it("report a set assigned to any other member", () => {
+        expect(
+            findingsOf([
+                { ...AUTH_HOME, assignedMember: "types" },
+                { ...AUTH_COPY, assignedMember: "types" },
+            ]),
+        ).toHaveLength(2);
+    });
+
     it("treat a repeated value as the same set", () => {
         const withRepeat: ValueSetOccurrence = {
             ...AUTH_COPY,
