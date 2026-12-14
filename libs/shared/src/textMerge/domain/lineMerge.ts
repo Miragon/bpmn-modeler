@@ -3,7 +3,8 @@
  * changes that arrived meanwhile, or a conflict. Ported from Miragon/design-iq
  * at 6c0882d, packages/live-client/src/text-diff.ts (`mergeLines`,
  * `lineChanges`, `diffHunks` and their helpers; MIT License, Copyright (c)
- * 2026 Miragon GmbH).
+ * 2026 Miragon GmbH). `slideDown` and `sameStartClash` are this repository's
+ * own rules, not part of the port.
  */
 
 /** `deleteCount` characters at `at` replaced by `insert`. */
@@ -31,6 +32,20 @@ export interface MergeLinesOptions {
     readonly sameOnce?: boolean;
     /** An insertion at the edge of a change the other made conflicts, as in git. */
     readonly edgesClash?: boolean;
+    /**
+     * A pure insertion or deletion slides down past the lines it repeats, as
+     * git slides a diff, so a block appended after or deleted behind an older
+     * block with the same closing line is placed at the end of a text as in
+     * the middle: after that line, not before it.
+     */
+    readonly slideDown?: boolean;
+    /**
+     * Two insertions at one point clash where their first lines are equal;
+     * with `sameOnce`, one that starts the other's goes in once and of one
+     * that starts with the other's only the rest. Slides as `slideDown` does,
+     * as two blocks appended after one closing line would otherwise start alike.
+     */
+    readonly sameStartClash?: boolean;
 }
 
 // designIQ's bound: a larger diff gives up rather than stall the caller.
@@ -233,6 +248,42 @@ export function lineChanges(prev: string, next: string): LineChange[] | undefine
     }));
 }
 
+/**
+ * Each pure insertion or deletion moved down past the lines of `from` it
+ * repeats, up to the next hunk, as git slides a diff; a replacement stays.
+ */
+function slidDown(hunks: readonly LineHunk[], from: readonly string[]): LineHunk[] {
+    return hunks.map((hunk, index) => {
+        const nextStart = hunks[index + 1]?.start ?? from.length;
+        if (hunk.lines.length === 0) {
+            let slid = 0;
+            while (
+                hunk.end + slid < nextStart &&
+                from[hunk.start + slid] === from[hunk.end + slid]
+            ) {
+                slid++;
+            }
+            return { start: hunk.start + slid, end: hunk.end + slid, lines: hunk.lines };
+        }
+        if (hunk.start !== hunk.end) return hunk;
+        const { length } = hunk.lines;
+        let slid = 0;
+        while (
+            hunk.start + slid < nextStart &&
+            hunk.lines[slid % length] === from[hunk.start + slid]
+        ) {
+            slid++;
+        }
+        const turn = slid % length;
+        const at = hunk.start + slid;
+        return {
+            start: at,
+            end: at,
+            lines: [...hunk.lines.slice(turn), ...hunk.lines.slice(0, turn)],
+        };
+    });
+}
+
 /** A line merge's hunks, or why it has none. */
 export type LineMergeOutcome =
     | { readonly kind: "merged"; readonly hunks: Hunk[] }
@@ -257,10 +308,15 @@ function mergeLines(
     const idsOf = lineIds();
     const currentLines = linesOf(current);
     const nextLines = linesOf(next);
-    const baseIds = idsOf(linesOf(base));
-    const arrived = lineHunks(baseIds, idsOf(currentLines), currentLines);
-    const local = lineHunks(baseIds, idsOf(nextLines), nextLines);
-    if (!arrived || !local) return { kind: "lineBound" };
+    const baseLines = linesOf(base);
+    const baseIds = idsOf(baseLines);
+    const arrivedAsFound = lineHunks(baseIds, idsOf(currentLines), currentLines);
+    const localAsFound = lineHunks(baseIds, idsOf(nextLines), nextLines);
+    if (!arrivedAsFound || !localAsFound) return { kind: "lineBound" };
+    const placed = (hunks: LineHunk[]): LineHunk[] =>
+        options.slideDown || options.sameStartClash ? slidDown(hunks, baseLines) : hunks;
+    const arrived = placed(arrivedAsFound);
+    const local = placed(localAsFound);
 
     const lineAt = [0];
     for (const line of currentLines) lineAt.push(lineAt[lineAt.length - 1] + line.length);
@@ -275,13 +331,32 @@ function mergeLines(
         hunk.end === other.end &&
         hunk.lines.length === other.lines.length &&
         hunk.lines.every((line, index) => line === other.lines[index]);
+    const insertionsAtOnePoint = (hunk: LineHunk, other: LineHunk): boolean =>
+        hunk.start === hunk.end && other.start === other.end && hunk.start === other.start;
+    const startOf = (hunk: LineHunk, other: LineHunk): boolean =>
+        insertionsAtOnePoint(hunk, other) &&
+        hunk.lines.length <= other.lines.length &&
+        hunk.lines.every((line, index) => line === other.lines[index]);
+    const startsAlike = (hunk: LineHunk, other: LineHunk): boolean =>
+        insertionsAtOnePoint(hunk, other) && hunk.lines[0] === other.lines[0];
+    const alreadyIn = (hunk: LineHunk, other: LineHunk): boolean =>
+        same(hunk, other) || (!!options.sameStartClash && startOf(hunk, other));
     const atEdge = (insert: LineHunk, change: LineHunk): boolean =>
         insert.start === insert.end &&
         change.end > change.start &&
         (insert.start === change.start || insert.start === change.end);
-    for (const hunk of local) {
-        if (options.sameOnce && arrived.some((other) => same(hunk, other))) continue;
+    const restAfterPeerStart = (hunk: LineHunk): LineHunk => {
+        const started = arrived.find((other) => startOf(other, hunk));
+        return started ? { ...hunk, lines: hunk.lines.slice(started.lines.length) } : hunk;
+    };
+    for (const localHunk of local) {
+        if (options.sameOnce && arrived.some((other) => alreadyIn(localHunk, other))) continue;
+        const hunk =
+            options.sameOnce && options.sameStartClash ? restAfterPeerStart(localHunk) : localHunk;
         if (arrived.some((other) => clash(hunk, other))) return SAME_LINES;
+        if (options.sameStartClash && arrived.some((other) => startsAlike(hunk, other))) {
+            return SAME_LINES;
+        }
         if (
             options.edgesClash &&
             arrived.some((other) => atEdge(hunk, other) || atEdge(other, hunk))

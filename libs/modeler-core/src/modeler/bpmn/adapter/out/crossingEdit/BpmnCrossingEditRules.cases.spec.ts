@@ -13,6 +13,7 @@ type Side = "base" | "theirs" | "ours" | "merged";
 interface CrossingCase {
     readonly name: string;
     readonly platforms?: Partial<Record<Side, string>>;
+    readonly planes?: Partial<Record<Side, readonly string[]>>;
     readonly base: readonly string[];
     readonly theirs: readonly string[];
     readonly ours: readonly string[];
@@ -28,9 +29,16 @@ const TABLE = JSON.parse(
     readonly cases: readonly CrossingCase[];
 };
 
+const indented = (lines: readonly string[], indent: string): string[] =>
+    lines.map((entry) => `${indent}${entry}`);
+
 const documentOf = (row: CrossingCase, side: Side, process: readonly string[]): string =>
     TABLE.document
-        .flatMap((line) => (line === "PROCESS" ? process.map((entry) => `    ${entry}`) : [line]))
+        .flatMap((line) => {
+            if (line === "PROCESS") return indented(process, "    ");
+            if (line === "PLANE") return indented(row.planes?.[side] ?? [], "      ");
+            return [line];
+        })
         .join("\n")
         .replace("PLATFORM", row.platforms?.[side] ?? TABLE.platform);
 
@@ -81,8 +89,13 @@ describe("the core's merge of a BPMN edit that crossed a document change", () =>
         const { sync, editor } = openBase(row, rules);
         editor.onDidChangeDocument(() => sync.read(editor.id, true));
         const ours = documentOf(row, "ours", row.ours);
-        editor.changeDuringWrite = (content) =>
-            content === ours ? documentOf(row, "theirs", row.theirs) : undefined;
+        // The peer writes once; a merged text can equal the edit and must not provoke it again.
+        let peerWrote = false;
+        editor.changeDuringWrite = (content) => {
+            if (peerWrote || content !== ours) return undefined;
+            peerWrote = true;
+            return documentOf(row, "theirs", row.theirs);
+        };
 
         const outcome = await sync.sync(editor.id, ours, 0);
 

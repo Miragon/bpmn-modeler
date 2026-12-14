@@ -34,6 +34,22 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
   made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
   and a save flush counts it as safe.
+- **Placement.** A pure insertion or deletion slides down past the lines it repeats, as git's diff
+  does (`slideDown`). The diff trims the common tail first, so without the slide a block appended
+  after, or deleted behind, a block with the same closing line was recorded before that line when
+  it was the last change of the file: a label or waypoint we added to the older block went into
+  the peer's new one, or survived the peer's delete in the older one, and the gate admitted it
+  ([#3113](https://github.com/Miragon/bpmn-modeler/issues/3113)). Now a block lands at the end of a
+  text as in the middle.
+- **Insertions at one point.** Two insertions at one point clash where their first lines are equal
+  (`sameStartClash`): two first children of one element, such as two `extensionElements` blocks,
+  of which moddle keeps the last, ours, and drops the peer's without a warning
+  ([#3114](https://github.com/Miragon/bpmn-modeler/issues/3114)). Where one insertion starts with
+  the other, the lines both added go in once: ours adds nothing where the peer's insertion starts
+  with it, and only its rest, after the peer's, where it starts with the peer's. Insertions that
+  start differently still merge, the peer's first: two elements appended to one process, two
+  `outgoing` of one task. The rule slides as `slideDown` does, or two blocks appended after one
+  closing line would start alike. Both rules are this repository's, not designIQ's.
 - **Gate.** The merged text keeps the engine and parses with the engine's moddle without a warning
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
@@ -58,9 +74,10 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 
 Rejected: merging in the page, which lacks the host's history and may hold an older text than the
 one it would merge with; designIQ's Live Host rule that also refuses an insertion at another
-change's edge, as the gate already catches a merge that breaks the model and the rule only drops
-more edits; the element-wise merge of [Merge](merge.md), which asks the user about conflicts and
-cannot answer a sync in the editor queue without a question.
+change's edge, which refuses every insertion next to a peer's change, where the slide and the
+first-line rule refuse only two insertions at one point that start alike; the element-wise merge
+of [Merge](merge.md), which asks the user about conflicts and cannot answer a sync in the editor
+queue without a question.
 
 Costs: the page imports twice, first the peer's text, which wipes the edit from the canvas, then
 the merged text, which brings it back, so the edit flickers away for one import cycle (median
@@ -72,7 +89,16 @@ per merge in the editor queue, three times when the merged text warns: a merge t
 2026-12-10), and later syncs wait that long. On a 4-node model with four people about a fifth of
 the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
 are each valid but do not fit together (a shape the peer moved and a waypoint the user dragged to
-its old place); only the moddle warnings are checked.
+its old place); only the moddle warnings are checked, and moddle does not warn for a child BPMN
+allows once. So two insertions at one point that start differently still merge where the element
+takes only one of them: a message and a timer definition added to one start event give a start
+event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
+it). The answer is the merge per element and property
+([#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)). The first-line rule also refuses
+two children that start alike where the element allows both; the user's edit is then dropped with
+the notice. The slide places an insertion that does start with a line
+it repeats after that line: the text is the same, but a change of the other side at that place
+then lands on the other side of it.
 
 ### What an edit writes
 
