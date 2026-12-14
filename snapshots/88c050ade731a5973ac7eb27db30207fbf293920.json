@@ -1750,7 +1750,7 @@
       ]
     },
     "repeated-value-sets": {
-      "version": 3,
+      "version": 4,
       "findings": [
         {
           "key": ".claude/hooks/decision-home-reminder.mjs — [\"spec\",\"test\"]",
@@ -1843,12 +1843,6 @@
           "message": "`groups` · `properties` · `template`, also at `libs/element-template-builder/src/domain/builderNavigation.ts:1`, `libs/element-template-builder/src/domain/builderNavigation.ts:6`"
         },
         {
-          "key": "libs/bpmn-layout/src/module.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/bpmn-layout/src/module.ts",
-          "line": 47,
-          "message": "`eventBus` · `injector`, also at `libs/element-ids/src/index.ts:56`, `libs/properties-panel/src/cmd/index.ts:33`"
-        },
-        {
           "key": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts — [\"source\",\"target\"]",
           "path": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts",
           "line": 87,
@@ -1859,12 +1853,6 @@
           "path": "libs/bpmn-merge/src/build/domain/layout/layoutRoomSlots.ts",
           "line": 43,
           "message": "`after` · `before`, also at `libs/bpmn-diff/src/present/domain/diffResult.ts:4`, `libs/modeler-types/src/diff/domain/diffVocabulary.ts:58`, `packages/bpmn-modeler/src/diff/adapter/in/DiffSideLabel.ts:12`"
-        },
-        {
-          "key": "libs/element-ids/src/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/element-ids/src/index.ts",
-          "line": 56,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/properties-panel/src/cmd/index.ts:33`"
         },
         {
           "key": "libs/element-template-builder/src/adapter/in/entries.tsx — [\"name\",\"value\"]",
@@ -1967,12 +1955,6 @@
           "path": "libs/modeler-types/src/scripting/domain/processVariables.ts",
           "line": 81,
           "message": "`JSON` · `S`, also at `libs/modeler-core/src/scriptTask/domain/localDeclarations.ts:138`, `libs/modeler-types/src/scripting/domain/processVariables.ts:66`"
-        },
-        {
-          "key": "libs/properties-panel/src/cmd/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/properties-panel/src/cmd/index.ts",
-          "line": 33,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/element-ids/src/index.ts:56`"
         },
         {
           "key": "libs/shared/src/lib/addOnsView.ts — [\"plugin\",\"rulePackage\"]",
