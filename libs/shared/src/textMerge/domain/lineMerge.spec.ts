@@ -171,7 +171,7 @@ describe("mergeTextsByLine", () => {
             expect(merged("a\nz", "a\nb\nz", "a\nc\nz", options)).toBe("a\nb\nc\nz");
         });
 
-        it("merges two blocks appended after one closing line, once each is slid past it", () => {
+        it("merges two blocks appended after one closing line, as it slides each past it", () => {
             // Each side also changed a line above, so neither diff aligns its block from the front.
             const base = "<p>\n<h/>\n<g/>\n<e1>\n</e>\n</p>";
             const peer = "<p>\n<H/>\n<g/>\n<e1>\n</e>\n<e2>\n</e>\n</p>";
@@ -180,9 +180,9 @@ describe("mergeTextsByLine", () => {
             expect(merged(base, peer, local, options)).toBe(
                 "<p>\n<H/>\n<G/>\n<e1>\n</e>\n<e2>\n</e>\n<e3>\n</e>\n</p>",
             );
-            expect(lineMergeOf(base, peer, local, { ...options, slideDown: false })).toEqual({
-                kind: "sameLines",
-            });
+            expect(merged(base, peer, local, { sameOnce: true, sameStartClash: true })).toBe(
+                "<p>\n<H/>\n<G/>\n<e1>\n</e>\n<e2>\n</e>\n<e3>\n</e>\n</p>",
+            );
         });
 
         it("takes an insertion once that the peer's insertion at the same point starts with", () => {
@@ -190,10 +190,9 @@ describe("mergeTextsByLine", () => {
             expect(merged("a\nz", "a\nx\ny\nz", "a\nx\nz")).toBe("a\nx\ny\nx\nz");
         });
 
-        it("conflicts on an insertion that starts with the peer's and goes on", () => {
-            expect(lineMergeOf("a\nz", "a\nx\nz", "a\nx\ny\nz", options)).toEqual({
-                kind: "sameLines",
-            });
+        it("takes the rest of an insertion that starts with the peer's at the same point", () => {
+            expect(merged("a\nz", "a\nx\nz", "a\nx\ny\nz", options)).toBe("a\nx\ny\nz");
+            expect(merged("a\nz", "a\nx\nz", "a\nx\ny\nz")).toBe("a\nx\nx\ny\nz");
         });
     });
 

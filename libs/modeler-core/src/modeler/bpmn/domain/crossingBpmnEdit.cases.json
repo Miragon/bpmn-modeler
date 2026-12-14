@@ -703,6 +703,71 @@
                 "<bpmn:task id=\"X\" name=\"Pay\" />"
             ],
             "expected": "alreadyMerged"
+        },
+        {
+            "name": "merges the rest of the elements added where the document added the first of them",
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"X\" name=\"Pay\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\" />",
+                "<bpmn:task id=\"X\" name=\"Pay\" />",
+                "<bpmn:task id=\"Y\" name=\"Bill\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:task id=\"A\" name=\"Check\" />",
+                    "<bpmn:task id=\"X\" name=\"Pay\" />",
+                    "<bpmn:task id=\"Y\" name=\"Bill\" />"
+                ]
+            }
+        },
+        {
+            "name": "merges a definition each side added to one start event, as moddle keeps both",
+            "base": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />"
+            ],
+            "theirs": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "  <bpmn:messageEventDefinition id=\"MessageEventDefinition_1\" />",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />"
+            ],
+            "ours": [
+                "<bpmn:startEvent id=\"Start_1\">",
+                "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                "  <bpmn:timerEventDefinition id=\"TimerEventDefinition_1\" />",
+                "</bpmn:startEvent>",
+                "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                "</bpmn:task>",
+                "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />"
+            ],
+            "expected": {
+                "merged": [
+                    "<bpmn:startEvent id=\"Start_1\">",
+                    "  <bpmn:outgoing>Flow_1</bpmn:outgoing>",
+                    "  <bpmn:messageEventDefinition id=\"MessageEventDefinition_1\" />",
+                    "  <bpmn:timerEventDefinition id=\"TimerEventDefinition_1\" />",
+                    "</bpmn:startEvent>",
+                    "<bpmn:task id=\"Task_1\" name=\"Check\">",
+                    "  <bpmn:incoming>Flow_1</bpmn:incoming>",
+                    "</bpmn:task>",
+                    "<bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_1\" targetRef=\"Task_1\" />"
+                ]
+            }
         }
     ]
 }
