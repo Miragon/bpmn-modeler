@@ -1,4 +1,12 @@
-import { Disposable, Range, TextDocument, WebviewPanel, workspace, WorkspaceEdit } from "vscode";
+import {
+    Disposable,
+    EndOfLine,
+    Range,
+    TextDocument,
+    WebviewPanel,
+    workspace,
+    WorkspaceEdit,
+} from "vscode";
 
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
@@ -6,8 +14,8 @@ import {
     DocumentChangeEvent,
     DocumentWriteOutcome,
     EditorHandle,
+    documentReplacement,
     EditorSubscription,
-    minimalReplacement,
     PageVisibilityReport,
     SettingChange,
 } from "@miragon/bpmn-modeler-core";
@@ -104,7 +112,11 @@ export class VsCodeEditorHandle implements EditorHandle {
     ): Promise<DocumentWriteOutcome> {
         this.assertWritableFileSystem("write to", "editable");
 
-        const replacement = minimalReplacement(this.document.getText(), content);
+        const replacement = documentReplacement(
+            this.document.getText(),
+            content,
+            this.document.eol === EndOfLine.CRLF ? "\r\n" : "\n",
+        );
         if (!replacement) {
             return "unchanged";
         }
