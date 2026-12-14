@@ -338,6 +338,48 @@ describe("PanelInputCarry", () => {
         expect(await settled(resumed)).toEqual([]);
     });
 
+    it("waits while the panel hides the field in a closed list item, and writes once it shows it", async () => {
+        const panel = new FakePanel();
+        panel.reading = { kind: "hidden", text: "Ship order" };
+        const { carry } = surfaceWith(panel);
+        const resumed = carry.capture().resume?.("imported");
+        await vi.advanceTimersByTimeAsync(FIELD_POLL_MS * 2);
+        expect(panel.writes).toEqual([]);
+
+        panel.reading = { kind: "found", text: "Ship order" };
+
+        expect(await settled(resumed)).toEqual([]);
+        expect(panel.writes).toEqual([
+            { text: "Dispatch order", selection: { start: 8, end: 8 }, inPopup: false },
+        ]);
+    });
+
+    it.each([
+        {
+            when: "a flush comes",
+            end: async (pending: PendingPanelInput) => pending.flush(),
+        },
+        {
+            when: "the wait ends",
+            end: async () => vi.advanceTimersByTimeAsync(FIELD_POLL_MS * (FIELD_POLL_TICKS + 2)),
+        },
+    ])(
+        "writes into a field the panel still hides when $when, so the input is not lost",
+        async ({ end }) => {
+            const panel = new FakePanel();
+            panel.reading = { kind: "hidden", text: "Ship order" };
+            const { carry, pending } = surfaceWith(panel);
+            const resumed = carry.capture().resume?.("imported");
+
+            await end(pending);
+
+            expect(await settled(resumed)).toEqual([]);
+            expect(panel.writes).toEqual([
+                { text: "Dispatch order", selection: { start: 8, end: 8 }, inPopup: false },
+            ]);
+        },
+    );
+
     it("writes into the field, not the pop-up, when a flush comes first", async () => {
         const panel = new FakePanel();
         panel.focused = { ...FOCUSED, inPopup: true };

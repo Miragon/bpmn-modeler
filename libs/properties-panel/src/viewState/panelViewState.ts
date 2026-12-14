@@ -53,25 +53,23 @@ function openListItem(closed: Element): void {
     closed.querySelector<HTMLElement>(`:scope > ${COLLAPSIBLE_HEADER}`)?.click();
 }
 
-/** Opens the closed list items of `ids` that `container` draws; whether one was closed. */
-export function reopenListItems(container: ParentNode, ids: readonly string[]): boolean {
-    const closed = ids.flatMap((id) => [...container.querySelectorAll(`${entry(id)}:not(.open)`)]);
-    closed.forEach(openListItem);
-    return closed.length > 0;
+/** Opens the closed list items of `ids` that `container` draws. */
+export function reopenListItems(container: ParentNode, ids: readonly string[]): void {
+    for (const id of ids) {
+        container.querySelectorAll(`${entry(id)}:not(.open)`).forEach(openListItem);
+    }
 }
 
-/** Opens each closed list item `node` sits in, whose entries the panel hides; whether one was closed. */
-export function openListItemsAround(node: Element): boolean {
-    const closed: Element[] = [];
+/** Whether `node` sits in a closed list item, whose entries the panel hides. */
+export function isInClosedListItem(node: Element): boolean {
     for (
         let item = node.closest(COLLAPSIBLE_ENTRY);
         item;
         item = item.parentElement?.closest(COLLAPSIBLE_ENTRY) ?? null
     ) {
-        if (!item.classList.contains("open")) closed.push(item);
+        if (!item.classList.contains("open")) return true;
     }
-    closed.forEach(openListItem);
-    return closed.length > 0;
+    return false;
 }
 
 export function readPanelViewState(container: Element): PanelViewState {

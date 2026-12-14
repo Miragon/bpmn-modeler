@@ -50,8 +50,9 @@ disabling would break keyboard access and selection.
   locked value cannot be selected or copied and screen readers skip the entries, while the fork's
   disabled fields stay in the accessibility tree; the panel looks disabled at once, while the
   palette's disabled look waits for the banner (800 ms), since the remount cannot be delayed
-  without leaving fields enabled. The valid text that ends the lock is a re-import, which closes
-  list items and leaves the focus on the canvas, as every re-import does.
+  without leaving fields enabled. The valid text that ends the lock is a re-import, which leaves
+  the focus on the canvas and keeps only what every re-import keeps (see
+  [Editing across a re-import](editing-across-reimport.md)).
 - Baseline is bpmn-js-properties-panel 5.65.0; engine group IDs and upstream assumptions need
   rechecking on dependency updates. Forked TSX uses the panel's vendored Preact and production JSX
   runtime. Preserve fork headers, `LICENSE-upstream`, package attribution and the shipped

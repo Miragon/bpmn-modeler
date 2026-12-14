@@ -1256,7 +1256,8 @@ await surface.loadDiagram(xml);
   back into the same field of the element with the same id once the panel drew it again, where it
   waits in the debounce like a key; `hasPendingInput()` is `true` until then. A flush puts it
   back at once into a field the panel drew again; before the panel drew it, the flush drops it
-  with a warning. `reloadDiagram` warns for each value it drops: input of other fields, of a removed
+  with a warning. A field `readField()` reads as `hidden`, drawn inside a part the panel opens
+  again on its own such as a collapsed list item, is waited for; a flush writes into it. `reloadDiagram` warns for each value it drops: input of other fields, of a removed
   element, or of a field the new revision changed. The kernel does not flush on its own, so for a save call `surface.flushPendingInput()`
   before `exportDiagram()`. With the stock panel's plain debounce those calls report nothing pending
   and the last keystrokes are lost; a slot without `cancel()` lets the panel apply input to the

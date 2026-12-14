@@ -106,8 +106,10 @@ component state, so it came back collapsed: the restore focused a hidden field, 
 the page's body, and after the next import the canvas took it. The panel library therefore keeps
 the list items it showed open for the element across every import: it reads them at the clear and
 opens them again once the panel shows that element after the import (the root the import shows
-first keeps the wait, another element ends it), and the restore opens the list item around its
-field before it writes. The bridged clipboard's focus repair stays as it is: it leaves a focused
+first keeps the wait, another element ends it). Every panel gets this from `propertiesPanel()`,
+beside the editing lock. The panel reads a field in a closed list item as hidden, without opening
+it: the restore waits for it like an undrawn field, while a flush or the end of the wait writes
+into it, so the input is not lost. The bridged clipboard's focus repair stays as it is: it leaves a focused
 field alone, and only a focus on the body, which a text field's restore no longer leaves, reached
 the canvas. The peer wins on
 the same field: the conflict is decided on the field alone, against the field's start text, its
@@ -131,7 +133,8 @@ place; the holder swallows the keys typed after a dropped input until the user c
 keeps only typed characters, so Backspace, Delete or an arrow key pressed during the hold is lost;
 only text fields are held, so a focused checkbox loses the focus as before; a reopened list item can
 show collapsed for a frame, since it opens a task after the panel's redraw; the reopen clicks the item's header,
-so a renamed panel class leaves it collapsed again; after `loadDiagram` or `newDiagram` the kept
+so a renamed panel class leaves it collapsed again, and the restore then writes into the hidden field
+after its wait, which cannot take the focus; after `loadDiagram` or `newDiagram` the kept
 list items open again when the user first selects an element with the same id; input of a
 second field typed within the debounce is dropped; under imports slower than the 600 ms debounce
 a restored edit can go out while a throttled import waits, and the host drops it as stale until

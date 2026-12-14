@@ -192,7 +192,7 @@ describe("putting dropped panel input back", () => {
         expect(debounceInput.readField(TASK)).toEqual({ kind: "waiting" });
     });
 
-    it("opens the closed list item the field sits in and waits until the panel drew it open", () => {
+    it("reads a field in a closed list item as hidden and leaves the item as it is", () => {
         const { after } = typedThenReimported();
         const listItem = document.createElement("div");
         listItem.className = "bio-properties-panel-collapsible-entry";
@@ -203,8 +203,9 @@ describe("putting dropped panel input back", () => {
         listItem.append(header, after.entry);
         vi.advanceTimersByTime(0);
 
-        expect(debounceInput.readField(TASK)).toEqual({ kind: "waiting" });
-        expect(listItem.classList).toContain("open");
+        expect(debounceInput.readField(TASK)).toEqual({ kind: "hidden", text: "Ship order" });
+        expect(listItem.classList).not.toContain("open");
+        listItem.classList.add("open");
         expect(debounceInput.readField(TASK)).toEqual({ kind: "found", text: "Ship order" });
     });
 

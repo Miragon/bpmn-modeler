@@ -65,6 +65,11 @@ export type InputFieldReading =
     /** The editor has not drawn the element's field since the last cancel. */
     | { readonly kind: "waiting" }
     | { readonly kind: "found"; readonly text: string }
+    /**
+     * The editor drew the field inside a closed part, such as a collapsed list item,
+     * which it opens again on its own; the field takes input but not the focus.
+     */
+    | { readonly kind: "hidden"; readonly text: string }
     /** The editor shows the element without the field, or the field takes no input. */
     | { readonly kind: "absent" }
     /** The user clicked or moved the focus since the last cancel. */
@@ -88,6 +93,7 @@ export interface InputFieldWrite {
 export interface InputFieldRestore {
     /** The focused field; read before the cancel, which takes the focus out of it. */
     focusedField(): FocusedInputField | undefined;
+    /** Reads the field; changes nothing in the editor. */
     readField(target: InputFieldTarget): InputFieldReading;
     /**
      * Opens the field's pop-up editor; `false` when it did not open in time or `signal` aborted.
