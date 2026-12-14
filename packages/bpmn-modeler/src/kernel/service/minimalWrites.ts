@@ -7,10 +7,12 @@ import {
     type RenameStep,
     withoutUnchangedLanes,
 } from "../domain/minimalWrites";
+import { FileDiOrdering } from "./diOrder";
 import {
     laneRefUpdatesOf,
     PlaceKeepingBpmnUpdater,
 } from "./upstreamInternals/bpmnUpdaterInternals";
+import { DI_ORDERING_SERVICE } from "./upstreamInternals/diOrderingInternals";
 
 const MINIMAL_WRITES = "minimalWrites";
 // After bpmn-js's own label listener, which runs at the default priority.
@@ -95,11 +97,15 @@ class MinimalWrites {
     }
 }
 
-/** The kernel's writes on an editing surface: bpmn-js's updater, with the edits' extra writes left out. */
+/**
+ * The kernel's writes on an editing surface: bpmn-js's updater, with the edits'
+ * extra writes left out, and an export that keeps the file's DI order.
+ */
 export function createMinimalWritesModule() {
     return {
         __init__: [MINIMAL_WRITES],
         [MINIMAL_WRITES]: ["type", MinimalWrites],
         bpmnUpdater: ["type", PlaceKeepingBpmnUpdater],
+        [DI_ORDERING_SERVICE]: ["type", FileDiOrdering],
     };
 }

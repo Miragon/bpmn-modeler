@@ -93,7 +93,7 @@ searchPad=type(SearchPad)
 bpmnSearch=type(BpmnSearchProvider) init[bpmnSearch]
 outlineProvider=type(OutlineProvider) init[outlineProvider]
 editingLock=factory(editingLock)
-minimalWrites=type(MinimalWrites) bpmnUpdater=type(PlaceKeepingBpmnUpdater) init[minimalWrites]
+minimalWrites=type(MinimalWrites) bpmnUpdater=type(PlaceKeepingBpmnUpdater) bpmnDiOrdering=type(FileDiOrdering) init[minimalWrites]
 diagramTextGuard=factory(diagramTextGuard)
 surfaceRoots=value([HTMLDivElement#2, HTMLDivElement#3]) init[fn watchConstruction]
 surfaceKeyboardFocus=factory(surfaceKeyboardFocus) init[surfaceKeyboardFocus]
@@ -190,7 +190,7 @@ bpmnAutoResize: type(BpmnAutoResize)
 bpmnAutoResizeProvider: type(BpmnAutoResizeProvider)
 bpmnCleanup: type(CleanupService)
 bpmnCopyPaste: type(BpmnCopyPaste)
-bpmnDiOrdering: type(BpmnDiOrdering)
+bpmnDiOrdering: type(FileDiOrdering) @minimalWrites ×2 over type(BpmnDiOrdering) @bpmnDiOrdering
 bpmnDistributeElements: type(BpmnDistributeElements)
 bpmnFactory: type(BpmnFactory)
 bpmnGridSnapping: type(BpmnGridSnapping)

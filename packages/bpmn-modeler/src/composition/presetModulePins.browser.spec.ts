@@ -237,6 +237,11 @@ const EDITING_OVERRIDES: Record<string, Override> = {
         winner: "type(PlaceKeepingBpmnUpdater) @minimalWrites",
         over: ["type(BpmnUpdater) @bpmnFactory"],
     },
+    // The kernel's: an export keeps the file's DI order.
+    bpmnDiOrdering: {
+        winner: "type(FileDiOrdering) @minimalWrites",
+        over: ["type(BpmnDiOrdering) @bpmnDiOrdering"],
+    },
     createMoveSnapping: {
         winner: "type(BpmnCreateMoveSnapping) @connectSnapping",
         over: ["type(CreateMoveSnapping) @createMoveSnapping"],
