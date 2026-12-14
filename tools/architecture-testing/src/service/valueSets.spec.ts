@@ -81,6 +81,49 @@ describe("readValueSets", () => {
         ]);
     });
 
+    it.each([
+        ["a static class property", 'class A { static $inject = ["eventBus", "injector"]; }'],
+        [
+            "a readonly class property",
+            'class A { static readonly $inject = ["eventBus", "injector"]; }',
+        ],
+        ["a property of a function", 'A.$inject = ["eventBus", "injector"];'],
+        [
+            "a property of a cast expression",
+            '(A as unknown as { $inject: string[] }).$inject = ["eventBus", "injector"];',
+        ],
+        [
+            "a class property behind as const",
+            'class A { static $inject = ["eventBus", "injector"] as const; }',
+        ],
+        [
+            "a property behind satisfies and parentheses",
+            'A.$inject = (["eventBus", "injector"] satisfies string[]);',
+        ],
+    ])("names the member that %s assigns a set to", (_, source) => {
+        expect(readValueSets("source.ts", source)).toEqual([
+            {
+                line: 1,
+                values: ["eventBus", "injector"],
+                inPattern: false,
+                assignedMember: "$inject",
+            },
+        ]);
+    });
+
+    it.each([
+        ["a variable", 'const $inject = ["a", "b"];'],
+        ["a call the member is assigned", 'A.$inject = sorted(["a", "b"]);'],
+        ["an array inside the assigned array", 'A.$inject = [["a", "b"]];'],
+        ["a class property with a computed name", 'class A { static [key] = ["a", "b"]; }'],
+        ["a compound assignment", 'A.names ||= ["a", "b"];'],
+        ["an operand of an || chain", 'const x = a === "a" || isIn(a, ["a", "b"]);'],
+    ])("names no member for a set in %s", (_, source) => {
+        expect(readValueSets("source.ts", source)).toStrictEqual([
+            { line: 1, values: ["a", "b"], inPattern: false },
+        ]);
+    });
+
     it("reads each word alternation of a regular expression literal, marked as read from a pattern", () => {
         const source = [
             'const kind = ["spec", "test"];',

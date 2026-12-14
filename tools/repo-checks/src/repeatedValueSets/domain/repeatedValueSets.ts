@@ -14,6 +14,8 @@ export interface ValueSetOccurrence {
     readonly values: readonly string[];
     /** Read from a regular expression literal's alternation. */
     readonly inPattern: boolean;
+    /** The class property the set initializes, or the property an assignment writes it to. */
+    readonly assignedMember?: string;
 }
 
 /** A type equality assertion that holds a declaration of `path` equal to one of `pinnedPath`. */
@@ -34,6 +36,7 @@ interface ValueSet {
 
 const MIN_DISTINCT_VALUES = 2;
 const MIN_FILE_GROUPS = 2;
+const INJECTED_NAMES_MEMBER = "$inject";
 const TYPE_PIN_REMEDY =
     "pin the copy to the home's type, and derive it from the home only where the order is the same concern";
 
@@ -44,6 +47,11 @@ export function isValueSetSource(path: string): boolean {
         !isSpecOrSpecData(path) &&
         !isBuildConfig(path)
     );
+}
+
+// didi reads a service's dependencies from this member: two equal lists ask for the same services, no rule is copied.
+function isInjectedNameList({ assignedMember }: ValueSetOccurrence): boolean {
+    return assignedMember === INJECTED_NAMES_MEMBER;
 }
 
 function canonicalValues(values: readonly string[]): string[] {
@@ -69,7 +77,7 @@ function location({ path, line }: ValueSetOccurrence): string {
 
 function setsByKey(occurrences: readonly ValueSetOccurrence[]): Map<string, ValueSet> {
     const sets = new Map<string, ValueSet>();
-    for (const occurrence of occurrences) {
+    for (const occurrence of occurrences.filter((read) => !isInjectedNameList(read))) {
         const values = canonicalValues(occurrence.values);
         if (values.length >= MIN_DISTINCT_VALUES) {
             const setKey = JSON.stringify(values);

@@ -8,6 +8,8 @@ export interface ValueSetLiteral {
     readonly values: readonly string[];
     /** Read from a regular expression literal's alternation, whose values may be expanded. */
     readonly inPattern: boolean;
+    /** The class property the set initializes, or the property a `=` writes it to. */
+    readonly assignedMember?: string;
 }
 
 function isPlainString(node: ts.Node): node is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral {
@@ -111,21 +113,54 @@ function setsOf(node: ts.Node, tree: ts.SourceFile): Omit<ValueSetLiteral, "line
     return values === undefined ? [] : [{ values, inPattern: false }];
 }
 
+function isTypeWrapper(
+    node: ts.Node,
+): node is ts.AsExpression | ts.SatisfiesExpression | ts.ParenthesizedExpression {
+    return (
+        ts.isAsExpression(node) ||
+        ts.isSatisfiesExpression(node) ||
+        ts.isParenthesizedExpression(node)
+    );
+}
+
+function initializedProperty(holder: ts.Node, value: ts.Node): string | undefined {
+    return ts.isPropertyDeclaration(holder) &&
+        holder.initializer === value &&
+        !ts.isComputedPropertyName(holder.name)
+        ? holder.name.text
+        : undefined;
+}
+
+function writtenProperty(holder: ts.Node, value: ts.Node): string | undefined {
+    return ts.isBinaryExpression(holder) &&
+        holder.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        holder.right === value &&
+        ts.isPropertyAccessExpression(holder.left)
+        ? holder.left.name.text
+        : undefined;
+}
+
+function memberAssigned(holder: ts.Node, value: ts.Node): string | undefined {
+    return initializedProperty(holder, value) ?? writtenProperty(holder, value);
+}
+
 /** Syntax only: a set is read where it is written, never through a type or a constant it names. */
 export function readValueSets(fileName: string, text: string): ValueSetLiteral[] {
     const tree = parseSource(fileName, text);
     const sets: ValueSetLiteral[] = [];
-    const visit = (node: ts.Node): void => {
+    const visit = (node: ts.Node, assignedMember?: string): void => {
         const found = setsOf(node, tree);
         if (found.length > 0) {
             const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree));
-            sets.push(...found.map((set) => ({ line: line + 1, ...set })));
+            const assigned = assignedMember === undefined ? {} : { assignedMember };
+            sets.push(...found.map((set) => ({ line: line + 1, ...set, ...assigned })));
         }
         // Only the maximal chain is a set; the parse has no parent pointers to tell a nested one later.
         if (isOrChain(node)) {
-            orOperands(node).forEach(visit);
+            orOperands(node).forEach((operand) => visit(operand));
         } else {
-            ts.forEachChild(node, visit);
+            const passedOn = isTypeWrapper(node) ? assignedMember : undefined;
+            ts.forEachChild(node, (child) => visit(child, memberAssigned(node, child) ?? passedOn));
         }
     };
     visit(tree);
