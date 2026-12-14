@@ -206,8 +206,12 @@ panel typing).
 live-sync peers write while a person edits, in real time, and each run logs one
 `PEER_SIM_RESULT {json}` line with the share of local edits lost, their causes
 and what designIQ's line merges (`mergeTextsByLine` in `libs/shared`, the
-others in `src/testing/lineMerge.ts`) would have kept. It is skipped unless
-`VITE_PEER_SIM=1`, so `test` and CI never run it. Run it from the repository
+others in `src/testing/lineMerge.ts`) would have kept. Its `misplaced` counts
+kept edits that are not in the element they were made on, and `mergedWrites`
+checks each text the host merged with `misplacedElements`
+(`src/testing/mergedModel.ts`); the pairs' `placed=` and `totals` do the same
+per merge. It is skipped unless `VITE_PEER_SIM=1`, so `test` and CI never run
+it. Run it from the repository
 root on an otherwise idle machine, since a busy one delays its timers and
 changes the crossings:
 
