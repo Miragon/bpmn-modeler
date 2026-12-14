@@ -1,5 +1,6 @@
 import type { InputOrigin } from "@miragon/bpmn-modeler-types";
 
+import { PanelShownElement, type ShownElementEvent } from "../viewState/panelShownElement";
 import type { PanelFieldStartTexts } from "./panelFieldStartText";
 import { panelEditableOf } from "./panelFieldText";
 
@@ -7,20 +8,8 @@ export interface PanelEventBus {
     on(event: string, listener: (event: PanelEvent) => void): void;
 }
 
-interface PanelElement {
-    readonly id?: unknown;
-    readonly isImplicit?: boolean;
-}
-
-interface PanelEvent {
-    readonly element?: PanelElement | readonly unknown[];
+interface PanelEvent extends ShownElementEvent {
     readonly config?: { readonly entryId?: unknown };
-}
-
-// Several selected elements arrive as an array, which names no single element.
-export function singleElementId(element: PanelEvent["element"]): string | undefined {
-    const id = element && !Array.isArray(element) ? (element as PanelElement).id : undefined;
-    return typeof id === "string" ? id : undefined;
 }
 
 /**
@@ -28,7 +17,7 @@ export function singleElementId(element: PanelEvent["element"]): string | undefi
  * the element and the entry it was typed into, and the text the entry started from.
  */
 export class PanelInputOrigins {
-    private elementId: string | undefined;
+    private readonly shown: PanelShownElement;
 
     private popupEntryId: string | undefined;
 
@@ -36,19 +25,7 @@ export class PanelInputOrigins {
         eventBus: PanelEventBus,
         private readonly startTexts: PanelFieldStartTexts,
     ) {
-        eventBus.on("propertiesPanel.updated", ({ element }) => {
-            this.elementId = singleElementId(element);
-        });
-        // The panel draws the first root it is given without an update, and the update
-        // after the import is lost when the import ends before the panel listens.
-        eventBus.on("root.added", ({ element }) => {
-            if (
-                this.elementId === undefined &&
-                !(element as PanelElement | undefined)?.isImplicit
-            ) {
-                this.elementId = singleElementId(element);
-            }
-        });
+        this.shown = new PanelShownElement(eventBus);
         // Fires after the pop-up service closed the pop-up an open request replaces.
         eventBus.on("propertiesPanelPopup.open", ({ config }) => {
             this.popupEntryId = typeof config?.entryId === "string" ? config.entryId : undefined;
@@ -60,7 +37,7 @@ export class PanelInputOrigins {
 
     /** The single element the panel shows. */
     get panelElementId(): string | undefined {
-        return this.elementId;
+        return this.shown.elementId;
     }
 
     /** The entry `focused` belongs to: its own, or the open pop-up's. */
@@ -74,7 +51,7 @@ export class PanelInputOrigins {
     describe(waiting: InputOrigin | undefined): InputOrigin {
         const focused = document.activeElement;
         return {
-            elementId: this.elementId,
+            elementId: this.shown.elementId,
             fieldId: this.entryOf(focused),
             startText: this.startTexts.startOfRun(panelEditableOf(focused), waiting),
         };

@@ -103,12 +103,12 @@ customTranslator=value(CustomTranslator) translate=factory(<anonymous>(customTra
 init[fn CommandInitializer]
 debounceInput=factory(debounceInputFactory) init[debounceInput]
 feelPopup=type(Popup) feelPopupRenderer=type(PopupRenderer) init[feelPopup, feelPopupRenderer]
-propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelListItemsCarry]
 propertiesPanel=type(PropertiesPanelRenderer) init[propertiesPanel]
 neutralPropertiesProvider=type(NeutralPropertiesProvider) init[neutralPropertiesProvider]
 propertiesPanelRoot=value(HTMLDivElement#3)
 propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter]
 propertiesPanelEditingLock=type(EditingLockProvider) init[propertiesPanelEditingLock]
+propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelListItemsCarry]
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 appendMenuProvider=type(AppendMenuProvider) appendContextPadProvider=type(AppendContextPadProvider) appendRules=type(AppendRules) init[appendMenuProvider, appendContextPadProvider, appendRules]
 createMenuProvider=type(CreateMenuProvider) createPaletteProvider=type(CreatePaletteProvider) init[createMenuProvider, createPaletteProvider]
@@ -579,11 +579,11 @@ fn CommandInitializer
 debounceInput
 feelPopup
 feelPopupRenderer @feelPopup
-propertiesPanelListItemsCarry
 propertiesPanel
 neutralPropertiesProvider
 propertiesPanelModeFilter
 propertiesPanelEditingLock
+propertiesPanelListItemsCarry
 customPropertiesGroups
 appendMenuProvider
 appendContextPadProvider @appendMenuProvider

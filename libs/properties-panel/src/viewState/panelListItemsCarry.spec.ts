@@ -89,7 +89,7 @@ describe("the panel's open list items across an import", () => {
 
     it("waits for the import to end: an update during it still shows the old diagram", () => {
         eventBus.fire("diagram.clear");
-        eventBus.fire("propertiesPanel.updated", { element: TASK });
+        eventBus.fire("propertiesPanel.updated", { element: OTHER_TASK });
         drawItems(container, ["Task_1-input-0", "Task_1-input-1"]);
         eventBus.fire("import.done", {});
         eventBus.fire("propertiesPanel.updated", { element: TASK });

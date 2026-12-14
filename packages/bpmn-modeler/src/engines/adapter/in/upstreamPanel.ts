@@ -1,7 +1,6 @@
 import { BpmnPropertiesPanelModule } from "bpmn-js-properties-panel";
 import { FlushableDebounceInputModule } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
 import { PANEL_ENTRIES_IGNORE_DISABLED } from "@miragon/bpmn-modeler-properties-panel/editingLock/EditingLockProvider";
-import { PanelListItemsCarryModule } from "@miragon/bpmn-modeler-properties-panel/viewState/panelListItemsCarry";
 
 /**
  * The upstream panel the engine providers render in. The flushable
@@ -9,10 +8,6 @@ import { PanelListItemsCarryModule } from "@miragon/bpmn-modeler-properties-pane
  * shared panel modules, which would pull the upstream panel into engine-free surfaces.
  */
 export const UpstreamPropertiesPanelModule = {
-    __depends__: [
-        BpmnPropertiesPanelModule,
-        FlushableDebounceInputModule,
-        PanelListItemsCarryModule,
-    ],
+    __depends__: [BpmnPropertiesPanelModule, FlushableDebounceInputModule],
     [PANEL_ENTRIES_IGNORE_DISABLED]: ["value", true],
 };

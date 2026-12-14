@@ -1,29 +1,29 @@
-import { singleElementId } from "../debounceInput/panelInputDescription";
 import { readRemountablePanel } from "../upstreamInternals/panelRendererInternals";
-import { listItemsOnPanelUpdate, type OpenListItems } from "./listItemsAcrossImport";
+import {
+    listItemsAtClear,
+    listItemsOnPanelUpdate,
+    type OpenListItems,
+} from "./listItemsAcrossImport";
+import {
+    PanelShownElement,
+    type ShownElementEvent,
+    type ShownElementEventBus,
+    singleElementId,
+} from "./panelShownElement";
 import { readOpenListItems, reopenListItems } from "./panelViewState";
 
-interface ListItemsEventBus {
-    on(event: string, priority: number, listener: (event: PanelEvent) => void): void;
-}
-
-interface PanelElement {
-    readonly parent?: unknown;
-    readonly isImplicit?: boolean;
-}
-
-interface PanelEvent {
-    readonly element?: PanelElement | readonly unknown[];
+interface ListItemsEventBus extends ShownElementEventBus {
+    on(event: string, listener: (event: ShownElementEvent) => void): void;
+    on(event: string, priority: number, listener: (event: ShownElementEvent) => void): void;
 }
 
 // Above Selection's reset at the clear, which makes the panel draw the root.
 const CLEAR_PRIORITY = 2500;
 // Above the panel's own `import.done` listener, which shows the root.
 const IMPORT_DONE_PRIORITY = 1500;
-const DEFAULT_PRIORITY = 1000;
 
-function isRoot(element: PanelEvent["element"]): boolean {
-    return !!element && !Array.isArray(element) && !(element as PanelElement).parent;
+function isRoot(element: ShownElementEvent["element"]): boolean {
+    return !!element && !Array.isArray(element) && !(element as { parent?: unknown }).parent;
 }
 
 /**
@@ -34,7 +34,7 @@ function isRoot(element: PanelEvent["element"]): boolean {
 export class PanelListItemsCarry {
     static $inject = ["eventBus", "propertiesPanel"];
 
-    private shownElementId: string | undefined;
+    private readonly shown: PanelShownElement;
 
     private kept: OpenListItems | undefined;
 
@@ -44,49 +44,40 @@ export class PanelListItemsCarry {
 
     constructor(eventBus: ListItemsEventBus, propertiesPanel: unknown) {
         const { container } = readRemountablePanel(propertiesPanel);
+        this.shown = new PanelShownElement(eventBus);
         eventBus.on("diagram.clear", CLEAR_PRIORITY, () => this.keep(container));
         eventBus.on("import.done", IMPORT_DONE_PRIORITY, () => {
             this.importDone = true;
         });
-        eventBus.on("propertiesPanel.updated", DEFAULT_PRIORITY, ({ element }) => {
-            this.shownElementId = singleElementId(element);
-            this.panelShows(element, container);
-        });
-        // The panel draws the first root it is given without an update.
-        eventBus.on("root.added", DEFAULT_PRIORITY, ({ element }) => {
-            if (this.shownElementId === undefined && !(element as PanelElement)?.isImplicit) {
-                this.shownElementId = singleElementId(element);
-            }
-        });
-        eventBus.on("diagram.destroy", DEFAULT_PRIORITY, () => {
+        eventBus.on("propertiesPanel.updated", ({ element }) =>
+            this.panelShows(element, container),
+        );
+        eventBus.on("diagram.destroy", () => {
             this.unschedule();
             this.kept = undefined;
         });
     }
 
     private keep(container: HTMLElement): void {
-        const elementId = this.shownElementId;
-        const scheduled = this.scheduled?.items;
+        const notYetReopened = this.scheduled?.items;
         this.unschedule();
         this.importDone = false;
-        if (elementId === undefined) {
-            this.kept = undefined;
-            return;
-        }
-        // A reopen the clear came before still counts.
-        const notYetReopened = scheduled?.elementId === elementId ? scheduled.entryIds : [];
-        const entryIds = [...new Set([...readOpenListItems(container), ...notYetReopened])];
-        this.kept = entryIds.length > 0 ? { elementId, entryIds } : undefined;
+        this.kept = listItemsAtClear(
+            this.shown.elementId,
+            readOpenListItems(container),
+            notYetReopened,
+        );
     }
 
-    private panelShows(element: PanelEvent["element"], container: HTMLElement): void {
-        if (!this.kept || !this.importDone) {
+    private panelShows(element: ShownElementEvent["element"], container: HTMLElement): void {
+        if (!this.kept) {
             return;
         }
         const items = this.kept;
         const step = listItemsOnPanelUpdate(items, {
             elementId: singleElementId(element),
             isRoot: isRoot(element),
+            importDone: this.importDone,
         });
         if (step.kind === "wait") {
             return;
@@ -110,7 +101,6 @@ export class PanelListItemsCarry {
     }
 }
 
-/** Starts with the panel, upstream's or the fork's. */
 export const PanelListItemsCarryModule = {
     __init__: ["propertiesPanelListItemsCarry"],
     propertiesPanelListItemsCarry: ["type", PanelListItemsCarry],
