@@ -1870,7 +1870,7 @@
       ]
     },
     "repeated-value-sets": {
-      "version": 3,
+      "version": 4,
       "findings": [
         {
           "key": ".claude/hooks/ships-in-check.mjs — [\"ignore\",\"pipe\"]",
@@ -1957,12 +1957,6 @@
           "message": "`groups` · `properties` · `template`, also at `libs/element-template-builder/src/domain/builderNavigation.ts:1`, `libs/element-template-builder/src/domain/builderNavigation.ts:6`"
         },
         {
-          "key": "libs/bpmn-layout/src/module.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/bpmn-layout/src/module.ts",
-          "line": 47,
-          "message": "`eventBus` · `injector`, also at `libs/element-ids/src/index.ts:49`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/kernel/service/viewState.ts:98`, `packages/bpmn-modeler/src/mode/adapter/in/modeModules.ts:96`"
-        },
-        {
           "key": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts — [\"source\",\"target\"]",
           "path": "libs/bpmn-merge/src/build/domain/layout/layoutModel.ts",
           "line": 87,
@@ -1973,12 +1967,6 @@
           "path": "libs/bpmn-merge/src/build/domain/layout/layoutRoomSlots.ts",
           "line": 43,
           "message": "`after` · `before`, also at `libs/bpmn-diff/src/present/domain/diffResult.ts:4`, `libs/modeler-types/src/diff/domain/diffVocabulary.ts:58`, `packages/bpmn-modeler/src/diff/adapter/in/DiffSideLabel.ts:12`"
-        },
-        {
-          "key": "libs/element-ids/src/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/element-ids/src/index.ts",
-          "line": 49,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/kernel/service/viewState.ts:98`, `packages/bpmn-modeler/src/mode/adapter/in/modeModules.ts:96`"
         },
         {
           "key": "libs/element-template-builder/src/adapter/in/entries.tsx — [\"name\",\"value\"]",
@@ -2083,12 +2071,6 @@
           "message": "`JSON` · `S`, also at `libs/modeler-core/src/scriptTask/domain/localDeclarations.ts:138`, `libs/modeler-types/src/scripting/domain/processVariables.ts:66`"
         },
         {
-          "key": "libs/properties-panel/src/cmd/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/properties-panel/src/cmd/index.ts",
-          "line": 33,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/element-ids/src/index.ts:49`, `packages/bpmn-modeler/src/kernel/service/viewState.ts:98`, `packages/bpmn-modeler/src/mode/adapter/in/modeModules.ts:96`"
-        },
-        {
           "key": "libs/shared/src/lib/addOnsView.ts — [\"plugin\",\"rulePackage\"]",
           "path": "libs/shared/src/lib/addOnsView.ts",
           "line": 18,
@@ -2117,18 +2099,6 @@
           "path": "packages/bpmn-modeler/src/diff/adapter/in/DiffSideLabel.ts",
           "line": 12,
           "message": "`after` · `before`, also at `libs/bpmn-diff/src/present/domain/diffResult.ts:4`, `libs/bpmn-merge/src/build/domain/layout/layoutRoomSlots.ts:43`, `libs/modeler-types/src/diff/domain/diffVocabulary.ts:58`"
-        },
-        {
-          "key": "packages/bpmn-modeler/src/kernel/service/viewState.ts — [\"eventBus\",\"injector\"]",
-          "path": "packages/bpmn-modeler/src/kernel/service/viewState.ts",
-          "line": 98,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/element-ids/src/index.ts:49`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/mode/adapter/in/modeModules.ts:96`"
-        },
-        {
-          "key": "packages/bpmn-modeler/src/mode/adapter/in/modeModules.ts — [\"eventBus\",\"injector\"]",
-          "path": "packages/bpmn-modeler/src/mode/adapter/in/modeModules.ts",
-          "line": 96,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/element-ids/src/index.ts:49`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/kernel/service/viewState.ts:98`"
         },
         {
           "key": "packages/bpmn-modeler/src/popupMenuAnnotations/domain/popupMenuAnnotations.ts — [\"append\",\"create\"]",
