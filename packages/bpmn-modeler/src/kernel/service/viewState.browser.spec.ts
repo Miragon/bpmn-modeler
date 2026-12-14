@@ -220,6 +220,37 @@ describe.each(SURFACES)("$name view-state restore (real ResizeObserver)", (descr
         expect(handle.rootElement.getRootElementId()).toBe("Main_Subprocess_plane");
     });
 
+    it("fits the plane shown when the snapshot's plane is gone", async () => {
+        const { handle } = await openSized(800, 600);
+
+        handle.applyViewState({
+            rootElementId: "Gone_Subprocess_plane",
+            viewport: { x: 0, y: 0, width: 640, height: 480 },
+            selectedElementIds: ["Task_1"],
+        });
+        await settleObserver();
+
+        expect(handle.viewport.getViewport().x).toBeGreaterThan(4000);
+        expect(handle.selection.getSelectedElementIds()).toEqual(["Task_1"]);
+    });
+
+    it("fits the top-level plane when an outside re-import removed the open sub-process", async () => {
+        const mount = mountWithPanel(800, 600);
+        const handle = await descriptor.create(mount);
+        surface = handle;
+        await handle.loadDiagram(COLLAPSED_SUBPROCESS_BEFORE_XML);
+        handle.rootElement.setRootElementById("Main_Subprocess_plane");
+        handle.viewport.setViewport({ x: 1700, y: 1900, width: 800, height: 600 });
+
+        await handle.reloadDiagram(
+            COLLAPSED_SUBPROCESS_BEFORE_XML.replaceAll("Main_Subprocess", "Renamed_Subprocess"),
+        );
+        await settleObserver();
+
+        expect(handle.rootElement.getRootElementId()).toBe("Process_1");
+        expect(handle.viewport.getViewport().x).toBeLessThan(1000);
+    });
+
     it("drops a selected element the re-imported text no longer holds", async () => {
         const { handle } = await openSized(800, 600);
         handle.applyViewState(SNAPSHOT);

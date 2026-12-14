@@ -34,6 +34,7 @@ function surfaceView() {
         .spyOn(view.viewport, "getViewport")
         .mockReturnValue({ x: 10, y: 20, width: 800, height: 600 });
     const setViewport = vi.spyOn(view.viewport, "setViewport").mockReturnValue(true);
+    const fitViewport = vi.spyOn(view.viewport, "fitViewport").mockReturnValue(true);
     const getRootElementId = vi
         .spyOn(view.rootElement, "getRootElementId")
         .mockReturnValue("SubProcess_1_plane");
@@ -49,6 +50,7 @@ function surfaceView() {
         eventBus,
         getViewport,
         setViewport,
+        fitViewport,
         getRootElementId,
         setRootElementById,
         selectElementsByIds,
@@ -96,6 +98,22 @@ describe("SurfaceView", () => {
         const selectionOrder = selectElementsByIds.mock.invocationCallOrder[0]!;
         expect(rootOrder).toBeLessThan(viewportOrder);
         expect(viewportOrder).toBeLessThan(selectionOrder);
+    });
+
+    it("fits the plane shown instead of putting a viewbox onto a plane it was not taken on", () => {
+        const { view, getRootElementId, setViewport, fitViewport, selectElementsByIds } =
+            surfaceView();
+        getRootElementId.mockReturnValue("Process_1");
+
+        view.apply({
+            rootElementId: "SubProcess_1_plane",
+            viewport: { x: 1700, y: 1900, width: 800, height: 600 },
+            selectedElementIds: ["Task_1"],
+        });
+
+        expect(setViewport).not.toHaveBeenCalled();
+        expect(fitViewport).toHaveBeenCalledOnce();
+        expect(selectElementsByIds).toHaveBeenCalledWith(["Task_1"]);
     });
 
     it("passes an undefined rootElementId through (top-level plane, no switch)", () => {

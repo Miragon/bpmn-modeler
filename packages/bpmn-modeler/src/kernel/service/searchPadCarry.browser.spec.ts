@@ -21,6 +21,9 @@ const SEARCH_XML = `<?xml version="1.0" encoding="UTF-8"?>
     <bpmn:subProcess id="Sub_1" name="Pack">
       <bpmn:task id="Inner_1" name="Wrap" />
     </bpmn:subProcess>
+    <bpmn:subProcess id="Sub_2" name="Label">
+      <bpmn:task id="Inner_2" name="Print" />
+    </bpmn:subProcess>
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
@@ -28,11 +31,17 @@ const SEARCH_XML = `<?xml version="1.0" encoding="UTF-8"?>
       <bpmndi:BPMNShape id="Task_CheckStock_di" bpmnElement="Task_CheckStock"><dc:Bounds x="100" y="1200" width="100" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_Ship_di" bpmnElement="Task_Ship"><dc:Bounds x="1600" y="80" width="100" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Sub_1_di" bpmnElement="Sub_1" isExpanded="false"><dc:Bounds x="1600" y="1200" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sub_2_di" bpmnElement="Sub_2" isExpanded="false"><dc:Bounds x="1600" y="600" width="100" height="80" /></bpmndi:BPMNShape>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
   <bpmndi:BPMNDiagram id="BPMNDiagram_2">
     <bpmndi:BPMNPlane id="BPMNPlane_2" bpmnElement="Sub_1">
       <bpmndi:BPMNShape id="Inner_1_di" bpmnElement="Inner_1"><dc:Bounds x="100" y="80" width="100" height="80" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_3">
+    <bpmndi:BPMNPlane id="BPMNPlane_3" bpmnElement="Sub_2">
+      <bpmndi:BPMNShape id="Inner_2_di" bpmnElement="Inner_2"><dc:Bounds x="100" y="80" width="100" height="80" /></bpmndi:BPMNShape>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
@@ -46,6 +55,7 @@ function changed(xml: string, pattern: RegExp | string, replacement: string): st
 }
 
 const SHIP_RENAMED_XML = changed(SEARCH_XML, 'name="Ship"', 'name="Check shipment"');
+const STOCK_RENAMED_XML = changed(SEARCH_XML, 'name="Check stock"', 'name="Check stock level"');
 const WITHOUT_CHECK_STOCK_XML = changed(
     changed(SEARCH_XML, /\s*<bpmn:task id="Task_CheckStock"[^>]*\/>/, ""),
     /\s*<bpmndi:BPMNShape id="Task_CheckStock_di"[\s\S]*?<\/bpmndi:BPMNShape>/,
@@ -60,6 +70,11 @@ const WITHOUT_SUB_XML = changed(
     /\s*<bpmndi:BPMNDiagram id="BPMNDiagram_2">[\s\S]*?<\/bpmndi:BPMNDiagram>/,
     "",
 );
+
+interface DirectEditing {
+    activate(element: object): boolean;
+    isActive(element?: object): boolean;
+}
 
 function searchInput(): HTMLInputElement {
     const input = document.querySelector<HTMLInputElement>(".djs-search-input input");
@@ -271,8 +286,28 @@ describe("an open search pad across reloadDiagram", () => {
         },
     );
 
-    it("stays open without results after a re-import that fails after drawing, and Escape closes it", async () => {
+    it("returns on Escape to the top-level plane, not to the old viewbox, when the peer removed the drill-down the search left", async () => {
         const open = await openSession();
+        open.modeler.rootElement.setRootElementById("Sub_1_plane");
+        open.canvas().viewbox({ x: -900, y: -700, width: 500, height: 400 });
+        const drilledDown = open.viewbox();
+        await open.search("Print");
+        expect(open.rootId()).toBe("Sub_2_plane");
+
+        await open.modeler.reloadDiagram(WITHOUT_SUB_XML);
+        await userEvent.keyboard("{Escape}");
+
+        expect({
+            open: searchPadIsOpen(),
+            rootId: open.rootId(),
+            onTheDrillDownsViewbox: open.viewbox().x === drilledDown.x,
+            errors: open.errors,
+        }).toEqual({ open: false, rootId: "Process_1", onTheDrillDownsViewbox: false, errors: [] });
+    });
+
+    it("searches the diagram a re-import drew before it failed, and Escape returns to the selection from before the search", async () => {
+        const open = await openSession();
+        open.modeler.selection.selectElementsByIds(["Task_Ship"]);
         await open.search("Check");
         open.service<EventBus>("eventBus").once("import.render.complete", () => {
             throw new Error("import failed after drawing");
@@ -284,13 +319,43 @@ describe("an open search pad across reloadDiagram", () => {
         expect({
             open: searchPadIsOpen(),
             query: searchInput().value,
-            results: resultIds(),
-        }).toEqual({ open: true, query: "Check", results: [] });
+            results: resultIds().sort(),
+            current: currentResultId(),
+        }).toEqual({
+            open: true,
+            query: "Check",
+            results: ["Task_CheckOrder", "Task_CheckStock", "Task_Ship"],
+            current: "Task_CheckOrder",
+        });
 
         await userEvent.keyboard("{Escape}");
         expect({ open: searchPadIsOpen(), selected: open.selected() }).toEqual({
             open: false,
-            selected: ["Task_CheckOrder"],
+            selected: ["Task_Ship"],
+        });
+    });
+});
+
+describe("an open search pad and a label editor across reloadDiagram", () => {
+    it("reopens the label editor after the pad's preselect, which would complete it", async () => {
+        const open = await openSession();
+        await open.search("Check");
+        const registry = open.service<ElementRegistry>("elementRegistry");
+        const directEditing = open.service<DirectEditing>("directEditing");
+        directEditing.activate(registry.get("Task_Ship")!);
+
+        await open.modeler.reloadDiagram(STOCK_RENAMED_XML);
+
+        expect({
+            editing: directEditing.isActive(registry.get("Task_Ship")!),
+            open: searchPadIsOpen(),
+            results: resultIds().sort(),
+            warnings: open.warnings,
+        }).toEqual({
+            editing: true,
+            open: true,
+            results: ["Task_CheckOrder", "Task_CheckStock"],
+            warnings: [],
         });
     });
 });
