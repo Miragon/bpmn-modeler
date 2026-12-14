@@ -19,23 +19,25 @@ The diagram redraws with their change as soon as it arrives. What you were doing
 
 Their change wins where it hits what you are doing: they renamed the element whose label you are typing, changed the
 panel field you are typing in, or deleted the shape you are dragging. Your input then ends, and a warning names the
-element and what you typed (Orca shows no warning yet). After a dropped panel value, keys you type go nowhere until
-you click.
+element and, for typing, what you typed (Orca shows no warning yet). After a dropped panel value, keys you type go
+nowhere until you click.
 
 What you may notice:
 
 - Each change from outside clears your undo history. See [Undo and redo](#undo-and-redo).
-- An edit you made in the same moment disappears briefly and comes back once it is combined with theirs: about a third
-  of a second on a small model, longer on a large one.
-- A drag is started again in the new diagram from the same start point. A drag of a connection's bend point ends
-  instead when they changed that connection's bend points.
+- In VS Code and the desktop app, an edit you made in the same moment disappears briefly and comes back once it is
+  combined with theirs: about a third of a second on a small model, longer on a large one. The other hosts drop it; see
+  the next section.
+- A drag is started again in the new diagram from the same start point. A drag of a connection's bend point, end or
+  segment ends instead when they added or removed a bend point on that connection.
 - A list item you opened can show closed for a split second.
 - A text or FEEL pop-up you were typing in comes back at its default size and place.
 - While you type a label, a character you are still composing with an input method (IME) is lost, and the label's own
   undo starts over.
 - Backspace, Delete and arrow keys pressed while a panel field comes back are lost. Typed characters are kept.
 - A focused checkbox in the panel loses the focus.
-- While someone types, their changes arrive in steps, about three times a second.
+- Outside Orca, while someone types, their changes arrive in steps, at most about three times a second and less often
+  on a large model.
 - A tab in the background catches up when you show it again.
 
 While their text is not a valid diagram, for example half-typed XML, conflict markers or an empty file, the diagram
@@ -46,8 +48,8 @@ stays as it was, read-only, and a banner says why. Editing comes back with the n
 Sometimes you edit the diagram in the very moment their change arrives. In VS Code and the desktop app the editor
 then combines both:
 
-- Edits of different elements are both kept. So are edits of different parts of one element, for example your rename
-  of a task and their move of it.
+- Edits of different elements are both kept, except in the cases under [Limits](#limits). So are edits of different
+  parts of one element, for example your rename of a task and their move of it.
 - Where you both changed the same part, their change wins, for example when you both renamed one task. Two additions
   at one spot that start the same way count as the same part too, for example when you both give one task its first
   input mapping or header.
@@ -59,7 +61,7 @@ then combines both:
 
 The other hosts do not combine edits yet:
 
-- **IntelliJ** drops your edit and shows the same warning
+- **IntelliJ** drops your edit and shows a warning that names the file but not the element
   ([#3068](https://github.com/Miragon/bpmn-modeler/issues/3068)).
 - **Orca** drops your edit without a warning ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). The
   diagram shows the other change.
@@ -91,8 +93,8 @@ These still undo the file's last change, whoever made it, so they can take back 
 - A save also writes the value you are still typing in the properties panel.
 - If their change arrives in the same moment, the save keeps the file with their change. Your edit then goes the usual
   way: combined with theirs, or dropped with the warning.
-- With designIQ, use a designIQ release after 5.21. With 5.21 and earlier, a save can fail with "The content of the
-  file is newer" and leave the tab unsaved, and a rare timing lets a save write over a co-writer's change.
+- With designIQ 5.21 and earlier, a save can fail with "The content of the file is newer" and leave the tab unsaved,
+  and a rare timing lets a save write over a co-writer's change. The next designIQ release after 5.21 fixes both.
 
 ## Limits
 
@@ -105,6 +107,10 @@ These still undo the file's last change, whoever made it, so they can take back 
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element
   ([#3067](https://github.com/Miragon/bpmn-modeler/issues/3067)). designIQ writes the same layout as the editor.
+- A very large change on either side, such as a big paste or an automatic layout of a large model, is not combined: when
+  their change or yours adds and removes more than about a thousand lines in all, your crossing edit is dropped even
+  when it touched another element.
+- An edit that refers to an element they deleted in the same moment, such as a flow you drew to it, is dropped.
 - A change on disk while the tab has unsaved edits does not show: VS Code keeps your version, and the next save asks
   whether to overwrite the file ([#3066](https://github.com/Miragon/bpmn-modeler/issues/3066)). Auto save keeps that
   window short.
@@ -112,5 +118,5 @@ These still undo the file's last change, whoever made it, so they can take back 
   ([#3100](https://github.com/Miragon/bpmn-modeler/issues/3100)).
 - A few losses get no warning that names them, such as the keys and IME input above
   ([#3077](https://github.com/Miragon/bpmn-modeler/issues/3077)).
-- The editor is made for two to four people at a time. On models of about 2000 elements with several active
-  co-writers, editing can lag.
+- The editor is made for two to four people at a time on models of up to about 500 elements. Larger models work, but
+  changes from others take longer to show there.
