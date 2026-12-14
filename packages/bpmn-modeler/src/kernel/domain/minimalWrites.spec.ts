@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     isBareElement,
     labelAfterRename,
+    type RenameStep,
     type SemanticElement,
     semanticParentFor,
     withoutUnchangedLanes,
@@ -61,7 +62,7 @@ describe("labelAfterRename", () => {
 
     it.each<{
         name: string;
-        step: "executed" | "reverted";
+        step: RenameStep;
         before: object | undefined;
         now: object | undefined;
         expected: object | undefined;
@@ -138,6 +139,7 @@ describe("semanticParentFor", () => {
     const parentLane = node("bpmn:Lane", { childLaneSet });
     const collaboration = node("bpmn:Collaboration");
     const processless = node("bpmn:Participant");
+    const laneless = node("bpmn:Participant", { processRef: node("bpmn:Process") });
 
     it.each<{ name: string; element: Node; newParent: Node | null | undefined; expected: unknown }>(
         [
@@ -228,6 +230,18 @@ describe("semanticParentFor", () => {
             {
                 name: "a task bpmn-js re-adds after a deletion",
                 element: node("bpmn:Task", { $parent: null }),
+                newParent: participant,
+                expected: participant,
+            },
+            {
+                name: "a lane moving into a pool whose process has no lane set yet",
+                element: node("bpmn:Lane", { $parent: laneSet }),
+                newParent: laneless,
+                expected: laneless,
+            },
+            {
+                name: "a data input, which bpmn-js unwraps itself",
+                element: node("bpmn:DataInput", { $parent: process }),
                 newParent: participant,
                 expected: participant,
             },

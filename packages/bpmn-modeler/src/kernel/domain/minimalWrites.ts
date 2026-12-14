@@ -21,6 +21,11 @@ export interface LaneRefUpdate<FlowNode = unknown, Lane = unknown> {
     readonly remove: readonly Lane[];
 }
 
+/** The command stack steps after which a rename's label DI is settled. */
+export const RENAME_STEPS = ["executed", "reverted"] as const;
+
+export type RenameStep = (typeof RENAME_STEPS)[number];
+
 /** A moddle element that serializes to a bare tag: no property, attribute or child set. */
 export function isBareElement(element: object & { readonly $attrs?: object }): boolean {
     // Moddle's own members start with `$`; references such as `labelStyle` are not enumerable.
@@ -34,7 +39,7 @@ export function isBareElement(element: object & { readonly $attrs?: object }): b
  * a bare label bpmn-js added where there was none.
  */
 export function labelAfterRename<Label extends object>(
-    step: "executed" | "reverted",
+    step: RenameStep,
     before: Label | undefined,
     now: Label | undefined,
 ): Label | undefined {
@@ -54,28 +59,25 @@ export function semanticParentFor<Parent extends SemanticElement | null | undefi
     newParent: Parent,
 ): Parent {
     const current = element.$parent;
-    if (!newParent || !current || current === newParent) {
+    if (!newParent || !current) {
         return newParent;
     }
-    return containerUnder(element, newParent as SemanticElement) === current
+    return unwrappedContainer(element, newParent as SemanticElement) === current
         ? (current as Parent)
         : newParent;
 }
 
-// Mirrors the unwrapping in bpmn-js's `BpmnUpdater.updateSemanticParent` and `getLaneSet`.
-function containerUnder(element: SemanticElement, parent: SemanticElement): unknown {
+// Mirrors the unwrapping in bpmn-js's `BpmnUpdater.updateSemanticParent` and `getLaneSet`;
+// only a participant has a `processRef`.
+function unwrappedContainer(element: SemanticElement, parent: SemanticElement): unknown {
     if (element.$instanceOf("bpmn:Lane")) {
-        if (parent.$instanceOf("bpmn:Lane")) {
-            return parent.childLaneSet;
-        }
-        const container = parent.$instanceOf("bpmn:Participant")
-            ? (parent.processRef as SemanticElement | undefined)
-            : parent;
-        return container?.laneSets?.[0];
+        return parent.$instanceOf("bpmn:Lane")
+            ? parent.childLaneSet
+            : (parent.processRef as SemanticElement | undefined)?.laneSets?.[0];
     }
     const contained =
         element.$instanceOf("bpmn:FlowElement") || element.$instanceOf("bpmn:Artifact");
-    return contained && parent.$instanceOf("bpmn:Participant") ? parent.processRef : parent;
+    return contained ? parent.processRef : undefined;
 }
 
 /**

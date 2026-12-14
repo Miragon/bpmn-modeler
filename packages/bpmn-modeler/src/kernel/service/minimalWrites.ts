@@ -1,7 +1,12 @@
 import { isLabelExternal } from "bpmn-js/lib/util/LabelUtil";
 import { getDi } from "bpmn-js/lib/util/ModelUtil";
 
-import { labelAfterRename, withoutUnchangedLanes } from "../domain/minimalWrites";
+import {
+    labelAfterRename,
+    RENAME_STEPS,
+    type RenameStep,
+    withoutUnchangedLanes,
+} from "../domain/minimalWrites";
 import {
     laneRefUpdatesOf,
     PlaceKeepingBpmnUpdater,
@@ -62,7 +67,7 @@ class MinimalWrites {
                 this.labelsBefore.set(context, internalLabelDi(context.element)?.label);
             },
         );
-        for (const step of ["executed", "reverted"] as const) {
+        for (const step of RENAME_STEPS) {
             eventBus.on<LabelContext>(
                 `commandStack.element.updateLabel.${step}`,
                 AFTER_BPMN_UPDATER,
@@ -82,7 +87,7 @@ class MinimalWrites {
         );
     }
 
-    private settleLabel(step: "executed" | "reverted", context: LabelContext): void {
+    private settleLabel(step: RenameStep, context: LabelContext): void {
         const di = internalLabelDi(context.element);
         if (!di || !this.labelsBefore.has(context)) return;
         const label = labelAfterRename(step, this.labelsBefore.get(context), di.label);
