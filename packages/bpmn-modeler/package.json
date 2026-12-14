@@ -1,7 +1,7 @@
 {
     "name": "@miragon/bpmn-modeler",
     "architecture": "hexagonal",
-    "version": "1.14.0",
+    "version": "1.15.0",
     "license": "Apache-2.0",
     "funding": "https://github.com/sponsors/Miragon",
     "description": "Host-free, embeddable BPMN modeler (Camunda 7 & 8) built on bpmn-js.",
