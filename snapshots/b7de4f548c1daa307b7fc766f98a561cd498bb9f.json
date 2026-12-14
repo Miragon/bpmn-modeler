@@ -1781,7 +1781,7 @@
       ]
     },
     "repeated-value-sets": {
-      "version": 3,
+      "version": 4,
       "findings": [
         {
           "key": ".claude/hooks/ships-in-check.mjs — [\"ignore\",\"pipe\"]",
@@ -1862,12 +1862,6 @@
           "message": "`groups` · `properties` · `template`, also at `libs/element-template-builder/src/domain/builderNavigation.ts:1`, `libs/element-template-builder/src/domain/builderNavigation.ts:6`"
         },
         {
-          "key": "libs/bpmn-layout/src/module.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/bpmn-layout/src/module.ts",
-          "line": 47,
-          "message": "`eventBus` · `injector`, also at `libs/element-ids/src/index.ts:49`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/viewState.ts:120`"
-        },
-        {
           "key": "libs/bpmn-merge/src/layoutModel.ts — [\"source\",\"target\"]",
           "path": "libs/bpmn-merge/src/layoutModel.ts",
           "line": 79,
@@ -1878,12 +1872,6 @@
           "path": "libs/bpmn-merge/src/layoutRoomSlots.ts",
           "line": 43,
           "message": "`after` · `before`, also at `libs/bpmn-diff/src/diffResult.ts:4`, `libs/modeler-types/src/diffVocabulary.ts:58`, `packages/bpmn-modeler/src/viewer/diff/DiffSideLabel.ts:12`"
-        },
-        {
-          "key": "libs/element-ids/src/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/element-ids/src/index.ts",
-          "line": 49,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/properties-panel/src/cmd/index.ts:33`, `packages/bpmn-modeler/src/viewState.ts:120`"
         },
         {
           "key": "libs/element-template-builder/src/adapter/in/entries.tsx — [\"name\",\"value\"]",
@@ -1988,12 +1976,6 @@
           "message": "`JSON` · `S`, also at `libs/modeler-core/src/scriptTask/domain/localDeclarations.ts:138`, `libs/modeler-types/src/processVariables.ts:66`"
         },
         {
-          "key": "libs/properties-panel/src/cmd/index.ts — [\"eventBus\",\"injector\"]",
-          "path": "libs/properties-panel/src/cmd/index.ts",
-          "line": 33,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/element-ids/src/index.ts:49`, `packages/bpmn-modeler/src/viewState.ts:120`"
-        },
-        {
           "key": "libs/shared/src/lib/addOnsView.ts — [\"plugin\",\"rulePackage\"]",
           "path": "libs/shared/src/lib/addOnsView.ts",
           "line": 18,
@@ -2022,12 +2004,6 @@
           "path": "packages/bpmn-modeler/src/popupMenuAnnotations/popupMenuAnnotations.ts",
           "line": 20,
           "message": "`append` · `create`, also at `libs/append-menu/src/plainEntryCatalog.ts:37`"
-        },
-        {
-          "key": "packages/bpmn-modeler/src/viewState.ts — [\"eventBus\",\"injector\"]",
-          "path": "packages/bpmn-modeler/src/viewState.ts",
-          "line": 120,
-          "message": "`eventBus` · `injector`, also at `libs/bpmn-layout/src/module.ts:47`, `libs/element-ids/src/index.ts:49`, `libs/properties-panel/src/cmd/index.ts:33`"
         },
         {
           "key": "packages/bpmn-modeler/src/viewer/diff/DiffSideLabel.ts — [\"after\",\"before\"]",
