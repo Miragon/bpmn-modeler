@@ -1,7 +1,7 @@
 # Editing across a re-import
 
 - Status: accepted
-- Last reviewed: 2026-12-13
+- Last reviewed: 2026-12-14
 
 ## Context
 
@@ -87,10 +87,11 @@ applied: it was typed against the revision the import replaces, and applied insi
 lands on removed elements, adds an implicit root and breaks the import or every later export. The
 panel's text fields also commit on blur outside the debounce, and removing a focused field fires
 that blur, so the cancel takes the focus out of a focused panel field with its blur commit held
-back, on every import. It moves the focus into a hidden holder, not onto the page's body: there
-the canvas would take it (the bridged clipboard's focus repair after `selection.changed`), and a
-key meant for the field would run a diagram shortcut; Backspace deleted the selected element. The
-holder collects the keys typed meanwhile.
+back, on every import: both `blur` and `focusout`, since preact/compat registers the panel's
+`onBlur` as a `focusout` listener. It moves the focus into a hidden holder, not onto the page's
+body: there the canvas would take it (the bridged clipboard's focus repair after
+`selection.changed`), and a key meant for the field would run a diagram shortcut; Backspace deleted
+the selected element. The holder collects the keys typed meanwhile.
 
 After a re-import the focused field's last dropped value goes back into the same field of the
 element with the same id, once the panel drew that field again, and waits in the debounce like a
@@ -177,19 +178,18 @@ peer broke; freezing it would swallow keys silently.
 
 ### A command that throws
 
-diagram-js's `CommandStack` empties its current execution only when
-`execute`, `undo` or `redo` returns, so a handler that throws (a drop on a removed shape, a plugin's
-bug) leaves it open, and from then on no edit fires `commandStack.changed`: nothing is redrawn or
-saved, and the next outside change replaces those edits. The kernel wraps the three calls on every
-editable surface; when the outermost one throws with an execution open, it empties the actions and
-dirty elements and the trigger, reports the lost edit with the element its outermost action's
-context names, and rethrows, so a
-caller does not go on as if the command ran. A reset at the next import would come too late: it
+diagram-js's `CommandStack` empties its current execution only when `execute`, `undo` or `redo`
+returns, so a handler that throws (a drop on a removed shape, a plugin's bug) leaves it open, and
+from then on no edit fires `commandStack.changed`: nothing is redrawn or saved, and the next outside
+change replaces those edits. The kernel wraps the three calls on every editable surface; when the
+outermost one throws with an execution open, it empties the actions and dirty elements and the
+trigger, reports the lost edit with the element its outermost action's context names, and rethrows,
+so a caller does not go on as if the command ran. A reset at the next import would come too late: it
 replaces the edits made in between. The reset fires neither `elements.changed` nor
-`commandStack.changed`, so half a command is never saved on purpose. Costs: what the command
-changed before it threw stays in the model, drawn only where its handler drew it, and reaches the
-file with the next edit's export; an action it completed before the throw stays on the undo stack;
-the wrap reads `_currentExecution` through the kernel's `upstreamInternals/` adapter, pinned by the
+`commandStack.changed`, so half a command is never saved on purpose. Costs: what the command changed
+before it threw stays in the model, drawn only where its handler drew it, and reaches the file with
+the next edit's export; an action it completed before the throw stays on the undo stack; the wrap
+reads `_currentExecution` through the kernel's `upstreamInternals/` adapter, pinned by the
 upstream-shape test.
 
 ### The editing lock
@@ -276,10 +276,11 @@ made it, so a co-writer's change came undone for everyone
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the
   least recent hidden pages is held in reserve should the memory cost bite.
 
-DMN and the form editor keep the document undo and are not retained
-([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)): outside the collaboration scope,
-and dmn-js keeps one stack per view. Costs: undo reaches back only to the last outside change or
-rebuild, and an undo back to the saved text leaves the tab dirty, since it is a normal edit.
+DMN and Form keep the document undo and are not retained for now, though DMN is in the collaboration
+scope; deferred under [#3100](https://github.com/Miragon/bpmn-modeler/issues/3100), since dmn-js
+keeps one stack per view and clears it on a view switch. Costs: Ctrl+Z can take back a co-writer's
+change ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)), undo reaches back only to the
+last outside change or rebuild, and an undo to the saved text leaves the tab dirty.
 
 ## Consequences and enforcement
 

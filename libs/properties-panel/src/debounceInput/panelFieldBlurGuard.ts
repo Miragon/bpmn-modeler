@@ -1,5 +1,9 @@
 import { PANEL_FIELD_CONTAINERS } from "./panelFieldText";
 
+// preact/compat registers the panel's `onBlur` on an input as a `focusout` listener; the FEEL
+// editor's CodeMirror listens to `blur`.
+const BLUR_EVENTS = ["blur", "focusout"] as const;
+
 /**
  * Takes the focus out of a focused panel or pop-up field without the panel's
  * blur commit. Removing a focused field fires its blur, and the text fields'
@@ -11,13 +15,15 @@ export function blurPanelFieldWithoutCommit(): boolean {
     if (!(focused instanceof HTMLElement) || !focused.closest(PANEL_FIELD_CONTAINERS)) {
         return false;
     }
-    // A capture listener on the target runs before the panel's own `onBlur` there.
+    // A capture listener on the target runs before the panel's own listener there.
     const holdBack = (event: Event): void => event.stopImmediatePropagation();
-    focused.addEventListener("blur", holdBack, { capture: true });
+    for (const type of BLUR_EVENTS) focused.addEventListener(type, holdBack, { capture: true });
     try {
         focused.blur();
     } finally {
-        focused.removeEventListener("blur", holdBack, { capture: true });
+        for (const type of BLUR_EVENTS) {
+            focused.removeEventListener(type, holdBack, { capture: true });
+        }
     }
     return true;
 }
