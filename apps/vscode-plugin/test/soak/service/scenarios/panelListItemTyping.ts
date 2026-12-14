@@ -39,8 +39,10 @@ export class PanelListItemTyping implements Scenario {
         const field = inputParameterNameField(ours);
         const values = expectedListItemValues(tryIndex);
         const valueInRoom = () => inputParameterNameIn(peer.text(), ours);
-        const waitForRoomValue = async (value: string) => {
+        // Read after the settle: a commit later than the wait is slow, not lost.
+        const settledRoomValue = async (value: string) => {
             await context.waitFor(async () => valueInRoom() === value, commitWaitMs);
+            await context.settle();
             return valueInRoom();
         };
         await giveOursAnInputParameter(context);
@@ -61,8 +63,7 @@ export class PanelListItemTyping implements Scenario {
         );
         watch.write(() => peer.write(renameIn(peer.text(), peers, name)));
         const shown = await watch.shown();
-        const firstKeysInRoom = await waitForRoomValue(values.first);
-        await context.settle();
+        const firstKeysInRoom = await settledRoomValue(values.first);
         const afterPeer = await observer.panelListItemField(field);
 
         const secondName = `List peer ${tryIndex} again`;
@@ -74,8 +75,7 @@ export class PanelListItemTyping implements Scenario {
         await waitPrecisely(() => observer.now(), LIST_ITEM_PEER_WRITE_DELAY_MS);
         secondWatch.write(() => peer.write(renameIn(peer.text(), peers, secondName)));
         const secondShown = await secondWatch.shown();
-        const laterKeysInRoom = await waitForRoomValue(values.later);
-        await context.settle();
+        const laterKeysInRoom = await settledRoomValue(values.later);
         const afterSecondPeer = await observer.panelListItemField(field);
 
         await gestures.press("Backspace");
@@ -90,7 +90,7 @@ export class PanelListItemTyping implements Scenario {
         };
         await gestures.clickEmptyCanvas();
 
-        const made = typed.fieldFocused && typed.fieldValue === values.first;
+        const made = typed.focus === "field" && typed.fieldValue === values.first;
         return {
             local: {
                 made,
@@ -100,9 +100,14 @@ export class PanelListItemTyping implements Scenario {
             peer: { landed: isNamed(peers, secondName) },
             peerShown: shown.observation,
             findings: [
-                ...[shown, secondShown].flatMap(({ observation }) =>
+                ...(
+                    [
+                        [shown, "the peer's change"],
+                        [secondShown, "the second peer's change"],
+                    ] as const
+                ).flatMap(([{ observation }, change]) =>
                     observation.outcome === "notShown"
-                        ? ["the peer's change was not drawn while the list item field was typed"]
+                        ? [`${change} was not drawn while the list item field was typed`]
                         : [],
                 ),
                 ...listItemTypingFindings({

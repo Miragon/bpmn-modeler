@@ -553,16 +553,22 @@ that never reaches the room is a lost edit, whatever the field showed.
 
 **A field in a list item.** `panel-list-item-typing` plays criterion 6 for a
 field the panel keeps inside a collapsible list item, a C7 input parameter's
-name. The fixture has no input parameter, so the peer adds one to our task
-before the first try; after a Backspace deleted the task, the peer writes
-the fixture back with it. The other scenarios keep their fixture as it is. A try counts as a finding when
-the text of either key run did not reach the room as typed, when the list
-item was collapsed or the field had lost the focus once the chain settled
-after a peer's change, when Backspace deleted the task, or when it did not
-edit the field. Keys that never reach the room count as a lost edit too. The
-field is read once the chain settled, not at the paint, and a C8 input
-mapping, a header, an extension property or a FEEL field is not played. Run
-it alone with:
+name. The fixture has no input parameter, so the first try starts with the
+peer adding one to our task, inside that try's window; after a Backspace
+deleted the task, the peer writes the fixture back with it. The other
+scenarios keep their fixture as it is. A try counts as a finding when the
+text of either key run was not in the room once the chain settled, when the
+list item was collapsed or the field had lost the focus once the chain
+settled after a peer's change, when Backspace deleted the task, or when it
+did not edit the field. The focus finding names where the focus went: the
+body, where a Backspace does nothing, the canvas, where it deletes the task,
+the panel outside the field, or elsewhere. A try whose first keys never
+reached the field counts as not made and has no list item finding; once they
+did, a room that does not end with every key of the try is a lost edit. Only
+the first peer's change enters the shown-time statistics; the second one not
+drawn is a finding. The field is read once the chain settled, not at the
+paint, and a C8 input mapping, a header, an extension property or a FEEL
+field is not played. Run it alone with:
 
 ```bash
 corepack yarn workspace vs-code-bpmn-modeler soak:real-chain \

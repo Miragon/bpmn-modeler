@@ -31,9 +31,20 @@ export function panelListItemFieldInPage(_body: Element, field: PanelListItemFie
         (entry) => entry.getAttribute("data-entry-id") === field.listItemId,
     );
     const input = document.getElementById(field.fieldId);
+    const active = document.activeElement;
+    const focus =
+        input !== null && active === input
+            ? "field"
+            : active === null || active === document.body
+              ? "body"
+              : active.closest(".djs-container")
+                ? "canvas"
+                : active.closest(".bio-properties-panel")
+                  ? "panel"
+                  : "elsewhere";
     return {
         listItemOpen: item?.classList.contains("open") ?? false,
-        fieldFocused: input !== null && document.activeElement === input,
+        focus,
         fieldValue: input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ? input.value : null,
     };
 }

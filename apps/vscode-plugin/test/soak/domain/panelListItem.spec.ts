@@ -10,7 +10,7 @@ import {
 } from "./panelListItem";
 
 const values = expectedListItemValues(3);
-const kept = { listItemOpen: true, fieldFocused: true, fieldValue: values.first };
+const kept = { listItemOpen: true, focus: "field", fieldValue: values.first } as const;
 
 const passing: ListItemTypingRecord = {
     values,
@@ -72,16 +72,16 @@ describe("listItemTypingFindings", () => {
         ],
         [
             "the item collapsed by the peer's change",
-            { afterPeer: { ...kept, listItemOpen: false, fieldFocused: false } },
+            { afterPeer: { ...kept, listItemOpen: false, focus: "body" } },
             [
                 "list item: collapsed after the peer's change",
-                "list item: the field lost the focus after the peer's change",
+                "list item: the field lost the focus to the body after the peer's change",
             ],
         ],
         [
             "the focus lost by the peer's change, the item open",
-            { afterPeer: { ...kept, fieldFocused: false } },
-            ["list item: the field lost the focus after the peer's change"],
+            { afterPeer: { ...kept, focus: "panel" } },
+            ["list item: the field lost the focus to the panel after the peer's change"],
         ],
         [
             "the later keys going nowhere",
@@ -95,8 +95,8 @@ describe("listItemTypingFindings", () => {
         ],
         [
             "the focus lost by the second peer's change",
-            { afterSecondPeer: { ...kept, fieldFocused: false } },
-            ["list item: the field lost the focus after the second peer's change"],
+            { afterSecondPeer: { ...kept, focus: "canvas" } },
+            ["list item: the field lost the focus to the canvas after the second peer's change"],
         ],
         [
             "Backspace deleting the task",

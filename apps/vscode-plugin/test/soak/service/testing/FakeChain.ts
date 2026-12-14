@@ -56,7 +56,7 @@ export class FakeChain implements ChainPeer, PeerLink, CanvasGestures, ChainObse
     panelValue: string | null = null;
     onType: ((text: string) => void) | null = null;
     /** The panel list item the last `focusPanelListItemField` opened; its field shows `panelValue`. */
-    listItem: Omit<ListItemFieldState, "fieldValue"> = { listItemOpen: false, fieldFocused: false };
+    listItem: Omit<ListItemFieldState, "fieldValue"> = { listItemOpen: false, focus: "body" };
     readonly observations: TryObservation[] = [];
     /** The label editor shows the last typed text while this is set. */
     labelEditorOpen = false;
@@ -162,7 +162,7 @@ export class FakeChain implements ChainPeer, PeerLink, CanvasGestures, ChainObse
     }
     async focusPanelListItemField(): Promise<void> {
         this.events.push("focus list item field");
-        this.listItem = { listItemOpen: true, fieldFocused: true };
+        this.listItem = { listItemOpen: true, focus: "field" };
     }
     async type(text: string): Promise<void> {
         this.panelValue = text;

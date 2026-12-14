@@ -34,10 +34,13 @@ export function expectedListItemValues(tryIndex: number): ListItemValues {
     return { first, laterKeys, later, afterBackspace: later.slice(0, -1) };
 }
 
+/** Where the page's focus is: the canvas takes a Backspace as delete, the body drops it. */
+type ListItemFocus = "field" | "panel" | "canvas" | "body" | "elsewhere";
+
 /** The field as the page shows it at one moment; `listItemOpen` is false when the item is not shown at all. */
 export interface ListItemFieldState {
     readonly listItemOpen: boolean;
-    readonly fieldFocused: boolean;
+    readonly focus: ListItemFocus;
     readonly fieldValue: string | null;
 }
 
@@ -57,7 +60,9 @@ export interface ListItemTypingRecord {
 function fieldFindings(state: ListItemFieldState, change: string): string[] {
     return [
         ...(state.listItemOpen ? [] : [`list item: collapsed after ${change}`]),
-        ...(state.fieldFocused ? [] : [`list item: the field lost the focus after ${change}`]),
+        ...(state.focus === "field"
+            ? []
+            : [`list item: the field lost the focus to the ${state.focus} after ${change}`]),
     ];
 }
 
