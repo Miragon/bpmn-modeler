@@ -32,7 +32,8 @@ made it, so a co-writer's change came undone for everyone
   ([#3115](https://github.com/Miragon/bpmn-modeler/issues/3115)). Its `when` is the active BPMN tab
   minus the surfaces whose own undo VS Code runs first: a text input (`inputFocus`, which a code
   editor, the find widget and the terminal's input also set; `terminalFocus` is said outright) and
-  the Explorer (`filesExplorerFocus`). It names no focus key a host might lack: the desktop app has
+  the Explorer (`filesExplorerFocus`), unless `explorer.enableUndo` is off, which stops VS Code's
+  Explorer undo. It names no focus key a host might lack: the desktop app has
   no `editorAreaFocus`; there a focused view clears `activeCustomEditorId`, and Theia's own undo,
   which follows the current widget, then finds no custom editor either. It
   and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
@@ -41,9 +42,11 @@ made it, so a co-writer's change came undone for everyone
 - **Not routed:** a click on Edit > Undo or Redo and the palette's built-in Undo stay the
   document undo, so they can still take back a co-writer's change. No contribution point reaches
   that menu, and the handler checks no focus. Nor does the key in the Explorer: VS Code undoes a
-  file operation there and, with none left, the document; no context key says which. The user
-  guide says both. Cost: a text field in another extension's webview view gets the diagram's undo
-  while a BPMN tab is active (VS Code's handler gave it the document's, ahead of the webview's).
+  file operation there and, with none left, the document; no context key says whether one is
+  left. The user guide says both. Cost: a text field in a webview view, the extension's own Deploy
+  and Add-ons views included, gets the diagram's undo while a BPMN tab is active, since the
+  workbench sees the frame, not the field, so `inputFocus` is false. Before, VS Code's handler gave
+  it the document's, ahead of the webview's; neither page keeps the chord for its own text undo.
 - **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
