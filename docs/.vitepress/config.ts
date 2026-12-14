@@ -46,6 +46,7 @@ export default miragonDocs({
             items: [
                 { text: "Canvas and shortcuts", link: "/vscode/features/canvas" },
                 { text: "Editor modes", link: "/vscode/features/modes" },
+                { text: "Working together", link: "/vscode/features/working-together" },
                 { text: "Append menu", link: "/vscode/features/append-menu" },
                 { text: "Flow navigation", link: "/vscode/features/flow-navigation" },
                 { text: "IDs from names", link: "/vscode/features/element-ids" },

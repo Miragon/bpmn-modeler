@@ -34,7 +34,9 @@ what you typed; edits lost within a second share one warning. While a warning is
 seconds raise no new one, and **Show Log** lists them. While the file's text is not a valid BPMN diagram, for example
 halfway through an edit in a text editor, or the file is empty, the diagram stays as it was, read-only, and a banner
 says why; editing comes back with the next valid text. A label you are typing stays open and comes back with that text;
-if you finish it while the diagram is read-only, it is not applied and the warning names what you typed.
+if you finish it while the diagram is read-only, it is not applied and the warning names what you typed. Unlike VS
+Code, IntelliJ does not yet combine an edit with a change of the file made in the same moment; see
+[Working together on a model](/vscode/features/working-together).
 
 ## Open a decision
 
