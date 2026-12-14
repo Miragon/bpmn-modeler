@@ -3,7 +3,8 @@
  * changes that arrived meanwhile, or a conflict. Ported from Miragon/design-iq
  * at 6c0882d, packages/live-client/src/text-diff.ts (`mergeLines`,
  * `lineChanges`, `diffHunks` and their helpers; MIT License, Copyright (c)
- * 2026 Miragon GmbH).
+ * 2026 Miragon GmbH). `slideDown` and `sameStartClash` are this repository's
+ * own rules, not part of the port.
  */
 
 /** `deleteCount` characters at `at` replaced by `insert`. */
@@ -40,7 +41,9 @@ export interface MergeLinesOptions {
     readonly slideDown?: boolean;
     /**
      * Two insertions at one point clash where their first lines are equal;
-     * with `sameOnce`, one the other's insertion starts with goes in once.
+     * with `sameOnce`, one that starts the other's goes in once and of one
+     * that starts with the other's only the rest. Slides as `slideDown` does,
+     * as two blocks appended after one closing line would otherwise start alike.
      */
     readonly sameStartClash?: boolean;
 }
@@ -311,7 +314,7 @@ function mergeLines(
     const localAsFound = lineHunks(baseIds, idsOf(nextLines), nextLines);
     if (!arrivedAsFound || !localAsFound) return { kind: "lineBound" };
     const placed = (hunks: LineHunk[]): LineHunk[] =>
-        options.slideDown ? slidDown(hunks, baseLines) : hunks;
+        options.slideDown || options.sameStartClash ? slidDown(hunks, baseLines) : hunks;
     const arrived = placed(arrivedAsFound);
     const local = placed(localAsFound);
 
@@ -342,8 +345,14 @@ function mergeLines(
         insert.start === insert.end &&
         change.end > change.start &&
         (insert.start === change.start || insert.start === change.end);
-    for (const hunk of local) {
-        if (options.sameOnce && arrived.some((other) => alreadyIn(hunk, other))) continue;
+    const restAfterPeerStart = (hunk: LineHunk): LineHunk => {
+        const started = arrived.find((other) => startOf(other, hunk));
+        return started ? { ...hunk, lines: hunk.lines.slice(started.lines.length) } : hunk;
+    };
+    for (const localHunk of local) {
+        if (options.sameOnce && arrived.some((other) => alreadyIn(localHunk, other))) continue;
+        const hunk =
+            options.sameOnce && options.sameStartClash ? restAfterPeerStart(localHunk) : localHunk;
         if (arrived.some((other) => clash(hunk, other))) return SAME_LINES;
         if (options.sameStartClash && arrived.some((other) => startsAlike(hunk, other))) {
             return SAME_LINES;

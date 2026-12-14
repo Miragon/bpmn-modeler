@@ -44,10 +44,12 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Insertions at one point.** Two insertions at one point clash where their first lines are equal
   (`sameStartClash`): two first children of one element, such as two `extensionElements` blocks,
   of which moddle keeps the last, ours, and drops the peer's without a warning
-  ([#3114](https://github.com/Miragon/bpmn-modeler/issues/3114)). Ours goes in once where the
-  peer's insertion there starts with it, so an edit the peer made and extended is not doubled.
-  Insertions that start differently still merge, the peer's first: two elements appended to one
-  process, two `outgoing` of one task.
+  ([#3114](https://github.com/Miragon/bpmn-modeler/issues/3114)). Where one insertion starts with
+  the other, the lines both added go in once: ours adds nothing where the peer's insertion starts
+  with it, and only its rest, after the peer's, where it starts with the peer's. Insertions that
+  start differently still merge, the peer's first: two elements appended to one process, two
+  `outgoing` of one task. The rule slides as `slideDown` does, or two blocks appended after one
+  closing line would start alike. Both rules are this repository's, not designIQ's.
 - **Gate.** The merged text keeps the engine and parses with the engine's moddle without a warning
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
@@ -90,10 +92,11 @@ are each valid but do not fit together (a shape the peer moved and a waypoint th
 its old place); only the moddle warnings are checked, and moddle does not warn for a child BPMN
 allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
-event with two definitions, and the gate admits it. The answer is the merge per element and
-property ([#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)). The first-line rule also
-refuses two children that start alike where the element allows both; the user's edit is then
-dropped with the notice. The slide places an insertion that does start with a line
+event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
+it). The answer is the merge per element and property
+([#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)). The first-line rule also refuses
+two children that start alike where the element allows both; the user's edit is then dropped with
+the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it.
 

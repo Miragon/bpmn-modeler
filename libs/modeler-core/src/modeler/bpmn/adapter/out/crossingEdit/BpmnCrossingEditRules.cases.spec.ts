@@ -89,8 +89,13 @@ describe("the core's merge of a BPMN edit that crossed a document change", () =>
         const { sync, editor } = openBase(row, rules);
         editor.onDidChangeDocument(() => sync.read(editor.id, true));
         const ours = documentOf(row, "ours", row.ours);
-        editor.changeDuringWrite = (content) =>
-            content === ours ? documentOf(row, "theirs", row.theirs) : undefined;
+        // The peer writes once; a merged text can equal the edit and must not provoke it again.
+        let peerWrote = false;
+        editor.changeDuringWrite = (content) => {
+            if (peerWrote || content !== ours) return undefined;
+            peerWrote = true;
+            return documentOf(row, "theirs", row.theirs);
+        };
 
         const outcome = await sync.sync(editor.id, ours, 0);
 
