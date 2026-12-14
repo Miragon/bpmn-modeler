@@ -92,8 +92,11 @@ inside a pool rewrites its process's and lane's lists. Rejected: cleaning the te
 would also strip labels a file had and leaves the undo stack as it was; restoring the indexes after
 each command, which fights every write instead of preventing it. Costs: every editing surface of
 `@miragon/bpmn-modeler` writes other XML than stock bpmn-js for the same edit; a peer on stock
-bpmn-js still re-appends; a bpmn-js bump that moves the overridden members falls back to stock
-writes until the pin follows ([private upstream APIs](dependencies.md#private-upstream-apis)).
+bpmn-js still re-appends until the fixes land upstream, where they are to be offered; a bpmn-js
+bump that moves the overridden members falls back to stock writes until the pin follows
+([private upstream APIs](dependencies.md#private-upstream-apis)). Edits outside one parent keep
+stock writes: an undone delete goes to the end of its process, and a moved text annotation to the
+collaboration.
 
 ## Measuring it against designIQ
 
