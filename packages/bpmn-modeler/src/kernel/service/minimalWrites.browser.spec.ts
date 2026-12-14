@@ -52,6 +52,16 @@ const LANES_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
+/** LANES_XML with Lane_1's refs out of shape order, which stock bpmn-js rewrites in shape order. */
+const LANES_OUT_OF_ORDER_XML = LANES_XML.replace(
+    `<bpmn:flowNodeRef>StartEvent_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_2</bpmn:flowNodeRef>`,
+    `<bpmn:flowNodeRef>Task_2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>StartEvent_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_1</bpmn:flowNodeRef>`,
+);
+
 /**
  * A pool without lanes holding an expanded sub-process. Task_Labelled carries a
  * coloured label, Task_Empty the empty label stock bpmn-js leaves after a rename.
@@ -108,6 +118,7 @@ interface Services {
             lane: DiagramElement,
             bounds: { x: number; y: number; width: number; height: number },
         ): void;
+        addLane(lane: DiagramElement, location: "top" | "bottom"): DiagramElement;
     };
     commandStack: { undo(): void; redo(): void };
 }
@@ -154,7 +165,11 @@ async function open(xml: string): Promise<Opened> {
 }
 
 const semanticPart = (xml: string) => xml.slice(0, xml.indexOf("<bpmndi:BPMNDiagram"));
+const diPart = (xml: string) => xml.slice(xml.indexOf("<bpmndi:BPMNDiagram"));
+const sortedLines = (xml: string) => xml.split("\n").sort();
 const labelCount = (xml: string) => xml.split("<bpmndi:BPMNLabel").length - 1;
+const laneBlock = (xml: string, id: string) =>
+    new RegExp(`<bpmn:lane id="${id}"[\\s\\S]*?</bpmn:lane>`).exec(xml)?.[0];
 const shapeBlock = (xml: string, id: string) =>
     new RegExp(`<bpmndi:BPMNShape id="${id}_di"[\\s\\S]*?</bpmndi:BPMNShape>`).exec(xml)?.[0];
 
@@ -261,7 +276,7 @@ describe("a move inside the same parent keeps the element's place in the process
     });
 
     it("keeps every lane ref in place when a lane is resized", async () => {
-        const opened = await open(LANES_XML);
+        const opened = await open(LANES_OUT_OF_ORDER_XML);
         const lane = opened.element("Lane_2");
 
         opened.services.modeling.resizeLane(lane, {
@@ -274,6 +289,18 @@ describe("a move inside the same parent keeps the element's place in the process
         opened.services.commandStack.undo();
 
         expect(semanticPart(resized)).toBe(semanticPart(opened.base));
+        expect(await opened.exported()).toBe(opened.base);
+    });
+
+    it("keeps the other lanes' refs in place when a lane is added", async () => {
+        const opened = await open(LANES_OUT_OF_ORDER_XML);
+
+        opened.services.modeling.addLane(opened.element("Lane_2"), "bottom");
+        const added = await opened.exported();
+        opened.services.commandStack.undo();
+
+        expect(laneBlock(added, "Lane_1")).toBe(laneBlock(opened.base, "Lane_1"));
+        expect(laneBlock(added, "Lane_2")).toBe(laneBlock(opened.base, "Lane_2"));
         expect(await opened.exported()).toBe(opened.base);
     });
 });
@@ -317,17 +344,34 @@ describe("a move into another parent still rewires it", () => {
         expect(task.businessObject.$parent?.id).toBe("Process_1");
         expect(inner.businessObject.$parent?.id).toBe("SubProcess_1");
     });
-    it("deletes a task from a pool, and its undo puts it back", async () => {
+
+    it("deletes a task from a pool, and its undo gives back its lines and its DI", async () => {
         const opened = await open(POOL_XML);
         const task = opened.element("Task_2");
 
         opened.services.modeling.removeElements([task]);
         const deleted = await opened.exported();
         opened.services.commandStack.undo();
+        const undone = await opened.exported();
 
         expect(deleted).not.toContain('id="Task_2"');
         expect(task.businessObject.$parent?.id).toBe("Process_1");
+        expect(sortedLines(semanticPart(undone))).toEqual(sortedLines(semanticPart(opened.base)));
+        expect(diPart(undone)).toBe(diPart(opened.base));
     });
+
+    // Stock bpmn-js appends a restored element to its process; minimalWrites keeps places only within one parent.
+    it.fails(
+        "deletes a task from a pool, and its undo gives back its place in the process",
+        async () => {
+            const opened = await open(POOL_XML);
+
+            opened.services.modeling.removeElements([opened.element("Task_2")]);
+            opened.services.commandStack.undo();
+
+            expect(await opened.exported()).toBe(opened.base);
+        },
+    );
 });
 
 describe("an unchanged round trip", () => {
