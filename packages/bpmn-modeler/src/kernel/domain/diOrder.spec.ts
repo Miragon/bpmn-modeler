@@ -98,6 +98,30 @@ describe("diOrderOnExport", () => {
             written: "P H E",
         },
         {
+            name: "puts a DI after the later of its host and its container, in either order",
+            remembered: "E H P",
+            plane: { canvas: "P H E", follows: { E: ["H", "P"], H: ["P"] } },
+            written: "P H E",
+        },
+        {
+            name: "puts a DI after its container whatever the canvas order",
+            remembered: "T S",
+            plane: { canvas: "T S", follows: { T: ["S"] } },
+            written: "S T",
+        },
+        {
+            name: "ignores a container the canvas no longer holds though its place is remembered",
+            remembered: "T B S",
+            plane: { canvas: "B T", follows: { T: ["S"] } },
+            written: "T B",
+        },
+        {
+            name: "puts new DI that replaced the same one after it in canvas order",
+            remembered: "A B C",
+            plane: { canvas: "A C N1 N2", replaced: { N1: "B", N2: "B" } },
+            written: "A N1 N2 C",
+        },
+        {
             name: "keeps the remembered order of DI moved after one container",
             remembered: "T2 T1 S",
             plane: { canvas: "S T1 T2", follows: { T1: ["S"], T2: ["S"] } },
@@ -149,6 +173,12 @@ describe("diOrderOnExport", () => {
             remembered: "B A C",
             plane: { canvas: "A N B C" },
             kept: "B A N C",
+        },
+        {
+            name: "remembers a new DI first when it is first on the canvas",
+            remembered: "B A",
+            plane: { canvas: "N A B" },
+            kept: "N B A",
         },
         {
             name: "remembers a type change's new DI right after the one it replaced",

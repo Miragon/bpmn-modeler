@@ -13,6 +13,11 @@ import { readRemountablePanel } from "@miragon/bpmn-modeler-properties-panel/ups
 import { LintingInternals } from "./bpmnlint/adapter/in/upstreamInternals/lintingInternals";
 import { resetOpenExecution } from "./kernel/service/upstreamInternals/commandStackInternals";
 import { laneRefUpdatesOf } from "./kernel/service/upstreamInternals/bpmnUpdaterInternals";
+import {
+    DI_ORDERING_SERVICE,
+    replacedShapesOf,
+    SHAPE_REPLACED,
+} from "./kernel/service/upstreamInternals/diOrderingInternals";
 import { readOpenLabelEditor } from "./kernel/service/upstreamInternals/directEditingInternals";
 import { SearchPadInternals } from "./kernel/service/upstreamInternals/searchPadInternals";
 import {
@@ -461,6 +466,72 @@ describe("bpmnUpdaterInternals (bpmn-js semantic parent and lane refs shape pin)
             task.businessObject,
             task.parent.businessObject,
         );
+    });
+});
+
+describe("diOrderingInternals (bpmn-js DI order on save and shape.replace pin)", () => {
+    // Task_2's DI comes first, while the canvas draws it after Task_1.
+    const REORDERED_XML = XML.replace(
+        '<bpmn:task id="Task_1" name="A" />',
+        '<bpmn:task id="Task_1" name="A" /><bpmn:task id="Task_2" name="B" />',
+    ).replace(
+        '<bpmndi:BPMNShape id="Task_1_di"',
+        '<bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2"><dc:Bounds x="400" y="200" width="100" height="80" /></bpmndi:BPMNShape><bpmndi:BPMNShape id="Task_1_di"',
+    );
+
+    const diOrder = (xml: string) =>
+        [...xml.matchAll(/<bpmndi:BPMNShape [^>]*bpmnElement="([^"]+)"/g)].map(([, id]) => id);
+
+    it("rewrites a plane into canvas order on save under the service name the kernel takes over", async () => {
+        await modeler!.importXML(REORDERED_XML);
+
+        const { xml } = await modeler!.saveXML();
+
+        expect(modeler!.get(DI_ORDERING_SERVICE)).toBeDefined();
+        expect(diOrder(xml!)).toEqual(["Task_1", "Task_2"]);
+    });
+
+    it("keeps the file's DI order once a module takes the name over", async () => {
+        const overridden = new Modeler({
+            container: mountCanvas(),
+            additionalModules: [{ [DI_ORDERING_SERVICE]: ["value", {}] }],
+        });
+        try {
+            await overridden.importXML(REORDERED_XML);
+
+            const { xml } = await overridden.saveXML();
+
+            expect(diOrder(xml!)).toEqual(["Task_2", "Task_1"]);
+        } finally {
+            overridden.destroy();
+        }
+    });
+
+    it("hands a type change's old and new shape to its postExecuted listeners once", () => {
+        const replaced = vi.fn();
+        modeler!
+            .get<EventBus>("eventBus")
+            .on(SHAPE_REPLACED, ({ context }: { context: unknown }) =>
+                replaced(replacedShapesOf(context)),
+            );
+        const oldShape = task();
+
+        const newShape = modeler!
+            .get<{ replaceElement(element: unknown, target: object): unknown }>("bpmnReplace")
+            .replaceElement(oldShape, { type: "bpmn:UserTask" });
+        modeler!.get<{ undo(): void; redo(): void }>("commandStack").undo();
+        modeler!.get<{ undo(): void; redo(): void }>("commandStack").redo();
+
+        expect(replaced.mock.calls).toEqual([[{ oldShape, newShape }]]);
+    });
+
+    it.each([
+        ["no context", undefined],
+        ["no shapes", {}],
+        ["no new shape", { oldShape: {} }],
+        ["a null old shape", { oldShape: null, newShape: {} }],
+    ])("reads no shapes from %s", (_label, context) => {
+        expect(replacedShapesOf(context)).toBeUndefined();
     });
 });
 

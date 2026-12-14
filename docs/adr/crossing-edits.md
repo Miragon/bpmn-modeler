@@ -77,15 +77,23 @@ its old place); only the moddle warnings are checked.
 ### What an edit writes
 
 A line merge keeps two edits only where they changed different lines, so an edit writes only the
-lines it asked for. On every editing surface the kernel replaces bpmn-js's `bpmnUpdater` and adds
-`minimalWrites` (`kernel/service/minimalWrites.ts`, its rules in `kernel/domain/minimalWrites.ts`):
+lines it asked for. On every editing surface the kernel replaces bpmn-js's `bpmnUpdater` and
+`bpmnDiOrdering` and adds `minimalWrites` (`kernel/service/minimalWrites.ts`, its rules in
+`kernel/domain/minimalWrites.ts` and `kernel/domain/diOrder.ts`):
 
 - A rename, its undo and its redo write no bare `bpmndi:BPMNLabel`, which bpmn-js adds to an
   internal label for a colour the stack never sets; an undo gives back the label the DI had.
 - A move inside a pool keeps the element's place in its process, and a lane its place in its lane
   set; `lane.updateRefs` leaves the lanes a flow node stays in alone, so its `flowNodeRef` keeps
   its place on undo and redo too.
-- A moved shape's DI block still goes last among its siblings: that order is the z-order.
+- An export keeps the DI order the file had. bpmn-js rewrites every plane into canvas order on
+  save, and its canvas follows its import order (the semantic walk, flows and lanes later, each
+  lane inserted first), not the file's; so a drag moved the shape's DI block to the end of its
+  level, a reopen moved it back, and the first save of another tool's file reordered it. Each DI
+  keeps its place from import; a new one goes right after its canvas predecessor, a type change's
+  new one takes the old one's place, and one that now lies in a container or on a host whose DI
+  comes later goes right after it. That repair is worked out on each export and never kept, so an
+  undo gives the file's order back.
 
 Without it a first rename and a move of one task change the same `BPMNShape` block, and a move
 inside a pool rewrites its process's and lane's lists. Rejected: cleaning the text at export, which
@@ -97,6 +105,23 @@ bump that moves the overridden members falls back to stock writes until the pin 
 ([private upstream APIs](dependencies.md#private-upstream-apis)). Edits outside one parent keep
 stock writes: an undone delete goes to the end of its process, and a moved text annotation to the
 collaboration.
+
+With the file's DI order a drag writes only its bounds and waypoints, and opening and saving a file
+changes no DI line. On the restaurant fixture (272 pairs, 2026-12-14) a drag crossing a stock
+peer's move clashed in `git merge-file` in 32 pairs instead of 166, and on a file a stock tool saved
+after a drag in 45 instead of 272 (the line merge: 25 instead of 272); the first save reorders 3 of
+the 114 harvest files instead of all; an export at 5000 nodes takes 113 ms against stock's 107.
+Draw-order interop is not a goal. bpmn-js writes canvas order because Trisotech draws in DI order
+([bpmn-js#985](https://github.com/bpmn-io/bpmn-js/issues/985),
+[camunda-modeler#1326](https://github.com/camunda/camunda-modeler/issues/1326)); the repair keeps
+that case, since it moves a block only where a shape would lie before its container or host.
+Rejected: sorting by bpmn-js's import order on export, which still reorders every file another tool
+saved after a drag. Costs: the file no longer records the z-order a drag gave in the session, so a
+tool that draws in DI order may draw a dragged shape under an overlapping sibling; a stock peer still
+reorders on its own saves; a bpmn-js bump that renames `bpmnDiOrdering` brings the stock order back
+until the pin follows. The kept order is taken on `import.done`, so a canvas patch that skips the
+import (#2989) must hand it the patched text's order, or every patch's export differs from that
+text.
 
 ## Measuring it against designIQ
 
