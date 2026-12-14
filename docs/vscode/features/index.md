@@ -9,6 +9,8 @@ The desktop app runs the same extension, and the IntelliJ plugin shares the BPMN
   simulation and zoom.
 - [Editor modes](/vscode/features/modes): switch an editor between View (read-only), Design (engine-neutral) and
   Implement (full Camunda modeler).
+- [Working together](/vscode/features/working-together): what the BPMN editor keeps of your work while a co-writer,
+  a text editor, an agent or Git changes the file, and how edits made at the same moment are combined.
 - [Append menu](/vscode/features/append-menu): add the next element from one searchable popup with BPMN elements
   and element templates.
 - [Flow navigation](/vscode/features/flow-navigation): move along sequence flows with Tab, Shift+Tab and Enter.

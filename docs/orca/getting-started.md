@@ -41,7 +41,8 @@ Light and dark follow Orca's theme, and the language follows Orca's. The canvas 
   unsaved edits, Orca asks whether to reload or keep yours. While the agent's text is not a valid BPMN diagram, or
   the agent emptied the file, the diagram stays as it was, read-only, and a banner says why; editing comes back with
   the next valid text. A new, empty file opens as a new diagram. A label you
-  are typing stays open; if you finish it while the diagram is read-only, it is not applied.
+  are typing stays open; if you finish it while the diagram is read-only, it is not applied. See
+  [Working together on a model](/vscode/features/working-together) for what else stays and what Orca does not do yet.
 - **Undo and save as usual.** The editor keeps its own undo history; a save also takes the value you are still typing
   into the properties panel or a table cell.
 - **The mode follows the file.** There is no mode switch: a process that names its Camunda execution platform opens

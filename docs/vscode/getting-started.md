@@ -23,15 +23,16 @@ To start from scratch, run **New BPMN Model**, **New DMN Model** or **New Form**
 **New Element Template** starts a template in the [element template editor](/vscode/features/element-template-editor).
 
 The file can stay open in a text editor beside the visual editor. If the file changes in the very moment you edit the
-diagram, for example through that text editor or another tool, the file's change wins: a warning names the
-file, and **Show Log** opens the output channel with each edit that was not written. A label or property you were
+diagram, for example through that text editor or another tool, the BPMN editor keeps both changes where they touch
+different elements. Where they touch the same part, and in the DMN and form editors, the file's change wins: a warning
+names the file, and **Show Log** opens the output channel with each edit that was not written. A label or property you were
 typing, or a shape you were dragging, that the file's change replaced shows the warning too, as does an edit that
 failed. For one such edit the warning names the element and what you typed; edits lost within a second share one
 warning. While a warning is open, edits lost in the next 30 seconds raise no new one, and **Show Log** lists them.
 While the file's text is not a valid BPMN diagram, for example halfway through an edit in the text editor, or the file
 is empty, the diagram stays as it was, read-only, and a banner says why; editing comes back with the next valid text. A label you are typing
 stays open and comes back with that text; if you finish it while the diagram is read-only, it is not applied and the
-warning names what you typed.
+warning names what you typed. [Working together on a model](/vscode/features/working-together) has the details.
 
 ## First steps
 
