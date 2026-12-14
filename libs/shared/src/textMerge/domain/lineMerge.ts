@@ -31,6 +31,17 @@ export interface MergeLinesOptions {
     readonly sameOnce?: boolean;
     /** An insertion at the edge of a change the other made conflicts, as in git. */
     readonly edgesClash?: boolean;
+    /**
+     * A pure insertion slides down past the lines equal to its first, as git
+     * slides a diff, so a block appended after an older block with the same
+     * closing line is placed after that line at the end of a text too.
+     */
+    readonly slideInsertions?: boolean;
+    /**
+     * Two insertions at one point clash where their first lines are equal;
+     * with `sameOnce`, one the other's insertion starts with goes in once.
+     */
+    readonly sameStartClash?: boolean;
 }
 
 // designIQ's bound: a larger diff gives up rather than stall the caller.

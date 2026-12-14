@@ -110,6 +110,80 @@ describe("mergeTextsByLine", () => {
         ).toBeUndefined();
     });
 
+    describe("with insertions slid down", () => {
+        // The peer changes the header and appends a block after one that ends with the same closing line.
+        const base = "<p>\n<h/>\n<e1>\n<w1/>\n</e>\n</p>";
+        const appended = "<p>\n<H/>\n<e1>\n<w1/>\n</e>\n<e2>\n<w2/>\n</e>\n</p>";
+        const labelled = "<p>\n<h/>\n<e1>\n<w1/>\n<label/>\n</e>\n</p>";
+        const both = "<p>\n<H/>\n<e1>\n<w1/>\n<label/>\n</e>\n<e2>\n<w2/>\n</e>\n</p>";
+
+        it("places a block appended at the end of a text after the closing line it repeats", () => {
+            expect(merged(base, appended, labelled, { slideInsertions: true })).toBe(both);
+        });
+
+        it("records it inside the older block without the slide, as designIQ does", () => {
+            expect(merged(base, appended, labelled)).toBe(
+                "<p>\n<H/>\n<e1>\n<w1/>\n</e>\n<e2>\n<w2/>\n<label/>\n</e>\n</p>",
+            );
+        });
+
+        it("slides past every line the block repeats", () => {
+            const nested = "<p>\n<h/>\n<b1>\n<a>\n</a>\n</b>\n</p>";
+            const peer = "<p>\n<H/>\n<b1>\n<a>\n</a>\n</b>\n<b2>\n<a>\n</a>\n</b>\n</p>";
+            const local = "<p>\n<h/>\n<b1>\n<a>\n<x/>\n</a>\n</b>\n</p>";
+
+            expect(merged(nested, peer, local, { slideInsertions: true })).toBe(
+                "<p>\n<H/>\n<b1>\n<a>\n<x/>\n</a>\n</b>\n<b2>\n<a>\n</a>\n</b>\n</p>",
+            );
+        });
+    });
+
+    describe("with insertions at one point whose first lines are equal clashing", () => {
+        const options = { sameOnce: true, slideInsertions: true, sameStartClash: true };
+
+        it("conflicts on two insertions at one point that start alike", () => {
+            const base = "<task>\n<incoming/>\n</task>";
+            const peer =
+                "<task>\n<extensionElements>\n<ioMapping/>\n</extensionElements>\n<incoming/>\n</task>";
+            const local =
+                "<task>\n<extensionElements>\n<taskDefinition/>\n</extensionElements>\n<incoming/>\n</task>";
+
+            expect(lineMergeOf(base, peer, local, options)).toEqual({ kind: "sameLines" });
+            expect(merged(base, peer, local)).toBe(
+                "<task>\n<extensionElements>\n<ioMapping/>\n</extensionElements>\n<extensionElements>\n<taskDefinition/>\n</extensionElements>\n<incoming/>\n</task>",
+            );
+        });
+
+        it("merges two insertions at one point that start differently, the peer's first", () => {
+            expect(merged("a\nz", "a\nb\nz", "a\nc\nz", options)).toBe("a\nb\nc\nz");
+        });
+
+        it("merges two blocks appended after one closing line, once each is slid past it", () => {
+            // Each side also changed a line above, so neither diff aligns its block from the front.
+            const base = "<p>\n<h/>\n<g/>\n<e1>\n</e>\n</p>";
+            const peer = "<p>\n<H/>\n<g/>\n<e1>\n</e>\n<e2>\n</e>\n</p>";
+            const local = "<p>\n<h/>\n<G/>\n<e1>\n</e>\n<e3>\n</e>\n</p>";
+
+            expect(merged(base, peer, local, options)).toBe(
+                "<p>\n<H/>\n<G/>\n<e1>\n</e>\n<e2>\n</e>\n<e3>\n</e>\n</p>",
+            );
+            expect(lineMergeOf(base, peer, local, { ...options, slideInsertions: false })).toEqual({
+                kind: "sameLines",
+            });
+        });
+
+        it("takes an insertion once that the peer's insertion at the same point starts with", () => {
+            expect(merged("a\nz", "a\nx\ny\nz", "a\nx\nz", options)).toBe("a\nx\ny\nz");
+            expect(merged("a\nz", "a\nx\ny\nz", "a\nx\nz")).toBe("a\nx\ny\nx\nz");
+        });
+
+        it("conflicts on an insertion that starts with the peer's and goes on", () => {
+            expect(lineMergeOf("a\nz", "a\nx\nz", "a\nx\ny\nz", options)).toEqual({
+                kind: "sameLines",
+            });
+        });
+    });
+
     it("merges a local edit up to 1000 line edits and refuses one past them", () => {
         const base = numberedLines(2000, (index) => `line ${index}`);
         const peer = base.replace("line 1999", "peer line 1999");
