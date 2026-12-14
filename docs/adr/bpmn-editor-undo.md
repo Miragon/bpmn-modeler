@@ -27,14 +27,26 @@ made it, so a co-writer's change came undone for everyone
   gets the browser's text undo through `execCommand`, anything else the diagram's undo. The text undo prevents the
   default, so macOS's native Edit menu accelerator cannot undo a second time. Diff and merge panes
   install no guard and keep the document undo, as before.
-- **A keybinding covers what the page cannot see**: the editor's tab, and a page still loading.
-  It and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
+- **A keybinding covers what the page cannot see**: the editor's tab, a page still loading, and
+  any focus outside the editor area (a list, tree or panel), since VS Code's handler reads no focus
+  ([#3115](https://github.com/Miragon/bpmn-modeler/issues/3115)). Its `when` is the active BPMN tab
+  minus the surfaces whose own undo VS Code runs first: a text input (`inputFocus`, which a code
+  editor, the find widget and the terminal's input also set; `terminalFocus` is said outright) and
+  the Explorer (`filesExplorerFocus`), unless `explorer.enableUndo` is off, which stops VS Code's
+  Explorer undo. It names no focus key a host might lack: the desktop app has
+  no `editorAreaFocus`; there a focused view clears `activeCustomEditorId`, and Theia's own undo,
+  which follows the current widget, then finds no custom editor either. It
+  and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
   active tab, since the palette can leave the panel inactive; a pane without a session gets VS
-  Code's own undo. Its `when` needs `editorAreaFocus`; an older VS Code in the engine range that
-  lacks the key keeps the document undo on the tab.
+  Code's own undo.
 - **Not routed:** a click on Edit > Undo or Redo and the palette's built-in Undo stay the
   document undo, so they can still take back a co-writer's change. No contribution point reaches
-  that menu, and the handler checks no focus. The user guide says so.
+  that menu, and the handler checks no focus. Nor does the key in the Explorer: VS Code undoes a
+  file operation there and, with none left, the document; no context key says whether one is
+  left. The user guide says both. Cost: a text field in a webview view, the extension's own Deploy
+  and Add-ons views included, gets the diagram's undo while a BPMN tab is active, since the
+  workbench sees the frame, not the field, so `inputFocus` is false. Before, VS Code's handler gave
+  it the document's, ahead of the webview's; neither page keeps the chord for its own text undo.
 - **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.

@@ -620,19 +620,19 @@
                 "command": "bpmn-modeler.undoInDiagram",
                 "key": "ctrl+z",
                 "mac": "cmd+z",
-                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && editorAreaFocus && !inputFocus"
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !filesExplorerFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !config.explorer.enableUndo"
             },
             {
                 "command": "bpmn-modeler.redoInDiagram",
                 "key": "ctrl+shift+z",
                 "mac": "cmd+shift+z",
-                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && editorAreaFocus && !inputFocus"
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !filesExplorerFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !config.explorer.enableUndo"
             },
             {
                 "command": "bpmn-modeler.redoInDiagram",
                 "key": "ctrl+y",
                 "mac": "cmd+y",
-                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && editorAreaFocus && !inputFocus"
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !filesExplorerFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !config.explorer.enableUndo"
             },
             {
                 "command": "bpmn-modeler.toggleTextEditor",
