@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { isDiagramText, nameIn, renameIn, shapeBoundsIn, shapeIdsIn } from "../../domain/bpmnTextFacts";
+import {
+    inputParameterNameIn,
+    isDiagramText,
+    nameIn,
+    renameIn,
+    shapeBoundsIn,
+    shapeIdsIn,
+    withInputParameter,
+} from "../../domain/bpmnTextFacts";
 import { FIXTURE_NAMES, FIXTURE_PROFILES } from "../../domain/fixtureCatalog";
 import { MECHANISM_B_BYTES } from "../../domain/scenarioCatalog";
 import { asOurEditorWritesIt, fixtureTextOf } from "./fixtureTexts";
@@ -35,6 +43,15 @@ describe("fixtureTextOf", () => {
 
     it("writes large-500 so that writing it again changes nothing", async () => {
         const text = await fixtureTextOf(FIXTURE_PROFILES["large-500"]);
+        expect(await asOurEditorWritesIt(text)).toBe(text);
+    });
+
+    // panel-list-item-typing adds it through the peer; our editor's first edit must not rewrite those lines.
+    it("adds an input parameter to large-500's task as our editor writes it", async () => {
+        const profile = FIXTURE_PROFILES["large-500"];
+        const { ours } = profile.elements;
+        const text = withInputParameter(await fixtureTextOf(profile), ours, "carrier", "DHL");
+        expect(inputParameterNameIn(text, ours)).toBe("carrier");
         expect(await asOurEditorWritesIt(text)).toBe(text);
     });
 });

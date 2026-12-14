@@ -1,5 +1,6 @@
 import type { LogLine } from "../domain/logLines";
 import type { ClockSample } from "../domain/pageClock";
+import type { ListItemFieldState, PanelListItemField } from "../domain/panelListItem";
 import type { PeerChangeSighting, PeerChangeWatch } from "../domain/peerShown";
 import type { CanvasObservation, SeenNotice } from "../domain/tryObservation";
 
@@ -39,6 +40,7 @@ export interface ChainObserver {
     /** Whether a drag of the canvas is under way. */
     dragUnderWay(): Promise<boolean>;
     panelNameValue(): Promise<string | null>;
+    panelListItemField(field: PanelListItemField): Promise<ListItemFieldState>;
     /** The element's label as the canvas draws it, or `null` when none is drawn. */
     drawnLabel(elementId: string): Promise<string | null>;
     /** The read-only banner's text, or `null` when it does not show. */

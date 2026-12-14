@@ -1,3 +1,4 @@
+import type { PanelListItemField } from "../../domain/panelListItem";
 import type { CanvasGestures } from "../../port/CanvasGestures";
 import type { VsCodeSession } from "../../../smoke/vscodeSession";
 import { parsedUri } from "../../../smoke/support/vscodeDriver";
@@ -180,6 +181,30 @@ export class PlaywrightCanvasGestures implements CanvasGestures {
         if (!box) throw new Error("the properties panel shows no Name field");
         await this.session.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
         // The field takes keys only once the click's focus settled; earlier keys reach the canvas.
+        await delay(250);
+    }
+
+    async focusPanelListItemField(field: PanelListItemField): Promise<void> {
+        const page = this.session.webview();
+        const input = page.locator(`[id="${field.fieldId}"]`);
+        if (!(await input.isVisible().catch(() => false))) {
+            const entry = `.bio-properties-panel-collapsible-entry[data-entry-id="${field.listItemId}"]`;
+            const group = page.locator(".bio-properties-panel-group").filter({ has: page.locator(entry) });
+            const groupHeader = group.locator(".bio-properties-panel-group-header").first();
+            if (!(await groupHeader.evaluate((header) => header.classList.contains("open"), undefined, { timeout: 5_000 }))) {
+                // The title: the header's add button would create another list item.
+                await groupHeader.locator(".bio-properties-panel-group-header-title").click({ timeout: 5_000 });
+                await delay(300);
+            }
+            const item = page.locator(entry);
+            if (!(await item.evaluate((element) => element.classList.contains("open"), undefined, { timeout: 5_000 }))) {
+                // The title: the header's delete button would remove the list item.
+                await item.locator(".bio-properties-panel-collapsible-entry-header-title").first().click({ timeout: 5_000 });
+                await delay(300);
+            }
+        }
+        await input.click({ timeout: 5_000 });
+        // As for the Name field: earlier keys reach the canvas.
         await delay(250);
     }
 

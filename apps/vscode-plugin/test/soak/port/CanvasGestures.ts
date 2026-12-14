@@ -1,3 +1,5 @@
+import type { PanelListItemField } from "../domain/panelListItem";
+
 /**
  * What a user does in our editor: pointer and keys on the canvas, and opening
  * or closing the editor. Distances are in diagram units, as the room's text
@@ -25,6 +27,8 @@ export interface CanvasGestures {
     clickEmptyCanvas(): Promise<void>;
     /** Opens the properties panel's Name field of the selected element and focuses it. */
     focusPanelName(): Promise<void>;
+    /** Opens the field's group and list item in the properties panel of the selected element and focuses it. */
+    focusPanelListItemField(field: PanelListItemField): Promise<void>;
     type(text: string): Promise<void>;
     press(key: string): Promise<void>;
 }

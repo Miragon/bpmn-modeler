@@ -2,6 +2,7 @@ import type { ScenarioName } from "../../domain/scenarioCatalog";
 import type { Scenario } from "../Scenario";
 import { DragAcrossPeer } from "./dragAcrossPeer";
 import { LabelTyping } from "./labelTyping";
+import { PanelListItemTyping } from "./panelListItemTyping";
 import { PanelTyping } from "./panelTyping";
 import { PeerEmpties } from "./peerEmpties";
 import { RaceBand } from "./raceBand";
@@ -21,6 +22,8 @@ export function scenarioNamed(name: ScenarioName): Scenario {
             return new LabelTyping();
         case "panel-typing":
             return new PanelTyping();
+        case "panel-list-item-typing":
+            return new PanelListItemTyping();
         case "peer-empties":
             return new PeerEmpties();
         case "undo-after-peer":

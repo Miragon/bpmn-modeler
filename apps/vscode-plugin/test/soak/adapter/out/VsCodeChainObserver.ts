@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { linesBetween, type LogLine, parseVsCodeLog } from "../../domain/logLines";
 import type { ClockSample } from "../../domain/pageClock";
+import type { ListItemFieldState, PanelListItemField } from "../../domain/panelListItem";
 import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 import type { CanvasObservation, OverlayMarker, SeenNotice } from "../../domain/tryObservation";
 import type { ChainObserver, RecorderEvents } from "../../port/ChainObserver";
@@ -15,6 +16,7 @@ import {
     pageNowInPage,
     PANEL_NAME_FIELD_ID,
     panelFieldValueInPage,
+    panelListItemFieldInPage,
     peerChangeSightingInPage,
 } from "./canvasPage";
 import type { RecorderClient } from "./RecorderClient";
@@ -217,6 +219,13 @@ export class VsCodeChainObserver implements ChainObserver {
             .webview()
             .locator("body")
             .evaluate(panelFieldValueInPage, PANEL_NAME_FIELD_ID, { timeout: 5_000 });
+    }
+
+    panelListItemField(field: PanelListItemField): Promise<ListItemFieldState> {
+        return this.session
+            .webview()
+            .locator("body")
+            .evaluate(panelListItemFieldInPage, field, { timeout: 5_000 });
     }
 
     readOnlyBanner(): Promise<string | null> {

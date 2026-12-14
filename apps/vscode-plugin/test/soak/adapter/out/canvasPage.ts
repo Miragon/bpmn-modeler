@@ -1,6 +1,7 @@
 // Reads of our page that Playwright runs inside it: each is serialised on its
 // own, so it may use no import and no value of this module; types are erased.
 
+import type { ListItemFieldState, PanelListItemField } from "../../domain/panelListItem";
 import type { PeerChangeSighting, PeerChangeWatch } from "../../domain/peerShown";
 
 /* global document, window, performance, MutationObserver, HTMLInputElement, HTMLTextAreaElement, requestAnimationFrame, SVGGElement, DOMRect */
@@ -23,6 +24,29 @@ export function panelFieldValueInPage(_body: Element, fieldId: string): string |
     const field = document.getElementById(fieldId);
     if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) return field.value;
     return field?.textContent ?? null;
+}
+
+export function panelListItemFieldInPage(_body: Element, field: PanelListItemField): ListItemFieldState {
+    const item = [...document.querySelectorAll(".bio-properties-panel-collapsible-entry")].find(
+        (entry) => entry.getAttribute("data-entry-id") === field.listItemId,
+    );
+    const input = document.getElementById(field.fieldId);
+    const active = document.activeElement;
+    const focus =
+        input !== null && active === input
+            ? "field"
+            : active === null || active === document.body
+              ? "body"
+              : active.closest(".djs-container")
+                ? "canvas"
+                : active.closest(".bio-properties-panel")
+                  ? "panel"
+                  : "elsewhere";
+    return {
+        listItemOpen: item?.classList.contains("open") ?? false,
+        focus,
+        fieldValue: input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ? input.value : null,
+    };
 }
 
 interface PeerWatchState {

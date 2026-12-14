@@ -32,6 +32,14 @@ describe("limitsOf", () => {
     });
 });
 
+describe("panel-list-item-typing", () => {
+    it("says which list item field it plays and when it reads the field", () => {
+        const limits = limitsOf(["panel-list-item-typing"], SMALL).join("\n");
+        expect(limits).toMatch(/C7 input parameter's name field only/);
+        expect(limits).toMatch(/read once the chain settled, not at the paint/);
+    });
+});
+
 describe("the same-element scenarios", () => {
     it.each([
         ["same-element-peer-first", true],
