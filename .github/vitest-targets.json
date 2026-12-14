@@ -199,7 +199,8 @@
                 "libs/modeler-browser/**",
                 "libs/modeler-core/src/addOns/domain/**"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "deployment-webview": {
             "dir": "apps/deployment-webview",
@@ -211,7 +212,8 @@
                 "libs/modeler-types/**",
                 "libs/modeler-browser/**"
             ],
-            "typecheck": "typecheck"
+            "typecheck": "typecheck",
+            "browser": true
         },
         "bpmn-modeler": {
             "dir": "packages/bpmn-modeler",
