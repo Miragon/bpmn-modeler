@@ -1,6 +1,10 @@
 import { EDITING_LOCK_CHANGED } from "@miragon/bpmn-modeler-types/domain";
 
-import { droppedViewAfter, type PanelViewState, readPanelViewState } from "./panelViewState";
+import {
+    droppedViewAfter,
+    type PanelViewState,
+    readPanelViewState,
+} from "../viewState/panelViewState";
 
 interface ViewEventBus {
     on(event: string, listener: () => void): void;

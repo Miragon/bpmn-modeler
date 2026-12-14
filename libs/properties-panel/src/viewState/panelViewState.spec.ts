@@ -1,6 +1,12 @@
 import { describe, expect, it, onTestFinished } from "vitest";
 
-import { readPanelViewState, restorePanelViewState } from "./panelViewState";
+import {
+    isInClosedListItem,
+    readOpenListItems,
+    readPanelViewState,
+    reopenListItems,
+    restorePanelViewState,
+} from "./panelViewState";
 
 const item = (id: string) => `
     <div class="bio-properties-panel-list-item">
@@ -117,5 +123,39 @@ describe("the panel's view state across a redraw", () => {
         restorePanelViewState(drawPanel(), state);
 
         expect(document.activeElement).toBe(outside);
+    });
+});
+
+describe("the panel's list items", () => {
+    it("are read by the ids of those shown open", () => {
+        const panel = drawPanel();
+        itemOf(panel, "input-1").classList.add("open");
+
+        expect(readOpenListItems(panel)).toEqual(["input-1"]);
+    });
+
+    it("open again by id, leaving an open one open", () => {
+        const panel = drawPanel();
+        itemOf(panel, "input-1").classList.add("open");
+
+        reopenListItems(panel, ["input-0", "input-1", "input-gone"]);
+
+        expect(itemOf(panel, "input-0").classList).toContain("open");
+        expect(itemOf(panel, "input-1").classList).toContain("open");
+    });
+
+    it.each([
+        { open: [], hidden: true },
+        { open: ["input-0"], hidden: true },
+        { open: ["input-0-header-0"], hidden: true },
+        { open: ["input-0", "input-0-header-0"], hidden: false },
+    ])("hide a nested field unless every item around it is open: $open", ({ open, hidden }) => {
+        const panel = drawPanel();
+        itemOf(panel, "input-0").querySelector(
+            ".bio-properties-panel-collapsible-entry-entries",
+        )!.innerHTML = item("input-0-header-0");
+        open.forEach((id) => itemOf(panel, id).classList.add("open"));
+
+        expect(isInClosedListItem(field(panel, "input-0-header-0"))).toBe(hidden);
     });
 });

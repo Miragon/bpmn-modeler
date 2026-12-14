@@ -12,6 +12,7 @@
         "./provider/index": "./src/provider/index.ts",
         "./render/index": "./src/render/index.ts",
         "./upstreamInternals/panelRendererInternals": "./src/upstreamInternals/panelRendererInternals.ts",
+        "./viewState/panelListItemsCarry": "./src/viewState/panelListItemsCarry.ts",
         "./package.json": "./package.json"
     },
     "version": "0.0.1",

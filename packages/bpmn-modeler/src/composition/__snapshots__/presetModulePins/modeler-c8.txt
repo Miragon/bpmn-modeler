@@ -189,6 +189,7 @@ elementIdCommands=type(ElementIdCommands) elementIds=type(ElementIdsService) fol
 propertiesPanelRoot=value(HTMLDivElement#3)
 propertiesPanelModeFilter=type(ModeFilterProvider) init[propertiesPanelModeFilter]
 propertiesPanelEditingLock=type(EditingLockProvider) init[propertiesPanelEditingLock]
+propertiesPanelListItemsCarry=type(PanelListItemsCarry) init[propertiesPanelListItemsCarry]
 customPropertiesGroups=type(CustomGroupsRegistry) init[customPropertiesGroups]
 drilldownFit=type(DrilldownFit) init[drilldownFit]
 
@@ -442,6 +443,7 @@ processBehavior: type(ProcessBehavior)
 propertiesPanel: type(BpmnPropertiesPanelRenderer)
 propertiesPanelEditingLock: type(EditingLockProvider)
 propertiesPanelEntriesIgnoreDisabled: value(true)
+propertiesPanelListItemsCarry: type(PanelListItemsCarry)
 propertiesPanelModeFilter: type(ModeFilterProvider)
 propertiesPanelRoot: value(HTMLDivElement#3)
 removeAssignmentDefinitionBehavior: type(RemoveAssignmentDefinitionBehavior)
@@ -800,6 +802,7 @@ followNameBehavior @elementIdCommands
 idFromNamePropertiesProvider @elementIdCommands
 propertiesPanelModeFilter
 propertiesPanelEditingLock
+propertiesPanelListItemsCarry
 customPropertiesGroups
 drilldownFit
 

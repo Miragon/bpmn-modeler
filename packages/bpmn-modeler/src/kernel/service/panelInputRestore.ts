@@ -22,10 +22,16 @@ export const FIELD_POLL_TICKS = 60;
 
 const NO_LOSS: readonly LocalInputLoss[] = [];
 
+// A hidden field still opens; only a flush or the wait's end takes it as it is.
+function isStillDrawing(reading: InputFieldReading | undefined): boolean {
+    return reading?.kind === "waiting" || reading?.kind === "hidden";
+}
+
 function reimportedField(reading: InputFieldReading): ReimportedPanelField {
     switch (reading.kind) {
         case "found":
-            return reading;
+        case "hidden":
+            return { kind: "found", text: reading.text };
         case "absent":
             return { kind: "fieldGone" };
         case "moved":
@@ -98,7 +104,7 @@ export class PanelInputRestore implements WaitingPanelInput {
     private async waitForField(): Promise<void> {
         for (let tick = 0; tick < FIELD_POLL_TICKS; tick++) {
             const reading = this.read();
-            if (reading?.kind !== "waiting") {
+            if (!isStillDrawing(reading)) {
                 this.finishWith(reading, false);
                 return;
             }

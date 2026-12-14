@@ -6,6 +6,8 @@ import type {
     InputFieldWrite,
 } from "@miragon/bpmn-modeler-types";
 
+import { singleElementId } from "../viewState/panelShownElement";
+import { isInClosedListItem } from "../viewState/panelViewState";
 import type { PanelFocusHold } from "./panelFocusHold";
 import {
     isFieldReady,
@@ -16,11 +18,7 @@ import {
     readFieldText,
     writeFieldText,
 } from "./panelFieldText";
-import {
-    type PanelEventBus,
-    type PanelInputOrigins,
-    singleElementId,
-} from "./panelInputDescription";
+import type { PanelEventBus, PanelInputOrigins } from "./panelInputDescription";
 
 /** How often a pop-up is looked for after its button was pressed. */
 export const POPUP_POLL_MS = 16;
@@ -123,9 +121,10 @@ export class PanelFieldRestore implements InputFieldRestore {
             return NOT_DRAWN;
         }
         const text = readFieldText(editable);
-        return isFieldWritable(editable) && text !== undefined
-            ? { kind: "found", text }
-            : { kind: "absent" };
+        if (!isFieldWritable(editable) || text === undefined) {
+            return { kind: "absent" };
+        }
+        return isInClosedListItem(editable) ? { kind: "hidden", text } : { kind: "found", text };
     }
 
     async openPopup(

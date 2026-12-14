@@ -5,7 +5,7 @@ const COLLAPSIBLE_HEADER = ".bio-properties-panel-collapsible-entry-header";
 /**
  * What drawing the panel again from scratch drops: a list item keeps its open
  * state in component state, not in the layout, and the focused control leaves
- * with the old DOM.
+ * with the old DOM. A remount for the editing lock and a re-import both draw it so.
  */
 export interface PanelViewState {
     readonly openEntryIds: readonly string[];
@@ -40,21 +40,48 @@ function focusTargetsOf(container: Element, focused: Element | null): string[] {
     return targets;
 }
 
+/** The ids of the list items `container` shows open. */
+export function readOpenListItems(container: ParentNode): string[] {
+    return [...container.querySelectorAll(`${COLLAPSIBLE_ENTRY}.open[data-entry-id]`)].map((open) =>
+        open.getAttribute("data-entry-id")!,
+    );
+}
+
+// The header toggles the item, so only a closed one is clicked. The panel draws the
+// item open in a later microtask.
+function openListItem(closed: Element): void {
+    closed.querySelector<HTMLElement>(`:scope > ${COLLAPSIBLE_HEADER}`)?.click();
+}
+
+/** Opens the closed list items of `ids` that `container` draws. */
+export function reopenListItems(container: ParentNode, ids: readonly string[]): void {
+    for (const id of ids) {
+        container.querySelectorAll(`${entry(id)}:not(.open)`).forEach(openListItem);
+    }
+}
+
+/** Whether `node` sits in a closed list item, whose entries the panel hides. */
+export function isInClosedListItem(node: Element): boolean {
+    for (
+        let item = node.closest(COLLAPSIBLE_ENTRY);
+        item;
+        item = item.parentElement?.closest(COLLAPSIBLE_ENTRY) ?? null
+    ) {
+        if (!item.classList.contains("open")) return true;
+    }
+    return false;
+}
+
 export function readPanelViewState(container: Element): PanelViewState {
     return {
-        openEntryIds: [
-            ...container.querySelectorAll(`${COLLAPSIBLE_ENTRY}.open[data-entry-id]`),
-        ].map((open) => open.getAttribute("data-entry-id")!),
+        openEntryIds: readOpenListItems(container),
         focusTargets: focusTargetsOf(container, container.ownerDocument.activeElement),
     };
 }
 
 /** Reopens the list items and refocuses the control a {@link PanelViewState} recorded. */
 export function restorePanelViewState(container: HTMLElement, state: PanelViewState): void {
-    for (const id of state.openEntryIds) {
-        const closed = container.querySelector(`${entry(id)}:not(.open)`);
-        closed?.querySelector<HTMLElement>(`:scope > ${COLLAPSIBLE_HEADER}`)?.click();
-    }
+    reopenListItems(container, state.openEntryIds);
     if (state.focusTargets.length === 0) {
         return;
     }
