@@ -33,6 +33,7 @@ import { MissingEngineModdleReport } from "./missingEngineModdleReport";
 import { PanelInputCarry } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
 import { createReporter, type SurfaceReporter } from "./reporting";
+import { SearchPadCarry } from "./searchPadCarry";
 import { type BaseConstructor, type KernelInstance, loadSurfaceBase } from "./surfaceBase";
 import { SurfaceCore } from "./surfaceCore";
 import { mergeSurfaceFeatures } from "./surfaceFeatures";
@@ -65,9 +66,9 @@ export class KernelSurface {
 
     private readonly pendingInput: PendingPanelInput;
 
-    // Resumes in this order: panel input, the gesture, then the label editor, which
-    // a later command or selection change would complete. Panel input finishes
-    // later, once the panel drew its field again.
+    // Resumes in this order: panel input, the gesture, the search pad, then the label
+    // editor, which a later command or selection change, such as the pad's preselect,
+    // would complete. Panel input finishes later, once the panel drew its field again.
     private readonly carry: ImportCarry;
 
     private readonly wiring: InstanceWiring;
@@ -109,6 +110,7 @@ export class KernelSurface {
             [
                 new PanelInputCarry(this.pendingInput, this.core),
                 new GestureCarry(this.core),
+                new SearchPadCarry(this.core),
                 new LabelEditorCarry(this.core),
             ],
             this.reporter,

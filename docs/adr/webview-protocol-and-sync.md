@@ -70,7 +70,7 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   the real keystroke would have done. One exception: a BPMN properties panel field keeps the
   text undo in IntelliJ, though its real key undoes the diagram. A new editor page that skips
   the hook has no undo in IntelliJ.
-  The BPMN page keeps VS Code's undo chords itself ([Undo](editing-across-reimport.md#undo)).
+  The BPMN page keeps VS Code's undo chords itself ([BPMN editor undo](bpmn-editor-undo.md)).
 
 ### Document sync and flush
 

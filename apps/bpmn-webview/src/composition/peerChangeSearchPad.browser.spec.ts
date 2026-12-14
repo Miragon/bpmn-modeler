@@ -1,3 +1,4 @@
+import type Canvas from "diagram-js/lib/core/Canvas";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type Selection from "diagram-js/lib/features/selection/Selection";
 import { afterEach, describe, expect, it } from "vitest";
@@ -21,6 +22,11 @@ function searchResults(): string[] {
 
 function searchInput(): HTMLInputElement {
     return requireElement<HTMLInputElement>(".djs-search-input input");
+}
+
+function roundedViewbox(canvas: Canvas): { x: number; y: number; scale: number } {
+    const { x, y, scale } = canvas.viewbox();
+    return { x: Math.round(x), y: Math.round(y), scale };
 }
 
 describe("the search pad when a peer changes the document", () => {
@@ -68,7 +74,7 @@ describe("the search pad when a peer changes the document", () => {
         expect(opened.host.loggedErrors).toEqual([]);
     });
 
-    it.fails("selects the task with Enter on a result found before the change", async () => {
+    it("selects the task with Enter on a result found before the change", async () => {
         const opened = await searchThenPeerRenames();
 
         await userEvent.keyboard("{Enter}");
@@ -78,7 +84,7 @@ describe("the search pad when a peer changes the document", () => {
         expect(selectedIds(opened)).toEqual(["Task_CheckOrder"]);
     });
 
-    it.fails("closes on Escape after the change", async () => {
+    it("closes on Escape after the change", async () => {
         const opened = await searchThenPeerRenames();
 
         await userEvent.keyboard("{Escape}");
@@ -86,5 +92,36 @@ describe("the search pad when a peer changes the document", () => {
 
         expect(opened.host.loggedErrors).toEqual([]);
         expect(searchPadIsOpen()).toBe(false);
+    });
+
+    it("returns on Escape to the selection and view from before the search", async () => {
+        const opened = await WebviewUnderTest.boot(bootstrap);
+        webview = opened;
+        const canvas = opened.surface.get<Canvas>("canvas");
+        await focusCanvasByClick();
+        opened.surface
+            .get<Selection>("selection")
+            .select(opened.surface.get<ElementRegistry>("elementRegistry").get("Task_ShipOrder")!);
+        canvas.viewbox({ x: 900, y: 600, width: 400, height: 300 });
+        const viewboxBefore = roundedViewbox(canvas);
+        await pressWithControl("f");
+        await userEvent.type(searchInput(), "Check");
+        await settle();
+        await peerRenames(opened, "Task_CheckOrder", "Verify order");
+
+        await userEvent.keyboard("{Escape}");
+        await settle();
+
+        expect({
+            open: searchPadIsOpen(),
+            selected: selectedIds(opened),
+            viewbox: roundedViewbox(canvas),
+            errors: opened.host.loggedErrors,
+        }).toEqual({
+            open: false,
+            selected: ["Task_ShipOrder"],
+            viewbox: viewboxBefore,
+            errors: [],
+        });
     });
 });
