@@ -6,7 +6,11 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { NavigationFeature } from "../../../navigation/composition/NavigationFeature";
-import type { ScriptEditorFeature } from "../../../scriptTask/composition/ScriptEditorFeature";
+import { ScriptEditorFeature } from "../../../scriptTask/composition/ScriptEditorFeature";
+import { ScriptVariableStore } from "../../../scriptTask/domain/ScriptVariableStore";
+import { ScriptUri } from "../../../scriptTask/domain/ScriptUri";
+import { SCRIPT_STREAM_DEBOUNCE_MS } from "../../../scriptTask/service/ScriptContentStream";
+import { ScriptFileStore } from "../../../scriptTask/service/ScriptFileStore";
 import type { CodeLinkFeature } from "../../../codeLink/composition/CodeLinkFeature";
 
 import {
@@ -25,6 +29,7 @@ import {
     LogWarningCommand,
     SetLintingEnabledCommand,
     SyncDocumentCommand,
+    UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
@@ -47,8 +52,10 @@ import {
     ignored,
     InMemoryInstalledPackages,
     RecordingAddOnView,
+    RecordingScriptEditor,
     routesOf,
     ScriptedReview,
+    TestHost,
 } from "../../../testing";
 import { AddOnsFeature } from "../../../addOns/composition/AddOnsFeature";
 import { BpmnPluginsFeature } from "../../../bpmnPlugins/composition/BpmnPluginsFeature";
@@ -192,13 +199,20 @@ function createFeature(
         servesPlugins = false,
         keepsSwitches = false,
         undoHintAfterReopen,
-    }: { servesPlugins?: boolean; keepsSwitches?: boolean; undoHintAfterReopen?: boolean } = {},
+        scriptEditorOf,
+    }: {
+        servesPlugins?: boolean;
+        keepsSwitches?: boolean;
+        undoHintAfterReopen?: boolean;
+        scriptEditorOf?: (host: TestHost) => BpmnEditorContributions["scriptEditor"];
+    } = {},
 ) {
     const host = createTestHost({ folders: ["/work"] });
     const calls: string[] = [];
     const servedExtensions: string[] = [];
     const contributions: BpmnEditorContributions = {
         ...recordingContributions(calls, onScriptResync),
+        ...(scriptEditorOf && { scriptEditor: scriptEditorOf(host) }),
         ...(servesPlugins
             ? {
                   plugins: {
@@ -1293,5 +1307,128 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    describe("with a script tab typed into while the page is kept hidden", () => {
+        const SHIP_TASK = '<bpmn:task id="Task_Ship" name="Ship order" />';
+        const scripted = (script: string) =>
+            ORDER.replace(
+                SHIP_TASK,
+                `<bpmn:scriptTask id="Task_Ship" name="Ship order" scriptFormat="groovy">
+      <bpmn:script>${script}</bpmn:script>
+    </bpmn:scriptTask>`,
+            );
+        const SCRIPT_DIR = "/work/.camunda/tmp/scripting";
+
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        /** The page as far as it matters here: it imports what it is sent, and syncs each script edit at the revision it last imported. */
+        function pageOf(editor: FakeEditorHandle) {
+            let read = 0;
+            let xml = "";
+            let revision = 0;
+            return {
+                takePosts(): void {
+                    while (read < editor.posted.length) {
+                        const message = editor.posted[read++];
+                        if (message instanceof BpmnFileQuery) {
+                            xml = message.content ?? "";
+                            revision = message.documentRevision ?? 0;
+                        } else if (message instanceof UpdateScriptContentQuery) {
+                            xml = xml.replace(
+                                /<bpmn:script>[^<]*<\/bpmn:script>/,
+                                `<bpmn:script>${message.content}</bpmn:script>`,
+                            );
+                            editor.receive(new SyncDocumentCommand(xml, revision));
+                        }
+                    }
+                },
+            };
+        }
+
+        async function openWithScriptTab() {
+            let scripts:
+                { feature: ScriptEditorFeature; editor: RecordingScriptEditor } | undefined;
+            const { host, feature } = createFeature("full", "on-host-document-change", undefined, {
+                scriptEditorOf: (testHost) => {
+                    const scriptFiles = new ScriptFileStore(
+                        testHost.store,
+                        testHost.workspace,
+                        testHost.settings,
+                        new ArtifactService(testHost.workspace, testHost.settings),
+                        testHost.notifier,
+                        "/tmp",
+                        (path) => path,
+                    );
+                    const scriptEditor = new RecordingScriptEditor(scriptFiles);
+                    const scriptFeature = new ScriptEditorFeature({
+                        store: testHost.store,
+                        scriptEditor,
+                        picker: testHost.picker,
+                        variables: new ScriptVariableStore(),
+                        scriptFiles,
+                        notifier: testHost.notifier,
+                    });
+                    scripts = { feature: scriptFeature, editor: scriptEditor };
+                    return scriptFeature.editorContribution;
+                },
+            });
+            const editor = await host.openSession(PATH, [...feature.participants], {
+                content: scripted("edit 0"),
+                router: feature.router,
+            });
+            const page = pageOf(editor);
+            await feature.bpmnService.display(editor.id);
+            page.takePosts();
+            await scripts!.feature.scriptTabs.open(editor.id, {
+                elementId: "Task_Ship",
+                kind: "script-task",
+                listenerIndex: undefined,
+                eventName: undefined,
+                scriptFormat: "groovy",
+                content: "edit 0",
+            });
+            const tabPath = `${SCRIPT_DIR}/${ScriptUri.hashEditorId(editor.id)}/Task_Ship/script-task/Task_Ship.groovy`;
+            return { host, feature, editor, page, scriptEditor: scripts!.editor, tabPath };
+        }
+
+        async function pageSettled({
+            host,
+            editor,
+            page,
+        }: Awaited<ReturnType<typeof openWithScriptTab>>): Promise<void> {
+            for (let round = 0; round < 3; round++) {
+                page.takePosts();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+            }
+        }
+
+        it("brings every edit into the document after an outside change, once the page is shown", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor, scriptEditor, tabPath } = opened;
+            editor.hidePage({ keep: true });
+            await outsideChange(opened, renamed(scripted("edit 0"), "Check order", "Verify order"));
+
+            for (let edit = 1; edit <= 20; edit++) {
+                scriptEditor.typeByUser(tabPath, `edit ${edit}`);
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await pageSettled(opened);
+            }
+            editor.showPage();
+            await pageSettled(opened);
+
+            expect(editor.content).toBe(
+                renamed(scripted("edit 20"), "Check order", "Verify order"),
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
     });
 });
