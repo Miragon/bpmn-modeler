@@ -1,3 +1,5 @@
+import { restoresViewboxOn } from "./viewState";
+
 /** What an open search pad held when an import cleared the diagram. */
 export interface HeldSearch {
     readonly query: string;
@@ -27,19 +29,19 @@ export interface SearchAfterImport {
 /**
  * The peer wins, and an id that is gone is dropped quietly: a query is not an
  * edit, so nothing is lost. The held result stays preselected while it is still
- * one, else the first. A viewbox is plane-relative, so it is kept only with its
- * plane; without that plane Escape returns to the one the import opens on.
+ * one, else the first. Without its plane Escape returns to the one the import
+ * opens on, and leaves the view where the search put it.
  */
 export function searchAcrossImport(
     held: HeldSearch,
     reimported: ReimportedSearch,
 ): SearchAfterImport {
     const { resultIds, rootIds, elementIds } = reimported;
-    const keptRootId = rootIds.find((id) => id === held.rootId);
+    const rootId = rootIds.find((id) => id === held.rootId) ?? rootIds[0];
     return {
         preselectId: resultIds.find((id) => id === held.preselectedId) ?? resultIds[0],
-        rootId: keptRootId ?? rootIds[0],
+        rootId,
         selectedIds: held.selectedIds.filter((id) => elementIds.has(id)),
-        restoresViewbox: keptRootId !== undefined,
+        restoresViewbox: restoresViewboxOn(held.rootId, rootId),
     };
 }

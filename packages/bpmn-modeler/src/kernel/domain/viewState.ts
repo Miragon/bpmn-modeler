@@ -26,6 +26,8 @@ export interface ViewportData {
  *   drill-down). It is `undefined` when the canvas is on the top-level process
  *   plane: the implicit root's id is regenerated on every import, so it is never
  *   captured and applying `undefined` leaves the canvas on the top-level plane.
+ * - `viewport` goes back only onto the plane it was taken on; when that plane is
+ *   gone, the plane shown is fitted instead.
  * - `selectedElementIds` that no longer exist on apply are silently skipped, so
  *   a snapshot taken against a since-edited diagram still degrades gracefully.
  *   An empty captured selection restores to "nothing selected".
@@ -34,4 +36,16 @@ export interface ViewState {
     viewport: ViewportData;
     rootElementId?: string;
     selectedElementIds: string[];
+}
+
+/**
+ * A viewbox is plane-relative, so it goes back only onto the plane it was taken
+ * on: the one rule for the view restore and the search pad's Escape. A snapshot
+ * that names no plane goes onto the one shown, as {@link ViewState} documents.
+ */
+export function restoresViewboxOn(
+    capturedRootId: string | undefined,
+    shownRootId: string | undefined,
+): boolean {
+    return capturedRootId === undefined || capturedRootId === shownRootId;
 }

@@ -1,7 +1,7 @@
 import { MutableDisposable } from "@miragon/bpmn-modeler-types";
 
 import { restoresViewAfter } from "../domain/importOutcome";
-import type { ViewState } from "../domain/viewState";
+import { restoresViewboxOn, type ViewState } from "../domain/viewState";
 import type { RootElementManager, SelectionManager, ViewportManager } from "../port/canvasManagers";
 import type { CoreServiceAccessor } from "../port/coreServices";
 import { armInitialViewportPolicy } from "./initialViewport";
@@ -59,9 +59,14 @@ export class SurfaceView {
 
     // Restore the root first: coordinates are plane-relative, and root.set fits or
     // centres the canvas. Applying the saved viewport afterward overrides that.
+    // Without its plane the canvas still shows the gone plane's viewbox, so it fits.
     apply(state: ViewState): void {
         this.rootElement.setRootElementById(state.rootElementId);
-        this.viewport.setViewport(state.viewport);
+        if (restoresViewboxOn(state.rootElementId, this.rootElement.getRootElementId())) {
+            this.viewport.setViewport(state.viewport);
+        } else {
+            this.viewport.fitViewport();
+        }
         this.selection.selectElementsByIds(state.selectedElementIds);
     }
 

@@ -22,7 +22,9 @@ file, goes through `reloadDiagram(xml)`, which all three handles declare. `Surfa
 is the one home of the rule: it captures plane, viewbox and selection, loads, and applies them
 again, also when the import throws after it cleared the canvas. A failure before the clear leaves
 the view alone: moving it would complete an open label editor into the old diagram. Before the first load it keeps
-nothing, so the initial fit runs. The IDE webview and the Orca plugin call it instead of capturing
+nothing, so the initial fit runs. A viewbox is plane-relative, so it goes back only onto the plane
+it was taken on (`restoresViewboxOn`, shared with the search pad's Escape). Without that plane the
+view fits the one shown, since diagram-js keeps the gone plane's viewbox across the clear. The IDE webview and the Orca plugin call it instead of capturing
 the view themselves.
 
 ### The import guard
@@ -186,9 +188,12 @@ change. It empties the results and the restore at the clear and, after the view 
 query again on the re-imported diagram. The peer wins and a removed id drops out unsaid, as a
 search edits nothing: the arrowed-to result stays preselected while it is still a result, else the
 first; Escape returns to the plane from before the search, else to the one the import opens on
-without the old viewbox, which belongs to its plane. After a failed re-import, `loadDiagram` and
-`newDiagram` the pad stays open and empty until the next key. It is kept under the editing lock,
-where find stays. Costs: ten private SearchPad members, read through the kernel's
+and leaves the view where the search put it, as the old viewbox belongs to its plane. A search
+moves only the view, so it follows the view's rule, not the input's: after a re-import that failed
+after the clear it refreshes against what the import drew, and Escape still returns to the
+selection from before the search. After `loadDiagram` and `newDiagram` the pad stays open and empty
+until the next key, and Escape restores nothing of the replaced document. It is kept under the
+editing lock, where find stays. Costs: ten private SearchPad members, read through the kernel's
 `upstreamInternals/` adapter and pinned by the upstream-shape test; a refresh preselects twice when
 the held result is not the first.
 

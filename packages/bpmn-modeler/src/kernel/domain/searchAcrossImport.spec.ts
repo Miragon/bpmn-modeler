@@ -97,13 +97,13 @@ describe("searchAcrossImport", () => {
             },
         },
         {
-            name: "returns to the plane the import opens on when none was held",
+            name: "returns to the plane the import opens on, with the viewbox, when none was held",
             held: { rootId: undefined },
             expected: {
                 preselectId: "Task_CheckStock",
                 rootId: "Process_1",
                 selectedIds: ["Task_Ship", "Flow_1"],
-                restoresViewbox: false,
+                restoresViewbox: true,
             },
         },
         {

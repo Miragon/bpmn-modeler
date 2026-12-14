@@ -374,8 +374,9 @@ close an open label editor without carrying either, and warn for nothing they dr
 An open search pad stays open across every import, with its query and the focus, so the next key
 still goes into the search. After `reloadDiagram` it searches the new diagram again and keeps the
 result the user moved to while it is still found; Escape returns to the plane and selection from
-before the search, as far as they still exist. After `loadDiagram`, `newDiagram` or a failed
-import it shows no results until the next key. Nothing is warned: a search changes nothing.
+before the search, as far as they still exist, also after a `reloadDiagram` that failed after it
+cleared the canvas. After `loadDiagram` or `newDiagram` it shows no results until the next key.
+Nothing is warned: a search changes nothing.
 
 ```ts
 await handle.reloadDiagram( textFromDisk );  // same plane, viewbox and selection, as far as they exist
@@ -389,8 +390,9 @@ Semantics:
   import, so a top-level snapshot carries
   `rootElementId: undefined`, and applying `undefined` leaves the canvas on the top-level plane.
 - **Stale references degrade gracefully.** A `rootElementId` whose sub-process no longer exists
-  falls back to the top-level plane, and `selectedElementIds` that are gone are silently skipped — a
-  snapshot taken against a since-edited diagram still applies without throwing.
+  falls back to the top-level plane, fitted to view, since the snapshot's viewbox belongs to the
+  gone plane; `selectedElementIds` that are gone are silently skipped — a snapshot taken against a
+  since-edited diagram still applies without throwing.
 - **An explicit viewport wins over the initial fit.** Every surface fits a loaded (or new) diagram
   to view once its container has a size. An `applyViewState`, `viewport.setViewport` or
   `viewport.centerOnElement` right after the load decides the viewport instead. A viewbox restored

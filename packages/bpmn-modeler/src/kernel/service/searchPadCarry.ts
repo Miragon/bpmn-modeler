@@ -1,4 +1,3 @@
-import { type ImportOutcome, restoresInputAfter } from "../domain/importOutcome";
 import type { LocalInputLoss } from "../domain/localInputLoss";
 import { searchAcrossImport } from "../domain/searchAcrossImport";
 import type { CapturedInput, ImportCarryParticipant } from "./importCarry";
@@ -43,15 +42,17 @@ export class SearchPadCarry implements ImportCarryParticipant {
             return NOTHING;
         }
         const held = pad.takeHeld();
-        return { resume: (outcome) => this.resume(held, outcome) };
+        return { resume: () => this.resume(held) };
     }
 
     // Runs after the view restore, which would otherwise replace the preselected result.
-    private resume(held: HeldSearchPad, outcome: ImportOutcome): readonly LocalInputLoss[] {
+    // A search moves only the view, so it follows the view's rule and refreshes after a
+    // failed re-import too: the diagram it drew is what the view restore went back to.
+    private resume(held: HeldSearchPad): readonly LocalInputLoss[] {
         const pad = this.openPad();
         const canvas = this.services.liveService<Canvas>("canvas");
         const registry = this.services.liveService<ElementRegistry>("elementRegistry");
-        if (!pad || !canvas || !registry || !restoresInputAfter(outcome)) {
+        if (!pad || !canvas || !registry) {
             return [];
         }
         const after = searchAcrossImport(held, {
