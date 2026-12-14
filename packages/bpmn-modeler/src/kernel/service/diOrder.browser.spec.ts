@@ -78,12 +78,12 @@ const SUB_PROCESS_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-/** Boundary_1 sits on Task_C, whose DI comes before Task_A's. */
+/** Boundary_1 sits on Task_C, whose DI comes before Task_A's; its name gives it an external label. */
 const BOUNDARY_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions ${NS} id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="Process_1" isExecutable="true">
     <bpmn:task id="Task_C" name="Call" />
-    <bpmn:boundaryEvent id="Boundary_1" attachedToRef="Task_C" />
+    <bpmn:boundaryEvent id="Boundary_1" name="Late" attachedToRef="Task_C" />
     <bpmn:task id="Task_A" name="Answer" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
@@ -91,6 +91,31 @@ const BOUNDARY_XML = `<?xml version="1.0" encoding="UTF-8"?>
       <bpmndi:BPMNShape id="Task_C_di" bpmnElement="Task_C"><dc:Bounds x="100" y="100" width="100" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Boundary_1_di" bpmnElement="Boundary_1"><dc:Bounds x="132" y="162" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_A_di" bpmnElement="Task_A"><dc:Bounds x="400" y="100" width="100" height="80" /></bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>`;
+
+/** Two pools joined by a message flow. */
+const COLLABORATION_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions ${NS} id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_1" name="Customer" processRef="Process_1" />
+    <bpmn:participant id="Participant_2" name="Shop" processRef="Process_2" />
+    <bpmn:messageFlow id="Message_1" sourceRef="Task_1" targetRef="Task_2" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:task id="Task_1" name="Order" />
+  </bpmn:process>
+  <bpmn:process id="Process_2" isExecutable="false">
+    <bpmn:task id="Task_2" name="Confirm" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape id="Participant_1_di" bpmnElement="Participant_1" isHorizontal="true"><dc:Bounds x="100" y="60" width="600" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1"><dc:Bounds x="200" y="120" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_2_di" bpmnElement="Participant_2" isHorizontal="true"><dc:Bounds x="100" y="320" width="600" height="200" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2"><dc:Bounds x="200" y="380" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Message_1_di" bpmnElement="Message_1"><di:waypoint x="250" y="200" /><di:waypoint x="250" y="380" /></bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
@@ -144,7 +169,17 @@ interface Services {
             position: { x: number; y: number },
         ): DiagramElement;
         removeElements(elements: DiagramElement[]): void;
+        toggleCollapse(shape: DiagramElement): void;
     };
+    copyPaste: {
+        copy(elements: DiagramElement[]): object;
+        paste(context: {
+            element: DiagramElement;
+            point: { x: number; y: number };
+            tree: object;
+        }): void;
+    };
+    canvas: { getRootElement(): DiagramElement };
     bpmnReplace: {
         replaceElement(element: DiagramElement, target: { type: string }): DiagramElement;
     };
@@ -180,6 +215,8 @@ async function open(xml: string): Promise<Opened> {
         modeling: getService("modeling"),
         bpmnReplace: getService("bpmnReplace"),
         commandStack: getService("commandStack"),
+        copyPaste: getService("copyPaste"),
+        canvas: getService("canvas"),
     } as Services;
     return {
         services,
@@ -270,6 +307,31 @@ describe("an export keeps the DI order the file had", () => {
         expect(await written(file)).toBe(file);
     });
 
+    it.each([
+        [
+            "a child's DI before its container's",
+            SUB_PROCESS_XML,
+            ([a, b, sub, child]: string[]) => [a, b, child, sub],
+        ],
+        [
+            "a boundary event's DI before its host's",
+            BOUNDARY_XML,
+            ([host, boundary, other]: string[]) => [boundary, host, other],
+        ],
+    ])("writes a file with %s back byte for byte", async (_order, xml, reorder) => {
+        const file = withPlaneOrder(await written(xml), reorder);
+
+        expect(await written(file)).toBe(file);
+    });
+
+    it("writes a collaboration with its DI in reverse back byte for byte", async () => {
+        const file = withPlaneOrder(await written(COLLABORATION_XML), (blocks) =>
+            [...blocks].reverse(),
+        );
+
+        expect(await written(file)).toBe(file);
+    });
+
     it("keeps a hand-written pool's lane order", async () => {
         expect(diOrder(await written(LANES_XML))).toEqual(diOrder(LANES_XML));
     });
@@ -302,6 +364,17 @@ describe("a drag writes only its bounds and waypoints", () => {
         expect(withoutGeometry(dragged)).toBe(withoutGeometry(base));
     });
 
+    it("when a task in the second of two pools is moved", async () => {
+        const opened = await open(await written(COLLABORATION_XML));
+        const base = await opened.exported();
+
+        opened.services.modeling.moveElements([opened.element("Task_2")], { x: 0, y: 20 });
+        const moved = await opened.exported();
+
+        expect(moved).not.toBe(base);
+        expect(withoutGeometry(moved)).toBe(withoutGeometry(base));
+    });
+
     it("and a reopen of the dragged file writes it back byte for byte", async () => {
         const opened = await open(await written(ORDER_XML));
         opened.services.modeling.moveElements([opened.element("Task_1")], { x: 0, y: 40 });
@@ -312,18 +385,60 @@ describe("a drag writes only its bounds and waypoints", () => {
 });
 
 describe("an edit in the session", () => {
-    it("keeps an appended task's DI in place when a later drag reorders the canvas", async () => {
+    it("keeps an appended task's DI in place when later drags move it and its neighbours", async () => {
         const opened = await open(await written(ORDER_XML));
-        opened.services.modeling.appendShape(
-            opened.element("Task_3"),
+        const appendedTask = opened.services.modeling.appendShape(
+            opened.element("Task_1"),
             { type: "bpmn:Task" },
-            { x: 610, y: 300 },
+            { x: 290, y: 300 },
         );
         const appended = await opened.exported();
 
-        opened.services.modeling.moveElements([opened.element("Task_1")], { x: 0, y: 40 });
+        opened.services.modeling.moveElements([opened.element("Task_2")], { x: 0, y: 40 });
+        await opened.exported();
+        opened.services.modeling.moveElements([appendedTask], { x: 0, y: 40 });
 
         expect(diOrder(await opened.exported())).toEqual(diOrder(appended));
+    });
+
+    it("keeps the file's DI order around a pasted task", async () => {
+        const file = withPlaneOrder(await written(ORDER_XML), (blocks) => [...blocks].reverse());
+        const opened = await open(file);
+        const { copyPaste, canvas } = opened.services;
+
+        copyPaste.paste({
+            element: canvas.getRootElement(),
+            point: { x: 450, y: 400 },
+            tree: copyPaste.copy([opened.element("Task_2")]),
+        });
+        const pasted = diOrder(await opened.exported());
+
+        expect(pasted).toHaveLength(diOrder(file).length + 1);
+        expect(pasted.filter((id) => diOrder(file).includes(id))).toEqual(diOrder(file));
+    });
+
+    it("gives a sub-process's children their DI places back when it is collapsed and expanded", async () => {
+        const file = withPlaneOrder(await written(SUB_PROCESS_XML), ([a, b, sub, child]) => [
+            sub,
+            child,
+            a,
+            b,
+        ]);
+        const opened = await open(file);
+        const { modeling, commandStack } = opened.services;
+
+        modeling.toggleCollapse(opened.element("SubProcess_1"));
+        await opened.exported();
+        modeling.toggleCollapse(opened.element("SubProcess_1"));
+        const expanded = diOrder(await opened.exported());
+        commandStack.undo();
+        await opened.exported();
+        commandStack.undo();
+
+        expect([expanded, diOrder(await opened.exported())]).toEqual([
+            diOrder(file),
+            diOrder(file),
+        ]);
     });
 
     it("gives a deleted task's DI its place back on undo", async () => {
@@ -344,6 +459,18 @@ describe("an edit in the session", () => {
         opened.services.bpmnReplace.replaceElement(opened.element("Task_2"), {
             type: "bpmn:UserTask",
         });
+
+        expect(diOrder(await opened.exported())).toEqual(diOrder(base));
+    });
+
+    it("keeps a task's DI in place when the replace menu changes its type twice before an export", async () => {
+        const opened = await open(await written(ORDER_XML));
+        const base = await opened.exported();
+
+        const userTask = opened.services.bpmnReplace.replaceElement(opened.element("Task_2"), {
+            type: "bpmn:UserTask",
+        });
+        opened.services.bpmnReplace.replaceElement(userTask, { type: "bpmn:ServiceTask" });
 
         expect(diOrder(await opened.exported())).toEqual(diOrder(base));
     });

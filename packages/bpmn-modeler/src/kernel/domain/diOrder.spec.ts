@@ -6,15 +6,22 @@ interface Plane {
     readonly canvas: string;
     readonly follows?: Record<string, string[]>;
     readonly replaced?: Record<string, string>;
+    readonly followedOnOpen?: Record<string, string[]>;
 }
 
 const ids = (order: string) => (order === "" ? [] : order.split(" "));
 
-function plane({ canvas, follows = {}, replaced = {} }: Plane): PlaneAtExport<string> {
+function plane({
+    canvas,
+    follows = {},
+    replaced = {},
+    followedOnOpen = {},
+}: Plane): PlaneAtExport<string> {
     return {
         canvasOrder: ids(canvas),
         mustFollow: (di) => follows[di] ?? [],
         replaced: (di) => replaced[di],
+        followedOnOpen: (di) => followedOnOpen[di] ?? [],
     };
 }
 
@@ -66,6 +73,12 @@ describe("diOrderOnExport", () => {
             remembered: "A B C",
             plane: { canvas: "A C B2", replaced: { B2: "B" } },
             written: "A B2 C",
+        },
+        {
+            name: "puts a DI that replaced a new one in the place of the remembered DI that started the chain",
+            remembered: "A B C",
+            plane: { canvas: "A C B3", replaced: { B3: "B2", B2: "B" } },
+            written: "A B3 C",
         },
         {
             name: "puts a new DI after its canvas predecessor when the replaced DI is unknown",
@@ -156,6 +169,46 @@ describe("diOrderOnExport", () => {
             remembered: "I H",
             plane: { canvas: "H E", replaced: { E: "I" }, follows: { E: ["H"] } },
             written: "H E",
+        },
+        {
+            name: "keeps a DI the file had before its container in place",
+            remembered: "T S",
+            plane: { canvas: "S T", follows: { T: ["S"] }, followedOnOpen: { T: ["S"] } },
+            written: "T S",
+        },
+        {
+            name: "keeps a boundary event's DI the file had before its host in place",
+            remembered: "E H",
+            plane: { canvas: "H E", follows: { E: ["H"] }, followedOnOpen: { E: ["H"] } },
+            written: "E H",
+        },
+        {
+            name: "puts a DI after a container it was not in when the file was opened",
+            remembered: "T S Q",
+            plane: { canvas: "Q S T", follows: { T: ["Q"] }, followedOnOpen: { T: ["S"] } },
+            written: "S Q T",
+        },
+        {
+            name: "keeps a type change's DI in place when the DI it replaced lay before its container in the file",
+            remembered: "T S",
+            plane: {
+                canvas: "S T2",
+                replaced: { T2: "T" },
+                follows: { T2: ["S"] },
+                followedOnOpen: { T: ["S"] },
+            },
+            written: "T2 S",
+        },
+        {
+            name: "keeps a DI in place before its container when the container's type changed",
+            remembered: "T S",
+            plane: {
+                canvas: "S2 T",
+                replaced: { S2: "S" },
+                follows: { T: ["S2"] },
+                followedOnOpen: { T: ["S"] },
+            },
+            written: "T S2",
         },
     ])("$name", ({ remembered, plane: at, written }) => {
         expect(exported(remembered, at).written).toBe(written);
