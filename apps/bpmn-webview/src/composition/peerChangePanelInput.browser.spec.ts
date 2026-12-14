@@ -97,6 +97,8 @@ interface PanelInputScenario {
 interface PanelInputObservation {
     /** `ok` or the error of each `import.done` after the peer's write. */
     readonly imports: readonly string[];
+    /** Commands run between `diagram.clear` and `import.done`. */
+    readonly commandsDuringImport: readonly string[];
     readonly peerChangeDrawn: boolean;
     readonly rootElementIds: readonly string[];
     /** Shapes and connections below a root; the fixture has 7. */
@@ -148,8 +150,17 @@ async function playPanelInputPeerChange(
         if (!event.error) imports.push("ok");
         else imports.push(event.error instanceof Error ? event.error.message : String(event.error));
     });
+    let importing = false;
+    // Before the kernel's capture on the clear, which cancels the panel's input.
+    eventBus.on("diagram.clear", 100_000, () => {
+        importing = true;
+    });
+    eventBus.on("import.done", () => {
+        importing = false;
+    });
     let peerWritten = false;
     const commandsOnRemovedElements: string[] = [];
+    const commandsDuringImport: string[] = [];
     eventBus.on(
         "commandStack.execute",
         100_000,
@@ -157,6 +168,7 @@ async function playPanelInputPeerChange(
             if (peerWritten && removedElementsIn(registry, event.context).length > 0) {
                 commandsOnRemovedElements.push(event.command);
             }
+            if (importing) commandsDuringImport.push(event.command);
         },
     );
 
@@ -188,6 +200,7 @@ async function playPanelInputPeerChange(
     );
     const settled = {
         imports: [...imports],
+        commandsDuringImport: [...commandsDuringImport],
         peerChangeDrawn: peerRenamed,
         rootElementIds: canvas.getRootElements().map((root) => root.id),
         drawnElementCount: registry.filter((element) => !!element.parent && !element.labelTarget)
@@ -334,6 +347,9 @@ function expectImportedAndSyncing(observation: PanelInputObservation, drawnEleme
         .toBe(drawnElementCount);
     expect.soft(observation.laterDragReachedHost, "a later drag reaches the host").toBe(true);
     expect.soft(observation.imports, "import.done after the peer's write").toEqual(["ok"]);
+    expect
+        .soft(observation.commandsDuringImport, "commands run while the import cleared and drew")
+        .toEqual([]);
     expect.soft(observation.rootElementIds, "root elements").toEqual(["Process_Order"]);
     expect.soft(observation.logErrors, "errors the host logged").toEqual([]);
 }

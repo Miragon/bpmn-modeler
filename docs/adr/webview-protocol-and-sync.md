@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-11
+- Last reviewed: 2026-12-14
 
 ## Context
 
@@ -89,7 +89,7 @@ BPMN posts the blank text at its revision, and the page shows it read-only
 its last model editable, each edit is answered `stale` with the lost-edit notice, and a page
 rebuilt meanwhile stays blank. The DMN page skips a blank import and marks its revision
 imported, so posting it would write the last model into the emptied document; DMN has no lock
-and is outside [#2008](https://github.com/Miragon/bpmn-modeler/issues/2008). Each modeler
+yet, deferred under [#3100](https://github.com/Miragon/bpmn-modeler/issues/3100). Each modeler
 service adds only its document type and one `DocumentRenderParticipant` re-renders on a
 host change. The BPMN and DMN webviews and the element-template editor share
 `WebviewDocumentSync` (`libs/editor-chrome`), one rule with no per-editor switch. Form keeps its

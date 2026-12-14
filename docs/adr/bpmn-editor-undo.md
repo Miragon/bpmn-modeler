@@ -74,10 +74,11 @@ made it, so a co-writer's change came undone for everyone
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the
   least recent hidden pages is held in reserve should the memory cost bite.
 
-DMN and the form editor keep the document undo and are not retained
-([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)): outside the collaboration scope,
-and dmn-js keeps one stack per view. Costs: undo reaches back only to the last outside change or
-rebuild, and an undo back to the saved text leaves the tab dirty, since it is a normal edit.
+DMN and Form keep the document undo and are not retained for now, though DMN is in the collaboration
+scope; deferred under [#3100](https://github.com/Miragon/bpmn-modeler/issues/3100), since dmn-js
+keeps one stack per view and clears it on a view switch. Costs: Ctrl+Z can take back a co-writer's
+change ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)), undo reaches back only to the
+last outside change or rebuild, and an undo to the saved text leaves the tab dirty.
 
 ## Consequences and enforcement
 
