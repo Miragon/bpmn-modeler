@@ -70,6 +70,8 @@ function typeAnnotation(text: string): void {
     annotation.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+// Fake the timers before a literal or boxed expression view mounts: dmn-js never destroys
+// its FEEL editor, so a real lint timer would fire after jsdom closes the window.
 describe("DmnModeler input a dmn-js view editor still holds in its debounce", () => {
     beforeAll(() => {
         // dmn-js's content-editable reads innerText, which jsdom does not implement.
@@ -115,6 +117,7 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
         "reports and applies input waiting in the %s view",
         async (viewType) => {
             const handle = await openDecisions();
+            vi.useFakeTimers();
             await openViewOfType(handle, viewType);
             const applied = typeIntoActiveView(handle, "typed");
 
@@ -153,8 +156,8 @@ describe("DmnModeler input a dmn-js view editor still holds in its debounce", ()
         "applies input waiting in the %s view before dmn-js leaves it for the %s view",
         async (viewType, nextViewType) => {
             const handle = await openDecisions();
-            await openViewOfType(handle, viewType);
             vi.useFakeTimers();
+            await openViewOfType(handle, viewType);
             const applied = typeIntoActiveView(handle, "typed");
 
             await openViewOfType(handle, nextViewType);
