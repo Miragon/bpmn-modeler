@@ -104,6 +104,10 @@ function sideBarFocused(): Promise<boolean> {
     return vscode().page.evaluate(() => document.activeElement?.closest(".part.sidebar") != null);
 }
 
+function panelFocused(): Promise<boolean> {
+    return vscode().page.evaluate(() => document.activeElement?.closest(".part.panel") != null);
+}
+
 function templateIconOnCanvas(webview: FrameLocator, elementId: string): Promise<string | null> {
     return webview
         .locator(`.djs-shape[data-element-id="${elementId}"] .djs-visual image`)
@@ -203,6 +207,34 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
         expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
         expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("takes back no outside change by Ctrl+Z or Ctrl+Y with the focus in the Problems view", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await vscode().replaceInDocuments("file", 'name="Order checked"', 'name="Order verified"');
+        await expect
+            .poll(() =>
+                webview
+                    .locator(`.djs-element[data-element-id="${END_EVENT_ID}_label"] text`)
+                    .textContent(),
+            )
+            .toContain("Order verified");
+        await vscode().takeDocumentChanges(file);
+        await vscode().executeCommand("workbench.panel.markers.view.focus");
+        await expect.poll(panelFocused).toBe(true);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+y`);
+        await settle(webview);
+        const text = await documentText(file);
+        expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+        expect(await panelFocused()).toBe(true);
     });
 
     it("undoes an own edit from the palette's Undo in Diagram", async () => {

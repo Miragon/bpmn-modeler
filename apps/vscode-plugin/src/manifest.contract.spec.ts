@@ -289,7 +289,10 @@ describe("package.json ↔ code contract", () => {
                 when: DIAGRAM_HISTORY_KEY_WHEN,
             },
         ]);
-        expect(DIAGRAM_HISTORY_KEY_WHEN).toContain(`activeCustomEditorId == '${BPMN_VIEW_TYPE}'`);
+        // No focus key: VS Code's undo reads none, and the desktop app has no editorAreaFocus.
+        expect(DIAGRAM_HISTORY_KEY_WHEN).toBe(
+            `activeCustomEditorId == '${BPMN_VIEW_TYPE}' && !inputFocus && !terminalFocus && !filesExplorerFocus`,
+        );
         for (const [command, title] of [
             [UNDO_IN_DIAGRAM_CMD, "Undo in Diagram"],
             [REDO_IN_DIAGRAM_CMD, "Redo in Diagram"],
