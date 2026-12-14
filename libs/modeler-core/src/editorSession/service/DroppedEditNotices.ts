@@ -49,7 +49,9 @@ export class DroppedEditNotices {
         const session = this.store.captureEditorSession(editorId);
         return (outcome) => {
             try {
-                const drop = droppedSyncEdit(outcome);
+                const drop = droppedSyncEdit(outcome, {
+                    owesDocument: this.store.owesDocument(editorId),
+                });
                 if (!drop || !session || !this.store.isCurrentEditorSession(editorId, session)) {
                     return;
                 }

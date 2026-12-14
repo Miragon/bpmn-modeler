@@ -18,6 +18,11 @@ export type PostOutcome = "sent" | "unloaded" | "undelivered";
 /** What became of a document render: posted, or owed to a page kept hidden until it is shown. */
 export type RenderOutcome = PostOutcome | "owed";
 
+/** Whether the page did not take the post now: torn down while hidden, or owed it until it is shown. */
+export function missedByPage(outcome: RenderOutcome): boolean {
+    return outcome === "unloaded" || outcome === "owed";
+}
+
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
 interface SessionState {
     /** Keeps ordering-sensitive work scoped to the editor session that caused it. */
@@ -437,6 +442,24 @@ export class EditorSessionStore {
     async postDocumentRender(editorId: string, message: Command | Query): Promise<RenderOutcome> {
         if (this.owes(this.requireHandle(editorId), "document")) return "owed";
         return this.postUnlessUnloaded(editorId, message);
+    }
+
+    /**
+     * Posts a script tab's edit, or holds it while the page is kept hidden and
+     * owed its document: the store reports {@link subscribeToOwedPostEvent}
+     * for `scriptEdits` after the document's, and the caller replays the tab then.
+     *
+     * @throws If the post fails for any other reason than a page torn down while hidden.
+     */
+    async postScriptEdit(editorId: string, message: Command | Query): Promise<RenderOutcome> {
+        if (this.owes(this.requireHandle(editorId), "scriptEdits")) return "owed";
+        return this.postUnlessUnloaded(editorId, message);
+    }
+
+    /** Whether the page is kept hidden and owed its document, so it shows an older text than the document's. */
+    owesDocument(editorId: string): boolean {
+        const handle = this.editors.get(editorId);
+        return (handle && this.sessions.get(handle)?.owedPosts.isOwed("document")) ?? false;
     }
 
     /**

@@ -1309,6 +1309,27 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         }
     });
 
+    // The page is owed the outside change until it is shown, so it shows nothing new yet.
+    it("does not say the editor shows the file's content when its page is kept hidden", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        try {
+            const opened = await openOrder();
+            const { host, editor } = opened;
+            editor.hidePage({ keep: true });
+            await outsideChange(opened, renamed(ORDER, "Ship order", "Post order"));
+
+            editor.receive(new SyncDocumentCommand(renamed(ORDER, "Ship order", "Send order"), 0));
+            await settled();
+            await host.store.waitForEditorQueue(editor.id);
+
+            expect(await noticesAfter(opened)).toEqual([
+                `Your last edit of "Ship order" in order.bpmn was discarded: the file changed at the same time.`,
+            ]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     describe("with a script tab typed into while the page is kept hidden", () => {
         const SHIP_TASK = '<bpmn:task id="Task_Ship" name="Ship order" />';
         const scripted = (script: string) =>

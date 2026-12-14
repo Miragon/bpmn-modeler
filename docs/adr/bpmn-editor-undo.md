@@ -81,7 +81,12 @@ made it, so a co-writer's change came undone for everyone
   should cost no CPU. Templates, lint and settings reach the live page without a re-import (a
   template change may redraw shapes there: accepted); a plugin change rebuilds every BPMN page it
   affects, hidden ones too. A page torn down while hidden (DMN, Form) is posted to as before;
-  IntelliJ keeps its JCEF page and reports no visibility.
+  IntelliJ keeps its JCEF page and reports no visibility. Script-tab edits wait while the hidden
+  page is owed its document and follow its import once shown
+  ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)): the page would sync each at the
+  revision it last imported, each merge advances the revision, and from the 16th edit on no base
+  text is left. Cost: until the diagram is shown, the `.bpmn` lacks them; closing the diagram
+  still writes them into it.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the

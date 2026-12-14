@@ -9,6 +9,7 @@ function afterPosts(...posts: Post[]): { outcomes: OwedOrPosted[]; owed: OwedPos
     const owed = new OwedPosts();
     owed.paidOnShow("document");
     owed.paidOnShow("language");
+    owed.paidOnShow("scriptEdits");
     return { outcomes: posts.map(([kind, page]) => owed.post(kind, page)), owed };
 }
 
@@ -84,6 +85,34 @@ describe("OwedPosts", () => {
             outcomes: ["owe", "owe", "post"],
             dueOnShow: ["document"],
         },
+        // Without an owed document the page syncs a script edit at the current revision.
+        {
+            case: "a page kept hidden that is owed no document",
+            posts: [["scriptEdits", "keptHidden"]],
+            outcomes: ["post"],
+            dueOnShow: [],
+        },
+        {
+            case: "a page kept hidden that is owed only its language",
+            posts: [
+                ["language", "keptHidden"],
+                ["scriptEdits", "keptHidden"],
+            ],
+            outcomes: ["owe", "post"],
+            dueOnShow: ["language"],
+        },
+        // Script edits go after the document's import, so the page syncs them at its new revision.
+        {
+            case: "a page kept hidden that is owed its document",
+            posts: [
+                ["language", "keptHidden"],
+                ["document", "keptHidden"],
+                ["scriptEdits", "keptHidden"],
+                ["scriptEdits", "keptHidden"],
+            ],
+            outcomes: ["owe", "owe", "owe", "owe"],
+            dueOnShow: ["document", "scriptEdits", "language"],
+        },
     ])("posts or owes the posts to $case", ({ posts, outcomes, dueOnShow }) => {
         const result = afterPosts(...posts);
 
@@ -100,6 +129,32 @@ describe("OwedPosts", () => {
             "post",
             [],
         ]);
+    });
+
+    it("posts script edits nobody pays even to a page owed its document", () => {
+        const owed = new OwedPosts();
+        owed.paidOnShow("document");
+
+        expect([
+            owed.post("document", "keptHidden"),
+            owed.post("scriptEdits", "keptHidden"),
+            owed.pageChanged("shown"),
+        ]).toEqual(["owe", "post", ["document"]]);
+    });
+
+    it.each<{ posts: Post[]; owesDocument: boolean }>([
+        { posts: [], owesDocument: false },
+        { posts: [["language", "keptHidden"]], owesDocument: false },
+        { posts: [["document", "keptHidden"]], owesDocument: true },
+        {
+            posts: [
+                ["document", "keptHidden"],
+                ["document", "shown"],
+            ],
+            owesDocument: false,
+        },
+    ])("says whether it owes the document after $posts", ({ posts, owesDocument }) => {
+        expect(afterPosts(...posts).owed.isOwed("document")).toBe(owesDocument);
     });
 
     it("owes one catch-up for posts kept from a hidden page, and nothing on the next show", () => {

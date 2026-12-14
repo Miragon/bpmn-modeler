@@ -58,8 +58,39 @@ describe("droppedSyncEdit", () => {
                 elements: [{ elementId: "Task_1", elementName: "Ship order" }],
             },
         ],
+        [
+            "says the page cannot show a document the merge could not read",
+            { refusedMerge: "unreadableDocument", editedElements: [] },
+            {
+                cause: "staleRevision",
+                refusedMerge: "unreadableDocument",
+                elements: [],
+                fileNotShown: true,
+            },
+        ],
     ])("%s", (_case, outcome, dropped) => {
         expect(droppedSyncEdit(outcome)).toEqual(dropped);
+    });
+
+    it.each<[string, DocumentSyncOutcome, DroppedEdit | undefined]>([
+        ["a stale sync", "stale", { cause: "staleRevision", fileNotShown: true }],
+        [
+            "a sync the merge refused",
+            { refusedMerge: "noBase", editedElements: [] },
+            {
+                cause: "staleRevision",
+                refusedMerge: "noBase",
+                elements: [],
+                fileNotShown: true,
+            },
+        ],
+        [
+            "a refused write, whose notice names no file content",
+            "refused",
+            { cause: "writeRefused" },
+        ],
+    ])("says a page owed its document does not show the file for %s", (_case, outcome, dropped) => {
+        expect(droppedSyncEdit(outcome, { owesDocument: true })).toEqual(dropped);
     });
 });
 
