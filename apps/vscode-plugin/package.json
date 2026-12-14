@@ -506,6 +506,15 @@
                 "category": "Miragon BPMN Modeler"
             },
             {
+                "command": "bpmn-modeler.openDiagramDiff",
+                "title": "Open Diagram Diff",
+                "category": "Miragon BPMN Modeler",
+                "icon": {
+                    "light": "./icons/bpmn-light.svg",
+                    "dark": "./icons/bpmn-dark.svg"
+                }
+            },
+            {
                 "command": "bpmn-modeler.selectForCompare",
                 "title": "Select for Compare (BPMN)",
                 "category": "Miragon BPMN Modeler"
@@ -699,6 +708,10 @@
         ],
         "menus": {
             "commandPalette": [
+                {
+                    "command": "bpmn-modeler.openDiagramDiff",
+                    "when": "activeEditor == multiDiffEditor"
+                },
                 {
                     "command": "bpmn-modeler.openBpmnMergeView",
                     "when": "resource in bpmn-modeler.resolvableBpmnConflicts"
@@ -939,6 +952,11 @@
                 }
             ],
             "editor/title": [
+                {
+                    "command": "bpmn-modeler.openDiagramDiff",
+                    "group": "navigation",
+                    "when": "activeEditor == multiDiffEditor && bpmn-modeler.multiDiffShowsDiagrams"
+                },
                 {
                     "command": "bpmn-modeler.openBpmnMergeView",
                     "group": "navigation",

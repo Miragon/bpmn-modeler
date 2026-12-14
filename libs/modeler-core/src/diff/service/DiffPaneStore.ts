@@ -58,6 +58,16 @@ export class DiffPaneStore implements EditorSubscription {
     }
 
     /**
+     * Pre-registers an `scm` session the host opens itself, with its sides
+     * fixed as for `compare-files`, so a renamed file's panes meet and two
+     * commits keep their order; swept like a `compare-files` session when no
+     * pane arrives.
+     */
+    registerScm(beforeUri: string, afterUri: string): DiffSession {
+        return this.preRegister(DiffSession.forScmVersions(beforeUri, afterUri));
+    }
+
+    /**
      * Pre-registers a `merge` session before the host opens its panes, so they
      * attach to it and never to SCM pairing; swept like a `compare-files`
      * session when no pane arrives.

@@ -22,12 +22,17 @@ import {
     lastWorkspacePathSegment,
     MergeViewOpener,
     mergeViewEndedText,
+    scmDiffTabLabel,
     scmSides,
     SettingChange,
     WebviewMessageRouter,
 } from "@miragon/bpmn-modeler-core";
 import { ModelerPreferences } from "../../../shared/port/ModelerPreferences";
-import { isGitProvidedDocument, isMergeSideDocument } from "../../domain/documentRevision";
+import {
+    isGitProvidedDocument,
+    isMergeSideDocument,
+    revisionOfDocument,
+} from "../../domain/documentRevision";
 import { mergeViewEndedPage } from "./mergeViewEndedPage";
 import type { DiffPaneKeyboard } from "./MergeKeyboardController";
 import { DiffPaneStore } from "@miragon/bpmn-modeler-core";
@@ -151,6 +156,24 @@ export class DiffController {
             lastWorkspacePathSegment(leftUri.path),
             lastWorkspacePathSegment(rightUri.path),
         );
+        await this.openDiff(leftUri, rightUri, title);
+    }
+
+    /**
+     * Opens two versions of a file, as a multi-file diff lists them, as an SCM
+     * diff. The session is registered before `vscode.diff` with its sides
+     * fixed, so a renamed file's panes meet, which share no path to pair on.
+     */
+    async openScmDiff(beforeUri: Uri, afterUri: Uri): Promise<void> {
+        this.store.registerScm(beforeUri.toString(), afterUri.toString());
+        const title = scmDiffTabLabel(
+            { uri: beforeUri.toString(), revision: revisionOfDocument(beforeUri) },
+            { uri: afterUri.toString(), revision: revisionOfDocument(afterUri) },
+        );
+        await this.openDiff(beforeUri, afterUri, title);
+    }
+
+    private async openDiff(leftUri: Uri, rightUri: Uri, title: string): Promise<void> {
         try {
             await commands.executeCommand("vscode.diff", leftUri, rightUri, title, {
                 preview: false,

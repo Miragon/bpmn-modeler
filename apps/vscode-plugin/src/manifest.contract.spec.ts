@@ -46,6 +46,10 @@ import {
 import { ADD_ONS_VIEW_ID, REFRESH_ADD_ONS_CMD } from "./addOns/adapter/in/AddOnsViewProvider";
 import { REVIEW_ADD_ONS_CMD } from "./addOns/adapter/in/ReviewAddOnsCommand";
 import { OPEN_BPMN_MERGE_VIEW } from "./diff/adapter/in/MergeController";
+import {
+    MULTI_DIFF_SHOWS_DIAGRAMS_KEY,
+    OPEN_DIAGRAM_DIFF_COMMAND,
+} from "./diff/adapter/in/MultiDiffController";
 import { ACCEPT_ELEMENT_XML_MERGE } from "./diff/adapter/in/ElementXmlMergeController";
 import {
     MERGE_RESULT_SCHEME,
@@ -199,6 +203,7 @@ const CODE_COMMAND_IDS = [
     REFRESH_ADD_ONS_CMD,
     REVIEW_ADD_ONS_CMD,
     OPEN_BPMN_MERGE_VIEW,
+    OPEN_DIAGRAM_DIFF_COMMAND,
     ACCEPT_ELEMENT_XML_MERGE,
     ...Object.values(MERGE_PANE_COMMAND_IDS),
 ];
@@ -400,6 +405,20 @@ describe("package.json ↔ code contract", () => {
     // view or command of it may have run in a freshly opened window.
     it("activates in a workspace with a BPMN file, so a Merge Changes row offers the merge view before any editor opened", () => {
         expect(manifest.activationEvents).toContain("workspaceContains:**/*.bpmn");
+    });
+
+    it("offers Open Diagram Diff in a multi diff editor's title while it compares a diagram, gated on the key the controller sets", () => {
+        const multiDiff = "activeEditor == multiDiffEditor";
+
+        expect(manifest.contributes.menus["editor/title"]).toContainEqual({
+            command: OPEN_DIAGRAM_DIFF_COMMAND,
+            group: "navigation",
+            when: `${multiDiff} && ${MULTI_DIFF_SHOWS_DIAGRAMS_KEY}`,
+        });
+        expect(manifest.contributes.menus.commandPalette).toContainEqual({
+            command: OPEN_DIAGRAM_DIFF_COMMAND,
+            when: multiDiff,
+        });
     });
 
     it("offers Resolve in BPMN Merge View in the editor title and the palette for a resolvable file only", () => {
