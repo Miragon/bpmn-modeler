@@ -29,6 +29,12 @@ const NOTHING: CapturedInput = {};
 /** Fired after each replay, for measurements: what became of every step. */
 export const LOCAL_EDIT_REPLAYED_EVENT = "localEdit.replayed";
 
+/**
+ * Spike #3037, measurements only: fired at each capture; a listener that
+ * returns `false` discards the window, so that import replays nothing.
+ */
+export const LOCAL_EDIT_REPLAY_SWITCH_EVENT = "localEdit.replay";
+
 export type ReplayOutcome = "applied" | "alreadyThere" | "dropped" | "threw";
 
 export interface LocalEditReplayed {
@@ -42,7 +48,7 @@ export interface LocalEditReplayed {
 }
 
 interface ReplayEventBus {
-    fire(event: string, payload: LocalEditReplayed): void;
+    fire(event: string, payload?: LocalEditReplayed): unknown;
 }
 
 /**
@@ -63,6 +69,10 @@ export class LocalEditReplay implements ImportCarryParticipant {
 
     capture(): CapturedInput {
         const window = this.recorder.take();
+        const eventBus = this.services.liveService<ReplayEventBus>("eventBus");
+        if (eventBus?.fire(LOCAL_EDIT_REPLAY_SWITCH_EVENT) === false) {
+            return NOTHING;
+        }
         if (window.kind === "notReplayable") {
             const command = window.command;
             return {

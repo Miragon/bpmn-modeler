@@ -57,19 +57,28 @@ export class HostDocument {
     private dirty = false;
     private readonly versions: HostTextVersion[];
     private readonly revisionTexts = new Map<number, string>();
-    private readonly crossingEdits: CrossingEdits;
+    private crossingEditsMode: CrossingEdits;
     private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
 
     constructor(text: string, options: HostDocumentOptions = {}) {
         this.currentText = text;
         this.versions = [{ revision: 0, text, cause: "opened" }];
-        this.crossingEdits = options.crossingEdits ?? "merge";
+        this.crossingEditsMode = options.crossingEdits ?? "merge";
         this.admitMerged = options.admitMerged ?? admitMergedBpmn;
         this.rememberText(0, text);
     }
 
     get text(): string {
         return this.currentText;
+    }
+
+    get crossingEdits(): CrossingEdits {
+        return this.crossingEditsMode;
+    }
+
+    /** Spike #3037: one pairs page switches between a dropping and a merging host per strategy. */
+    set crossingEdits(mode: CrossingEdits) {
+        this.crossingEditsMode = mode;
     }
 
     get revision(): number {
@@ -120,7 +129,7 @@ export class HostDocument {
             this.rememberText(this.currentRevision, content);
             return { outcome: "accepted" };
         }
-        if (this.crossingEdits === "drop") {
+        if (this.crossingEditsMode === "drop") {
             return { outcome: "dropped", reason: "stale", base: undefined };
         }
         // writeBaseRevision: a sync without a revision was made on the opened text.
@@ -148,6 +157,34 @@ export class HostDocument {
 
     markSaved(): void {
         this.dirty = false;
+    }
+
+    /**
+     * Spike #3037, for the core's `CrossingEditMerge` run over this document:
+     * its `GuardedWrite` of a merged text at `revision`, which the core then
+     * follows with {@link advanceRevision}.
+     */
+    writeMergedAt(
+        text: string,
+        revision: number,
+        sides: CrossingEditSides,
+    ): "applied" | "unchanged" | "stale" {
+        if (revision !== this.currentRevision) return "stale";
+        if (text === this.currentText) return "unchanged";
+        this.change(text, "mergedWrite", sides);
+        return "applied";
+    }
+
+    /** `EditorSessionStore.markHostDocumentUpdated` after the core's merged write. */
+    advanceRevision(): number {
+        this.currentRevision += 1;
+        this.rememberText(this.currentRevision, this.currentText);
+        return this.currentRevision;
+    }
+
+    /** `EditorSessionStore.recordRevisionText` for the core's merge. */
+    recordRevisionText(revision: number, text: string): void {
+        this.overwriteText(revision, text);
     }
 
     private merge(base: string, ours: string): WebviewWriteResult {

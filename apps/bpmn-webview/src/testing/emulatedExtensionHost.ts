@@ -17,6 +17,7 @@ import {
 } from "../adapter/out/browserPreview/previewCommands";
 import type { BpmnWebviewCommand, BpmnWebviewHost } from "../port/hostChannel";
 import type { WebviewState } from "../port/webviewState";
+import type { CoreCrossingEditMerge } from "./coreCrossingEditMerge";
 import { DesignIqSavePolicy } from "./designIqSavePolicy";
 import { FlushRoundTrip } from "./flushRoundTrip";
 import {
@@ -132,6 +133,10 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     private closed = false;
     private readonly fileOffer: HostFileOffer;
     private appliedThroughSync = 0;
+    private coreMerge: CoreCrossingEditMerge | undefined;
+    /** Core merges running and commands queued behind them, as `orderedDocumentDispatch` keeps order. */
+    private busy = 0;
+    private tail: Promise<void> = Promise.resolve();
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
         this.webviewState = options.webviewState;
@@ -211,9 +216,25 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.toHost.delayMs = latency.webviewToHostMs ?? this.toHost.delayMs;
     }
 
-    /** Whether a message is still on its way in either direction. */
+    /** Whether a message is still on its way in either direction, or waits for a core merge. */
     hasMessagesInFlight(): boolean {
-        return this.toWebview.hasPending() || this.toHost.hasPending();
+        return this.toWebview.hasPending() || this.toHost.hasPending() || this.busy > 0;
+    }
+
+    /** What the host does with a page sync made against a replaced revision, from now on. */
+    setCrossingEdits(mode: CrossingEdits): void {
+        this.document.crossingEdits = mode;
+    }
+
+    /**
+     * Spike #3037: with `merge`, a stale sync goes through the core's own
+     * `CrossingEditMerge` and BPMN gate (async, as in VS Code) instead of the
+     * emulator's synchronous stand-in; `undefined` restores the stand-in.
+     */
+    useCoreCrossingEditMerge(
+        coreMergeOf: ((document: HostDocument) => CoreCrossingEditMerge) | undefined,
+    ): void {
+        this.coreMerge = coreMergeOf?.(this.document);
     }
 
     /**
@@ -275,8 +296,74 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     }
 
     private handle(command: BpmnWebviewCommand): void {
+        if (this.busy === 0) {
+            const merging = this.handleNow(command);
+            if (merging) this.track(merging);
+            return;
+        }
+        this.track(this.tail.then(() => this.handleNow(command)));
+    }
+
+    private track(work: Promise<void>): void {
+        this.busy++;
+        this.tail = work
+            .catch((error: unknown) => console.error("emulated host command failed", error))
+            .finally(() => {
+                this.busy--;
+            });
+    }
+
+    private handleNow(command: BpmnWebviewCommand): Promise<void> | undefined {
         this.receivedCommands.push(command);
+        if (
+            command.type === "SyncDocumentCommand" &&
+            this.coreMerge &&
+            this.document.crossingEdits === "merge" &&
+            !this.document.isRevisionCurrent(command.documentRevision)
+        ) {
+            return this.applySyncThroughCore(command, this.coreMerge);
+        }
         routePreviewCommand(this.commands, command, this.previewSession);
+        return undefined;
+    }
+
+    private async applySyncThroughCore(
+        sync: SyncDocumentCommand,
+        coreMerge: CoreCrossingEditMerge,
+    ): Promise<void> {
+        const sequence = this.syncs.length + 1;
+        const previouslyApplied = this.appliedThroughSync;
+        this.appliedThroughSync = sequence;
+        const textBefore = this.document.text;
+        const base = this.document.textAt(sync.documentRevision ?? 0);
+        const result = await coreMerge(sync.content, sync.documentRevision);
+        const outcome: DocumentSyncOutcome =
+            result === "merged" || result === "alreadyMerged" ? result : "dropped";
+        if (outcome === "dropped") {
+            this.appliedThroughSync = previouslyApplied;
+            const reason =
+                typeof result === "object" && "refusedMerge" in result
+                    ? result.refusedMerge
+                    : String(result);
+            this.droppedWrites.push({
+                via: "sync",
+                documentRevision: sync.documentRevision,
+                content: sync.content,
+                hostText: textBefore,
+                hostRevision: this.document.revision,
+                reason: reason as DropReason,
+                base,
+            });
+        }
+        if (outcome === "merged") this.display();
+        if (this.document.text !== textBefore) this.designIq?.documentChanged();
+        this.syncs.push({
+            sequence,
+            outcome,
+            documentRevision: sync.documentRevision,
+            content: sync.content,
+            at: performance.now(),
+        });
     }
 
     private display(): void {

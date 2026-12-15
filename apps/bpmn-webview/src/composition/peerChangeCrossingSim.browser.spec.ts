@@ -39,6 +39,12 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   default.
  * - VITE_PEER_SIM_PAIRS_HOST_MERGE: `1` has the pairs' host merge a page sync
  *   that crossed a page strategy's `receiveFromHost`; it drops it otherwise.
+ *   A page strategy may set its own host mode (`pageReplayBehindLineMerge`).
+ * - VITE_PEER_SIM_PAGE_STRATEGIES: a regex on the page strategies' names; all
+ *   of them when unset.
+ * - VITE_PEER_SIM_CORE_MERGE: `1` has a merging host run the core's own
+ *   `CrossingEditMerge` and BPMN gate (async) instead of the emulator's
+ *   stand-in, in the timed runs too.
  * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default; each one run per
  *   configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
@@ -82,6 +88,8 @@ const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
 // Only a page strategy's receiveFromHost writes at a replaced revision; the edits never do.
 const PAIRS_HOST_CROSSING_EDITS =
     import.meta.env.VITE_PEER_SIM_PAIRS_HOST_MERGE === "1" ? "merge" : "drop";
+const PAGE_STRATEGY_FILTER = new RegExp(String(import.meta.env.VITE_PEER_SIM_PAGE_STRATEGIES ?? ""));
+const CORE_MERGE = import.meta.env.VITE_PEER_SIM_CORE_MERGE === "1";
 const PAIR_MODEL_NAMES = String(
     import.meta.env.VITE_PEER_SIM_PAIR_MODELS ?? "small,gateway,lanes",
 ).split(",");
@@ -154,6 +162,7 @@ async function loadSimulation() {
         syncTiming,
         webviewUnderTest,
         composition,
+        coreMerge,
     ] = await Promise.all([
         import("@miragon/bpmn-modeler-shared"),
         import("../__fixtures__/c7-order-process"),
@@ -164,6 +173,7 @@ async function loadSimulation() {
         import("../testing/syncTiming"),
         import("../testing/webviewUnderTest"),
         import("./bootstrap"),
+        import("../testing/coreCrossingEditMerge"),
     ]);
     return {
         lineChanges: shared.lineChanges,
@@ -179,6 +189,7 @@ async function loadSimulation() {
             ourHost: crossingStrategy(shared.mergeCrossingEdit),
         } satisfies Record<string, MergeStrategy>,
         admitMerged: gate.admitMergedBpmn,
+        coreCrossingEditMergeOf: coreMerge.coreCrossingEditMergeOf,
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         pairModels: {
             small: fixture.C7_ORDER_PROCESS_XML,
@@ -509,6 +520,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     crossingEdits: HOST_MERGES ? "merge" : "drop",
                 });
                 const { host, surface } = webview;
+                if (CORE_MERGE) host.useCoreCrossingEditMerge(sim.coreCrossingEditMergeOf);
                 await sim.pause(500);
 
                 const registry = surface.get<ElementRegistry>("elementRegistry");
@@ -1136,6 +1148,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         preAndPost: predicted(meanAccept + meanPre),
                     },
                     hostMerges: HOST_MERGES,
+                    coreMerge: CORE_MERGE && HOST_MERGES,
                     replay,
                     lostByElement: {
                         different: losses.filter((loss) => loss.element === "different").length,
@@ -1303,6 +1316,18 @@ interface PairPage {
     /** Imports `xml` on the live surface, past the host and the kernel's reload. */
     importXML(xml: string): Promise<void>;
     /**
+     * Puts `xml` on the page through the host, as an outside change the page
+     * imports with the replay switched off, so the host's revision text, its
+     * revision and the page's revision agree: a page sync made next is merged
+     * against `xml`. Resolves with the revision the host holds `xml` at.
+     */
+    openThroughHost(xml: string): Promise<number>;
+    /**
+     * Waits until no message is on its way, the host merges nothing and the
+     * host holds the page's text; `false` when that does not happen in time.
+     */
+    settle(timeoutMs?: number): Promise<boolean>;
+    /**
      * Writes `xml` into the host document as a peer would, ahead of the page's
      * syncs still on their way, so they cross it; the host pushes it and the
      * page imports it through the kernel's reload. Resolves once that import
@@ -1333,6 +1358,9 @@ type PageStrategy = (pair: PagePair, page: PairPage) => Promise<PageResult>;
 
 // packages/bpmn-modeler/src/kernel/service/localEditReplay.ts fires it after each replay.
 const LOCAL_EDIT_REPLAYED_EVENT = "localEdit.replayed";
+// ...and this one at each capture: a listener that answers `false` switches that replay off.
+const LOCAL_EDIT_REPLAY_SWITCH_EVENT = "localEdit.replay";
+const NO_REPLAY = () => false;
 
 interface LocalEditReplayed {
     readonly notReplayable?: string;
@@ -1429,13 +1457,62 @@ async function undoProbe(
     }
 }
 
-const PAGE_STRATEGIES: Record<string, PageStrategy> = {
-    // Way 2 on the real kernel path: the local edit on the live page, the peer's text
-    // through the host (the page's sync crosses it), the kernel's replay, the export.
-    pageReplay: async ({ opened, local, peer }, page) => {
+interface CrossingOnThePage {
+    /** What the host does with the page's sync that crossed the peer's text. */
+    readonly host: "drop" | "coreMerge";
+    /** Whether the kernel replays the local edit after it imports the peer's text. */
+    readonly replay: boolean;
+}
+
+/** What the host made of the page's syncs of one pair, in order: `merged`, `dropped:sameLines`, ... */
+function hostOutcomesOf(
+    host: EmulatedExtensionHost,
+    syncsBefore: number,
+    droppedBefore: number,
+): string {
+    const dropped = host.droppedWrites.slice(droppedBefore);
+    let droppedAt = 0;
+    const outcomes = host.syncs.slice(syncsBefore).map((sync) => {
+        if (sync.outcome !== "dropped") return sync.outcome;
+        const reason = dropped.filter((write) => write.via === "sync")[droppedAt++]?.reason;
+        return `dropped:${reason ?? "?"}`;
+    });
+    return outcomes.join(",") || "none";
+}
+
+/** The base the host merged the pair's first page sync against, when it merged or refused one. */
+function firstSyncBaseOf(
+    host: EmulatedExtensionHost,
+    syncsBefore: number,
+    historyBefore: number,
+    droppedBefore: number,
+): string | undefined {
+    const first = host.syncs[syncsBefore];
+    if (!first) return undefined;
+    const merged = host.history
+        .slice(historyBefore)
+        .find((version) => version.sides?.ours === first.content);
+    if (merged?.sides) return merged.sides.base;
+    return host.droppedWrites
+        .slice(droppedBefore)
+        .find((write) => write.via === "sync" && write.content === first.content)?.base;
+}
+
+/**
+ * The local edit on the live page, the peer's text through the host (the
+ * page's sync crosses it), then whatever the host and the kernel make of it:
+ * a dropping host and the replay is Way 2 as planned; a host that runs the
+ * core's line merge and gate, with the replay behind it, is VS Code's setup.
+ */
+function crossingOnThePage({ host: hostMode, replay }: CrossingOnThePage): PageStrategy {
+    return async ({ opened, local, peer }, page) => {
         const { host, surface } = page.webview;
-        if (host.text === peer.text) return { note: "skipped: the host held the peer's text" };
-        await page.importXML(opened);
+        host.setCrossingEdits(hostMode === "drop" ? "drop" : "merge");
+        host.useCoreCrossingEditMerge(
+            hostMode === "coreMerge" ? sim.coreCrossingEditMergeOf : undefined,
+        );
+        const baseRevision = await page.openThroughHost(opened);
+        const openedDiffers = (await page.exportXML()) !== opened;
         const replays: LocalEditReplayed[] = [];
         const onReplayed = (event: unknown) => {
             const { notReplayable, steps } = event as LocalEditReplayed;
@@ -1443,8 +1520,11 @@ const PAGE_STRATEGIES: Record<string, PageStrategy> = {
         };
         const eventBus = surface.get<EventBus>("eventBus");
         eventBus.on(LOCAL_EDIT_REPLAYED_EVENT, onReplayed);
+        if (!replay) eventBus.on(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
         const lossesBefore = host.lostEdits.length;
         const droppedBefore = host.droppedWrites.length;
+        const syncsBefore = host.syncs.length;
+        const historyBefore = host.history.length;
         try {
             if (local.kind === "labelMove") {
                 // The move tool's command; the pairs' moveShape is a command no user gesture issues.
@@ -1461,40 +1541,57 @@ const PAGE_STRATEGIES: Record<string, PageStrategy> = {
             }
             const made = await page.exportXML();
             await page.receiveFromHost(peer.text);
-            await vi
-                .waitFor(() => expect(replays.length).toBeGreaterThan(0), {
-                    timeout: 1_000,
-                    interval: 5,
-                })
-                .catch(() => undefined);
+            if (replay) {
+                await vi
+                    .waitFor(() => expect(replays.length).toBeGreaterThan(0), {
+                        timeout: 1_000,
+                        interval: 5,
+                    })
+                    .catch(() => undefined);
+            }
+            const settled = await page.settle();
             const text = await page.exportXML();
-            const accepted = await vi
-                .waitFor(
-                    () => {
-                        expect(host.hasMessagesInFlight()).toBe(false);
-                        expect(host.text).toBe(text);
-                    },
-                    { timeout: 3_000, interval: 5 },
-                )
-                .then(() => true)
-                .catch(() => false);
-            const applied = replays.some((replay) =>
-                replay.steps.some((step) => step.outcome === "applied"),
+            const firstSync = host.syncs[syncsBefore];
+            const firstBase = firstSyncBaseOf(host, syncsBefore, historyBefore, droppedBefore);
+            const applied = replays.some((entry) =>
+                entry.steps.some((step) => step.outcome === "applied"),
             );
-            const undoNotes = applied ? await undoProbe(opened, local, peer, text, page) : [];
+            const canUndo = surface.get<HistoryStack>("commandStack").canUndo();
+            const undoNotes =
+                applied && canUndo
+                    ? await undoProbe(opened, local, peer, text, page)
+                    : applied
+                      ? ["undo=stackEmpty"]
+                      : [];
             const note = [
-                `replay=${replayNoteOf(replays)}`,
+                `replay=${replay ? replayNoteOf(replays) : "off"}`,
+                `host=${hostOutcomesOf(host, syncsBefore, droppedBefore)}`,
                 ...undoNotes,
                 `loss=${host.lostEdits.length - lossesBefore}`,
                 `hostDropped=${host.droppedWrites.length - droppedBefore}`,
                 ...(made === local.text ? [] : ["madeDiffers"]),
-                ...(accepted ? [] : ["hostDiffers"]),
+                ...(settled ? [] : ["hostDiffers"]),
+                ...(openedDiffers ? ["openedDiffers"] : []),
+                ...(firstSync && firstSync.documentRevision !== baseRevision
+                    ? [`firstSyncAt=${firstSync.documentRevision}/${baseRevision}`]
+                    : []),
+                ...(firstBase !== undefined && firstBase !== opened ? ["baseWrong"] : []),
             ].join(" ");
             return { text, note };
         } finally {
             eventBus.off(LOCAL_EDIT_REPLAYED_EVENT, onReplayed);
+            if (!replay) eventBus.off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
         }
-    },
+    };
+}
+
+const ALL_PAGE_STRATEGIES: Record<string, PageStrategy> = {
+    // Way 2 as planned: a host that drops the crossed sync, the kernel's replay.
+    pageReplay: crossingOnThePage({ host: "drop", replay: true }),
+    // VS Code's setup: the core's line merge and gate first; the replay where it refuses.
+    pageReplayBehindLineMerge: crossingOnThePage({ host: "coreMerge", replay: true }),
+    // The harness check: with the replay off, the page must end where ourHost does.
+    pageLineMergeOnly: crossingOnThePage({ host: "coreMerge", replay: false }),
     // Upper bound of a replay: the local edit's intent made again on the peer's text,
     // so a rename appends its marker to the peer's name.
     pageRecipe: async ({ local, peer }, page) => {
@@ -1507,6 +1604,10 @@ const PAGE_STRATEGIES: Record<string, PageStrategy> = {
         return { text: await page.exportXML() };
     },
 };
+
+const PAGE_STRATEGIES: Record<string, PageStrategy> = Object.fromEntries(
+    Object.entries(ALL_PAGE_STRATEGIES).filter(([name]) => PAGE_STRATEGY_FILTER.test(name)),
+);
 
 function addedLines(before: string, after: string): string[] {
     return (sim.lineChanges(before, after) ?? []).flatMap((change) => change.added);
@@ -1706,10 +1807,45 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     }
                 }
 
+                const exportXML = async () => (await saver.saveXML({ format: true })).xml ?? "";
+                const converged = (timeoutMs: number) =>
+                    vi
+                        .waitFor(
+                            async () => {
+                                expect(webview.host.hasMessagesInFlight()).toBe(false);
+                                expect(await exportXML()).toBe(webview.host.text);
+                            },
+                            { timeout: timeoutMs, interval: 10 },
+                        )
+                        .then(() => true)
+                        .catch(() => false);
                 const page: PairPage = {
                     webview,
                     importXML: async (xml) => {
                         await saver.importXML(xml);
+                    },
+                    openThroughHost: async (xml) => {
+                        await converged(5_000);
+                        const eventBus = surface.get<EventBus>("eventBus");
+                        eventBus.on(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
+                        try {
+                            if (webview.host.text === xml) {
+                                // Empties the replay window; the host already holds xml at the page's revision.
+                                await saver.importXML(xml);
+                            } else {
+                                await page.receiveFromHost(xml);
+                            }
+                            await converged(5_000);
+                        } finally {
+                            eventBus.off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
+                        }
+                        return webview.host.revision;
+                    },
+                    settle: async (timeoutMs = 5_000) => {
+                        if (!(await converged(timeoutMs))) return false;
+                        // The kernel replays after import.done; a replay's sync may still come.
+                        await sim.pause(30);
+                        return converged(timeoutMs);
                     },
                     receiveFromHost: async (xml) => {
                         if (webview.host.text === xml) return;
@@ -1725,7 +1861,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     },
                     makeEdit: (kind, elementId, tag) =>
                         makeEdit(kind, registry.get(elementId) as unknown as PairElement, tag),
-                    exportXML: async () => (await saver.saveXML({ format: true })).xml ?? "",
+                    exportXML,
                 };
                 const pageResults = new Map<string, PageResult>();
                 const pageKey = (strategy: string, localIndex: number, peerIndex: number) =>
