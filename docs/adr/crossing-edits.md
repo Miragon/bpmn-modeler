@@ -66,9 +66,10 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   draws a flow off its shapes although each side drawing it drew its first and last waypoint in
   its source's and target's bounds (2 px tolerance): a move of a task crossing an append to it
   kept the new flow at the task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)).
-  A flow a side already drew detached is left alone. It tests the box, not the outline
-  `bpmn-merge` repairs against: a refusal drops the user's edit, so only an end in empty space
-  counts. The list rule runs first because a route both changed may also be detached, and
+  A flow a side already drew detached is left alone, so a file that has one still merges. It tests
+  the box, not the outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal
+  drops the user's edit, so only an end in empty space counts, and an end inside the shape or at an
+  event's box corner is admitted. The list rule runs first because a route both changed may also be detached, and
   `sameProperty` names the cause.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
@@ -106,9 +107,7 @@ per merge in the editor queue, three times when the merged text warns: a merge t
 changed needs its ends read; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), and later syncs
 wait that long. At 2000 nodes the list rule takes 34 ms of that and the flow rule 8 ms, 24 ms where
 the merged text draws a flow detached and both sides are read. Both read each text through one tag
-reader that stops a tag at the next `<`, so a crafted text costs linear time; that reader costs the
-clean merge about 14 ms at 2000 nodes over the patterns it replaced, which backtracked
-polynomially. A move at one end of a flow crossing a move at
+reader that stops a tag at the next `<`, so a crafted text costs linear time. A move at one end of a flow crossing a move at
 its other end or a bend edit of the flow still merges into a route neither drew while its ends
 touch their shapes, as these are edits of different elements. A rename that also gives the DI
 node a new id, which no bpmn-js edit does, makes the list that side's alone, so two changes of it
