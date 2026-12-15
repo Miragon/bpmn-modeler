@@ -137,6 +137,9 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     /** Core merges running and commands queued behind them, as `orderedDocumentDispatch` keeps order. */
     private busy = 0;
     private tail: Promise<void> = Promise.resolve();
+    private postedSyncs = 0;
+    private verdictFirst = false;
+    private pushHeld = false;
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
         this.webviewState = options.webviewState;
@@ -218,7 +221,21 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
 
     /** Whether a message is still on its way in either direction, or waits for a core merge. */
     hasMessagesInFlight(): boolean {
-        return this.toWebview.hasPending() || this.toHost.hasPending() || this.busy > 0;
+        return (
+            this.toWebview.hasPending() || this.toHost.hasPending() || this.busy > 0 || this.pushHeld
+        );
+    }
+
+    /**
+     * Spike #3037, "line merge first, replay on refusal": while a page sync is
+     * on its way or being merged, the page gets no new text; once the host has
+     * answered every sync, it gets the text the document then holds (the merged
+     * one, or the peer's after a refusal). No host sends this answer today: it
+     * stands for a page that waits for its syncs' verdict before it imports.
+     */
+    answerSyncsBeforePushing(on: boolean): void {
+        this.verdictFirst = on;
+        this.releaseHeldPush();
     }
 
     /** What the host does with a page sync made against a replaced revision, from now on. */
@@ -283,6 +300,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     postMessage(message: BpmnWebviewCommand): void {
         if (this.closed) return;
         const sent = structuredClone(message);
+        if (sent.type === "SyncDocumentCommand") this.postedSyncs++;
         this.toHost.send(() => this.handle(sent));
     }
 
@@ -364,9 +382,21 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
             content: sync.content,
             at: performance.now(),
         });
+        this.releaseHeldPush();
+    }
+
+    private releaseHeldPush(): void {
+        if (!this.pushHeld) return;
+        if (this.verdictFirst && this.postedSyncs > this.syncs.length) return;
+        this.pushHeld = false;
+        this.display();
     }
 
     private display(): void {
+        if (this.verdictFirst && this.postedSyncs > this.syncs.length) {
+            this.pushHeld = true;
+            return;
+        }
         const { text, revision } = this.document;
         const push = new BpmnFileQuery(
             text,
@@ -399,6 +429,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
             content: sync.content,
             at: performance.now(),
         });
+        this.releaseHeldPush();
     }
 
     private writeFromWebview(

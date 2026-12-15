@@ -45,6 +45,9 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * - VITE_PEER_SIM_CORE_MERGE: `1` has a merging host run the core's own
  *   `CrossingEditMerge` and BPMN gate (async) instead of the emulator's
  *   stand-in, in the timed runs too.
+ * - VITE_PEER_SIM_REPLAY_ON_REFUSAL: `1` has the timed runs' page wait for
+ *   the host's verdict on its syncs before it imports, and replay only after
+ *   a refusal (`replayOnRefusal`); the kernel replays at every import otherwise.
  * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default; each one run per
  *   configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
@@ -90,6 +93,7 @@ const PAIRS_HOST_CROSSING_EDITS =
     import.meta.env.VITE_PEER_SIM_PAIRS_HOST_MERGE === "1" ? "merge" : "drop";
 const PAGE_STRATEGY_FILTER = new RegExp(String(import.meta.env.VITE_PEER_SIM_PAGE_STRATEGIES ?? ""));
 const CORE_MERGE = import.meta.env.VITE_PEER_SIM_CORE_MERGE === "1";
+const REPLAY_ON_REFUSAL = import.meta.env.VITE_PEER_SIM_REPLAY_ON_REFUSAL === "1";
 const PAIR_MODEL_NAMES = String(
     import.meta.env.VITE_PEER_SIM_PAIR_MODELS ?? "small,gateway,lanes",
 ).split(",");
@@ -600,6 +604,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                     const { notReplayable, steps } = event as LocalEditReplayed;
                     replays.push({ notReplayable, steps });
                 });
+                const replayGate = REPLAY_ON_REFUSAL ? replayOnRefusal(host, eventBus) : undefined;
                 const imports: ImportRecord[] = [];
                 let representedRevision = 0;
                 const canvasHas = (edit: LocalEdit): boolean =>
@@ -862,6 +867,8 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 const pageNoticeMarkers = lostTexts.flatMap((loss) => markersIn(loss, "L"));
                 const noticed = [...new Set([...hostNoticeMarkers, ...pageNoticeMarkers])];
                 const replay = {
+                    onRefusal: replayGate !== undefined,
+                    gate: replayGate ? countBy(replayGate.decisions, (decision) => decision) : {},
                     events: replays.length,
                     notReplayable: replays.filter((r) => r.notReplayable).length,
                     steps: countBy(replayedSteps, (step) => step.outcome),
@@ -1367,6 +1374,40 @@ const LOCAL_EDIT_REPLAYED_EVENT = "localEdit.replayed";
 const LOCAL_EDIT_REPLAY_SWITCH_EVENT = "localEdit.replay";
 const NO_REPLAY = () => false;
 
+type ReplayGateDecision = "replay" | "skipped";
+
+/**
+ * "Line merge first, replay on refusal" (plan section 5 Q2): the page imports
+ * only once the host answered every sync it sent, and an import replays the
+ * window only when the host refused one of them since the previous import;
+ * otherwise the host merged them into the text the page imports, and the
+ * window goes. Neither the verdict nor the wait exists in a host today.
+ */
+function replayOnRefusal(
+    host: EmulatedExtensionHost,
+    eventBus: EventBus,
+): { readonly decisions: readonly ReplayGateDecision[]; dispose(): void } {
+    const refusedSyncs = () => host.droppedWrites.filter((write) => write.via === "sync").length;
+    let refusedAtLastImport = refusedSyncs();
+    const decisions: ReplayGateDecision[] = [];
+    const gate = () => {
+        const refused = refusedSyncs();
+        const decision: ReplayGateDecision = refused > refusedAtLastImport ? "replay" : "skipped";
+        refusedAtLastImport = refused;
+        decisions.push(decision);
+        return decision === "replay" ? undefined : false;
+    };
+    host.answerSyncsBeforePushing(true);
+    eventBus.on(LOCAL_EDIT_REPLAY_SWITCH_EVENT, gate);
+    return {
+        decisions,
+        dispose: () => {
+            eventBus.off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, gate);
+            host.answerSyncsBeforePushing(false);
+        },
+    };
+}
+
 interface LocalEditReplayed {
     readonly notReplayable?: string;
     readonly steps: readonly {
@@ -1465,8 +1506,12 @@ async function undoProbe(
 interface CrossingOnThePage {
     /** What the host does with the page's sync that crossed the peer's text. */
     readonly host: "drop" | "coreMerge";
-    /** Whether the kernel replays the local edit after it imports the peer's text. */
-    readonly replay: boolean;
+    /**
+     * When the kernel replays the local edit: at every import (the kernel as
+     * built), only after the host refused the crossed sync ({@link replayOnRefusal},
+     * the page waiting for the verdict), or never (the verdict wait kept).
+     */
+    readonly replay: "everyImport" | "onRefusal" | "off";
 }
 
 /** What the host made of the page's syncs of one pair, in order: `merged`, `dropped:sameLines`, ... */
@@ -1525,7 +1570,9 @@ function crossingOnThePage({ host: hostMode, replay }: CrossingOnThePage): PageS
         };
         const eventBus = surface.get<EventBus>("eventBus");
         eventBus.on(LOCAL_EDIT_REPLAYED_EVENT, onReplayed);
-        if (!replay) eventBus.on(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
+        // Installed after the open, so the open's import is no verdict.
+        const gate = replay === "everyImport" ? undefined : replayOnRefusal(host, eventBus);
+        if (replay === "off") eventBus.on(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
         const lossesBefore = host.lostEdits.length;
         const droppedBefore = host.droppedWrites.length;
         const syncsBefore = host.syncs.length;
@@ -1546,7 +1593,10 @@ function crossingOnThePage({ host: hostMode, replay }: CrossingOnThePage): PageS
             }
             const made = await page.exportXML();
             await page.receiveFromHost(peer.text);
-            if (replay) {
+            const replayExpected =
+                replay === "everyImport" ||
+                (replay === "onRefusal" && gate!.decisions.includes("replay"));
+            if (replayExpected) {
                 await vi
                     .waitFor(() => expect(replays.length).toBeGreaterThan(0), {
                         timeout: 1_000,
@@ -1569,7 +1619,8 @@ function crossingOnThePage({ host: hostMode, replay }: CrossingOnThePage): PageS
                       ? ["undo=stackEmpty"]
                       : [];
             const note = [
-                `replay=${replay ? replayNoteOf(replays) : "off"}`,
+                `replay=${replay === "off" ? "off" : replayNoteOf(replays)}`,
+                ...(gate && replay !== "off" ? [`gate=${gate.decisions.join("+") || "none"}`] : []),
                 `host=${hostOutcomesOf(host, syncsBefore, droppedBefore)}`,
                 ...undoNotes,
                 `loss=${host.lostEdits.length - lossesBefore}`,
@@ -1585,18 +1636,24 @@ function crossingOnThePage({ host: hostMode, replay }: CrossingOnThePage): PageS
             return { text, note, ...(made === local.text ? {} : { made }) };
         } finally {
             eventBus.off(LOCAL_EDIT_REPLAYED_EVENT, onReplayed);
-            if (!replay) eventBus.off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
+            if (replay === "off") eventBus.off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
+            gate?.dispose();
         }
     };
 }
 
 const ALL_PAGE_STRATEGIES: Record<string, PageStrategy> = {
     // Way 2 as planned: a host that drops the crossed sync, the kernel's replay.
-    pageReplay: crossingOnThePage({ host: "drop", replay: true }),
-    // VS Code's setup: the core's line merge and gate first; the replay where it refuses.
-    pageReplayBehindLineMerge: crossingOnThePage({ host: "coreMerge", replay: true }),
+    pageReplay: crossingOnThePage({ host: "drop", replay: "everyImport" }),
+    // VS Code's setup: the core's line merge and gate first; the replay only where it refuses.
+    pageReplayBehindLineMerge: crossingOnThePage({ host: "coreMerge", replay: "onRefusal" }),
+    // The first composite run: the replay at every import, racing the host's merge.
+    pageReplayEveryImportBehindLineMerge: crossingOnThePage({
+        host: "coreMerge",
+        replay: "everyImport",
+    }),
     // The harness check: with the replay off, the page must end where ourHost does.
-    pageLineMergeOnly: crossingOnThePage({ host: "coreMerge", replay: false }),
+    pageLineMergeOnly: crossingOnThePage({ host: "coreMerge", replay: "off" }),
     // Upper bound of a replay: the local edit's intent made again on the peer's text,
     // so a rename appends its marker to the peer's name.
     pageRecipe: async ({ local, peer }, page) => {

@@ -62,4 +62,48 @@ describe("the emulated host's applied-through sequence", () => {
             [2, 1],
         ]);
     });
+
+    describe("with the verdict first (line merge first, replay on refusal)", () => {
+        const pushedTexts: string[] = [];
+        const recordText = (event: MessageEvent) => {
+            const data = event.data as Record<string, unknown>;
+            if (data?.type === "BpmnFileQuery") pushedTexts.push(String(data.content));
+        };
+
+        afterEach(() => {
+            pushedTexts.length = 0;
+            window.removeEventListener("message", recordText);
+        });
+
+        it("holds the peer's text while a page sync is on its way and pushes the merged text instead", async () => {
+            host = new EmulatedExtensionHost(C7_ORDER_PROCESS_XML);
+            host.answerSyncsBeforePushing(true);
+            window.addEventListener("message", recordText);
+
+            host.postMessage(new SyncDocumentCommand(OURS, 0));
+            host.peerWrite(THEIRS);
+            expect(host.hasMessagesInFlight()).toBe(true);
+            await vi.waitFor(() => expect(host?.hasMessagesInFlight()).toBe(false));
+
+            expect(host.syncs.map(({ outcome }) => outcome)).toEqual(["merged"]);
+            expect(host.pushes.map((push) => push.appliedThroughSync)).toEqual([1]);
+            expect(pushedTexts).toEqual([host.text]);
+            expect(host.text).toContain("Check order [L]");
+            expect(host.text).toContain("Ship order [P]");
+        });
+
+        it("pushes the peer's text once the host refused the crossed sync", async () => {
+            host = new EmulatedExtensionHost(C7_ORDER_PROCESS_XML, { crossingEdits: "drop" });
+            host.answerSyncsBeforePushing(true);
+            window.addEventListener("message", recordText);
+
+            host.postMessage(new SyncDocumentCommand(OURS, 0));
+            host.peerWrite(THEIRS);
+            await vi.waitFor(() => expect(host?.hasMessagesInFlight()).toBe(false));
+
+            expect(host.syncs.map(({ outcome }) => outcome)).toEqual(["dropped"]);
+            expect(host.pushes.map((push) => push.appliedThroughSync)).toEqual([0]);
+            expect(pushedTexts).toEqual([THEIRS]);
+        });
+    });
 });
