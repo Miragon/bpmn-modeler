@@ -19,6 +19,8 @@ export function pageVisibility(page: {
  * so its page counts as shown.
  */
 export function postsNow(page: PageVisibility | undefined): boolean {
+    // SPIKE #3144: SPIKE_HIDDEN_PAGE=import keeps a hidden page importing (option A).
+    if (spikeHiddenPageImports()) return true;
     return page !== "keptHidden";
 }
 
@@ -28,4 +30,9 @@ export type OwedOrPosted = "post" | "owe";
 /** Whether a page, now `page`, is paid the posts kept from it: only a drawn one is. */
 export function settlesOwedPosts(page: PageVisibility): boolean {
     return page === "shown";
+}
+
+function spikeHiddenPageImports(): boolean {
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+    return env?.SPIKE_HIDDEN_PAGE === "import";
 }
