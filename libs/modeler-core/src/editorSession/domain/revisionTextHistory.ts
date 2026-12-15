@@ -50,9 +50,9 @@ export class RevisionTextHistory {
 
     /** The page was sent the text at `revision`: it may import it and sync there. */
     sentToPage(revision: number): void {
-        if (!this.entries.has(revision) || !this.isAfterImported(revision)) return;
-        this.sentRevisions.add(revision);
-        this.forgetOldest();
+        if (this.entries.has(revision) && this.isAfterImported(revision)) {
+            this.sentRevisions.add(revision);
+        }
     }
 
     /**
