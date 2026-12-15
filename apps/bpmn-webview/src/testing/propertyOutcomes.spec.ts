@@ -136,12 +136,11 @@ describe("propertyOutcomes", () => {
         const peer = model({ startName: "Theirs" });
 
         expect(propertyOutcomes(BASE, local, peer, peer)?.lost).toEqual([
-            "local:Start_1.di.BPMNLabel.Bounds",
             "local:Start_1.di.Bounds",
         ]);
     });
 
-    it("lets a derived label both changed show as a clash, not a loss", () => {
+    it("leaves a label that followed a rename and a move to the geometric check", () => {
         const local = model({
             startName: "Ours",
             startLabel: 'x="130" y="225" width="80" height="14"',
@@ -153,10 +152,28 @@ describe("propertyOutcomes", () => {
             startLabel: 'x="130" y="305" width="80" height="14"',
         });
 
-        expect(propertyOutcomes(BASE, local, peer, merged)).toEqual({
-            lost: [],
-            clash: [{ id: "Start_1", property: "di.BPMNLabel.Bounds", winner: "neither" }],
+        expect(propertyOutcomes(BASE, local, peer, merged)).toEqual({ lost: [], clash: [] });
+    });
+
+    it("keeps a label moved on its own where it keeps its offset from the moved shape", () => {
+        const local = model({ startLabel: 'x="159" y="225" width="73" height="14"' });
+        const peer = model({ startBounds: MOVED_DOWN, startLabel: LABEL_MOVED_DOWN });
+        const both = model({
+            startBounds: MOVED_DOWN,
+            startLabel: 'x="159" y="305" width="73" height="14"',
         });
+
+        expect(propertyOutcomes(BASE, local, peer, both)).toEqual({ lost: [], clash: [] });
+        expect(propertyOutcomes(BASE, local, peer, peer)?.lost).toEqual(["local:Start_1.di.label"]);
+    });
+
+    it("names the winner of a label both moved on its own", () => {
+        const local = model({ startLabel: 'x="159" y="225" width="73" height="14"' });
+        const peer = model({ startLabel: 'x="109" y="225" width="73" height="14"' });
+
+        expect(propertyOutcomes(BASE, local, peer, peer)?.clash).toEqual([
+            { id: "Start_1", property: "di.label", winner: "peer" },
+        ]);
     });
 
     it("compares bend points as one list in order", () => {
@@ -204,6 +221,21 @@ describe("propertyOutcomes", () => {
             lost: [],
             clash: [{ id: "Task_1", property: "documentation", winner: "peer" }],
         });
+    });
+
+    it("names neither side the winner where the merge holds both sides' documentation", () => {
+        const local = model({ taskChildren: ["<bpmn:documentation>[L]</bpmn:documentation>"] });
+        const peer = model({ taskChildren: ["<bpmn:documentation>[P]</bpmn:documentation>"] });
+        const doubled = model({
+            taskChildren: [
+                "<bpmn:documentation>[L]</bpmn:documentation>",
+                "<bpmn:documentation>[P]</bpmn:documentation>",
+            ],
+        });
+
+        expect(propertyOutcomes(BASE, local, peer, doubled)?.clash).toEqual([
+            { id: "Task_1", property: "documentation", winner: "neither" },
+        ]);
     });
 
     it("names the elements and references a merge left out of a peer's append", () => {

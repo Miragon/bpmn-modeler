@@ -98,6 +98,43 @@ export function labelsFarFromTheirShapes(xml: string): string[] {
     return far.sort();
 }
 
+/**
+ * Per model element with an external label, the label's centre less its
+ * shape's centre (an edge's: the centre of its bend points' box).
+ */
+export function externalLabelOffsets(xml: string): Map<string, { x: number; y: number }> {
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    const offsets = new Map<string, { x: number; y: number }>();
+    const centre = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    for (const diElement of [
+        ...parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNShape"),
+        ...parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNEdge"),
+    ]) {
+        const label = labelBoxOf(diElement);
+        const owner = boxOf(directChild(diElement, DC_NS, "Bounds")) ?? waypointBoxOf(diElement);
+        if (!label || !owner) continue;
+        const [labelCentre, ownerCentre] = [centre(label), centre(owner)];
+        offsets.set(diElement.getAttribute("bpmnElement") ?? "", {
+            x: labelCentre.x - ownerCentre.x,
+            y: labelCentre.y - ownerCentre.y,
+        });
+    }
+    return offsets;
+}
+
+function waypointBoxOf(edge: Element): Box | undefined {
+    const points = [...edge.getElementsByTagNameNS(DI_NS, "waypoint")].map((point) => ({
+        x: Number(point.getAttribute("x")),
+        y: Number(point.getAttribute("y")),
+    }));
+    if (points.length === 0) return undefined;
+    const xs = points.map((point) => point.x);
+    const ys = points.map((point) => point.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
 function directChild(parent: Element, namespace: string, localName: string): Element | undefined {
     return [...parent.children].find(
         (child) => child.namespaceURI === namespace && child.localName === localName,

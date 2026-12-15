@@ -78,3 +78,12 @@ export const LANES_PAIRS_XML = `<?xml version="1.0" encoding="UTF-8"?>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
+
+/** The gateway model with a `camunda:properties` list on its first task, for an edit that adds one item. */
+export const GATEWAY_PROPERTIES_PAIRS_XML = GATEWAY_PAIRS_XML.replace(
+    'xmlns:modeler="http://camunda.org/schema/modeler/1.0"',
+    'xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"',
+).replace(
+    '<bpmn:task id="Task_Review" name="Review request">',
+    '<bpmn:task id="Task_Review" name="Review request"><bpmn:extensionElements><camunda:properties><camunda:property name="owner" value="sales" /></camunda:properties></bpmn:extensionElements>',
+);
