@@ -574,6 +574,529 @@
         }
       ]
     },
+    "clone-detection": {
+      "version": 1,
+      "findings": [
+        {
+          "key": "members: apps/bpmn-webview/src/adapter/in/mergeMarks.ts MergeMarksView ≈ libs/shared/src/lib/mergePaneMessages.ts MergePaneStates",
+          "path": "apps/bpmn-webview/src/adapter/in/mergeMarks.ts",
+          "line": 47,
+          "message": "`MergeMarksView` shares 3 members with `MergePaneStates` at `libs/shared/src/lib/mergePaneMessages.ts:246`: `marks: Readonly<Record<MergeMarker, readonly string[]>>` · `badges: readonly MergePaneBadge[]` · `consequences: readonly string[]`",
+          "group": "restated-members"
+        },
+        {
+          "key": "function body: apps/bpmn-webview/src/adapter/in/messageRouter.ts failureMessage ≈ libs/modeler-types/src/errors.ts describeEntry",
+          "path": "apps/bpmn-webview/src/adapter/in/messageRouter.ts",
+          "line": 54,
+          "message": "`failureMessage` has the body of `describeEntry` at `libs/modeler-types/src/errors.ts:34` (30 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "members: apps/bpmn-webview/src/domain/mergeMenuRows.ts MergeMenuRowContent ≈ apps/bpmn-webview/src/domain/mergeRowTexts.ts type literal ≈ libs/bpmn-merge/src/mergePaneView.ts ShapelessMark ≈ libs/shared/src/lib/mergePaneMessages.ts MergePaneShapelessRow",
+          "path": "apps/bpmn-webview/src/domain/mergeMenuRows.ts",
+          "line": 19,
+          "message": "`MergeMenuRowContent` and 3 more share members pair by pair, 3 each: `type literal` at `apps/bpmn-webview/src/domain/mergeRowTexts.ts:18`, `ShapelessMark` at `libs/bpmn-merge/src/mergePaneView.ts:24`, `MergePaneShapelessRow` at `libs/shared/src/lib/mergePaneMessages.ts:35`; in every pair `id: string` · `type: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: apps/bpmn-webview/src/domain/mergeOutcomeCardPlace.ts DiagramBox ≈ libs/bpmn-layout/src/types.ts ElementSnapshot ≈ libs/bpmn-merge/src/layoutGeometry.ts DiagramBounds ≈ libs/model-navigation/src/ModelNavigationPort.ts PreviewRect ≈ libs/modeler-types/src/canvasResize.ts type literal ≈ libs/modeler-types/src/diff.ts Viewport ≈ libs/modeler-types/src/fitCanvas.ts Box ≈ packages/bpmn-modeler/src/elementGeometry.ts DiagramBox ≈ packages/bpmn-modeler/src/viewport.ts ViewportData ≈ packages/bpmn-modeler/src/viewport.ts type literal ≈ packages/bpmn-modeler/src/viewport.ts type literal ≈ packages/dmn-modeler/src/modeler.ts Viewbox",
+          "path": "apps/bpmn-webview/src/domain/mergeOutcomeCardPlace.ts",
+          "line": 6,
+          "message": "`DiagramBox` and 11 more share members pair by pair, 4 each: `ElementSnapshot` at `libs/bpmn-layout/src/types.ts:45`, `DiagramBounds` at `libs/bpmn-merge/src/layoutGeometry.ts:1`, `PreviewRect` at `libs/model-navigation/src/ModelNavigationPort.ts:20`, `type literal` at `libs/modeler-types/src/canvasResize.ts:21`, `Viewport` at `libs/modeler-types/src/diff.ts:21`, `Box` at `libs/modeler-types/src/fitCanvas.ts:7`, `DiagramBox` at `packages/bpmn-modeler/src/elementGeometry.ts:40`, `ViewportData` at `packages/bpmn-modeler/src/viewport.ts:19`, `type literal` at `packages/bpmn-modeler/src/viewport.ts:272`, `type literal` at `packages/bpmn-modeler/src/viewport.ts:288`, `Viewbox` at `packages/dmn-modeler/src/modeler.ts:82`; in every pair `x: number` · `y: number` · `height: number` · `width: number`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: apps/bpmn-webview/src/domain/mergeTexts.ts type literal ≈ libs/shared/src/lib/mergePaneMessages.ts type literal ≈ libs/shared/src/lib/mergePaneMessages.ts MergePaneBadge ≈ libs/shared/src/lib/mergePaneMessages.ts MergePanePickNotDrawn",
+          "path": "apps/bpmn-webview/src/domain/mergeTexts.ts",
+          "line": 87,
+          "message": "`type literal` and 3 more share members pair by pair, 3 each: `type literal` at `libs/shared/src/lib/mergePaneMessages.ts:47`, `MergePaneBadge` at `libs/shared/src/lib/mergePaneMessages.ts:90`, `MergePanePickNotDrawn` at `libs/shared/src/lib/mergePaneMessages.ts:100`; in every pair `scope: MergePickScope` · `keptSide: MergeSide` · `mergedByHand?: true`",
+          "group": "restated-members"
+        },
+        {
+          "key": "type alias: apps/bpmn-webview/src/templateEditor/adapter/in/editorView.ts Translate ≈ apps/bpmn-webview/src/templateEditor/adapter/in/templatePage.ts Translate ≈ apps/bpmn-webview/src/templateEditor/composition/bootstrap.ts Translate ≈ libs/definition-search/src/DefinitionSearchEntry.tsx Translate ≈ libs/element-ids/src/translate.ts Translate ≈ libs/element-template-builder/src/domain/translate.ts Translate ≈ libs/element-template-chooser/src/types.ts Translate ≈ packages/bpmn-modeler/src/modeSession/modeStrip.ts ModeStripTranslate",
+          "path": "apps/bpmn-webview/src/templateEditor/adapter/in/editorView.ts",
+          "line": 15,
+          "message": "`Translate` has the type of `Translate` at `apps/bpmn-webview/src/templateEditor/adapter/in/templatePage.ts:28`, `Translate` at `apps/bpmn-webview/src/templateEditor/composition/bootstrap.ts:27`, `Translate` at `libs/definition-search/src/DefinitionSearchEntry.tsx:14`, `Translate` at `libs/element-ids/src/translate.ts:1`, `Translate` at `libs/element-template-builder/src/domain/translate.ts:1`, `Translate` at `libs/element-template-chooser/src/types.ts:1`, `ModeStripTranslate` at `packages/bpmn-modeler/src/modeSession/modeStrip.ts:36`",
+          "group": "type-aliases"
+        },
+        {
+          "key": "members: apps/deployment-webview/src/adapter/in/form.ts type literal ≈ apps/deployment-webview/src/adapter/in/startInstanceForm.ts type literal ≈ libs/shared/src/lib/modeler.ts StartInstanceConfigPayload",
+          "path": "apps/deployment-webview/src/adapter/in/form.ts",
+          "line": 340,
+          "message": "`type literal` and 2 more share members pair by pair, 4 each: `type literal` at `apps/deployment-webview/src/adapter/in/startInstanceForm.ts:41`, `StartInstanceConfigPayload` at `libs/shared/src/lib/modeler.ts:1447`; in every pair `endpoint: string` · `engine: Engine` · `targetName: string` · `startInstanceUrl?: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: apps/modeler-bridge/src/composition/addOnsFeature.ts type literal ≈ apps/vscode-plugin/src/composition/addOnsFeature.ts type literal",
+          "path": "apps/modeler-bridge/src/composition/addOnsFeature.ts",
+          "line": 23,
+          "message": "`type literal` shares 3 members with `type literal` at `apps/vscode-plugin/src/composition/addOnsFeature.ts:52`: `editor: BpmnEditorFeature` · `plugins: BpmnPluginsFeature` · `marketplaces: MarketplaceAddOnSource`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: apps/modeler-bridge/src/kernel/adapter/out/NodeWorkspace.ts type literal ≈ apps/vscode-plugin/src/shared/adapter/out/VsCodeWorkspace.ts type literal ≈ libs/modeler-core/src/kernel/port/hostPorts.ts type literal ≈ libs/modeler-core/src/testing/InMemoryWorkspace.ts WatcherHandlers",
+          "path": "apps/modeler-bridge/src/kernel/adapter/out/NodeWorkspace.ts",
+          "line": 294,
+          "message": "`type literal` and 3 more share members pair by pair, 3 each: `type literal` at `apps/vscode-plugin/src/shared/adapter/out/VsCodeWorkspace.ts:176`, `type literal` at `libs/modeler-core/src/kernel/port/hostPorts.ts:239`, `WatcherHandlers` at `libs/modeler-core/src/testing/InMemoryWorkspace.ts:14`; in every pair `onChange?: (path: string) => void` · `onCreate?: (path: string) => void` · `onDelete?: (path: string) => void`",
+          "group": "restated-members"
+        },
+        {
+          "key": "function body: apps/modeler-bridge/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts listDirectory ≈ apps/vscode-plugin/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts listDirectory",
+          "path": "apps/modeler-bridge/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts",
+          "line": 39,
+          "message": "`listDirectory` has the body of `listDirectory` at `apps/vscode-plugin/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts:37` (34 nodes)",
+          "group": "explained"
+        },
+        {
+          "key": "function body: apps/modeler-bridge/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts stamp ≈ apps/vscode-plugin/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts stamp",
+          "path": "apps/modeler-bridge/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts",
+          "line": 48,
+          "message": "`stamp` has the body of `stamp` at `apps/vscode-plugin/src/modeler/bpmn/adapter/out/NodeInstalledPackages.ts:46` (54 nodes)",
+          "group": "explained"
+        },
+        {
+          "key": "members: apps/modeler-bridge/src/protocol/domain/types.ts ElementXmlDiffShowParams ≈ libs/modeler-core/src/diff/port/ElementXmlDiffView.ts ElementXmlDiff ≈ libs/modeler-core/src/testing/elementXmlDiffViewContract.ts ShownElementXmlDiff",
+          "path": "apps/modeler-bridge/src/protocol/domain/types.ts",
+          "line": 528,
+          "message": "`ElementXmlDiffShowParams` and 2 more share members pair by pair, 3 to 5 each: `ElementXmlDiff` at `libs/modeler-core/src/diff/port/ElementXmlDiffView.ts:2`, `ShownElementXmlDiff` at `libs/modeler-core/src/testing/elementXmlDiffViewContract.ts:6`; in every pair `title: string` · `before: string` · `after: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: apps/modeler-bridge/src/protocol/domain/types.ts ScriptCompletionBean ≈ libs/modeler-core/src/scriptTask/domain/scriptApi.ts BeanDef",
+          "path": "apps/modeler-bridge/src/protocol/domain/types.ts",
+          "line": 592,
+          "message": "`ScriptCompletionBean` shares 3 members with `BeanDef` at `libs/modeler-core/src/scriptTask/domain/scriptApi.ts:77`: `type: string` · `name: string` · `description: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "function body: libs/append-menu/src/components/TemplateHoverCard.tsx ParameterSection ≈ libs/element-template-chooser/src/components/TemplatePreview.tsx ParameterSection",
+          "path": "libs/append-menu/src/components/TemplateHoverCard.tsx",
+          "line": 130,
+          "message": "`ParameterSection` has the body of `ParameterSection` at `libs/element-template-chooser/src/components/TemplatePreview.tsx:122` (226 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "members: libs/append-menu/src/components/TemplateHoverCard.tsx type literal ≈ libs/element-template-chooser/src/components/TemplatePreview.tsx type literal",
+          "path": "libs/append-menu/src/components/TemplateHoverCard.tsx",
+          "line": 134,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/element-template-chooser/src/components/TemplatePreview.tsx:126`: `title: string` · `translate: Translate` · `items: TemplateProperty[]`",
+          "group": "restated-members"
+        },
+        {
+          "key": "function body: libs/append-menu/src/components/TemplatePanel.tsx anonymous ≈ libs/element-template-chooser/src/components/ChooserOverlay.tsx anonymous",
+          "path": "libs/append-menu/src/components/TemplatePanel.tsx",
+          "line": 74,
+          "message": "`anonymous` has the body of `anonymous` at `libs/element-template-chooser/src/components/ChooserOverlay.tsx:124` (35 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "function body: libs/append-menu/src/components/TemplatePanel.tsx anonymous ≈ libs/element-template-chooser/src/components/ChooserOverlay.tsx anonymous",
+          "path": "libs/append-menu/src/components/TemplatePanel.tsx",
+          "line": 102,
+          "message": "`anonymous` has the body of `anonymous` at `libs/element-template-chooser/src/components/ChooserOverlay.tsx:203` (60 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "members: libs/append-menu/src/positioning.ts CanvasBounds ≈ libs/bpmn-merge/src/layoutGrowFrame.ts Growth ≈ packages/bpmn-modeler/src/bpmnlint/lintPopoverPlacement.ts PopoverBox",
+          "path": "libs/append-menu/src/positioning.ts",
+          "line": 6,
+          "message": "`CanvasBounds` and 2 more share members pair by pair, 4 each: `Growth` at `libs/bpmn-merge/src/layoutGrowFrame.ts:25`, `PopoverBox` at `packages/bpmn-modeler/src/bpmnlint/lintPopoverPlacement.ts:1`; in every pair `left: number` · `top: number` · `right: number` · `bottom: number`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/bpmn-diff/src/bpmnFlowOrder.ts ModdleElement ≈ libs/bpmn-diff/src/moddleElement.ts ModdleElement ≈ libs/bpmn-layout/src/cleanup/rules.ts ModdleNode ≈ libs/bpmn-layout/src/engine/autoLayoutEngine.ts ParsedNode ≈ libs/dmn-diff/src/moddleElement.ts ModdleElement",
+          "path": "libs/bpmn-diff/src/bpmnFlowOrder.ts",
+          "line": 40,
+          "message": "`ModdleElement` and 4 more share members pair by pair, 3 each: `ModdleElement` at `libs/bpmn-diff/src/moddleElement.ts:15`, `ModdleNode` at `libs/bpmn-layout/src/cleanup/rules.ts:9`, `ParsedNode` at `libs/bpmn-layout/src/engine/autoLayoutEngine.ts:16`, `ModdleElement` at `libs/dmn-diff/src/moddleElement.ts:2`; in every pair `id?: string` · `$type: string` · `[key: string]: unknown`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/bpmn-diff/src/diffResult.ts DiffResult ≈ libs/bpmn-diff/src/diffResult.ts DiffSideView ≈ libs/dmn-diff/src/dmnDiffResult.ts type literal ≈ libs/dmn-diff/src/dmnDiffResult.ts type literal ≈ libs/dmn-diff/src/dmnDiffResult.ts DmnDiffResult ≈ libs/shared/src/lib/dmnDiffMessages.ts type literal ≈ libs/shared/src/lib/dmnDiffMessages.ts type literal ≈ libs/shared/src/lib/dmnDiffMessages.ts DmnDiffView ≈ packages/dmn-modeler/src/diff/diffMarks.ts type literal ≈ packages/dmn-modeler/src/diff/diffMarks.ts type literal ≈ packages/dmn-modeler/src/diff/diffMarks.ts DmnDiffMarks",
+          "path": "libs/bpmn-diff/src/diffResult.ts",
+          "line": 32,
+          "message": "`DiffResult` and 10 more share members pair by pair, 3 to 6 each: `DiffSideView` at `libs/bpmn-diff/src/diffResult.ts:54`, `type literal` at `libs/dmn-diff/src/dmnDiffResult.ts:11`, `type literal` at `libs/dmn-diff/src/dmnDiffResult.ts:21`, `DmnDiffResult` at `libs/dmn-diff/src/dmnDiffResult.ts:62`, `type literal` at `libs/shared/src/lib/dmnDiffMessages.ts:7`, `type literal` at `libs/shared/src/lib/dmnDiffMessages.ts:12`, `DmnDiffView` at `libs/shared/src/lib/dmnDiffMessages.ts:32`, `type literal` at `packages/dmn-modeler/src/diff/diffMarks.ts:14`, `type literal` at `packages/dmn-modeler/src/diff/diffMarks.ts:19`, `DmnDiffMarks` at `packages/dmn-modeler/src/diff/diffMarks.ts:37`; in every pair `added: readonly string[]` · `removed: readonly string[]` · `changed: readonly string[]`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/bpmn-diff/src/moddleElement.ts ModdlePropertyDescriptor ≈ libs/bpmn-layout/src/cleanup/rules.ts ModdleProperty",
+          "path": "libs/bpmn-diff/src/moddleElement.ts",
+          "line": 1,
+          "message": "`ModdlePropertyDescriptor` shares 5 members with `ModdleProperty` at `libs/bpmn-layout/src/cleanup/rules.ts:94`: `name: string` · `isAttr?: boolean` · `isMany?: boolean` · `isReference?: boolean` · `type?: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/bpmn-diff/src/unitStructure.ts SnapshotReference ≈ libs/bpmn-merge/src/mergeResult.ts ElementReference",
+          "path": "libs/bpmn-diff/src/unitStructure.ts",
+          "line": 5,
+          "message": "`SnapshotReference` shares 3 members with `ElementReference` at `libs/bpmn-merge/src/mergeResult.ts:56`: `property: string` · `target: string` · `targetPart?: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "statements: libs/bpmn-i18n-extras/tools/harvest-drain-dmn.js expandPanels ≈ libs/bpmn-i18n-extras/tools/harvest-drain.js harvestDrain",
+          "path": "libs/bpmn-i18n-extras/tools/harvest-drain-dmn.js",
+          "line": 45,
+          "message": "5 statements in a row of `expandPanels`, also in `harvestDrain` at `libs/bpmn-i18n-extras/tools/harvest-drain.js:108`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: libs/bpmn-layout/src/apply/Layouter.ts DiagramElement ≈ packages/dmn-modeler/src/diff/DmnDiffViewer.ts Element",
+          "path": "libs/bpmn-layout/src/apply/Layouter.ts",
+          "line": 16,
+          "message": "`DiagramElement` shares 5 members with `Element` at `packages/dmn-modeler/src/diff/DmnDiffViewer.ts:83`: `id: string` · `x?: number` · `y?: number` · `width?: number` · `height?: number`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/handMerge.ts WrongTypeReference ≈ libs/shared/src/lib/mergePaneMessages.ts MergePaneWrongTypeReference",
+          "path": "libs/bpmn-merge/src/handMerge.ts",
+          "line": 30,
+          "message": "`WrongTypeReference` shares 3 members with `MergePaneWrongTypeReference` at `libs/shared/src/lib/mergePaneMessages.ts:168`: `property: string` · `target: string` · `expected: string`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/handMerge.ts type literal ≈ libs/shared/src/lib/mergePaneMessages.ts type literal",
+          "path": "libs/bpmn-merge/src/handMerge.ts",
+          "line": 42,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/shared/src/lib/mergePaneMessages.ts:180`: `expected: string` · `kind: \"typeChanged\"` · `found: string`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/handMerge.ts type literal ≈ libs/shared/src/lib/mergePaneMessages.ts type literal",
+          "path": "libs/bpmn-merge/src/handMerge.ts",
+          "line": 43,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/shared/src/lib/mergePaneMessages.ts:181`: `expected: string` · `kind: \"idChanged\"` · `found?: string`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/handMergeEligibility.ts HandMergeTexts ≈ libs/modeler-core/src/diff/domain/elementXmlMerge.ts ElementXmlMergeTexts ≈ libs/modeler-core/src/diff/domain/elementXmlMerge.ts ElementXmlMergeRequest",
+          "path": "libs/bpmn-merge/src/handMergeEligibility.ts",
+          "line": 5,
+          "message": "`HandMergeTexts` and 2 more share members pair by pair, 3 each: `ElementXmlMergeTexts` at `libs/modeler-core/src/diff/domain/elementXmlMerge.ts:10`, `ElementXmlMergeRequest` at `libs/modeler-core/src/diff/domain/elementXmlMerge.ts:17`; in every pair `base: string` · `current: string` · `incoming: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "function body: libs/bpmn-merge/src/layoutSegments.ts pointAlong ≈ libs/modeler-types/src/polyline.ts pointAlongSegment",
+          "path": "libs/bpmn-merge/src/layoutSegments.ts",
+          "line": 66,
+          "message": "`pointAlong` has the body of `pointAlongSegment` at `libs/modeler-types/src/polyline.ts:23` (41 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "statements: libs/bpmn-merge/src/mergeClassification.ts changeState ≈ libs/bpmn-merge/src/mergeResult.ts combinedLayoutOf",
+          "path": "libs/bpmn-merge/src/mergeClassification.ts",
+          "line": 73,
+          "message": "3 statements in a row of `changeState`, also in `combinedLayoutOf` at `libs/bpmn-merge/src/mergeResult.ts:46`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/mergePaneSteps.ts MergeStep ≈ libs/shared/src/lib/mergePaneMessages.ts MergePaneStep",
+          "path": "libs/bpmn-merge/src/mergePaneSteps.ts",
+          "line": 7,
+          "message": "`MergeStep` shares 5 members with `MergePaneStep` at `libs/shared/src/lib/mergePaneMessages.ts:12`: `id: string` · `plane?: string` · `shapeless: boolean` · `onThisPane: boolean` · `onOtherPane: boolean`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/mergeRefusal.ts type literal ≈ libs/modeler-core/src/diff/domain/mergeViewTexts.ts type literal",
+          "path": "libs/bpmn-merge/src/mergeRefusal.ts",
+          "line": 15,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/modeler-core/src/diff/domain/mergeViewTexts.ts:14`: `kind: \"mixedEngines\"` · `current: Engine` · `incoming: Engine`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/mergeResult.ts VersionKeys ≈ libs/bpmn-merge/src/versionNames.ts MergeVersions ≈ libs/modeler-core/src/diff/domain/conflictReading.ts ResolvableStages",
+          "path": "libs/bpmn-merge/src/mergeResult.ts",
+          "line": 115,
+          "message": "`VersionKeys` and 2 more share members pair by pair, 3 each: `MergeVersions` at `libs/bpmn-merge/src/versionNames.ts:1`, `ResolvableStages` at `libs/modeler-core/src/diff/domain/conflictReading.ts:6`; in every pair `current: string` · `incoming: string` · `base?: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/bpmn-merge/src/shapelessValues.ts ValueDifference ≈ libs/shared/src/lib/mergePaneMessages.ts MergePaneValueDifference",
+          "path": "libs/bpmn-merge/src/shapelessValues.ts",
+          "line": 7,
+          "message": "`ValueDifference` shares 3 members with `MergePaneValueDifference` at `libs/shared/src/lib/mergePaneMessages.ts:65`: `current?: string` · `attribute: string` · `incoming?: string`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/code-link/src/CodeLinkContextPadProvider.ts ContextPadEntry ≈ libs/model-navigation/src/NavigateContextPadProvider.ts ContextPadEntry",
+          "path": "libs/code-link/src/CodeLinkContextPadProvider.ts",
+          "line": 34,
+          "message": "`ContextPadEntry` shares 4 members with `ContextPadEntry` at `libs/model-navigation/src/NavigateContextPadProvider.ts:47`: `group: string` · `html: string` · `title: string` · `action: { click: (event: Event, element: Element) => void }`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/dmn-diff/src/dmnDiffResult.ts DecisionTableChanges ≈ libs/shared/src/lib/dmnDiffMessages.ts DmnTableDiffView ≈ packages/dmn-modeler/src/diff/diffMarks.ts DmnTableMarks",
+          "path": "libs/dmn-diff/src/dmnDiffResult.ts",
+          "line": 9,
+          "message": "`DecisionTableChanges` and 2 more share members pair by pair, 7 to 8 each: `DmnTableDiffView` at `libs/shared/src/lib/dmnDiffMessages.ts:6`, `DmnTableMarks` at `packages/dmn-modeler/src/diff/diffMarks.ts:13`; in every pair `counts: DiffCounts` · `columns: { readonly added: readonly string[]; readonly removed: readonly string[]; readonly changed: readonly string[]; }` · `rules: { readonly added: readonly string[]; readonly removed: readonly string[]; readonly changed: readonly string[]; readonly moved: readonly string[]; }` · `cells: readonly string[]` · `annotations: readonly string[]` and 2 more",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/flow-navigation/src/FlowNavigation.ts Keyboard ≈ libs/flow-navigation/src/LinkNavigation.ts Keyboard ≈ libs/flow-navigation/src/PlaneNavigation.ts Keyboard ≈ libs/inline-scripting/src/scriptEditorKeyboard.ts Keyboard",
+          "path": "libs/flow-navigation/src/FlowNavigation.ts",
+          "line": 24,
+          "message": "`Keyboard` and 3 more share members pair by pair, 3 each: `Keyboard` at `libs/flow-navigation/src/LinkNavigation.ts:17`, `Keyboard` at `libs/flow-navigation/src/PlaneNavigation.ts:20`, `Keyboard` at `libs/inline-scripting/src/scriptEditorKeyboard.ts:18`; in every pair `addListener(listener: (ctx: { keyEvent: KeyboardEvent }) => boolean | undefined): void` · `isCmd(event: KeyboardEvent): boolean` · `isShift(event: KeyboardEvent): boolean`",
+          "group": "restated-members"
+        },
+        {
+          "key": "statements: libs/flow-navigation/src/FlowNavigation.ts handleKeyDown ≈ libs/flow-navigation/src/PlaneNavigation.ts handleKeyDown",
+          "path": "libs/flow-navigation/src/FlowNavigation.ts",
+          "line": 88,
+          "message": "5 statements in a row of `handleKeyDown`, also in `handleKeyDown` at `libs/flow-navigation/src/PlaneNavigation.ts:77`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: libs/inline-scripting/src/scriptEditorEvents.ts OpenScriptEditorEvent ≈ libs/inline-scripting/src/scriptSourceWatcher.ts ScriptSourceChangedEvent ≈ libs/inline-scripting/src/scriptSourceWatcher.ts type literal ≈ libs/modeler-core/src/scriptTask/domain/ScriptUri.ts ParsedScriptSlug ≈ libs/modeler-core/src/scriptTask/domain/inlineScript.ts InlineScript ≈ libs/modeler-core/src/scriptTask/domain/scriptFileMatching.ts MatchedScriptFile ≈ libs/modeler-core/src/scriptTask/service/ScriptXmlService.ts ScriptContentUpdate ≈ libs/modeler-types/src/scripting.ts ScriptIdentity ≈ libs/modeler-types/src/scripting.ts ScriptTaskScript",
+          "path": "libs/inline-scripting/src/scriptEditorEvents.ts",
+          "line": 10,
+          "message": "`OpenScriptEditorEvent` and 8 more share members pair by pair, 3 to 4 each: `ScriptSourceChangedEvent` at `libs/inline-scripting/src/scriptSourceWatcher.ts:20`, `type literal` at `libs/inline-scripting/src/scriptSourceWatcher.ts:160`, `ParsedScriptSlug` at `libs/modeler-core/src/scriptTask/domain/ScriptUri.ts:114`, `InlineScript` at `libs/modeler-core/src/scriptTask/domain/inlineScript.ts:4`, `MatchedScriptFile` at `libs/modeler-core/src/scriptTask/domain/scriptFileMatching.ts:8`, `ScriptContentUpdate` at `libs/modeler-core/src/scriptTask/service/ScriptXmlService.ts:10`, `ScriptIdentity` at `libs/modeler-types/src/scripting.ts:13`, `ScriptTaskScript` at `libs/modeler-types/src/scripting.ts:57`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/model-navigation/src/ModelNavigationPort.ts ModelReference ≈ libs/modeler-core/src/navigation/domain/modelDeclaration.ts ReferencedModel",
+          "path": "libs/model-navigation/src/ModelNavigationPort.ts",
+          "line": 8,
+          "message": "`ModelReference` shares 3 members with `ReferencedModel` at `libs/modeler-core/src/navigation/domain/modelDeclaration.ts:5`: `id: string` · `kind: ReferenceKind` · `namespace?: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/modeler-core/src/addOns/domain/addOnCatalogModel.ts AddOnReview ≈ libs/shared/src/lib/addOnsView.ts AddOnReviewPayload",
+          "path": "libs/modeler-core/src/addOns/domain/addOnCatalogModel.ts",
+          "line": 55,
+          "message": "`AddOnReview` shares 3 members with `AddOnReviewPayload` at `libs/shared/src/lib/addOnsView.ts:69`: `heading: string` · `warning: string` · `facts: readonly { readonly label: string; readonly value: string }[]`",
+          "group": "explained"
+        },
+        {
+          "key": "type alias: libs/modeler-core/src/addOns/domain/addOnCatalogModel.ts AddOnReveal ≈ libs/shared/src/lib/addOnsView.ts AddOnRevealPayload",
+          "path": "libs/modeler-core/src/addOns/domain/addOnCatalogModel.ts",
+          "line": 99,
+          "message": "`AddOnReveal` has the type of `AddOnRevealPayload` at `libs/shared/src/lib/addOnsView.ts:147`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/modeler-core/src/addOns/domain/addOnCatalogModel.ts type literal ≈ libs/shared/src/lib/addOnsView.ts type literal",
+          "path": "libs/modeler-core/src/addOns/domain/addOnCatalogModel.ts",
+          "line": 100,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/shared/src/lib/addOnsView.ts:148`: `kind: \"rows\"` · `revealId: number` · `addOnIds: readonly string[]`",
+          "group": "explained"
+        },
+        {
+          "key": "type alias: libs/modeler-core/src/addOns/domain/addOnReadme.ts AddOnReadme ≈ libs/shared/src/lib/addOnsView.ts AddOnReadmePayload",
+          "path": "libs/modeler-core/src/addOns/domain/addOnReadme.ts",
+          "line": 2,
+          "message": "`AddOnReadme` has the type of `AddOnReadmePayload` at `libs/shared/src/lib/addOnsView.ts:123`",
+          "group": "type-aliases"
+        },
+        {
+          "key": "members: libs/modeler-core/src/addOns/domain/addOnReadme.ts type literal ≈ libs/shared/src/lib/addOnsView.ts type literal",
+          "path": "libs/modeler-core/src/addOns/domain/addOnReadme.ts",
+          "line": 3,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/shared/src/lib/addOnsView.ts:124`: `kind: \"shown\"` · `markdown: string` · `truncated: boolean`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: libs/modeler-core/src/addOns/domain/addOnRequests.ts type literal ≈ libs/shared/src/lib/addOnsView.ts type literal",
+          "path": "libs/modeler-core/src/addOns/domain/addOnRequests.ts",
+          "line": 5,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/shared/src/lib/addOnsView.ts:106`: `revision: number` · `kind: \"allow\"` · `addOnId: string`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/modeler-core/src/codeLink/domain/codeLinkArtifact.ts CodeLinkMapJsonEntry ≈ libs/modeler-types/src/implementation.ts ImplementationEntry",
+          "path": "libs/modeler-core/src/codeLink/domain/codeLinkArtifact.ts",
+          "line": 19,
+          "message": "`CodeLinkMapJsonEntry` shares 3 members with `ImplementationEntry` at `libs/modeler-types/src/implementation.ts:24`: `activityId: string` · `kind: ImplementationKind` · `reference: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "statements: libs/modeler-core/src/deployment/adapter/out/camunda/Camunda7RestClient.ts deploy ≈ libs/modeler-core/src/deployment/adapter/out/camunda/Camunda8RestClient.ts deploy",
+          "path": "libs/modeler-core/src/deployment/adapter/out/camunda/Camunda7RestClient.ts",
+          "line": 75,
+          "message": "6 statements in a row of `deploy`, also in `deploy` at `libs/modeler-core/src/deployment/adapter/out/camunda/Camunda8RestClient.ts:56`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: libs/modeler-core/src/deployment/domain/credentialRefs.ts CredentialRefFields ≈ libs/modeler-core/src/deployment/domain/deploymentTarget.ts StoredCredentials ≈ libs/shared/src/lib/modeler.ts AuthConfigPayload",
+          "path": "libs/modeler-core/src/deployment/domain/credentialRefs.ts",
+          "line": 5,
+          "message": "`CredentialRefFields` and 2 more share members pair by pair, 4 each: `StoredCredentials` at `libs/modeler-core/src/deployment/domain/deploymentTarget.ts:39`, `AuthConfigPayload` at `libs/shared/src/lib/modeler.ts:1154`; in every pair `username?: string` · `password?: string` · `clientId?: string` · `clientSecret?: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "statements: libs/modeler-core/src/deployment/service/DeploymentService.ts deploy ≈ libs/modeler-core/src/deployment/service/StartInstanceService.ts startInstance",
+          "path": "libs/modeler-core/src/deployment/service/DeploymentService.ts",
+          "line": 246,
+          "message": "4 statements in a row of `deploy`, also in `startInstance` at `libs/modeler-core/src/deployment/service/StartInstanceService.ts:142`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: libs/modeler-core/src/diff/domain/pickFeedback.ts PaneRestoreOffer ≈ libs/shared/src/lib/mergePaneMessages.ts MergePaneRestoreOffer",
+          "path": "libs/modeler-core/src/diff/domain/pickFeedback.ts",
+          "line": 47,
+          "message": "`PaneRestoreOffer` shares 4 members with `MergePaneRestoreOffer` at `libs/shared/src/lib/mergePaneMessages.ts:226`: `elementId: string` · `connections: readonly string[]` · `boundaryEvents?: readonly string[]` · `removedBy: MergeSide`",
+          "group": "restated-members"
+        },
+        {
+          "key": "statements: libs/modeler-core/src/testing/installedPackagesContract.ts anonymous ≈ libs/modeler-core/src/testing/repositoryFilesContract.ts anonymous",
+          "path": "libs/modeler-core/src/testing/installedPackagesContract.ts",
+          "line": 43,
+          "message": "5 statements in a row of `anonymous`, also in `anonymous` at `libs/modeler-core/src/testing/repositoryFilesContract.ts:30`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: libs/modeler-types/src/diffLegendView.ts DiffLegendActions ≈ packages/bpmn-modeler/src/viewer/diff/DiffLegend.ts DiffLegendCallbacks",
+          "path": "libs/modeler-types/src/diffLegendView.ts",
+          "line": 63,
+          "message": "`DiffLegendActions` shares 4 members with `DiffLegendCallbacks` at `packages/bpmn-modeler/src/viewer/diff/DiffLegend.ts:5`: `onPrevious: () => void` · `onNext: () => void` · `onSwap?: () => void` · `onShowAll?: () => void`",
+          "group": "restated-members"
+        },
+        {
+          "key": "statements: libs/properties-panel/src/provider/properties/AdHocCompletionProps.tsx CompletionCondition ≈ libs/properties-panel/src/provider/properties/MultiInstanceProps.tsx LoopCardinality ≈ libs/properties-panel/src/provider/properties/MultiInstanceProps.tsx CompletionCondition",
+          "path": "libs/properties-panel/src/provider/properties/AdHocCompletionProps.tsx",
+          "line": 35,
+          "message": "5 statements in a row of `CompletionCondition`, also in `LoopCardinality` at `libs/properties-panel/src/provider/properties/MultiInstanceProps.tsx:36`, `CompletionCondition` at `libs/properties-panel/src/provider/properties/MultiInstanceProps.tsx:71`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "statements: libs/properties-panel/src/provider/properties/CompensationProps.tsx ActivityRef ≈ libs/properties-panel/src/provider/properties/EscalationProps.tsx EscalationRef",
+          "path": "libs/properties-panel/src/provider/properties/CompensationProps.tsx",
+          "line": 84,
+          "message": "3 statements in a row of `ActivityRef`, also in `EscalationRef` at `libs/properties-panel/src/provider/properties/EscalationProps.tsx:76`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "statements: libs/properties-panel/src/provider/properties/ErrorProps.tsx setValue ≈ libs/properties-panel/src/provider/properties/EscalationProps.tsx setValue ≈ libs/properties-panel/src/provider/properties/MessageProps.tsx setValue ≈ libs/properties-panel/src/provider/properties/SignalProps.tsx setValue",
+          "path": "libs/properties-panel/src/provider/properties/ErrorProps.tsx",
+          "line": 89,
+          "message": "4 statements in a row of `setValue`, also in `setValue` at `libs/properties-panel/src/provider/properties/EscalationProps.tsx:87`, `setValue` at `libs/properties-panel/src/provider/properties/MessageProps.tsx:87`, `setValue` at `libs/properties-panel/src/provider/properties/SignalProps.tsx:87`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: libs/shared/src/lib/documentFlush.ts type literal ≈ libs/standalone-extension/src/modeler-flush-reply.ts type literal",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 167,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/standalone-extension/src/modeler-flush-reply.ts:9`: `content: string` · `documentRevision?: number` · `status: \"flushed\"`",
+          "group": "explained"
+        },
+        {
+          "key": "type alias: libs/shared/src/lib/documentFlush.ts ObservedPageSync ≈ libs/standalone-extension/src/modeler-flush-reply.ts ObservedPageSync",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 177,
+          "message": "`ObservedPageSync` has the type of `ObservedPageSync` at `libs/standalone-extension/src/modeler-flush-reply.ts:15`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/shared/src/lib/documentFlush.ts type literal ≈ libs/standalone-extension/src/modeler-flush-reply.ts type literal",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 179,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/standalone-extension/src/modeler-flush-reply.ts:17`: `content: string` · `status: \"synced\"` · `documentRevision: number`",
+          "group": "explained"
+        },
+        {
+          "key": "type alias: libs/shared/src/lib/documentFlush.ts FlushWriteDecision ≈ libs/standalone-extension/src/modeler-flush-reply.ts FlushWriteDecision",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 181,
+          "message": "`FlushWriteDecision` has the type of `FlushWriteDecision` at `libs/standalone-extension/src/modeler-flush-reply.ts:19`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/shared/src/lib/documentFlush.ts type literal ≈ libs/standalone-extension/src/modeler-flush-reply.ts type literal",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 182,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/standalone-extension/src/modeler-flush-reply.ts:20`: `content: string` · `documentRevision?: number` · `kind: \"writeExport\"`",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/shared/src/lib/documentFlush.ts type literal ≈ libs/standalone-extension/src/modeler-flush-reply.ts type literal",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 183,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/standalone-extension/src/modeler-flush-reply.ts:21`: `content: string` · `documentRevision: number` · `kind: \"writeObservedSync\"`",
+          "group": "explained"
+        },
+        {
+          "key": "function body: libs/shared/src/lib/documentFlush.ts parseFlushReply ≈ libs/standalone-extension/src/modeler-flush-reply.ts parseFlushReply",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 199,
+          "message": "`parseFlushReply` has the body of `parseFlushReply` at `libs/standalone-extension/src/modeler-flush-reply.ts:31` (118 nodes)",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/shared/src/lib/documentFlush.ts type literal ≈ libs/standalone-extension/src/modeler-flush-reply.ts type literal",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 199,
+          "message": "`type literal` shares 3 members with `type literal` at `libs/standalone-extension/src/modeler-flush-reply.ts:31`: `content?: unknown` · `status?: unknown` · `documentRevision?: unknown`",
+          "group": "explained"
+        },
+        {
+          "key": "function body: libs/shared/src/lib/documentFlush.ts decideFlushWrite ≈ libs/standalone-extension/src/modeler-flush-reply.ts decideFlushWrite",
+          "path": "libs/shared/src/lib/documentFlush.ts",
+          "line": 224,
+          "message": "`decideFlushWrite` has the body of `decideFlushWrite` at `libs/standalone-extension/src/modeler-flush-reply.ts:55` (152 nodes)",
+          "group": "explained"
+        },
+        {
+          "key": "members: libs/shared/src/lib/modeler.ts BpmnPluginAsset ≈ packages/bpmn-modeler/src/plugins/loadPlugins.ts PluginSource",
+          "path": "libs/shared/src/lib/modeler.ts",
+          "line": 232,
+          "message": "`BpmnPluginAsset` shares 3 members with `PluginSource` at `packages/bpmn-modeler/src/plugins/loadPlugins.ts:16`: `name: string` · `scriptUrl: string` · `styleUrl?: string`",
+          "group": "restated-members"
+        },
+        {
+          "key": "function body: packages/bpmn-modeler/scripts/postcss-strip-theme-scope.mjs compoundSize ≈ packages/dmn-modeler/scripts/postcss-strip-theme-scope.mjs compoundSize",
+          "path": "packages/bpmn-modeler/scripts/postcss-strip-theme-scope.mjs",
+          "line": 24,
+          "message": "`compoundSize` has the body of `compoundSize` at `packages/dmn-modeler/scripts/postcss-strip-theme-scope.mjs:10` (78 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "function body: packages/bpmn-modeler/scripts/postcss-strip-theme-scope.mjs anonymous ≈ packages/dmn-modeler/scripts/postcss-strip-theme-scope.mjs anonymous",
+          "path": "packages/bpmn-modeler/scripts/postcss-strip-theme-scope.mjs",
+          "line": 33,
+          "message": "`anonymous` has the body of `anonymous` at `packages/dmn-modeler/scripts/postcss-strip-theme-scope.mjs:19` (46 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "function body: packages/bpmn-modeler/scripts/postcss-strip-theme-scope.mjs stripThemeScope ≈ packages/dmn-modeler/scripts/postcss-strip-theme-scope.mjs stripThemeScope",
+          "path": "packages/bpmn-modeler/scripts/postcss-strip-theme-scope.mjs",
+          "line": 44,
+          "message": "`stripThemeScope` has the body of `stripThemeScope` at `packages/dmn-modeler/scripts/postcss-strip-theme-scope.mjs:31` (34 nodes)",
+          "group": "function-bodies"
+        },
+        {
+          "key": "statements: packages/bpmn-modeler/src/viewer/diff/DiffViewer.ts centerOnElement ≈ packages/bpmn-modeler/src/viewport.ts centerOnElement",
+          "path": "packages/bpmn-modeler/src/viewer/diff/DiffViewer.ts",
+          "line": 345,
+          "message": "3 statements in a row of `centerOnElement`, also in `centerOnElement` at `packages/bpmn-modeler/src/viewport.ts:223`",
+          "group": "statement-runs"
+        },
+        {
+          "key": "members: tools/architecture-testing/src/contractSuites.ts PortMember ≈ tools/repo-checks/src/contractSuites/domain/contractSuites.ts PortMember",
+          "path": "tools/architecture-testing/src/contractSuites.ts",
+          "line": 24,
+          "message": "`PortMember` shares 3 members with `PortMember` at `tools/repo-checks/src/contractSuites/domain/contractSuites.ts:36`: `name: string` · `returnsNothing: boolean` · `callable: boolean`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: tools/architecture-testing/src/functionComplexity.ts FunctionComplexity ≈ tools/architecture-testing/src/functionComplexity.ts Unit ≈ tools/repo-checks/src/sourceFiles/domain/fileMeasure.ts FunctionMeasure",
+          "path": "tools/architecture-testing/src/functionComplexity.ts",
+          "line": 5,
+          "message": "`FunctionComplexity` and 2 more share members pair by pair, 3 each: `Unit` at `tools/architecture-testing/src/functionComplexity.ts:11`, `FunctionMeasure` at `tools/repo-checks/src/sourceFiles/domain/fileMeasure.ts:1`; in every pair `name: string` · `line: number` · `complexity: number`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: tools/architecture-testing/src/textLiterals.ts CallSite ≈ tools/repo-checks/src/hostText/domain/hostText.ts CallSite",
+          "path": "tools/architecture-testing/src/textLiterals.ts",
+          "line": 6,
+          "message": "`CallSite` shares 4 members with `CallSite` at `tools/repo-checks/src/hostText/domain/hostText.ts:11`: `construct: boolean` · `callee?: string` · `receiver?: string` · `thrown?: boolean`",
+          "group": "restated-members"
+        },
+        {
+          "key": "members: tools/architecture-testing/src/textLiterals.ts TextLiteral ≈ tools/repo-checks/src/hostText/domain/hostText.ts WrittenText",
+          "path": "tools/architecture-testing/src/textLiterals.ts",
+          "line": 20,
+          "message": "`TextLiteral` shares 4 members with `WrittenText` at `tools/repo-checks/src/hostText/domain/hostText.ts:19`: `parts: readonly string[]` · `line: number` · `argumentOf: readonly CallSite[]` · `trailingLambdaOf?: CallSite`",
+          "group": "restated-members"
+        }
+      ]
+    },
     "contract-suites": {
       "version": 2,
       "findings": [
