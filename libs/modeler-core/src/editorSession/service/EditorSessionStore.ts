@@ -15,7 +15,6 @@ import { EditorHandle } from "../port/EditorHandle";
 /** What became of a message: delivered, kept back from a page torn down while hidden, or dropped by the host. */
 export type PostOutcome = "sent" | "unloaded" | "undelivered";
 
-
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
 interface SessionState {
     /** Keeps ordering-sensitive work scoped to the editor session that caused it. */

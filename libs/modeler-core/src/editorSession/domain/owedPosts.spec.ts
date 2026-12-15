@@ -101,10 +101,7 @@ describe("OwedPosts", () => {
         const owed = new OwedPosts();
         owed.paidOnShow("language");
 
-        expect([owed.postDocument("keptHidden"), owed.pageChanged("shown")]).toEqual([
-            "shown",
-            [],
-        ]);
+        expect([owed.postDocument("keptHidden"), owed.pageChanged("shown")]).toEqual(["shown", []]);
     });
 
     // Nothing would pay the debt, so the page would keep its old labels.
