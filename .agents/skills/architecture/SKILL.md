@@ -91,6 +91,25 @@ a branch adds shows as new. A copy that drifts from its home shows as resolved,
 not new: a resolved set is a fix only where its copies are gone, import their
 home or are pinned to it.
 
+A rule written as code or as a type has one home too. Another workspace imports
+the function or the type, from `libs/modeler-types` when browser code and the
+core both need it. A type that restates another's members derives from it
+(`Pick`, `extends`, an indexed access), and statements two functions of a
+workspace share become one function. A copy that cannot import its home is held
+equal: a type by the `expectTypeOf` pin above, code by one spec helper that the
+specs of both sides call at their top level, as both `NodeInstalledPackages`
+specs call `describeInstalledPackagesContract`, or by a spec that runs the
+home's cases against the copy beside its type pins, as
+`modeler-flush-reply.spec.ts` does. The `clone-detection` fitness function
+reports function bodies and restated type members that are equal in two
+workspaces, equal type aliases in two files and runs of three statements that
+two files of one workspace share; it sets a group aside whose files such a pin
+or helper links. It reads no specs or test folders, and about every second open
+row is a coincidence, one shape for separate rules: read both sides before you
+merge them. A parameter type that names a few members of the type it is called
+with is no copy, the compiler checks it. A copy that drifts shows as resolved,
+not new.
+
 The core builds every user-visible text, and a host renders it: prompts, status
 views, notifications and their buttons. A text a host would write goes into the
 owning feature's `domain/` with a builder, as `tokenPromptFor` builds the token
