@@ -72,7 +72,9 @@ export class ScriptXmlService {
         const target =
             element &&
             resolveScriptWriteTarget(element, update.kind, update.listenerIndex, "content");
-        const decision = decide(target ? (target.moddleElement[target.propertyName] ?? "") : undefined);
+        const decision = decide(
+            target ? (target.moddleElement[target.propertyName] ?? "") : undefined,
+        );
         const result: ScriptRewrite = {
             decision,
             ...(element?.name !== undefined && { elementName: element.name }),
