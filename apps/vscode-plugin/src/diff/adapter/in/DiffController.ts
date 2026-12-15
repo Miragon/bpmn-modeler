@@ -1,9 +1,11 @@
 import {
     commands,
     ExtensionContext,
+    TabInputCustom,
     TextDocument,
     TextDocumentChangeEvent,
     Uri,
+    ViewColumn,
     WebviewPanel,
     window,
     workspace,
@@ -62,6 +64,17 @@ export interface DiffPaneFormat {
     readonly rebroadcastLanguage: () => void;
     /** Has the panes showing the document at `uri` follow its changed text. */
     readonly followFileChange: (uri: string) => Promise<void>;
+}
+
+/**
+ * The URI of the custom editor in the active tab of the group at `viewColumn`:
+ * the tab that shows a panel resolving there. The host lists that tab before it
+ * resolves the panel, which nothing in its API promises.
+ */
+function editorTabUriAt(viewColumn: ViewColumn | undefined): string | undefined {
+    const input = window.tabGroups.all.find((group) => group.viewColumn === viewColumn)?.activeTab
+        ?.input;
+    return input instanceof TabInputCustom ? input.uri.toString() : undefined;
 }
 
 /**
@@ -195,13 +208,15 @@ export class DiffController {
      *      its view is live or ended.
      *   3. The document comes from a Git provider ({@link isGitProvidedDocument})
      *      → true: such a document is read-only and always belongs to a diff.
-     *   4. A diff tab still waits for a pane of the file, which the core's
-     *      {@link diffTabAwaitsPaneOf} decides from the tabs' labels and the
-     *      diffs' panes → true. A file opened in a normal editor tab beside
-     *      its diff stays an editable modeler, whether the diff shows it or
-     *      two other versions of it.
+     *   4. A diff tab waits for the panel, which the core's
+     *      {@link diffTabAwaitsPaneOf} decides: never when the tab that shows
+     *      the panel, the active one of the group at `viewColumn`, is an
+     *      editor of the file; otherwise from the tabs' labels and the diffs'
+     *      panes → true. A file opened in a normal editor tab beside its diff
+     *      stays an editable modeler, whether the diff shows it or two other
+     *      versions of it.
      */
-    shouldResolveAsDiff(uri: Uri): boolean {
+    shouldResolveAsDiff(uri: Uri, viewColumn?: ViewColumn): boolean {
         const needle = uri.toString();
         if (this.store.awaitingPaneFor(needle)) {
             return true;
@@ -213,6 +228,7 @@ export class DiffController {
             return true;
         }
         return diffTabAwaitsPaneOf(needle, {
+            editorTabUri: editorTabUriAt(viewColumn),
             labels: this.diffTabLabels(uri),
             paneUrisByDiff: this.store.paneUrisByDiff(),
         });
@@ -224,7 +240,7 @@ export class DiffController {
      * when handed over as a callback.
      */
     readonly resolveWhenDiffPane = (document: TextDocument, panel: WebviewPanel): boolean => {
-        if (!this.shouldResolveAsDiff(document.uri)) {
+        if (!this.shouldResolveAsDiff(document.uri, panel.viewColumn)) {
             return false;
         }
         this.resolveDiffPane(panel, document);

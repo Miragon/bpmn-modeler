@@ -161,18 +161,22 @@ ordering heuristics are not. Failures throw and hosts own their error reporting.
   decides per resolving document whether it is a diff pane: a session registered before
   `vscode.diff` awaits it (compare-files, merge); it is a merge side (`bpmn-merge:`), which
   joins its live merge view or shows that the view ended and never reaches pairing; it comes
-  from Git (`git:`, `gitfs:`); or a diff tab still waits for a pane of the file
-  (`diffTabAwaitsPaneOf`). The last rule reads tab labels, because a diff whose sides open
-  in a custom editor is a tab without input, and VS Code tells a resolving editor neither
-  that it sits in a diff nor in which tab. Nothing ties a tab to its panes, so the rule
+  from Git (`git:`, `gitfs:`); or a diff tab waits for the panel (`diffTabAwaitsPaneOf`).
+  VS Code does not tell a resolving editor that it sits in a diff, but it lists the panel's
+  tab before it resolves the panel: the active tab of the panel's group is a custom editor
+  tab of the URI for an editor, and a tab without input for a diff, whose sides open in a
+  custom editor. So an editor's own tab rules a diff out first. Without that tab the rule
+  reads the labels of the tabs without input. Nothing ties such a tab to its panes, so it
   compares two counts: the tabs whose label names the file, and the diffs that want no
   pane of it, because they show it already or because both their panes show other versions
   of it (two commits). A merge tab names no file, live or restored
   ([merge view](merge-view.md#opening-from-git)), and its panes name its sides, so the
   working file opens as an editor beside it. A file no rule claims opens as an editor. The
-  cost: a restored diff tab that has not resolved its panes yet reads like one that is
-  opening, so the file opened beside it becomes a lone diff pane, and files of one name
-  in two folders count as one.
+  cost: the order of tab and resolve is measured (VS Code 1.78 and 1.150: open, preview,
+  split, background, restore after a reload), not promised by the API. The counts still
+  decide for a diff's own panes, where files of one name in two folders count as one, and
+  alone where the host lists no editor tab, where a restored diff tab that has not
+  resolved its panes yet reads like one that is opening.
 - VS Code's multi diff editor (Git's Compare with… in the Source Control graph, Open
   Changes on a group) renders every file as a text diff and resolves no custom editor; its menus
   and `TabInputTextMultiDiff` are proposed API. A button in its editor title, shown while

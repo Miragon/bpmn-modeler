@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { compareTabLabel, mergeResultTabLabel, mergeTabLabel } from "./diffTabLabel";
-import { diffTabAwaitsPaneOf, diffTabsWantingNoPaneOf, type OpenDiffTabs } from "./diffTabPanes";
+import { diffTabAwaitsPaneOf, diffTabsWantingNoPaneOf, type OpenTabs } from "./diffTabPanes";
 
 const ORDER = "file:///repo/order.bpmn";
 const HEAD = 'git:/repo/order.bpmn?{"path":"/repo/order.bpmn","ref":"HEAD"}';
@@ -45,7 +45,7 @@ const MERGE_PANES = ["bpmn-merge:/repo/order.current.bpmn", "bpmn-merge:/repo/or
 const OTHER = "file:///repo/other.bpmn";
 
 describe("diffTabAwaitsPaneOf", () => {
-    it.each<[string, OpenDiffTabs, boolean]>([
+    it.each<[string, Omit<OpenTabs, "editorTabUri">, boolean]>([
         ["no diff tab is open", { labels: [], paneUrisByDiff: [] }, false],
         [
             "its working tree diff opens, the Git side first",
@@ -123,6 +123,39 @@ describe("diffTabAwaitsPaneOf", () => {
         [
             "its working tree diff opens beside its merge view",
             { labels: [MERGE_LABEL, WORKING_TREE_LABEL], paneUrisByDiff: [MERGE_PANES] },
+            true,
+        ],
+    ])("when %s", (_case, tabs, expected) => {
+        expect(diffTabAwaitsPaneOf(ORDER, { ...tabs, editorTabUri: undefined })).toBe(expected);
+    });
+
+    it.each<[string, OpenTabs, boolean]>([
+        [
+            "its own editor tab shows the panel beside a restored diff tab without panes",
+            { editorTabUri: ORDER, labels: [WORKING_TREE_LABEL], paneUrisByDiff: [] },
+            false,
+        ],
+        [
+            "its own editor tab shows the panel beside two diff tabs, one still opening",
+            {
+                editorTabUri: ORDER,
+                labels: [WORKING_TREE_LABEL, COMMIT_LABEL],
+                paneUrisByDiff: [[PARENT, COMMIT]],
+            },
+            false,
+        ],
+        [
+            "the tab that shows the panel is the editor of another file",
+            { editorTabUri: OTHER, labels: [WORKING_TREE_LABEL], paneUrisByDiff: [] },
+            true,
+        ],
+        [
+            "the tab that shows the panel is the editor of a file of its name in another folder",
+            {
+                editorTabUri: "file:///repo/drafts/order.bpmn",
+                labels: [WORKING_TREE_LABEL],
+                paneUrisByDiff: [],
+            },
             true,
         ],
     ])("when %s", (_case, tabs, expected) => {

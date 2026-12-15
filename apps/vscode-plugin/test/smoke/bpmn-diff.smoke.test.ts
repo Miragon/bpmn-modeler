@@ -36,6 +36,7 @@ const PANE_ALIGNMENT_TOLERANCE_PX = 2;
 const SCM_REPOSITORY_FOLDER = "scm-repository";
 const SCM_FOLLOWING_REPOSITORY_FOLDER = "scm-following-repository";
 const SCM_COMMITS_REPOSITORY_FOLDER = "scm-commits-repository";
+const SCM_RESTORED_REPOSITORY_FOLDER = "scm-restored-repository";
 const SCM_BRANCHES_REPOSITORY_FOLDER = "scm-branches-repository";
 /** A file beside the process that changes too, so a comparison of branches is more than the diagram. */
 const SCM_NOTES_FILE = "notes.txt";
@@ -257,6 +258,33 @@ function gitUri(file: string, ref: string): { $uri: string } {
     return { $uri: `git:${file}?${encodeURIComponent(JSON.stringify({ path: file, ref }))}` };
 }
 
+/** Opens the diff of a file's last two commits, titled as the Source Control graph titles it, and returns the file. */
+async function openDiffOfTwoCommits(folder: string): Promise<string> {
+    const repository = await repositoryWithWorkingTreeChange(folder);
+    await runGit(repository, "commit", "-q", "--no-verify", "-am", "Change the check");
+    const file = join(repository, SCM_DIFF_FILE);
+    // Git serves a version only once it has scanned the repository, which a listed change shows.
+    await copyCompareFixture("invoice.bpmn", file);
+    await vscode().setGitEnabled(true);
+    await vscode().executeCommand("workbench.view.scm");
+    await vscode()
+        .page.locator(".scm-view .monaco-list-row .resource")
+        .filter({ hasText: SCM_DIFF_FILE })
+        .first()
+        .waitFor();
+
+    await vscode().executeCommand(
+        "vscode.diff",
+        gitUri(file, "HEAD~1"),
+        gitUri(file, "HEAD"),
+        `${SCM_DIFF_FILE} (HEAD~1) ↔ ${SCM_DIFF_FILE} (HEAD)`,
+        { preview: false },
+    );
+    const after = await vscode().editorWebview('body[data-diff-side="after"]');
+    await expectMarked(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+    return file;
+}
+
 describe("the BPMN visual diff in a real VS Code", () => {
     it("shows a BPMN file's changes in the visual diff under the shared legend", async () => {
         const { before, after } = await compareFromExplorer(BEFORE_FILE, AFTER_FILE);
@@ -419,31 +447,20 @@ describe("the BPMN visual diff in a real VS Code", () => {
     });
 
     it("opens a file as an editor beside the diff of two of its commits", async () => {
-        const repository = await repositoryWithWorkingTreeChange(SCM_COMMITS_REPOSITORY_FOLDER);
-        await runGit(repository, "commit", "-q", "--no-verify", "-am", "Change the check");
-        const file = join(repository, SCM_DIFF_FILE);
-        // Git serves a version only once it has scanned the repository, which a listed change shows.
-        await copyCompareFixture("invoice.bpmn", file);
-        await vscode().setGitEnabled(true);
-        await vscode().executeCommand("workbench.view.scm");
-        await vscode()
-            .page.locator(".scm-view .monaco-list-row .resource")
-            .filter({ hasText: SCM_DIFF_FILE })
-            .first()
-            .waitFor();
-
-        // Titled as the Source Control graph titles a commit's change of a file.
-        await vscode().executeCommand(
-            "vscode.diff",
-            gitUri(file, "HEAD~1"),
-            gitUri(file, "HEAD"),
-            `${SCM_DIFF_FILE} (HEAD~1) ↔ ${SCM_DIFF_FILE} (HEAD)`,
-            { preview: false },
-        );
-        const after = await vscode().editorWebview('body[data-diff-side="after"]');
-        await expectMarked(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+        const file = await openDiffOfTwoCommits(SCM_COMMITS_REPOSITORY_FOLDER);
 
         await vscode().executeCommand("vscode.open", fileUri(file), { preview: false });
+
+        const modeler = await vscode().editorWebview(".djs-palette");
+        expect(await modeler.locator("#js-properties-panel").count()).toBe(1);
+    });
+
+    it("restores a file as an editor beside its restored diff, which has no pane until it is shown", async () => {
+        const file = await openDiffOfTwoCommits(SCM_RESTORED_REPOSITORY_FOLDER);
+        await vscode().executeCommand("vscode.open", fileUri(file), { preview: false });
+        await vscode().editorWebview(".djs-palette");
+
+        await vscode().reloadWindow();
 
         const modeler = await vscode().editorWebview(".djs-palette");
         expect(await modeler.locator("#js-properties-panel").count()).toBe(1);

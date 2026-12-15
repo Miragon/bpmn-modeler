@@ -4,24 +4,31 @@ import { diffTabLabelNamesFile } from "./diffTabLabel";
 const PANES_OF_A_DIFF = 2;
 
 /**
- * What a host knows of its open diff tabs. A diff whose sides open in a custom
- * editor is a tab without input, so a tab is known by its label alone, and a
- * diff by the URIs its panes show so far; nothing ties the one to the other.
+ * What a host knows of its tabs when a panel resolves. An editor's tab names
+ * the URI it shows. A diff whose sides open in a custom editor is a tab
+ * without input, so it is known by its label alone, and a diff by the URIs its
+ * panes show so far; nothing ties the one to the other.
  */
-export interface OpenDiffTabs {
+export interface OpenTabs {
+    /** The URI of the custom editor in the tab that shows the panel; a diff's tab names none. */
+    readonly editorTabUri: string | undefined;
     readonly labels: readonly string[];
     readonly paneUrisByDiff: readonly (readonly string[])[];
 }
 
 /**
- * Whether a diff tab still waits for a pane of `uri`: more tabs name its file
- * than diffs want no pane of it. Without one, the file opens as an editor
- * beside its diffs.
+ * Whether a diff tab waits for the panel that resolves `uri`. Not when the
+ * panel's own tab is an editor of it, which the host tells. Otherwise the
+ * tabs are counted: more name its file than diffs want no pane of it. Without
+ * such a tab, the file opens as an editor beside its diffs.
  */
 export function diffTabAwaitsPaneOf(
     uri: string,
-    { labels, paneUrisByDiff }: OpenDiffTabs,
+    { editorTabUri, labels, paneUrisByDiff }: OpenTabs,
 ): boolean {
+    if (editorTabUri === uri) {
+        return false;
+    }
     const fileName = uriDisplayName(uri);
     const tabsNamingFile = labels.filter((label) => diffTabLabelNamesFile(label, fileName)).length;
     return tabsNamingFile > diffTabsWantingNoPaneOf(uri, paneUrisByDiff);
