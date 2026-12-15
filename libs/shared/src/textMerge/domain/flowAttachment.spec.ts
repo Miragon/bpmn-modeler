@@ -222,10 +222,15 @@ describe("flowsDetachedByMerge", () => {
     });
 
     it("reads a tag that never closes in linear time", () => {
-        const unclosed = `<-${"--".repeat(50_000)}`;
         const started = performance.now();
 
-        flowsDetachedByMerge(unclosed, { ours: unclosed, theirs: unclosed });
+        for (const unclosed of [
+            `<-${"--".repeat(50_000)}`,
+            "<- ".repeat(30_000),
+            '<- "'.repeat(30_000),
+        ]) {
+            flowsDetachedByMerge(unclosed, { ours: unclosed, theirs: unclosed });
+        }
 
         expect(performance.now() - started).toBeLessThan(500);
     });

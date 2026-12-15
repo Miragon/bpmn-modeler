@@ -20,9 +20,9 @@ interface FlowEnds {
 // bpmn-js docks a flow on its shape's outline; a rounded coordinate may lie just off it.
 const TOUCH_TOLERANCE = 2;
 
-// The name may not be split between a prefix and a local part, and attributes start after a
-// space: either ambiguity backtracks polynomially on a tag that never closes.
-const TAG = /<\/?([\w.:-]+)(\s(?:"[^"]*"|'[^']*'|[^'">])*)?\/?>/g;
+// XML allows no "<" inside a tag, so a tag that never closes is read only up to the next one.
+// A name split anywhere or a scan past the next "<" would backtrack polynomially.
+const TAG = /<\/?([\w.:-]+)(\s(?:"[^"<]*"|'[^'<]*'|[^'"<>])*)?\/?>/g;
 
 function localName(qualifiedName: string): string {
     return qualifiedName.slice(qualifiedName.lastIndexOf(":") + 1);
