@@ -661,25 +661,6 @@ describe("WebviewDocumentSync", () => {
             expect(imported).toEqual(["<a/>", "<merged/>"]);
         });
 
-        it("imports at the shown window a text that waits for the hidden one once the page is edited", async () => {
-            const { sync, imported } = createRecordingSync();
-            sync.receive(1);
-            void sync.importOnArrival("<a/>", 1, "hidden");
-            await endOfTask();
-            await vi.advanceTimersByTimeAsync(100);
-            sync.receive(2);
-            void sync.importOnArrival("<merged/>", 2, "hidden");
-            await endOfTask();
-
-            await vi.advanceTimersByTimeAsync(100);
-            sync.scheduleSync();
-            await endOfTask();
-            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 200);
-
-            expect(imported).toEqual(["<a/>", "<merged/>"]);
-            expect(vi.getTimerCount()).toBe(0);
-        });
-
         it("imports on show at once a text that waits while the hidden page is edited", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);

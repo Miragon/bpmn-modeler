@@ -93,10 +93,17 @@ export class HostImportThrottle<T> {
         return this.decide(now, edited);
     }
 
-    /** The page was edited: a text that waits for the hidden window waits only the shown one. */
+    /**
+     * The page was edited: a text that waits imports no later than a shown
+     * window after the edit. The edit's sync crosses that text, and a host
+     * that merges the two pushes the merge within the window, which then
+     * imports in place of the text.
+     */
     pageEdited(now: number): ImportThrottleDecision | undefined {
         if (this.isBusy || !this.waiting) return undefined;
-        return this.decide(now, true);
+        // Never in the edit's own task: its sync goes out in a microtask of that task, and an
+        // import queued there would run first and replace the edit before it was sent.
+        return { kind: "waitUntil", at: now + importWindowMs("shown", this.lastImportMs) };
     }
 
     /** Whether the waiting text should be queued for import now, at the window's end or on a drain. */

@@ -33,6 +33,7 @@ export class HostImportScheduler {
     private readonly throttle = new HostImportThrottle<HostText>();
     private waitingCallers: ImportCaller[] = [];
     private windowTimer: ReturnType<typeof setTimeout> | undefined;
+    private windowTimerAt = Number.POSITIVE_INFINITY;
     private throttledRun: Promise<void> | undefined;
     private forcedRun: Promise<void> | undefined;
     private offers = 0;
@@ -60,10 +61,7 @@ export class HostImportScheduler {
 
     /** The page was edited; a text that waits may import sooner. */
     pageEdited(): void {
-        const decision = this.throttle.pageEdited(Date.now());
-        // The shown window never ends after the hidden one the timer was armed for.
-        if (decision) this.clearWindowTimer();
-        this.follow(decision);
+        this.follow(this.throttle.pageEdited(Date.now()));
     }
 
     /** Imports `content` now, behind the queue, as the first document must be. */
@@ -159,11 +157,14 @@ export class HostImportScheduler {
         }
     }
 
+    /** Keeps the earliest deadline, so a later edit or push never puts the import off. */
     private armWindowTimer(at: number): void {
-        if (this.windowTimer !== undefined) return;
+        if (at >= this.windowTimerAt) return;
+        this.clearWindowTimer();
+        this.windowTimerAt = at;
         this.windowTimer = setTimeout(
             () => {
-                this.windowTimer = undefined;
+                this.clearWindowTimer();
                 if (this.throttle.release()) this.queueThrottledImport();
             },
             Math.max(0, at - Date.now()),
@@ -173,5 +174,6 @@ export class HostImportScheduler {
     private clearWindowTimer(): void {
         clearTimeout(this.windowTimer);
         this.windowTimer = undefined;
+        this.windowTimerAt = Number.POSITIVE_INFINITY;
     }
 }
