@@ -42,6 +42,42 @@ const START: [number, number] = [100, 100];
 const END: [number, number] = [300, 100];
 const STRAIGHT = routes([START, END], [START, END]);
 
+const shape = (id: string, x: number, y: number) =>
+    [
+        `      <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}">`,
+        `        <dc:Bounds x="${x}" y="${y}" width="100" height="80" />`,
+        "      </bpmndi:BPMNShape>",
+    ].join("\n");
+
+const ROUTE: [number, number][] = [START, [200, 100], END];
+
+/** Flow_1 runs from Task_A to Task_B; Task_C is no end of it. */
+const flowBetweenTasks = ({
+    source = 60,
+    target = 60,
+    other = 200,
+    route = ROUTE,
+}: {
+    source?: number;
+    target?: number;
+    other?: number;
+    route?: (readonly [number, number])[];
+}) =>
+    definitions(
+        [
+            '    <bpmn:task id="Task_A" />',
+            '    <bpmn:task id="Task_B" />',
+            '    <bpmn:task id="Task_C" />',
+            '    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_B" />',
+        ].join("\n"),
+        [
+            shape("Task_A", 0, source),
+            shape("Task_B", 300, target),
+            shape("Task_C", 150, other),
+            edge("Flow_1", ...route),
+        ].join("\n"),
+    );
+
 const renamed = (text: string, from: string, to: string) =>
     text
         .replace(`id="${from}"`, `id="${to}"`)
@@ -180,6 +216,57 @@ describe("mixedBpmnProperties", () => {
                 merged: renamed(routes([START, [200, 90], END], [START, END]), "Flow_1", "Flow_9"),
             },
             [],
+        ],
+        [
+            "passes a route whose source one side moved and whose target the other moved",
+            {
+                base: flowBetweenTasks({}),
+                ours: flowBetweenTasks({ source: 30, route: [[100, 70], [200, 100], END] }),
+                theirs: flowBetweenTasks({ target: 90, route: [START, [200, 100], [300, 130]] }),
+                merged: flowBetweenTasks({
+                    source: 30,
+                    target: 90,
+                    route: [
+                        [100, 70],
+                        [200, 100],
+                        [300, 130],
+                    ],
+                }),
+            },
+            [],
+        ],
+        [
+            "passes a route whose target one side moved and whose bend point the other moved",
+            {
+                base: flowBetweenTasks({}),
+                ours: flowBetweenTasks({ target: 90, route: [START, [200, 100], [300, 130]] }),
+                theirs: flowBetweenTasks({ route: [START, [200, 60], END] }),
+                merged: flowBetweenTasks({ target: 90, route: [START, [200, 60], [300, 130]] }),
+            },
+            [],
+        ],
+        [
+            "passes a route whose bend point one side moved and whose target the other moved",
+            {
+                base: flowBetweenTasks({}),
+                ours: flowBetweenTasks({ route: [START, [200, 60], END] }),
+                theirs: flowBetweenTasks({ target: 90, route: [START, [200, 100], [300, 130]] }),
+                merged: flowBetweenTasks({ target: 90, route: [START, [200, 60], [300, 130]] }),
+            },
+            [],
+        ],
+        [
+            "finds two bend points of one flow where a side also moved a shape that is no end of it",
+            {
+                base: flowBetweenTasks({}),
+                ours: flowBetweenTasks({ other: 260, route: [START, [150, 60], [200, 100], END] }),
+                theirs: flowBetweenTasks({ route: [START, [200, 100], [250, 140], END] }),
+                merged: flowBetweenTasks({
+                    other: 260,
+                    route: [START, [150, 60], [200, 100], [250, 140], END],
+                }),
+            },
+            [{ elementId: "Flow_1", property: "waypoints" }],
         ],
     ])("%s", (_case, { merged, ...sides }, mixed) => {
         expect(mixedBpmnProperties(merged, sides)).toEqual(mixed);
