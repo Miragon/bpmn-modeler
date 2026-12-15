@@ -12,17 +12,6 @@ export interface CrossingEditSides {
     readonly theirs: string;
 }
 
-/**
- * How many recent revisions' texts a host keeps as bases of crossing edits,
- * and their total size in UTF-16 code units: about 8 MiB of one-byte text,
- * twice that otherwise. All 16 revisions of a 500-node model fit; a 2000-node
- * model keeps about seven.
- */
-export const CROSSING_EDIT_BASE_LIMITS = {
-    maxRevisions: 16,
-    maxCharacters: 8 * 1024 * 1024,
-} as const;
-
 /** What a host's gate answers for a merged text before it is written. */
 export type CrossingEditVerdict =
     "admitted" | "invalidMerge" | "sameProperty" | "unreadableDocument";

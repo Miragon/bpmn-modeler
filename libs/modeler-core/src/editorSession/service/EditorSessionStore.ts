@@ -5,10 +5,10 @@ import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandReach, commandReach } from "../domain/commandReach";
 import { CommandTarget } from "../domain/CommandTarget";
-import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
+import { DocumentSyncOutcome, sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { OwedPost, OwedPosts } from "../domain/owedPosts";
-import { RevisionTextHistory } from "../domain/revisionTextHistory";
+import { PageEdit, PageEditAt, PageSyncBase } from "../domain/pageSyncBase";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
 
@@ -24,7 +24,7 @@ interface SessionState {
     queue?: Promise<void>;
     latestDocumentSync?: string;
     hostDocumentRevision: number;
-    readonly revisionTexts: RevisionTextHistory;
+    readonly pageSyncBase: PageSyncBase;
     readonly owedPosts: OwedPosts;
     /** Pays a post kept from the page while hidden, once it is shown. */
     readonly payers: Map<OwedPost, () => void>;
@@ -33,7 +33,7 @@ interface SessionState {
 function newSessionState(): SessionState {
     return {
         hostDocumentRevision: 0,
-        revisionTexts: new RevisionTextHistory(),
+        pageSyncBase: new PageSyncBase(),
         owedPosts: new OwedPosts(),
         payers: new Map(),
     };
@@ -183,22 +183,19 @@ export class EditorSessionStore {
         return expected === undefined || sameDocumentText(handle.getContent(), expected);
     }
 
-    /** Remembers `text` as the last the document of this exact session held at `revision`. */
-    recordRevisionText(editorId: string, session: object, revision: number, text: string): void {
-        this.revisionTextsOf(editorId, session)?.record(revision, text);
+    /** The text the page of this exact session made `edit` on; `undefined` when it is not known. */
+    pageEditBase(editorId: string, session: object, edit: PageEditAt): string | undefined {
+        return this.pageSyncBaseOf(editorId, session)?.baseOf(edit);
     }
 
-    /** A write the page did not produce changed the document at `revision`: no text there is a base. */
-    closeRevisionText(editorId: string, session: object, revision: number): void {
-        this.revisionTextsOf(editorId, session)?.close(revision);
-    }
-
-    /**
-     * The last text this exact session's document held at `revision`, the base
-     * of a page edit made at it; `undefined` once forgotten or closed.
-     */
-    textAtRevision(editorId: string, session: object, revision: number): string | undefined {
-        return this.revisionTextsOf(editorId, session)?.textAt(revision);
+    /** The core processed a page edit of this exact session, and `outcome` became of it. */
+    recordPageEdit(
+        editorId: string,
+        session: object,
+        edit: PageEdit,
+        outcome: DocumentSyncOutcome,
+    ): void {
+        this.pageSyncBaseOf(editorId, session)?.processed(edit, outcome);
     }
 
     /** EOL-insensitive content verification scoped to an exact editor session. */
@@ -439,6 +436,12 @@ export class EditorSessionStore {
         return this.postUnlessUnloaded(editorId, message);
     }
 
+    /** Whether the page is kept hidden and owed its document, so it shows an older text than the document's. */
+    owesDocument(editorId: string): boolean {
+        const handle = this.editors.get(editorId);
+        return (handle && this.sessions.get(handle)?.owedPosts.isOwed("document")) ?? false;
+    }
+
     /**
      * Tells the editor the language now chosen, or owes it to a page kept
      * hidden, which re-imports to draw it. It has no caller to answer to, so a
@@ -512,10 +515,10 @@ export class EditorSessionStore {
         return this.sessions.get(handle)?.owedPosts.post(kind, page) === "owe";
     }
 
-    // Never creates a history: a late record after dispose() would keep one that nothing frees.
-    private revisionTextsOf(editorId: string, session: object): RevisionTextHistory | undefined {
+    // Never creates one: a late record after dispose() would keep a text that nothing frees.
+    private pageSyncBaseOf(editorId: string, session: object): PageSyncBase | undefined {
         const handle = this.editors.get(editorId);
-        return handle === session ? this.sessions.get(handle)?.revisionTexts : undefined;
+        return handle === session ? this.sessions.get(handle)?.pageSyncBase : undefined;
     }
 
     private announceActiveEditor(editorId: string | undefined): void {

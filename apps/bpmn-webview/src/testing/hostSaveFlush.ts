@@ -34,7 +34,11 @@ export interface DocumentFlushRecord {
 type SavedDocument = Pick<HostDocument, "isDirty" | "revision" | "markSaved">;
 
 /** The revision-checked write a page sync takes, whose echo the host does not render. */
-type WebviewWrite = (content: string, documentRevision: number | undefined) => DocumentSyncOutcome;
+type WebviewWrite = (
+    content: string,
+    documentRevision: number | undefined,
+    baseContent: string | undefined,
+) => DocumentSyncOutcome;
 
 /**
  * VS Code saving the document with our save participant: the
@@ -70,14 +74,14 @@ export class HostSaveFlush {
     private async run(trigger: SaveTrigger): Promise<DocumentFlushRecord | undefined> {
         if (this.closed || (trigger === "designIq" && !this.document.isDirty)) return undefined;
         const requestedAt = performance.now();
-        const { reply, replied } = await this.flushes.request();
+        const { reply, baseContent, replied } = await this.flushes.request();
         if (this.closed) return undefined;
         // PendingEditsFlush.ts:60: every page sync reaches the document through the core's own sync path.
         const decision = decideFlushWrite(reply, undefined, false);
         const hostRevision = this.document.revision;
         const outcome =
             decision.kind === "writeExport"
-                ? this.write(decision.content, decision.documentRevision)
+                ? this.write(decision.content, decision.documentRevision, baseContent)
                 : "none";
         this.document.markSaved();
         const record: DocumentFlushRecord = {

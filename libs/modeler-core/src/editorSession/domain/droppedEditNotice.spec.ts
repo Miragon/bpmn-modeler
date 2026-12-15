@@ -69,6 +69,39 @@ describe("droppedEditNotice", () => {
         expect(droppedEditNotice("order.bpmn", [dropped, dropped]).message).toBe(message);
     });
 
+    it.each<[string, DroppedEdit[], string]>([
+        [
+            "one edit",
+            [{ cause: "staleRevision", fileNotShown: true }],
+            "Your last edit in order.bpmn was discarded: the file changed at the same time.",
+        ],
+        [
+            "several edits",
+            [
+                { cause: "staleRevision", fileNotShown: true },
+                { cause: "staleRevision", fileNotShown: true },
+            ],
+            "Some of your recent edits in order.bpmn were discarded: the file changed at the same time.",
+        ],
+        [
+            "a window where one page showed the file and one did not",
+            [{ cause: "staleRevision" }, { cause: "staleRevision", fileNotShown: true }],
+            "Some of your recent edits in order.bpmn were discarded: the file changed at the same time.",
+        ],
+        [
+            "a label the page lost to an outside change, which it imported",
+            [pageDrop({ edit: "labelEdit", reason: "outsideChange", text: "Ship it" })],
+            `Your label "Ship it" in order.bpmn was discarded: ${STALE}.`,
+        ],
+    ])(
+        "says the editor shows the file's content only where it does, for %s",
+        (_case, drops, message) => {
+            expect(
+                droppedEditNotice("order.bpmn", drops as [DroppedEdit, ...DroppedEdit[]]).message,
+            ).toBe(message);
+        },
+    );
+
     it("points to the log once any drop of the window has another cause", () => {
         expect(
             droppedEditNotice("order.bpmn", [
@@ -356,7 +389,7 @@ describe("droppedEditLogLine", () => {
     });
 
     it.each<[MergeRefusal, string]>([
-        ["noBase", "no text of that revision is kept to merge it with"],
+        ["noBase", "the text it was made on is not known"],
         [
             "sameLines",
             "it and the document's change touch the same lines, and the document's change was kept",

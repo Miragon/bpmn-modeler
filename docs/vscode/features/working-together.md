@@ -54,8 +54,9 @@ then combines both:
   at one spot that start the same way count as the same part too, for example when you both give one task its first
   input mapping or header.
 - A warning names the element whose edit was dropped, for example: _Your last edit of "Check order" in order.bpmn was
-  discarded: the file changed at the same time, and the editor now shows the file's content._ **Show Log** lists each
-  dropped edit.
+  discarded: the file changed at the same time, and the editor now shows the file's content._ When the diagram's tab
+  is hidden, the warning ends after "at the same time": the diagram shows the file's content once you switch back to
+  it. **Show Log** lists each dropped edit.
 - Edits lost within one second share one warning. While a warning is open, edits lost in the next 30 seconds raise no
   new one; the log lists them.
 

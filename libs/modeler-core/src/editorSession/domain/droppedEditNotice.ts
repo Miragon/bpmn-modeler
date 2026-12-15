@@ -45,6 +45,8 @@ interface CauseWording {
     readonly reason?: ForOneAndSeveral;
     /** Not "your": the editor and add-ons run commands through the same stack. */
     readonly notOnlyTheUsers?: true;
+    /** Said after the reason where the editor imported the file's content. */
+    readonly whenFileShown?: string;
 }
 
 // A stale revision never says who changed the file: the user's own text
@@ -52,9 +54,8 @@ interface CauseWording {
 const WORDING: Record<DroppedEditCause, CauseWording> = {
     staleRevision: {
         outcome: DISCARDED,
-        reason: same(
-            "the file changed at the same time, and the editor now shows the file's content",
-        ),
+        reason: same("the file changed at the same time"),
+        whenFileShown: "the editor now shows the file's content",
     },
     writeRefused: { outcome: same("could not be written to the file") },
     exportFailed: {
@@ -87,20 +88,32 @@ function sentence(subject: string, outcome: string, reason: string | undefined):
     return `${subject} ${outcome}${reason ? `: ${reason}` : ""}.`;
 }
 
-function oneEdit(fileName: string, { cause, elements = [] }: HostDroppedEdit): string {
-    const { outcome, reason } = WORDING[cause];
+/** The cause's reason, and what the editor shows now where every drop's page imported the file. */
+function reasonFor(
+    cause: DroppedEditCause,
+    count: keyof ForOneAndSeveral,
+    drops: readonly DroppedEdit[],
+): string | undefined {
+    const { reason, whenFileShown } = WORDING[cause];
+    const shownFile = whenFileShown && drops.every((drop) => !drop.fileNotShown);
+    return shownFile ? `${reason?.[count]}, and ${whenFileShown}` : reason?.[count];
+}
+
+function oneEdit(fileName: string, drop: HostDroppedEdit): string {
+    const { cause, elements = [] } = drop;
     const named = elementList(labelsOf(elements));
     return sentence(
         `Your last edit${named ? ` of ${named}` : ""} in ${fileName}`,
-        outcome.one,
-        reason?.one,
+        WORDING[cause].outcome.one,
+        reasonFor(cause, "one", [drop]),
     );
 }
 
-function severalEdits(file: string, cause: DroppedEditCause): string {
-    const { outcome, reason, notOnlyTheUsers } = WORDING[cause];
+function severalEdits(file: string, drops: DroppedEdits): string {
+    const { cause } = drops[0];
+    const { outcome, notOnlyTheUsers } = WORDING[cause];
     const edits = notOnlyTheUsers ? "Some edits" : "Some of your recent edits";
-    return sentence(`${edits} in ${file}`, outcome.several, reason?.several);
+    return sentence(`${edits} in ${file}`, outcome.several, reasonFor(cause, "several", drops));
 }
 
 // A notice is read at a glance, so a name or a text is cut far shorter than in the log.
@@ -165,12 +178,13 @@ const LOST_EDIT_OUTCOME: Record<PageDroppedEdit["lost"]["edit"], string> = {
     refusedEdit: WORDING.documentUnreadable.outcome.one,
 };
 
-function lostEditSentence(fileName: string, { cause, lost }: PageDroppedEdit): string {
+function lostEditSentence(fileName: string, drop: PageDroppedEdit): string {
+    const { cause, lost } = drop;
     const subject = LOST_EDIT_SUBJECT[lost.edit](shown(lost.text), elementLabel(lost));
     return sentence(
         `${subject} in ${fileName}`,
         LOST_EDIT_OUTCOME[lost.edit],
-        WORDING[cause].reason?.one,
+        reasonFor(cause, "one", [drop]),
     );
 }
 
@@ -200,7 +214,7 @@ export function droppedEditNotice(
     } else if (drops.length === 1) {
         message = first.lost ? lostEditSentence(fileName, first) : oneEdit(fileName, first);
     } else {
-        message = severalEdits(fileWithElements(fileName, drops), cause);
+        message = severalEdits(fileWithElements(fileName, drops), drops);
     }
     return {
         id: DROPPED_EDIT_NOTICE_ID,
@@ -216,7 +230,7 @@ const SOURCE_TEXT: Record<UnwrittenEditSource, string> = {
 };
 
 const MERGE_REFUSAL_LOG: Record<MergeRefusal, string> = {
-    noBase: "no text of that revision is kept to merge it with",
+    noBase: "the text it was made on is not known",
     sameLines:
         "it and the document's change touch the same lines, and the document's change was kept",
     lineBound: `one of the changes takes more than ${MAX_LINE_EDITS} line edits`,

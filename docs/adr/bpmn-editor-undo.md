@@ -1,7 +1,7 @@
 # BPMN editor undo
 
 - Status: accepted
-- Last reviewed: 2026-12-14
+- Last reviewed: 2026-12-15
 
 ## Context
 
@@ -81,7 +81,12 @@ made it, so a co-writer's change came undone for everyone
   should cost no CPU. Templates, lint and settings reach the live page without a re-import (a
   template change may redraw shapes there: accepted); a plugin change rebuilds every BPMN page it
   affects, hidden ones too. A page torn down while hidden (DMN, Form) is posted to as before;
-  IntelliJ keeps its JCEF page and reports no visibility.
+  IntelliJ keeps its JCEF page and reports no visibility. Script-tab edits still reach the page,
+  which syncs each at the revision it last imported: every merge leaves that revision further
+  behind, so the page sends the text it imported with its first sync, however many follow
+  ([Base of a page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at
+  once ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until
+  the page is shown was rejected: saves, deploys and closing the hidden diagram missed them.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the

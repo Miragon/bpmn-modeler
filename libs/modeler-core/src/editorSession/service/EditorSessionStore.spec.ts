@@ -66,7 +66,7 @@ describe("EditorSessionStore", () => {
         expect(store.currentHostDocumentRevision(handle.id)).toBe(4);
     });
 
-    describe("the text of recent revisions", () => {
+    describe("the base of the page's next sync", () => {
         function open() {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
@@ -75,80 +75,74 @@ describe("EditorSessionStore", () => {
             return { store, handle, session };
         }
 
-        it("remembers a revision's text for the exact session only", () => {
+        const synced = (revision: number, content: string) => ({ revision, content });
+
+        it("keeps the page's last edit for the exact session only", () => {
             const { store, session } = open();
             const otherSession = new FakeEditorHandle(A_PATH);
 
-            store.recordRevisionText(A_ID, session, 0, "loaded");
-            store.recordRevisionText(A_ID, otherSession, 1, "not this session's");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
+            store.recordPageEdit(A_ID, otherSession, synced(0, "not this session's"), "applied");
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
-            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
-            expect(store.textAtRevision(A_ID, otherSession, 0)).toBeUndefined();
-            expect(store.textAtRevision("file:///repo/unknown.bpmn", session, 0)).toBeUndefined();
+            expect([
+                store.pageEditBase(A_ID, session, { revision: 0 }),
+                store.pageEditBase(A_ID, otherSession, { revision: 0 }),
+                store.pageEditBase("file:///repo/unknown.bpmn", session, { revision: 0 }),
+            ]).toEqual(["synced", undefined, undefined]);
         });
 
-        it("closes a revision for the exact session only", () => {
-            const { store, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
-
-            store.closeRevisionText(A_ID, new FakeEditorHandle(A_PATH), 0);
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
-
-            store.closeRevisionText(A_ID, session, 0);
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
-        });
-
-        it("keeps a session's texts when the same session registers again", () => {
+        it("keeps a session's base when the same session registers again", () => {
             const { store, handle, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
 
             store.register(handle);
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBe("synced");
         });
 
-        it("starts a same-id replacement with no texts and ignores a record from the replaced session", () => {
+        it("starts a same-id replacement with no base and ignores a record from the replaced session", () => {
             const { store, session: replaced } = open();
-            store.recordRevisionText(A_ID, replaced, 0, "replaced session's text");
+            store.recordPageEdit(A_ID, replaced, synced(0, "replaced session's sync"), "applied");
             const replacement = new FakeEditorHandle(A_PATH);
             store.register(replacement);
 
-            store.recordRevisionText(A_ID, replaced, 1, "late write of the replaced session");
+            store.recordPageEdit(
+                A_ID,
+                replaced,
+                synced(1, "late sync of the replaced session"),
+                "applied",
+            );
 
-            expect(store.textAtRevision(A_ID, replacement, 0)).toBeUndefined();
-            expect(store.textAtRevision(A_ID, replacement, 1)).toBeUndefined();
+            expect([
+                store.pageEditBase(A_ID, replacement, { revision: 0 }),
+                store.pageEditBase(A_ID, replacement, { revision: 1 }),
+            ]).toEqual([undefined, undefined]);
         });
 
-        it("forgets a replaced session's texts", () => {
-            const { store, handle: replaced, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "replaced session's text");
-            store.register(new FakeEditorHandle(A_PATH));
-
-            store.register(replaced);
-
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
-        });
-
-        it("forgets a session's texts when it is unregistered", () => {
+        it("forgets a session's base when it is unregistered", () => {
             const { store, handle, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
 
             store.unregister(A_ID, session);
             store.register(handle);
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBeUndefined();
         });
 
-        it("forgets every session's texts when the store is disposed, and keeps none recorded after", () => {
+        it("forgets every session's base when the store is disposed, and keeps none recorded after", () => {
             const { store, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
 
             store.dispose();
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBeUndefined();
 
-            store.recordRevisionText(A_ID, session, 1, "after the store was disposed");
-            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
+            store.recordPageEdit(
+                A_ID,
+                session,
+                synced(1, "after the store was disposed"),
+                "applied",
+            );
+            expect(store.pageEditBase(A_ID, session, { revision: 1 })).toBeUndefined();
         });
     });
 
@@ -884,6 +878,22 @@ describe("EditorSessionStore", () => {
             handle.showPage();
 
             expect(paid).toEqual([]);
+        });
+
+        it.each([
+            { page: "shown", hidden: undefined, owesDocument: false },
+            { page: "keptHidden", hidden: { keep: true }, owesDocument: true },
+            { page: "unloaded", hidden: { keep: false }, owesDocument: false },
+        ])("says whether a $page page owes its document", async ({ hidden, owesDocument }) => {
+            const { store, handle } = open();
+            if (hidden) handle.hidePage(hidden);
+
+            await store.postDocumentRender(A_ID, aCommand);
+
+            expect([
+                store.owesDocument(A_ID),
+                store.owesDocument("file:///elsewhere.bpmn"),
+            ]).toEqual([owesDocument, false]);
         });
 
         it("asks for the document before the language when both were kept from the page", async () => {

@@ -8,10 +8,9 @@
 Under live sync a peer's change reaches the host while the page's own edit is on its way. The
 page sends that edit at the revision it was made on, so the host finds it made against a replaced
 revision: a crossing edit. Dropping it loses the user's work although, most of the time, the two
-changed different elements. How the page sends edits and imports host texts, and the revision
-text history this merge reads, are in [Webview protocol and sync](webview-protocol-and-sync.md#document-sync-and-flush);
-the notice for an edit that is still dropped is in
-[Telling the user about a lost edit](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+changed different elements. How the page sends edits and imports host texts is in
+[Webview protocol and sync](webview-protocol-and-sync.md#document-sync-and-flush); the notice for
+an edit that is still dropped is in [Telling the user about a lost edit](lost-edit-notices.md).
 
 ## Decision
 
@@ -23,14 +22,13 @@ because the document changed while it was written. VS Code refuses such a write 
 why, so the core reads a refusal as stale when its revision moved during the write
 (`hostWriteOutcome` in `editorSession`): VS Code fires the change event before it answers the edit.
 
-- **Where.** On the host, in the editor queue: only the host holds the text of every recent
-  revision and orders the writes, while the page may not yet have imported the text it would merge
-  with.
-- **Base.** The last text the revision text history holds for the sync's revision, never
-  `latestDocumentSync`. After each merge attempt the attempted text becomes that revision's text,
-  merged or not, because the page's next edit there is made on it: that edit is then merged as its
-  own change, and neither undoes the merged edit nor brings back a refused one. A forgotten or
-  closed revision has no base, and the sync is dropped.
+- **Where.** On the host, in the editor queue: only the host holds the current text and orders the
+  writes, while the page may not yet have imported the text it would merge with.
+- **Base.** The text the page made the edit on ([Base of a page edit](#base-of-a-page-edit)), never
+  `latestDocumentSync`. After each sync or save flush the core wrote, merged or dropped, its text is
+  the base of the page's next edit at that revision, because the page's next export is made from
+  the same canvas: that edit is then merged as its own change, and neither undoes the merged edit
+  nor brings back a dropped one. An edit with no known base is dropped.
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
   made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
   and a save flush counts it as safe.
@@ -81,7 +79,7 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the edit changed, by the names they had before it. An element counts only where its own lines
   differ, not where its block only moved: a stock peer writes the DI in canvas order, so a drag
   there followed by a re-import changes that order without an edit.
-- **Scope.** IntelliJ owns the revision, so the history's texts are not exact there
+- **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.
   An editor that joins needs merge rules for its `EditorDocumentSync` and a push of the merged text
@@ -90,8 +88,7 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the crossing simulation measures the core's rule. The emulator's gate checks a fixed list of
   references in place of moddle, so a row about another reference holds for the core only.
 
-Rejected: merging in the page, which lacks the host's history and may hold an older text than the
-one it would merge with; designIQ's Live Host rule that also refuses an insertion at another
+Rejected: merging in the page, which may hold an older text than the one it would merge with; designIQ's Live Host rule that also refuses an insertion at another
 change's edge, which refuses every insertion next to a peer's change, where the slide and the
 first-line rule refuse only two insertions at one point that start alike; the element-wise merge
 of [Merge](merge.md), which asks the user about conflicts and cannot answer a sync in the editor
@@ -124,6 +121,65 @@ two children that start alike where the element allows both; the user's edit is 
 the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it.
+
+### Base of a page edit
+
+The BPMN page sends the text it imported (`baseContent` on `SyncDocumentCommand` and
+`DocumentFlushedCommand`) with its exports after an import until a sync carried it: the first sync,
+and every save flush before it. The core keeps one slot per editor session (`PageSyncBase` in
+`editorSession`): the revision and content of the page edit it processed last, sync or save flush,
+written, merged or dropped, and the import that edit was made on. An edit at the slot's revision
+that names no import, or the slot's import, is made on the slot's content; any other edit on the
+text it names. A write the host refused, or that threw, leaves the slot on the text that edit was
+made on.
+
+- **Why the page says it.** The core kept the texts of the last 16 revisions and guessed which one
+  a page had imported, first from what it had sent, then from a message the page sent after each
+  import. Each guess had a bound a busy or hidden page outran: a page that
+  imported a text after 16 more were sent, or folded them while it was busy, or one near the 8 Mi
+  character limit, synced at a revision whose text was gone, and its edit was dropped
+  ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Only the page knows the text it
+  edited, so no count of sends or reports bounds it.
+- **When it is sent.** Until a sync carried it: a sync whose export started before a newer import
+  carries the base that export was made on, and the newer import's base waits for the next sync. An
+  import that fails leaves the base for the next sync. A sync that carries none (after an import
+  without content, or on a page that never sends one) is merged only on the slot.
+- **Why a flush moves the slot.** A flush exports the canvas the page's next sync is exported from,
+  so that sync is made on the flushed text, whether the core wrote, merged or dropped it. Merged on
+  the text before the flush, a peer that read the saved file and changed what the flush changed
+  clashed with the flush's own change, and the page's next edit was dropped.
+- **Why a refused write leaves it.** The document never took that edit, and the page, which keeps
+  showing it, writes it again with its next export: at the same revision that export replaces the
+  whole text, edit included. Merged on the refused text after a peer's change, the edit was taken
+  for the peer reverting it: an edit of another element was written without it, and a retry of the
+  same element clashed with the peer's change and was dropped as well.
+- **Why the import is compared.** The page cannot tell whether the core wrote its flush: the reply
+  can come after the core stopped waiting, or answer the standalone app's own flush. So the page
+  names its import again with its next sync, and the core tells an edit made after a flush it
+  processed from one made on a newer import by the text named. At one revision a page imports the
+  text the document holds, the last edit the core wrote there, so it finds the same import again
+  only where the host refused or failed each write of an edit made on it, and the slot's content
+  is then that import.
+- **Order.** The core takes a page's edits in the order the page posted them, and the page posts a
+  flush's export only once a sync whose export started before it was posted (`exportContent` on
+  `WebviewDocumentSync`), so each export is merged on the one made before it. A sync posted after
+  a flush it was exported before would lack the input the flush applied, and merged on the flushed
+  text it would take that input out of the document until the page's next sync put it back.
+- **Hosts.** Only the BPMN page sends it (`sendsEditBase` on `WebviewDocumentSync`), because only
+  BPMN edits are merged; only the core that counts the revisions keeps the slot and reads it.
+  IntelliJ's bridge passes the field through to the core, which drops a crossing edit there; the
+  Theia contribution and Orca ignore it.
+
+Rejected: the revision text history (bounds a page outruns, as above, and up to twice 8 Mi
+characters per editor); flow control, one unreported send per page, which stalls a page that
+misses a report; the page forgetting its import once a flush carried it, which leaves the next
+sync without a base where the core never wrote the flush. Costs: the first sync after each import (on open, on reload, after an outside
+change or a merge the core renders) carries the whole imported text, and so does every save flush
+before that sync, so such an edit sends the text at least twice, on IntelliJ through JCEF and the
+bridge for nothing; the core keeps two more texts per editor session, the last edit and its import,
+and compares a named import with the slot's once per such edit; a save's flush waits for a sync
+export in progress; an edit whose write the host refuses is merged again with each later sync at
+that revision, and each such sync the host refuses brings its own notice.
 
 ### What an edit writes
 

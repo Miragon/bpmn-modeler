@@ -112,11 +112,9 @@ export class BpmnEngineVersionChange {
         const migration = doc.migratedTo(platform, newVersion);
         if (migration.kind === "unchanged") return false;
         if (
-            !(await this.documents.writeBehindPage(
-                editorId,
-                migration.document.xml,
-                snapshot.revision,
-            ))
+            !documentHoldsWrite(
+                await this.documents.write(editorId, migration.document.xml, snapshot.revision),
+            )
         ) {
             this.reportVersionNotChanged(editorId);
             return false;

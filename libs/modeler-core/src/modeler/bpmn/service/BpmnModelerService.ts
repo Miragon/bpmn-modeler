@@ -29,8 +29,7 @@ export interface BpmnModelerServiceOptions {
     /**
      * Given where the core counts the document's revisions: a page edit that
      * crossed an outside change is merged, and the engine version write
-     * advances the revision. Absent: the edit is dropped, and the version
-     * write leaves no base at its revision.
+     * advances the revision. Absent: the edit is dropped.
      */
     readonly crossingEdits?: CrossingEditDocumentRules;
     /**
@@ -155,9 +154,15 @@ export class BpmnModelerService {
         editorId: string,
         content: string,
         documentRevision?: number,
+        baseContent?: string,
     ): Promise<DocumentSyncOutcome> {
         try {
-            const outcome = await this.documents.sync(editorId, content, documentRevision);
+            const outcome = await this.documents.sync(
+                editorId,
+                content,
+                documentRevision,
+                baseContent,
+            );
             // The core's own write is an echo it does not render, so it pushes the merged text.
             if (mergedIntoDocument(outcome)) await this.display(editorId);
             return outcome;

@@ -218,7 +218,7 @@ export class BpmnEditorFeature {
                 closedHistories: extensions.undoHintAfterReopen
                     ? new ClosedEditorHistories()
                     : undefined,
-                // A host that owns the revision keeps no exact text of each one to merge with.
+                // A host that owns the revision tells the core only approximate revisions.
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
                     : undefined,
