@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime } from "../../testing/linearTime";
 
 import { flowsDetachedByMerge } from "./flowAttachment";
 
@@ -221,17 +222,14 @@ describe("flowsDetachedByMerge", () => {
         ).toEqual([]);
     });
 
-    it("reads a tag that never closes in linear time", () => {
-        const started = performance.now();
-
-        for (const unclosed of [
-            `<-${"--".repeat(50_000)}`,
-            "<- ".repeat(30_000),
-            '<- "'.repeat(30_000),
-        ]) {
+    it.each([
+        ["a long name", (times: number) => `<-${"--".repeat(times)}`, 50_000],
+        ["open tags", (times: number) => "<- ".repeat(times), 30_000],
+        ["open tags with a quote", (times: number) => '<- "'.repeat(times), 30_000],
+    ])("reads %s that never closes in linear time", (_, textOf, repeat) => {
+        expectLinearTime((times) => {
+            const unclosed = textOf(times);
             flowsDetachedByMerge(unclosed, { ours: unclosed, theirs: unclosed });
-        }
-
-        expect(performance.now() - started).toBeLessThan(500);
+        }, repeat);
     });
 });

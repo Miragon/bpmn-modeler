@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime } from "../../testing/linearTime";
 
 import { flowsWithMovedEnd } from "./flowsWithMovedEnd";
 
@@ -32,17 +33,16 @@ describe("flowsWithMovedEnd", () => {
 
     // A tag that never closes must not make a later match rescan the text up to its end.
     it.each([
-        ["shapes", "", "<bpmndi:BPMNShape ".repeat(6_000)],
-        ["flow start tags", shape(260), "<a ".repeat(30_000)],
-        ["flow start tags with many ends", shape(260), '<a sourceRef=""'.repeat(7_000)],
-        ["data associations", shape(260), "<bpmn:dataInputAssociation ".repeat(4_000)],
-    ])("reads %s that never close in linear time", (_, moved, unclosed) => {
-        const started = performance.now();
-
-        flowsWithMovedEnd(`${shape(240)}${unclosed}`, [
-            { text: `${moved}${unclosed}`, baseIdOf: (id) => id },
-        ]);
-
-        expect(performance.now() - started).toBeLessThan(150);
+        ["shapes", "", "<bpmndi:BPMNShape ", 6_000],
+        ["flow start tags", shape(260), "<a ", 30_000],
+        ["flow start tags with many ends", shape(260), '<a sourceRef=""', 7_000],
+        ["data associations", shape(260), "<bpmn:dataInputAssociation ", 4_000],
+    ])("reads %s that never close in linear time", (_, moved, unclosedTag, repeat) => {
+        expectLinearTime((times) => {
+            const unclosed = unclosedTag.repeat(times);
+            flowsWithMovedEnd(`${shape(240)}${unclosed}`, [
+                { text: `${moved}${unclosed}`, baseIdOf: (id) => id },
+            ]);
+        }, repeat);
     });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime } from "../../testing/linearTime";
 
 import { type MixedBpmnProperty, mixedBpmnProperties } from "./mixedBpmnProperties";
 
@@ -596,19 +597,27 @@ describe("mixedBpmnProperties", () => {
 
     // A tag that never closes, or a documentation, must not make the scan read the text before it again.
     it.each([
-        ["DI nodes that never close", "BPMNShape ".repeat(10_000)],
-        ["waypoints that never close", "<di:waypoint ".repeat(8_000)],
-        ["documentations that never close", "<bpmn:documentation>".repeat(10_000)],
-        ["unclosed tags before a documentation", `${"<a ".repeat(60_000)}<bpmn:documentation/>`],
+        ["DI nodes that never close", (times: number) => "BPMNShape ".repeat(times), 10_000],
+        ["waypoints that never close", (times: number) => "<di:waypoint ".repeat(times), 8_000],
+        [
+            "documentations that never close",
+            (times: number) => "<bpmn:documentation>".repeat(times),
+            10_000,
+        ],
+        [
+            "unclosed tags before a documentation",
+            (times: number) => `${"<a ".repeat(times)}<bpmn:documentation/>`,
+            60_000,
+        ],
         [
             "documentations apart from each other",
-            `<a id="A">${"<bpmn:documentation/>x".repeat(5_000)}`,
+            (times: number) => `<a id="A">${"<bpmn:documentation/>x".repeat(times)}`,
+            5_000,
         ],
-    ])("reads %s in linear time", (_, unclosed) => {
-        const started = performance.now();
-
-        mixedBpmnProperties(unclosed, { base: unclosed, ours: unclosed, theirs: unclosed });
-
-        expect(performance.now() - started).toBeLessThan(150);
+    ])("reads %s in linear time", (_, textOf, repeat) => {
+        expectLinearTime((times) => {
+            const text = textOf(times);
+            mixedBpmnProperties(text, { base: text, ours: text, theirs: text });
+        }, repeat);
     });
 });
