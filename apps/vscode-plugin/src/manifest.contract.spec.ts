@@ -270,7 +270,7 @@ describe("package.json ↔ code contract", () => {
         ).toEqual([]);
     });
 
-    // In a text tab beside a hidden diagram, Shift+Alt+F stays VS Code's Format Document.
+    // In a text tab beside a hidden diagram, Shift+Alt+F must not reach the diagram.
     it("binds Shift+Alt+F to Format Diagram only while a BPMN tab is the active editor", () => {
         expect(
             manifest.contributes.keybindings.filter(
