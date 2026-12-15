@@ -13,7 +13,9 @@ export type {
     ScopedDecision,
 } from "./decide/domain/mergeDecisions";
 export { acceptHandMerge } from "./build/service/acceptHandMerge";
-export { describeHandMergeRefusal } from "./decide/domain/handMerge";
+export { describeHandMergeRefusal, handMergeScopeOf } from "./decide/domain/handMerge";
+export { cutElementText } from "./sources/service/handMergeText";
+export { keepsInText } from "./sources/domain/handMergeSplice";
 export type {
     HandMergedVersion,
     HandMergeOutcome,
