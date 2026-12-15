@@ -24,7 +24,7 @@ import {
     type DocumentSyncOutcome,
     type DropReason,
     HostDocument,
-    type PageWrite,
+    type WebviewWriteVia,
     type HostTextVersion,
 } from "./hostDocument";
 import { type DocumentFlushRecord, HostSaveFlush } from "./hostSaveFlush";
@@ -40,7 +40,7 @@ export interface DocumentSyncRecord {
 
 /** A sync or a save's flush the host dropped, and the document it was dropped against. */
 export interface DroppedWebviewWrite {
-    readonly via: "sync" | "flush";
+    readonly via: WebviewWriteVia;
     readonly documentRevision: number | undefined;
     readonly content: string;
     readonly hostText: string;
@@ -68,12 +68,6 @@ export interface EmulatedExtensionHostOptions {
     /** The page reopens a file whose editor closed holding page edits. */
     readonly reopenedWithoutHistory?: boolean;
 }
-
-// A flush's write reaches the core as the sync of a save (PendingEditsFlush.ts).
-const PAGE_WRITE_VIA: Record<DroppedWebviewWrite["via"], PageWrite["via"]> = {
-    sync: "sync",
-    flush: "save",
-};
 
 // BpmnModelerService.ts:82 with VS Code's default settings; the review stays in the webview.
 const VS_CODE_FILE_OFFER: HostFileOffer = {
@@ -301,7 +295,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     ): DocumentSyncOutcome {
         const textBefore = this.document.text;
         const written = this.document.receiveWebviewWrite(content, documentRevision, {
-            via: PAGE_WRITE_VIA[via],
+            via,
             baseContent,
         });
         if (written.outcome === "dropped") {

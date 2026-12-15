@@ -160,7 +160,7 @@ describe("the emulated host document", () => {
         { case: "carries none", before: [] },
         {
             case: "follows only a save's write at its revision",
-            before: [{ via: "save", baseContent: LINES }],
+            before: [{ via: "flush", baseContent: LINES }],
         },
     ] satisfies { case: string; before: PageWrite[] }[])(
         "drops a sync whose base it does not know: it $case",

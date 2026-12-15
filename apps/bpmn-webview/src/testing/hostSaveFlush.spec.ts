@@ -87,7 +87,7 @@ describe("the emulated host's save flush", () => {
         saves = new HostSaveFlush(
             merging,
             (content, documentRevision, baseContent) =>
-                merging.applyWebviewSync(content, documentRevision, { via: "save", baseContent }),
+                merging.applyWebviewSync(content, documentRevision, { via: "flush", baseContent }),
             roundTrip,
         );
         merging.applyOutsideChange(merging.text.replace("<b/>", "<b peer/>"));

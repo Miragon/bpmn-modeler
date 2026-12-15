@@ -8,7 +8,7 @@ import { CommandTarget } from "../domain/CommandTarget";
 import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { OwedPost, OwedPosts } from "../domain/owedPosts";
-import { PageEdit, PageSyncBase } from "../domain/pageSyncBase";
+import { PageEdit, PageEditAt, PageSyncBase } from "../domain/pageSyncBase";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
 
@@ -184,11 +184,7 @@ export class EditorSessionStore {
     }
 
     /** The text the page of this exact session made `edit` on; `undefined` when it is not known. */
-    pageEditBase(
-        editorId: string,
-        session: object,
-        edit: Pick<PageEdit, "revision" | "baseContent">,
-    ): string | undefined {
+    pageEditBase(editorId: string, session: object, edit: PageEditAt): string | undefined {
         return this.pageSyncBaseOf(editorId, session)?.baseOf(edit);
     }
 

@@ -8,6 +8,9 @@ export interface PageEdit {
     readonly baseContent?: string;
 }
 
+/** What a page edit says about the text it was made on. */
+export type PageEditAt = Pick<PageEdit, "revision" | "baseContent">;
+
 /**
  * The text a page edit was made on, so an edit that crossed an outside change
  * can be merged however far the document moved on: the page sends the text it
@@ -19,7 +22,7 @@ export interface PageEdit {
 export class PageSyncBase {
     private lastSync: { readonly revision: number; readonly content: string } | undefined;
 
-    baseOf(edit: Pick<PageEdit, "revision" | "baseContent">): string | undefined {
+    baseOf(edit: PageEditAt): string | undefined {
         if (edit.baseContent !== undefined) return edit.baseContent;
         return this.lastSync?.revision === edit.revision ? this.lastSync.content : undefined;
     }

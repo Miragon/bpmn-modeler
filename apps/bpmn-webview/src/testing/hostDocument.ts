@@ -36,9 +36,12 @@ export interface HostTextVersion {
 /** `merge` as VS Code and the standalone app do, `drop` as before the merge and as IntelliJ does. */
 export type CrossingEdits = "merge" | "drop";
 
+/** A page sync, or the export a save's flush wrote (`UnwrittenEditSource` in libs/modeler-core). */
+export type WebviewWriteVia = "sync" | "flush";
+
 /** How a page write reached the host, and the text the page says it made it on (`PageEdit` in libs/modeler-core). */
 export interface PageWrite {
-    readonly via: "sync" | "save";
+    readonly via: WebviewWriteVia;
     readonly baseContent?: string;
 }
 
