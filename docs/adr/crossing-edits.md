@@ -123,15 +123,16 @@ text it names.
   before the flush, a peer that read the saved file and changed what the flush changed clashed
   with the flush's own change, and the page's next edit was dropped.
 - **Why the import is compared.** The page cannot tell whether the core wrote its flush: the reply
-  can come after the core stopped waiting, or answer the standalone app's own flush, which the core
-  ignores. So the page names its import again with its next sync, and the core tells an edit made
-  after a flush it processed from one made on a newer import by the text named. At one revision a
-  page imports the text the document holds, the last edit the core wrote there, so it finds the
-  same import again only where that write failed; it then merges on the edit the write failed with.
-- **Order.** The core takes a page's edits in the order the page posted them. A sync exported
-  before a flush but posted after it lacks the input the flush applied, and merged on the flushed
-  text it takes that input out of the document until the page's next sync, which carries it, is
-  merged on top: the document holds every edit again, but the page briefly shows it without.
+  can come after the core stopped waiting, or answer the standalone app's own flush. So the page
+  names its import again with its next sync, and the core tells an edit made after a flush it
+  processed from one made on a newer import by the text named. At one revision a page imports the
+  text the document holds, the last edit the core wrote there, so it finds the same import again
+  only where that write failed; it then merges on the edit the write failed with.
+- **Order.** The core takes a page's edits in the order the page posted them, and the page posts a
+  flush's export only once a sync whose export started before it was posted (`exportContent` on
+  `WebviewDocumentSync`), so each export is merged on the one made before it. A sync posted after
+  a flush it was exported before would lack the input the flush applied, and merged on the flushed
+  text it would take that input out of the document until the page's next sync put it back.
 - **Hosts.** Only the BPMN page sends it (`sendsEditBase` on `WebviewDocumentSync`), because only
   BPMN edits are merged; only the core that counts the revisions keeps the slot and reads it.
   IntelliJ's bridge passes the field through to the core, which drops a crossing edit there; the
@@ -139,11 +140,13 @@ text it names.
 
 Rejected: the revision text history (bounds a page outruns, as above, and up to twice 8 Mi
 characters per editor); flow control, one unreported send per page, which stalls a page that
-misses a report. Costs: the first sync after each import (on open, on reload, after an outside
+misses a report; the page forgetting its import once a flush carried it, which leaves the next
+sync without a base where the core never wrote the flush. Costs: the first sync after each import (on open, on reload, after an outside
 change or a merge the core renders) carries the whole imported text, and so does every save flush
 before that sync, so such an edit sends the text at least twice, on IntelliJ through JCEF and the
 bridge for nothing; the core keeps two more texts per editor session, the last edit and its import,
-and compares a named import with the slot's once per such edit.
+and compares a named import with the slot's once per such edit; a save's flush waits for a sync
+export in progress.
 
 ### What an edit writes
 

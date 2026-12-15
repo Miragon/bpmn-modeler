@@ -121,8 +121,8 @@ edit to it (85 % of the losses measured on
   While a peer types, most local edits cross a waiting text. A save during a stream that never
   pauses keeps the host's document (`host-updated`).
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
-  imported with its first sync after the import, which such a sync is merged against
-  ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
+  imported with its first sync after the import and every save flush before it, which such an
+  export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through
@@ -131,8 +131,9 @@ diagram run it on both hosts. Input waiting in an editor's debounce counts, so B
 form-js inputs use the flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a
 BPMN mode switch that rebuilds the surface applies it before export, and so does the BPMN language
 refresh, which re-imports the page's own export: an import drops BPMN panel input instead ([Input
-across a re-import](editing-across-reimport.md#input-across-a-re-import)). Where the platform owns
-the save, the host flushes itself.
+across a re-import](editing-across-reimport.md#input-across-a-re-import)). The page posts a
+flush's export only after a sync whose export started before it, so the host takes its exports in
+the order they were made. Where the platform owns the save, the host flushes itself.
 
 Every host reads a page's flush reply, and decides what to write from it, with one table:
 `parseFlushReply` and `decideFlushWrite` in `libs/shared` (`documentFlush.ts`), whose rows are

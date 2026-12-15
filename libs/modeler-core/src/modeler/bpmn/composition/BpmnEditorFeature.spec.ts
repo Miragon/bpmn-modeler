@@ -1337,7 +1337,8 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             },
         );
 
-        // The flush applied input still in its debounce; the sync, exported before, lacks it.
+        // The flush applied input still in its debounce; the sync, exported before, lacks it. The
+        // page posts such a sync before the flush, and one that still comes after it loses nothing.
         it.each([
             { case: "after a sync carried the import", start: boxed, base: undefined },
             { case: "before a sync carried the import", start: ORDER, base: ORDER },
