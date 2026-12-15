@@ -1,0 +1,57 @@
+== small pageReplayBehindLineMerge different-element properties: {'same': 696}
+== small pageReplayBehindLineMerge different-element misplaced (strategy, today): {('placed', 'placed'): 696}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 0
+== lanes pageReplayBehindLineMerge different-element properties: {'same': 696}
+== lanes pageReplayBehindLineMerge different-element misplaced (strategy, today): {('placed', 'placed'): 694, ('misplaced', 'misplaced'): 2}
+   strategy misplaced 2: new (today placed) 0, misplaced today too 2, today unchecked 0; fixed (today misplaced, strategy placed) 0
+    append Task_Ship x append StartEvent_Received (apart): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    append Task_Ship x append Task_Check (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+== gateway pageReplayBehindLineMerge different-element properties: {'same': 1947, 'regressed': 19, 'regressed: mixed value (neither)': 9, 'improved': 6, 'regressed: local wins a clash': 2, 'regressed: peer loses a value': 8}
+    move EndEvent_Rejected x move Gateway_Approved (adjacent): new ['Flow_5.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    move EndEvent_Rejected x waypoint Flow_5 (adjacent): new ['Flow_5.di.waypoint[]=local'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    move EndEvent_Rejected x labelMove Flow_5 (adjacent): new ['peer:Flow_5.di.label'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    move Gateway_Approved x move EndEvent_Rejected (adjacent): new ['Flow_5.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed 
+    move Gateway_Approved x move Task_Fulfil (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed 
+    move Gateway_Approved x move Task_Review (adjacent): new ['Flow_2.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed 
+    move Gateway_Approved x waypoint Flow_3 (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed 
+    move Gateway_Approved x waypoint Flow_5 (adjacent): new ['Flow_5.di.waypoint[]=local'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed 
+    move Gateway_Approved x labelMove Flow_3 (adjacent): new ['peer:Flow_3.di.label'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed 
+    move Gateway_Approved x labelMove Flow_5 (adjacent): new ['peer:Flow_5.di.label'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed 
+    move Task_Fulfil x move Gateway_Approved (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    move Task_Fulfil x waypoint Flow_3 (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    move Task_Fulfil x labelMove Flow_3 (adjacent): new ['peer:Flow_3.di.label'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    move Task_Review x move Gateway_Approved (adjacent): new ['Flow_2.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    move Task_Review x waypoint Flow_2 (adjacent): new ['Flow_2.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint
+    rename Gateway_Approved x move Task_Fulfil (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed
+    rename Gateway_Approved x move Task_Review (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed
+    attribute Gateway_Approved x move Task_Fulfil (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=property:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=repla
+    attribute Gateway_Approved x move Task_Review (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=property:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=repla
+== gateway pageReplayBehindLineMerge different-element misplaced (strategy, today): {('placed', 'placed'): 1945, ('misplaced', 'misplaced'): 23, ('placed', 'misplaced'): 4}
+   strategy misplaced 23: new (today placed) 0, misplaced today too 23, today unchecked 0; fixed (today misplaced, strategy placed) 4
+    move EndEvent_Rejected x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move EndEvent_Rejected x label Flow_5 (adjacent): strategy placed, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move EndEvent_Rejected x waypoint Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move EndEvent_Rejected x labelMove Flow_5 (adjacent): strategy placed, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x move EndEvent_Rejected (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x label Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x label Flow_5 (adjacent): strategy placed, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x waypoint Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x waypoint Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x labelMove Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x labelMove Flow_5 (adjacent): strategy placed, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x label Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x waypoint Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x labelMove Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Review x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Review x waypoint Flow_2 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    rename Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    rename Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    label Flow_3 x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    label Flow_3 x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    documentation Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    documentation Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    attribute Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    attribute Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)

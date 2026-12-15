@@ -1,0 +1,132 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:11:31). Use `import.meta.dirname` instead
+  - import "../../vitest.shared" without a file extension (vitest.config.ts:3:32). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./vitest.aliases" without a file extension (vitest.unit.config.ts:3:40). Add the file extension
+  - `__dirname` (vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./vitest.aliases" without a file extension (vitest.browser.config.ts:3:42). Add the file extension
+  - `__dirname` (vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 <checkout of spike-3037/way2-reapply>/packages/bpmn-modeler
+      Coverage enabled with v8
+
+
+ Test Files  197 passed | 1 skipped (198)
+      Tests  3336 passed | 1 expected fail | 6 skipped (3343)
+   Start at  08:21:04
+   Duration  44.41s (tests 44%, transform 23%, environment 21%, import 8%, worker 4%)
+
+Environment  |bpmn-modeler| jsdom was created 133 times · 111.06s total, 40% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   97.37 |    91.81 |    97.2 |   97.72 |                   
+ src               |      25 |      100 |    37.5 |      25 |                   
+  diff.ts          |      50 |      100 |      50 |      50 | 22                
+  index.ts         |       0 |      100 |     100 |       0 | 112-130           
+  mode.ts          |       0 |      100 |       0 |       0 | 53-73             
+ ...int/adapter/in |     100 |    95.74 |     100 |     100 |                   
+  ...suePopover.ts |     100 |    92.59 |     100 |     100 | 62,77,127,203     
+ ...nt/adapter/out |     100 |    83.33 |     100 |     100 |                   
+  ...erResolver.ts |     100 |    83.33 |     100 |     100 | 63                
+ ...mnlint/service |   99.25 |    94.59 |   97.77 |   99.21 |                   
+  ...figService.ts |     100 |    91.66 |     100 |     100 | 154,179           
+  ...nScheduler.ts |   98.03 |      100 |      95 |   97.82 | 24                
+ ...ard/adapter/in |   91.58 |    83.82 |   90.47 |   92.47 |                   
+  ...fillModule.ts |   85.71 |      100 |      80 |   85.71 | 19                
+  ...lClipboard.ts |   91.83 |    83.33 |   92.85 |   92.85 | 176-186           
+ ...sition/presets |   99.17 |    94.28 |   99.27 |   99.56 |                   
+  bpmnModeler.ts   |    97.7 |    82.35 |   98.03 |    98.8 | 323               
+ ...iff/adapter/in |      70 |      100 |   66.66 |      70 |                   
+  DiffLegend.ts    |   83.33 |      100 |      80 |   83.33 | 95                
+  DiffSideLabel.ts |      50 |      100 |      50 |      50 | 23-27             
+ src/diff/service  |   96.66 |     90.9 |   97.32 |    96.9 |                   
+  DiffNavigator.ts |     100 |    92.85 |     100 |     100 | 129               
+  ...oordinator.ts |   96.36 |    83.33 |   91.66 |   98.11 | 57                
+  DiffViewer.ts    |   94.44 |    86.53 |   98.03 |   94.24 | ...60,366,444-446 
+ ...tes/adapter/in |     100 |    96.42 |     100 |     100 |                   
+  ...ineRefresh.ts |     100 |       75 |     100 |     100 | 53                
+ src/kernel/domain |   99.36 |    96.93 |     100 |   99.77 |                   
+  ...rossImport.ts |     100 |    93.33 |     100 |     100 | 119-120           
+  ...ntGeometry.ts |    87.5 |       75 |     100 |   94.73 | 36                
+  featureMerge.ts  |     100 |    98.85 |     100 |     100 | 78                
+  localEditStep.ts |     100 |    97.87 |     100 |     100 | 168               
+  minimalWrites.ts |     100 |    96.29 |     100 |     100 | 33                
+  ...rossImport.ts |     100 |    96.96 |     100 |     100 | 54                
+ ...kernel/service |   96.76 |    87.95 |   96.58 |   96.99 |                   
+  ...ckRecovery.ts |   94.11 |    66.66 |     100 |   94.11 | 61                
+  contentSaved.ts  |   93.33 |      100 |   85.71 |   91.66 | 60                
+  diOrder.ts       |     100 |     87.5 |     100 |     100 | 63                
+  ...mTextGuard.ts |   95.23 |       75 |   85.71 |     100 | 13-17             
+  ...eadability.ts |   83.33 |       75 |     100 |   83.33 | 29                
+  editingLock.ts   |   99.18 |    85.29 |   97.43 |     100 | ...29,331,345-348 
+  elementNames.ts  |     100 |    92.85 |     100 |     100 | 45                
+  gestureCarry.ts  |   92.59 |     90.9 |     100 |   92.59 | 91,109-110,153    
+  heldDrag.ts      |   78.43 |     61.9 |   73.07 |      80 | ...95-197,213-217 
+  ...alViewport.ts |   94.73 |      100 |    87.5 |   94.73 | 28                
+  kernelSurface.ts |   97.61 |    96.42 |   97.22 |   98.75 | 141               
+  ...ditorCarry.ts |   94.44 |    81.81 |     100 |   94.11 | 69,92             
+  ...EditorText.ts |   86.66 |    61.53 |     100 |   86.66 | 23-26,39          
+  ...itRecorder.ts |   97.89 |    95.74 |     100 |   97.61 | 46,59             
+  ...EditReplay.ts |    93.1 |    85.18 |     100 |   94.33 | 73,87,102         
+  ...EditValues.ts |     100 |    73.91 |     100 |     100 | 31-39,58          
+  minimalWrites.ts |     100 |    92.85 |     100 |     100 | 87                
+  ...ddleReport.ts |     100 |       90 |     100 |     100 | 26                
+  ...putRestore.ts |   95.55 |    85.71 |    90.9 |   95.34 | 54-56,97,202      
+  ...PanelInput.ts |     100 |    94.73 |     100 |     100 | 41                
+  ...chPadCarry.ts |   95.83 |    73.68 |     100 |   95.65 | 56                
+  selection.ts     |     100 |       50 |     100 |     100 | 37                
+  viewport.ts      |   98.41 |       90 |     100 |   98.38 | 146               
+ ...treamInternals |    98.7 |    87.73 |     100 |    99.3 |                   
+  ...rInternals.ts |   88.88 |    81.81 |     100 |   88.88 | 63                
+  ...gInternals.ts |     100 |     87.5 |     100 |     100 | 38                
+  ...tInternals.ts |    98.7 |    88.67 |     100 |     100 | ...42,158,177,208 
+  ...dInternals.ts |     100 |    77.77 |     100 |     100 | 62,98-100         
+ ...map/adapter/in |   89.65 |    63.63 |     100 |     100 |                   
+  ...ToggleTool.ts |   89.28 |       50 |     100 |     100 | 33-56             
+ ...ion/adapter/in |    94.9 |    90.21 |   83.78 |   96.48 |                   
+  modeStrip.ts     |   94.44 |    84.09 |   84.21 |    95.9 | 76-77,194,212-213 
+  modeTabs.ts      |   95.23 |    95.45 |   81.25 |   97.18 | 151-152           
+ ...ession/service |   94.37 |    88.05 |     100 |   94.26 |                   
+  modeSession.ts   |   94.19 |    88.05 |     100 |   94.07 | ...50-251,260-261 
+ ...lugins/service |   98.29 |    96.15 |   93.93 |     100 |                   
+  loadPlugins.ts   |   96.42 |    94.44 |      90 |     100 | 170               
+  ...ithPlugins.ts |     100 |    96.66 |     100 |     100 | 107               
+ ...review/service |   96.34 |    82.14 |     100 |   96.15 |                   
+  ...atePreview.ts |   96.05 |    80.76 |     100 |   95.83 | 51,120,149        
+ ...ing/adapter/in |   83.33 |    44.44 |      75 |   83.33 |                   
+  ...kOnReplace.ts |   82.35 |    44.44 |   71.42 |   82.35 | 50-61             
+ src/testing       |   97.42 |    92.72 |   96.62 |   97.73 |                   
+  ...leAssembly.ts |   97.66 |    91.78 |     100 |   97.59 | 242,263,360,422   
+  ...ureCatalog.ts |   94.73 |       90 |   91.66 |     100 | 59                
+  presetPins.ts    |   87.09 |       80 |      85 |   83.33 | 43,55,80,91       
+  surfaceMount.ts  |     100 |    83.33 |     100 |     100 | 103-107           
+ ...ion/adapter/in |   98.59 |     87.6 |   98.61 |   98.51 |                   
+  ...lateIsland.ts |   97.77 |    94.73 |     100 |   97.67 | 58                
+  ...onControls.ts |   97.88 |    94.33 |   95.45 |   97.82 | 103,141-142       
+  simulationRun.ts |     100 |    77.55 |     100 |     100 | ...14,173-200,211 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 97.37% ( 4747/4875 )
+Branches     : 91.81% ( 2232/2431 )
+Functions    : 97.2% ( 1564/1609 )
+Lines        : 97.72% ( 4504/4609 )
+================================================================================

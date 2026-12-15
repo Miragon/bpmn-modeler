@@ -1,0 +1,3 @@
+# Raw logs of a rerun stay local; only summaries are committed.
+*.log
+*.jsonl

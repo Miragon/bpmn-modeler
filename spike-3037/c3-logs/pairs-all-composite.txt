@@ -1,0 +1,185 @@
+== model small (pageS 1630)
+  proof pageLineMergeOnly vs ourHost: {'pairs': 841, 'same lost+clash+refusal': 841, 'same lost+clash (raw ids)': 836, 'ourHost refused': 64, 'page host dropped': 64, 'hostDiffers': 2, 'baseWrong': 0, 'openedDiffers': 0, 'madeDiffers': 87, 'firstSyncAt mismatch': 0}
+  pageReplayBehindLineMerge D events/gateways/flows: {'pairs': 22, 'host refused': 14, 'kept': 21, 'kept, host refused': 13, 'host merged': 8, 'kept, host merged': 8}  (95.5%)
+  pageReplayBehindLineMerge D tasks: {'pairs': 16, 'host merged': 12, 'kept': 16, 'kept, host merged': 12, 'host refused': 4, 'kept, host refused': 4}  (100.0%)
+  pageReplayBehindLineMerge S: {'pairs': 21, 'host refused': 21, 'peerWins': 21, 'peerWins with a notice': 21, 'peerWins with a page localEdit loss': 17, 'localWins': 0, 'mixed': 0, 'mixed with a notice': 0, 'lostOther': 0}  (100.0%)
+  pageReplayBehindLineMerge S label/label (flow rename): {'pairs': 3, 'host refused': 3, 'peerWins': 3, 'peerWins with a notice': 3, 'peerWins with a page localEdit loss': 3, 'localWins': 0, 'mixed': 0, 'mixed with a notice': 0, 'lostOther': 0}  (100.0%)
+  pageReplayBehindLineMerge misses:
+      1  D events/gateways/flows | documentation/rename event | host refused | lost=local:EndEvent_OrderShipped.documentation clash=- | notReplayable:element.updateProperties
+  replay-on-refusal check pageReplayBehindLineMerge:
+      777  host merged | gate skipped | replay idle
+       50  host refused | gate replay | replay acted
+       14  host refused | gate replay | replay idle
+    violations 0
+  gates pageReplay (841 rows): {'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 0, 'local lost (adjacent)': 117, 'local lost (apart)': 91, 'local lost (same)': 51, 'madeDiffers': 87, 'openedDiffers': 0, 'peer properties lost': 5, 'undo=peer': 372, 'undo=peerKept': 180}
+    peer properties lost: move StartEvent_OrderReceived x append StartEvent_OrderReceived: peer:Flow_1xdlpct.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_CheckOrder x append Task_CheckOrder: peer:Flow_154n0s1.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_ShipOrder x append Task_ShipOrder: peer:Flow_0c2j009.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_OrderShipped x labelMove EndEvent_OrderShipped: peer:EndEvent_OrderShipped.di.label | replay=label:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: attribute EndEvent_OrderShipped x labelMove EndEvent_OrderShipped: peer:EndEvent_OrderShipped.di.label | replay=property:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+  gates pageReplayBehindLineMerge (841 rows): {'SILENT mixed value': 18, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 2, 'local lost (same)': 12, 'madeDiffers': 87, 'openedDiffers': 0, 'peer properties lost': 5, 'undo=peer': 28}
+    SILENT mixed value: move EndEvent_OrderShipped x move Task_ShipOrder: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_OrderShipped x waypoint Flow_ToEnd: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_OrderReceived x move Task_CheckOrder: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_OrderReceived x waypoint Flow_ToCheck: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x move StartEvent_OrderReceived: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x move Task_ShipOrder: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x waypoint Flow_ToCheck: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x waypoint Flow_ToShip: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x move EndEvent_OrderShipped: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x move Task_CheckOrder: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x waypoint Flow_ToEnd: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x waypoint Flow_ToShip: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 6 more
+    peer properties lost: move StartEvent_OrderReceived x append StartEvent_OrderReceived: peer:Flow_1xdlpct.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_CheckOrder x append Task_CheckOrder: peer:Flow_154n0s1.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_ShipOrder x append Task_ShipOrder: peer:Flow_0c2j009.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_OrderShipped x labelMove EndEvent_OrderShipped: peer:EndEvent_OrderShipped.di.label | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: attribute EndEvent_OrderShipped x labelMove EndEvent_OrderShipped: peer:EndEvent_OrderShipped.di.label | replay=property:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+  gates pageLineMergeOnly (841 rows): {'SILENT mixed value': 18, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 2, 'local lost (same)': 38, 'madeDiffers': 87, 'openedDiffers': 0}
+    SILENT mixed value: move EndEvent_OrderShipped x move Task_ShipOrder: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_OrderShipped x waypoint Flow_ToEnd: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_OrderReceived x move Task_CheckOrder: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_OrderReceived x waypoint Flow_ToCheck: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x move StartEvent_OrderReceived: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x move Task_ShipOrder: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x waypoint Flow_ToCheck: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x waypoint Flow_ToShip: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x move EndEvent_OrderShipped: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x move Task_CheckOrder: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x waypoint Flow_ToEnd: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x waypoint Flow_ToShip: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 6 more
+== model lanes (pageS 1629)
+  proof pageLineMergeOnly vs ourHost: {'pairs': 841, 'same lost+clash+refusal': 841, 'same lost+clash (raw ids)': 834, 'ourHost refused': 66, 'page host dropped': 66, 'hostDiffers': 2, 'baseWrong': 0, 'openedDiffers': 0, 'madeDiffers': 87, 'firstSyncAt mismatch': 0}
+  pageReplayBehindLineMerge D events/gateways/flows: {'pairs': 22, 'host refused': 14, 'kept': 21, 'kept, host refused': 13, 'host merged': 8, 'kept, host merged': 8}  (95.5%)
+  pageReplayBehindLineMerge D tasks: {'pairs': 16, 'host merged': 12, 'kept': 16, 'kept, host merged': 12, 'host refused': 4, 'kept, host refused': 4}  (100.0%)
+  pageReplayBehindLineMerge S: {'pairs': 21, 'host refused': 21, 'peerWins': 21, 'peerWins with a notice': 21, 'peerWins with a page localEdit loss': 17, 'localWins': 0, 'mixed': 0, 'mixed with a notice': 0, 'lostOther': 0}  (100.0%)
+  pageReplayBehindLineMerge S label/label (flow rename): {'pairs': 3, 'host refused': 3, 'peerWins': 3, 'peerWins with a notice': 3, 'peerWins with a page localEdit loss': 3, 'localWins': 0, 'mixed': 0, 'mixed with a notice': 0, 'lostOther': 0}  (100.0%)
+  pageReplayBehindLineMerge misses:
+      1  D events/gateways/flows | documentation/rename event | host refused | lost=local:EndEvent_Shipped.documentation clash=- | notReplayable:element.updateProperties
+  replay-on-refusal check pageReplayBehindLineMerge:
+      775  host merged | gate skipped | replay idle
+       50  host refused | gate replay | replay acted
+       16  host refused | gate replay | replay idle
+    violations 0
+  gates pageReplay (841 rows): {'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 0, 'local lost (adjacent)': 117, 'local lost (apart)': 91, 'local lost (same)': 51, 'madeDiffers': 87, 'openedDiffers': 0, 'peer properties lost': 5, 'undo=peer': 372, 'undo=peerKept': 180}
+    peer properties lost: move StartEvent_Received x append StartEvent_Received: peer:Flow_1d40dpb.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Check x append Task_Check: peer:Flow_1iavkyd.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Ship x append Task_Ship: peer:Flow_18bjgvf.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_Shipped x labelMove EndEvent_Shipped: peer:EndEvent_Shipped.di.label | replay=label:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: attribute EndEvent_Shipped x labelMove EndEvent_Shipped: peer:EndEvent_Shipped.di.label | replay=property:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+  gates pageReplayBehindLineMerge (841 rows): {'SILENT mixed value': 18, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 2, 'local lost (adjacent)': 1, 'local lost (apart)': 1, 'local lost (same)': 12, 'madeDiffers': 87, 'openedDiffers': 0, 'peer properties lost': 5, 'undo=peer': 28}
+    SILENT mixed value: move EndEvent_Shipped x move Task_Ship: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_Shipped x waypoint Flow_3: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x move Task_Check: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x move Task_Ship: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x move EndEvent_Shipped: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x move Task_Check: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x waypoint Flow_3: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 6 more
+    peer properties lost: move StartEvent_Received x append StartEvent_Received: peer:Flow_1d40dpb.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Check x append Task_Check: peer:Flow_1iavkyd.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Ship x append Task_Ship: peer:Flow_18bjgvf.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_Shipped x labelMove EndEvent_Shipped: peer:EndEvent_Shipped.di.label | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: attribute EndEvent_Shipped x labelMove EndEvent_Shipped: peer:EndEvent_Shipped.di.label | replay=property:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+  gates pageLineMergeOnly (841 rows): {'SILENT mixed value': 18, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 2, 'local lost (adjacent)': 1, 'local lost (apart)': 1, 'local lost (same)': 38, 'madeDiffers': 87, 'openedDiffers': 0}
+    SILENT mixed value: move EndEvent_Shipped x move Task_Ship: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_Shipped x waypoint Flow_3: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x move Task_Check: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x move Task_Ship: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x move EndEvent_Shipped: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x move Task_Check: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x waypoint Flow_3: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 6 more
+== model gateway (pageS 1407)
+  proof: no pageLineMergeOnly rows
+  pageReplayBehindLineMerge D events/gateways/flows: {'pairs': 42, 'host refused': 35, 'kept': 38, 'kept, host refused': 31, 'host merged': 7, 'kept, host merged': 7}  (90.5%)
+  pageReplayBehindLineMerge D tasks: {'pairs': 18, 'host merged': 14, 'kept': 18, 'kept, host merged': 14, 'host refused': 4, 'kept, host refused': 4}  (100.0%)
+  pageReplayBehindLineMerge S: {'pairs': 35, 'host refused': 35, 'peerWins': 35, 'peerWins with a notice': 35, 'peerWins with a page localEdit loss': 29, 'localWins': 0, 'mixed': 0, 'mixed with a notice': 0, 'lostOther': 0}  (100.0%)
+  pageReplayBehindLineMerge S label/label (flow rename): {'pairs': 5, 'host refused': 5, 'peerWins': 5, 'peerWins with a notice': 5, 'peerWins with a page localEdit loss': 5, 'localWins': 0, 'mixed': 0, 'mixed with a notice': 0, 'lostOther': 0}  (100.0%)
+  pageReplayBehindLineMerge misses:
+      1  D events/gateways/flows | documentation/rename event | host refused | lost=local:EndEvent_Fulfilled.documentation clash=- | notReplayable:element.updateProperties
+      1  D events/gateways/flows | documentation/rename event | host refused | lost=local:EndEvent_Rejected.documentation clash=- | notReplayable:element.updateProperties
+      1  D events/gateways/flows | documentation/rename event | host refused | lost=local:StartEvent_Received.documentation clash=- | notReplayable:element.updateProperties
+      1  D events/gateways/flows | documentation/rename gateway | host refused | lost=local:Gateway_Approved.documentation clash=- | notReplayable:element.updateProperties
+  replay-on-refusal check pageReplayBehindLineMerge:
+     2031  host merged | gate skipped | replay idle
+      148  host refused | gate replay | replay acted
+       30  host refused | gate replay | replay idle
+    violations 0
+  gates pageReplayBehindLineMerge (2209 rows): {'SILENT mixed value': 14, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 1, 'local lost (adjacent)': 6, 'local lost (same)': 35, 'local wins a clash': 2, 'madeDiffers': 188, 'openedDiffers': 0, 'peer properties lost': 18, 'undo=peer': 74, 'undo=peerKept': 14}
+    SILENT mixed value: move EndEvent_Fulfilled x move Task_Fulfil: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_Fulfilled x waypoint Flow_4: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Gateway_Approved x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x move Task_Review: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Fulfil x move EndEvent_Fulfilled: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Fulfil x waypoint Flow_4: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Review x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Review x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_1 x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_1 x move Task_Review: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_2 x move Gateway_Approved: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 2 more
+    local wins a clash: move EndEvent_Rejected x waypoint Flow_5: Flow_5.di.waypoint[]=local | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    local wins a clash: move Gateway_Approved x waypoint Flow_5: Flow_5.di.waypoint[]=local | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move EndEvent_Rejected x labelMove Flow_5: peer:Flow_5.di.label | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Gateway_Approved x append Gateway_Approved: peer:Flow_1etsnv5.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Gateway_Approved x labelMove Flow_3: peer:Flow_3.di.label | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Gateway_Approved x labelMove Flow_5: peer:Flow_5.di.label | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move StartEvent_Received x append StartEvent_Received: peer:Flow_1fbtlay.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Fulfil x append Task_Fulfil: peer:Flow_11cmifu.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Fulfil x labelMove Flow_3: peer:Flow_3.di.label | replay=move:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Review x append Task_Review: peer:Flow_0jccbvv.di.waypoint[] | replay=move:applied gate=replay host=dropped:invalidMerge,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_Fulfilled x labelMove EndEvent_Fulfilled: peer:EndEvent_Fulfilled.di.label | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_Rejected x labelMove EndEvent_Rejected: peer:EndEvent_Rejected.di.label | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename Gateway_Approved x move Task_Fulfil: peer:Gateway_Approved.di.label | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename Gateway_Approved x move Task_Review: peer:Gateway_Approved.di.label | replay=label:applied gate=replay host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: ... 6 more
+== model gateway (pageS 1407)
+  proof pageLineMergeOnly vs ourHost: {'pairs': 2209, 'same lost+clash+refusal': 2209, 'same lost+clash (raw ids)': 2201, 'ourHost refused': 178, 'page host dropped': 178, 'hostDiffers': 1, 'baseWrong': 0, 'openedDiffers': 0, 'madeDiffers': 188, 'firstSyncAt mismatch': 0}
+  composite: no pageReplayBehindLineMerge rows
+  gates pageLineMergeOnly (2209 rows): {'SILENT mixed value': 14, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 1, 'local lost (adjacent)': 31, 'local lost (same)': 98, 'madeDiffers': 188, 'openedDiffers': 0}
+    SILENT mixed value: move EndEvent_Fulfilled x move Task_Fulfil: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_Fulfilled x waypoint Flow_4: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Gateway_Approved x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x move Task_Review: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Fulfil x move EndEvent_Fulfilled: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Fulfil x waypoint Flow_4: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Review x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Review x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_1 x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_1 x move Task_Review: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_2 x move Gateway_Approved: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 2 more
+== model gateway (pageS 1397)
+  proof: no pageLineMergeOnly rows
+  composite: no pageReplayBehindLineMerge rows
+  gates pageReplay (2209 rows): {'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 0, 'local lost (adjacent)': 203, 'local lost (apart)': 332, 'local lost (same)': 87, 'local wins a clash': 2, 'madeDiffers': 188, 'openedDiffers': 0, 'peer properties lost': 18, 'undo=peer': 1225, 'undo=peerKept': 308}
+    local wins a clash: move EndEvent_Rejected x waypoint Flow_5: Flow_5.di.waypoint[]=local | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    local wins a clash: move Gateway_Approved x waypoint Flow_5: Flow_5.di.waypoint[]=local | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move EndEvent_Rejected x labelMove Flow_5: peer:Flow_5.di.label | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Gateway_Approved x append Gateway_Approved: peer:Flow_1u4vk48.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Gateway_Approved x labelMove Flow_3: peer:Flow_3.di.label | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Gateway_Approved x labelMove Flow_5: peer:Flow_5.di.label | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move StartEvent_Received x append StartEvent_Received: peer:Flow_17387xd.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Fulfil x append Task_Fulfil: peer:Flow_14i16kp.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Fulfil x labelMove Flow_3: peer:Flow_3.di.label | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: move Task_Review x append Task_Review: peer:Flow_0qca2n7.di.waypoint[] | replay=move:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_Fulfilled x labelMove EndEvent_Fulfilled: peer:EndEvent_Fulfilled.di.label | replay=label:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename EndEvent_Rejected x labelMove EndEvent_Rejected: peer:EndEvent_Rejected.di.label | replay=label:applied host=dropped:stale,accepted,accepted,accepted undo=peer redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename Gateway_Approved x move Task_Fulfil: peer:Gateway_Approved.di.label | replay=label:applied host=dropped:stale,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: rename Gateway_Approved x move Task_Review: peer:Gateway_Approved.di.label | replay=label:applied host=dropped:stale,accepted,accepted,accepted undo=peerKept redo=replayed hint=true loss=0 hostDropped=1
+    peer properties lost: ... 6 more

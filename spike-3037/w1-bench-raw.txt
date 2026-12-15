@@ -1,0 +1,222 @@
+Tue Dec 15 08:26:12 CET 2026
+ 8:26  up 51 days, 18:56, 20 users, load averages: 5.60 4.61 3.99
+9af8830d3 test(modeler-core): bench Way 1's host merge at 500 and 2000 nodes (spike #3037)
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "../../vitest.shared" without a file extension (packages/dmn-modeler/vitest.browser.config.ts:4:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "../../vitest.shared" without a file extension (packages/dmn-modeler/vitest.unit.config.ts:3:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/bpmn-webview/vitest.unit.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./vitest.aliases" without a file extension (packages/bpmn-modeler/vitest.browser.config.ts:3:42). Add the file extension
+  - `__dirname` (packages/bpmn-modeler/vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./vitest.aliases" without a file extension (packages/bpmn-modeler/vitest.unit.config.ts:3:40). Add the file extension
+  - `__dirname` (packages/bpmn-modeler/vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/deployment-webview/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/dmn-webview/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/orca-plugin/vitest.unit.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/add-ons-webview/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/orca-plugin/vitest.browser.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - `__dirname` (packages/bpmn-modeler/vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/bpmn-webview/vitest.browser.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - `__dirname` (packages/bpmn-modeler/vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (packages/bpmn-modeler/vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/modeler-bridge/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/definition-search/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/bpmn-merge/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/form-webview/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/append-menu/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (apps/vscode-plugin/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/code-link/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/bpmn-layout/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/bpmn-diff/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/bpmn-clipboard/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/dmn-diff/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/bpmn-i18n-extras/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/element-ids/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/editor-chrome/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/element-template-builder/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/flow-navigation/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/modeler-browser/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/modeler-core/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/model-navigation/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/inline-scripting/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/modeler-types/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/element-template-chooser/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/shared/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (tools/architecture-testing/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/properties-panel/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (tools/repo-checks/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (libs/standalone-extension/vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 <checkout of spike-3037/way1-host-merge>
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 500-node model
+ELEMENT_MERGE_COST {"nodes":500,"characters":281011,"kind":"rename/attribute","set":"D","outcome":"merged","peerWon":[],"keepsBoth":true,"churnLines":1490,"runs":15,"totalMedianMs":695.2,"totalP95Ms":3532.2,"mergeMedianMs":681.4,"gateMedianMs":14,"longestSyncMedianMs":681.4,"longestSyncMaxMs":3481.5,"documentParsesPerMerge":19,"elementParsesPerMerge":11,"gateParses":1,"unitWritesPerMerge":11900,"documentWritesPerMerge":1,"namespaceScansPerMerge":36,"meanSplitMs":{"documentParses":409,"elementParses":0.4,"unitWrites":103,"documentWrites":17.2,"layoutRepairs":7.6,"namespaceScans":89.7,"restOfMerge":319.1,"gate":17}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 500-node model
+ELEMENT_MERGE_COST {"nodes":500,"characters":281011,"kind":"rename/documentation","set":"D","outcome":"merged","peerWon":[],"keepsBoth":true,"churnLines":1490,"runs":15,"totalMedianMs":658.5,"totalP95Ms":731.8,"mergeMedianMs":645.4,"gateMedianMs":13.3,"longestSyncMedianMs":645.4,"longestSyncMaxMs":716.9,"documentParsesPerMerge":19,"elementParsesPerMerge":11,"gateParses":1,"unitWritesPerMerge":11900,"documentWritesPerMerge":1,"namespaceScansPerMerge":36,"meanSplitMs":{"documentParses":268.8,"elementParses":0.4,"unitWrites":69.5,"documentWrites":12.5,"layoutRepairs":3.4,"namespaceScans":66.1,"restOfMerge":232.5,"gate":13.9}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 500-node model
+ELEMENT_MERGE_COST {"nodes":500,"characters":281011,"kind":"rename/rename","set":"S","outcome":"sameLines","fallback":"nothingOfPageKept","runs":15,"totalMedianMs":498.2,"totalP95Ms":535.4,"mergeMedianMs":498.2,"gateMedianMs":0,"longestSyncMedianMs":498.2,"longestSyncMaxMs":535.4,"documentParsesPerMerge":15,"elementParsesPerMerge":10,"gateParses":0,"unitWritesPerMerge":9918,"documentWritesPerMerge":0,"namespaceScansPerMerge":32,"meanSplitMs":{"documentParses":207.6,"elementParses":0.3,"unitWrites":57.9,"documentWrites":0,"layoutRepairs":0,"namespaceScans":57.5,"restOfMerge":179.4,"gate":0}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 500-node model
+ELEMENT_MERGE_COST {"nodes":500,"characters":281011,"kind":"move/move","set":"S","outcome":"sameLines","fallback":"nothingOfPageKept","runs":15,"totalMedianMs":499.1,"totalP95Ms":556.6,"mergeMedianMs":499.1,"gateMedianMs":0,"longestSyncMedianMs":499,"longestSyncMaxMs":556.6,"documentParsesPerMerge":14,"elementParsesPerMerge":0,"gateParses":0,"unitWritesPerMerge":9910,"documentWritesPerMerge":0,"namespaceScansPerMerge":27,"meanSplitMs":{"documentParses":205.2,"elementParses":0,"unitWrites":59,"documentWrites":0,"layoutRepairs":0,"namespaceScans":53.7,"restOfMerge":178,"gate":0}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 2000-node model
+ELEMENT_MERGE_COST {"nodes":2000,"characters":1142161,"kind":"rename/attribute","set":"D","outcome":"merged","peerWon":[],"keepsBoth":true,"churnLines":5960,"runs":15,"totalMedianMs":2986.7,"totalP95Ms":3689.5,"mergeMedianMs":2924.6,"gateMedianMs":61.1,"longestSyncMedianMs":2924.6,"longestSyncMaxMs":3627.8,"documentParsesPerMerge":19,"elementParsesPerMerge":11,"gateParses":1,"unitWritesPerMerge":47540,"documentWritesPerMerge":1,"namespaceScansPerMerge":36,"meanSplitMs":{"documentParses":1220.9,"elementParses":0.5,"unitWrites":341.4,"documentWrites":60.9,"layoutRepairs":14.8,"namespaceScans":281.4,"restOfMerge":1041.6,"gate":62.2}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 2000-node model
+ELEMENT_MERGE_COST {"nodes":2000,"characters":1142161,"kind":"rename/documentation","set":"D","outcome":"merged","peerWon":[],"keepsBoth":true,"churnLines":5960,"runs":15,"totalMedianMs":2624.6,"totalP95Ms":2947.2,"mergeMedianMs":2566.5,"gateMedianMs":55.4,"longestSyncMedianMs":2566.4,"longestSyncMaxMs":2886.9,"documentParsesPerMerge":19,"elementParsesPerMerge":11,"gateParses":1,"unitWritesPerMerge":47540,"documentWritesPerMerge":1,"namespaceScansPerMerge":36,"meanSplitMs":{"documentParses":1111,"elementParses":0.5,"unitWrites":284.8,"documentWrites":58.8,"layoutRepairs":13.2,"namespaceScans":262,"restOfMerge":937.4,"gate":57.6}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 2000-node model
+ELEMENT_MERGE_COST {"nodes":2000,"characters":1142161,"kind":"rename/rename","set":"S","outcome":"sameLines","fallback":"nothingOfPageKept","runs":15,"totalMedianMs":2259.5,"totalP95Ms":2420.2,"mergeMedianMs":2259.5,"gateMedianMs":0,"longestSyncMedianMs":2259.5,"longestSyncMaxMs":2420.2,"documentParsesPerMerge":15,"elementParsesPerMerge":10,"gateParses":0,"unitWritesPerMerge":39618,"documentWritesPerMerge":0,"namespaceScansPerMerge":32,"meanSplitMs":{"documentParses":954.3,"elementParses":0.4,"unitWrites":254.7,"documentWrites":0,"layoutRepairs":0,"namespaceScans":247.2,"restOfMerge":803.7,"gate":0}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > on the 2000-node model
+ELEMENT_MERGE_COST {"nodes":2000,"characters":1142161,"kind":"move/move","set":"S","outcome":"sameLines","fallback":"nothingOfPageKept","runs":15,"totalMedianMs":2143.3,"totalP95Ms":2974.3,"mergeMedianMs":2143.3,"gateMedianMs":0,"longestSyncMedianMs":2143.3,"longestSyncMaxMs":2974.2,"documentParsesPerMerge":14,"elementParsesPerMerge":0,"gateParses":0,"unitWritesPerMerge":39610,"documentWritesPerMerge":0,"namespaceScansPerMerge":27,"meanSplitMs":{"documentParses":928.1,"elementParses":0,"unitWrites":265.7,"documentWrites":0,"layoutRepairs":0,"namespaceScans":231,"restOfMerge":809.2,"gate":0}}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > churn on our own serialisation of the 500-node model (no timing)
+ELEMENT_MERGE_CHURN {"nodes":500,"kind":"rename/attribute","outcome":"merged","keepsBoth":true,"churnLines":1,"churnSample":["<bpmn:serviceTask id=\"svc_5_21\" name=\"Peer name\" camunda:asyncAfter=\"true\" camunda:delegateExpression=\"#{step5x21Delegate}\">"]}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > churn on our own serialisation of the 500-node model (no timing)
+ELEMENT_MERGE_CHURN {"nodes":500,"kind":"rename/documentation","outcome":"merged","keepsBoth":true,"churnLines":0,"churnSample":[]}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > churn on our own serialisation of the 2000-node model (no timing)
+ELEMENT_MERGE_CHURN {"nodes":2000,"kind":"rename/attribute","outcome":"merged","keepsBoth":true,"churnLines":1,"churnSample":["<bpmn:serviceTask id=\"svc_20_21\" name=\"Peer name\" camunda:asyncAfter=\"true\" camunda:delegateExpression=\"#{step20x21Delegate}\">"]}
+
+stdout | src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge.cost.spec.ts > the cost of Way 1 on the host > churn on our own serialisation of the 2000-node model (no timing)
+ELEMENT_MERGE_CHURN {"nodes":2000,"kind":"rename/documentation","outcome":"merged","keepsBoth":true,"churnLines":0,"churnSample":[]}
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  08:26:15
+   Duration  256.03s (tests 100%)
+
+Tue Dec 15 08:30:31 CET 2026
+ 8:30  up 51 days, 19 hrs, 20 users, load averages: 5.07 5.39 4.59

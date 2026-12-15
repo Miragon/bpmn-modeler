@@ -1,0 +1,138 @@
+== model small (controlsTouch True, controlsLabelsFar [], controlWarnings [])
+  -- ourHost
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 14}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 4}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 21}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0
+     Q3 over 777 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+  -- ourHostUngated
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 14}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 4}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 14, 'localWins': 0, 'mixed': 7, 'lostOther': 0, 'refused': 14}  (66.7%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0
+     Q3 over 789 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 5, labelsNear=false 0, churn!=0 0, gate!=admitted 12
+  -- pageLineMergeOnly
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 0}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 0}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0
+     Q3 over 841 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+  -- pageReplay
+     D events/gateways/flows        {'pairs': 22, 'kept': 20, 'refused': 0}  (90.9%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 0}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 696, misplaced 232, regressions vs ourHost 208
+     Q3 over 841 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 3, gate!=admitted 0
+  -- pageReplayBehindLineMerge
+     D events/gateways/flows        {'pairs': 22, 'kept': 21, 'refused': 0}  (95.5%)
+     D tasks                        {'pairs': 16, 'kept': 16, 'refused': 0}  (100.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0
+     Q3 over 841 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 3, gate!=admitted 0
+== model lanes (controlsTouch True, controlsLabelsFar [], controlWarnings [])
+  -- ourHost
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 14}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 4}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 21}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0
+     Q3 over 775 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+  -- ourHostUngated
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 14}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 4}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 14, 'localWins': 0, 'mixed': 7, 'lostOther': 0, 'refused': 14}  (66.7%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0
+     Q3 over 787 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 5, labelsNear=false 0, churn!=0 0, gate!=admitted 12
+  -- pageLineMergeOnly
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 0}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 0}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 696, misplaced 2, regressions vs ourHost 0
+     Q3 over 841 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+  -- pageReplay
+     D events/gateways/flows        {'pairs': 22, 'kept': 20, 'refused': 0}  (90.9%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 0}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 696, misplaced 229, regressions vs ourHost 206
+     Q3 over 841 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 2, gate!=admitted 0
+  -- pageReplayBehindLineMerge
+     D events/gateways/flows        {'pairs': 22, 'kept': 21, 'refused': 0}  (95.5%)
+     D tasks                        {'pairs': 16, 'kept': 16, 'refused': 0}  (100.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 696, misplaced 2, regressions vs ourHost 0
+     Q3 over 841 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 2, gate!=admitted 0
+== model gateway (controlsTouch True, controlsLabelsFar [], controlWarnings [])
+  -- ourHost
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 35}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 4}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 35, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 35}  (100.0%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+     different-element: pairs 1972, misplaced 0, regressions vs ourHost 0
+     Q3 over 2031 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 2, churn!=0 0, gate!=admitted 0
+  -- ourHostUngated
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 35}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 4}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 26, 'localWins': 0, 'mixed': 9, 'lostOther': 0, 'refused': 26}  (74.3%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+     different-element: pairs 1972, misplaced 0, regressions vs ourHost 0
+     Q3 over 2047 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 7, labelsNear=false 2, churn!=0 0, gate!=admitted 16
+  -- pageReplayBehindLineMerge
+     D events/gateways/flows        {'pairs': 42, 'kept': 38, 'refused': 0}  (90.5%)
+     D tasks                        {'pairs': 18, 'kept': 18, 'refused': 0}  (100.0%)
+     S                              {'pairs': 35, 'peerWins': 35, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 1972, misplaced 23, regressions vs ourHost 0
+     Q3 over 2209 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 2, churn!=0 5, gate!=admitted 0
+== model gateway (controlsTouch True, controlsLabelsFar [], controlWarnings [])
+  -- ourHost
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 35}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 4}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 35, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 35}  (100.0%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+     different-element: pairs 1972, misplaced 0, regressions vs ourHost 0
+     Q3 over 2031 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 2, churn!=0 0, gate!=admitted 0
+  -- ourHostUngated
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 35}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 4}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 26, 'localWins': 0, 'mixed': 9, 'lostOther': 0, 'refused': 26}  (74.3%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+     different-element: pairs 1972, misplaced 0, regressions vs ourHost 0
+     Q3 over 2047 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 7, labelsNear=false 2, churn!=0 0, gate!=admitted 16
+  -- pageLineMergeOnly
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 0}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 0}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 35, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 1972, misplaced 27, regressions vs ourHost 0
+     Q3 over 2209 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 2, churn!=0 0, gate!=admitted 0
+== model gateway (controlsTouch True, controlsLabelsFar [], controlWarnings [])
+  -- ourHost
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 35}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 4}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 35, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 35}  (100.0%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+     different-element: pairs 1972, misplaced 0, regressions vs ourHost 0
+     Q3 over 2031 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 2, churn!=0 0, gate!=admitted 0
+  -- ourHostUngated
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 35}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 4}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 26, 'localWins': 0, 'mixed': 9, 'lostOther': 0, 'refused': 26}  (74.3%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+     different-element: pairs 1972, misplaced 0, regressions vs ourHost 0
+     Q3 over 2047 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 7, labelsNear=false 2, churn!=0 0, gate!=admitted 16
+  -- pageReplay
+     D events/gateways/flows        {'pairs': 42, 'kept': 38, 'refused': 0}  (90.5%)
+     D tasks                        {'pairs': 18, 'kept': 13, 'refused': 0}  (72.2%)
+     S                              {'pairs': 35, 'peerWins': 35, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 0}  (100.0%)
+     different-element: pairs 1972, misplaced 577, regressions vs ourHost 529
+     Q3 over 2209 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 9, gate!=admitted 0

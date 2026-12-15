@@ -1,0 +1,23 @@
+== small pageReplayBehindLineMerge different-element: {'same': 696}
+== lanes pageReplayBehindLineMerge different-element: {'same': 696}
+== gateway pageReplayBehindLineMerge different-element: {'same': 1947, 'regressed': 19, 'regressed: peer loses a value': 19, 'improved': 6}
+    move EndEvent_Rejected x move Gateway_Approved (adjacent): new ['Flow_5.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    move EndEvent_Rejected x waypoint Flow_5 (adjacent): new ['Flow_5.di.waypoint[]=local'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    move EndEvent_Rejected x labelMove Flow_5 (adjacent): new ['peer:Flow_5.di.label'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    move Gateway_Approved x move EndEvent_Rejected (adjacent): new ['Flow_5.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=r
+    move Gateway_Approved x move Task_Fulfil (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=r
+    move Gateway_Approved x move Task_Review (adjacent): new ['Flow_2.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=r
+    move Gateway_Approved x waypoint Flow_3 (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=r
+    move Gateway_Approved x waypoint Flow_5 (adjacent): new ['Flow_5.di.waypoint[]=local'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=r
+    move Gateway_Approved x labelMove Flow_3 (adjacent): new ['peer:Flow_3.di.label'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=r
+    move Gateway_Approved x labelMove Flow_5 (adjacent): new ['peer:Flow_5.di.label'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=r
+    move Task_Fulfil x move Gateway_Approved (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    move Task_Fulfil x waypoint Flow_3 (adjacent): new ['Flow_3.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    move Task_Fulfil x labelMove Flow_3 (adjacent): new ['peer:Flow_3.di.label'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    move Task_Review x move Gateway_Approved (adjacent): new ['Flow_2.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    move Task_Review x waypoint Flow_2 (adjacent): new ['Flow_2.di.waypoint[]=neither'] | ourHost conflict | replay=move:applied host=dropped:sameLines,accepted,accepted,accepted undo=peer redo=repla
+    rename Gateway_Approved x move Task_Fulfil (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=label:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=
+    rename Gateway_Approved x move Task_Review (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=label:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept redo=
+    attribute Gateway_Approved x move Task_Fulfil (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=property:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept re
+    attribute Gateway_Approved x move Task_Review (adjacent): new ['peer:Gateway_Approved.di.label'] | ourHost conflict | replay=property:applied host=dropped:sameLines,accepted,accepted,accepted undo=peerKept re
+== gateway pageReplayBehindLineMerge different-element: {}

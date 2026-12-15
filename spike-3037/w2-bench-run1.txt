@@ -1,0 +1,34 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.ts:11:31). Use `import.meta.dirname` instead
+  - import "../../vitest.shared" without a file extension (vitest.config.ts:3:32). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./vitest.aliases" without a file extension (vitest.unit.config.ts:3:40). Add the file extension
+  - `__dirname` (vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - import "./vitest.aliases" without a file extension (vitest.browser.config.ts:3:42). Add the file extension
+  - `__dirname` (vitest.aliases.ts:16:30). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vitest.aliases.ts:6:37). Add the file extension
+  - import "../../vitest.shared" without a file extension (vitest.aliases.ts:7:34). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+  - ESM syntax in a file loaded as CommonJS (../../vitest.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 <checkout of spike-3037/way2-reapply>/packages/bpmn-modeler
+
+stdout | src/localEditReplayBlock.browser.spec.ts > the replay block > of a crossing with one replayed rename at 500 nodes
+REPLAY_BLOCK_RESULT {"measurement":"crossing","nodes":500,"reloadReplayExport":{"totalMedianMs":117.4,"totalP95Ms":145.9,"longestTaskMedianMs":117,"longestTaskP95Ms":145,"longestTaskMaxMs":145},"reloadOnlyNoReplay":{"totalMedianMs":100.9,"totalP95Ms":124.2,"longestTaskMedianMs":101,"longestTaskP95Ms":124,"longestTaskMaxMs":124},"reloadExportNoReplay":{"totalMedianMs":111.8,"totalP95Ms":116.8,"longestTaskMedianMs":111,"longestTaskP95Ms":116,"longestTaskMaxMs":116},"exportAlone":{"totalMedianMs":28.3,"totalP95Ms":30.9,"longestTaskMedianMs":0,"longestTaskP95Ms":0,"longestTaskMaxMs":0},"bothKeptRuns":17,"runs":17,"replayRootCommandsPerCrossing":1,"replayCommandMedianMs":2.3,"replayCommandP95Ms":2.6}
+stdout | src/localEditReplayBlock.browser.spec.ts > the replay block > of a crossing with one replayed rename at 2000 nodes
+REPLAY_BLOCK_RESULT {"measurement":"crossing","nodes":2000,"reloadReplayExport":{"totalMedianMs":483,"totalP95Ms":529.5,"longestTaskMedianMs":483,"longestTaskP95Ms":529,"longestTaskMaxMs":529},"reloadOnlyNoReplay":{"totalMedianMs":421.8,"totalP95Ms":453.4,"longestTaskMedianMs":421,"longestTaskP95Ms":453,"longestTaskMaxMs":453},"reloadExportNoReplay":{"totalMedianMs":468.9,"totalP95Ms":501.3,"longestTaskMedianMs":469,"longestTaskP95Ms":501,"longestTaskMaxMs":501},"exportAlone":{"totalMedianMs":61.5,"totalP95Ms":63.7,"longestTaskMedianMs":61,"longestTaskP95Ms":63,"longestTaskMaxMs":63},"bothKeptRuns":17,"runs":17,"replayRootCommandsPerCrossing":1,"replayCommandMedianMs":8.9,"replayCommandP95Ms":10.7}
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  08:24:05
+   Duration  47.72s (tests 99%, import 1%)
+

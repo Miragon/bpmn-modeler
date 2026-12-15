@@ -1,0 +1,34 @@
+     × applies again when the peer changed another property of the element 461ms
+     × applies again to an event whose label the peer moved, and leaves the label where the peer put it 183ms
+     × keeps the peer's name when the peer renamed the element, and reports the drop 185ms
+     × applies again when the peer renamed the element 181ms
+     × applies again when the panel set it through the business object 184ms
+     × keeps the peer's value when the peer set the same property 162ms
+     × applies again when the peer renamed the element 190ms
+     × keeps the peer's position when the peer moved the element 180ms
+     × moves an external label again beside an owner the peer moved 186ms
+     × moves an event again and carries the label the peer moved 184ms
+     × keeps the label where the peer put it when both moved it 177ms
+     × applies again when the peer renamed the element 171ms
+     × keeps the peer's bounds when the peer resized the element 184ms
+     × apply again when the peer renamed the flow 184ms
+     × keep the peer's route when the peer re-routed the flow 183ms
+     × keeps its steps across a text the import guard rejects 190ms
+AssertionError: expected { name: 'A', priority: '7', …(3) } to deeply equal { name: 'Approve order', …(4) }
+AssertionError: expected 'Done' to be 'Shipped' // Object.is equality
+AssertionError: expected [] to deeply equal [ { …(6) } ]
+AssertionError: expected [ 'Peer named', undefined ] to deeply equal [ 'Peer named', '5' ]
+AssertionError: expected [ 'Peer named', false ] to deeply equal [ 'Peer named', true ]
+AssertionError: expected [] to deeply equal [ Array(1) ]
+AssertionError: expected { x: 100, y: 80, width: 100, …(1) } to match object { x: 100, y: 120 }
+AssertionError: expected [] to deeply equal [ Array(1) ]
+AssertionError: expected { x: 366, y: 345, width: 28, …(1) } to match object { x: 406, y: 355 }
+AssertionError: expected { x: 362, y: 222, width: 36, …(1) } to match object { x: 362, y: 282 }
+AssertionError: expected [] to deeply equal [ Array(1) ]
+AssertionError: expected { x: 100, y: 80, width: 100, …(1) } to deeply equal { x: 100, y: 80, width: 140, …(1) }
+AssertionError: expected [] to deeply equal [ Array(1) ]
+AssertionError: expected [ { x: 280, y: 145 }, …(2) ] to deeply equal [ { x: 280, y: 145 }, …(4) ]
+AssertionError: expected [] to deeply equal [ Array(1) ]
+AssertionError: expected [ 'Peer named', undefined ] to deeply equal [ 'Peer named', '5' ]
+ Test Files  1 failed (1)
+      Tests  16 failed | 5 passed (21)

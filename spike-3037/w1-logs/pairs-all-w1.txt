@@ -1,0 +1,578 @@
+== model small (controlsTouch True, controlsLabelsFar [], controlWarnings [], mergeAndCheckS 69)
+  -- ourHost
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 14}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 4}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 14, 'peerWinsTold': 14, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 7, 'lostOther': 0, 'refused': 14}  (66.7%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'peerWinsTold': 3, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+        D attribute/rename event                      {'pairs': 4, 'kept': 0, 'refused': 4}
+        D attribute/rename task                       {'pairs': 4, 'kept': 0, 'refused': 4}
+        D documentation/rename event                  {'pairs': 4, 'kept': 2, 'refused': 2}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 6, 'kept': 6, 'refused': 0}
+        D labelMove/move event                        {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename event                           {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S label flow                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 3, 'peerWinsTold': 0, 'mixed': 3, 'localWins': 0}
+     silent local losses: 25 rows (same 7, other 18)
+        silent: move EndEvent_OrderShipped / move Task_ShipOrder [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=-
+        silent: move EndEvent_OrderShipped / waypoint Flow_ToEnd [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=-
+        silent: move StartEvent_OrderReceived / move Task_CheckOrder [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=-
+        silent: move StartEvent_OrderReceived / waypoint Flow_ToCheck [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=-
+        silent: move Task_CheckOrder / move StartEvent_OrderReceived [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=-
+        silent: move Task_CheckOrder / move Task_ShipOrder [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=-
+        silent: move Task_CheckOrder / waypoint Flow_ToCheck [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=-
+        silent: move Task_CheckOrder / waypoint Flow_ToShip [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=-
+        silent: move Task_ShipOrder / move EndEvent_OrderShipped [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=-
+        silent: move Task_ShipOrder / move Task_CheckOrder [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=-
+        silent: move Task_ShipOrder / waypoint Flow_ToEnd [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=-
+        silent: move Task_ShipOrder / waypoint Flow_ToShip [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=-
+     reverted/mixed peer values (non-refused): 25 rows (same 7, other 18)
+        peer: move EndEvent_OrderShipped / move Task_ShipOrder [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=-
+        peer: move EndEvent_OrderShipped / waypoint Flow_ToEnd [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=-
+        peer: move StartEvent_OrderReceived / move Task_CheckOrder [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=-
+        peer: move StartEvent_OrderReceived / waypoint Flow_ToCheck [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=-
+        peer: move Task_CheckOrder / move StartEvent_OrderReceived [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=-
+        peer: move Task_CheckOrder / move Task_ShipOrder [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=-
+        peer: move Task_CheckOrder / waypoint Flow_ToCheck [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=-
+        peer: move Task_CheckOrder / waypoint Flow_ToShip [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=-
+        peer: move Task_ShipOrder / move EndEvent_OrderShipped [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=-
+        peer: move Task_ShipOrder / move Task_CheckOrder [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=-
+        peer: move Task_ShipOrder / waypoint Flow_ToEnd [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=-
+        peer: move Task_ShipOrder / waypoint Flow_ToShip [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=-
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0, rows differing from ourHost 0
+     Q3 over 789 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 5, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+     Q3 over the 0 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+     notes: {'-': 841}
+     pageWonLayout rows: 0
+  -- elementMerge
+     D events/gateways/flows        {'pairs': 22, 'kept': 16, 'refused': 6}  (72.7%)
+     D tasks                        {'pairs': 16, 'kept': 16, 'refused': 0}  (100.0%)
+     S                              {'pairs': 21, 'peerWins': 14, 'peerWinsTold': 14, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 7, 'lostOther': 0, 'refused': 14}  (66.7%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'peerWinsTold': 3, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+        D attribute/rename event                      {'pairs': 4, 'kept': 4, 'refused': 0}
+        D attribute/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename event                  {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 6, 'kept': 6, 'refused': 0}
+        D labelMove/move event                        {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename event                           {'pairs': 4, 'kept': 2, 'refused': 2}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S label flow                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 3, 'peerWinsTold': 0, 'mixed': 3, 'localWins': 0}
+     silent local losses: 26 rows (same 8, other 18)
+        silent: move EndEvent_OrderShipped / move Task_ShipOrder [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=merged
+        silent: move EndEvent_OrderShipped / waypoint Flow_ToEnd [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=merged
+        silent: move StartEvent_OrderReceived / move Task_CheckOrder [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=merged
+        silent: move StartEvent_OrderReceived / waypoint Flow_ToCheck [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=merged
+        silent: move Task_CheckOrder / move StartEvent_OrderReceived [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=merged
+        silent: move Task_CheckOrder / move Task_ShipOrder [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=merged
+        silent: move Task_CheckOrder / waypoint Flow_ToCheck [adjacent] lost=- clash=Flow_ToCheck.di.waypoint[]=neither note=merged
+        silent: move Task_CheckOrder / waypoint Flow_ToShip [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=merged
+        silent: move Task_ShipOrder / move EndEvent_OrderShipped [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=merged
+        silent: move Task_ShipOrder / move Task_CheckOrder [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=merged
+        silent: move Task_ShipOrder / waypoint Flow_ToEnd [adjacent] lost=- clash=Flow_ToEnd.di.waypoint[]=neither note=merged
+        silent: move Task_ShipOrder / waypoint Flow_ToShip [adjacent] lost=- clash=Flow_ToShip.di.waypoint[]=neither note=merged
+     reverted/mixed peer values (non-refused): 25 rows (same 7, other 18)
+        peer: move EndEvent_OrderShipped / move Task_ShipOrder [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=merged
+        peer: move EndEvent_OrderShipped / waypoint Flow_ToEnd [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=merged
+        peer: move StartEvent_OrderReceived / move Task_CheckOrder [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged
+        peer: move StartEvent_OrderReceived / waypoint Flow_ToCheck [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged
+        peer: move Task_CheckOrder / move StartEvent_OrderReceived [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged
+        peer: move Task_CheckOrder / move Task_ShipOrder [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=merged
+        peer: move Task_CheckOrder / waypoint Flow_ToCheck [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged
+        peer: move Task_CheckOrder / waypoint Flow_ToShip [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=merged
+        peer: move Task_ShipOrder / move EndEvent_OrderShipped [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=merged
+        peer: move Task_ShipOrder / move Task_CheckOrder [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=merged
+        peer: move Task_ShipOrder / waypoint Flow_ToEnd [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=merged
+        peer: move Task_ShipOrder / waypoint Flow_ToShip [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=merged
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0, rows differing from ourHost 0
+     Q3 over 810 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 5, labelsNear=false 0, churn!=0 1, gate!=admitted 0
+     Q3 over the 21 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 1, gate!=admitted 0
+        Q3 miss: append StartEvent_OrderReceived / move StartEvent_OrderReceived clean wf=true imports=true both=false placed=false misplaced=Activity_0a8sqrm_di,Flow_0amesb4_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+     notes: {'sameLines fallback': 31, 'merged': 789, 'merged peerWon': 15, 'merged handMerged': 6}
+     pageWonLayout rows: 0
+     Q5 undo on 106 rows (crossing kept the local edit)
+        D (32): line {'applied': 20, 'refused': 12}; way1 {'applied': 32}; element {'applied': 29, 'refused': 3}
+        other same (74): line {'applied': 66, 'refused': 8}; way1 {'applied': 74}; element {'peerReverted': 3, 'applied': 69, 'refused': 2}
+        undo miss: move StartEvent_OrderReceived / append StartEvent_OrderReceived line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+        undo miss: move Task_CheckOrder / append Task_CheckOrder line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+        undo miss: move Task_ShipOrder / append Task_ShipOrder line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+  -- elementOnly
+     D events/gateways/flows        {'pairs': 22, 'kept': 13, 'refused': 9}  (59.1%)
+     D tasks                        {'pairs': 16, 'kept': 16, 'refused': 0}  (100.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'peerWinsTold': 21, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 21}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'peerWinsTold': 3, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+        D attribute/rename event                      {'pairs': 4, 'kept': 4, 'refused': 0}
+        D attribute/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename event                  {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 6, 'kept': 3, 'refused': 3}
+        D labelMove/move event                        {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename event                           {'pairs': 4, 'kept': 2, 'refused': 2}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S label flow                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+     silent local losses: 3 rows (same 3, other 0)
+        silent: append StartEvent_OrderReceived / move StartEvent_OrderReceived [same] lost=local:Activity_0a8sqrm.di.Bounds,local:Flow_0amesb4.di.waypoint[] clash=- note=merged peerWon=StartEvent_OrderReceived
+        silent: append Task_CheckOrder / move Task_CheckOrder [same] lost=local:Activity_10y19h5.di.Bounds,local:Flow_01ayobg.di.waypoint[] clash=- note=merged
+        silent: append Task_ShipOrder / move Task_ShipOrder [same] lost=local:Activity_0ict1u1.di.Bounds,local:Flow_1hr2fo1.di.waypoint[] clash=- note=merged
+     reverted/mixed peer values (non-refused): 15 rows (same 3, other 12)
+        peer: move EndEvent_OrderShipped / move Task_ShipOrder [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=merged peerWon=Flow_ToEnd
+        peer: move EndEvent_OrderShipped / waypoint Flow_ToEnd [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=merged peerWon=Flow_ToEnd
+        peer: move StartEvent_OrderReceived / move Task_CheckOrder [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged peerWon=Flow_ToCheck
+        peer: move StartEvent_OrderReceived / append StartEvent_OrderReceived [same] ['peer:Activity_075wz9j.di.Bounds', 'peer:Flow_0fvkevc.di.waypoint[]'] note=merged
+        peer: move StartEvent_OrderReceived / waypoint Flow_ToCheck [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged peerWon=Flow_ToCheck
+        peer: move Task_CheckOrder / move StartEvent_OrderReceived [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged peerWon=Flow_ToCheck
+        peer: move Task_CheckOrder / move Task_ShipOrder [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=merged peerWon=Flow_ToShip
+        peer: move Task_CheckOrder / append Task_CheckOrder [same] ['peer:Activity_0uddhun.di.Bounds', 'peer:Flow_1i8d36k.di.waypoint[]'] note=merged
+        peer: move Task_CheckOrder / waypoint Flow_ToCheck [adjacent] ['Flow_ToCheck.di.waypoint[]=neither'] note=merged peerWon=Flow_ToCheck
+        peer: move Task_CheckOrder / waypoint Flow_ToShip [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=merged peerWon=Flow_ToShip
+        peer: move Task_ShipOrder / move EndEvent_OrderShipped [adjacent] ['Flow_ToEnd.di.waypoint[]=neither'] note=merged peerWon=Flow_ToEnd
+        peer: move Task_ShipOrder / move Task_CheckOrder [adjacent] ['Flow_ToShip.di.waypoint[]=neither'] note=merged peerWon=Flow_ToShip
+     different-element: pairs 696, misplaced 18, regressions vs ourHost 6, rows differing from ourHost 30
+     Q3 over 790 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 6, gate!=admitted 0
+     Q3 over the 21 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 1, gate!=admitted 0
+        Q3 miss: append StartEvent_OrderReceived / move StartEvent_OrderReceived clean wf=true imports=true both=false placed=false misplaced=Activity_0a8sqrm_di,Flow_0amesb4_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+     notes: {'sameLines fallback': 51, 'merged': 720, 'merged peerWon': 42, 'merged handMerged': 28}
+     pageWonLayout rows: 0
+== model gateway (controlsTouch True, controlsLabelsFar [], controlWarnings [], mergeAndCheckS 191)
+  -- ourHost
+     D events/gateways/flows        {'pairs': 42, 'kept': 7, 'refused': 35}  (16.7%)
+     D tasks                        {'pairs': 18, 'kept': 14, 'refused': 4}  (77.8%)
+     S                              {'pairs': 35, 'peerWins': 26, 'peerWinsTold': 26, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 9, 'lostOther': 0, 'refused': 26}  (74.3%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'peerWinsTold': 5, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+        D attribute/rename event                      {'pairs': 6, 'kept': 0, 'refused': 6}
+        D attribute/rename gateway                    {'pairs': 2, 'kept': 0, 'refused': 2}
+        D attribute/rename task                       {'pairs': 4, 'kept': 0, 'refused': 4}
+        D documentation/rename event                  {'pairs': 6, 'kept': 0, 'refused': 6}
+        D documentation/rename gateway                {'pairs': 2, 'kept': 0, 'refused': 2}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extensionItem/rename task                   {'pairs': 2, 'kept': 2, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 10, 'kept': 7, 'refused': 3}
+        D labelMove/move event                        {'pairs': 6, 'kept': 0, 'refused': 6}
+        D labelMove/move gateway                      {'pairs': 2, 'kept': 0, 'refused': 2}
+        D move/rename event                           {'pairs': 6, 'kept': 0, 'refused': 6}
+        D move/rename gateway                         {'pairs': 2, 'kept': 0, 'refused': 2}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S attribute gateway                           {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 3, 'peerWinsTold': 0, 'mixed': 3, 'localWins': 0}
+        S documentation gateway                       {'pairs': 1, 'peerWinsTold': 0, 'mixed': 1, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S label flow                                  {'pairs': 5, 'peerWinsTold': 5, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove flow                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S labelMove gateway                           {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S move gateway                                {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S rename gateway                              {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 5, 'peerWinsTold': 2, 'mixed': 3, 'localWins': 0}
+     silent local losses: 23 rows (same 9, other 14)
+        silent: move EndEvent_Fulfilled / move Task_Fulfil [adjacent] lost=- clash=Flow_4.di.waypoint[]=neither note=-
+        silent: move EndEvent_Fulfilled / waypoint Flow_4 [adjacent] lost=- clash=Flow_4.di.waypoint[]=neither note=-
+        silent: move Gateway_Approved / waypoint Flow_2 [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=-
+        silent: move StartEvent_Received / move Task_Review [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: move StartEvent_Received / waypoint Flow_1 [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: move Task_Fulfil / move EndEvent_Fulfilled [adjacent] lost=- clash=Flow_4.di.waypoint[]=neither note=-
+        silent: move Task_Fulfil / waypoint Flow_4 [adjacent] lost=- clash=Flow_4.di.waypoint[]=neither note=-
+        silent: move Task_Review / move StartEvent_Received [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: move Task_Review / waypoint Flow_1 [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: waypoint Flow_1 / move StartEvent_Received [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: waypoint Flow_1 / move Task_Review [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: waypoint Flow_1 / waypoint Flow_1 [same] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+     reverted/mixed peer values (non-refused): 23 rows (same 9, other 14)
+        peer: move EndEvent_Fulfilled / move Task_Fulfil [adjacent] ['Flow_4.di.waypoint[]=neither'] note=-
+        peer: move EndEvent_Fulfilled / waypoint Flow_4 [adjacent] ['Flow_4.di.waypoint[]=neither'] note=-
+        peer: move Gateway_Approved / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=-
+        peer: move StartEvent_Received / move Task_Review [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: move StartEvent_Received / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: move Task_Fulfil / move EndEvent_Fulfilled [adjacent] ['Flow_4.di.waypoint[]=neither'] note=-
+        peer: move Task_Fulfil / waypoint Flow_4 [adjacent] ['Flow_4.di.waypoint[]=neither'] note=-
+        peer: move Task_Review / move StartEvent_Received [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: move Task_Review / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: waypoint Flow_1 / move StartEvent_Received [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: waypoint Flow_1 / move Task_Review [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: waypoint Flow_1 / waypoint Flow_1 [same] ['Flow_1.di.waypoint[]=neither'] note=-
+     different-element: pairs 1972, misplaced 0, regressions vs ourHost 0, rows differing from ourHost 0
+     Q3 over 2047 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 7, labelsNear=false 2, churn!=0 0, gate!=admitted 0
+     Q3 over the 0 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+     notes: {'-': 2209}
+     pageWonLayout rows: 0
+  -- elementMerge
+     D events/gateways/flows        {'pairs': 42, 'kept': 28, 'refused': 10}  (66.7%)
+     D tasks                        {'pairs': 18, 'kept': 18, 'refused': 0}  (100.0%)
+     S                              {'pairs': 35, 'peerWins': 26, 'peerWinsTold': 26, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 9, 'lostOther': 0, 'refused': 26}  (74.3%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'peerWinsTold': 5, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+        D attribute/rename event                      {'pairs': 6, 'kept': 6, 'refused': 0}
+        D attribute/rename gateway                    {'pairs': 2, 'kept': 2, 'refused': 0}
+        D attribute/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename event                  {'pairs': 6, 'kept': 6, 'refused': 0}
+        D documentation/rename gateway                {'pairs': 2, 'kept': 2, 'refused': 0}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extensionItem/rename task                   {'pairs': 2, 'kept': 2, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 10, 'kept': 8, 'refused': 2}
+        D labelMove/move event                        {'pairs': 6, 'kept': 0, 'refused': 5}
+        D labelMove/move gateway                      {'pairs': 2, 'kept': 0, 'refused': 1}
+        D move/rename event                           {'pairs': 6, 'kept': 3, 'refused': 2}
+        D move/rename gateway                         {'pairs': 2, 'kept': 1, 'refused': 0}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S attribute gateway                           {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 3, 'peerWinsTold': 0, 'mixed': 3, 'localWins': 0}
+        S documentation gateway                       {'pairs': 1, 'peerWinsTold': 0, 'mixed': 1, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S label flow                                  {'pairs': 5, 'peerWinsTold': 5, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove flow                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S labelMove gateway                           {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S move gateway                                {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S rename gateway                              {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 5, 'peerWinsTold': 2, 'mixed': 3, 'localWins': 0}
+     silent local losses: 34 rows (same 18, other 16)
+        silent: move EndEvent_Fulfilled / move Task_Fulfil [adjacent] lost=- clash=Flow_4.di.waypoint[]=neither note=merged
+        silent: move EndEvent_Fulfilled / waypoint Flow_4 [adjacent] lost=- clash=Flow_4.di.waypoint[]=neither note=merged
+        silent: move EndEvent_Rejected / rename EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move EndEvent_Rejected / documentation EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move EndEvent_Rejected / attribute EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move EndEvent_Rejected / labelMove EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move Gateway_Approved / move Task_Fulfil [adjacent] lost=local:Flow_2.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=Flow_3.di.waypoint[]=peer note=merged peerWon=Gateway_Approved,Flow_3
+        silent: move Gateway_Approved / move Task_Review [adjacent] lost=local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=Flow_2.di.waypoint[]=peer note=merged peerWon=Gateway_Approved,Flow_2
+        silent: move Gateway_Approved / rename Gateway_Approved [same] lost=local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=- note=merged peerWon=Gateway_Approved
+        silent: move Gateway_Approved / waypoint Flow_2 [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=merged
+        silent: move Gateway_Approved / documentation Gateway_Approved [same] lost=local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=- note=merged peerWon=Gateway_Approved
+        silent: move Gateway_Approved / attribute Gateway_Approved [same] lost=local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=- note=merged peerWon=Gateway_Approved
+     reverted/mixed peer values (non-refused): 36 rows (same 9, other 27)
+        peer: move EndEvent_Fulfilled / move Task_Fulfil [adjacent] ['Flow_4.di.waypoint[]=neither'] note=merged
+        peer: move EndEvent_Fulfilled / waypoint Flow_4 [adjacent] ['Flow_4.di.waypoint[]=neither'] note=merged
+        peer: move EndEvent_Rejected / move Gateway_Approved [adjacent] ['Flow_5.di.waypoint[]=neither'] note=merged peerWon=Flow_5
+        peer: move EndEvent_Rejected / waypoint Flow_5 [adjacent] ['Flow_5.di.waypoint[]=local'] note=merged peerWon=Flow_5
+        peer: move EndEvent_Rejected / labelMove Flow_5 [adjacent] ['peer:Flow_5.di.label'] note=merged peerWon=Flow_5
+        peer: move Gateway_Approved / move EndEvent_Rejected [adjacent] ['peer:EndEvent_Rejected.di.Bounds', 'Flow_5.di.waypoint[]=local'] note=merged peerWon=Flow_5
+        peer: move Gateway_Approved / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged
+        peer: move Gateway_Approved / waypoint Flow_3 [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged peerWon=Flow_3
+        peer: move Gateway_Approved / waypoint Flow_5 [adjacent] ['Flow_5.di.waypoint[]=local'] note=merged peerWon=Flow_5
+        peer: move Gateway_Approved / labelMove Flow_3 [adjacent] ['peer:Flow_3.di.label'] note=merged peerWon=Flow_3
+        peer: move Gateway_Approved / labelMove Flow_5 [adjacent] ['peer:Flow_5.di.label'] note=merged peerWon=Flow_5
+        peer: move StartEvent_Received / move Task_Review [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged
+     different-element: pairs 1972, misplaced 17, regressions vs ourHost 0, rows differing from ourHost 27
+     Q3 over 2133 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 7, labelsNear=false 2, churn!=0 6, gate!=admitted 0
+     Q3 over the 86 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 6, gate!=admitted 0
+        Q3 miss: move Gateway_Approved / move Task_Review clean wf=true imports=true both=false placed=false misplaced=Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / rename Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / documentation Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / attribute Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / labelMove Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: append StartEvent_Received / move StartEvent_Received clean wf=true imports=true both=false placed=false misplaced=Activity_1omvs46_di,Flow_1908jpv_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+     notes: {'sameLines fallback': 76, 'merged': 2047, 'merged peerWon': 82, 'merged handMerged': 4}
+     pageWonLayout rows: 0
+     Q5 undo on 154 rows (crossing kept the local edit)
+        D (46): line {'applied': 21, 'refused': 25}; way1 {'applied': 46}; element {'applied': 43, 'refused': 3}
+        other same (108): line {'applied': 83, 'refused': 25}; way1 {'applied': 108}; element {'peerReverted': 4, 'applied': 103, 'refused': 1}
+        undo miss: move Gateway_Approved / append Gateway_Approved line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+        undo miss: move StartEvent_Received / append StartEvent_Received line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+        undo miss: move Task_Fulfil / append Task_Fulfil line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+        undo miss: move Task_Review / append Task_Review line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+  -- elementOnly
+     D events/gateways/flows        {'pairs': 42, 'kept': 25, 'refused': 13}  (59.5%)
+     D tasks                        {'pairs': 18, 'kept': 18, 'refused': 0}  (100.0%)
+     S                              {'pairs': 35, 'peerWins': 35, 'peerWinsTold': 35, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 35}  (100.0%)
+     S label/label (flow rename)    {'pairs': 5, 'peerWins': 5, 'peerWinsTold': 5, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 5}  (100.0%)
+        D attribute/rename event                      {'pairs': 6, 'kept': 6, 'refused': 0}
+        D attribute/rename gateway                    {'pairs': 2, 'kept': 2, 'refused': 0}
+        D attribute/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename event                  {'pairs': 6, 'kept': 6, 'refused': 0}
+        D documentation/rename gateway                {'pairs': 2, 'kept': 2, 'refused': 0}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extensionItem/rename task                   {'pairs': 2, 'kept': 2, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 10, 'kept': 5, 'refused': 5}
+        D labelMove/move event                        {'pairs': 6, 'kept': 0, 'refused': 5}
+        D labelMove/move gateway                      {'pairs': 2, 'kept': 0, 'refused': 1}
+        D move/rename event                           {'pairs': 6, 'kept': 3, 'refused': 2}
+        D move/rename gateway                         {'pairs': 2, 'kept': 1, 'refused': 0}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S attribute gateway                           {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S documentation gateway                       {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S label flow                                  {'pairs': 5, 'peerWinsTold': 5, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove flow                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S labelMove gateway                           {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S move gateway                                {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S rename gateway                              {'pairs': 1, 'peerWinsTold': 1, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 5, 'peerWinsTold': 5, 'mixed': 0, 'localWins': 0}
+     silent local losses: 17 rows (same 12, other 5)
+        silent: move EndEvent_Rejected / rename EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move EndEvent_Rejected / documentation EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move EndEvent_Rejected / attribute EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move EndEvent_Rejected / labelMove EndEvent_Rejected [same] lost=local:EndEvent_Rejected.di.Bounds,local:Flow_5.di.waypoint[] clash=- note=merged peerWon=EndEvent_Rejected
+        silent: move Gateway_Approved / move Task_Fulfil [adjacent] lost=local:Flow_2.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=Flow_3.di.waypoint[]=peer note=merged peerWon=Gateway_Approved,Flow_3
+        silent: move Gateway_Approved / move Task_Review [adjacent] lost=local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=Flow_2.di.waypoint[]=peer note=merged peerWon=Gateway_Approved,Flow_2
+        silent: move Gateway_Approved / rename Gateway_Approved [same] lost=local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=- note=merged peerWon=Gateway_Approved
+        silent: move Gateway_Approved / documentation Gateway_Approved [same] lost=local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=- note=merged peerWon=Gateway_Approved
+        silent: move Gateway_Approved / attribute Gateway_Approved [same] lost=local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=- note=merged peerWon=Gateway_Approved
+        silent: move Gateway_Approved / labelMove Gateway_Approved [same] lost=local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds clash=- note=merged peerWon=Gateway_Approved
+        silent: move Task_Fulfil / move EndEvent_Rejected [apart] lost=local:Flow_3.di.waypoint[] clash=- note=merged
+        silent: move Task_Review / move EndEvent_Rejected [apart] lost=local:Flow_2.di.waypoint[] clash=- note=merged
+     reverted/mixed peer values (non-refused): 26 rows (same 4, other 22)
+        peer: move EndEvent_Fulfilled / move Task_Fulfil [adjacent] ['Flow_4.di.waypoint[]=neither'] note=merged peerWon=Flow_4
+        peer: move EndEvent_Fulfilled / waypoint Flow_4 [adjacent] ['Flow_4.di.waypoint[]=neither'] note=merged peerWon=Flow_4
+        peer: move EndEvent_Rejected / move Gateway_Approved [adjacent] ['Flow_5.di.waypoint[]=neither'] note=merged peerWon=Flow_5
+        peer: move EndEvent_Rejected / waypoint Flow_5 [adjacent] ['Flow_5.di.waypoint[]=local'] note=merged peerWon=Flow_5
+        peer: move EndEvent_Rejected / labelMove Flow_5 [adjacent] ['peer:Flow_5.di.label'] note=merged peerWon=Flow_5
+        peer: move Gateway_Approved / move EndEvent_Rejected [adjacent] ['peer:EndEvent_Rejected.di.Bounds', 'Flow_5.di.waypoint[]=local'] note=merged peerWon=Flow_5
+        peer: move Gateway_Approved / append Gateway_Approved [same] ['peer:Activity_1tbbi07.di.Bounds', 'peer:Flow_0pkj77l.di.waypoint[]'] note=merged
+        peer: move Gateway_Approved / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged peerWon=Flow_2
+        peer: move Gateway_Approved / waypoint Flow_3 [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged peerWon=Flow_3
+        peer: move Gateway_Approved / waypoint Flow_5 [adjacent] ['Flow_5.di.waypoint[]=local'] note=merged peerWon=Flow_5
+        peer: move Gateway_Approved / labelMove Flow_3 [adjacent] ['peer:Flow_3.di.label'] note=merged peerWon=Flow_3
+        peer: move Gateway_Approved / labelMove Flow_5 [adjacent] ['peer:Flow_5.di.label'] note=merged peerWon=Flow_5
+     different-element: pairs 1972, misplaced 35, regressions vs ourHost 9, rows differing from ourHost 56
+     Q3 over 2114 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 16, gate!=admitted 0
+     Q3 over the 86 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 6, gate!=admitted 0
+        Q3 miss: move Gateway_Approved / move Task_Review clean wf=true imports=true both=false placed=false misplaced=Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / rename Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / documentation Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / attribute Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: move Gateway_Approved / labelMove Gateway_Approved clean wf=true imports=true both=false placed=false misplaced=Flow_2_di,Flow_3_di,Flow_5_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: append StartEvent_Received / move StartEvent_Received clean wf=true imports=true both=false placed=false misplaced=Activity_1omvs46_di,Flow_1908jpv_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+     notes: {'sameLines fallback': 95, 'merged': 1969, 'merged peerWon': 106, 'merged handMerged': 39}
+     pageWonLayout rows: 0
+== model lanes (controlsTouch True, controlsLabelsFar [], controlWarnings [], mergeAndCheckS 69)
+  -- ourHost
+     D events/gateways/flows        {'pairs': 22, 'kept': 8, 'refused': 14}  (36.4%)
+     D tasks                        {'pairs': 16, 'kept': 12, 'refused': 4}  (75.0%)
+     S                              {'pairs': 21, 'peerWins': 14, 'peerWinsTold': 14, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 7, 'lostOther': 0, 'refused': 14}  (66.7%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'peerWinsTold': 3, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+        D attribute/rename event                      {'pairs': 4, 'kept': 0, 'refused': 4}
+        D attribute/rename task                       {'pairs': 4, 'kept': 0, 'refused': 4}
+        D documentation/rename event                  {'pairs': 4, 'kept': 2, 'refused': 2}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 6, 'kept': 6, 'refused': 0}
+        D labelMove/move event                        {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename event                           {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S label flow                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 3, 'peerWinsTold': 0, 'mixed': 3, 'localWins': 0}
+     silent local losses: 25 rows (same 7, other 18)
+        silent: move EndEvent_Shipped / move Task_Ship [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=-
+        silent: move EndEvent_Shipped / waypoint Flow_3 [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=-
+        silent: move StartEvent_Received / move Task_Check [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: move StartEvent_Received / waypoint Flow_1 [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: move Task_Check / move StartEvent_Received [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: move Task_Check / move Task_Ship [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=-
+        silent: move Task_Check / waypoint Flow_1 [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=-
+        silent: move Task_Check / waypoint Flow_2 [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=-
+        silent: move Task_Ship / move EndEvent_Shipped [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=-
+        silent: move Task_Ship / move Task_Check [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=-
+        silent: move Task_Ship / waypoint Flow_2 [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=-
+        silent: move Task_Ship / waypoint Flow_3 [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=-
+     reverted/mixed peer values (non-refused): 25 rows (same 7, other 18)
+        peer: move EndEvent_Shipped / move Task_Ship [adjacent] ['Flow_3.di.waypoint[]=neither'] note=-
+        peer: move EndEvent_Shipped / waypoint Flow_3 [adjacent] ['Flow_3.di.waypoint[]=neither'] note=-
+        peer: move StartEvent_Received / move Task_Check [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: move StartEvent_Received / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: move Task_Check / move StartEvent_Received [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: move Task_Check / move Task_Ship [adjacent] ['Flow_2.di.waypoint[]=neither'] note=-
+        peer: move Task_Check / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=-
+        peer: move Task_Check / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=-
+        peer: move Task_Ship / move EndEvent_Shipped [adjacent] ['Flow_3.di.waypoint[]=neither'] note=-
+        peer: move Task_Ship / move Task_Check [adjacent] ['Flow_2.di.waypoint[]=neither'] note=-
+        peer: move Task_Ship / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=-
+        peer: move Task_Ship / waypoint Flow_3 [adjacent] ['Flow_3.di.waypoint[]=neither'] note=-
+     different-element: pairs 696, misplaced 0, regressions vs ourHost 0, rows differing from ourHost 0
+     Q3 over 787 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 5, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+     Q3 over the 0 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 0, gate!=admitted 0
+     notes: {'-': 841}
+     pageWonLayout rows: 0
+  -- elementMerge
+     D events/gateways/flows        {'pairs': 22, 'kept': 16, 'refused': 6}  (72.7%)
+     D tasks                        {'pairs': 16, 'kept': 16, 'refused': 0}  (100.0%)
+     S                              {'pairs': 21, 'peerWins': 14, 'peerWinsTold': 14, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 7, 'lostOther': 0, 'refused': 14}  (66.7%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'peerWinsTold': 3, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+        D attribute/rename event                      {'pairs': 4, 'kept': 4, 'refused': 0}
+        D attribute/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename event                  {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 6, 'kept': 6, 'refused': 0}
+        D labelMove/move event                        {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename event                           {'pairs': 4, 'kept': 2, 'refused': 2}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 0, 'mixed': 2, 'localWins': 0}
+        S label flow                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 3, 'peerWinsTold': 0, 'mixed': 3, 'localWins': 0}
+     silent local losses: 28 rows (same 8, other 20)
+        silent: move EndEvent_Shipped / move Task_Ship [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=merged
+        silent: move EndEvent_Shipped / waypoint Flow_3 [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=merged
+        silent: move StartEvent_Received / move Task_Check [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=merged
+        silent: move StartEvent_Received / waypoint Flow_1 [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=merged
+        silent: move Task_Check / move StartEvent_Received [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=merged
+        silent: move Task_Check / move Task_Ship [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=merged
+        silent: move Task_Check / waypoint Flow_1 [adjacent] lost=- clash=Flow_1.di.waypoint[]=neither note=merged
+        silent: move Task_Check / waypoint Flow_2 [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=merged
+        silent: move Task_Ship / move EndEvent_Shipped [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=merged
+        silent: move Task_Ship / move Task_Check [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=merged
+        silent: move Task_Ship / waypoint Flow_2 [adjacent] lost=- clash=Flow_2.di.waypoint[]=neither note=merged
+        silent: move Task_Ship / waypoint Flow_3 [adjacent] lost=- clash=Flow_3.di.waypoint[]=neither note=merged
+     reverted/mixed peer values (non-refused): 25 rows (same 7, other 18)
+        peer: move EndEvent_Shipped / move Task_Ship [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged
+        peer: move EndEvent_Shipped / waypoint Flow_3 [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged
+        peer: move StartEvent_Received / move Task_Check [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged
+        peer: move StartEvent_Received / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged
+        peer: move Task_Check / move StartEvent_Received [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged
+        peer: move Task_Check / move Task_Ship [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged
+        peer: move Task_Check / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged
+        peer: move Task_Check / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged
+        peer: move Task_Ship / move EndEvent_Shipped [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged
+        peer: move Task_Ship / move Task_Check [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged
+        peer: move Task_Ship / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged
+        peer: move Task_Ship / waypoint Flow_3 [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged
+     different-element: pairs 696, misplaced 2, regressions vs ourHost 0, rows differing from ourHost 2
+     Q3 over 810 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 5, labelsNear=false 0, churn!=0 9, gate!=admitted 0
+     Q3 over the 23 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 9, gate!=admitted 0
+        Q3 miss: append StartEvent_Received / move StartEvent_Received clean wf=true imports=true both=false placed=false misplaced=Flow_14v3f4n_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: append Task_Ship / append StartEvent_Received clean wf=true imports=true both=false placed=false misplaced=Activity_1oclatj_di,Flow_129e53d_di,Lane_Shipping_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+        Q3 miss: append Task_Ship / append Task_Check clean wf=true imports=true both=false placed=false misplaced=Activity_1oclatj_di,Flow_129e53d_di,Lane_Shipping_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+        Q3 miss: attribute EndEvent_Shipped / move EndEvent_Shipped clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute EndEvent_Shipped / rename EndEvent_Shipped clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute EndEvent_Shipped / labelMove EndEvent_Shipped clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute StartEvent_Received / rename StartEvent_Received clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute Task_Check / rename Task_Check clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute Task_Ship / rename Task_Ship clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+     notes: {'sameLines fallback': 31, 'merged': 787, 'merged peerWon': 17, 'merged handMerged': 6}
+     pageWonLayout rows: 0
+     Q5 undo on 106 rows (crossing kept the local edit)
+        D (32): line {'applied': 20, 'refused': 12}; way1 {'applied': 32}; element {'applied': 29, 'refused': 3}
+        other same (74): line {'applied': 62, 'refused': 8, 'unreadable': 4, 'gateRefused': 4}; way1 {'applied': 70, 'unreadable': 4, 'gateRefused': 4}; element {'peerReverted': 2, 'applied': 70, 'refused': 2}
+        undo miss: move StartEvent_Received / append StartEvent_Received line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+        undo miss: move Task_Check / append Task_Check line:applied:merged:admitted way1:applied:merged:admitted element:peerReverted:merged:admitted
+        undo miss: extension Task_Check / attribute Task_Check line:unreadable:merged:invalidMerge way1:unreadable:merged:invalidMerge element:applied:merged:admitted
+        undo miss: extension Task_Ship / attribute Task_Ship line:unreadable:merged:invalidMerge way1:unreadable:merged:invalidMerge element:applied:merged:admitted
+        undo miss: attribute Task_Check / extension Task_Check line:unreadable:merged:invalidMerge way1:unreadable:merged:invalidMerge element:applied:merged:admitted
+        undo miss: attribute Task_Ship / extension Task_Ship line:unreadable:merged:invalidMerge way1:unreadable:merged:invalidMerge element:applied:merged:admitted
+  -- elementOnly
+     D events/gateways/flows        {'pairs': 22, 'kept': 13, 'refused': 9}  (59.1%)
+     D tasks                        {'pairs': 16, 'kept': 16, 'refused': 0}  (100.0%)
+     S                              {'pairs': 21, 'peerWins': 21, 'peerWinsTold': 21, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 21}  (100.0%)
+     S label/label (flow rename)    {'pairs': 3, 'peerWins': 3, 'peerWinsTold': 3, 'noClashRecorded': 0, 'localWins': 0, 'mixed': 0, 'lostOther': 0, 'refused': 3}  (100.0%)
+        D attribute/rename event                      {'pairs': 4, 'kept': 4, 'refused': 0}
+        D attribute/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename event                  {'pairs': 4, 'kept': 4, 'refused': 0}
+        D documentation/rename task                   {'pairs': 4, 'kept': 4, 'refused': 0}
+        D extension/rename task                       {'pairs': 4, 'kept': 4, 'refused': 0}
+        D label/waypoint flow                         {'pairs': 6, 'kept': 3, 'refused': 3}
+        D labelMove/move event                        {'pairs': 4, 'kept': 0, 'refused': 4}
+        D move/rename event                           {'pairs': 4, 'kept': 2, 'refused': 2}
+        D move/rename task                            {'pairs': 4, 'kept': 4, 'refused': 0}
+        S attribute event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S attribute task                              {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation event                         {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S documentation task                          {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S label flow                                  {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+        S labelMove event                             {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move event                                  {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S move task                                   {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename event                                {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S rename task                                 {'pairs': 2, 'peerWinsTold': 2, 'mixed': 0, 'localWins': 0}
+        S waypoint flow                               {'pairs': 3, 'peerWinsTold': 3, 'mixed': 0, 'localWins': 0}
+     silent local losses: 5 rows (same 3, other 2)
+        silent: append StartEvent_Received / move StartEvent_Received [same] lost=local:Flow_14v3f4n.di.waypoint[] clash=- note=merged peerWon=StartEvent_Received
+        silent: append Task_Check / move Task_Check [same] lost=local:Flow_0ge8bty.di.waypoint[] clash=- note=merged
+        silent: append Task_Ship / move Task_Ship [same] lost=local:Activity_1oclatj.di.Bounds,local:Flow_129e53d.di.waypoint[] clash=- note=merged
+        silent: append Task_Ship / append StartEvent_Received [apart] lost=local:Activity_1oclatj.di.Bounds,local:Flow_129e53d.di.waypoint[],local:Lane_Shipping.di.Bounds clash=Participant_Orders.di.Bounds=peer note=merged peerWon=Participant_Orders
+        silent: append Task_Ship / append Task_Check [adjacent] lost=local:Activity_1oclatj.di.Bounds,local:Flow_129e53d.di.waypoint[],local:Lane_Shipping.di.Bounds clash=Participant_Orders.di.Bounds=peer note=merged peerWon=Participant_Orders
+     reverted/mixed peer values (non-refused): 13 rows (same 3, other 10)
+        peer: move EndEvent_Shipped / move Task_Ship [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged peerWon=Flow_3
+        peer: move EndEvent_Shipped / waypoint Flow_3 [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged peerWon=Flow_3
+        peer: move StartEvent_Received / move Task_Check [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged peerWon=Flow_1
+        peer: move StartEvent_Received / append StartEvent_Received [same] ['peer:Activity_0uluroe.di.Bounds', 'peer:Flow_0lw1i3g.di.waypoint[]'] note=merged
+        peer: move StartEvent_Received / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged peerWon=Flow_1
+        peer: move Task_Check / move StartEvent_Received [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged peerWon=Flow_1
+        peer: move Task_Check / append Task_Check [same] ['peer:Activity_0a8i90i.di.Bounds', 'peer:Flow_0vrxm91.di.waypoint[]'] note=merged
+        peer: move Task_Check / waypoint Flow_1 [adjacent] ['Flow_1.di.waypoint[]=neither'] note=merged peerWon=Flow_1
+        peer: move Task_Ship / move EndEvent_Shipped [adjacent] ['Flow_3.di.waypoint[]=neither'] note=merged peerWon=Flow_3
+        peer: move Task_Ship / move Task_Check [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged peerWon=Flow_2
+        peer: move Task_Ship / append Task_Ship [same] ['peer:Flow_0p6xjf2.di.waypoint[]'] note=merged
+        peer: move Task_Ship / waypoint Flow_2 [adjacent] ['Flow_2.di.waypoint[]=neither'] note=merged peerWon=Flow_2
+     different-element: pairs 696, misplaced 17, regressions vs ourHost 6, rows differing from ourHost 145
+     Q3 over 790 clean rows: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 144, gate!=admitted 0
+     Q3 over the 23 clean rows ourHost refused: wf=false 0, not drawn 0, warnings 0, edgesTouch=false 0, labelsNear=false 0, churn!=0 9, gate!=admitted 0
+        Q3 miss: append StartEvent_Received / move StartEvent_Received clean wf=true imports=true both=false placed=false misplaced=Flow_14v3f4n_di edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: append Task_Ship / append StartEvent_Received clean wf=true imports=true both=false placed=false misplaced=Activity_1oclatj_di,Flow_129e53d_di,Lane_Shipping_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+        Q3 miss: append Task_Ship / append Task_Check clean wf=true imports=true both=false placed=false misplaced=Activity_1oclatj_di,Flow_129e53d_di,Lane_Shipping_di edgesTouch=true labelsNear=True churn=3 warnings=0 gate=admitted
+        Q3 miss: attribute EndEvent_Shipped / move EndEvent_Shipped clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute EndEvent_Shipped / rename EndEvent_Shipped clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute EndEvent_Shipped / labelMove EndEvent_Shipped clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute StartEvent_Received / rename StartEvent_Received clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute Task_Check / rename Task_Check clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+        Q3 miss: attribute Task_Ship / rename Task_Ship clean wf=true imports=true both=false placed=true edgesTouch=true labelsNear=True churn=1 warnings=0 gate=admitted
+     notes: {'sameLines fallback': 51, 'merged': 718, 'merged peerWon': 44, 'merged handMerged': 28}
+     pageWonLayout rows: 0

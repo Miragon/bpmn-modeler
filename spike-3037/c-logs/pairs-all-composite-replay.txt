@@ -1,0 +1,125 @@
+== model small (841 pageReplayBehindLineMerge rows, pageS 1619)
+  replay outcome per local kind, all pairs:
+    append         {'notReplayable': 87}
+    attribute      {'applied': 6, 'alreadyThere': 106, 'dropped': 4}
+    documentation  {'notReplayable': 116}
+    extension      {'notReplayable': 58}
+    label          {'alreadyThere': 84, 'dropped': 3}
+    labelMove      {'applied': 4, 'alreadyThere': 50, 'dropped': 4}
+    move           {'dropped': 4, 'alreadyThere': 106, 'applied': 6}
+    rename         {'applied': 9, 'alreadyThere': 103, 'dropped': 4}
+    waypoint       {'alreadyThere': 78, 'dropped': 9}
+  replay outcome per local kind, same-element pairs:
+    append         {'notReplayable': 18}
+    attribute      {'applied': 6, 'alreadyThere': 13, 'dropped': 4}
+    documentation  {'notReplayable': 23}
+    extension      {'notReplayable': 12}
+    label          {'dropped': 3, 'alreadyThere': 3}
+    labelMove      {'applied': 4, 'dropped': 4, 'alreadyThere': 3}
+    move           {'dropped': 4, 'applied': 6, 'alreadyThere': 13}
+    rename         {'applied': 9, 'dropped': 4, 'alreadyThere': 10}
+    waypoint       {'alreadyThere': 3, 'dropped': 3}
+  flags: {'madeDiffers': 87, 'hostDiffers': 2}
+  D events/gateways/flows: {'pairs': 22, 'replay applied': 13, 'kept': 21, 'kept, host announced a drop (wrong notice)': 13, 'replay alreadyThere': 7, 'replay notReplayable': 2}
+  D tasks: {'pairs': 16, 'replay alreadyThere': 8, 'kept': 16, 'replay applied': 4, 'kept, host announced a drop (wrong notice)': 4, 'replay notReplayable': 4}
+  S: {'pairs': 21, 'replay dropped': 17, 'peerWins': 14, 'localWins': 0, 'mixed': 7, 'peerWins with a notice': 14, 'peerWins with a page localEdit loss': 14, 'peerWins, no notice': 0, 'replay notReplayable': 4}
+  S label/label (flow rename): {'pairs': 3, 'replay dropped': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'peerWins with a notice': 3, 'peerWins with a page localEdit loss': 3, 'peerWins, no notice': 0}
+  D misses (group | local/peer class | replay):
+      1  D events/gateways/flows | documentation/rename event | notReplayable
+  undo probe:
+      13  D events/gateways/flows hint=true
+      13  D events/gateways/flows redo=replayed
+      13  D events/gateways/flows undo=peer
+       4  D tasks hint=true
+       4  D tasks redo=replayed
+       4  D tasks undo=peer
+       8  same other hint=true
+       8  same other redo=replayed
+       8  same other undo=peer
+== model lanes (841 pageReplayBehindLineMerge rows, pageS 1605)
+  replay outcome per local kind, all pairs:
+    append         {'notReplayable': 87}
+    attribute      {'applied': 6, 'alreadyThere': 106, 'dropped': 4}
+    documentation  {'notReplayable': 116}
+    extension      {'notReplayable': 58}
+    label          {'alreadyThere': 84, 'dropped': 3}
+    labelMove      {'applied': 4, 'alreadyThere': 50, 'dropped': 4}
+    move           {'dropped': 4, 'alreadyThere': 106, 'applied': 6}
+    rename         {'applied': 9, 'alreadyThere': 103, 'dropped': 4}
+    waypoint       {'alreadyThere': 78, 'dropped': 9}
+  replay outcome per local kind, same-element pairs:
+    append         {'notReplayable': 18}
+    attribute      {'applied': 6, 'alreadyThere': 13, 'dropped': 4}
+    documentation  {'notReplayable': 23}
+    extension      {'notReplayable': 12}
+    label          {'dropped': 3, 'alreadyThere': 3}
+    labelMove      {'applied': 4, 'dropped': 4, 'alreadyThere': 3}
+    move           {'dropped': 4, 'applied': 6, 'alreadyThere': 13}
+    rename         {'applied': 9, 'dropped': 4, 'alreadyThere': 10}
+    waypoint       {'alreadyThere': 3, 'dropped': 3}
+  flags: {'madeDiffers': 87, 'hostDiffers': 2}
+  D events/gateways/flows: {'pairs': 22, 'replay applied': 13, 'kept': 21, 'kept, host announced a drop (wrong notice)': 13, 'replay alreadyThere': 7, 'replay notReplayable': 2}
+  D tasks: {'pairs': 16, 'replay alreadyThere': 8, 'kept': 16, 'replay applied': 4, 'kept, host announced a drop (wrong notice)': 4, 'replay notReplayable': 4}
+  S: {'pairs': 21, 'replay dropped': 17, 'peerWins': 14, 'localWins': 0, 'mixed': 7, 'peerWins with a notice': 14, 'peerWins with a page localEdit loss': 14, 'peerWins, no notice': 0, 'replay notReplayable': 4}
+  S label/label (flow rename): {'pairs': 3, 'replay dropped': 3, 'peerWins': 3, 'localWins': 0, 'mixed': 0, 'peerWins with a notice': 3, 'peerWins with a page localEdit loss': 3, 'peerWins, no notice': 0}
+  D misses (group | local/peer class | replay):
+      1  D events/gateways/flows | documentation/rename event | notReplayable
+  undo probe:
+      13  D events/gateways/flows hint=true
+      13  D events/gateways/flows redo=replayed
+      13  D events/gateways/flows undo=peer
+       4  D tasks hint=true
+       4  D tasks redo=replayed
+       4  D tasks undo=peer
+       8  same other hint=true
+       8  same other redo=replayed
+       8  same other undo=peer
+== model gateway (2209 pageReplayBehindLineMerge rows, pageS 1392)
+  replay outcome per local kind, all pairs:
+    append         {'notReplayable': 188}
+    attribute      {'applied': 16, 'alreadyThere': 260, 'dropped': 6}
+    documentation  {'notReplayable': 282}
+    extension      {'notReplayable': 94}
+    extensionItem  {'notReplayable': 47}
+    label          {'alreadyThere': 226, 'dropped': 5, 'applied': 4}
+    labelMove      {'applied': 5, 'alreadyThere': 250, 'dropped': 27}
+    move           {'dropped': 6, 'alreadyThere': 241, 'applied': 35}
+    rename         {'applied': 20, 'alreadyThere': 256, 'dropped': 6}
+    waypoint       {'alreadyThere': 216, 'dropped': 15, 'applied': 4}
+  replay outcome per local kind, same-element pairs:
+    append         {'notReplayable': 25}
+    attribute      {'applied': 14, 'alreadyThere': 15, 'dropped': 6}
+    documentation  {'notReplayable': 35}
+    extension      {'notReplayable': 13}
+    extensionItem  {'notReplayable': 7}
+    label          {'dropped': 5, 'alreadyThere': 5, 'applied': 2}
+    labelMove      {'applied': 5, 'dropped': 21, 'alreadyThere': 2}
+    move           {'dropped': 6, 'applied': 16, 'alreadyThere': 13}
+    rename         {'applied': 18, 'dropped': 6, 'alreadyThere': 11}
+    waypoint       {'alreadyThere': 3, 'dropped': 5, 'applied': 4}
+  flags: {'madeDiffers': 188, 'hostDiffers': 1}
+  D events/gateways/flows: {'pairs': 42, 'replay applied': 31, 'kept': 38, 'kept, host announced a drop (wrong notice)': 31, 'replay alreadyThere': 7, 'replay notReplayable': 4}
+  D tasks: {'pairs': 18, 'replay alreadyThere': 9, 'kept': 18, 'replay applied': 4, 'kept, host announced a drop (wrong notice)': 4, 'replay notReplayable': 5}
+  S: {'pairs': 35, 'replay dropped': 29, 'peerWins': 26, 'localWins': 0, 'mixed': 9, 'peerWins with a notice': 26, 'peerWins with a page localEdit loss': 26, 'peerWins, no notice': 0, 'replay notReplayable': 6}
+  S label/label (flow rename): {'pairs': 5, 'replay dropped': 5, 'peerWins': 5, 'localWins': 0, 'mixed': 0, 'peerWins with a notice': 5, 'peerWins with a page localEdit loss': 5, 'peerWins, no notice': 0}
+  D misses (group | local/peer class | replay):
+      3  D events/gateways/flows | documentation/rename event | notReplayable
+      1  D events/gateways/flows | documentation/rename gateway | notReplayable
+  undo probe:
+      31  D events/gateways/flows hint=true
+      31  D events/gateways/flows redo=replayed
+      31  D events/gateways/flows undo=peer
+       4  D tasks hint=true
+       4  D tasks redo=replayed
+       4  D tasks undo=peer
+      25  different hint=true
+      25  different redo=replayed
+      12  different undo=peer
+      13  different undo=peerKept
+      24  same other hint=true
+      24  same other redo=replayed
+      24  same other undo=peer
+== model gateway (0 pageReplayBehindLineMerge rows, pageS 2780)
+  replay outcome per local kind, all pairs:
+  replay outcome per local kind, same-element pairs:
+  flags: {}
