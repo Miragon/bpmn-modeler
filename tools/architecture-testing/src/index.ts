@@ -22,12 +22,16 @@ export { readDomOnlyReferences } from "./composition/readDomOnlyReferences";
 export type { DomGlobalReference } from "./service/domGlobals";
 export { filesReaching } from "./domain/fileReach";
 export { isHostModule, PORTABLE_NODE_MODULES } from "./adapter/out/hostReach";
+export { readFunctionBodies } from "./service/functionBodies";
+export type { FunctionBody } from "./domain/functionBody";
 export { readCodeLines, readFunctionComplexities } from "./service/functionComplexity";
 export { kernelImportViolations } from "./domain/kernelImports";
 export { readKotlinImports } from "./domain/kotlinImports";
 export { readKotlinInitializedValues } from "./domain/kotlinInitializedValues";
 export type { KotlinInitializedValue } from "./domain/kotlinInitializedValues";
 export { readKotlinTextLiterals } from "./domain/kotlinTextLiterals";
+export { readMemberLists } from "./service/memberLists";
+export type { MemberList } from "./domain/memberList";
 export type { FunctionComplexity } from "./service/functionComplexity";
 export {
     DECLARATION_FILE,
@@ -82,6 +86,9 @@ export type { RuntimeDeclaration } from "./service/runtimeDeclarations";
 export { readSourceTree } from "./adapter/out/sourceTree";
 export type { SourceFile } from "./domain/sourceFile";
 export type { SourceTreeOptions } from "./adapter/out/sourceTree";
+export { findSpecHelperCalls } from "./service/specHelperCalls";
+export type { SpecHelperCallOptions } from "./service/specHelperCalls";
+export type { SpecHelperCalls } from "./domain/specHelperCalls";
 export { constructsClass, findSubclassConstructions } from "./service/subclassConstructions";
 export type { BaseClass, SubclassConstruction } from "./service/subclassConstructions";
 export {
@@ -91,9 +98,13 @@ export {
     workspaceDependencies,
 } from "./domain/stability";
 export type { Stability, WorkspaceDependency } from "./domain/stability";
+export { readStatementLists } from "./service/statementLists";
+export type { ListedStatement, StatementList } from "./domain/statementList";
 export { readStringLiterals } from "./service/stringLiterals";
 export { readTextLiterals } from "./service/textLiterals";
 export type { CallSite, TextLiteral } from "./domain/textLiteral";
+export { readTypeAliasBodies } from "./service/typeAliasBodies";
+export type { TypeAliasBody } from "./domain/typeAliasBody";
 export { findTypeEqualityPins } from "./service/typeEqualityPins";
 export type { TypeEqualityPin, TypeEqualityPinOptions } from "./service/typeEqualityPins";
 export { readTypeProgram } from "./adapter/out/typeProgram";

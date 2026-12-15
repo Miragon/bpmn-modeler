@@ -11,6 +11,7 @@ import {
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import {
+    canReceivePosts,
     DocumentChangeEvent,
     DocumentWriteOutcome,
     EditorHandle,
@@ -148,7 +149,7 @@ export class VsCodeEditorHandle implements EditorHandle {
      *   page asks again once shown.
      */
     async postMessage(message: Command | Query): Promise<boolean> {
-        if (this.pageVisibility.current() === "unloaded") {
+        if (!canReceivePosts(this.pageVisibility.current())) {
             throw new Error("The active editor is hidden.");
         }
         if (await this.panel.webview.postMessage(message)) {

@@ -48,3 +48,4 @@ export {
     type MixedBpmnProperty,
     mixedBpmnProperties,
 } from "./textMerge/domain/mixedBpmnProperties";
+export { flowsDetachedByMerge } from "./textMerge/domain/flowAttachment";

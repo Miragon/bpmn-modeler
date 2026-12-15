@@ -379,6 +379,21 @@ module.exports = [
                             message:
                                 "`DiffOrigin` compared outside its home. Add a capability to `libs/modeler-types/src/diff/domain/diff.ts` and ask it, or look the origin up in a `Record<DiffOrigin, …>`.",
                         },
+                        {
+                            name: "PageVisibility",
+                            module: path.join(
+                                __dirname,
+                                "libs/modeler-core/src/kernel/domain/pageVisibility.ts",
+                            ),
+                            homes: [
+                                path.join(
+                                    __dirname,
+                                    "libs/modeler-core/src/kernel/domain/pageVisibility.ts",
+                                ),
+                            ],
+                            message:
+                                "`PageVisibility` compared outside its home. Add a rule to `libs/modeler-core/src/kernel/domain/pageVisibility.ts` and ask it.",
+                        },
                     ],
                 },
             ],

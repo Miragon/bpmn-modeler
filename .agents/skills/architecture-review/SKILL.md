@@ -256,7 +256,10 @@ with the copy.
 
 A copy whose spelling you do not know shows in the `change-coupling` and
 `missed-partner` findings the touched-file filter of step 2 lists: open
-both files of each pair and check whether they decide the same thing.
+both files of each pair and check whether they decide the same thing. The
+`clone-detection` rows there name code and types written twice, compared by
+syntax; about every second open row is one shape for separate rules, so read
+both sides the same way.
 
 ## 4. Walk each file
 

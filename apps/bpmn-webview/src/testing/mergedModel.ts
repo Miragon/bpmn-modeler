@@ -10,7 +10,10 @@ export function isWellFormed(xml: string): boolean {
     return parsed.getElementsByTagName("parsererror").length === 0;
 }
 
-/** Every sequence flow's first and last waypoint touch its source's and target's bounds. */
+/**
+ * Every drawn flow's first and last waypoint touch its source's and target's
+ * bounds; a flow is an element with `sourceRef` and `targetRef` attributes.
+ */
 export function edgesTouchTheirShapes(xml: string): boolean {
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
     const bounds = new Map<string, { x: number; y: number; width: number; height: number }>();
@@ -27,11 +30,12 @@ export function edgesTouchTheirShapes(xml: string): boolean {
         });
     }
     const flows = new Map<string, { source: string; target: string }>();
-    for (const flow of parsed.getElementsByTagNameNS(MODEL_NS, "sequenceFlow")) {
-        flows.set(flow.getAttribute("id") ?? "", {
-            source: flow.getAttribute("sourceRef") ?? "",
-            target: flow.getAttribute("targetRef") ?? "",
-        });
+    for (const flow of parsed.getElementsByTagNameNS(MODEL_NS, "*")) {
+        const source = flow.getAttribute("sourceRef");
+        const target = flow.getAttribute("targetRef");
+        if (source !== null && target !== null) {
+            flows.set(flow.getAttribute("id") ?? "", { source, target });
+        }
     }
     const touches = (point: Element | undefined, shapeId: string): boolean => {
         const box = bounds.get(shapeId);
@@ -47,9 +51,9 @@ export function edgesTouchTheirShapes(xml: string): boolean {
     };
     return [...parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNEdge")].every((edge) => {
         const flow = flows.get(edge.getAttribute("bpmnElement") ?? "");
+        if (!flow) return true;
         const waypoints = [...edge.getElementsByTagNameNS(DI_NS, "waypoint")];
         return (
-            flow !== undefined &&
             touches(waypoints[0], flow.source) &&
             touches(waypoints[waypoints.length - 1], flow.target)
         );

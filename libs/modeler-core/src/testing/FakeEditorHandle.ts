@@ -9,7 +9,7 @@ import {
 } from "../editorSession/domain/EditorSession";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
 import { SettingKey } from "../kernel/domain/modelerSettings";
-import { PageVisibility } from "../kernel/domain/pageVisibility";
+import { canReceivePosts, PageVisibility } from "../kernel/domain/pageVisibility";
 import { PageVisibilityReport } from "../kernel/port/pageVisibilityReport";
 
 class Listeners<T> {
@@ -137,7 +137,7 @@ export class FakeEditorHandle implements EditorHandle {
     }
 
     async postMessage(message: Command | Query): Promise<boolean> {
-        if (this.page === "unloaded") {
+        if (!canReceivePosts(this.page)) {
             throw new Error("The active editor is hidden.");
         }
         this.posted.push(message);

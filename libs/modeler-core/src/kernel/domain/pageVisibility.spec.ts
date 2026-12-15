@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { PageVisibility, pageVisibility, postsNow, settlesOwedPosts } from "./pageVisibility";
+import {
+    canReceivePosts,
+    PageVisibility,
+    pageVisibility,
+    postsNow,
+    settlesOwedPosts,
+    takesCommands,
+} from "./pageVisibility";
 
 describe("pageVisibility", () => {
     it.each([
@@ -14,6 +21,16 @@ describe("pageVisibility", () => {
             expect(pageVisibility({ visible, keptWhenHidden })).toBe(page);
         },
     );
+});
+
+describe("canReceivePosts", () => {
+    it.each<{ page: PageVisibility; receives: boolean }>([
+        { page: "shown", receives: true },
+        { page: "keptHidden", receives: true },
+        { page: "unloaded", receives: false },
+    ])("says a $page page can receive a post: $receives", ({ page, receives }) => {
+        expect(canReceivePosts(page)).toBe(receives);
+    });
 });
 
 describe("postsNow", () => {
@@ -35,5 +52,16 @@ describe("settlesOwedPosts", () => {
         { page: "unloaded", settles: false },
     ])("says a page now $page is paid what it is owed: $settles", ({ page, settles }) => {
         expect(settlesOwedPosts(page)).toBe(settles);
+    });
+});
+
+describe("takesCommands", () => {
+    it.each<{ page: PageVisibility | undefined; takes: boolean }>([
+        { page: "shown", takes: true },
+        { page: "keptHidden", takes: false },
+        { page: "unloaded", takes: false },
+        { page: undefined, takes: true },
+    ])("says a $page page takes a command: $takes", ({ page, takes }) => {
+        expect(takesCommands(page)).toBe(takes);
     });
 });

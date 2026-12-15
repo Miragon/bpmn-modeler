@@ -27,7 +27,7 @@ export function readComments(fileName: string, text: string): string[] {
  * node's children holds only trivia and punctuation, which the scanner reads
  * without context. A leaf adds only the trivia in front of its token.
  */
-function commentRanges(sourceFile: ts.SourceFile): ts.TextRange[] {
+export function commentRanges(sourceFile: ts.SourceFile): ts.TextRange[] {
     const { text } = sourceFile;
     const skipTrivia = false;
     const scanner = ts.createScanner(
