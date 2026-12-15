@@ -118,12 +118,40 @@ user dragged next to its old place); only the moddle warnings, the two lists and
 are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
-it). The answer is the merge per element and property
-([#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)). The first-line rule also refuses
-two children that start alike where the element allows both; the user's edit is then dropped with
-the notice. The slide places an insertion that does start with a line
+it). Only a merge per element and property would read both as one property of the start event,
+and that merge is parked ([below](#merging-per-element-and-property-parked)). The first-line rule
+also refuses two children that start alike where the element allows both; the user's edit is then
+dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it.
+
+### Merging per element and property (parked)
+
+Parked on 2026-12-15, not stopped: the line merge with its gate stays the only merge of a crossing
+edit, and where both changed the same property the peer wins and the user is told. Spike
+[#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) measured three ways against lines
+frozen before the first run, and each is a no-go:
+
+- **An element merge on the host** with `libs/bpmn-merge`'s rules, where the line merge refuses:
+  2.4–3.7 s p95 at 2000 nodes in one block, a reverted peer, events and gateways kept at
+  67–73 %.
+- **A replay of the page's own edits after the import**: only five edit kinds replay, so different
+  properties of a task are kept at 72–75 %.
+- **That replay behind the line merge, after a refusal only**: it re-lays a peer's label or route
+  without a notice (19 regressions on the gateway model), and it needs a host verdict per page sync
+  and an "applied through" acknowledgement on all four hosts. None of the fixes it needs is sized.
+
+Costs: two edits of different properties of one element still clash where they touch the same
+lines, and the edit is dropped with the notice. In the spike's pairs that is 22–25 % of the task
+pairs (a rename against an attribute on the same start tag) and 64–83 % of the event, gateway and
+flow pairs (a rename also moves an external label; a move clashes with a move of its label). Undo
+still ends at a peer's change ([BPMN editor undo](bpmn-editor-undo.md)).
+
+Reopen when a sized design exists for the replay's layout behaviour and for the verdict per sync,
+or when designIQ moves BPMN onto its element map, which would merge different properties for every
+client of a room (D4 in #3037), or when Stage B asks `model-sync` to hand a crossing to the
+modeler. The prototypes stay on the `spike-3037/*` branches; `spike-3037/way2-composite` holds the
+plan, the notes, the analysis scripts and how to rerun them (`spike-3037/README.md`).
 
 ### What an edit writes
 

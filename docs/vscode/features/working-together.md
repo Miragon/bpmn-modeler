@@ -48,8 +48,9 @@ stays as it was, read-only, and a banner says why. Editing comes back with the n
 Sometimes you edit the diagram in the very moment their change arrives. In VS Code and the desktop app the editor
 then combines both:
 
-- Edits of different elements are both kept, except in the cases under [Limits](#limits). So are edits of different
-  parts of one element, with the same exceptions, for example your rename of a task and their move of it.
+- Edits of different elements are both kept, except in the cases under [Limits](#limits). So are many edits of
+  different parts of one element, for example your rename of a task and their move of it. Limits names the ones that
+  count as the same part.
 - Where you both changed the same part, their change wins, for example when you both renamed one task. Two additions
   at one spot that start the same way count as the same part too, for example when you both give one task its first
   input mapping or header.
@@ -97,12 +98,18 @@ These still undo the file's last change, whoever made it, so they can take back 
 ## Limits
 
 - Two people cannot change the same part of one element at once; the other change wins. Combining per element and
-  property is being explored in [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037).
+  property was explored in [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) and is not planned for now.
+- A rename and a change of another setting that the file keeps next to the name, such as the job priority, count as
+  the same part, so your edit is dropped with the warning.
+- An event or a gateway has its label outside the shape. A rename of it and a move, a setting or the documentation of
+  it count as the same part, and so do a move of it and a move of its label. Your edit is dropped with the warning.
 - Combining checks that the result is still a valid diagram, that no connection ends away from its shapes, and that
   it does not keep two people's documentation of one element or their route of one connection side by side. So when
   you move an element while a co-writer connects a new element to it, or the other way round, or when you both edit
   one element's documentation or bend one connection, your edit is dropped. Two edits that each make sense can still be joined into one that does not: a message and a timer definition
   added to one start event in the same moment give a start event with both.
+- When you move the element at one end of a connection while a co-writer moves the element at its other end or bends
+  it, the connection can take a route neither of you drew, without a warning.
 - The diagram does not mark what a co-writer changed ([#3029](https://github.com/Miragon/bpmn-modeler/issues/3029)).
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element
