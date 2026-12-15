@@ -33,7 +33,11 @@ export interface FlushSource {
     endDestructiveFlush(): void;
     /** The text the page imported, while no sync carried it to the host as the base of its edit. */
     editBase?(): string | undefined;
-    /** Exports the full document, with the waiting input the source tracks applied. */
+    /**
+     * Exports the full document, with the waiting input the source tracks
+     * applied, once a sync exported before it was posted: the host merges each
+     * export on the one it took before.
+     */
     exportContent(): Promise<string>;
 }
 

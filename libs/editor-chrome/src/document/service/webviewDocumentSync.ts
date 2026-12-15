@@ -190,8 +190,11 @@ export class WebviewDocumentSync implements FlushSource {
     }
 
     async exportContent(): Promise<string> {
+        const syncExportedBefore = this.outbound.posted();
         this.surface.flushPendingInput?.();
-        return this.surface.exportDocument();
+        const content = await this.surface.exportDocument();
+        await syncExportedBefore;
+        return content;
     }
 
     /** Stops posting to the host and drops every pending import and sync. */
