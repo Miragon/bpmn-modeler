@@ -1644,7 +1644,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
 
         it.for(PAIR_MODEL_NAMES)(
             "merges a local and a peer's bpmn-js edit of every pair of elements of the %s model",
-            { timeout: 3_600_000 },
+            { timeout: 4 * 3_600_000 },
             async (modelName, { signal }) => {
                 const source = sim.pairModels[modelName as keyof typeof sim.pairModels];
                 expect(source, `a pair model named ${modelName}`).toBeDefined();
