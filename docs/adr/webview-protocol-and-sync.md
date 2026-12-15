@@ -113,31 +113,33 @@ edit to it (85 % of the losses measured on
   under designIQ's own 350 ms import debounce plus import; the duration term leaves a large model's
   page at least as long without an import as the last one took (work after an import, such as a
   lint pass, is not counted). The first document opens no window.
-- **Cost.** An edit made while a throttled import waits is sent at the revision the page shows,
-  and an export a push overtook at the revision it was made against: both cross the push. On VS
-  Code and the standalone app the core merges a BPMN one by line in the editor queue, against the
-  last text of its revision, and the document's change wins a clash
-  ([Crossing edits](crossing-edits.md)). IntelliJ, DMN and Form drop
-  them as stale, the import replaces the edit on the canvas, and the user gets the notice of
-  [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit). While a peer types, a
-  text waits most of each ~310 ms cycle (about two thirds at a push every 200 ms), and most local
-  edits made then cross it. A save during a stream that never pauses keeps the host's document
-  (`host-updated`).
+- **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
+  an export a push overtook at the revision it was made against: both cross the push. On VS Code and
+  the standalone app the core merges a BPMN one by line in the editor queue, against the last text
+  of its revision, and the document's change wins a clash ([Crossing edits](crossing-edits.md)).
+  IntelliJ, DMN and Form drop them as stale, the import replaces the edit on the canvas, and the
+  user gets the notice of [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit).
+  While a peer types, most local edits cross a waiting text. A save during a stream that never
+  pauses keeps the host's document (`host-updated`).
 - **Revision text history.** The core keeps, per editor session, the last text of each of its last
-  16 revisions (at most 8 Mi characters), so the merge finds the text a stale edit was made on.
-  Two are kept past those limits: the newest, and the one the page syncs at (the last it synced
-  at, or before its first sync the first it was sent). A page syncs at the revision it last
-  imported, which a page kept hidden does not move however many revisions follow, and a page
-  shown again still syncs there until it has imported the newer text. A revision's text is the core's read, then each page sync, save flush or empty-file
-  initialization the document holds at that revision, and the text of each merge attempt. Echoes,
-  writes answered `stale` or `refused` and `latestDocumentSync` (it holds refused syncs too) never
-  enter. A core write while the page may still show the text before it (IntelliJ's BPMN engine
-  version write, the Form engine write) closes the revision, as an edit there may be made on the
-  older text. Where the core counts the revisions, the BPMN engine version write instead migrates
-  the current text in the editor queue and advances the revision after it, so an edit made on
-  either text is merged. Cost: one entry while editing alone, about 4.3 MiB (500 nodes) or 7.6 MiB
-  (2000) per editor after outside changes; a page far behind keeps its text in one of those
-  slots.
+  16 revisions (at most 8 Mi characters), so the merge finds the text a stale edit was made on. A
+  page syncs at the revision it last imported and reports each import: `WebviewDocumentSync` posts
+  `DocumentImportedCommand` once any sync exported before the import went out, and the core runs it
+  in the editor queue behind the syncs before it. Past the limits the core keeps the newest revision
+  and the newest one the page reported or synced at, however many follow while the page is hidden.
+  Each revision sent since is kept before any other until reported, but within the limits, oldest
+  first: a page that never reports (Form, whose edits are not merged; a crashed page) holds no more.
+  Guessing it (the first sent, then the last synced at) dropped the edit of a page that imported a
+  revision without syncing there. Cost: one message per import; IntelliJ's template preview and the
+  browser previews ignore it. A revision's text is the core's read, then each page sync, save flush
+  or empty-file initialization the document holds at that revision, and the text of each merge
+  attempt. Echoes, writes answered `stale` or `refused` and `latestDocumentSync` (it holds refused
+  syncs too) never enter. A core write while the page may still show the text before it (IntelliJ's
+  BPMN engine version write, the Form engine write) closes the revision, as an edit there may be
+  made on the older text. Where the core counts the revisions, the BPMN engine version write instead
+  migrates the current text in the editor queue and advances the revision after it, so an edit made
+  on either text is merged. Cost: one entry while editing alone, about 4.3 MiB (500 nodes) or 7.6
+  MiB (2000) per editor after outside changes, and a page far behind keeps one text more.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through

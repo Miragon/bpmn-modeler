@@ -190,7 +190,7 @@ failing session hooks); the price is indirection.
   editor) export an `EditorContribution` that the host composition hands over; importing
   them would need a composition exception that never shrinks.
 - A capability that differs per host is a `BpmnEditorHostExtensions` entry; an absent one
-  makes the editor ignore its commands with one stated reason. The three document
+  makes the editor ignore its commands with one stated reason. The document
   commands (`DOCUMENT_SYNC_COMMAND_TYPES`) are routed or ignored as a group, since
   routing `SyncDocumentCommand` without `DocumentFlushedCommand` would time out every
   flush. Each host pins its routes in a surface coverage spec.
