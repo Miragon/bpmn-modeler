@@ -76,7 +76,12 @@ export class HostImportThrottle<T> {
     private shownAgain = false;
 
     /** A push arrived; it replaces any older text still waiting. */
-    offer(item: T, now: number, cadence: ImportCadence = "shown"): ImportThrottleDecision {
+    offer(
+        item: T,
+        now: number,
+        cadence: ImportCadence = "shown",
+        _edited = false,
+    ): ImportThrottleDecision {
         if (showsAgain(this.cadence, cadence)) this.shownAgain = true;
         this.cadence = cadence;
         this.waiting = { item };
@@ -86,6 +91,10 @@ export class HostImportThrottle<T> {
             return { kind: "importNow" };
         }
         return { kind: "waitUntil", at: this.nextImportAt };
+    }
+
+    pageEdited(_now: number): ImportThrottleDecision | undefined {
+        return undefined;
     }
 
     /** Whether the waiting text should be queued for import now, at the window's end or on a drain. */
@@ -119,7 +128,7 @@ export class HostImportThrottle<T> {
     }
 
     /** The running import ended; what becomes of a text that waits, if one waits and none is queued. */
-    ended(now: number): ImportThrottleDecision | undefined {
+    ended(now: number, _edited = false): ImportThrottleDecision | undefined {
         if (!this.runningForced) {
             this.lastEndedAt = now;
             this.lastImportMs = now - this.startedAt;

@@ -643,21 +643,65 @@ describe("WebviewDocumentSync", () => {
             expect(sync.documentRevision()).toBe(2);
         });
 
-        it("imports a hidden push at the shown cadence once the page was edited since its last import", async () => {
+        it("waits the shown window, not none, for a hidden push to a page edited since its last import", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);
             void sync.importOnArrival("<a/>", 1, "hidden");
             await endOfTask();
-            sync.receive(2);
-            void sync.importOnArrival("<b/>", 2, "hidden");
             sync.scheduleSync();
             await endOfTask();
 
-            sync.receive(3);
-            void sync.importOnArrival("<merged/>", 3, "hidden");
+            await vi.advanceTimersByTimeAsync(100);
+            sync.receive(2);
+            void sync.importOnArrival("<merged/>", 2, "hidden");
+            await endOfTask();
+            expect(imported).toEqual(["<a/>"]);
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+            expect(imported).toEqual(["<a/>", "<merged/>"]);
+        });
+
+        it("imports at the shown window a text that waits for the hidden one once the page is edited", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            sync.receive(2);
+            void sync.importOnArrival("<merged/>", 2, "hidden");
             await endOfTask();
 
+            await vi.advanceTimersByTimeAsync(100);
+            sync.scheduleSync();
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 200);
+
             expect(imported).toEqual(["<a/>", "<merged/>"]);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("imports on show at once a text that waits while the hidden page is edited", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.scheduleSync();
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+            sync.scheduleSync();
+            await endOfTask();
+            sync.receive(3);
+            void sync.importOnArrival("<c/>", 3, "hidden");
+            await endOfTask();
+
+            sync.receive(3);
+            void sync.importOnArrival("<c/>", 3, "shown");
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>", "<b/>", "<c/>"]);
             expect(vi.getTimerCount()).toBe(0);
         });
 
