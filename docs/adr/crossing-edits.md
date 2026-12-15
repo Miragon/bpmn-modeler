@@ -59,9 +59,10 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   can join, it kept two documentations, of which the properties panel shows the first, or a route
   neither drew, and no warning told ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)).
   A list is read under the id its element has in each text, so a rename on one side and a change
-  of that element's list on the other merge. The rule reads the text, not moddle, so it adds no
-  parse; it lives in `libs/shared` beside the line merge, not in it, because the browser specs'
-  emulated host applies it too.
+  of that element's list on the other merge. A route a side changed together with a move of the
+  flow's source or target shape is left out: the move rewrote it, so the two edited different
+  elements. The rule reads the text, not moddle, so it adds no parse; it lives in `libs/shared`
+  beside the line merge, not in it, because the browser specs' emulated host applies it too.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -96,10 +97,10 @@ edit as a same-lines clash, and the notice reads as a clash with the file. The g
 per merge in the editor queue, three times when the merged text warns: a merge takes 19 ms at
 500 nodes and 67 ms at 2000 (39 and 167 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
 2026-12-10), and later syncs wait that long; the list check adds about 8 ms at 2000 nodes
-(2026-12-15). A move of a shape rewrites the waypoints of its flows, so a move that crosses a bend
-point the peer added to one of them, or two moves at both ends of one flow, are refused as well.
-Where one side also renames the element, its list counts as that side's alone, so two changes of
-one list still merge.
+(2026-12-15). A move at one end of a flow crossing a move at its other end or a bend edit of the
+flow still merges into a route neither drew, as these are edits of different elements; a route
+both changed with no move of its ends is refused. Where one side also renames the element, its
+list counts as that side's alone, so two changes of one list still merge.
 On a 4-node model with four people about a fifth of
 the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
 are each valid but do not fit together (a shape the peer moved and a flow the user drew to its old

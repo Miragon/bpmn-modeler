@@ -51,28 +51,30 @@ const shape = (id: string, x: number, y: number) =>
 
 const ROUTE: [number, number][] = [START, [200, 100], END];
 
-/** Flow_1 runs from Task_A to Task_B; Task_C is no end of it. */
+/** Flow_1 runs from Task_A to its target, Task_B unless given; Task_C is no end of it. */
 const flowBetweenTasks = ({
     source = 60,
     target = 60,
     other = 200,
     route = ROUTE,
+    targetId = "Task_B",
 }: {
     source?: number;
     target?: number;
     other?: number;
     route?: (readonly [number, number])[];
+    targetId?: string;
 }) =>
     definitions(
         [
             '    <bpmn:task id="Task_A" />',
-            '    <bpmn:task id="Task_B" />',
+            `    <bpmn:task id="${targetId}" />`,
             '    <bpmn:task id="Task_C" />',
-            '    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_B" />',
+            `    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="${targetId}" />`,
         ].join("\n"),
         [
             shape("Task_A", 0, source),
-            shape("Task_B", 300, target),
+            shape(targetId, 300, target),
             shape("Task_C", 150, other),
             edge("Flow_1", ...route),
         ].join("\n"),
@@ -263,6 +265,24 @@ describe("mixedBpmnProperties", () => {
                 theirs: flowBetweenTasks({ route: [START, [200, 100], [250, 140], END] }),
                 merged: flowBetweenTasks({
                     other: 260,
+                    route: [START, [150, 60], [200, 100], [250, 140], END],
+                }),
+            },
+            [{ elementId: "Flow_1", property: "waypoints" }],
+        ],
+        [
+            "finds two bend points of one flow where a side reconnected it to a shape it added",
+            {
+                base: flowBetweenTasks({}),
+                ours: flowBetweenTasks({
+                    targetId: "Task_D",
+                    target: 90,
+                    route: [START, [150, 60], [200, 100], END],
+                }),
+                theirs: flowBetweenTasks({ route: [START, [200, 100], [250, 140], END] }),
+                merged: flowBetweenTasks({
+                    targetId: "Task_D",
+                    target: 90,
                     route: [START, [150, 60], [200, 100], [250, 140], END],
                 }),
             },

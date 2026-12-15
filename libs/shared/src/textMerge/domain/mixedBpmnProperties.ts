@@ -2,6 +2,7 @@ import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
 import { bpmnNodeOwnerId } from "./bpmnNodeOwner";
 import type { CrossingEditSides } from "./crossingEdit";
+import { flowsWithMovedEnd } from "./flowsWithMovedEnd";
 
 export type MixableBpmnProperty = "documentation" | "waypoints";
 
@@ -70,6 +71,8 @@ function propertyValues(text: string): Map<string, string> {
  * documentations, of which the properties panel shows the first, or a route
  * neither side drew. A list is read by the id its element has in each text, so
  * a list one side renamed and the other changed counts as changed by one side.
+ * A route that a side changed with a move of the flow's source or target is
+ * left out: the two sides edited different elements.
  */
 export function mixedBpmnProperties(
     merged: string,
@@ -78,6 +81,11 @@ export function mixedBpmnProperties(
     const [mergedValues, baseValues, oursValues, theirsValues] = [merged, base, ours, theirs].map(
         propertyValues,
     );
+    let movedEnds: Set<string>[] | undefined;
+    const routeFollowedAMove = (flowId: string) => {
+        movedEnds ??= [ours, theirs].map((side) => flowsWithMovedEnd(side, base));
+        return movedEnds.some((flows) => flows.has(flowId));
+    };
     const keys = new Set([...mergedValues.keys(), ...oursValues.keys(), ...theirsValues.keys()]);
     const mixed: MixedBpmnProperty[] = [];
     for (const key of keys) {
@@ -88,6 +96,7 @@ export function mixedBpmnProperties(
         const value = mergedValues.get(key);
         if (value === ourValue || value === theirValue) continue;
         const [property, elementId] = key.split(" ") as [MixableBpmnProperty, string];
+        if (property === "waypoints" && routeFollowedAMove(elementId)) continue;
         mixed.push({ elementId, property });
     }
     return mixed;
