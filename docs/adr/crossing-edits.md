@@ -125,9 +125,10 @@ slot alone, as the page's next sync is made on its own last export, not on the f
 
 Rejected: the revision text history (bounds a page outruns, as above, and up to twice 8 Mi
 characters per editor); flow control, one unreported send per page, which stalls a page that
-misses a report. Costs: the first sync after each import carries the whole imported text, so the
-first edit after each outside change sends twice the text, on IntelliJ through JCEF and the bridge
-for nothing; the core keeps one more text per editor session.
+misses a report. Costs: the first sync after each import (on open, on reload, after an outside
+change or a merge the core renders) carries the whole imported text, and so does every save flush
+before that sync, so such an edit sends the text at least twice, on IntelliJ through JCEF and the
+bridge for nothing; the core keeps one more text per editor session.
 
 ### What an edit writes
 

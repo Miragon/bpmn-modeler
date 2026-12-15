@@ -212,10 +212,10 @@ mutation.
   syncs are best-effort frames: while the bridge is down, one waits only behind
   a reliable frame retried at the queue head, and then only the latest per
   editor; otherwise, or when the queue is full, it is dropped with no notice.
-- The core keeps the base of the page's next sync
-  ([Crossing edits](crossing-edits.md#base-of-a-page-edit)) at Kotlin's revisions but does not
-  merge here: the core merges a [crossing edit](crossing-edits.md) only where it counts the
-  revisions itself, because here they are only approximate: a page flush the host writes itself
+- The core neither keeps nor reads the base a page sends with its sync
+  ([Crossing edits](crossing-edits.md#base-of-a-page-edit)) and does not merge here: it merges a
+  [crossing edit](crossing-edits.md) only where it counts the revisions itself, because here they
+  are only approximate: a page flush the host writes itself
   bypasses the core, a reseed sets a revision without a read, and the core's revision trails
   Kotlin's during the 150 ms debounce. A merge here needs those closed first. Until then a page
   sync that crossed an outside change is dropped with the notice, and the engine version write

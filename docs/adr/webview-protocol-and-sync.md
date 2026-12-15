@@ -114,8 +114,8 @@ edit to it (85 % of the losses measured on
   lint pass, is not counted). The first document opens no window.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
-  the standalone app the core merges a BPMN one by line in the editor queue, against the last text
-  of its revision, and the document's change wins a clash ([Crossing edits](crossing-edits.md)).
+  the standalone app the core merges a BPMN one by line in the editor queue, against the text the
+  page made it on, and the document's change wins a clash ([Crossing edits](crossing-edits.md)).
   IntelliJ, DMN and Form drop them as stale, the import replaces the edit on the canvas, and the
   user gets the notice of [Telling the user about a lost edit](lost-edit-notices.md).
   While a peer types, most local edits cross a waiting text. A save during a stream that never
