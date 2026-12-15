@@ -281,3 +281,11 @@ export function refusedForOutsideChangeLogLine(
 ): string {
     return `${fileName}: the editor refused a write made against revision ${writeRevision}: the file changed to revision ${documentRevision} while it was written.`;
 }
+
+export function scriptEditLogLine(
+    _fileName: string,
+    _elementId: string,
+    _decision: "refused" | "gone",
+): string {
+    return "";
+}

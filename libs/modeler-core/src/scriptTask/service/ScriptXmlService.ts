@@ -1,6 +1,8 @@
 import { loadBpmnModdle, moddleDescriptor } from "@miragon/bpmn-modeler-diff";
 import { resolveScriptWriteTarget, type ScriptKind } from "@miragon/bpmn-modeler-types";
 
+import { ScriptWriteDecision } from "../domain/scriptAgreement";
+
 /**
  * One script surface's new content, addressed exactly as the webview addresses
  * it (see `libs/modeler-types/src/scripting/domain/scriptSurface.ts`): element id + kind, plus
@@ -86,6 +88,14 @@ export class ScriptXmlService {
 
         const { xml: serialized } = await moddle.toXML(rootElement, { format: true });
         return serialized;
+    }
+
+    async rewriteScript(
+        _xml: string,
+        _update: ScriptContentUpdate,
+        _decide: (inDocument: string | undefined) => ScriptWriteDecision,
+    ): Promise<{ text?: string; result: { decision: ScriptWriteDecision; elementName?: string } }> {
+        return { result: { decision: { kind: "held" } } };
     }
 
     /** Applies one update in place; returns whether it actually changed a value. */

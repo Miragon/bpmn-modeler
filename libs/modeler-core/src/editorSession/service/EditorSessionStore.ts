@@ -461,6 +461,8 @@ export class EditorSessionStore {
      *
      * @throws If the host's handle does not support in-place reload.
      */
+    pageAskedForDocument(_editorId: string): void {}
+
     reload(editorId: string): void {
         const handle = this.requireHandle(editorId);
         if (!handle.reload) {

@@ -1059,6 +1059,21 @@ describe("VsCodeScriptEditor under ScriptTabService: closeEditorTabs", () => {
         expect(scriptFiles.deleteFolder).not.toHaveBeenCalled();
     });
 
+    it("writes nothing into the diagram, even a script buffer the diagram does not hold", async () => {
+        const { scriptTabs } = createService();
+        await openCanonicalScript(scriptTabs, "groovy");
+        setOpenTabs([scriptPath("groovy")]);
+        stageDocument(scriptPath("groovy"), "never streamed", true);
+        openTextDocumentMock.mockClear();
+        applyEditMock.mockClear();
+
+        scriptTabs.disposeEditor(EDITOR_ID);
+        await flushAsync();
+
+        expect(openTextDocumentMock).not.toHaveBeenCalled();
+        expect(applyEditMock).not.toHaveBeenCalled();
+    });
+
     it("touches no disk when the editor never opened a script", async () => {
         const { scriptTabs, scriptFiles } = createService();
 

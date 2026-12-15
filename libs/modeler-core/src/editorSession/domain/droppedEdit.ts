@@ -108,3 +108,7 @@ const PAGE_LOSS_CAUSE: Record<PageEditLoss["reason"], PageLossCause> = {
 export function droppedPageEdit({ reason, ...lost }: PageEditLoss): PageDroppedEdit {
     return { cause: PAGE_LOSS_CAUSE[reason], lost };
 }
+
+export function droppedScriptEdit(_element: EditedElement): HostDroppedEdit {
+    return { cause: "staleRevision" };
+}

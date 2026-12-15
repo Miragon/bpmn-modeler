@@ -6,6 +6,8 @@ import {
     UpdateScriptFormatQuery,
 } from "@miragon/bpmn-modeler-shared";
 
+import { EditedElement } from "../../editorSession/domain/documentWrite";
+import { CurrentTextWriter } from "../../editorSession/port/CurrentTextWriter";
 import { ArtifactService } from "../../kernel/service/ArtifactService";
 import { createTestHost } from "../../testing/createTestHost";
 import { RecordingScriptEditor } from "../../testing/RecordingScriptEditor";
@@ -410,86 +412,220 @@ describe("ScriptTabService", () => {
         });
     });
 
-    describe("a webview that was unloaded", () => {
-        async function typeWhileHidden() {
+    describe("a page that takes no edit", () => {
+        const scripted = (script: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:scriptTask id="Task_1" name="Check order" scriptFormat="groovy">
+      <bpmn:script>${script}</bpmn:script>
+    </bpmn:scriptTask>
+  </bpmn:process>
+</bpmn:definitions>`;
+        const WITHOUT_TASK = scripted("x = 1").replace(
+            /<bpmn:scriptTask[\s\S]*<\/bpmn:scriptTask>/,
+            "",
+        );
+        const scriptOf = (xml: string) => /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(xml)?.[1];
+
+        /** A service whose writes land in the diagram's text, as the BPMN editor's own writer does. */
+        function createWritingService({ serves = true } = {}) {
             const setup = createService();
-            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
-            setup.diagram.page = "unloaded";
-            setup.scriptEditor.typeByUser(setup.taskFile, "typed while hidden");
-            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
-            setup.diagram.page = "shown";
-            setup.diagram.posted.length = 0;
-            return setup;
+            setup.diagram.content = scripted("x = 1");
+            const refusals: Array<{ editorId: string; element: EditedElement }> = [];
+            const writer: CurrentTextWriter = {
+                rewriteCurrentText: async (editorId, rewrite) => {
+                    const editor =
+                        editorId === setup.diagram.id ? setup.diagram : setup.otherDiagram;
+                    const { text, result } = await rewrite(editor.content);
+                    if (text === undefined) return { write: "unchanged", result };
+                    editor.content = text;
+                    return { write: "written", result };
+                },
+            };
+            if (serves) {
+                setup.scriptTabs.serveDocument(writer, {
+                    reportRefusedScript: (editorId, element) =>
+                        refusals.push({ editorId, element }),
+                });
+            }
+            return { ...setup, refusals };
         }
 
-        it("gets the edits it missed on its reload, then locks its open scripts again", async () => {
-            const { diagram, scriptTabs } = await typeWhileHidden();
-
-            await scriptTabs.resync(diagram.id);
-
-            expect(streamedContents(diagram)).toEqual(["typed while hidden"]);
-            expect(lockedScripts(diagram).at(-1)).toEqual(["Task_1.groovy"]);
-        });
-
-        it("only locks its open scripts again on a reload with nothing missed", async () => {
-            const { diagram, scriptTabs } = createService();
-            await scriptTabs.open(diagram.id, scriptTask());
-            diagram.posted.length = 0;
-
-            await scriptTabs.resync(diagram.id);
-
-            expect(streamedContents(diagram)).toEqual([]);
-            expect(lockedScripts(diagram)).toEqual([["Task_1.groovy"]]);
-        });
-
-        it("keeps a tab closed meanwhile until the reload replayed it, then forgets it", async () => {
-            const { diagram, scriptEditor, scriptTabs, taskFile } = await typeWhileHidden();
-            await scriptEditor.closeTabByUser(taskFile);
-            expect(scriptTabs.editorOfTab(taskFile)).toBe(diagram.id);
-
-            await scriptTabs.resync(diagram.id);
-
-            expect(streamedContents(diagram)).toEqual(["typed while hidden"]);
-            expect(scriptTabs.editorOfTab(taskFile)).toBeUndefined();
-            expect(lockedScripts(diagram).at(-1)).toEqual([]);
-        });
-
-        it("keeps a tab whose closing flush found it unloaded until the reload replayed it", async () => {
-            const { diagram, scriptEditor, scriptTabs, taskFile } = createService();
-            await scriptTabs.open(diagram.id, scriptTask());
-            diagram.page = "unloaded";
-            scriptEditor.typeByUser(taskFile, "typed");
-
-            await scriptEditor.closeTabByUser(taskFile);
-            expect(scriptTabs.editorOfTab(taskFile)).toBe(diagram.id);
-            diagram.page = "shown";
-            diagram.posted.length = 0;
-            await scriptTabs.resync(diagram.id);
-
-            expect(streamedContents(diagram)).toEqual(["typed"]);
-            expect(scriptTabs.editorOfTab(taskFile)).toBeUndefined();
-        });
-
-        it("sends no duplicate of an edit still waiting to stream when the replay carried it", async () => {
-            const { diagram, scriptEditor, scriptTabs, taskFile } = await typeWhileHidden();
-            scriptEditor.typeByUser(taskFile, "pending");
-
-            await scriptTabs.resync(diagram.id);
+        async function typed(
+            { scriptEditor, taskFile }: ReturnType<typeof createWritingService>,
+            content: string,
+        ): Promise<void> {
+            scriptEditor.typeByUser(taskFile, content);
             await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+        }
 
-            expect(streamedContents(diagram)).toEqual(["pending"]);
+        it("writes the edit into the document", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+
+            await typed(setup, "typed while torn down");
+
+            expect(scriptOf(setup.diagram.content)).toBe("typed while torn down");
+            expect(setup.refusals).toEqual([]);
         });
 
-        it("replays again on the next reload when it hid again before the replay", async () => {
-            const { diagram, scriptTabs } = await typeWhileHidden();
-            diagram.page = "unloaded";
-            await scriptTabs.resync(diagram.id);
-            diagram.page = "shown";
+        it("keeps a script that changed outside, shows it in the tab and reports the edit", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+            setup.diagram.content = scripted("theirs");
 
-            await scriptTabs.resync(diagram.id);
+            await typed(setup, "mine");
 
-            expect(streamedContents(diagram)).toEqual(["typed while hidden"]);
+            expect(scriptOf(setup.diagram.content)).toBe("theirs");
+            expect(setup.scriptEditor.contentUpdates).toEqual([
+                { tabPath: setup.taskFile, content: "theirs" },
+            ]);
+            expect(setup.refusals).toEqual([
+                {
+                    editorId: setup.diagram.id,
+                    element: { elementId: "Task_1", elementName: "Check order" },
+                },
+            ]);
+            expect(setup.host.notifier.logged("warning")).toEqual([
+                "order.bpmn: an edit from a script tab was not written: the document's script of Task_1 changed since the tab last matched it; the tab now shows the document's script.",
+            ]);
         });
+
+        it("writes the next edit over the script it showed after a refusal", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+            setup.diagram.content = scripted("theirs");
+            await typed(setup, "mine");
+
+            await typed(setup, "theirs and mine");
+
+            expect(scriptOf(setup.diagram.content)).toBe("theirs and mine");
+            expect(setup.refusals).toHaveLength(1);
+        });
+
+        it("writes each edit over the one it wrote before", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+
+            await typed(setup, "first");
+            await typed(setup, "second");
+
+            expect(scriptOf(setup.diagram.content)).toBe("second");
+            expect(setup.refusals).toEqual([]);
+        });
+
+        it("writes over an edit the page took but never synced before it was torn down", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            await typed(setup, "taken");
+            setup.diagram.page = "unloaded";
+
+            await typed(setup, "written");
+
+            expect(streamedContents(setup.diagram)).toEqual(["taken"]);
+            expect(scriptOf(setup.diagram.content)).toBe("written");
+            expect(setup.refusals).toEqual([]);
+        });
+
+        it("writes over the script of a model change the tab took", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            await setup.scriptTabs.applyModelChange(setup.diagram.id, {
+                ...scriptTask(),
+                content: "undone",
+            });
+            setup.diagram.content = scripted("undone");
+            setup.diagram.page = "unloaded";
+
+            await typed(setup, "after the undo");
+
+            expect(scriptOf(setup.diagram.content)).toBe("after the undo");
+        });
+
+        it("closes the tab of a script gone from the document and says so in the log", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+            setup.diagram.content = WITHOUT_TASK;
+
+            await typed(setup, "orphaned");
+
+            expect(setup.diagram.content).toBe(WITHOUT_TASK);
+            expect(setup.scriptEditor.closedTabs).toEqual([setup.taskFile]);
+            expect(setup.scriptTabs.editorOfTab(setup.taskFile)).toBeUndefined();
+            expect(setup.refusals).toEqual([]);
+            expect(setup.host.notifier.logged("warning")).toEqual([
+                "order.bpmn: an edit from a script tab was not written: the document has no script of Task_1 any more; its tab was closed.",
+            ]);
+        });
+
+        it("writes the edit of an adopted file over whatever script the document holds", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.materialize(setup.diagram.id, scriptTask());
+            await setup.scriptEditor.openFileByUser(setup.taskFile);
+            setup.diagram.page = "unloaded";
+            setup.diagram.content = scripted("theirs");
+
+            await typed(setup, "adopted");
+
+            expect(scriptOf(setup.diagram.content)).toBe("adopted");
+            expect(setup.refusals).toEqual([]);
+        });
+
+        it("writes the last edit of a closed tab, then forgets the tab", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+            setup.scriptEditor.typeByUser(setup.taskFile, "last");
+
+            await setup.scriptEditor.closeTabByUser(setup.taskFile);
+
+            expect(scriptOf(setup.diagram.content)).toBe("last");
+            expect(setup.scriptTabs.editorOfTab(setup.taskFile)).toBeUndefined();
+        });
+
+        it("logs an edit no page took where the core writes no document", async () => {
+            const setup = createWritingService({ serves: false });
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+
+            await typed(setup, "lost");
+
+            expect(scriptOf(setup.diagram.content)).toBe("x = 1");
+            expect(setup.host.notifier.logged("warning")).toEqual([
+                "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document.",
+            ]);
+        });
+
+        it("drains every tab of the editor into the document without waiting for the pause", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            await setup.scriptTabs.open(setup.otherDiagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+            setup.scriptEditor.typeByUser(setup.taskFile, "last keystroke");
+
+            await setup.scriptTabs.drain(setup.diagram.id);
+
+            expect(scriptOf(setup.diagram.content)).toBe("last keystroke");
+            expect(setup.host.notifier.logged("debug")).toEqual([
+                "order.bpmn: drained the script tabs in 0 ms",
+            ]);
+        });
+    });
+
+    it("locks the open scripts of a page that loaded again", async () => {
+        const { diagram, scriptTabs } = createService();
+        await scriptTabs.open(diagram.id, scriptTask());
+        diagram.posted.length = 0;
+
+        await scriptTabs.resync(diagram.id);
+
+        expect(streamedContents(diagram)).toEqual([]);
+        expect(lockedScripts(diagram)).toEqual([["Task_1.groovy"]]);
     });
 
     it("hands the editor's changed process variables to its own tabs", async () => {

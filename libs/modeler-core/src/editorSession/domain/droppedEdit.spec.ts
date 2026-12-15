@@ -14,6 +14,7 @@ import {
     DroppedEdit,
     DroppedEditCause,
     droppedPageEdit,
+    droppedScriptEdit,
     droppedSyncEdit,
     lostEditCause,
 } from "./droppedEdit";
@@ -132,6 +133,26 @@ describe("droppedPageEdit", () => {
         ],
     ])("%s", (_case, loss, dropped) => {
         expect(droppedPageEdit(loss)).toEqual(dropped);
+    });
+});
+
+describe("droppedScriptEdit", () => {
+    it.each<[string, Parameters<typeof droppedScriptEdit>[0], DroppedEdit]>([
+        [
+            "names the element whose script changed outside",
+            { elementId: "Task_Ship", elementName: "Ship order" },
+            {
+                cause: "scriptRefused",
+                elements: [{ elementId: "Task_Ship", elementName: "Ship order" }],
+            },
+        ],
+        [
+            "names an element without a name by its id",
+            { elementId: "Task_Ship" },
+            { cause: "scriptRefused", elements: [{ elementId: "Task_Ship" }] },
+        ],
+    ])("%s", (_case, element, dropped) => {
+        expect(droppedScriptEdit(element)).toEqual(dropped);
     });
 });
 

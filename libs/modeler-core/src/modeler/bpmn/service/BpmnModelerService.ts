@@ -171,6 +171,13 @@ export class BpmnModelerService {
         }
     }
 
+    async rewriteCurrentText<T>(
+        _editorId: string,
+        _rewrite: (text: string) => Promise<{ text?: string; result: T }>,
+    ): Promise<{ write: string; result?: T }> {
+        return { write: "closed" };
+    }
+
     changeEngineVersion(editorId: string): Promise<boolean> {
         return this.engineVersion.change(editorId);
     }

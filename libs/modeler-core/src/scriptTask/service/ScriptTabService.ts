@@ -3,6 +3,7 @@ import {
     UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
 
+import { CurrentTextWriter, RefusedEditReport } from "../../editorSession/port/CurrentTextWriter";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { InlineScript, ScriptSourceChange } from "../domain/inlineScript";
@@ -124,6 +125,10 @@ export class ScriptTabService {
         await this.replayMissedEdits(editorId);
         this.broadcastOpenScripts(editorId);
     }
+
+    serveDocument(_writer: CurrentTextWriter, _refusals: RefusedEditReport): void {}
+
+    async drain(_editorId: string): Promise<void> {}
 
     variablesChanged(editorId: string): void {
         const tabPaths = this.tabs.ofEditor(editorId).map(([tabPath]) => tabPath);

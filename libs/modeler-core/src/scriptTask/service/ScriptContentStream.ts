@@ -8,6 +8,11 @@ import { OpenScriptTab } from "../domain/OpenScriptTabs";
 /** How long edits in a script tab coalesce before one streams into the webview model. */
 export const SCRIPT_STREAM_DEBOUNCE_MS = 300;
 
+export interface ScriptEditDelivery {
+    taken(tabPath: string, content: string): void;
+    notTaken(tabPath: string, tab: OpenScriptTab, content: string): Promise<void>;
+}
+
 type ContentSender = AsyncDebounced<(tab: OpenScriptTab, content: string) => Promise<void>>;
 
 /**
