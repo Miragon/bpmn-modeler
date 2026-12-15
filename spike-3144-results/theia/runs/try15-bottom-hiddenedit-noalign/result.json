@@ -1,0 +1,456 @@
+{
+ "flags": [
+  "--import",
+  "--bottom",
+  "--hiddenEdit"
+ ],
+ "spikeImport": true,
+ "align": false,
+ "mode": "display",
+ "bottom": true,
+ "hiddenEdit": true,
+ "steps": {
+  "launched": 1797332183526,
+  "activated": 1797332183528,
+  "openH": 1797332184530,
+  "openO": 1797332187443,
+  "timingProbe": 1797332191380
+ },
+ "versions": {
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.169 Electron/44.12.0 Safari/537.36"
+ },
+ "mainPanelHiddenMode": 0,
+ "shownBefore": {
+  "labels": {
+   "Start_H": {
+    "name": "Start",
+    "shape": {
+     "x": 182,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 188,
+     "y": 225,
+     "w": 25,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.89,
+      "y": 9.9,
+      "text": "Start",
+      "len": 23.18
+     }
+    ],
+    "bbox": {
+     "x": 0.89,
+     "y": 0.28,
+     "w": 23.98,
+     "h": 11.55
+    }
+   },
+   "Task_A": {
+    "name": "Check",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 32.99,
+      "y": 43.6,
+      "text": "Check",
+      "len": 33.95
+     }
+    ],
+    "bbox": {
+     "x": 32.99,
+     "y": 32.05,
+     "w": 35.64,
+     "h": 13.47
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.88
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.1
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.28,
+     "w": 16.24,
+     "h": 24.75
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 23.97
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.05,
+     "w": 25,
+     "h": 13.47
+    }
+   },
+   "Evt_New": null,
+   "Task_New": null,
+   "End_H": {
+    "name": "Done",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 697,
+     "y": 225,
+     "w": 27,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.35,
+      "y": 9.9,
+      "text": "Done",
+      "len": 26.25
+     }
+    ],
+    "bbox": {
+     "x": 0.35,
+     "y": 0.28,
+     "w": 26.25,
+     "h": 11.55
+    }
+   },
+   "Flow_yes": {
+    "name": "yes",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.08
+     }
+    ],
+    "bbox": {
+     "x": 0.44,
+     "y": 0.28,
+     "w": 17.37,
+     "h": 11.55
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.519608 0 0 0.519608 225.078 -35.3431)",
+  "container": {
+   "w": 827,
+   "h": 230
+  },
+  "activeLayerBBox": {
+   "x": 182,
+   "y": 145,
+   "w": 546,
+   "h": 255
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 230
+  }
+ },
+ "widgetShown": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 229.882px;",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "none",
+   "iframeRect": {
+    "width": 1231,
+    "height": 229.875
+   },
+   "iframeClient": {
+    "w": 1231,
+    "h": 230
+   },
+   "hiddenAncestry": [],
+   "mainPanelHiddenMode": 0
+  }
+ ],
+ "widgetHidden": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 229.882px;",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "none",
+   "iframeRect": {
+    "width": 0,
+    "height": 0
+   },
+   "iframeClient": {
+    "w": 0,
+    "h": 0
+   },
+   "hiddenAncestry": [
+    {
+     "tag": "DIV",
+     "id": "theia-bottom-content-panel",
+     "cls": "lm-Widget lm-DockPanel lm-SplitPanel-child lm-mod-hidden",
+     "display": "none",
+     "visibility": "visible",
+     "contentVisibility": "visible",
+     "transform": "none"
+    }
+   ],
+   "mainPanelHiddenMode": 0
+  }
+ ],
+ "hiddenProbeBefore": {
+  "labels": {
+   "Start_H": {
+    "name": "Start",
+    "shape": {
+     "x": 182,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 188,
+     "y": 225,
+     "w": 25,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.89,
+      "y": 9.9,
+      "text": "Start",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Task_A": {
+    "name": "Check",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 32.99,
+      "y": 43.6,
+      "text": "Check",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 0
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Evt_New": null,
+   "Task_New": null,
+   "End_H": {
+    "name": "Done",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 697,
+     "y": 225,
+     "w": 27,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.35,
+      "y": 9.9,
+      "text": "Done",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Flow_yes": {
+    "name": "yes",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.519608 0 0 0.519608 225.078 -35.3431)",
+  "container": {
+   "w": 0,
+   "h": 0
+  },
+  "activeLayerBBox": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "visibilityState": "visible",
+  "hasFocus": false,
+  "inner": {
+   "w": 1231,
+   "h": 230
+  }
+ },
+ "hiddenTiming": {
+  "timers10x50": 9890,
+  "rafPerSecond": 0,
+  "visibilityState": "visible"
+ },
+ "ok": false,
+ "error": "frame.evaluate: Target page, context or browser has been closed\n    at /tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/scripts/run.mjs:158:41"
+}

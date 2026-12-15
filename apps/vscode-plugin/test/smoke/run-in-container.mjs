@@ -44,7 +44,19 @@ const listDirectory = mkdtempSync(join(tmpdir(), "bpmn-modeler-vscode-smoke-"));
 const fileList = join(listDirectory, "files.txt");
 writeFileSync(fileList, workingTreeFiles().join("\0"));
 
-const forwarded = ["VSCODE_SMOKE_VERSION", "VSCODE_SMOKE_FILTER"].filter(
+// SPIKE #3144: the spike suite's durations, runs and sizes.
+const forwarded = [
+    "VSCODE_SMOKE_VERSION",
+    "VSCODE_SMOKE_FILTER",
+    "SPIKE_BASE_S",
+    "SPIKE_PEER_S",
+    "SPIKE_LONG_S",
+    "SPIKE_RUNS",
+    "SPIKE_SIZES",
+    "SPIKE_LONG_SIZES",
+    "SPIKE_SKIP_SHORT",
+    "SPIKE_LONG_MODES",
+].filter(
     (name) => process.env[name],
 );
 const started = Date.now();

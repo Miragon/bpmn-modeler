@@ -1,0 +1,62 @@
+{
+ "bottom": true,
+ "marks": [
+  {
+   "mark": 2,
+   "at": 2001,
+   "timers5x50": 4546,
+   "oneWriteToImportedMs": 26,
+   "burstLastWriteToImportedMs": 1178,
+   "burstImports": 5
+  },
+  {
+   "mark": 10,
+   "at": 10000,
+   "timers5x50": 4548,
+   "oneWriteToImportedMs": 18,
+   "burstLastWriteToImportedMs": 180,
+   "burstImports": 5
+  },
+  {
+   "mark": 30,
+   "at": 30000,
+   "timers5x50": 4548,
+   "oneWriteToImportedMs": 23,
+   "burstLastWriteToImportedMs": 1177,
+   "burstImports": 5
+  },
+  {
+   "mark": 60,
+   "at": 60002,
+   "timers5x50": 4546,
+   "oneWriteToImportedMs": 19,
+   "burstLastWriteToImportedMs": 1174,
+   "burstImports": 5
+  },
+  {
+   "mark": 120,
+   "at": 120004,
+   "timers5x50": 4544,
+   "oneWriteToImportedMs": 18,
+   "burstLastWriteToImportedMs": 1177,
+   "burstImports": 5
+  },
+  {
+   "mark": 240,
+   "at": 240005,
+   "timers5x50": 4544,
+   "oneWriteToImportedMs": 15,
+   "burstLastWriteToImportedMs": 1169,
+   "burstImports": 5
+  },
+  {
+   "mark": 330,
+   "at": 330004,
+   "timers5x50": 4544,
+   "oneWriteToImportedMs": 16,
+   "burstLastWriteToImportedMs": 1166,
+   "burstImports": 5
+  }
+ ],
+ "ok": true
+}

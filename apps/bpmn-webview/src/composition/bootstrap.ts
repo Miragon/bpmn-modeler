@@ -167,6 +167,8 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         },
     });
     const { getSurface, focusCanvas } = modeController;
+    // SPIKE #3144: the Theia spike driver reads label bounds and makes a small edit through the live surface.
+    (globalThis as { __spike3144Surface?: typeof getSurface }).__spike3144Surface = getSurface;
     const startupFocus = createStartupCanvasFocus(focusCanvas);
 
     // Theme is host policy: drive the page-level scope (host chrome + the

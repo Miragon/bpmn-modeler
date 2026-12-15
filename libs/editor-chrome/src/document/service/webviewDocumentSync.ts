@@ -188,12 +188,18 @@ export class WebviewDocumentSync implements FlushSource {
         this.runningImport = new Promise<void>((resolve) => {
             ended = resolve;
         });
+        // SPIKE #3144: records each host import for the hidden-page measurement.
+        const spikeEntry = spikeImportStarted(content, documentRevision);
         try {
             await this.surface.importDocument(content);
+            spikeEntry.end = Date.now();
+            spikeEntry.ok = true;
             this.latestDocument = { content };
             this.revisions.markImported(documentRevision);
             this.followReadability(this.readability?.textImported());
         } catch (error) {
+            spikeEntry.end = Date.now();
+            spikeEntry.ok = false;
             const cause = unreadableCauseOf(error);
             if (cause) this.followReadability(this.readability?.textRejected(cause));
             throw error;
@@ -239,4 +245,31 @@ export class WebviewDocumentSync implements FlushSource {
             this.host.postMessage(message);
         }
     }
+}
+
+// SPIKE #3144: import log on the page's global, read by the VS Code smoke spike through the frame.
+interface SpikeImport {
+    revision: number;
+    start: number;
+    end?: number;
+    ok?: boolean;
+    length: number;
+    token: number | undefined;
+    visibility: string;
+}
+
+function spikeImportStarted(content: string | undefined, documentRevision: number): SpikeImport {
+    const spike = ((globalThis as { __spike3144?: { imports: SpikeImport[]; lastContent?: string } })
+        .__spike3144 ??= { imports: [] });
+    const match = content ? /"PEER-(\d+)"/.exec(content) : null;
+    const entry: SpikeImport = {
+        revision: documentRevision,
+        start: Date.now(),
+        length: content?.length ?? 0,
+        token: match ? Number(match[1]) : undefined,
+        visibility: typeof document === "undefined" ? "none" : document.visibilityState,
+    };
+    spike.imports.push(entry);
+    spike.lastContent = content;
+    return entry;
 }

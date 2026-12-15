@@ -45,6 +45,7 @@ import { ModelerSecondaryWindowHandler } from "./adapter/in/modeler-secondary-wi
 import { ModelerSecondaryWindowService } from "./adapter/in/modeler-secondary-window-service";
 import { ModelerWindowService } from "./adapter/in/modeler-window-service";
 import { StandardTextEditorContribution } from "./adapter/in/standard-text-editor-contribution";
+import { SpikeShellHandle } from "./adapter/in/spike-shell-handle";
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(ModelerCustomEditorContribution).toSelf().inSingletonScope();
@@ -77,4 +78,8 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
 
     bind(StandardTextEditorContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(StandardTextEditorContribution);
+
+    // SPIKE #3144
+    bind(SpikeShellHandle).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(SpikeShellHandle);
 });

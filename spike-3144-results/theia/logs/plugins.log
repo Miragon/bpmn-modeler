@@ -1,0 +1,33 @@
+ INFO  Files included in the VSIX:
+bpmn-modeler-plugin.vsix
+├─ [Content_Types].xml 
+├─ extension.vsixmanifest 
+└─ extension/
+   ├─ 235.main.js [34.28 KB]
+   ├─ 27.main.js [0.68 KB]
+   ├─ 441.main.js [12.08 KB]
+   ├─ 455.main.js [18 KB]
+   ├─ 655.main.js [15.41 KB]
+   ├─ 667.main.js [6.63 KB]
+   ├─ 813.main.js [26.89 KB]
+   ├─ 865.main.js [7.98 KB]
+   ├─ LICENSE.txt [11.09 KB]
+   ├─ main.js [1.77 MB]
+   ├─ package.json [39.79 KB]
+   ├─ readme.md 
+   ├─ add-ons-webview/ (13 files) [285.12 KB]
+   ├─ assets/ (3 files) [4.26 MB]
+   ├─ bpmn-webview/ (75 files) [10.3 MB]
+   ├─ deployment-webview/ (2 files) [51.07 KB]
+   ├─ dmn-webview/ (17 files) [3.13 MB]
+   ├─ form-webview/ (2 files) [1.32 MB]
+   ├─ icons/ (5 files) [2.21 KB]
+   ├─ licenses/ (5 files) [14.62 KB]
+   ├─ media/ (3 files) [2.2 KB]
+   ├─ schemas/ (2 files) [55.51 KB]
+   └─ syntaxes/ (3 files) [1.72 KB]
+
+=> Run vsce ls --tree to see all included files.
+
+ DONE  Packaged: bpmn-modeler-plugin.vsix (144 files, 7.66 MB)
+Unpacked: /tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/work/dist/apps/vscode-plugin/bpmn-modeler-plugin.vsix -> /tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/work/apps/standalone/plugins/bpmn-modeler-plugin

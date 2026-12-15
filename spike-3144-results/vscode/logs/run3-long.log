@@ -1,0 +1,23 @@
+[vscode-smoke:container] install in 18 s
+[vscode-smoke:container] build in 88 s
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.smoke.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work/apps/vscode-plugin[39m
+
+[vscode-smoke] VS Code 1.150.0
+ [32m✓[39m [30m[42m vscode-smoke [49m[39m test/smoke/spike-hidden-page.smoke.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1775220[2mms[22m[39m
+   [32m✓[39m spike #3144: a hidden retained page while a peer changes its file [2m(4)[22m
+     [33m[2m✓[22m[39m size 500, import, long run, window hidden[33m 442538[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, import, long run, window hidden[33m 448612[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, import, long run, window shown[33m 440070[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, import, long run, window shown[33m 443998[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 10:57:51
+[2m   Duration [22m 1777.37s[2m (tests 100%)[22m
+
+[vscode-smoke] exit code 0 after 1888 s; results in /tmp/spike-3144/test-results/vscode-smoke
+exit 0

@@ -1,0 +1,291 @@
+diff --git a/apps/bpmn-webview/src/composition/bootstrap.ts b/apps/bpmn-webview/src/composition/bootstrap.ts
+index c66c7657..06abecbb 100644
+--- a/apps/bpmn-webview/src/composition/bootstrap.ts
++++ b/apps/bpmn-webview/src/composition/bootstrap.ts
+@@ -167,6 +167,8 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
+         },
+     });
+     const { getSurface, focusCanvas } = modeController;
++    // SPIKE #3144: the Theia spike driver reads label bounds and makes a small edit through the live surface.
++    (globalThis as { __spike3144Surface?: typeof getSurface }).__spike3144Surface = getSurface;
+     const startupFocus = createStartupCanvasFocus(focusCanvas);
+ 
+     // Theme is host policy: drive the page-level scope (host chrome + the
+diff --git a/apps/bpmn-webview/src/service/documentSession.ts b/apps/bpmn-webview/src/service/documentSession.ts
+index 583c0611..3df68f09 100644
+--- a/apps/bpmn-webview/src/service/documentSession.ts
++++ b/apps/bpmn-webview/src/service/documentSession.ts
+@@ -120,6 +120,12 @@ export class BpmnDocumentSession {
+     async receiveHostFile(query: BpmnFileQuery): Promise<void> {
+         const documentRevision = query.documentRevision ?? 0;
+         const receipt = this.document.receive(documentRevision);
++        // SPIKE #3144: counts every document render the page takes, with its receipt.
++        ((globalThis as { __spike3144Received?: unknown[] }).__spike3144Received ??= []).push({
++            revision: documentRevision,
++            receipt,
++            at: Date.now(),
++        });
+         if (receipt === "stale") return;
+         this.latestFile = query;
+ 
+diff --git a/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts b/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts
+index 6058e4a6..9be8ae11 100644
+--- a/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts
++++ b/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts
+@@ -8,6 +8,8 @@ import {
+     WorkspaceEdit,
+ } from "vscode";
+ 
++import { appendFileSync } from "node:fs";
++
+ import { Command, Query } from "@miragon/bpmn-modeler-shared";
+ 
+ import {
+@@ -148,12 +150,15 @@ export class VsCodeEditorHandle implements EditorHandle {
+      *   page asks again once shown.
+      */
+     async postMessage(message: Command | Query): Promise<boolean> {
++        spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "attempt");
+         if (this.pageVisibility.current() === "unloaded") {
+             throw new Error("The active editor is hidden.");
+         }
+         if (await this.panel.webview.postMessage(message)) {
++            spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "delivered");
+             return true;
+         }
++        spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "refused");
+         throw new Error("Failed to send message to the webview.");
+     }
+ 
+@@ -245,3 +250,14 @@ export class VsCodeEditorHandle implements EditorHandle {
+         }
+     }
+ }
++
++// SPIKE #3144: SPIKE_POST_LOG=<file> logs each post to a page as a JSON line, for the Theia hidden-page spike.
++function spikeLogPost(file: string, message: Command | Query, page: string, step: string): void {
++    const target = process.env.SPIKE_POST_LOG;
++    if (!target) return;
++    const revision = (message as { documentRevision?: number }).documentRevision;
++    appendFileSync(
++        target,
++        `${JSON.stringify({ at: Date.now(), file, type: message.type, revision, page, step })}\n`,
++    );
++}
+diff --git a/apps/vscode-plugin/test/smoke/run-in-container.mjs b/apps/vscode-plugin/test/smoke/run-in-container.mjs
+index 97d91617..070e787b 100644
+--- a/apps/vscode-plugin/test/smoke/run-in-container.mjs
++++ b/apps/vscode-plugin/test/smoke/run-in-container.mjs
+@@ -44,7 +44,19 @@ const listDirectory = mkdtempSync(join(tmpdir(), "bpmn-modeler-vscode-smoke-"));
+ const fileList = join(listDirectory, "files.txt");
+ writeFileSync(fileList, workingTreeFiles().join("\0"));
+ 
+-const forwarded = ["VSCODE_SMOKE_VERSION", "VSCODE_SMOKE_FILTER"].filter(
++// SPIKE #3144: the spike suite's durations, runs and sizes.
++const forwarded = [
++    "VSCODE_SMOKE_VERSION",
++    "VSCODE_SMOKE_FILTER",
++    "SPIKE_BASE_S",
++    "SPIKE_PEER_S",
++    "SPIKE_LONG_S",
++    "SPIKE_RUNS",
++    "SPIKE_SIZES",
++    "SPIKE_LONG_SIZES",
++    "SPIKE_SKIP_SHORT",
++    "SPIKE_LONG_MODES",
++].filter(
+     (name) => process.env[name],
+ );
+ const started = Date.now();
+diff --git a/apps/vscode-plugin/test/smoke/support/driver/extension.cjs b/apps/vscode-plugin/test/smoke/support/driver/extension.cjs
+index 9573a63c..f0995aea 100644
+--- a/apps/vscode-plugin/test/smoke/support/driver/extension.cjs
++++ b/apps/vscode-plugin/test/smoke/support/driver/extension.cjs
+@@ -141,8 +141,86 @@ function unmergedFiles() {
+         );
+ }
+ 
++// SPIKE #3144: a peer that changes an open file every intervalMs through a WorkspaceEdit.
++let spikePeer;
++
++function startPeer({ path, intervalMs }) {
++    stopPeer();
++    const fsPath = vscode.Uri.file(String(path)).fsPath;
++    const state = { n: 0, edits: [], skipped: 0, failed: 0, busy: false, timer: undefined };
++    const tick = async () => {
++        if (state.busy) {
++            state.skipped += 1;
++            return;
++        }
++        const document = vscode.workspace.textDocuments.find(
++            (candidate) => candidate.uri.scheme === "file" && candidate.uri.fsPath === fsPath,
++        );
++        if (!document) {
++            state.failed += 1;
++            return;
++        }
++        const text = document.getText();
++        const match = /"PEER-(\d+)"/.exec(text);
++        if (!match) {
++            state.failed += 1;
++            return;
++        }
++        const next = Number(match[1]) + 1;
++        const at = match.index + 1;
++        const edit = new vscode.WorkspaceEdit();
++        edit.replace(
++            document.uri,
++            new vscode.Range(document.positionAt(at), document.positionAt(at + match[0].length - 2)),
++            `PEER-${next}`,
++        );
++        state.busy = true;
++        const start = Date.now();
++        try {
++            const applied = await vscode.workspace.applyEdit(edit);
++            if (applied) state.edits.push({ token: next, at: start, applyMs: Date.now() - start });
++            else state.failed += 1;
++        } catch {
++            state.failed += 1;
++        } finally {
++            state.busy = false;
++        }
++    };
++    state.timer = setInterval(() => void tick(), Number(intervalMs));
++    spikePeer = state;
++    return true;
++}
++
++function stopPeer() {
++    const state = spikePeer;
++    if (!state) return undefined;
++    clearInterval(state.timer);
++    spikePeer = undefined;
++    return { edits: state.edits, skipped: state.skipped, failed: state.failed };
++}
++
++function spikeHost() {
++    return {
++        renders: globalThis.__spike3144Renders ?? {},
++        env: process.env.SPIKE_HIDDEN_PAGE ?? null,
++        pid: process.pid,
++        version: vscode.version,
++        panels: vscode.window.tabGroups.all.map((group) => ({
++            viewColumn: group.viewColumn,
++            active: group.activeTab?.label ?? null,
++            tabs: group.tabs.map((tab) => tab.label),
++        })),
++    };
++}
++
+ function run(operation, payload) {
+     switch (operation) {
++        case "startPeer":
++            return startPeer(payload);
++        case "stopPeer":
++            return stopPeer();
++        case "spikeHost":
++            return spikeHost();
+         case "executeCommand":
+             return executeCommand(payload);
+         case "updateSetting":
+diff --git a/libs/editor-chrome/src/document/service/webviewDocumentSync.ts b/libs/editor-chrome/src/document/service/webviewDocumentSync.ts
+index 90781d6f..cdd4fc9a 100644
+--- a/libs/editor-chrome/src/document/service/webviewDocumentSync.ts
++++ b/libs/editor-chrome/src/document/service/webviewDocumentSync.ts
+@@ -188,12 +188,18 @@ export class WebviewDocumentSync implements FlushSource {
+         this.runningImport = new Promise<void>((resolve) => {
+             ended = resolve;
+         });
++        // SPIKE #3144: records each host import for the hidden-page measurement.
++        const spikeEntry = spikeImportStarted(content, documentRevision);
+         try {
+             await this.surface.importDocument(content);
++            spikeEntry.end = Date.now();
++            spikeEntry.ok = true;
+             this.latestDocument = { content };
+             this.revisions.markImported(documentRevision);
+             this.followReadability(this.readability?.textImported());
+         } catch (error) {
++            spikeEntry.end = Date.now();
++            spikeEntry.ok = false;
+             const cause = unreadableCauseOf(error);
+             if (cause) this.followReadability(this.readability?.textRejected(cause));
+             throw error;
+@@ -240,3 +246,30 @@ export class WebviewDocumentSync implements FlushSource {
+         }
+     }
+ }
++
++// SPIKE #3144: import log on the page's global, read by the VS Code smoke spike through the frame.
++interface SpikeImport {
++    revision: number;
++    start: number;
++    end?: number;
++    ok?: boolean;
++    length: number;
++    token: number | undefined;
++    visibility: string;
++}
++
++function spikeImportStarted(content: string | undefined, documentRevision: number): SpikeImport {
++    const spike = ((globalThis as { __spike3144?: { imports: SpikeImport[]; lastContent?: string } })
++        .__spike3144 ??= { imports: [] });
++    const match = content ? /"PEER-(\d+)"/.exec(content) : null;
++    const entry: SpikeImport = {
++        revision: documentRevision,
++        start: Date.now(),
++        length: content?.length ?? 0,
++        token: match ? Number(match[1]) : undefined,
++        visibility: typeof document === "undefined" ? "none" : document.visibilityState,
++    };
++    spike.imports.push(entry);
++    spike.lastContent = content;
++    return entry;
++}
+diff --git a/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts b/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts
+index 446bdbca..7721288a 100644
+--- a/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts
++++ b/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts
+@@ -121,6 +121,7 @@ export class BpmnModelerService {
+                         reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
+                     }),
+                 );
++                spikeRecordRender(editorId, outcome, snapshot.revision);
+                 if (outcome === "unloaded" || outcome === "owed") {
+                     return false;
+                 }
+@@ -196,3 +197,13 @@ export class BpmnModelerService {
+         return "failed";
+     }
+ }
++
++// SPIKE #3144: counts each document render per editor and outcome, read by the smoke driver.
++function spikeRecordRender(editorId: string, outcome: string, revision: number): void {
++    const all = ((globalThis as { __spike3144Renders?: Record<string, Record<string, number>> })
++        .__spike3144Renders ??= {});
++    const counts = (all[editorId] ??= {});
++    counts[outcome] = (counts[outcome] ?? 0) + 1;
++    counts.lastRevision = revision;
++    counts.lastAt = Date.now();
++}
+diff --git a/libs/standalone-extension/src/frontend-module.ts b/libs/standalone-extension/src/frontend-module.ts
+index ba87ad3e..c9d219bc 100644
+--- a/libs/standalone-extension/src/frontend-module.ts
++++ b/libs/standalone-extension/src/frontend-module.ts
+@@ -45,6 +45,7 @@ import { ModelerSecondaryWindowHandler } from "./adapter/in/modeler-secondary-wi
+ import { ModelerSecondaryWindowService } from "./adapter/in/modeler-secondary-window-service";
+ import { ModelerWindowService } from "./adapter/in/modeler-window-service";
+ import { StandardTextEditorContribution } from "./adapter/in/standard-text-editor-contribution";
++import { SpikeShellHandle } from "./adapter/in/spike-shell-handle";
+ 
+ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
+     bind(ModelerCustomEditorContribution).toSelf().inSingletonScope();
+@@ -77,4 +78,8 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
+ 
+     bind(StandardTextEditorContribution).toSelf().inSingletonScope();
+     bind(FrontendApplicationContribution).toService(StandardTextEditorContribution);
++
++    // SPIKE #3144
++    bind(SpikeShellHandle).toSelf().inSingletonScope();
++    bind(FrontendApplicationContribution).toService(SpikeShellHandle);
+ });

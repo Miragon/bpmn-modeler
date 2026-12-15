@@ -1,0 +1,4579 @@
+{
+ "flags": [
+  "--import",
+  "--align",
+  "--bottom",
+  "--burst"
+ ],
+ "spikeImport": true,
+ "align": true,
+ "mode": "display",
+ "bottom": true,
+ "hiddenEdit": false,
+ "steps": {
+  "launched": 1797333315757,
+  "activated": 1797333315759,
+  "openH": 1797333316762,
+  "openO": 1797333319680,
+  "timingProbe": 1797333323590,
+  "outsideWrite": 1797333336782,
+  "show": 1797333337895,
+  "smallEdit": 1797333339497,
+  "openRef": 1797333342021,
+  "burst": 1797333346941,
+  "shownBurst": 1797333358493
+ },
+ "versions": {
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.169 Electron/44.12.0 Safari/537.36"
+ },
+ "mainPanelHiddenMode": 0,
+ "shownBefore": {
+  "labels": {
+   "Start_H": {
+    "name": "Start",
+    "shape": {
+     "x": 182,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 188,
+     "y": 225,
+     "w": 25,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.89,
+      "y": 9.9,
+      "text": "Start",
+      "len": 23.18
+     }
+    ],
+    "bbox": {
+     "x": 0.89,
+     "y": 0.28,
+     "w": 23.98,
+     "h": 11.55
+    }
+   },
+   "Task_A": {
+    "name": "Check",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 32.99,
+      "y": 43.6,
+      "text": "Check",
+      "len": 33.95
+     }
+    ],
+    "bbox": {
+     "x": 32.99,
+     "y": 32.05,
+     "w": 35.64,
+     "h": 13.47
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.88
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.1
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.28,
+     "w": 16.24,
+     "h": 24.75
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 23.97
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.05,
+     "w": 25,
+     "h": 13.47
+    }
+   },
+   "Evt_New": null,
+   "Task_New": null,
+   "End_H": {
+    "name": "Done",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 697,
+     "y": 225,
+     "w": 27,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.35,
+      "y": 9.9,
+      "text": "Done",
+      "len": 26.25
+     }
+    ],
+    "bbox": {
+     "x": 0.35,
+     "y": 0.28,
+     "w": 26.25,
+     "h": 11.55
+    }
+   },
+   "Flow_yes": {
+    "name": "yes",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.08
+     }
+    ],
+    "bbox": {
+     "x": 0.44,
+     "y": 0.28,
+     "w": 17.37,
+     "h": 11.55
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.519608 0 0 0.519608 225.078 -35.3431)",
+  "container": {
+   "w": 827,
+   "h": 230
+  },
+  "activeLayerBBox": {
+   "x": 182,
+   "y": 145,
+   "w": 546,
+   "h": 255
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 230
+  }
+ },
+ "widgetShown": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 229.882px;",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "none",
+   "iframeRect": {
+    "width": 1231,
+    "height": 229.875
+   },
+   "iframeClient": {
+    "w": 1231,
+    "h": 230
+   },
+   "hiddenAncestry": [],
+   "mainPanelHiddenMode": 0
+  }
+ ],
+ "widgetHidden": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 229.882px;",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "none",
+   "iframeRect": {
+    "width": 0,
+    "height": 0
+   },
+   "iframeClient": {
+    "w": 0,
+    "h": 0
+   },
+   "hiddenAncestry": [
+    {
+     "tag": "DIV",
+     "id": "theia-bottom-content-panel",
+     "cls": "lm-Widget lm-DockPanel lm-SplitPanel-child lm-mod-hidden",
+     "display": "none",
+     "visibility": "visible",
+     "contentVisibility": "visible",
+     "transform": "none"
+    }
+   ],
+   "mainPanelHiddenMode": 0
+  }
+ ],
+ "hiddenProbeBefore": {
+  "labels": {
+   "Start_H": {
+    "name": "Start",
+    "shape": {
+     "x": 182,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 188,
+     "y": 225,
+     "w": 25,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.89,
+      "y": 9.9,
+      "text": "Start",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Task_A": {
+    "name": "Check",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 32.99,
+      "y": 43.6,
+      "text": "Check",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 0
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Evt_New": null,
+   "Task_New": null,
+   "End_H": {
+    "name": "Done",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 697,
+     "y": 225,
+     "w": 27,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.35,
+      "y": 9.9,
+      "text": "Done",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Flow_yes": {
+    "name": "yes",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.519608 0 0 0.519608 225.078 -35.3431)",
+  "container": {
+   "w": 0,
+   "h": 0
+  },
+  "activeLayerBBox": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "visibilityState": "visible",
+  "hasFocus": false,
+  "inner": {
+   "w": 1231,
+   "h": 230
+  }
+ },
+ "hiddenTiming": {
+  "timers10x50": 9680,
+  "rafPerSecond": 0,
+  "visibilityState": "visible"
+ },
+ "visibleTimingOther": {
+  "timers10x50": 501,
+  "rafPerSecond": 61,
+  "visibilityState": "visible"
+ },
+ "importedWhileHidden": true,
+ "hiddenImportLatencyMs": 103,
+ "hiddenAfterImport": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": -252,
+     "y": -18,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": -246,
+     "y": 25,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 0
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 0
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 0
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 0
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 0
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 0
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 0
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 0
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 0
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 0
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 0
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 0
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 0
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 0
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 0
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 0
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 0
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 0
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 0
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 0
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 665,
+     "y": 218,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 0
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 0
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 790,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 0
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 0
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 0
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 0
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 0
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 952,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 928,
+     "y": 218,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 0
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 0
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 0
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 0
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 0
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 0
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 0
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 0
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 0
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 0
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 0
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 0
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 0
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 0
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 0
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 0
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 0
+     }
+    ],
+    "bbox": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.519608 0 0 0.519608 225.078 -35.3431)",
+  "container": {
+   "w": 0,
+   "h": 0
+  },
+  "activeLayerBBox": {
+   "x": 0,
+   "y": 0,
+   "w": 0,
+   "h": 0
+  },
+  "visibilityState": "visible",
+  "hasFocus": false,
+  "inner": {
+   "w": 1231,
+   "h": 230
+  }
+ },
+ "widgetHiddenAfterImport": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 229.882px;",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "none",
+   "iframeRect": {
+    "width": 0,
+    "height": 0
+   },
+   "iframeClient": {
+    "w": 0,
+    "h": 0
+   },
+   "hiddenAncestry": [
+    {
+     "tag": "DIV",
+     "id": "theia-bottom-content-panel",
+     "cls": "lm-Widget lm-DockPanel lm-SplitPanel-child lm-mod-hidden",
+     "display": "none",
+     "visibility": "visible",
+     "contentVisibility": "visible",
+     "transform": "none"
+    }
+   ],
+   "mainPanelHiddenMode": 0
+  }
+ ],
+ "showToDrawnMs": 20,
+ "shownAfter": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": -252,
+     "y": -18,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": -246,
+     "y": 25,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.53
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.29
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.7
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 21.94
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.7
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.29
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.12
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.88
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.34
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.29
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.12
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.82
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.88
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.53
+     }
+    ],
+    "bbox": {
+     "x": 0.57,
+     "y": 0.44,
+     "w": 26.82,
+     "h": 184.22
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.71
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.26
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 83.9
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 61.96
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.24
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.26
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 29.97
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -9.06,
+     "w": 83.9,
+     "h": 99.02
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.82
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.11
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.44,
+     "w": 17.98,
+     "h": 25.82
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.01
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 34.14,
+     "w": 24.01,
+     "h": 12.62
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 665,
+     "y": 218,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.29
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 87.64
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 88.87
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": 0.44,
+     "w": 89.79,
+     "h": 39.02
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 790,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.29
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.3
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.58
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 75.91
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.25
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 37.96
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -1.86,
+     "w": 75.91,
+     "h": 84.62
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 952,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 928,
+     "y": 218,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.36
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.41
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.41
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": 0.44,
+     "w": 86.36,
+     "h": 39.02
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.06
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.11
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.23
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.23
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.58
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.65
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.65
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.65
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.41
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.18
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.18
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.58
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.53
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.65
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": 0.44,
+     "w": 18.48,
+     "h": 197.42
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.316986 0 0 0.316986 340.608 45.7057)",
+  "container": {
+   "w": 827,
+   "h": 230
+  },
+  "activeLayerBBox": {
+   "x": -252,
+   "y": -18,
+   "w": 1266.48,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 230
+  }
+ },
+ "counters": {
+  "outer": [
+   {
+    "at": 1797333336791,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 1,
+    "sample": "{\"channel\":\"message\",\"args\":{\"type\":\"BpmnFileQuery\",\"content\":\"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?>\\n<bpmn:definitions xmlns:bpmn=\\\"http://www.omg.org/spe"
+   },
+   {
+    "at": 1797333336811,
+    "dir": "page->host",
+    "channel": "do-update-state",
+    "sample": "{\"command\":\"do-update-state\",\"data\":\"{\\\"mode\\\":\\\"implement\\\",\\\"selectedElementIds\\\":[]}\"}"
+   },
+   {
+    "at": 1797333336811,
+    "dir": "page->host",
+    "channel": "do-update-state",
+    "sample": "{\"command\":\"do-update-state\",\"data\":\"{\\\"mode\\\":\\\"implement\\\",\\\"selectedElementIds\\\":[]}\"}"
+   },
+   {
+    "at": 1797333336811,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333336811,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333337914,
+    "dir": "host->page",
+    "channel": "focus"
+   },
+   {
+    "at": 1797333337914,
+    "dir": "page->host",
+    "channel": "onmessage",
+    "type": "UpdateLintResultsCommand"
+   },
+   {
+    "at": 1797333337923,
+    "dir": "host->page",
+    "channel": "focus"
+   },
+   {
+    "at": 1797333338028,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnlintInPageQuery"
+   },
+   {
+    "at": 1797333338036,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   }
+  ],
+  "inner": [
+   {
+    "at": 1797333336811,
+    "type": "BpmnFileQuery",
+    "rev": 1
+   },
+   {
+    "at": 1797333338028,
+    "type": "BpmnlintInPageQuery"
+   }
+  ],
+  "received": [
+   {
+    "revision": 1,
+    "receipt": "update",
+    "at": 1797333336792
+   }
+  ],
+  "imports": [
+   {
+    "revision": 1,
+    "start": 1797333336792,
+    "end": 1797333336811,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5148
+   }
+  ]
+ },
+ "posts": [
+  {
+   "at": 1797333336790,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+   "type": "BpmnFileQuery",
+   "revision": 1,
+   "page": "shown",
+   "step": "attempt"
+  },
+  {
+   "at": 1797333336791,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+   "type": "BpmnFileQuery",
+   "revision": 1,
+   "page": "shown",
+   "step": "delivered"
+  },
+  {
+   "at": 1797333338026,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+   "type": "BpmnlintInPageQuery",
+   "page": "shown",
+   "step": "attempt"
+  },
+  {
+   "at": 1797333338027,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+   "type": "BpmnlintInPageQuery",
+   "page": "shown",
+   "step": "delivered"
+  }
+ ],
+ "hiddenXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" exporter=\"Camunda Modeler\" exporterVersion=\"5.30.0\" modeler:executionPlatform=\"Camunda Cloud\" modeler:executionPlatformVersion=\"8.6.0\">\n  <bpmn:process id=\"Process_H\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"Start_H\" name=\"Customer order received through the web shop portal\">\n      <bpmn:outgoing>Flow_1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"Task_A\" name=\"Validate the incoming customer order against the credit limit and the payment terms\">\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"Gw_1\" name=\"OK?\">\n      <bpmn:incoming>Flow_2</bpmn:incoming>\n      <bpmn:outgoing>Flow_yes</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"Task_B\" name=\"Ship\">\n      <bpmn:incoming>Flow_yes</bpmn:incoming>\n      <bpmn:outgoing>Flow_4</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:intermediateThrowEvent id=\"Evt_New\" name=\"Notify the account manager about the decision\">\n      <bpmn:incoming>Flow_4</bpmn:incoming>\n      <bpmn:outgoing>Flow_5</bpmn:outgoing>\n    </bpmn:intermediateThrowEvent>\n    <bpmn:task id=\"Task_New\" name=\"Archive the order documents in the document management system\">\n      <bpmn:incoming>Flow_5</bpmn:incoming>\n      <bpmn:outgoing>Flow_6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"End_H\" name=\"Order completely fulfilled and archived\">\n      <bpmn:incoming>Flow_6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:task id=\"Spare\" name=\"Spare\" />\n    <bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_H\" targetRef=\"Task_A\" />\n    <bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_A\" targetRef=\"Gw_1\" />\n    <bpmn:sequenceFlow id=\"Flow_yes\" name=\"yes, the credit check passed without findings\" sourceRef=\"Gw_1\" targetRef=\"Task_B\" />\n    <bpmn:sequenceFlow id=\"Flow_4\" sourceRef=\"Task_B\" targetRef=\"Evt_New\" />\n    <bpmn:sequenceFlow id=\"Flow_5\" sourceRef=\"Evt_New\" targetRef=\"Task_New\" />\n    <bpmn:sequenceFlow id=\"Flow_6\" sourceRef=\"Task_New\" targetRef=\"End_H\" />\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Process_H\">\n      <bpmndi:BPMNShape id=\"Start_H_di\" bpmnElement=\"Start_H\">\n        <dc:Bounds x=\"148\" y=\"152\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"154\" y=\"195\" width=\"25\" height=\"185\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_A_di\" bpmnElement=\"Task_A\">\n        <dc:Bounds x=\"670\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Gw_1_di\" bpmnElement=\"Gw_1\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"825\" y=\"345\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"839\" y=\"315\" width=\"22\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_B_di\" bpmnElement=\"Task_B\">\n        <dc:Bounds x=\"930\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Evt_New_di\" bpmnElement=\"Evt_New\">\n        <dc:Bounds x=\"1092\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1065\" y=\"388\" width=\"90\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_New_di\" bpmnElement=\"Task_New\">\n        <dc:Bounds x=\"1190\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"End_H_di\" bpmnElement=\"End_H\">\n        <dc:Bounds x=\"1352\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1328\" y=\"388\" width=\"84\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Spare_di\" bpmnElement=\"Spare\">\n        <dc:Bounds x=\"940\" y=\"490\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">\n        <di:waypoint x=\"184\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"370\" />\n        <di:waypoint x=\"670\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">\n        <di:waypoint x=\"770\" y=\"370\" />\n        <di:waypoint x=\"825\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_yes_di\" bpmnElement=\"Flow_yes\">\n        <di:waypoint x=\"875\" y=\"370\" />\n        <di:waypoint x=\"930\" y=\"370\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"894\" y=\"352\" width=\"18\" height=\"198\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_4_di\" bpmnElement=\"Flow_4\">\n        <di:waypoint x=\"1030\" y=\"370\" />\n        <di:waypoint x=\"1092\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_5_di\" bpmnElement=\"Flow_5\">\n        <di:waypoint x=\"1128\" y=\"370\" />\n        <di:waypoint x=\"1190\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_6_di\" bpmnElement=\"Flow_6\">\n        <di:waypoint x=\"1290\" y=\"370\" />\n        <di:waypoint x=\"1352\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n",
+ "shownAfterEdit": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": 148,
+     "y": 152,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 154,
+     "y": 195,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.53
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.29
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.7
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 21.94
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.7
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.29
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.12
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.88
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.34
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.29
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.12
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.82
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.88
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.53
+     }
+    ],
+    "bbox": {
+     "x": 0.57,
+     "y": 0.44,
+     "w": 26.82,
+     "h": 184.22
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 670,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.71
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.26
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 83.9
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 61.96
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.24
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.26
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 29.97
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -9.06,
+     "w": 83.9,
+     "h": 99.02
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 825,
+     "y": 345,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 839,
+     "y": 315,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.82
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.11
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.44,
+     "w": 17.98,
+     "h": 25.82
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 930,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.01
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 34.14,
+     "w": 24.01,
+     "h": 12.62
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 1092,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1065,
+     "y": 388,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.29
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 87.64
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 88.87
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": 0.44,
+     "w": 89.79,
+     "h": 39.02
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 1190,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.29
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.3
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.58
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 75.91
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.25
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 37.96
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -1.86,
+     "w": 75.91,
+     "h": 84.62
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 1352,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1328,
+     "y": 388,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.36
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.41
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.41
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": 0.44,
+     "w": 86.36,
+     "h": 39.02
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 894,
+     "y": 352,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.06
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.11
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.23
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.23
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.58
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.65
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.65
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.65
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.41
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.18
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.18
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.58
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.53
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.65
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": 0.44,
+     "w": 18.48,
+     "h": 197.42
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.3169856369495392,0,0,0.3169856369495392,213.80829972870924,-8.184260427080062)",
+  "container": {
+   "w": 827,
+   "h": 230
+  },
+  "activeLayerBBox": {
+   "x": 148,
+   "y": 152,
+   "w": 1266.48,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 230
+  }
+ },
+ "refShown": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": -252,
+     "y": -18,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": -246,
+     "y": 25,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.59
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.37
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.72
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 21.98
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.72
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.37
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.2
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.94
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.37
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.33
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.2
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.88
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.94
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.54
+     }
+    ],
+    "bbox": {
+     "x": 0.46,
+     "y": 0.17,
+     "w": 26.99,
+     "h": 183.28
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.73
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.29
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 83.89
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 61.96
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.26
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.26
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 29.95
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -11.28,
+     "w": 83.89,
+     "h": 100.02
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.87
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.11
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.17,
+     "w": 16.32,
+     "h": 24.88
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 23.99
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 31.92,
+     "w": 25.1,
+     "h": 13.62
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 665,
+     "y": 218,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.44
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 87.87
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.11
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": 0.17,
+     "w": 90.01,
+     "h": 38.08
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 790,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.27
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.32
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.58
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 75.92
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.27
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 37.94
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -4.08,
+     "w": 75.92,
+     "h": 85.62
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 952,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 928,
+     "y": 218,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.62
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.59
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.5
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": 0.17,
+     "w": 86.62,
+     "h": 38.08
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.09
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.11
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.26
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.26
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.61
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.73
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.05
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.73
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.73
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.44
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.22
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.22
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.61
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.54
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.73
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": 0.17,
+     "w": 18.05,
+     "h": 196.48
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.51391 0 0 0.51391 265.505 93.3431)",
+  "container": {
+   "w": 827,
+   "h": 407
+  },
+  "activeLayerBBox": {
+   "x": -252,
+   "y": -18,
+   "w": 1266.75,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 407
+  }
+ },
+ "refXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" exporter=\"Camunda Modeler\" exporterVersion=\"5.30.0\" modeler:executionPlatform=\"Camunda Cloud\" modeler:executionPlatformVersion=\"8.6.0\">\n  <bpmn:process id=\"Process_H\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"Start_H\" name=\"Customer order received through the web shop portal\">\n      <bpmn:outgoing>Flow_1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"Task_A\" name=\"Validate the incoming customer order against the credit limit and the payment terms\">\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"Gw_1\" name=\"OK?\">\n      <bpmn:incoming>Flow_2</bpmn:incoming>\n      <bpmn:outgoing>Flow_yes</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"Task_B\" name=\"Ship\">\n      <bpmn:incoming>Flow_yes</bpmn:incoming>\n      <bpmn:outgoing>Flow_4</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:intermediateThrowEvent id=\"Evt_New\" name=\"Notify the account manager about the decision\">\n      <bpmn:incoming>Flow_4</bpmn:incoming>\n      <bpmn:outgoing>Flow_5</bpmn:outgoing>\n    </bpmn:intermediateThrowEvent>\n    <bpmn:task id=\"Task_New\" name=\"Archive the order documents in the document management system\">\n      <bpmn:incoming>Flow_5</bpmn:incoming>\n      <bpmn:outgoing>Flow_6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"End_H\" name=\"Order completely fulfilled and archived\">\n      <bpmn:incoming>Flow_6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:task id=\"Spare\" name=\"Spare\" />\n    <bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_H\" targetRef=\"Task_A\" />\n    <bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_A\" targetRef=\"Gw_1\" />\n    <bpmn:sequenceFlow id=\"Flow_yes\" name=\"yes, the credit check passed without findings\" sourceRef=\"Gw_1\" targetRef=\"Task_B\" />\n    <bpmn:sequenceFlow id=\"Flow_4\" sourceRef=\"Task_B\" targetRef=\"Evt_New\" />\n    <bpmn:sequenceFlow id=\"Flow_5\" sourceRef=\"Evt_New\" targetRef=\"Task_New\" />\n    <bpmn:sequenceFlow id=\"Flow_6\" sourceRef=\"Task_New\" targetRef=\"End_H\" />\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Process_H\">\n      <bpmndi:BPMNShape id=\"Start_H_di\" bpmnElement=\"Start_H\">\n        <dc:Bounds x=\"148\" y=\"152\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"154\" y=\"195\" width=\"25\" height=\"185\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_A_di\" bpmnElement=\"Task_A\">\n        <dc:Bounds x=\"670\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Gw_1_di\" bpmnElement=\"Gw_1\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"825\" y=\"345\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"839\" y=\"315\" width=\"22\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_B_di\" bpmnElement=\"Task_B\">\n        <dc:Bounds x=\"930\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Evt_New_di\" bpmnElement=\"Evt_New\">\n        <dc:Bounds x=\"1092\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1065\" y=\"388\" width=\"90\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_New_di\" bpmnElement=\"Task_New\">\n        <dc:Bounds x=\"1190\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"End_H_di\" bpmnElement=\"End_H\">\n        <dc:Bounds x=\"1352\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1328\" y=\"388\" width=\"84\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Spare_di\" bpmnElement=\"Spare\">\n        <dc:Bounds x=\"940\" y=\"490\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">\n        <di:waypoint x=\"184\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"370\" />\n        <di:waypoint x=\"670\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">\n        <di:waypoint x=\"770\" y=\"370\" />\n        <di:waypoint x=\"825\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_yes_di\" bpmnElement=\"Flow_yes\">\n        <di:waypoint x=\"875\" y=\"370\" />\n        <di:waypoint x=\"930\" y=\"370\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"894\" y=\"352\" width=\"18\" height=\"198\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_4_di\" bpmnElement=\"Flow_4\">\n        <di:waypoint x=\"1030\" y=\"370\" />\n        <di:waypoint x=\"1092\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_5_di\" bpmnElement=\"Flow_5\">\n        <di:waypoint x=\"1128\" y=\"370\" />\n        <di:waypoint x=\"1190\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_6_di\" bpmnElement=\"Flow_6\">\n        <di:waypoint x=\"1290\" y=\"370\" />\n        <di:waypoint x=\"1352\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n",
+ "refAfterEdit": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": 148,
+     "y": 152,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 154,
+     "y": 195,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.59
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.37
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.72
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 21.98
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.72
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.37
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.2
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.94
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.37
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.33
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.2
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.88
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.94
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.54
+     }
+    ],
+    "bbox": {
+     "x": 0.46,
+     "y": 0.17,
+     "w": 26.99,
+     "h": 183.28
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 670,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.73
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.29
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 83.89
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 61.96
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.26
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.26
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 29.95
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -11.28,
+     "w": 83.89,
+     "h": 100.02
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 825,
+     "y": 345,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 839,
+     "y": 315,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.87
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.11
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.17,
+     "w": 16.32,
+     "h": 24.88
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 930,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 23.99
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 31.92,
+     "w": 25.1,
+     "h": 13.62
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 1092,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1065,
+     "y": 388,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.44
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 87.87
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.11
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": 0.17,
+     "w": 90.01,
+     "h": 38.08
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 1190,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.27
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.32
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.58
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 75.92
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.27
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 37.94
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -4.08,
+     "w": 75.92,
+     "h": 85.62
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 1352,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1328,
+     "y": 388,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.62
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.59
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.5
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": 0.17,
+     "w": 86.62,
+     "h": 38.08
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 894,
+     "y": 352,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.09
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.11
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.26
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.26
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.61
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.73
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.05
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.73
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.73
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.44
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.22
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.22
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.61
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.54
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.73
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": 0.17,
+     "w": 18.05,
+     "h": 196.48
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.5139103531837463,0,0,0.5139103531837463,59.90539162937057,5.963126717908381)",
+  "container": {
+   "w": 827,
+   "h": 407
+  },
+  "activeLayerBBox": {
+   "x": 148,
+   "y": 152,
+   "w": 1266.75,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 407
+  }
+ },
+ "burst": {
+  "writes": [
+   {
+    "i": 1,
+    "at": 1797333348448
+   },
+   {
+    "i": 2,
+    "at": 1797333348649
+   },
+   {
+    "i": 3,
+    "at": 1797333348849
+   },
+   {
+    "i": 4,
+    "at": 1797333349050
+   },
+   {
+    "i": 5,
+    "at": 1797333349250
+   },
+   {
+    "i": 6,
+    "at": 1797333349451
+   },
+   {
+    "i": 7,
+    "at": 1797333349653
+   },
+   {
+    "i": 8,
+    "at": 1797333349854
+   },
+   {
+    "i": 9,
+    "at": 1797333350054
+   },
+   {
+    "i": 10,
+    "at": 1797333350255
+   },
+   {
+    "i": 11,
+    "at": 1797333350456
+   },
+   {
+    "i": 12,
+    "at": 1797333350656
+   },
+   {
+    "i": 13,
+    "at": 1797333350857
+   },
+   {
+    "i": 14,
+    "at": 1797333351059
+   },
+   {
+    "i": 15,
+    "at": 1797333351260
+   },
+   {
+    "i": 16,
+    "at": 1797333351460
+   },
+   {
+    "i": 17,
+    "at": 1797333351660
+   },
+   {
+    "i": 18,
+    "at": 1797333351862
+   },
+   {
+    "i": 19,
+    "at": 1797333352062
+   },
+   {
+    "i": 20,
+    "at": 1797333352262
+   }
+  ],
+  "lastTokenHidden": "Ship PEER-20",
+  "posts": [
+   {
+    "at": 1797333348454,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 2,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333348456,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 2,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333348705,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 3,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333348706,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 3,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333348904,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 4,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333348905,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 4,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333349105,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 5,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333349106,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 5,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333349305,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 6,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333349307,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 6,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333349506,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 7,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333349507,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 7,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333349709,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 8,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333349710,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 8,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333349909,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 9,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333349911,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 9,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333350110,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 10,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333350111,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 10,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333350312,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 11,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333350313,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 11,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333350512,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 12,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333350515,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 12,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333350711,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 13,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333350713,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 13,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333350913,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 14,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333350914,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 14,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333351114,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 15,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333351115,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 15,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333351315,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 16,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333351316,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 16,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333351515,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 17,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333351517,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 17,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333351716,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 18,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333351717,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 18,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333351919,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 19,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333351920,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 19,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333352117,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 20,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333352119,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 20,
+    "page": "shown",
+    "step": "delivered"
+   },
+   {
+    "at": 1797333352317,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 21,
+    "page": "shown",
+    "step": "attempt"
+   },
+   {
+    "at": 1797333352318,
+    "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-sOBG0D/hidden.bpmn",
+    "type": "BpmnFileQuery",
+    "revision": 21,
+    "page": "shown",
+    "step": "delivered"
+   }
+  ],
+  "outer": [
+   {
+    "at": 1797333348456,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 2,
+    "sample": "{\"channel\":\"message\",\"args\":{\"type\":\"BpmnFileQuery\",\"content\":\"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?>\\n<bpmn:definitions xmlns:bpmn=\\\"http://www.omg.org/spe"
+   },
+   {
+    "at": 1797333348474,
+    "dir": "page->host",
+    "channel": "do-update-state",
+    "sample": "{\"command\":\"do-update-state\",\"data\":\"{\\\"mode\\\":\\\"implement\\\",\\\"selectedElementIds\\\":[],\\\"rootElementId\\\":\\\"Process_H\\\",\\\"viewport\\\":{\\\"x\\\":-674.4731861198737,\\\""
+   },
+   {
+    "at": 1797333348474,
+    "dir": "page->host",
+    "channel": "do-update-state",
+    "sample": "{\"command\":\"do-update-state\",\"data\":\"{\\\"mode\\\":\\\"implement\\\",\\\"selectedElementIds\\\":[],\\\"rootElementId\\\":\\\"Process_H\\\",\\\"viewport\\\":{\\\"x\\\":-674.4731861198737,\\\""
+   },
+   {
+    "at": 1797333348474,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333348475,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333348475,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333348707,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 3
+   },
+   {
+    "at": 1797333348905,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 4
+   },
+   {
+    "at": 1797333348922,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333348922,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333348922,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333348922,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349107,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 5
+   },
+   {
+    "at": 1797333349286,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349286,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349286,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349286,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349307,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 6
+   },
+   {
+    "at": 1797333349507,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 7
+   },
+   {
+    "at": 1797333349710,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 8
+   },
+   {
+    "at": 1797333349723,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349723,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349723,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349723,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333349911,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 9
+   },
+   {
+    "at": 1797333350111,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 10
+   },
+   {
+    "at": 1797333350124,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350124,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350124,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350124,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350313,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 11
+   },
+   {
+    "at": 1797333350515,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 12
+   },
+   {
+    "at": 1797333350531,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350531,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350531,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350531,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350713,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 13
+   },
+   {
+    "at": 1797333350914,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 14
+   },
+   {
+    "at": 1797333350930,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350930,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350930,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333350931,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351115,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 15
+   },
+   {
+    "at": 1797333351283,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351283,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351283,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351283,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351316,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 16
+   },
+   {
+    "at": 1797333351517,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 17
+   },
+   {
+    "at": 1797333351717,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 18
+   },
+   {
+    "at": 1797333351728,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351728,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351728,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351728,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333351920,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 19
+   },
+   {
+    "at": 1797333352119,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 20
+   },
+   {
+    "at": 1797333352131,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333352131,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333352131,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333352131,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333352319,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 21
+   },
+   {
+    "at": 1797333353284,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333353284,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333353284,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333353284,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333356278,
+    "dir": "page->host",
+    "channel": "onmessage",
+    "type": "UpdateLintResultsCommand"
+   }
+  ],
+  "inner": [
+   {
+    "at": 1797333348471,
+    "type": "BpmnFileQuery",
+    "rev": 2,
+    "token": "1"
+   },
+   {
+    "at": 1797333348707,
+    "type": "BpmnFileQuery",
+    "rev": 3,
+    "token": "2"
+   },
+   {
+    "at": 1797333348921,
+    "type": "BpmnFileQuery",
+    "rev": 4,
+    "token": "3"
+   },
+   {
+    "at": 1797333349107,
+    "type": "BpmnFileQuery",
+    "rev": 5,
+    "token": "4"
+   },
+   {
+    "at": 1797333349307,
+    "type": "BpmnFileQuery",
+    "rev": 6,
+    "token": "5"
+   },
+   {
+    "at": 1797333349508,
+    "type": "BpmnFileQuery",
+    "rev": 7,
+    "token": "6"
+   },
+   {
+    "at": 1797333349723,
+    "type": "BpmnFileQuery",
+    "rev": 8,
+    "token": "7"
+   },
+   {
+    "at": 1797333349911,
+    "type": "BpmnFileQuery",
+    "rev": 9,
+    "token": "8"
+   },
+   {
+    "at": 1797333350123,
+    "type": "BpmnFileQuery",
+    "rev": 10,
+    "token": "9"
+   },
+   {
+    "at": 1797333350313,
+    "type": "BpmnFileQuery",
+    "rev": 11,
+    "token": "10"
+   },
+   {
+    "at": 1797333350531,
+    "type": "BpmnFileQuery",
+    "rev": 12,
+    "token": "11"
+   },
+   {
+    "at": 1797333350713,
+    "type": "BpmnFileQuery",
+    "rev": 13,
+    "token": "12"
+   },
+   {
+    "at": 1797333350930,
+    "type": "BpmnFileQuery",
+    "rev": 14,
+    "token": "13"
+   },
+   {
+    "at": 1797333351115,
+    "type": "BpmnFileQuery",
+    "rev": 15,
+    "token": "14"
+   },
+   {
+    "at": 1797333351317,
+    "type": "BpmnFileQuery",
+    "rev": 16,
+    "token": "15"
+   },
+   {
+    "at": 1797333351517,
+    "type": "BpmnFileQuery",
+    "rev": 17,
+    "token": "16"
+   },
+   {
+    "at": 1797333351728,
+    "type": "BpmnFileQuery",
+    "rev": 18,
+    "token": "17"
+   },
+   {
+    "at": 1797333351920,
+    "type": "BpmnFileQuery",
+    "rev": 19,
+    "token": "18"
+   },
+   {
+    "at": 1797333352131,
+    "type": "BpmnFileQuery",
+    "rev": 20,
+    "token": "19"
+   },
+   {
+    "at": 1797333352319,
+    "type": "BpmnFileQuery",
+    "rev": 21,
+    "token": "20"
+   }
+  ],
+  "received": [
+   {
+    "revision": 2,
+    "receipt": "update",
+    "at": 1797333348456
+   },
+   {
+    "revision": 3,
+    "receipt": "update",
+    "at": 1797333348707
+   },
+   {
+    "revision": 4,
+    "receipt": "update",
+    "at": 1797333348905
+   },
+   {
+    "revision": 5,
+    "receipt": "update",
+    "at": 1797333349107
+   },
+   {
+    "revision": 6,
+    "receipt": "update",
+    "at": 1797333349307
+   },
+   {
+    "revision": 7,
+    "receipt": "update",
+    "at": 1797333349508
+   },
+   {
+    "revision": 8,
+    "receipt": "update",
+    "at": 1797333349710
+   },
+   {
+    "revision": 9,
+    "receipt": "update",
+    "at": 1797333349911
+   },
+   {
+    "revision": 10,
+    "receipt": "update",
+    "at": 1797333350111
+   },
+   {
+    "revision": 11,
+    "receipt": "update",
+    "at": 1797333350313
+   },
+   {
+    "revision": 12,
+    "receipt": "update",
+    "at": 1797333350515
+   },
+   {
+    "revision": 13,
+    "receipt": "update",
+    "at": 1797333350713
+   },
+   {
+    "revision": 14,
+    "receipt": "update",
+    "at": 1797333350914
+   },
+   {
+    "revision": 15,
+    "receipt": "update",
+    "at": 1797333351115
+   },
+   {
+    "revision": 16,
+    "receipt": "update",
+    "at": 1797333351316
+   },
+   {
+    "revision": 17,
+    "receipt": "update",
+    "at": 1797333351517
+   },
+   {
+    "revision": 18,
+    "receipt": "update",
+    "at": 1797333351717
+   },
+   {
+    "revision": 19,
+    "receipt": "update",
+    "at": 1797333351920
+   },
+   {
+    "revision": 20,
+    "receipt": "update",
+    "at": 1797333352119
+   },
+   {
+    "revision": 21,
+    "receipt": "update",
+    "at": 1797333352319
+   }
+  ],
+  "imports": [
+   {
+    "revision": 2,
+    "start": 1797333348456,
+    "end": 1797333348471,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5488
+   },
+   {
+    "revision": 4,
+    "start": 1797333348906,
+    "end": 1797333348921,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5488
+   },
+   {
+    "revision": 5,
+    "start": 1797333349271,
+    "end": 1797333349285,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5488
+   },
+   {
+    "revision": 8,
+    "start": 1797333349710,
+    "end": 1797333349723,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5488
+   },
+   {
+    "revision": 10,
+    "start": 1797333350111,
+    "end": 1797333350123,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5488
+   },
+   {
+    "revision": 12,
+    "start": 1797333350515,
+    "end": 1797333350530,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 14,
+    "start": 1797333350914,
+    "end": 1797333350930,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 15,
+    "start": 1797333351271,
+    "end": 1797333351282,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 18,
+    "start": 1797333351717,
+    "end": 1797333351727,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 20,
+    "start": 1797333352119,
+    "end": 1797333352131,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 21,
+    "start": 1797333353271,
+    "end": 1797333353284,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   }
+  ],
+  "lastTokenShown": "Ship PEER-20"
+ },
+ "shownBurst": {
+  "writes": [
+   {
+    "i": 1,
+    "at": 1797333358494
+   },
+   {
+    "i": 2,
+    "at": 1797333358694
+   },
+   {
+    "i": 3,
+    "at": 1797333358896
+   },
+   {
+    "i": 4,
+    "at": 1797333359096
+   },
+   {
+    "i": 5,
+    "at": 1797333359296
+   },
+   {
+    "i": 6,
+    "at": 1797333359496
+   },
+   {
+    "i": 7,
+    "at": 1797333359696
+   },
+   {
+    "i": 8,
+    "at": 1797333359897
+   },
+   {
+    "i": 9,
+    "at": 1797333360097
+   },
+   {
+    "i": 10,
+    "at": 1797333360298
+   },
+   {
+    "i": 11,
+    "at": 1797333360498
+   },
+   {
+    "i": 12,
+    "at": 1797333360698
+   },
+   {
+    "i": 13,
+    "at": 1797333360899
+   },
+   {
+    "i": 14,
+    "at": 1797333361100
+   },
+   {
+    "i": 15,
+    "at": 1797333361300
+   },
+   {
+    "i": 16,
+    "at": 1797333361500
+   },
+   {
+    "i": 17,
+    "at": 1797333361701
+   },
+   {
+    "i": 18,
+    "at": 1797333361901
+   },
+   {
+    "i": 19,
+    "at": 1797333362102
+   },
+   {
+    "i": 20,
+    "at": 1797333362303
+   }
+  ],
+  "inner": [
+   {
+    "at": 1797333358515,
+    "type": "BpmnFileQuery",
+    "rev": 22
+   },
+   {
+    "at": 1797333358751,
+    "type": "BpmnFileQuery",
+    "rev": 23
+   },
+   {
+    "at": 1797333358953,
+    "type": "BpmnFileQuery",
+    "rev": 24
+   },
+   {
+    "at": 1797333359154,
+    "type": "BpmnFileQuery",
+    "rev": 25
+   },
+   {
+    "at": 1797333359353,
+    "type": "BpmnFileQuery",
+    "rev": 26
+   },
+   {
+    "at": 1797333359554,
+    "type": "BpmnFileQuery",
+    "rev": 27
+   },
+   {
+    "at": 1797333359757,
+    "type": "BpmnFileQuery",
+    "rev": 28
+   },
+   {
+    "at": 1797333359953,
+    "type": "BpmnFileQuery",
+    "rev": 29
+   },
+   {
+    "at": 1797333360154,
+    "type": "BpmnFileQuery",
+    "rev": 30
+   },
+   {
+    "at": 1797333360359,
+    "type": "BpmnFileQuery",
+    "rev": 31
+   },
+   {
+    "at": 1797333360554,
+    "type": "BpmnFileQuery",
+    "rev": 32
+   },
+   {
+    "at": 1797333360759,
+    "type": "BpmnFileQuery",
+    "rev": 33
+   },
+   {
+    "at": 1797333360955,
+    "type": "BpmnFileQuery",
+    "rev": 34
+   },
+   {
+    "at": 1797333361156,
+    "type": "BpmnFileQuery",
+    "rev": 35
+   },
+   {
+    "at": 1797333361357,
+    "type": "BpmnFileQuery",
+    "rev": 36
+   },
+   {
+    "at": 1797333361557,
+    "type": "BpmnFileQuery",
+    "rev": 37
+   },
+   {
+    "at": 1797333361757,
+    "type": "BpmnFileQuery",
+    "rev": 38
+   },
+   {
+    "at": 1797333361959,
+    "type": "BpmnFileQuery",
+    "rev": 39
+   },
+   {
+    "at": 1797333362161,
+    "type": "BpmnFileQuery",
+    "rev": 40
+   },
+   {
+    "at": 1797333362360,
+    "type": "BpmnFileQuery",
+    "rev": 41
+   }
+  ],
+  "received": [
+   {
+    "revision": 22,
+    "receipt": "update",
+    "at": 1797333358500
+   },
+   {
+    "revision": 23,
+    "receipt": "update",
+    "at": 1797333358751
+   },
+   {
+    "revision": 24,
+    "receipt": "update",
+    "at": 1797333358953
+   },
+   {
+    "revision": 25,
+    "receipt": "update",
+    "at": 1797333359154
+   },
+   {
+    "revision": 26,
+    "receipt": "update",
+    "at": 1797333359353
+   },
+   {
+    "revision": 27,
+    "receipt": "update",
+    "at": 1797333359554
+   },
+   {
+    "revision": 28,
+    "receipt": "update",
+    "at": 1797333359757
+   },
+   {
+    "revision": 29,
+    "receipt": "update",
+    "at": 1797333359953
+   },
+   {
+    "revision": 30,
+    "receipt": "update",
+    "at": 1797333360154
+   },
+   {
+    "revision": 31,
+    "receipt": "update",
+    "at": 1797333360359
+   },
+   {
+    "revision": 32,
+    "receipt": "update",
+    "at": 1797333360554
+   },
+   {
+    "revision": 33,
+    "receipt": "update",
+    "at": 1797333360759
+   },
+   {
+    "revision": 34,
+    "receipt": "update",
+    "at": 1797333360955
+   },
+   {
+    "revision": 35,
+    "receipt": "update",
+    "at": 1797333361156
+   },
+   {
+    "revision": 36,
+    "receipt": "update",
+    "at": 1797333361357
+   },
+   {
+    "revision": 37,
+    "receipt": "update",
+    "at": 1797333361557
+   },
+   {
+    "revision": 38,
+    "receipt": "update",
+    "at": 1797333361757
+   },
+   {
+    "revision": 39,
+    "receipt": "update",
+    "at": 1797333361958
+   },
+   {
+    "revision": 40,
+    "receipt": "update",
+    "at": 1797333362161
+   },
+   {
+    "revision": 41,
+    "receipt": "update",
+    "at": 1797333362360
+   }
+  ],
+  "imports": [
+   {
+    "revision": 22,
+    "start": 1797333358500,
+    "end": 1797333358515,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 23,
+    "start": 1797333358815,
+    "end": 1797333358831,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 24,
+    "start": 1797333359131,
+    "end": 1797333359145,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 26,
+    "start": 1797333359445,
+    "end": 1797333359459,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 28,
+    "start": 1797333359759,
+    "end": 1797333359773,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 29,
+    "start": 1797333360074,
+    "end": 1797333360093,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5489
+   },
+   {
+    "revision": 31,
+    "start": 1797333360393,
+    "end": 1797333360409,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   },
+   {
+    "revision": 32,
+    "start": 1797333360710,
+    "end": 1797333360726,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   },
+   {
+    "revision": 34,
+    "start": 1797333361027,
+    "end": 1797333361039,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   },
+   {
+    "revision": 35,
+    "start": 1797333361340,
+    "end": 1797333361353,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   },
+   {
+    "revision": 37,
+    "start": 1797333361654,
+    "end": 1797333361666,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   },
+   {
+    "revision": 39,
+    "start": 1797333361966,
+    "end": 1797333361981,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   },
+   {
+    "revision": 40,
+    "start": 1797333362281,
+    "end": 1797333362300,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   },
+   {
+    "revision": 41,
+    "start": 1797333362600,
+    "end": 1797333362615,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5490
+   }
+  ],
+  "lastToken": "Ship SHOWN-20"
+ },
+ "ok": true
+}

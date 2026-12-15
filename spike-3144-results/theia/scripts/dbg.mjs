@@ -1,0 +1,16 @@
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { mkdtempSync } from "node:fs";
+import { setTimeout as delay } from "node:timers/promises";
+const S = "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia";
+const appDirectory = path.join(S, "work/apps/standalone");
+const require = createRequire(path.join(appDirectory, "package.json"));
+const { chromium } = require("playwright-core");
+const home = mkdtempSync(path.join(S, "tmp-home-")); const ws = mkdtempSync(path.join(S, "tmp-ws-"));
+const proc = spawn(require("electron"), [path.join(appDirectory, "scripts/theia-electron-main.js"), ws, "--remote-debugging-port=9555"], { cwd: appDirectory, detached: true, env: { ...process.env, HOME: home }, stdio: "ignore" });
+await delay(8000);
+const r = await fetch("http://127.0.0.1:9555/json/list"); console.log((await r.json()).map(t => t.type + " " + t.url.slice(0, 90)));
+const b = await chromium.connectOverCDP("http://127.0.0.1:9555");
+for (const c of b.contexts()) for (const p of c.pages()) console.log("page", p.url().slice(0, 90), await p.locator("#theia-app-shell").count().catch(e => e.message));
+process.kill(-proc.pid, "SIGKILL"); process.exit(0);

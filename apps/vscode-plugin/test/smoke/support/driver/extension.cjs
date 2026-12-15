@@ -141,8 +141,86 @@ function unmergedFiles() {
         );
 }
 
+// SPIKE #3144: a peer that changes an open file every intervalMs through a WorkspaceEdit.
+let spikePeer;
+
+function startPeer({ path, intervalMs }) {
+    stopPeer();
+    const fsPath = vscode.Uri.file(String(path)).fsPath;
+    const state = { n: 0, edits: [], skipped: 0, failed: 0, busy: false, timer: undefined };
+    const tick = async () => {
+        if (state.busy) {
+            state.skipped += 1;
+            return;
+        }
+        const document = vscode.workspace.textDocuments.find(
+            (candidate) => candidate.uri.scheme === "file" && candidate.uri.fsPath === fsPath,
+        );
+        if (!document) {
+            state.failed += 1;
+            return;
+        }
+        const text = document.getText();
+        const match = /"PEER-(\d+)"/.exec(text);
+        if (!match) {
+            state.failed += 1;
+            return;
+        }
+        const next = Number(match[1]) + 1;
+        const at = match.index + 1;
+        const edit = new vscode.WorkspaceEdit();
+        edit.replace(
+            document.uri,
+            new vscode.Range(document.positionAt(at), document.positionAt(at + match[0].length - 2)),
+            `PEER-${next}`,
+        );
+        state.busy = true;
+        const start = Date.now();
+        try {
+            const applied = await vscode.workspace.applyEdit(edit);
+            if (applied) state.edits.push({ token: next, at: start, applyMs: Date.now() - start });
+            else state.failed += 1;
+        } catch {
+            state.failed += 1;
+        } finally {
+            state.busy = false;
+        }
+    };
+    state.timer = setInterval(() => void tick(), Number(intervalMs));
+    spikePeer = state;
+    return true;
+}
+
+function stopPeer() {
+    const state = spikePeer;
+    if (!state) return undefined;
+    clearInterval(state.timer);
+    spikePeer = undefined;
+    return { edits: state.edits, skipped: state.skipped, failed: state.failed };
+}
+
+function spikeHost() {
+    return {
+        renders: globalThis.__spike3144Renders ?? {},
+        env: process.env.SPIKE_HIDDEN_PAGE ?? null,
+        pid: process.pid,
+        version: vscode.version,
+        panels: vscode.window.tabGroups.all.map((group) => ({
+            viewColumn: group.viewColumn,
+            active: group.activeTab?.label ?? null,
+            tabs: group.tabs.map((tab) => tab.label),
+        })),
+    };
+}
+
 function run(operation, payload) {
     switch (operation) {
+        case "startPeer":
+            return startPeer(payload);
+        case "stopPeer":
+            return stopPeer();
+        case "spikeHost":
+            return spikeHost();
         case "executeCommand":
             return executeCommand(payload);
         case "updateSetting":

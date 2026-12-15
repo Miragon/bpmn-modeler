@@ -1,0 +1,16 @@
+{
+ "flags": [
+  "--import",
+  "--burst"
+ ],
+ "spikeImport": true,
+ "align": false,
+ "mode": "display",
+ "steps": {},
+ "versions": {
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.169 Electron/44.12.0 Safari/537.36"
+ },
+ "mainPanelHiddenMode": 0,
+ "ok": false,
+ "error": "Error: timed out after 90000 ms: canvas of hidden.bpmn\n    at poll (file:///tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/scripts/app.mjs:20:42)\n    at async file:///tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/scripts/run.mjs:60:15"
+}

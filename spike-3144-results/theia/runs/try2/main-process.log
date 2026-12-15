@@ -1,0 +1,130 @@
+Electron main: loading modules... [0.297 s since electron main start]
+Electron main: container created [0.453 s since electron main start]
+Electron main: modules loaded [0.454 s since electron main start]
+Electron main: resolving application [0.454 s since electron main start]
+Electron main: application resolved [0.458 s since electron main start]
+[445246:1215/101105.689380:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:9883/devtools/browser/007f026f-46ba-4139-9d44-3ce79228601f
+[445246:1215/101105.716162:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+Showing splash screen
+SplashScreen options {
+  content: 'resources/splash.html',
+  width: 480,
+  height: 320,
+  minDuration: 1000,
+  maxDuration: 30000
+}
+[445246:1215/101105.738365:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+Showing splash screen early
+TU: error: ../src/freedreno/vulkan/tu_knl.cc:395: failed to open device /dev/dri/renderD128 (VK_ERROR_INCOMPATIBLE_DRIVER)
+[445246:1215/101105.767842:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[445246:1215/101105.768325:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[445246:1215/101105.778517:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+Backend main: entry point loaded [0.232 s since backend process start]
+Backend server: loading modules... [0.233 s since backend process start]
+Backend server: container created [0.385 s since backend process start]
+Backend server: modules loaded [0.454 s since backend process start]
+Backend server: resolving application [0.465 s since backend process start]
+2026-12-15T10:11:06.178Z plugin-ext:PluginApiContribution INFO Configuring to accept webviews on '^.+\.webview\..+$' hostname.
+2026-12-15T10:11:06.251Z core:Stopwatch WARN Backend PluginLocalizationServer.initialize took longer than the expected maximum 50 milliseconds: 108.4 ms [0.585 s since backend process start]
+2026-12-15T10:11:06.271Z core:EnvVariablesServerImpl INFO Configuration directory URI: 'file:///tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-home-QUFY1m/.miragon-bpmn-modeler'
+2026-12-15T10:11:06.272Z core:Stopwatch WARN Backend ShellIntegrationInjector.initialize took longer than the expected maximum 50 milliseconds: 129.2 ms [0.606 s since backend process start]
+2026-12-15T10:11:06.277Z core:BackendApplication INFO configured all backend app contributions
+2026-12-15T10:11:06.279Z core:SettingServiceImpl INFO Settings file not found at '/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-home-QUFY1m/.miragon-bpmn-modeler/backend-settings.json'. Falling back to defaults.
+2026-12-15T10:11:06.282Z core:BackendApplication INFO Theia app listening on http://127.0.0.1:44645.
+2026-12-15T10:11:06.293Z core:Stopwatch INFO Backend application startup sequence completed (async work may still be pending): 18.1 ms [0.627 s since backend process start]
+2026-12-15T10:11:06.293Z core:Stopwatch INFO All backend contributions settled: 160.3 ms [0.627 s since backend process start]
+2026-12-15T10:11:06.294Z plugin-ext:LocalPluginDeployerResolver WARN The local plugin referenced by local-dir:/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-home-QUFY1m/.miragon-bpmn-modeler/plugins does not exist.
+2026-12-15T10:11:06.295Z plugin-ext:LocalPluginDeployerResolver WARN The local plugin referenced by local-dir:/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-home-QUFY1m/.miragon-bpmn-modeler/deployedPlugins does not exist.
+Starting backend: 663.8 ms [1.129 s since electron main start]
+Attaching security token: 2.0 ms [1.131 s since electron main start]
+ElectronMessagingContribution.onStart: 5.9 ms [1.138 s since electron main start]
+TheiaMainApi.onStart: 4.7 ms [1.138 s since electron main start]
+ElectronApi.onStart: 0.4 ms [1.138 s since electron main start]
+Starting contributions: 6.9 ms [1.138 s since electron main start]
+Startup sequence completed: 674.2 ms [1.138 s since electron main start]
+2026-12-15T10:11:06.368Z core:Stopwatch INFO Resolve plugins list: 87.8 ms [0.701 s since backend process start]
+2026-12-15T10:11:06.543Z core:Stopwatch INFO Deploy batch of 89 accepted plugins: 174.6 ms [0.876 s since backend process start]
+2026-12-15T10:11:06.543Z core:Stopwatch INFO Deploy plugins list: 263.0 ms [0.877 s since backend process start]
+2026-12-15T10:11:07.047Z core:WebsocketFrontendConnectionService INFO creating connection for 1
+Opening channel for service path '/services/electron-window'.
+2026-12-15T10:11:07.908Z core:FrontendStopwatch INFO Start frontend contributions: 332.6 ms [1.586 s since frontend page start]
+2026-12-15T10:11:07.908Z core:FrontendApplicationStateService INFO Changed application state from 'init' to 'started_contributions'.
+2026-12-15T10:11:07.960Z core:FrontendStopwatch INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Waiting for backend deployment: 60.7 ms [1.646 s since frontend page start]
+[445246:1215/101108.166885:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+2026-12-15T10:11:08.257Z plugin-ext:HostedPluginProcess INFO [hosted-plugin: 445434] PLUGIN_HOST(445434) starting instance
+2026-12-15T10:11:08.493Z core:FrontendStopwatch INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Sync of 89 plugins: 507.0 ms [2.153 s since frontend page start]
+2026-12-15T10:11:08.704Z core:FrontendApplicationStateService INFO Changed application state from 'started_contributions' to 'attached_shell'.
+2026-12-15T10:11:08.704Z core:ShellLayoutRestorer INFO >>> Restoring the layout state...
+2026-12-15T10:11:08.711Z plugin-ext:HostedPluginSupport INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Loading plugin contributions
+2026-12-15T10:11:08.711Z core:FrontendStopwatch INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Load contributions of 89 plugins: 138.5 ms [2.396 s since frontend page start]
+2026-12-15T10:11:08.711Z core:PreferenceSchemaServiceImpl WARN Trying to register default override for non-existent preference: workbench.editor.restoreViewState
+2026-12-15T10:11:08.711Z core:PreferenceSchemaServiceImpl WARN Trying to register default override for non-existent preference: workbench.editor.restoreViewState
+2026-12-15T10:11:08.718Z core:ShellLayoutRestorer INFO <<< Nothing to restore.
+2026-12-15T10:11:08.752Z monaco:TextmateRegistry WARN 'cpp' language is remapped from 'source.cpp.embedded.macro' to 'source.cpp' scope
+2026-12-15T10:11:08.752Z monaco:TextmateRegistry WARN a registered grammar configuration for 'cpp' language is overridden
+2026-12-15T10:11:08.753Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.html]: Language for 'source.smarty' not found.
+2026-12-15T10:11:08.754Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.vs_net' not found.
+2026-12-15T10:11:08.754Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.dosbatch' not found.
+2026-12-15T10:11:08.754Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.coffee' not found.
+2026-12-15T10:11:08.754Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.objc' not found.
+2026-12-15T10:11:08.754Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.perl6' not found.
+2026-12-15T10:11:08.754Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.scala' not found.
+2026-12-15T10:11:08.754Z monaco:TextmateRegistry WARN 'php' language is remapped from 'source.php' to 'text.html.php' scope
+2026-12-15T10:11:08.755Z monaco:TextmateRegistry WARN a registered grammar configuration for 'php' language is overridden
+[renderer:info] 2026-12-15T10:11:08.459Z core:FrontendStopwatch INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Sync of 89 plugins: 507.0 ms [2.153 s since frontend page start]
+[renderer:info] 2026-12-15T10:11:08.703Z core:FrontendApplicationStateService INFO Changed application state from 'started_contributions' to 'attached_shell'.
+[renderer:info] 2026-12-15T10:11:08.703Z core:ShellLayoutRestorer INFO >>> Restoring the layout state...
+[renderer:info] 2026-12-15T10:11:08.704Z plugin-ext:HostedPluginSupport INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Loading plugin contributions
+[renderer:warning] 2026-12-15T10:11:08.705Z core:PreferenceSchemaServiceImpl WARN Trying to register default override for non-existent preference: workbench.editor.restoreViewState
+[renderer:warning] 2026-12-15T10:11:08.705Z core:PreferenceSchemaServiceImpl WARN Trying to register default override for non-existent preference: workbench.editor.restoreViewState
+[renderer:info] 2026-12-15T10:11:08.706Z core:FrontendStopwatch INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Load contributions of 89 plugins: 138.5 ms [2.396 s since frontend page start]
+[445246:1215/101108.861303:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[renderer:info] 2026-12-15T10:11:08.712Z core:ShellLayoutRestorer INFO <<< Nothing to restore.
+[renderer:warning] 2026-12-15T10:11:08.749Z monaco:TextmateRegistry WARN 'cpp' language is remapped from 'source.cpp.embedded.macro' to 'source.cpp' scope
+[renderer:warning] 2026-12-15T10:11:08.750Z monaco:TextmateRegistry WARN a registered grammar configuration for 'cpp' language is overridden
+[renderer:warning] 2026-12-15T10:11:08.752Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.html]: Language for 'source.smarty' not found.
+[renderer:warning] 2026-12-15T10:11:08.752Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.vs_net' not found.
+[renderer:warning] 2026-12-15T10:11:08.752Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.dosbatch' not found.
+[renderer:warning] 2026-12-15T10:11:08.752Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.coffee' not found.
+[renderer:warning] 2026-12-15T10:11:08.752Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.objc' not found.
+[renderer:warning] 2026-12-15T10:11:08.752Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.perl6' not found.
+[renderer:warning] 2026-12-15T10:11:08.752Z plugin-ext:PluginContributionHandler WARN [1d43fc4d-380b-4514-9e4c-1b4992eaf812][vscode.markdown]: Language for 'meta.embedded.block.scala' not found.
+[renderer:warning] 2026-12-15T10:11:08.752Z monaco:TextmateRegistry WARN 'php' language is remapped from 'source.php' to 'text.html.php' scope
+[renderer:warning] 2026-12-15T10:11:08.752Z monaco:TextmateRegistry WARN a registered grammar configuration for 'php' language is overridden
+2026-12-15T10:11:09.212Z core:FrontendStopwatch WARN Frontend TerminalFrontendContribution.initializeLayout took longer than the expected maximum 100 milliseconds: 472.2 ms [2.902 s since frontend page start]
+[renderer:warning] 2026-12-15T10:11:09.211Z core:FrontendStopwatch WARN Frontend TerminalFrontendContribution.initializeLayout took longer than the expected maximum 100 milliseconds: 472.2 ms [2.902 s since frontend page start]
+2026-12-15T10:11:09.279Z core:FrontendStopwatch INFO Initialize the workbench layout: 707.1 ms [2.964 s since frontend page start]
+[renderer:info] 2026-12-15T10:11:09.277Z core:FrontendStopwatch INFO Initialize the workbench layout: 707.1 ms [2.964 s since frontend page start]
+[renderer:info] 2026-12-15T10:11:09.279Z core:FrontendApplicationStateService INFO Changed application state from 'attached_shell' to 'initialized_layout'.
+2026-12-15T10:11:09.281Z core:FrontendApplicationStateService INFO Changed application state from 'attached_shell' to 'initialized_layout'.
+[445246:1215/101109.441332:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+2026-12-15T10:11:09.675Z core:Stopwatch INFO Frontend application startup sequence completed (async work may still be pending): 1962.7 ms [4.009 s since backend process start]
+2026-12-15T10:11:09.675Z core:FrontendStopwatch INFO Reveal the workbench UI (start fading out the loading indicator): 324.2 ms [3.328 s since frontend page start]
+[renderer:info] 2026-12-15T10:11:09.674Z core:FrontendStopwatch INFO Reveal the workbench UI (start fading out the loading indicator): 324.2 ms [3.328 s since frontend page start]
+2026-12-15T10:11:09.677Z core:FrontendApplicationStateService INFO Changed application state from 'initialized_layout' to 'ready'.
+2026-12-15T10:11:09.677Z core:FrontendStopwatch INFO All frontend contributions settled: 2075.7 ms [3.329 s since frontend page start]
+[renderer:info] 2026-12-15T10:11:09.676Z core:FrontendApplicationStateService INFO Changed application state from 'initialized_layout' to 'ready'.
+[renderer:info] 2026-12-15T10:11:09.676Z core:FrontendStopwatch INFO All frontend contributions settled: 2075.7 ms [3.329 s since frontend page start]
+[445246:1215/101110.025025:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+2026-12-15T10:11:10.076Z plugin-host INFO PLUGIN_HOST(445434): PluginManagerExtImpl/init()
+[renderer:info] 2026-12-15T10:11:10.076Z plugin-host INFO PLUGIN_HOST(445434): PluginManagerExtImpl/init()
+2026-12-15T10:11:10.289Z plugin-manager WARN Unsupported activation events: onProfile, onProfile:github, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+2026-12-15T10:11:10.289Z plugin-manager WARN Unsupported activation events: onOpenExternalUri:http, onOpenExternalUri:https, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+2026-12-15T10:11:10.289Z plugin-manager WARN Unsupported activation events: onWalkthrough:nodejsWelcome, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+2026-12-15T10:11:10.289Z plugin-manager WARN Unsupported activation events: onEditSession:file, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+2026-12-15T10:11:10.289Z plugin-manager WARN Unsupported activation events: onTunnel, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+[renderer:warning] 2026-12-15T10:11:10.288Z plugin-manager WARN Unsupported activation events: onProfile, onProfile:github, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+[renderer:warning] 2026-12-15T10:11:10.288Z plugin-manager WARN Unsupported activation events: onOpenExternalUri:http, onOpenExternalUri:https, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+[renderer:warning] 2026-12-15T10:11:10.288Z plugin-manager WARN Unsupported activation events: onWalkthrough:nodejsWelcome, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+[renderer:warning] 2026-12-15T10:11:10.288Z plugin-manager WARN Unsupported activation events: onEditSession:file, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+[renderer:warning] 2026-12-15T10:11:10.288Z plugin-manager WARN Unsupported activation events: onTunnel, please open an issue: https://github.com/eclipse-theia/theia/issues/new
+2026-12-15T10:11:10.620Z plugin-ext:HostedPluginSupport INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Starting plugins.
+[renderer:info] 2026-12-15T10:11:10.613Z plugin-ext:HostedPluginSupport INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Starting plugins.
+2026-12-15T10:11:10.903Z core:FrontendStopwatch INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Start of 89 plugins: 2199.8 ms [4.597 s since frontend page start]
+[renderer:info] 2026-12-15T10:11:10.903Z core:FrontendStopwatch INFO [1d43fc4d-380b-4514-9e4c-1b4992eaf812] Start of 89 plugins: 2199.8 ms [4.597 s since frontend page start]
+[445246:1215/101241.985946:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[445246:1215/101241.986003:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[445246:1215/101241.986048:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[445246:1215/101241.986063:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 

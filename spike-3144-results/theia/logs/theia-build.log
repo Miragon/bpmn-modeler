@@ -1,0 +1,19 @@
+patch-package 8.0.1
+Applying patches...
+@lumino/widgets@2.7.5 ✔
+opfs-worker@1.3.1 ✔
+Found cached ffmpeg library.
+Hashes are equal, not replacing the ffmpeg library.
+"/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/work/node_modules/electron/dist/libffmpeg.so" does not contain proprietary codecs (13 found).
+[build/browser] Build started
+
+[build/browser] Finished with 0 errors in 1530ms.
+
+[build/node] Build started
+
+[build/node] Finished with 0 errors in 842ms.
+
+[build/electron] Build started
+
+[build/electron] Finished with 0 errors in 29ms.
+

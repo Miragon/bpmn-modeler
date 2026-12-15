@@ -1,0 +1,3609 @@
+{
+ "flags": [
+  "--import",
+  "--align",
+  "--hiddenEdit",
+  "--mode",
+  "scale"
+ ],
+ "spikeImport": true,
+ "align": true,
+ "mode": "scale",
+ "bottom": false,
+ "hiddenEdit": true,
+ "steps": {
+  "launched": 1797333521443,
+  "activated": 1797333521445,
+  "openH": 1797333522449,
+  "openO": 1797333524918,
+  "timingProbe": 1797333527805,
+  "outsideWrite": 1797333530817,
+  "hiddenEdit": 1797333531932,
+  "hiddenEdit:returned": 1797333532320,
+  "show": 1797333534834,
+  "smallEdit": 1797333536465,
+  "openRef": 1797333538975
+ },
+ "versions": {
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.7977.169 Electron/44.12.0 Safari/537.36"
+ },
+ "mainPanelHiddenMode": 1,
+ "shownBefore": {
+  "labels": {
+   "Start_H": {
+    "name": "Start",
+    "shape": {
+     "x": 182,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 188,
+     "y": 225,
+     "w": 25,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.89,
+      "y": 9.9,
+      "text": "Start",
+      "len": 23.23
+     }
+    ],
+    "bbox": {
+     "x": 0.89,
+     "y": -0.1,
+     "w": 23.23,
+     "h": 12
+    }
+   },
+   "Task_A": {
+    "name": "Check",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 32.99,
+      "y": 43.6,
+      "text": "Check",
+      "len": 34.02
+     }
+    ],
+    "bbox": {
+     "x": 32.99,
+     "y": 32.6,
+     "w": 35.01,
+     "h": 14
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.91
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.13
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": -0.1,
+     "w": 16.56,
+     "h": 25.2
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.03
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.6,
+     "w": 24.34,
+     "h": 14
+    }
+   },
+   "Evt_New": null,
+   "Task_New": null,
+   "End_H": {
+    "name": "Done",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 697,
+     "y": 225,
+     "w": 27,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.35,
+      "y": 9.9,
+      "text": "Done",
+      "len": 26.3
+     }
+    ],
+    "bbox": {
+     "x": 0.35,
+     "y": -0.1,
+     "w": 26.3,
+     "h": 12
+    }
+   },
+   "Flow_yes": {
+    "name": "yes",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     }
+    ],
+    "bbox": {
+     "x": 0.44,
+     "y": -0.1,
+     "w": 17.62,
+     "h": 12
+    }
+   }
+  },
+  "viewportTransform": "matrix(1 0 0 1 1.5 62.55)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": 182,
+   "y": 144.9,
+   "w": 546,
+   "h": 255.1
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "widgetShown": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 694px;",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "none",
+   "iframeRect": {
+    "width": 1231,
+    "height": 694
+   },
+   "iframeClient": {
+    "w": 1231,
+    "h": 694
+   },
+   "hiddenAncestry": [],
+   "mainPanelHiddenMode": 1
+  }
+ ],
+ "widgetHidden": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 694px; will-change: transform; transform: scale(0);",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "matrix(0, 0, 0, 0, 0, 0)",
+   "iframeRect": {
+    "width": 0,
+    "height": 0
+   },
+   "iframeClient": {
+    "w": 1231,
+    "h": 694
+   },
+   "hiddenAncestry": [
+    {
+     "tag": "DIV",
+     "id": "plugin-custom-editor:file:///tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-NPlFj1/hidden.bpmn:fbad6fd3-af9b-4ac4-bfa5-85e2810bfd61",
+     "cls": "lm-Widget theia-webview lm-DockPanel-widget",
+     "display": "flex",
+     "visibility": "visible",
+     "contentVisibility": "visible",
+     "transform": "matrix(0, 0, 0, 0, 0, 0)"
+    }
+   ],
+   "mainPanelHiddenMode": 1
+  }
+ ],
+ "hiddenProbeBefore": {
+  "labels": {
+   "Start_H": {
+    "name": "Start",
+    "shape": {
+     "x": 182,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 188,
+     "y": 225,
+     "w": 25,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.89,
+      "y": 9.9,
+      "text": "Start",
+      "len": 23.23
+     }
+    ],
+    "bbox": {
+     "x": 0.89,
+     "y": -0.1,
+     "w": 23.23,
+     "h": 12
+    }
+   },
+   "Task_A": {
+    "name": "Check",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 32.99,
+      "y": 43.6,
+      "text": "Check",
+      "len": 34.02
+     }
+    ],
+    "bbox": {
+     "x": 32.99,
+     "y": 32.6,
+     "w": 35.01,
+     "h": 14
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.91
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.13
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": -0.1,
+     "w": 16.56,
+     "h": 25.2
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.03
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.6,
+     "w": 24.34,
+     "h": 14
+    }
+   },
+   "Evt_New": null,
+   "Task_New": null,
+   "End_H": {
+    "name": "Done",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 697,
+     "y": 225,
+     "w": 27,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.35,
+      "y": 9.9,
+      "text": "Done",
+      "len": 26.3
+     }
+    ],
+    "bbox": {
+     "x": 0.35,
+     "y": -0.1,
+     "w": 26.3,
+     "h": 12
+    }
+   },
+   "Flow_yes": {
+    "name": "yes",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 14
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     }
+    ],
+    "bbox": {
+     "x": 0.44,
+     "y": -0.1,
+     "w": 17.62,
+     "h": 12
+    }
+   }
+  },
+  "viewportTransform": "matrix(1 0 0 1 1.5 62.55)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": 182,
+   "y": 144.9,
+   "w": 546,
+   "h": 255.1
+  },
+  "visibilityState": "visible",
+  "hasFocus": false,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "hiddenTiming": {
+  "timers10x50": 502,
+  "rafPerSecond": 0,
+  "visibilityState": "visible"
+ },
+ "visibleTimingOther": {
+  "timers10x50": 501,
+  "rafPerSecond": 61,
+  "visibilityState": "visible"
+ },
+ "importedWhileHidden": true,
+ "hiddenImportLatencyMs": 104,
+ "hiddenAfterImport": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": -252,
+     "y": -18,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": -246,
+     "y": 25,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.63
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.41
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 22.03
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.41
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.25
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.97
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.42
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.36
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.25
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.92
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.97
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.56
+     }
+    ],
+    "bbox": {
+     "x": 0.57,
+     "y": -0.1,
+     "w": 26.92,
+     "h": 183.6
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.83
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.36
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 84.03
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 62.05
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.38
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.38
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 30
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -10.6,
+     "w": 84.03,
+     "h": 100.4
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.91
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.13
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": -0.1,
+     "w": 16.56,
+     "h": 25.2
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.03
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.6,
+     "w": 24.34,
+     "h": 14
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 665,
+     "y": 218,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.53
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 88.06
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.3
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": -0.1,
+     "w": 90.21,
+     "h": 38.4
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 790,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.38
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.36
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.72
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 76.06
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.39
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 38.02
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -3.4,
+     "w": 76.06,
+     "h": 86
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 952,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 928,
+     "y": 218,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.81
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.72
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.58
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": -0.1,
+     "w": 86.81,
+     "h": 38.4
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.13
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.3
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.28
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.63
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.75
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.06
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.75
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.75
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.45
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.25
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.23
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.63
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.56
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.75
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": -0.1,
+     "w": 18.24,
+     "h": 196.8
+    }
+   }
+  },
+  "viewportTransform": "matrix(1 0 0 1 1.5 62.55)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": -252,
+   "y": -18,
+   "w": 1266.94,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": false,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "widgetHiddenAfterImport": [
+  {
+   "widgetClass": "lm-Widget theia-webview lm-DockPanel-widget",
+   "widgetStyleAttr": "position: absolute; contain: strict; top: 57px; left: 0px; width: 1231px; height: 694px; will-change: transform; transform: scale(0);",
+   "display": "flex",
+   "visibility": "visible",
+   "contentVisibility": "visible",
+   "transform": "matrix(0, 0, 0, 0, 0, 0)",
+   "iframeRect": {
+    "width": 0,
+    "height": 0
+   },
+   "iframeClient": {
+    "w": 1231,
+    "h": 694
+   },
+   "hiddenAncestry": [
+    {
+     "tag": "DIV",
+     "id": "plugin-custom-editor:file:///tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-NPlFj1/hidden.bpmn:fbad6fd3-af9b-4ac4-bfa5-85e2810bfd61",
+     "cls": "lm-Widget theia-webview lm-DockPanel-widget",
+     "display": "flex",
+     "visibility": "visible",
+     "contentVisibility": "visible",
+     "transform": "matrix(0, 0, 0, 0, 0, 0)"
+    }
+   ],
+   "mainPanelHiddenMode": 1
+  }
+ ],
+ "hiddenEditEvaluate": "returned",
+ "hiddenEditXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" exporter=\"Camunda Modeler\" exporterVersion=\"5.30.0\" modeler:executionPlatform=\"Camunda Cloud\" modeler:executionPlatformVersion=\"8.6.0\">\n  <bpmn:process id=\"Process_H\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"Start_H\" name=\"Customer order received through the web shop portal\">\n      <bpmn:outgoing>Flow_1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"Task_A\" name=\"Validate the incoming customer order against the credit limit and the payment terms\">\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"Gw_1\" name=\"OK?\">\n      <bpmn:incoming>Flow_2</bpmn:incoming>\n      <bpmn:outgoing>Flow_yes</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"Task_B\" name=\"Ship\">\n      <bpmn:incoming>Flow_yes</bpmn:incoming>\n      <bpmn:outgoing>Flow_4</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:intermediateThrowEvent id=\"Evt_New\" name=\"Notify the account manager about the decision\">\n      <bpmn:incoming>Flow_4</bpmn:incoming>\n      <bpmn:outgoing>Flow_5</bpmn:outgoing>\n    </bpmn:intermediateThrowEvent>\n    <bpmn:task id=\"Task_New\" name=\"Archive the order documents in the document management system\">\n      <bpmn:incoming>Flow_5</bpmn:incoming>\n      <bpmn:outgoing>Flow_6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"End_H\" name=\"Order completely fulfilled and archived\">\n      <bpmn:incoming>Flow_6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:task id=\"Spare\" name=\"Spare\" />\n    <bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_H\" targetRef=\"Task_A\" />\n    <bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_A\" targetRef=\"Gw_1\" />\n    <bpmn:sequenceFlow id=\"Flow_yes\" name=\"yes, the credit check passed without findings\" sourceRef=\"Gw_1\" targetRef=\"Task_B\" />\n    <bpmn:sequenceFlow id=\"Flow_4\" sourceRef=\"Task_B\" targetRef=\"Evt_New\" />\n    <bpmn:sequenceFlow id=\"Flow_5\" sourceRef=\"Evt_New\" targetRef=\"Task_New\" />\n    <bpmn:sequenceFlow id=\"Flow_6\" sourceRef=\"Task_New\" targetRef=\"End_H\" />\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Process_H\">\n      <bpmndi:BPMNShape id=\"Start_H_di\" bpmnElement=\"Start_H\">\n        <dc:Bounds x=\"148\" y=\"152\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"154\" y=\"195\" width=\"25\" height=\"185\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_A_di\" bpmnElement=\"Task_A\">\n        <dc:Bounds x=\"670\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Gw_1_di\" bpmnElement=\"Gw_1\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"825\" y=\"345\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"839\" y=\"315\" width=\"22\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_B_di\" bpmnElement=\"Task_B\">\n        <dc:Bounds x=\"930\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Evt_New_di\" bpmnElement=\"Evt_New\">\n        <dc:Bounds x=\"1092\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1065\" y=\"388\" width=\"90\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_New_di\" bpmnElement=\"Task_New\">\n        <dc:Bounds x=\"1190\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"End_H_di\" bpmnElement=\"End_H\">\n        <dc:Bounds x=\"1352\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1328\" y=\"388\" width=\"84\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Spare_di\" bpmnElement=\"Spare\">\n        <dc:Bounds x=\"940\" y=\"490\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">\n        <di:waypoint x=\"184\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"370\" />\n        <di:waypoint x=\"670\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">\n        <di:waypoint x=\"770\" y=\"370\" />\n        <di:waypoint x=\"825\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_yes_di\" bpmnElement=\"Flow_yes\">\n        <di:waypoint x=\"875\" y=\"370\" />\n        <di:waypoint x=\"930\" y=\"370\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"894\" y=\"352\" width=\"18\" height=\"198\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_4_di\" bpmnElement=\"Flow_4\">\n        <di:waypoint x=\"1030\" y=\"370\" />\n        <di:waypoint x=\"1092\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_5_di\" bpmnElement=\"Flow_5\">\n        <di:waypoint x=\"1128\" y=\"370\" />\n        <di:waypoint x=\"1190\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_6_di\" bpmnElement=\"Flow_6\">\n        <di:waypoint x=\"1290\" y=\"370\" />\n        <di:waypoint x=\"1352\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n",
+ "hiddenAfterHiddenEdit": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": 148,
+     "y": 152,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 154,
+     "y": 195,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.63
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.41
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 22.03
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.41
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.25
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.97
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.42
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.36
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.25
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.92
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.97
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.56
+     }
+    ],
+    "bbox": {
+     "x": 0.57,
+     "y": -0.1,
+     "w": 26.92,
+     "h": 183.6
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 670,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.83
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.36
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 84.03
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 62.05
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.38
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.38
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 30
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -10.6,
+     "w": 84.03,
+     "h": 100.4
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 825,
+     "y": 345,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 839,
+     "y": 315,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.91
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.13
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": -0.1,
+     "w": 16.56,
+     "h": 25.2
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 930,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.03
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.6,
+     "w": 24.34,
+     "h": 14
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 1092,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1065,
+     "y": 388,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.53
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 88.06
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.3
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": -0.1,
+     "w": 90.21,
+     "h": 38.4
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 1190,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.38
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.36
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.72
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 76.06
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.39
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 38.02
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -3.4,
+     "w": 76.06,
+     "h": 86
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 1352,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1328,
+     "y": 388,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.81
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.72
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.58
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": -0.1,
+     "w": 86.81,
+     "h": 38.4
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 894,
+     "y": 352,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.13
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.3
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.28
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.63
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.75
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.06
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.75
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.75
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.45
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.25
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.23
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.63
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.56
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.75
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": -0.1,
+     "w": 18.24,
+     "h": 196.8
+    }
+   }
+  },
+  "viewportTransform": "matrix(1,0,0,1,-398.5,-107.45000076293945)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": 148,
+   "y": 152,
+   "w": 1266.94,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": false,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "showToDrawnMs": 38,
+ "shownAfter": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": 148,
+     "y": 152,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 154,
+     "y": 195,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.63
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.41
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 22.03
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.41
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.25
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.97
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.42
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.36
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.25
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.92
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.97
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.56
+     }
+    ],
+    "bbox": {
+     "x": 0.57,
+     "y": -0.1,
+     "w": 26.92,
+     "h": 183.6
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 670,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.83
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.36
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 84.03
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 62.05
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.38
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.38
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 30
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -10.6,
+     "w": 84.03,
+     "h": 100.4
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 825,
+     "y": 345,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 839,
+     "y": 315,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.91
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.13
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": -0.1,
+     "w": 16.56,
+     "h": 25.2
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 930,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.03
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.6,
+     "w": 24.34,
+     "h": 14
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 1092,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1065,
+     "y": 388,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.53
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 88.06
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.3
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": -0.1,
+     "w": 90.21,
+     "h": 38.4
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 1190,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.38
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.36
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.72
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 76.06
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.39
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 38.02
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -3.4,
+     "w": 76.06,
+     "h": 86
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 1352,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1328,
+     "y": 388,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.81
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.72
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.58
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": -0.1,
+     "w": 86.81,
+     "h": 38.4
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 894,
+     "y": 352,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.13
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.3
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.28
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.63
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.75
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.06
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.75
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.75
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.45
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.25
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.23
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.63
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.56
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.75
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": -0.1,
+     "w": 18.24,
+     "h": 196.8
+    }
+   }
+  },
+  "viewportTransform": "matrix(1,0,0,1,-398.5,-107.45000076293945)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": 148,
+   "y": 152,
+   "w": 1266.94,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "counters": {
+  "outer": [
+   {
+    "at": 1797333530826,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "BpmnFileQuery",
+    "rev": 1,
+    "sample": "{\"channel\":\"message\",\"args\":{\"type\":\"BpmnFileQuery\",\"content\":\"<?xml version=\\\"1.0\\\" encoding=\\\"UTF-8\\\"?>\\n<bpmn:definitions xmlns:bpmn=\\\"http://www.omg.org/spe"
+   },
+   {
+    "at": 1797333530852,
+    "dir": "page->host",
+    "channel": "do-update-state",
+    "sample": "{\"command\":\"do-update-state\",\"data\":\"{\\\"mode\\\":\\\"implement\\\",\\\"selectedElementIds\\\":[]}\"}"
+   },
+   {
+    "at": 1797333530852,
+    "dir": "page->host",
+    "channel": "do-update-state",
+    "sample": "{\"command\":\"do-update-state\",\"data\":\"{\\\"mode\\\":\\\"implement\\\",\\\"selectedElementIds\\\":[]}\"}"
+   },
+   {
+    "at": 1797333530852,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333530852,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333530948,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333532319,
+    "dir": "page->host",
+    "channel": "onmessage",
+    "type": "UpdateLintResultsCommand"
+   },
+   {
+    "at": 1797333532319,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333532319,
+    "dir": "page->host",
+    "channel": "onmessage",
+    "type": "SyncDocumentCommand",
+    "rev": 1
+   },
+   {
+    "at": 1797333532319,
+    "dir": "page->host",
+    "channel": "onmessage",
+    "type": "SyncDocumentCommand",
+    "rev": 1
+   },
+   {
+    "at": 1797333532417,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333533412,
+    "dir": "host->page",
+    "channel": "message",
+    "type": "FlushDocumentQuery"
+   },
+   {
+    "at": 1797333533413,
+    "dir": "page->host",
+    "channel": "onmessage",
+    "type": "DocumentFlushedCommand",
+    "rev": 1
+   },
+   {
+    "at": 1797333533626,
+    "dir": "page->host",
+    "channel": "onmessage",
+    "type": "UpdateLintResultsCommand"
+   },
+   {
+    "at": 1797333534868,
+    "dir": "page->host",
+    "channel": "do-update-state"
+   },
+   {
+    "at": 1797333535277,
+    "dir": "host->page",
+    "channel": "focus"
+   }
+  ],
+  "inner": [
+   {
+    "at": 1797333530851,
+    "type": "BpmnFileQuery",
+    "rev": 1
+   },
+   {
+    "at": 1797333533412,
+    "type": "FlushDocumentQuery"
+   }
+  ],
+  "received": [
+   {
+    "revision": 1,
+    "receipt": "update",
+    "at": 1797333530826
+   }
+  ],
+  "imports": [
+   {
+    "revision": 1,
+    "start": 1797333530826,
+    "end": 1797333530851,
+    "ok": true,
+    "visibility": "visible",
+    "length": 5148
+   }
+  ]
+ },
+ "posts": [
+  {
+   "at": 1797333530824,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-NPlFj1/hidden.bpmn",
+   "type": "BpmnFileQuery",
+   "revision": 1,
+   "page": "keptHidden",
+   "step": "attempt"
+  },
+  {
+   "at": 1797333530826,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-NPlFj1/hidden.bpmn",
+   "type": "BpmnFileQuery",
+   "revision": 1,
+   "page": "keptHidden",
+   "step": "delivered"
+  },
+  {
+   "at": 1797333533410,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-NPlFj1/hidden.bpmn",
+   "type": "FlushDocumentQuery",
+   "page": "keptHidden",
+   "step": "attempt"
+  },
+  {
+   "at": 1797333533412,
+   "file": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/tmp-ws-NPlFj1/hidden.bpmn",
+   "type": "FlushDocumentQuery",
+   "page": "keptHidden",
+   "step": "delivered"
+  }
+ ],
+ "hiddenXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" exporter=\"Camunda Modeler\" exporterVersion=\"5.30.0\" modeler:executionPlatform=\"Camunda Cloud\" modeler:executionPlatformVersion=\"8.6.0\">\n  <bpmn:process id=\"Process_H\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"Start_H\" name=\"Customer order received through the web shop portal\">\n      <bpmn:outgoing>Flow_1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"Task_A\" name=\"Validate the incoming customer order against the credit limit and the payment terms\">\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"Gw_1\" name=\"OK?\">\n      <bpmn:incoming>Flow_2</bpmn:incoming>\n      <bpmn:outgoing>Flow_yes</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"Task_B\" name=\"Ship\">\n      <bpmn:incoming>Flow_yes</bpmn:incoming>\n      <bpmn:outgoing>Flow_4</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:intermediateThrowEvent id=\"Evt_New\" name=\"Notify the account manager about the decision\">\n      <bpmn:incoming>Flow_4</bpmn:incoming>\n      <bpmn:outgoing>Flow_5</bpmn:outgoing>\n    </bpmn:intermediateThrowEvent>\n    <bpmn:task id=\"Task_New\" name=\"Archive the order documents in the document management system\">\n      <bpmn:incoming>Flow_5</bpmn:incoming>\n      <bpmn:outgoing>Flow_6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"End_H\" name=\"Order completely fulfilled and archived\">\n      <bpmn:incoming>Flow_6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:task id=\"Spare\" name=\"Spare\" />\n    <bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_H\" targetRef=\"Task_A\" />\n    <bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_A\" targetRef=\"Gw_1\" />\n    <bpmn:sequenceFlow id=\"Flow_yes\" name=\"yes, the credit check passed without findings\" sourceRef=\"Gw_1\" targetRef=\"Task_B\" />\n    <bpmn:sequenceFlow id=\"Flow_4\" sourceRef=\"Task_B\" targetRef=\"Evt_New\" />\n    <bpmn:sequenceFlow id=\"Flow_5\" sourceRef=\"Evt_New\" targetRef=\"Task_New\" />\n    <bpmn:sequenceFlow id=\"Flow_6\" sourceRef=\"Task_New\" targetRef=\"End_H\" />\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Process_H\">\n      <bpmndi:BPMNShape id=\"Start_H_di\" bpmnElement=\"Start_H\">\n        <dc:Bounds x=\"148\" y=\"152\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"154\" y=\"195\" width=\"25\" height=\"185\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_A_di\" bpmnElement=\"Task_A\">\n        <dc:Bounds x=\"670\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Gw_1_di\" bpmnElement=\"Gw_1\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"825\" y=\"345\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"839\" y=\"315\" width=\"22\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_B_di\" bpmnElement=\"Task_B\">\n        <dc:Bounds x=\"930\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Evt_New_di\" bpmnElement=\"Evt_New\">\n        <dc:Bounds x=\"1092\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1065\" y=\"388\" width=\"90\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_New_di\" bpmnElement=\"Task_New\">\n        <dc:Bounds x=\"1190\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"End_H_di\" bpmnElement=\"End_H\">\n        <dc:Bounds x=\"1352\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1328\" y=\"388\" width=\"84\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Spare_di\" bpmnElement=\"Spare\">\n        <dc:Bounds x=\"940\" y=\"490\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">\n        <di:waypoint x=\"184\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"370\" />\n        <di:waypoint x=\"670\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">\n        <di:waypoint x=\"770\" y=\"370\" />\n        <di:waypoint x=\"825\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_yes_di\" bpmnElement=\"Flow_yes\">\n        <di:waypoint x=\"875\" y=\"370\" />\n        <di:waypoint x=\"930\" y=\"370\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"894\" y=\"352\" width=\"18\" height=\"198\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_4_di\" bpmnElement=\"Flow_4\">\n        <di:waypoint x=\"1030\" y=\"370\" />\n        <di:waypoint x=\"1092\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_5_di\" bpmnElement=\"Flow_5\">\n        <di:waypoint x=\"1128\" y=\"370\" />\n        <di:waypoint x=\"1190\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_6_di\" bpmnElement=\"Flow_6\">\n        <di:waypoint x=\"1290\" y=\"370\" />\n        <di:waypoint x=\"1352\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n",
+ "shownAfterEdit": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": 148,
+     "y": 152,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 154,
+     "y": 195,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.63
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.41
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 22.03
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.73
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.41
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.25
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.97
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.42
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.36
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.25
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.92
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.97
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.56
+     }
+    ],
+    "bbox": {
+     "x": 0.57,
+     "y": -0.1,
+     "w": 26.92,
+     "h": 183.6
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 670,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.83
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.36
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 84.03
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 62.05
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.38
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.38
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 30
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -10.6,
+     "w": 84.03,
+     "h": 100.4
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 825,
+     "y": 345,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 839,
+     "y": 315,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.91
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.13
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": -0.1,
+     "w": 16.56,
+     "h": 25.2
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 930,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 24.03
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.6,
+     "w": 24.34,
+     "h": 14
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 1092,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1065,
+     "y": 388,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.53
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 88.06
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.3
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": -0.1,
+     "w": 90.21,
+     "h": 38.4
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 1190,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.38
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.36
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.72
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 76.06
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.39
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 38.02
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -3.4,
+     "w": 76.06,
+     "h": 86
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 1352,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1328,
+     "y": 388,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.81
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.72
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.58
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": -0.1,
+     "w": 86.81,
+     "h": 38.4
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 894,
+     "y": 352,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.13
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.3
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.28
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.63
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.75
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.06
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.75
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.75
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.45
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.25
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.23
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.63
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.56
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.75
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": -0.1,
+     "w": 18.24,
+     "h": 196.8
+    }
+   }
+  },
+  "viewportTransform": "matrix(1,0,0,1,-398.5,-107.45000076293945)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": 148,
+   "y": 152,
+   "w": 1266.94,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "refShown": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": -252,
+     "y": -18,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": -246,
+     "y": 25,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.61
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.38
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.74
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 22.01
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.74
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.38
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.23
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.95
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.41
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.35
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.23
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.89
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.95
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.56
+     }
+    ],
+    "bbox": {
+     "x": 0.49,
+     "y": 0.32,
+     "w": 26.97,
+     "h": 183.1
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 270,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.72
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.26
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 83.87
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 61.95
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.22
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.25
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 29.94
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -11.1,
+     "w": 83.87,
+     "h": 99.81
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 425,
+     "y": 175,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 439,
+     "y": 145,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.9
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.14
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.32,
+     "w": 16.21,
+     "h": 24.7
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 530,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 23.98
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.1,
+     "w": 24.97,
+     "h": 13.41
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 692,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 665,
+     "y": 218,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.49
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 87.97
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.23
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": 0.32,
+     "w": 90.11,
+     "h": 37.9
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 790,
+     "y": 160,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.27
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.29
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.58
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 75.9
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.24
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 37.94
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -3.9,
+     "w": 75.9,
+     "h": 85.41
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 952,
+     "y": 182,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 928,
+     "y": 218,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.74
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.66
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.56
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": 0.32,
+     "w": 86.74,
+     "h": 37.9
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 494,
+     "y": 182,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.11
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.3
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.27
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.62
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.73
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.04
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.73
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.73
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.44
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.25
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.25
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.62
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.56
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.73
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": 0.32,
+     "w": 17.97,
+     "h": 196.3
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.521851 0 0 0.521851 257.506 235.326)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": -252,
+   "y": -18,
+   "w": 1266.86,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "refXml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<bpmn:definitions xmlns:bpmn=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/20100524/DC\" xmlns:di=\"http://www.omg.org/spec/DD/20100524/DI\" xmlns:modeler=\"http://camunda.org/schema/modeler/1.0\" id=\"Definitions_1\" targetNamespace=\"http://bpmn.io/schema/bpmn\" exporter=\"Camunda Modeler\" exporterVersion=\"5.30.0\" modeler:executionPlatform=\"Camunda Cloud\" modeler:executionPlatformVersion=\"8.6.0\">\n  <bpmn:process id=\"Process_H\" isExecutable=\"true\">\n    <bpmn:startEvent id=\"Start_H\" name=\"Customer order received through the web shop portal\">\n      <bpmn:outgoing>Flow_1</bpmn:outgoing>\n    </bpmn:startEvent>\n    <bpmn:task id=\"Task_A\" name=\"Validate the incoming customer order against the credit limit and the payment terms\">\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:exclusiveGateway id=\"Gw_1\" name=\"OK?\">\n      <bpmn:incoming>Flow_2</bpmn:incoming>\n      <bpmn:outgoing>Flow_yes</bpmn:outgoing>\n    </bpmn:exclusiveGateway>\n    <bpmn:task id=\"Task_B\" name=\"Ship\">\n      <bpmn:incoming>Flow_yes</bpmn:incoming>\n      <bpmn:outgoing>Flow_4</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:intermediateThrowEvent id=\"Evt_New\" name=\"Notify the account manager about the decision\">\n      <bpmn:incoming>Flow_4</bpmn:incoming>\n      <bpmn:outgoing>Flow_5</bpmn:outgoing>\n    </bpmn:intermediateThrowEvent>\n    <bpmn:task id=\"Task_New\" name=\"Archive the order documents in the document management system\">\n      <bpmn:incoming>Flow_5</bpmn:incoming>\n      <bpmn:outgoing>Flow_6</bpmn:outgoing>\n    </bpmn:task>\n    <bpmn:endEvent id=\"End_H\" name=\"Order completely fulfilled and archived\">\n      <bpmn:incoming>Flow_6</bpmn:incoming>\n    </bpmn:endEvent>\n    <bpmn:task id=\"Spare\" name=\"Spare\" />\n    <bpmn:sequenceFlow id=\"Flow_1\" sourceRef=\"Start_H\" targetRef=\"Task_A\" />\n    <bpmn:sequenceFlow id=\"Flow_2\" sourceRef=\"Task_A\" targetRef=\"Gw_1\" />\n    <bpmn:sequenceFlow id=\"Flow_yes\" name=\"yes, the credit check passed without findings\" sourceRef=\"Gw_1\" targetRef=\"Task_B\" />\n    <bpmn:sequenceFlow id=\"Flow_4\" sourceRef=\"Task_B\" targetRef=\"Evt_New\" />\n    <bpmn:sequenceFlow id=\"Flow_5\" sourceRef=\"Evt_New\" targetRef=\"Task_New\" />\n    <bpmn:sequenceFlow id=\"Flow_6\" sourceRef=\"Task_New\" targetRef=\"End_H\" />\n  </bpmn:process>\n  <bpmndi:BPMNDiagram id=\"BPMNDiagram_1\">\n    <bpmndi:BPMNPlane id=\"BPMNPlane_1\" bpmnElement=\"Process_H\">\n      <bpmndi:BPMNShape id=\"Start_H_di\" bpmnElement=\"Start_H\">\n        <dc:Bounds x=\"148\" y=\"152\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"154\" y=\"195\" width=\"25\" height=\"185\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_A_di\" bpmnElement=\"Task_A\">\n        <dc:Bounds x=\"670\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Gw_1_di\" bpmnElement=\"Gw_1\" isMarkerVisible=\"true\">\n        <dc:Bounds x=\"825\" y=\"345\" width=\"50\" height=\"50\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"839\" y=\"315\" width=\"22\" height=\"27\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_B_di\" bpmnElement=\"Task_B\">\n        <dc:Bounds x=\"930\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Evt_New_di\" bpmnElement=\"Evt_New\">\n        <dc:Bounds x=\"1092\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1065\" y=\"388\" width=\"90\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Task_New_di\" bpmnElement=\"Task_New\">\n        <dc:Bounds x=\"1190\" y=\"330\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"End_H_di\" bpmnElement=\"End_H\">\n        <dc:Bounds x=\"1352\" y=\"352\" width=\"36\" height=\"36\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"1328\" y=\"388\" width=\"84\" height=\"40\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNShape id=\"Spare_di\" bpmnElement=\"Spare\">\n        <dc:Bounds x=\"940\" y=\"490\" width=\"100\" height=\"80\" />\n      </bpmndi:BPMNShape>\n      <bpmndi:BPMNEdge id=\"Flow_1_di\" bpmnElement=\"Flow_1\">\n        <di:waypoint x=\"184\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"170\" />\n        <di:waypoint x=\"640\" y=\"370\" />\n        <di:waypoint x=\"670\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_2_di\" bpmnElement=\"Flow_2\">\n        <di:waypoint x=\"770\" y=\"370\" />\n        <di:waypoint x=\"825\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_yes_di\" bpmnElement=\"Flow_yes\">\n        <di:waypoint x=\"875\" y=\"370\" />\n        <di:waypoint x=\"930\" y=\"370\" />\n        <bpmndi:BPMNLabel>\n          <dc:Bounds x=\"894\" y=\"352\" width=\"18\" height=\"198\" />\n        </bpmndi:BPMNLabel>\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_4_di\" bpmnElement=\"Flow_4\">\n        <di:waypoint x=\"1030\" y=\"370\" />\n        <di:waypoint x=\"1092\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_5_di\" bpmnElement=\"Flow_5\">\n        <di:waypoint x=\"1128\" y=\"370\" />\n        <di:waypoint x=\"1190\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n      <bpmndi:BPMNEdge id=\"Flow_6_di\" bpmnElement=\"Flow_6\">\n        <di:waypoint x=\"1290\" y=\"370\" />\n        <di:waypoint x=\"1352\" y=\"370\" />\n      </bpmndi:BPMNEdge>\n    </bpmndi:BPMNPlane>\n  </bpmndi:BPMNDiagram>\n</bpmn:definitions>\n",
+ "refAfterEdit": {
+  "labels": {
+   "Start_H": {
+    "name": "Customer order received through the web shop portal",
+    "shape": {
+     "x": 148,
+     "y": 152,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 154,
+     "y": 195,
+     "w": 25,
+     "h": 185
+    },
+    "tspans": [
+     {
+      "x": 1.19,
+      "y": 9.9,
+      "text": "Cust",
+      "len": 22.61
+     },
+     {
+      "x": 1.8,
+      "y": 23.1,
+      "text": "ome",
+      "len": 21.38
+     },
+     {
+      "x": 10.67,
+      "y": 36.3,
+      "text": "r ",
+      "len": 6.74
+     },
+     {
+      "x": 1.49,
+      "y": 49.5,
+      "text": "orde",
+      "len": 22.01
+     },
+     {
+      "x": 10.67,
+      "y": 62.7,
+      "text": "r ",
+      "len": 6.74
+     },
+     {
+      "x": 1.8,
+      "y": 75.9,
+      "text": "rece",
+      "len": 21.38
+     },
+     {
+      "x": 2.41,
+      "y": 89.1,
+      "text": "ived ",
+      "len": 23.23
+     },
+     {
+      "x": 3.02,
+      "y": 102.3,
+      "text": "thro",
+      "len": 18.95
+     },
+     {
+      "x": 3.32,
+      "y": 115.5,
+      "text": "ugh ",
+      "len": 21.41
+     },
+     {
+      "x": 4.85,
+      "y": 128.7,
+      "text": "the ",
+      "len": 18.35
+     },
+     {
+      "x": 2.41,
+      "y": 141.9,
+      "text": "web ",
+      "len": 23.23
+     },
+     {
+      "x": 0.57,
+      "y": 155.1,
+      "text": "shop ",
+      "len": 26.89
+     },
+     {
+      "x": 3.02,
+      "y": 168.3,
+      "text": "port",
+      "len": 18.95
+     },
+     {
+      "x": 8.22,
+      "y": 181.5,
+      "text": "al",
+      "len": 8.56
+     }
+    ],
+    "bbox": {
+     "x": 0.49,
+     "y": 0.32,
+     "w": 26.97,
+     "h": 183.1
+    }
+   },
+   "Task_A": {
+    "name": "Validate the incoming customer order against the credit limit and the payment terms",
+    "shape": {
+     "x": 670,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 18.75,
+      "y": 0.4,
+      "text": "Validate the ",
+      "len": 65.72
+     },
+     {
+      "x": 25.99,
+      "y": 14.8,
+      "text": "incoming ",
+      "len": 51.26
+     },
+     {
+      "x": 9.65,
+      "y": 29.2,
+      "text": "customer order ",
+      "len": 83.87
+     },
+     {
+      "x": 20.64,
+      "y": 43.6,
+      "text": "against the ",
+      "len": 61.95
+     },
+     {
+      "x": 11.32,
+      "y": 58,
+      "text": "credit limit and",
+      "len": 77.22
+     },
+     {
+      "x": 16.98,
+      "y": 72.4,
+      "text": "the payment ",
+      "len": 69.25
+     },
+     {
+      "x": 35,
+      "y": 86.8,
+      "text": "terms",
+      "len": 29.94
+     }
+    ],
+    "bbox": {
+     "x": 9.65,
+     "y": -11.1,
+     "w": 83.87,
+     "h": 99.81
+    }
+   },
+   "Gw_1": {
+    "name": "OK?",
+    "shape": {
+     "x": 825,
+     "y": 345,
+     "w": 50,
+     "h": 50
+    },
+    "label": {
+     "x": 839,
+     "y": 315,
+     "w": 22,
+     "h": 27
+    },
+    "tspans": [
+     {
+      "x": 3.05,
+      "y": 9.9,
+      "text": "OK",
+      "len": 15.9
+     },
+     {
+      "x": 7.94,
+      "y": 23.1,
+      "text": "?",
+      "len": 6.14
+     }
+    ],
+    "bbox": {
+     "x": 3.05,
+     "y": 0.32,
+     "w": 16.21,
+     "h": 24.7
+    }
+   },
+   "Task_B": {
+    "name": "Ship",
+    "shape": {
+     "x": 930,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 37.99,
+      "y": 43.6,
+      "text": "Ship",
+      "len": 23.98
+     }
+    ],
+    "bbox": {
+     "x": 37.99,
+     "y": 32.1,
+     "w": 24.97,
+     "h": 13.41
+    }
+   },
+   "Evt_New": {
+    "name": "Notify the account manager about the decision",
+    "shape": {
+     "x": 1092,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1065,
+     "y": 388,
+     "w": 90,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 21.77,
+      "y": 9.9,
+      "text": "Notify the ",
+      "len": 49.49
+     },
+     {
+      "x": 2.5,
+      "y": 23.1,
+      "text": "account manager ",
+      "len": 87.97
+     },
+     {
+      "x": 0.36,
+      "y": 36.3,
+      "text": "about the decision",
+      "len": 89.23
+     }
+    ],
+    "bbox": {
+     "x": 0.36,
+     "y": 0.32,
+     "w": 90.11,
+     "h": 37.9
+    }
+   },
+   "Task_New": {
+    "name": "Archive the order documents in the document management system",
+    "shape": {
+     "x": 1190,
+     "y": 330,
+     "w": 100,
+     "h": 80
+    },
+    "label": null,
+    "tspans": [
+     {
+      "x": 19.99,
+      "y": 7.6,
+      "text": "Archive the ",
+      "len": 63.27
+     },
+     {
+      "x": 35.99,
+      "y": 22,
+      "text": "order ",
+      "len": 31.29
+     },
+     {
+      "x": 14.31,
+      "y": 36.4,
+      "text": "documents in ",
+      "len": 74.58
+     },
+     {
+      "x": 13.64,
+      "y": 50.8,
+      "text": "the document ",
+      "len": 75.9
+     },
+     {
+      "x": 14.98,
+      "y": 65.2,
+      "text": "management ",
+      "len": 73.24
+     },
+     {
+      "x": 31,
+      "y": 79.6,
+      "text": "system",
+      "len": 37.94
+     }
+    ],
+    "bbox": {
+     "x": 13.64,
+     "y": -3.9,
+     "w": 75.9,
+     "h": 85.41
+    }
+   },
+   "End_H": {
+    "name": "Order completely fulfilled and archived",
+    "shape": {
+     "x": 1352,
+     "y": 352,
+     "w": 36,
+     "h": 36
+    },
+    "label": {
+     "x": 1328,
+     "y": 388,
+     "w": 84,
+     "h": 40
+    },
+    "tspans": [
+     {
+      "x": 0.12,
+      "y": 9.9,
+      "text": "Order completely ",
+      "len": 86.74
+     },
+     {
+      "x": 14.18,
+      "y": 23.1,
+      "text": "fulfilled and ",
+      "len": 58.66
+     },
+     {
+      "x": 21.21,
+      "y": 36.3,
+      "text": "archived",
+      "len": 41.56
+     }
+    ],
+    "bbox": {
+     "x": 0.12,
+     "y": 0.32,
+     "w": 86.74,
+     "h": 37.9
+    }
+   },
+   "Flow_yes": {
+    "name": "yes, the credit check passed without findings",
+    "shape": null,
+    "label": {
+     "x": 894,
+     "y": 352,
+     "w": 18,
+     "h": 198
+    },
+    "tspans": [
+     {
+      "x": 0.44,
+      "y": 9.9,
+      "text": "yes",
+      "len": 17.13
+     },
+     {
+      "x": 7.47,
+      "y": 23.1,
+      "text": ", ",
+      "len": 6.11
+     },
+     {
+      "x": 1.35,
+      "y": 36.3,
+      "text": "the",
+      "len": 15.3
+     },
+     {
+      "x": 1.36,
+      "y": 49.5,
+      "text": "cre",
+      "len": 15.27
+     },
+     {
+      "x": 3.19,
+      "y": 62.7,
+      "text": "dit",
+      "len": 11.62
+     },
+     {
+      "x": 0.13,
+      "y": 75.9,
+      "text": "che",
+      "len": 17.73
+     },
+     {
+      "x": 3.5,
+      "y": 89.1,
+      "text": "ck ",
+      "len": 14.04
+     },
+     {
+      "x": 0.13,
+      "y": 102.3,
+      "text": "pas",
+      "len": 17.73
+     },
+     {
+      "x": 0.13,
+      "y": 115.5,
+      "text": "sed",
+      "len": 17.73
+     },
+     {
+      "x": 2.28,
+      "y": 128.7,
+      "text": "wit",
+      "len": 13.44
+     },
+     {
+      "x": 2.88,
+      "y": 141.9,
+      "text": "ho",
+      "len": 12.25
+     },
+     {
+      "x": 4.41,
+      "y": 155.1,
+      "text": "ut ",
+      "len": 12.25
+     },
+     {
+      "x": 3.19,
+      "y": 168.3,
+      "text": "fin",
+      "len": 11.62
+     },
+     {
+      "x": 4.72,
+      "y": 181.5,
+      "text": "di",
+      "len": 8.56
+     },
+     {
+      "x": 0.13,
+      "y": 194.7,
+      "text": "ngs",
+      "len": 17.73
+     }
+    ],
+    "bbox": {
+     "x": 0.13,
+     "y": 0.32,
+     "w": 17.97,
+     "h": 196.3
+    }
+   }
+  },
+  "viewportTransform": "matrix(0.5218509435653687,0,0,0.5218509435653687,48.70642773446161,146.58644599388572)",
+  "container": {
+   "w": 827,
+   "h": 694
+  },
+  "activeLayerBBox": {
+   "x": 148,
+   "y": 152,
+   "w": 1266.86,
+   "h": 418
+  },
+  "visibilityState": "visible",
+  "hasFocus": true,
+  "inner": {
+   "w": 1231,
+   "h": 694
+  }
+ },
+ "ok": true
+}

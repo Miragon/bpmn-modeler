@@ -1,0 +1,491 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.mts:9:11). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vite.config.mts:6:36). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+vite v8.4.1 building client environment for production...
+transforming...
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.mts:10:11). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vite.config.mts:6:57). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+vite v8.4.1 building client environment for production...
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.mts:26:50). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vite.config.mts:7:36). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.mts:8:40). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vite.config.mts:6:57). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+transforming...
+vite v8.4.1 building client environment for production...
+vite v8.4.1 building client environment for production...
+transforming...
+transforming...
+✓ 2372 modules transformed.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.mts:10:11). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vite.config.mts:7:36). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+rendering chunks...
+vite v8.4.1 building client environment for production...
+computing gzip size...
+../../dist/webview-staging/deployment-webview/index.css   8.23 kB │ gzip:  2.17 kB
+../../dist/webview-staging/deployment-webview/index.js   44.05 kB │ gzip: 11.18 kB
+
+✓ built in 451ms
+transforming...
+✓ 2409 modules transformed.
+rendering chunks...
+✓ 3172 modules transformed.
+computing gzip size...
+../../dist/webview-staging/add-ons-webview/licenses/lucide.LICENSE                      3.20 kB
+../../dist/webview-staging/add-ons-webview/licenses/geist.LICENSE                       4.48 kB
+../../dist/webview-staging/add-ons-webview/licenses/geist-mono.LICENSE                  4.49 kB
+../../dist/webview-staging/add-ons-webview/geist-mono-symbols2-wght-normal.woff2        5.81 kB
+../../dist/webview-staging/add-ons-webview/geist-mono-cyrillic-ext-wght-normal.woff2    6.17 kB
+../../dist/webview-staging/add-ons-webview/geist-cyrillic-ext-wght-normal.woff2         7.42 kB
+../../dist/webview-staging/add-ons-webview/geist-mono-vietnamese-wght-normal.woff2      7.69 kB
+../../dist/webview-staging/add-ons-webview/geist-vietnamese-wght-normal.woff2           8.00 kB
+../../dist/webview-staging/add-ons-webview/geist-mono-cyrillic-wght-normal.woff2       12.94 kB
+../../dist/webview-staging/add-ons-webview/geist-mono-latin-ext-wght-normal.woff2      14.69 kB
+../../dist/webview-staging/add-ons-webview/geist-cyrillic-wght-normal.woff2            15.08 kB
+../../dist/webview-staging/add-ons-webview/geist-latin-ext-wght-normal.woff2           16.51 kB
+../../dist/webview-staging/add-ons-webview/geist-mono-latin-wght-normal.woff2          23.12 kB
+../../dist/webview-staging/add-ons-webview/geist-latin-wght-normal.woff2               29.40 kB
+../../dist/webview-staging/add-ons-webview/index.css                                   31.37 kB │ gzip:  6.46 kB
+../../dist/webview-staging/add-ons-webview/index.js                                   113.71 kB │ gzip: 36.26 kB
+
+✓ built in 532ms
+check-inlined-peers: checked 15 inlined libraries.
+rendering chunks...
+✓ 2531 modules transformed.
+✓ 3969 modules transformed.
+rendering chunks...
+rendering chunks...
+computing gzip size...
+../../dist/webview-staging/form-webview/styles.css    113.66 kB │ gzip:  16.43 kB
+../../dist/webview-staging/form-webview/index.js    1,267.18 kB │ gzip: 390.94 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 1200 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.04s
+computing gzip size...
+../../dist/webview-staging/dmn-webview/geist-mono-symbols2-wght-normal.woff2          5.81 kB
+../../dist/webview-staging/dmn-webview/geist-mono-cyrillic-ext-wght-normal.woff2      6.17 kB
+../../dist/webview-staging/dmn-webview/geist-cyrillic-ext-wght-normal.woff2           7.42 kB
+../../dist/webview-staging/dmn-webview/geist-mono-vietnamese-wght-normal.woff2        7.69 kB
+../../dist/webview-staging/dmn-webview/geist-vietnamese-wght-normal.woff2             8.00 kB
+../../dist/webview-staging/dmn-webview/geist-mono-cyrillic-wght-normal.woff2         12.94 kB
+../../dist/webview-staging/dmn-webview/geist-mono-latin-ext-wght-normal.woff2        14.69 kB
+../../dist/webview-staging/dmn-webview/geist-cyrillic-wght-normal.woff2              15.08 kB
+../../dist/webview-staging/dmn-webview/dmn.eot                                       15.19 kB
+../../dist/webview-staging/dmn-webview/dmn.svg                                       15.44 kB │ gzip:   6.24 kB
+../../dist/webview-staging/dmn-webview/geist-latin-ext-wght-normal.woff2             16.51 kB
+../../dist/webview-staging/dmn-webview/geist-mono-latin-wght-normal.woff2            23.12 kB
+../../dist/webview-staging/dmn-webview/geist-latin-wght-normal.woff2                 29.40 kB
+../../dist/webview-staging/dmn-webview/index.css                                    255.93 kB │ gzip:  55.25 kB
+../../dist/webview-staging/dmn-webview/assets/diffBootstrap-DhFaGfq_.js              18.14 kB │ gzip:   6.11 kB
+../../dist/webview-staging/dmn-webview/index.js                                   2,833.09 kB │ gzip: 814.33 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 1200 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.41s
+computing gzip size...
+../../dist/webview-staging/bpmn-webview/geist-mono-symbols2-wght-normal.woff2          5.81 kB
+../../dist/webview-staging/bpmn-webview/geist-mono-cyrillic-ext-wght-normal.woff2      6.17 kB
+../../dist/webview-staging/bpmn-webview/geist-cyrillic-ext-wght-normal.woff2           7.42 kB
+../../dist/webview-staging/bpmn-webview/geist-mono-vietnamese-wght-normal.woff2        7.69 kB
+../../dist/webview-staging/bpmn-webview/geist-vietnamese-wght-normal.woff2             8.00 kB
+../../dist/webview-staging/bpmn-webview/geist-mono-cyrillic-wght-normal.woff2         12.94 kB
+../../dist/webview-staging/bpmn-webview/geist-mono-latin-ext-wght-normal.woff2        14.69 kB
+../../dist/webview-staging/bpmn-webview/geist-cyrillic-wght-normal.woff2              15.08 kB
+../../dist/webview-staging/bpmn-webview/geist-latin-ext-wght-normal.woff2             16.51 kB
+../../dist/webview-staging/bpmn-webview/geist-mono-latin-wght-normal.woff2            23.12 kB
+../../dist/webview-staging/bpmn-webview/geist-latin-wght-normal.woff2                 29.40 kB
+../../dist/webview-staging/bpmn-webview/bpmn.eot                                      48.80 kB
+../../dist/webview-staging/bpmn-webview/bpmn.svg                                     136.01 kB │ gzip:  25.97 kB
+../../dist/webview-staging/bpmn-webview/index.css                                    431.64 kB │ gzip:  96.55 kB
+../../dist/webview-staging/bpmn-webview/chunks/domain-C_qwCIrh.js                      0.03 kB │ gzip:   0.05 kB
+../../dist/webview-staging/bpmn-webview/chunks/lintNames-C0ZYbc2K.js                   0.11 kB │ gzip:   0.11 kB
+../../dist/webview-staging/bpmn-webview/chunks/c8TemplateModules-Ca8DD239.js           0.15 kB │ gzip:   0.14 kB
+../../dist/webview-staging/bpmn-webview/chunks/rolldown-runtime-DoHqwKmD.js            0.96 kB │ gzip:   0.53 kB
+../../dist/webview-staging/bpmn-webview/chunks/c7TemplateModules-DVkRBRr7.js           2.66 kB │ gzip:   1.04 kB
+../../dist/webview-staging/bpmn-webview/chunks/jsxRuntime.module-Bty059jD.js           3.23 kB │ gzip:   1.43 kB
+../../dist/webview-staging/bpmn-webview/chunks/viewer-BtU11USf.js                      3.36 kB │ gzip:   1.42 kB
+../../dist/webview-staging/bpmn-webview/chunks/diffMode-AocAQEYa.js                    3.56 kB │ gzip:   1.40 kB
+../../dist/webview-staging/bpmn-webview/chunks/lib-DF5lZjv1.js                         3.60 kB │ gzip:   1.48 kB
+../../dist/webview-staging/bpmn-webview/chunks/design-Cx6cRylw.js                      3.70 kB │ gzip:   1.47 kB
+../../dist/webview-staging/bpmn-webview/chunks/unpublishedPlugins-bJ3jjIsl.js          4.10 kB │ gzip:   1.71 kB
+../../dist/webview-staging/bpmn-webview/chunks/kernelNames-CdwdBkGh.js                 4.73 kB │ gzip:   1.92 kB
+../../dist/webview-staging/bpmn-webview/chunks/DiffPaneCoordinator-DmM1rZRA.js        10.73 kB │ gzip:   3.20 kB
+../../dist/webview-staging/bpmn-webview/chunks/preact.module-BwYiO3Wc.js              11.03 kB │ gzip:   4.63 kB
+../../dist/webview-staging/bpmn-webview/chunks/diffPanePlumbing-C_5dK5Zp.js           18.03 kB │ gzip:   5.57 kB
+../../dist/webview-staging/bpmn-webview/chunks/jsxRuntime.module-DUEjLIOS.js          19.79 kB │ gzip:   7.83 kB
+../../dist/webview-staging/bpmn-webview/chunks/c7EngineModules-DnFhnQbg.js            21.31 kB │ gzip:   4.71 kB
+../../dist/webview-staging/bpmn-webview/chunks/upstreamPanel-DtaM_c_u.js              22.06 kB │ gzip:   7.91 kB
+../../dist/webview-staging/bpmn-webview/chunks/c8EngineModules-Ur97HucD.js            31.87 kB │ gzip:   7.34 kB
+../../dist/webview-staging/bpmn-webview/index.js                                      45.96 kB │ gzip:  15.73 kB
+../../dist/webview-staging/bpmn-webview/chunks/mergeMode-C4sSoF40.js                  57.60 kB │ gzip:  17.73 kB
+../../dist/webview-staging/bpmn-webview/chunks/src-DZHHi8kF.js                        65.66 kB │ gzip:  22.29 kB
+../../dist/webview-staging/bpmn-webview/templateEditor.js                             80.76 kB │ gzip:  26.06 kB
+../../dist/webview-staging/bpmn-webview/chunks/dist-COndlRNc.js                       83.46 kB │ gzip:  26.76 kB
+../../dist/webview-staging/bpmn-webview/chunks/lib-DhwOneUW.js                       106.48 kB │ gzip:  32.72 kB
+../../dist/webview-staging/bpmn-webview/chunks/parsers-BJf3-2T6.js                   135.88 kB │ gzip:  49.25 kB
+../../dist/webview-staging/bpmn-webview/chunks/index.esm-C0ZjbYJu.js                 191.73 kB │ gzip:  49.49 kB
+../../dist/webview-staging/bpmn-webview/chunks/neutralPanelFeature-DjG0Bogd.js       247.58 kB │ gzip:  49.92 kB
+../../dist/webview-staging/bpmn-webview/chunks/lint-Ds7AZrup.js                      287.72 kB │ gzip:  66.64 kB
+../../dist/webview-staging/bpmn-webview/chunks/helpers-BzFzSTzp.js                   302.64 kB │ gzip:  98.91 kB
+../../dist/webview-staging/bpmn-webview/chunks/index.esm-4TI04yZx.js                 329.72 kB │ gzip:  94.94 kB
+../../dist/webview-staging/bpmn-webview/chunks/src-CbQqWmZz.js                       386.17 kB │ gzip: 112.66 kB
+../../dist/webview-staging/bpmn-webview/chunks/index.es-DY4umArn.js                  443.95 kB │ gzip: 140.05 kB
+../../dist/webview-staging/bpmn-webview/chunks/detectEngine-BalNu4vX.js              452.32 kB │ gzip: 128.59 kB
+../../dist/webview-staging/bpmn-webview/chunks/index.esm-BnWgWG8V.js                 471.40 kB │ gzip:  87.04 kB
+../../dist/webview-staging/bpmn-webview/chunks/dist-BHPjDkYQ.js                      703.44 kB │ gzip:  69.46 kB
+../../dist/webview-staging/bpmn-webview/chunks/miragonModelerTheme-DCqUBFRb.js     1,333.17 kB │ gzip: 361.57 kB
+
+✓ built in 1.47s
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.mts:29:11). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+vite v8.4.1 building client environment for production...
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.mts:40:11). Use `import.meta.dirname` instead
+  - import "../../vite.shared" without a file extension (vite.config.mts:8:37). Add the file extension
+  - ESM syntax in a file loaded as CommonJS (../../vite.shared.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 106 modules transformed.
+rendering chunks...
+
+[unplugin:dts] Start generate declaration files...
+[unplugin:dts] Start bundling declaration files...
+Analysis will use the bundled TypeScript version 6.0.3
+[unplugin:dts] Declaration files built in 4125ms.
+
+computing gzip size...
+dist/dmn-modeler.css  272.48 kB │ gzip:  68.88 kB
+dist/index.js         540.90 kB │ gzip: 143.23 kB
+
+✓ built in 4.37s
+[PLUGIN_TIMINGS] JavaScript callbacks ran for 4.3s of the 4.4s build (98%).
+
+  total  %build  calls   avg   max  callback
+   2.6s     61%      1  2.6s  2.6s  plugin unplugin-dts · buildStart
+   1.4s     32%      1  1.4s  1.4s  plugin unplugin-dts · writeBundle
+      -       -    130     -     -  plugin vite-tsconfig-paths · resolveId
+      -       -      3     -     -  plugin vite:css · transform
+
+A "-" means calls of that hook overlapped, so their times include other work.
+To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.themes.config.mts:9:11). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/dmn.eot          15.19 kB
+dist/dmn.svg          15.44 kB │ gzip:  6.24 kB
+dist/lightTheme.css  191.21 kB │ gzip: 46.45 kB
+dist/darkTheme.css   203.78 kB │ gzip: 47.91 kB
+
+✓ built in 260ms
+transforming...
+check-dts: 1 entries are clean.
+✓ 543 modules transformed.
+rendering chunks...
+
+[unplugin:dts] Start generate declaration files...
+[unplugin:dts] Start bundling declaration files...
+check-strict-dts: 1 declaration entries compile with skipLibCheck: false and strict: true.
+Analysis will use the bundled TypeScript version 6.0.3
+check-externals: every bare import in dist/ is a declared dependency.
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+Analysis will use the bundled TypeScript version 6.0.3
+[unplugin:dts] Declaration files built in 31614ms.
+
+computing gzip size...
+dist/bpmn-modeler.css                                   633.31 kB │ gzip: 164.16 kB
+dist/chunks/domain-B2gfRCoY.js                            0.03 kB │ gzip:   0.05 kB
+dist/features/grid.js                                     0.06 kB │ gzip:   0.08 kB
+dist/features/i18n.js                                     0.06 kB │ gzip:   0.08 kB
+dist/features/minimap.js                                  0.06 kB │ gzip:   0.08 kB
+dist/features/outline.js                                  0.06 kB │ gzip:   0.08 kB
+dist/features/camunda7.js                                 0.07 kB │ gzip:   0.08 kB
+dist/features/camunda8.js                                 0.07 kB │ gzip:   0.08 kB
+dist/features/clipboard.js                                0.07 kB │ gzip:   0.08 kB
+dist/features/copy-as-image.js                            0.07 kB │ gzip:   0.08 kB
+dist/features/drilldown-fit.js                            0.07 kB │ gzip:   0.08 kB
+dist/features/neutral-panel.js                            0.07 kB │ gzip:   0.08 kB
+dist/features/executable-fix.js                           0.08 kB │ gzip:   0.09 kB
+dist/features/layout.js                                   0.08 kB │ gzip:   0.08 kB
+dist/features/flow-navigation.js                          0.08 kB │ gzip:   0.09 kB
+dist/features/model-navigation.js                         0.08 kB │ gzip:   0.09 kB
+dist/features/native-copy-paste.js                        0.08 kB │ gzip:   0.09 kB
+dist/features/properties-panel.js                         0.08 kB │ gzip:   0.09 kB
+dist/features/token-simulation.js                         0.08 kB │ gzip:   0.09 kB
+dist/features/definition-search.js                        0.08 kB │ gzip:   0.09 kB
+dist/features/code-link.js                                0.08 kB │ gzip:   0.09 kB
+dist/features/append-menu.js                              0.09 kB │ gzip:   0.09 kB
+dist/features/element-ids.js                              0.09 kB │ gzip:   0.09 kB
+dist/features/create-append-anything.js                   0.09 kB │ gzip:   0.09 kB
+dist/features/popup-menu-annotations.js                   0.09 kB │ gzip:   0.09 kB
+dist/features/readonly-model-navigation.js                0.10 kB │ gzip:   0.10 kB
+dist/features/readonly-token-simulation.js                0.10 kB │ gzip:   0.10 kB
+dist/features/align-to-origin.js                          0.10 kB │ gzip:   0.09 kB
+dist/features/element-templates.js                        0.11 kB │ gzip:   0.10 kB
+dist/chunks/engineNames-BgwHLS41.js                       0.11 kB │ gzip:   0.11 kB
+dist/chunks/surfaceThemeMode-CbjamMd3.js                  0.12 kB │ gzip:   0.12 kB
+dist/features/transaction-boundaries.js                   0.12 kB │ gzip:   0.10 kB
+dist/chunks/gridFeature-CdfjM3F8.js                       0.14 kB │ gzip:   0.13 kB
+dist/chunks/popupMenus-b3OdReBy.js                        0.15 kB │ gzip:   0.14 kB
+dist/chunks/diagramLifetime-CSjlvkPs.js                   0.16 kB │ gzip:   0.13 kB
+dist/chunks/outlineFeature-Dk3OyqNl.js                    0.16 kB │ gzip:   0.14 kB
+dist/chunks/lintNames-B78z6yhC.js                         0.17 kB │ gzip:   0.14 kB
+dist/chunks/executableFixFeature-BvS5biPQ.js              0.17 kB │ gzip:   0.15 kB
+dist/chunks/nativeCopyPasteFeature-DYTuzN5a.js            0.18 kB │ gzip:   0.16 kB
+dist/chunks/modelNavigationFeature-BStPLcY_.js            0.19 kB │ gzip:   0.16 kB
+dist/chunks/copyAsImageFeature-37ib6rSO.js                0.19 kB │ gzip:   0.16 kB
+dist/chunks/createAppendAnythingFeature-B126yjXG.js       0.23 kB │ gzip:   0.17 kB
+dist/diff.js                                              0.23 kB │ gzip:   0.16 kB
+dist/chunks/sideView-Bd-sDeDh.js                          0.24 kB │ gzip:   0.18 kB
+dist/chunks/i18nFeature-QXHfOfu1.js                       0.25 kB │ gzip:   0.20 kB
+dist/chunks/readonlyModelNavigationFeature-BdwxMbfB.js    0.25 kB │ gzip:   0.20 kB
+dist/chunks/camunda7Feature-P4GPcSoS.js                   0.26 kB │ gzip:   0.21 kB
+dist/chunks/camunda8Feature-pzqDzODK.js                   0.26 kB │ gzip:   0.21 kB
+dist/chunks/editingLock-wkuJgFkl.js                       0.28 kB │ gzip:   0.21 kB
+dist/chunks/readonlyTokenSimulationFeature-Cip5N5Az.js    0.29 kB │ gzip:   0.22 kB
+dist/chunks/surfaceCapabilities-EdxMzVFY.js               0.30 kB │ gzip:   0.17 kB
+dist/chunks/upstreamPanel-D_KTtnK7.js                     0.30 kB │ gzip:   0.23 kB
+dist/chunks/c8TemplateModules-Cou7r7H5.js                 0.32 kB │ gzip:   0.20 kB
+dist/chunks/c7TemplateModules-Bg9NW_dP.js                 0.43 kB │ gzip:   0.23 kB
+dist/chunks/alignToOriginFeature-BwpvTD2g.js              0.52 kB │ gzip:   0.30 kB
+dist/chunks/errors-C9UzGzS1.js                            0.53 kB │ gzip:   0.35 kB
+dist/chunks/c7EngineModules-BZQO8oKs.js                   0.60 kB │ gzip:   0.33 kB
+dist/chunks/executionPlatformAttributes-A3FminjE.js       0.73 kB │ gzip:   0.43 kB
+dist/chunks/drilldownFitFeature-B-jypJst.js               0.87 kB │ gzip:   0.51 kB
+dist/kernel.js                                            0.90 kB │ gzip:   0.44 kB
+dist/chunks/disposableStore-DGqJ0UeD.js                   0.91 kB │ gzip:   0.42 kB
+dist/chunks/surfaceMode-DI16rmNd.js                       1.00 kB │ gzip:   0.46 kB
+dist/chunks/tokenSimulationFeature-CLuCeDl-.js            1.01 kB │ gzip:   0.38 kB
+dist/chunks/callerFeature-Bqfq1wce.js                     1.03 kB │ gzip:   0.56 kB
+dist/chunks/c8EngineModules-DnJRjM3h.js                   1.05 kB │ gzip:   0.54 kB
+dist/chunks/defineProperty-D5K3h5Z4.js                    1.14 kB │ gzip:   0.51 kB
+dist/chunks/minimapFeature-BgDmX1iS.js                    1.24 kB │ gzip:   0.69 kB
+dist/chunks/transactionBoundariesFeature-C5nqzATE.js      1.29 kB │ gzip:   0.57 kB
+dist/chunks/src-dggQW5qQ.js                               1.77 kB │ gzip:   0.73 kB
+dist/chunks/translate-H7o_xO2p.js                         1.99 kB │ gzip:   0.87 kB
+dist/chunks/engineFeature-C4c0p3_2.js                     2.28 kB │ gzip:   1.04 kB
+dist/chunks/panelShownElement-BiuZ98Il.js                 2.60 kB │ gzip:   1.02 kB
+dist/chunks/detectEngine-fCsPJAAB.js                      2.81 kB │ gzip:   1.20 kB
+dist/viewer.js                                            3.06 kB │ gzip:   1.14 kB
+dist/chunks/engine-D7eG1J1Q.js                            3.38 kB │ gzip:   1.23 kB
+dist/plugins.js                                           3.60 kB │ gzip:   1.40 kB
+dist/chunks/modeSession-DjsuDR2A.js                       3.68 kB │ gzip:   1.51 kB
+dist/chunks/EditingLockProvider-CBKectze.js               4.05 kB │ gzip:   1.57 kB
+dist/chunks/emptyDmn-BZ2ruIYk.js                          4.05 kB │ gzip:   1.51 kB
+dist/chunks/codeLinkFeature-C3mv0bui.js                   5.04 kB │ gzip:   1.99 kB
+dist/chunks/propertiesPanelFeature-Dih3obcF.js            5.41 kB │ gzip:   2.07 kB
+dist/design.js                                            5.72 kB │ gzip:   1.99 kB
+dist/chunks/kernelNames-DGxLtoVL.js                       6.23 kB │ gzip:   2.28 kB
+dist/chunks/clipboardFeature-BTMfw25y.js                  7.06 kB │ gzip:   2.43 kB
+dist/mode.js                                              7.70 kB │ gzip:   2.80 kB
+dist/chunks/popupMenuAnnotationsFeature-DHEm3-2h.js       8.73 kB │ gzip:   2.82 kB
+dist/chunks/flushableDebounceInput-C1R8w8Go.js            8.94 kB │ gzip:   3.07 kB
+dist/chunks/flowNavigationFeature-Cl6_6Vxr.js             9.72 kB │ gzip:   2.89 kB
+dist/chunks/zeebe-ahjPkBua.js                             9.96 kB │ gzip:   1.64 kB
+dist/chunks/definitionSearchFeature-CStoZ7X3.js          10.11 kB │ gzip:   3.87 kB
+dist/chunks/src-g0Z8w0DL.js                              10.67 kB │ gzip:   3.56 kB
+dist/chunks/simulationControls-D60NItyE.js               12.39 kB │ gzip:   4.05 kB
+dist/chunks/DiffPaneCoordinator-8pWHzNxQ.js              13.61 kB │ gzip:   3.83 kB
+dist/chunks/src-BryEnbN9.js                              14.79 kB │ gzip:   4.63 kB
+dist/chunks/camunda-B9H8ijJ5.js                          15.41 kB │ gzip:   2.21 kB
+dist/chunks/elementIdsFeature-BGUV-N-3.js                15.48 kB │ gzip:   5.22 kB
+dist/chunks/src-gAmacAR6.js                              19.13 kB │ gzip:   6.23 kB
+dist/chunks/elementTemplatesFeature-EbMgpFDZ.js          20.78 kB │ gzip:   6.35 kB
+dist/lint.js                                             22.39 kB │ gzip:   6.57 kB
+dist/chunks/layoutFeature-BulghOnP.js                    23.11 kB │ gzip:   7.31 kB
+dist/index.js                                            29.38 kB │ gzip:   9.34 kB
+dist/chunks/appendMenuFeature-CaRk37I_.js                29.65 kB │ gzip:   9.15 kB
+dist/chunks/createSurface-D5vteXTZ.js                    68.31 kB │ gzip:  19.49 kB
+dist/chunks/neutralPanelFeature-CIzM6FJT.js             265.52 kB │ gzip:  51.43 kB
+dist/chunks/src-DQVTuagv.js                             492.73 kB │ gzip: 128.95 kB
+
+✓ built in 32.03s
+[PLUGIN_TIMINGS] JavaScript callbacks ran for 31.9s of the 32.0s build (100%).
+
+  total  %build  calls    avg    max  callback
+  26.4s     82%      1  26.4s  26.4s  plugin unplugin-dts · writeBundle
+   4.9s     15%      1   4.9s   4.9s  plugin unplugin-dts · buildStart
+      -       -   1071      -      -  plugin vite-tsconfig-paths · resolveId
+      -       -   1136      -      -  plugin editor-sheet-order · resolveId
+      -       -     11      -      -  plugin vite:css · transform
+
+A "-" means calls of that hook overlapped, so their times include other work.
+To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+
+check-externals: checked 104 emitted JavaScript files.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.themes.config.mts:9:11). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 3 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/bpmn.eot         48.80 kB
+dist/bpmn.svg        136.01 kB │ gzip: 25.97 kB
+dist/lightTheme.css  231.06 kB │ gzip: 66.78 kB
+dist/darkTheme.css   244.54 kB │ gzip: 67.62 kB
+
+✓ built in 225ms
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.viewer-css.config.mts:7:11). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 4 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/bpmn.eot     48.80 kB
+dist/bpmn.svg    136.01 kB │ gzip: 25.97 kB
+dist/mode.css      3.23 kB │ gzip:  1.04 kB
+dist/viewer.css  244.88 kB │ gzip: 67.68 kB
+dist/design.css  255.54 kB │ gzip: 69.85 kB
+
+✓ built in 190ms
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.kernel-css.config.mts:5:11). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 2 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/bpmn.eot     48.80 kB
+dist/bpmn.svg    136.01 kB │ gzip: 25.97 kB
+dist/kernel.css  166.91 kB │ gzip: 57.04 kB
+
+✓ built in 123ms
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.features-css.config.mts:5:36). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+vite v8.4.1 building client environment for production...
+transforming...
+✓ 17 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/features/model-navigation.css            0.09 kB │ gzip:  0.10 kB
+dist/features/readonly-model-navigation.css   0.09 kB │ gzip:  0.10 kB
+dist/features/camunda7.css                    0.11 kB │ gzip:  0.10 kB
+dist/features/camunda8.css                    0.11 kB │ gzip:  0.10 kB
+dist/features/transaction-boundaries.css      0.18 kB │ gzip:  0.11 kB
+dist/features/element-ids.css                 0.54 kB │ gzip:  0.30 kB
+dist/features/definition-search.css           1.14 kB │ gzip:  0.42 kB
+dist/features/inline-scripting.css            1.60 kB │ gzip:  0.58 kB
+dist/features/minimap.css                     2.71 kB │ gzip:  0.76 kB
+dist/features/lint.css                        6.42 kB │ gzip:  1.67 kB
+dist/features/append-menu.css                11.46 kB │ gzip:  2.60 kB
+dist/features/readonly-token-simulation.css  16.16 kB │ gzip:  2.99 kB
+dist/features/token-simulation.css           16.16 kB │ gzip:  2.99 kB
+dist/features/element-templates.css          23.52 kB │ gzip:  4.23 kB
+dist/features/neutral-panel.css              94.32 kB │ gzip: 11.77 kB
+dist/features/properties-panel.css           94.32 kB │ gzip: 11.77 kB
+
+✓ built in 206ms
+check-dts: 36 entries are clean against 15 private libs.
+check-strict-dts: 36 declaration entries compile with skipLibCheck: false and strict: true.
+check-diff-node: dist/diff.js runs under Node and returns a DiffResult.
+check-lint-free-entry: dist/index.js and its 55 static chunks are lint-free.
+check-plugins-free-entry: index.js, diff.js, lint.js, viewer.js, design.js, mode.js, kernel.js, features/align-to-origin.js, features/append-menu.js, features/camunda7.js, features/camunda8.js, features/clipboard.js, features/code-link.js, features/copy-as-image.js, features/create-append-anything.js, features/definition-search.js, features/drilldown-fit.js, features/element-ids.js, features/element-templates.js, features/executable-fix.js, features/flow-navigation.js, features/grid.js, features/i18n.js, features/layout.js, features/minimap.js, features/model-navigation.js, features/native-copy-paste.js, features/neutral-panel.js, features/outline.js, features/popup-menu-annotations.js, features/properties-panel.js, features/readonly-model-navigation.js, features/readonly-token-simulation.js, features/token-simulation.js, features/transaction-boundaries.js and their chunks hold no plugin code.
+check-design-pure-entry: dist/design.js and its 41 static chunks are Camunda-free.
+check-mode-pure-entry: dist/mode.js and its 7 static chunks are surface-free.
+check-viewer-surface-bundle: a viewer-only /kernel bundle on viewerBase (221 modules) holds no Modeler and no feature.
+assets by path bpmn-webview/ 6.35 MiB 53 assets
+assets by path dmn-webview/ 3.13 MiB 18 assets
+assets by path add-ons-webview/ 285 KiB 13 assets
+assets by path *.js 1.89 MiB 9 assets
+assets by path licenses/*.LICENSE 14.6 KiB 5 assets
+assets by path icons/*.svg 2.21 KiB 5 assets
+assets by path assets/ 4.26 MiB 3 assets
+assets by path media/walkthrough/*.md 2.2 KiB 3 assets
+assets by path syntaxes/*.json 1.72 KiB 3 assets
+assets by path form-webview/ 1.32 MiB 2 assets
+assets by path schemas/*.json 55.5 KiB 2 assets
+assets by path deployment-webview/ 51.1 KiB 2 assets
++ 4 assets
+orphan modules 3.84 MiB [orphan] 844 modules
+runtime modules 3.3 KiB 8 modules
+built modules 4.12 MiB [built]
+  cacheable modules 984 KiB
+    modules by path ../../node_modules/bpmnlint-plugin-camunda-compat/ 454 KiB 84 modules
+    modules by path ../../node_modules/bpmnlint/ 54.3 KiB 39 modules
+    modules by path ../../node_modules/lodash/*.js 13.9 KiB 14 modules
+    modules by path ../../node_modules/@bpmn-io/ 99.1 KiB 9 modules
+    json modules 20.5 KiB 3 modules
+    + 10 modules
+  ./src/main.ts + 778 modules 3.16 MiB [not cacheable] [built] [code generated]
+  external "node:path" 42 bytes [built] [code generated]
+  ../../node_modules/bpmnlint/lib/resolver/ sync 160 bytes [built] [code generated]
+  external "node:process" 42 bytes [built] [code generated]
+  external "node:module" 42 bytes [built] [code generated]
+webpack 5.113.0 compiled successfully in 22615 ms

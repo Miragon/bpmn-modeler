@@ -8,6 +8,8 @@ import {
     WorkspaceEdit,
 } from "vscode";
 
+import { appendFileSync } from "node:fs";
+
 import { Command, Query } from "@miragon/bpmn-modeler-shared";
 
 import {
@@ -148,12 +150,15 @@ export class VsCodeEditorHandle implements EditorHandle {
      *   page asks again once shown.
      */
     async postMessage(message: Command | Query): Promise<boolean> {
+        spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "attempt");
         if (this.pageVisibility.current() === "unloaded") {
             throw new Error("The active editor is hidden.");
         }
         if (await this.panel.webview.postMessage(message)) {
+            spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "delivered");
             return true;
         }
+        spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "refused");
         throw new Error("Failed to send message to the webview.");
     }
 
@@ -244,4 +249,15 @@ export class VsCodeEditorHandle implements EditorHandle {
             );
         }
     }
+}
+
+// SPIKE #3144: SPIKE_POST_LOG=<file> logs each post to a page as a JSON line, for the Theia hidden-page spike.
+function spikeLogPost(file: string, message: Command | Query, page: string, step: string): void {
+    const target = process.env.SPIKE_POST_LOG;
+    if (!target) return;
+    const revision = (message as { documentRevision?: number }).documentRevision;
+    appendFileSync(
+        target,
+        `${JSON.stringify({ at: Date.now(), file, type: message.type, revision, page, step })}\n`,
+    );
 }

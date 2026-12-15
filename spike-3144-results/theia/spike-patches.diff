@@ -1,0 +1,99 @@
+diff --git a/apps/bpmn-webview/src/composition/bootstrap.ts b/apps/bpmn-webview/src/composition/bootstrap.ts
+index c66c7657..06abecbb 100644
+--- a/apps/bpmn-webview/src/composition/bootstrap.ts
++++ b/apps/bpmn-webview/src/composition/bootstrap.ts
+@@ -167,6 +167,8 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
+         },
+     });
+     const { getSurface, focusCanvas } = modeController;
++    // SPIKE #3144: the Theia spike driver reads label bounds and makes a small edit through the live surface.
++    (globalThis as { __spike3144Surface?: typeof getSurface }).__spike3144Surface = getSurface;
+     const startupFocus = createStartupCanvasFocus(focusCanvas);
+ 
+     // Theme is host policy: drive the page-level scope (host chrome + the
+diff --git a/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts b/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts
+index 6058e4a6..9be8ae11 100644
+--- a/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts
++++ b/apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts
+@@ -8,6 +8,8 @@ import {
+     WorkspaceEdit,
+ } from "vscode";
+ 
++import { appendFileSync } from "node:fs";
++
+ import { Command, Query } from "@miragon/bpmn-modeler-shared";
+ 
+ import {
+@@ -148,12 +150,15 @@ export class VsCodeEditorHandle implements EditorHandle {
+      *   page asks again once shown.
+      */
+     async postMessage(message: Command | Query): Promise<boolean> {
++        spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "attempt");
+         if (this.pageVisibility.current() === "unloaded") {
+             throw new Error("The active editor is hidden.");
+         }
+         if (await this.panel.webview.postMessage(message)) {
++            spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "delivered");
+             return true;
+         }
++        spikeLogPost(this.document.uri.fsPath, message, this.pageVisibility.current(), "refused");
+         throw new Error("Failed to send message to the webview.");
+     }
+ 
+@@ -245,3 +250,14 @@ export class VsCodeEditorHandle implements EditorHandle {
+         }
+     }
+ }
++
++// SPIKE #3144: SPIKE_POST_LOG=<file> logs each post to a page as a JSON line, for the Theia hidden-page spike.
++function spikeLogPost(file: string, message: Command | Query, page: string, step: string): void {
++    const target = process.env.SPIKE_POST_LOG;
++    if (!target) return;
++    const revision = (message as { documentRevision?: number }).documentRevision;
++    appendFileSync(
++        target,
++        `${JSON.stringify({ at: Date.now(), file, type: message.type, revision, page, step })}\n`,
++    );
++}
+diff --git a/libs/standalone-extension/src/frontend-module.ts b/libs/standalone-extension/src/frontend-module.ts
+index ba87ad3e..c9d219bc 100644
+--- a/libs/standalone-extension/src/frontend-module.ts
++++ b/libs/standalone-extension/src/frontend-module.ts
+@@ -45,6 +45,7 @@ import { ModelerSecondaryWindowHandler } from "./adapter/in/modeler-secondary-wi
+ import { ModelerSecondaryWindowService } from "./adapter/in/modeler-secondary-window-service";
+ import { ModelerWindowService } from "./adapter/in/modeler-window-service";
+ import { StandardTextEditorContribution } from "./adapter/in/standard-text-editor-contribution";
++import { SpikeShellHandle } from "./adapter/in/spike-shell-handle";
+ 
+ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
+     bind(ModelerCustomEditorContribution).toSelf().inSingletonScope();
+@@ -77,4 +78,8 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
+ 
+     bind(StandardTextEditorContribution).toSelf().inSingletonScope();
+     bind(FrontendApplicationContribution).toService(StandardTextEditorContribution);
++
++    // SPIKE #3144
++    bind(SpikeShellHandle).toSelf().inSingletonScope();
++    bind(FrontendApplicationContribution).toService(SpikeShellHandle);
+ });
+diff --git a/libs/standalone-extension/src/adapter/in/spike-shell-handle.ts b/libs/standalone-extension/src/adapter/in/spike-shell-handle.ts
+new file mode 100644
+index 00000000..c92d87fd
+--- /dev/null
++++ b/libs/standalone-extension/src/adapter/in/spike-shell-handle.ts
+@@ -0,0 +1,15 @@
++import { inject, injectable } from "@theia/core/shared/inversify";
++import { ApplicationShell, FrontendApplicationContribution } from "@theia/core/lib/browser";
++
++/**
++ * SPIKE #3144: hands the application shell to the spike driver as `window.__spikeShell`,
++ * so it can read and switch the main dock panel's Lumino `hiddenMode` at runtime.
++ */
++@injectable()
++export class SpikeShellHandle implements FrontendApplicationContribution {
++    @inject(ApplicationShell) private readonly shell!: ApplicationShell;
++
++    onStart(): void {
++        (window as unknown as { __spikeShell?: ApplicationShell }).__spikeShell = this.shell;
++    }
++}

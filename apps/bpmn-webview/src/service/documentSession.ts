@@ -120,6 +120,12 @@ export class BpmnDocumentSession {
     async receiveHostFile(query: BpmnFileQuery): Promise<void> {
         const documentRevision = query.documentRevision ?? 0;
         const receipt = this.document.receive(documentRevision);
+        // SPIKE #3144: counts every document render the page takes, with its receipt.
+        ((globalThis as { __spike3144Received?: unknown[] }).__spike3144Received ??= []).push({
+            revision: documentRevision,
+            receipt,
+            at: Date.now(),
+        });
         if (receipt === "stale") return;
         this.latestFile = query;
 

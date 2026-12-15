@@ -1,0 +1,11 @@
+[5.1s] launched
+[5.1s] activated
+[6.1s] openH
+[9.1s] openO
+[13.0s] timingProbe
+[25.9s] outsideWrite
+[27.0s] hiddenEdit
+[42.4s] hiddenEdit:no return within 15 s
+[49.5s] hiddenEditDiag
+[64.5s] afterShow:still no return 15 s after show
+/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-waspfish/bd409d41-8f5c-4334-91ad-1549116cdf43/scratchpad/spike-3144/theia/matrix/F-bottom-owe-align-hiddenEdit/run3 FAILED Error: the page hung after an edit while hidden

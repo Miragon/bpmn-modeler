@@ -1,0 +1,10 @@
+ M apps/bpmn-webview/src/composition/bootstrap.ts
+ M apps/bpmn-webview/src/service/documentSession.ts
+ M apps/vscode-plugin/src/shared/adapter/out/VsCodeEditorHandle.ts
+ M apps/vscode-plugin/test/smoke/run-in-container.mjs
+ M apps/vscode-plugin/test/smoke/support/driver/extension.cjs
+ M libs/editor-chrome/src/document/service/webviewDocumentSync.ts
+ M libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts
+ M libs/standalone-extension/src/frontend-module.ts
+?? apps/vscode-plugin/test/smoke/spike-hidden-page.smoke.test.ts
+?? libs/standalone-extension/src/adapter/in/spike-shell-handle.ts

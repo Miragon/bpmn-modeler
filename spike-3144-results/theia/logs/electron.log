@@ -1,0 +1,9 @@
+Module not found: find-git-repositories
+Processed "keytar"
+Processed "drivelist"
+Processed "native-keymap"
+Processed "node-pty"
+Searching dependency tree
+Building modules: drivelist, keytar, native-keymap
+✔ Rebuild Complete
+REBUILD_OK

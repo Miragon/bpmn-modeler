@@ -121,6 +121,7 @@ export class BpmnModelerService {
                         reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
                     }),
                 );
+                spikeRecordRender(editorId, outcome, snapshot.revision);
                 if (outcome === "unloaded" || outcome === "owed") {
                     return false;
                 }
@@ -195,4 +196,14 @@ export class BpmnModelerService {
         this.notifier.notifyError("A problem occurred while trying to sync the BPMN file.", error);
         return "failed";
     }
+}
+
+// SPIKE #3144: counts each document render per editor and outcome, read by the smoke driver.
+function spikeRecordRender(editorId: string, outcome: string, revision: number): void {
+    const all = ((globalThis as { __spike3144Renders?: Record<string, Record<string, number>> })
+        .__spike3144Renders ??= {});
+    const counts = (all[editorId] ??= {});
+    counts[outcome] = (counts[outcome] ?? 0) + 1;
+    counts.lastRevision = revision;
+    counts.lastAt = Date.now();
 }

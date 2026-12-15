@@ -1,0 +1,145 @@
+===== A-tab-import-burst
+  T writeToImportedMs {'n': 3, 'p50': 32, 'p95': 35, 'max': 35}
+  T hiddenImportMs {'n': 3, 'p50': 22, 'p95': 24, 'max': 24}
+  T showToDrawnPollMs {'n': 3, 'p50': 35, 'p95': 42, 'max': 42}
+  T burstHiddenImportMs {'n': 39, 'p50': 16, 'p95': 20, 'max': 21}
+  T burstShownImportMs {'n': 39, 'p50': 14, 'p95': 21, 'max': 29}
+  T hiddenTimers10x50 {'n': 3, 'p50': 501, 'p95': 9326, 'max': 9326}
+  T hiddenRaf {'n': 3, 'p50': 61, 'p95': 120, 'max': 120}
+  T otherTimers10x50 {'n': 3, 'p50': 502, 'p95': 502, 'max': 502}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:24ms"}
+     burst: {"hostDoc": 20, "outerDoc": 20, "innerDoc": 20, "received": 20, "receipts": [["update", 20]], "imports": 14, "lastHidden": "Ship PEER-20", "lastShown": "Ship PEER-20", "pageToHost": [["do-update-state:", 71], ["onmessage:UpdateLintResultsCommand", 1]]}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+   {"run": "run2", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:22ms"}
+     burst: {"hostDoc": 20, "outerDoc": 20, "innerDoc": 20, "received": 20, "receipts": [["update", 20]], "imports": 11, "lastHidden": "Ship PEER-20", "lastShown": "Ship PEER-20", "pageToHost": [["do-update-state:", 49], ["onmessage:UpdateLintResultsCommand", 1]]}
+     shownBurst: {"received": 20, "imports": 11, "last": "Ship SHOWN-20"}
+   {"run": "run3", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:22ms"}
+     burst: {"hostDoc": 20, "outerDoc": 20, "innerDoc": 20, "received": 20, "receipts": [["update", 20]], "imports": 14, "lastHidden": "Ship PEER-20", "lastShown": "Ship PEER-20", "pageToHost": [["do-update-state:", 71], ["onmessage:UpdateLintResultsCommand", 1]]}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+===== B-tab-owe-burst
+  T showToImportedMs {'n': 3, 'p50': 70, 'p95': 74, 'max': 74}
+  T showToDrawnPollMs {'n': 3, 'p50': 72, 'p95': 78, 'max': 78}
+  T burstShownImportMs {'n': 42, 'p50': 16, 'p95': 21, 'max': 23}
+  T hiddenTimers10x50 {'n': 3, 'p50': 501, 'p95': 502, 'max': 502}
+  T hiddenRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+  T otherTimers10x50 {'n': 3, 'p50': 501, 'p95': 501, 'max': 501}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": false, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": 182, "y": 144.9, "w": 546, "h": 255.1}, "hiddenVsShownLayoutDiffs": 6, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:27ms"}
+     burst: {"hostDoc": 0, "outerDoc": 0, "innerDoc": 0, "received": 0, "receipts": [], "imports": 0, "lastHidden": "Ship", "lastShown": "Ship PEER-20", "pageToHost": []}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+   {"run": "run2", "ok": true, "importedWhileHidden": false, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": 182, "y": 144.9, "w": 546, "h": 255.1}, "hiddenVsShownLayoutDiffs": 6, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:24ms"}
+     burst: {"hostDoc": 0, "outerDoc": 0, "innerDoc": 0, "received": 0, "receipts": [], "imports": 0, "lastHidden": "Ship", "lastShown": "Ship PEER-20", "pageToHost": []}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+   {"run": "run3", "ok": true, "importedWhileHidden": false, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": 182, "y": 144.9, "w": 546, "h": 255.1}, "hiddenVsShownLayoutDiffs": 6, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:25ms"}
+     burst: {"hostDoc": 0, "outerDoc": 0, "innerDoc": 0, "received": 0, "receipts": [], "imports": 0, "lastHidden": "Ship", "lastShown": "Ship PEER-20", "pageToHost": []}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+===== C-tab-import-align
+  T writeToImportedMs {'n': 3, 'p50': 37, 'p95': 41, 'max': 41}
+  T hiddenImportMs {'n': 3, 'p50': 26, 'p95': 31, 'max': 31}
+  T showToDrawnPollMs {'n': 3, 'p50': 47, 'p95': 50, 'max': 50}
+  T hiddenTimers10x50 {'n': 3, 'p50': 501, 'p95': 9061, 'max': 9061}
+  T hiddenRaf {'n': 3, 'p50': 61, 'p95': 121, 'max': 121}
+  T otherTimers10x50 {'n': 3, 'p50': 502, 'p95': 503, 'max': 503}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:31ms"}
+   {"run": "run2", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:25ms"}
+   {"run": "run3", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:26ms"}
+===== D-tab-import-align-hiddenEdit
+  T writeToImportedMs {'n': 3, 'p50': 34, 'p95': 49, 'max': 49}
+  T hiddenImportMs {'n': 3, 'p50': 24, 'p95': 34, 'max': 34}
+  T showToDrawnPollMs {'n': 3, 'p50': 49, 'p95': 57, 'max': 57}
+  T hiddenTimers10x50 {'n': 3, 'p50': 502, 'p95': 9896, 'max': 9896}
+  T hiddenRaf {'n': 3, 'p50': 61, 'p95': 121, 'max': 121}
+  T otherTimers10x50 {'n': 3, 'p50': 501, 'p95': 501, 'max': 501}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:24ms"}
+   {"run": "run2", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:34ms"}
+   {"run": "run3", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/hidden/cv=visible/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:24ms"}
+===== E-bottom-import-align-burst
+  T writeToImportedMs {'n': 3, 'p50': 29, 'p95': 36, 'max': 36}
+  T hiddenImportMs {'n': 3, 'p50': 19, 'p95': 26, 'max': 26}
+  T showToDrawnPollMs {'n': 3, 'p50': 22, 'p95': 23, 'max': 23}
+  T burstHiddenImportMs {'n': 33, 'p50': 13, 'p95': 16, 'max': 20}
+  T burstShownImportMs {'n': 42, 'p50': 16, 'p95': 25, 'max': 34}
+  T hiddenTimers10x50 {'n': 3, 'p50': 9519, 'p95': 9680, 'max': 9680}
+  T hiddenRaf {'n': 3, 'p50': 0, 'p95': 0, 'max': 0}
+  T otherTimers10x50 {'n': 3, 'p50': 501, 'p95': 501, 'max': 501}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 88.87, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.26, "afterEditVsRefMaxBBox": 2.22, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:26ms"}
+     burst: {"hostDoc": 20, "outerDoc": 20, "innerDoc": 20, "received": 20, "receipts": [["update", 20]], "imports": 11, "lastHidden": "Ship PEER-20", "lastShown": "Ship PEER-20", "pageToHost": [["do-update-state:", 45], ["onmessage:UpdateLintResultsCommand", 1]]}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+   {"run": "run2", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 88.87, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.26, "afterEditVsRefMaxBBox": 2.22, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:19ms"}
+     burst: {"hostDoc": 20, "outerDoc": 20, "innerDoc": 20, "received": 20, "receipts": [["update", 20]], "imports": 11, "lastHidden": "Ship PEER-20", "lastShown": "Ship PEER-20", "pageToHost": [["do-update-state:", 45], ["onmessage:UpdateLintResultsCommand", 1]]}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+   {"run": "run3", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": null, "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 88.87, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.26, "afterEditVsRefMaxBBox": 2.22, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,BpmnlintInPageQuery", "imports": "1:true:19ms"}
+     burst: {"hostDoc": 20, "outerDoc": 20, "innerDoc": 20, "received": 20, "receipts": [["update", 20]], "imports": 11, "lastHidden": "Ship PEER-20", "lastShown": "Ship PEER-20", "pageToHost": [["do-update-state:", 45], ["onmessage:UpdateLintResultsCommand", 1]]}
+     shownBurst: {"received": 20, "imports": 14, "last": "Ship SHOWN-20"}
+===== F-bottom-owe-align-hiddenEdit
+  T hiddenTimers10x50 {'n': 3, 'p50': 9314, 'p95': 9463, 'max': 9463}
+  T hiddenRaf {'n': 3, 'p50': 0, 'p95': 0, 'max': 0}
+  T otherTimers10x50 {'n': 3, 'p50': 502, 'p95': 502, 'max': 502}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": false, "importedWhileHidden": true, "hiddenEditEvaluate": "no return within 15 s", "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": null, "hiddenVsShownMaxLen": null, "afterEditVsRefLayoutDiffs": null, "afterEditVsRefMaxLen": null, "afterEditVsRefMaxBBox": null, "diDiffCount": null, "startX": null, "spareX": null}
+     hung: Vf.execute @ :352:131148 < Vf.execute @ :352:131148 < Vf.execute @ :352:131148 < align @ :2:2869 < alignElementsToOrigin @ :2:7084 < afterSync @ :2:33529 < sendChanges @ :8:29119
+   {"run": "run2", "ok": false, "importedWhileHidden": true, "hiddenEditEvaluate": "no return within 15 s", "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": null, "hiddenVsShownMaxLen": null, "afterEditVsRefLayoutDiffs": null, "afterEditVsRefMaxLen": null, "afterEditVsRefMaxBBox": null, "diDiffCount": null, "startX": null, "spareX": null}
+     hung: Vf.execute @ :352:131148 < Vf.execute @ :352:131148 < align @ :2:2869 < alignElementsToOrigin @ :2:7084 < afterSync @ :2:33529 < sendChanges @ :8:29119
+   {"run": "run3", "ok": false, "importedWhileHidden": true, "hiddenEditEvaluate": "no return within 15 s", "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": null, "hiddenVsShownMaxLen": null, "afterEditVsRefLayoutDiffs": null, "afterEditVsRefMaxLen": null, "afterEditVsRefMaxBBox": null, "diDiffCount": null, "startX": null, "spareX": null}
+     hung: Vf.execute @ :352:131148 < Vf.execute @ :352:131148 < align @ :2:2869 < alignElementsToOrigin @ :2:7084 < afterSync @ :2:33529 < sendChanges @ :8:29119
+===== G-bottom-import-hiddenEdit
+  T writeToImportedMs {'n': 3, 'p50': 32, 'p95': 40, 'max': 40}
+  T hiddenImportMs {'n': 3, 'p50': 22, 'p95': 22, 'max': 22}
+  T showToDrawnPollMs {'n': 3, 'p50': 30, 'p95': 30, 'max': 30}
+  T hiddenTimers10x50 {'n': 3, 'p50': 9456, 'p95': 9951, 'max': 9951}
+  T hiddenRaf {'n': 3, 'p50': 0, 'p95': 0, 'max': 0}
+  T otherTimers10x50 {'n': 3, 'p50': 501, 'p95': 502, 'max': 502}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 88.87, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.26, "afterEditVsRefMaxBBox": 2.22, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[shown],FlushDocumentQuery[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:22ms"}
+   {"run": "run2", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 88.04, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 1.07, "afterEditVsRefMaxBBox": 6.99, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[shown],FlushDocumentQuery[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:22ms"}
+   {"run": "run3", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=visible/tf=none/iframe=0x0/client=0x0", "frame": "visible inner=1231x230 container=0x0", "hiddenLayerBBox": {"x": 0, "y": 0, "w": 0, "h": 0}, "hiddenVsShownLayoutDiffs": 0, "hiddenVsShownMaxLen": 88.87, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.26, "afterEditVsRefMaxBBox": 2.22, "diDiffCount": 0, "startX": {"hidden": [-252, -18, 36, 36], "ref": [-252, -18, 36, 36]}, "spareX": {"hidden": 540, "ref": 540}}
+     msgs: {"host": "BpmnFileQuery@1[shown],FlushDocumentQuery[shown],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:21ms"}
+===== H-scale-import-align-hiddenEdit
+  T writeToImportedMs {'n': 3, 'p50': 36, 'p95': 50, 'max': 50}
+  T hiddenImportMs {'n': 3, 'p50': 25, 'p95': 31, 'max': 31}
+  T showToDrawnPollMs {'n': 3, 'p50': 31, 'p95': 38, 'max': 38}
+  T hiddenTimers10x50 {'n': 3, 'p50': 502, 'p95': 502, 'max': 502}
+  T hiddenRaf {'n': 3, 'p50': 0, 'p95': 0, 'max': 0}
+  T otherTimers10x50 {'n': 3, 'p50': 501, 'p95': 501, 'max': 501}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=visible/tf=matrix(0, 0, 0, 0, 0, 0)/iframe=0x0/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden]", "inner": "BpmnFileQuery@1,FlushDocumentQuery", "imports": "1:true:31ms"}
+   {"run": "run2", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=visible/tf=matrix(0, 0, 0, 0, 0, 0)/iframe=0x0/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden]", "inner": "BpmnFileQuery@1,FlushDocumentQuery", "imports": "1:true:25ms"}
+   {"run": "run3", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=visible/tf=matrix(0, 0, 0, 0, 0, 0)/iframe=0x0/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden]", "inner": "BpmnFileQuery@1,FlushDocumentQuery", "imports": "1:true:25ms"}
+===== I-cv-import-align-hiddenEdit
+  T writeToImportedMs {'n': 3, 'p50': 34, 'p95': 37, 'max': 37}
+  T hiddenImportMs {'n': 3, 'p50': 23, 'p95': 24, 'max': 24}
+  T showToDrawnPollMs {'n': 3, 'p50': 48, 'p95': 49, 'max': 49}
+  T hiddenTimers10x50 {'n': 3, 'p50': 502, 'p95': 9970, 'max': 9970}
+  T hiddenRaf {'n': 3, 'p50': 0, 'p95': 0, 'max': 0}
+  T otherTimers10x50 {'n': 3, 'p50': 502, 'p95': 502, 'max': 502}
+  T otherRaf {'n': 3, 'p50': 61, 'p95': 61, 'max': 61}
+   {"run": "run1", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=hidden/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:24ms"}
+   {"run": "run2", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=hidden/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:23ms"}
+   {"run": "run3", "ok": true, "importedWhileHidden": true, "hiddenEditEvaluate": "returned", "widget": "flex/visible/cv=hidden/tf=none/iframe=1231x694/client=1231x694", "frame": "visible inner=1231x694 container=827x694", "hiddenLayerBBox": {"x": -252, "y": -18, "w": 1266.94, "h": 418}, "hiddenVsShownLayoutDiffs": 8, "hiddenVsShownMaxLen": 0, "afterEditVsRefLayoutDiffs": 0, "afterEditVsRefMaxLen": 0.16, "afterEditVsRefMaxBBox": 0.63, "diDiffCount": 0, "startX": {"hidden": [148, 152, 36, 36], "ref": [148, 152, 36, 36]}, "spareX": {"hidden": 940, "ref": 940}}
+     msgs: {"host": "BpmnFileQuery@1[keptHidden],FlushDocumentQuery[keptHidden],BpmnlintInPageQuery[shown]", "inner": "BpmnFileQuery@1,FlushDocumentQuery,BpmnlintInPageQuery", "imports": "1:true:22ms"}
