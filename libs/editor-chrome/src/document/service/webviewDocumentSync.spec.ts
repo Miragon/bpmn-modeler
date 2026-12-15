@@ -852,6 +852,22 @@ describe("WebviewDocumentSync", () => {
             expect(sync.hasPendingHostUpdate()).toBe(false);
         });
 
+        it("waits the shown window for the next push after a show that imported nothing", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1, "hidden");
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1, "shown");
+
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "shown");
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>"]);
+            await vi.runAllTimersAsync();
+            expect(imported).toEqual(["<a/>", "<b/>"]);
+        });
+
         it("imports a post at the revision it holds again when the page was not hidden", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);
