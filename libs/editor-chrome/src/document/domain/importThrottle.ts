@@ -5,21 +5,40 @@
  */
 export const IMPORT_THROTTLE_MIN_MS = 300;
 
+/**
+ * A page kept hidden imports a stream at most this often, or six times its
+ * last import's length when that is longer: every page of a view type shares
+ * one renderer, so a hidden page's import freezes the shown ones for as long.
+ */
 export const HIDDEN_IMPORT_FLOOR_MS = 4_000;
 export const HIDDEN_IMPORT_FACTOR = 6;
 
+/** Whether the host shows the page or keeps it hidden behind another tab. */
 export type ImportCadence = "shown" | "hidden";
 
-export function importWindowMs(_cadence: ImportCadence, _lastImportMs: number): number {
-    return 0;
+/** How long after an import of `lastImportMs` the next one of a stream may start. */
+export function importWindowMs(cadence: ImportCadence, lastImportMs: number): number {
+    return cadence === "hidden"
+        ? Math.max(HIDDEN_IMPORT_FLOOR_MS, HIDDEN_IMPORT_FACTOR * lastImportMs)
+        : Math.max(IMPORT_THROTTLE_MIN_MS, lastImportMs);
 }
 
-export function importsOnShow(_page: {
+/** Whether a push at `next` shows a page that the push before kept hidden. */
+export function showsAgain(previous: ImportCadence, next: ImportCadence): boolean {
+    return previous === "hidden" && next === "shown";
+}
+
+/**
+ * Whether the post that shows a hidden page again imports its text: not when
+ * the page already holds that revision and nothing waits, since a re-import
+ * would clear its undo history for nothing.
+ */
+export function importsOnShow(page: {
     readonly revision: number;
     readonly representedRevision: number;
     readonly pending: boolean;
 }): boolean {
-    return true;
+    return page.pending || page.revision !== page.representedRevision;
 }
 
 export type ImportThrottleDecision =
@@ -30,9 +49,10 @@ export type ImportThrottleDecision =
 /**
  * When a pushed host text may be imported: the first push of a quiet period
  * at once, later ones no sooner than a window after the last import ended,
- * folded to the newest text. The window is the floor, or the last import's
- * duration when that took longer, so a stream leaves the page at least as
- * long between imports as an import takes.
+ * folded to the newest text. The window ({@link importWindowMs}) follows the
+ * newest push's cadence, so a stream leaves the page at least as long between
+ * imports as an import takes. A push that shows a hidden page again imports
+ * at once, or right after the running import.
  */
 export class HostImportThrottle<T> {
     private waiting: { readonly item: T } | undefined;
@@ -40,10 +60,15 @@ export class HostImportThrottle<T> {
     private running = false;
     private runningForced = false;
     private startedAt = 0;
-    private nextImportAt = Number.NEGATIVE_INFINITY;
+    private lastEndedAt = Number.NEGATIVE_INFINITY;
+    private lastImportMs = 0;
+    private cadence: ImportCadence = "shown";
+    private shownAgain = false;
 
     /** A push arrived; it replaces any older text still waiting. */
-    offer(item: T, now: number, _cadence: ImportCadence = "shown"): ImportThrottleDecision {
+    offer(item: T, now: number, cadence: ImportCadence = "shown"): ImportThrottleDecision {
+        if (showsAgain(this.cadence, cadence)) this.shownAgain = true;
+        this.cadence = cadence;
         this.waiting = { item };
         if (this.isBusy) return { kind: "held" };
         if (now >= this.nextImportAt) {
@@ -68,6 +93,7 @@ export class HostImportThrottle<T> {
         if (taken) {
             this.running = true;
             this.startedAt = now;
+            this.shownAgain = false;
         }
         return taken;
     }
@@ -85,7 +111,8 @@ export class HostImportThrottle<T> {
     /** The running import ended; what becomes of a text that waits, if one waits and none is queued. */
     ended(now: number): ImportThrottleDecision | undefined {
         if (!this.runningForced) {
-            this.nextImportAt = now + Math.max(IMPORT_THROTTLE_MIN_MS, now - this.startedAt);
+            this.lastEndedAt = now;
+            this.lastImportMs = now - this.startedAt;
         }
         this.running = false;
         this.runningForced = false;
@@ -104,6 +131,11 @@ export class HostImportThrottle<T> {
     /** Whether a text waits for its import or is being imported. */
     get isPending(): boolean {
         return this.running || this.waiting !== undefined;
+    }
+
+    private get nextImportAt(): number {
+        if (this.shownAgain) return Number.NEGATIVE_INFINITY;
+        return this.lastEndedAt + importWindowMs(this.cadence, this.lastImportMs);
     }
 
     private get isBusy(): boolean {

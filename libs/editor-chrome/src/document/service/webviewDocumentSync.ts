@@ -13,7 +13,7 @@ import {
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
-import type { ImportCadence } from "../domain/importThrottle";
+import { type ImportCadence, importsOnShow, showsAgain } from "../domain/importThrottle";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
@@ -58,6 +58,7 @@ export class WebviewDocumentSync implements FlushSource {
     private unsentBase: string | undefined;
     private readonly sendsEditBase: boolean;
     private runningImport: Promise<void> | undefined;
+    private cadence: ImportCadence = "shown";
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
 
@@ -113,14 +114,28 @@ export class WebviewDocumentSync implements FlushSource {
 
     /**
      * Imports a pushed host text in the task it arrives in, or, while pushes
-     * keep coming, once the throttle's window ends, folded to the newest text.
+     * keep coming, once the throttle's window for `cadence` ends, folded to
+     * the newest text. The post that shows a hidden page again imports only
+     * what the page does not hold yet.
      */
     importOnArrival(
         content: string | undefined,
         documentRevision: number,
-        _cadence: ImportCadence = "shown",
+        cadence: ImportCadence = "shown",
     ): Promise<void> {
-        return this.hostImports.offer(content, documentRevision);
+        const shownAgain = showsAgain(this.cadence, cadence);
+        this.cadence = cadence;
+        if (
+            shownAgain &&
+            !importsOnShow({
+                revision: documentRevision,
+                representedRevision: this.revisions.representedRevision,
+                pending: this.hostImports.isPending(),
+            })
+        ) {
+            return Promise.resolve();
+        }
+        return this.hostImports.offer(content, documentRevision, cadence);
     }
 
     /** Imports every waiting host text now; a failed one is reported and the drain goes on. */

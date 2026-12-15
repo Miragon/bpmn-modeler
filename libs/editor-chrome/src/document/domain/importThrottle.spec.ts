@@ -6,6 +6,7 @@ import {
     IMPORT_THROTTLE_MIN_MS,
     importsOnShow,
     importWindowMs,
+    showsAgain,
 } from "./importThrottle";
 
 /** Imports `item` from `start` to `end` through the throttle, as the scheduler does. */
@@ -283,4 +284,15 @@ describe("importsOnShow", () => {
             expect(importsOnShow(page)).toBe(expected);
         },
     );
+});
+
+describe("showsAgain", () => {
+    it.each([
+        { previous: "hidden", next: "shown", shows: true },
+        { previous: "hidden", next: "hidden", shows: false },
+        { previous: "shown", next: "shown", shows: false },
+        { previous: "shown", next: "hidden", shows: false },
+    ] as const)("says a $next push after a $previous one shows the page: $shows", ({ previous, next, shows }) => {
+        expect(showsAgain(previous, next)).toBe(shows);
+    });
 });

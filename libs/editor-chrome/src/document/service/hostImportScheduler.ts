@@ -1,4 +1,4 @@
-import { HostImportThrottle } from "../domain/importThrottle";
+import { HostImportThrottle, type ImportCadence } from "../domain/importThrottle";
 
 interface HostText {
     readonly content: string | undefined;
@@ -22,7 +22,7 @@ export interface HostImportSchedulerPorts {
 /**
  * Imports host texts as the {@link HostImportThrottle} allows: a push of a
  * quiet period in the task it arrives in, a stream of pushes at most once a
- * window, always the newest text. A caller whose text a newer one replaced
+ * window of its cadence, always the newest text. A caller whose text a newer one replaced
  * settles with the import that carries the newer text.
  */
 export class HostImportScheduler {
@@ -36,13 +36,18 @@ export class HostImportScheduler {
 
     constructor(private readonly ports: HostImportSchedulerPorts) {}
 
-    offer(content: string | undefined, documentRevision: number): Promise<void> {
+    offer(
+        content: string | undefined,
+        documentRevision: number,
+        cadence: ImportCadence,
+    ): Promise<void> {
         const settled = new Promise<void>((resolve, reject) => {
             this.waitingCallers.push({ resolve, reject });
         });
         const decision = this.throttle.offer(
             { content, documentRevision, offer: ++this.offers },
             Date.now(),
+            cadence,
         );
         if (decision.kind === "importNow") {
             this.queueThrottledImport();
