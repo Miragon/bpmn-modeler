@@ -145,11 +145,7 @@ export class DiffPaneStore implements EditorSubscription {
      * currently render `uri`.
      */
     paneCountFor(uri: string): number {
-        const attached = [...this.sessions].filter((session) => session.hasPaneFor(uri)).length;
-        const pending = [...this.pendingScm.values()]
-            .flat()
-            .filter((handle) => handle.uri === uri).length;
-        return attached + pending;
+        return this.paneUrisByDiff().filter((paneUris) => paneUris.includes(uri)).length;
     }
 
     /** The URIs each diff's panes show so far; a pending SCM pane is a diff of its own. */
