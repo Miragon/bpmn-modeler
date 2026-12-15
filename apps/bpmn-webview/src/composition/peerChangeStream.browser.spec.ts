@@ -1,6 +1,8 @@
 import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { HIDDEN_IMPORT_FLOOR_MS } from "@miragon/bpmn-modeler-editor-chrome";
+
 import { labelText, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
 import { renameElement } from "../testing/peerEdits";
 import { pause, settle } from "../testing/syncTiming";
@@ -51,6 +53,33 @@ describe("a stream of outside changes", () => {
         expect((peerNameShownAt ?? Infinity) - streamStartedAt).toBeLessThan(1000);
         expect(importsDoneAt.length).toBeGreaterThanOrEqual(4);
         expect(importsDoneAt.length).toBeLessThan(pushes);
+        expect(webview.unhandledPageErrors()).toEqual([]);
+    });
+
+    it("imports a stream into a page kept hidden at the hidden cadence, and its newest text at once on show", async () => {
+        webview = await WebviewUnderTest.boot(bootstrap);
+        const { host } = webview;
+        host.hidePage();
+        let importsDone = 0;
+        webview.surface.get<EventBus>("eventBus").on("import.done", () => (importsDone += 1));
+        const streamStartedAt = performance.now();
+        let pushes = 0;
+
+        while (performance.now() - streamStartedAt < STREAM_MS) {
+            host.peerWrite(renameElement(host.text, RENAMED, `Verify order ${pushes}`));
+            pushes += 1;
+            await pause(PUSH_INTERVAL_MS);
+        }
+        const importedWhileHidden = importsDone;
+        host.showPage();
+        const lastName = `Verify order ${pushes - 1}`;
+        await vi.waitFor(() => expect(labelText(RENAMED)).toBe(lastName), { timeout: 1000 });
+        await settle();
+
+        expect(STREAM_MS).toBeLessThan(HIDDEN_IMPORT_FLOOR_MS);
+        expect(importedWhileHidden).toBe(1);
+        expect(importsDone).toBe(2);
+        expect(host.syncs).toEqual([]);
         expect(webview.unhandledPageErrors()).toEqual([]);
     });
 

@@ -23,8 +23,15 @@ export function importWindowMs(cadence: ImportCadence, lastImportMs: number): nu
         : Math.max(IMPORT_THROTTLE_MIN_MS, lastImportMs);
 }
 
-export function importCadence(marked: ImportCadence, _editedSinceImport: boolean): ImportCadence {
-    return marked;
+/**
+ * The cadence a push is imported at: the one its post marks, but the shown one
+ * for a page edited since its last import, such as by a script tab typed into
+ * over the hidden diagram. Its edit comes back merged into a later text, and
+ * an import of a text that crossed it drops it from the page, so each next
+ * edit clashes with it until the page imports the merge.
+ */
+export function importCadence(marked: ImportCadence, editedSinceImport: boolean): ImportCadence {
+    return editedSinceImport ? "shown" : marked;
 }
 
 /** Whether a push at `next` shows a page that the push before kept hidden. */

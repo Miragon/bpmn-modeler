@@ -13,7 +13,12 @@ import {
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
-import { type ImportCadence, importsOnShow, showsAgain } from "../domain/importThrottle";
+import {
+    importCadence,
+    type ImportCadence,
+    importsOnShow,
+    showsAgain,
+} from "../domain/importThrottle";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
@@ -115,8 +120,8 @@ export class WebviewDocumentSync implements FlushSource {
     /**
      * Imports a pushed host text in the task it arrives in, or, while pushes
      * keep coming, once the throttle's window for `cadence` ends, folded to
-     * the newest text. The post that shows a hidden page again imports only
-     * what the page does not hold yet.
+     * the newest text ({@link importCadence}). The post that shows a hidden
+     * page again imports only what the page does not hold yet.
      */
     importOnArrival(
         content: string | undefined,
@@ -135,7 +140,11 @@ export class WebviewDocumentSync implements FlushSource {
         ) {
             return Promise.resolve();
         }
-        return this.hostImports.offer(content, documentRevision, cadence);
+        return this.hostImports.offer(
+            content,
+            documentRevision,
+            importCadence(cadence, this.revisions.isEditedSinceImport),
+        );
     }
 
     /** Imports every waiting host text now; a failed one is reported and the drain goes on. */
