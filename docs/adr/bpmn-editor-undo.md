@@ -52,13 +52,18 @@ made it, so a co-writer's change came undone for everyone
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
 - **Clearing.** An import of a host text empties the stack (diagram-js clears it on
-  `diagram.clear`); keeping it is the element-level import's job
-  ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)). A rebuilt page starts empty too:
-  a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch, or a tab
-  moved to another area in the desktop app. The first undo or redo that then finds nothing says
-  why, once per reset (`UndoHistoryReset`); a flag in the webview state carries "had history"
-  across a rebuild. A language refresh and a switch to or from View clear silently. The hint wraps
-  the stack's `undo` and `redo`, since the C7 and C8 panels undo on it past the editor actions.
+  `diagram.clear`). Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept it
+  without a reverted peer in two ways, the page replaying its own edits across the import and,
+  too slowly, an undo as a revert merge on the host; both are parked with the merge per element
+  ([Merging crossing edits per element](element-level-merge.md)); a canvas patch
+  ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)) alone does not keep it safely, as
+  a local undo after a peer's rename erased both edits in its prototype. A rebuilt page starts
+  empty too: a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch,
+  or a tab moved to another area in the desktop app. The first undo or redo that then finds
+  nothing says why, once per reset (`UndoHistoryReset`); a flag in the webview state carries "had
+  history" across a rebuild. A language refresh and a switch to or from View clear silently. The
+  hint wraps the stack's `undo` and `redo`, since the C7 and C8 panels undo on it past the editor
+  actions.
 - **The hint is the page's**, over the canvas, translated and announced politely: it shows where
   the eyes are when a key seems to do nothing, needs no host round trip or status slot, and reads
   the same in every host of the page.

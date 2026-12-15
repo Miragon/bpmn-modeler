@@ -115,10 +115,10 @@ user dragged next to its old place); only the moddle warnings, the two lists and
 are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
-it). The answer is the merge per element and property
-([#3037](https://github.com/Miragon/bpmn-modeler/issues/3037)). The first-line rule also refuses
-two children that start alike where the element allows both; the user's edit is then dropped with
-the notice. The slide places an insertion that does start with a line
+it). Only a merge per element and property would read both as one property of the start event,
+and that merge is parked ([Merging crossing edits per element](element-level-merge.md)). The
+first-line rule also refuses two children that start alike where the element allows both; the
+user's edit is then dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it.
 
