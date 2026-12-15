@@ -48,7 +48,8 @@ export interface HostDocumentOptions {
  * `CrossingEditMerge` and `orderedDocumentDispatch` in libs/modeler-core. A
  * write applies at once: there is no editor queue and no async write window, so
  * a peer's change that lands while the core awaits its own write or its merge
- * gate cannot be played here.
+ * gate cannot be played here. Nor can a CRLF document: a text is compared and
+ * kept as written, where VS Code keeps the document's line ending.
  */
 export class HostDocument {
     private currentText: string;

@@ -80,21 +80,19 @@ class Emitter<T> {
 /**
  * A text document that reports each change through VS Code's global
  * `onDidChangeTextDocument`, a change of its dirty flag included, as a change
- * with no content changes. Like VS Code, it keeps the line ending it opened
- * with.
+ * with no content changes.
  */
 class FakeTextDocument {
     isDirty = false;
     refusesSave = false;
-    readonly eol: number;
+    // The contract opens no CRLF document.
+    readonly eol = EndOfLine.LF;
 
     constructor(
         readonly uri: Uri,
         private text: string,
         private readonly changes: Emitter<unknown>,
-    ) {
-        this.eol = text.includes("\r\n") ? EndOfLine.CRLF : EndOfLine.LF;
-    }
+    ) {}
 
     getText(): string {
         return this.text;
@@ -115,10 +113,7 @@ class FakeTextDocument {
     }
 
     replace(start: number, end: number, text: string): void {
-        this.text =
-            this.text.slice(0, start) +
-            text.replace(/\r\n?|\n/g, this.eol === EndOfLine.CRLF ? "\r\n" : "\n") +
-            this.text.slice(end);
+        this.text = this.text.slice(0, start) + text + this.text.slice(end);
         const becameDirty = !this.isDirty;
         this.isDirty = true;
         this.changes.fire({ document: this, contentChanges: [{ text }] });
