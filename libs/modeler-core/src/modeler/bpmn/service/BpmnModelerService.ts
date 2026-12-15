@@ -32,8 +32,7 @@ export interface BpmnModelerServiceOptions {
     /**
      * Given where the core counts the document's revisions: a page edit that
      * crossed an outside change is merged, and the engine version write
-     * advances the revision. Absent: the edit is dropped, and the version
-     * write leaves no base at its revision.
+     * advances the revision. Absent: the edit is dropped.
      */
     readonly crossingEdits?: CrossingEditDocumentRules;
     /**

@@ -247,18 +247,4 @@ export class EditorDocumentSync {
             guard?.releaseGuard(content);
         }
     }
-
-    /**
-     * Writes content, like {@link write}, while the page may still show the text
-     * before it at `documentRevision`, and resolves whether the document holds it
-     * afterwards: a write the host skipped because the content was already there
-     * counts as written, a refused one does not.
-     */
-    async writeBehindPage(
-        editorId: string,
-        content: string,
-        documentRevision?: number,
-    ): Promise<boolean> {
-        return documentHoldsWrite(await this.write(editorId, content, documentRevision));
-    }
 }
