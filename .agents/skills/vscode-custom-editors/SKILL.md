@@ -63,7 +63,7 @@ When the document content changes (external edit, git checkout, etc.):
 2. Controller calls `service.display(editorId)`
 3. Service checks echo-prevention guard (see `/architecture` skill)
 4. If not guarded: reads document text, sends `BpmnFileQuery` (or `DmnFileQuery`) to webview
-5. Webview imports the XML into the modeler and reports the revision it imported (`DocumentImportedCommand`), so the core keeps that revision's text as the base of the page's next edit
+5. Webview imports the XML into the modeler; the BPMN page sends that XML with its next `SyncDocumentCommand` (`baseContent`), the text a crossing edit is merged against (`docs/adr/crossing-edits.md`, "Base of a page edit")
 
 ### Webview → Extension Host (Sync)
 

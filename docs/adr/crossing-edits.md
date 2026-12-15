@@ -22,14 +22,13 @@ because the document changed while it was written. VS Code refuses such a write 
 why, so the core reads a refusal as stale when its revision moved during the write
 (`hostWriteOutcome` in `editorSession`): VS Code fires the change event before it answers the edit.
 
-- **Where.** On the host, in the editor queue: only the host holds the text of every recent
-  revision and orders the writes, while the page may not yet have imported the text it would merge
-  with.
-- **Base.** The last text the revision text history holds for the sync's revision, never
-  `latestDocumentSync`. After each merge attempt the attempted text becomes that revision's text,
-  merged or not, because the page's next edit there is made on it: that edit is then merged as its
-  own change, and neither undoes the merged edit nor brings back a refused one. A forgotten or
-  closed revision has no base, and the sync is dropped.
+- **Where.** On the host, in the editor queue: only the host holds the current text and orders the
+  writes, while the page may not yet have imported the text it would merge with.
+- **Base.** The text the page made the edit on ([Base of a page edit](#base-of-a-page-edit)), never
+  `latestDocumentSync`. After each sync the core processed, merged or not, that sync's text is the
+  base of the page's next one, because the page's next edit is made on it: that edit is then merged
+  as its own change, and neither undoes the merged edit nor brings back a refused one. A sync with
+  no known base is dropped.
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
   made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
   and a save flush counts it as safe.
@@ -62,7 +61,7 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the edit changed, by the names they had before it. An element counts only where its own lines
   differ, not where its block only moved: a stock peer writes the DI in canvas order, so a drag
   there followed by a re-import changes that order without an edit.
-- **Scope.** IntelliJ owns the revision, so the history's texts are not exact there
+- **Scope.** IntelliJ owns the revision, so the core's revisions are not exact there
   ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity)): it keeps
   dropping, as DMN, Form and the element-template editor do. Orca's documents have no revisions.
   An editor that joins needs merge rules for its `EditorDocumentSync` and a push of the merged text
@@ -71,8 +70,7 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the crossing simulation measures the core's rule. The emulator's gate checks a fixed list of
   references in place of moddle, so a row about another reference holds for the core only.
 
-Rejected: merging in the page, which lacks the host's history and may hold an older text than the
-one it would merge with; designIQ's Live Host rule that also refuses an insertion at another
+Rejected: merging in the page, which may hold an older text than the one it would merge with; designIQ's Live Host rule that also refuses an insertion at another
 change's edge, which refuses every insertion next to a peer's change, where the slide and the
 first-line rule refuse only two insertions at one point that start alike; the element-wise merge
 of [Merge](merge.md), which asks the user about conflicts and cannot answer a sync in the editor
@@ -99,39 +97,37 @@ the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it.
 
-### Revision text history
+### Base of a page edit
 
-The core keeps, per editor session, the last text of each of its last 16 revisions (at most 8 Mi
-characters), so the merge finds the text a stale edit was made on: the core's read, then each page
-sync, save flush or empty-file initialization the document holds at that revision, and the text of
-each merge attempt. Echoes, writes answered `stale` or `refused` and `latestDocumentSync` (it holds
-refused syncs too) never enter. A core write while the page may still show the text before it
-(IntelliJ's BPMN engine version write, the Form engine write) closes the revision, as an edit there
-may be made on the older text. Where the core counts the revisions, the BPMN engine version write
-instead migrates the current text in the editor queue and advances the revision after it, so an
-edit made on either text is merged. Cost: one entry while editing alone, about 4.3 MiB (500 nodes)
-or 7.6 MiB (2000) per editor after outside changes.
+The BPMN page sends, with its first sync after an import and with a save flush's export made on
+that import, the text it imported (`baseContent` on `SyncDocumentCommand` and
+`DocumentFlushedCommand`). The core keeps one slot per editor session (`PageSyncBase` in
+`editorSession`): the text and revision of the page's last sync, replaced after every sync it
+processed, merged, refused or dropped. A sync's base is the text it carries, else the slot's text
+when the sync is at the slot's revision. A save flush's write takes the same base and leaves the
+slot alone, as the page's next sync is made on its own last export, not on the flushed one.
 
-- **The page reports each import** (`DocumentImportedCommand`), after any sync it made before, as
-  it syncs at the revision it last imported; a sync at a revision counts as a report. Guessing that
-  revision (the first sent, then the last synced at) dropped the edit of a page that imported a
-  revision and was hidden or reloaded before it synced there
-  ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)).
-- **Kept past every limit:** the newest revision, the newest one the page reported, and the oldest
-  one sent to it since, which it imports first unless busy, however many follow while it is hidden.
-- **Sends have limits of their own.** Every other revision sent since stays until the page reports
-  it or a newer one, within a second 16 revisions and 8 Mi characters the other texts do not share.
-  Sharing them dropped a send whose report was still on its way after about 15 more sends, or one
-  more of a 3 Mi-character file. No bound was rejected: a page whose imports keep failing reports
-  none. Flow control (one unreported send per page) would make this exact but stalls a page that
-  misses a report. Cost: memory up to twice the limits plus three texts; a page busy with an import
-  of neither its oldest nor its newest send while more than 16 others follow loses an edit there.
-- **Sessions and pages.** A report from a replaced or disposed session is dropped, like its texts.
-  A page reloaded in the same session leaves the old page's report until the new page reports its
-  first import, which comes before its first sync: one text stays longer.
-- **Hosts.** BPMN, DMN and template pages report; IntelliJ's bridge forwards the message like every
-  other page message. Form pages, whose edits are not merged, Orca (no revisions), IntelliJ's
-  template preview and the browser previews send or route none, and lose nothing by it.
+- **Why the page says it.** The core kept the texts of the last 16 revisions and guessed which one
+  a page had imported, first from what it had sent, then from a message the page sent after each
+  import. Each guess had a bound a busy or hidden page outran: a page that
+  imported a text after 16 more were sent, or folded them while it was busy, or one near the 8 Mi
+  character limit, synced at a revision whose text was gone, and its edit was dropped
+  ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Only the page knows the text it
+  edited, so no count of sends or reports bounds it.
+- **When it is sent.** Until a sync carried it: a sync whose export started before a newer import
+  carries the base that export was made on, and the newer import's base waits for the next sync. An
+  import that fails leaves the base for the next sync. A sync that carries none (after an import
+  without content, or on a page that never sends one) is merged only on the slot.
+- **Hosts.** Only the BPMN page sends it (`sendsEditBase` on `WebviewDocumentSync`), because only
+  BPMN edits are merged; only the core that counts the revisions keeps the slot and reads it.
+  IntelliJ's bridge passes the field through to the core, which drops a crossing edit there; the
+  Theia contribution and Orca ignore it.
+
+Rejected: the revision text history (bounds a page outruns, as above, and up to twice 8 Mi
+characters per editor); flow control, one unreported send per page, which stalls a page that
+misses a report. Costs: the first sync after each import carries the whole imported text, so the
+first edit after each outside change sends twice the text, on IntelliJ through JCEF and the bridge
+for nothing; the core keeps one more text per editor session.
 
 ### What an edit writes
 

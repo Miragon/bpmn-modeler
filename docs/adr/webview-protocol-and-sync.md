@@ -120,9 +120,9 @@ edit to it (85 % of the losses measured on
   user gets the notice of [Telling the user about a lost edit](lost-edit-notices.md).
   While a peer types, most local edits cross a waiting text. A save during a stream that never
   pauses keeps the host's document (`host-updated`).
-- **Revision text history.** A page syncs at the revision it last imported and reports each
-  import, so the core keeps the text such a sync is merged against
-  ([Crossing edits](crossing-edits.md#revision-text-history)).
+- **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
+  imported with its first sync after the import, which such a sync is merged against
+  ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through

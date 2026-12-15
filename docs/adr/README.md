@@ -13,7 +13,7 @@ preserves earlier decisions and their evolution.
 | [Architecture and hosts](architecture-and-hosts.md) | Package boundaries, core contexts, the host/core split (core-built text, features built once, listings, focus), shared host caches |
 | [Webview protocol and sync](webview-protocol-and-sync.md) | The host/webview seam: private protocol and closed command lists, document sync and the flush reply table, webview bundle and CSP |
 | [Telling the user about a lost edit](lost-edit-notices.md) | Write outcomes, the one warning per editor and window, its surface and text, the page's own losses, hosts that show none |
-| [Crossing edits](crossing-edits.md) | A page edit made against a replaced revision: where the host merges it, its base and the revision text history with the page's import report, the gate, the conflict rule and the hosts that keep dropping |
+| [Crossing edits](crossing-edits.md) | A page edit made against a replaced revision: where the host merges it, its base, which the page sends, the gate, the conflict rule and the hosts that keep dropping |
 | [Role folders](role-folders.md) | Hexagonal role folders, the rules that read them, domain imports and placement |
 | [Workspace layouts](workspace-layouts.md) | Workspace kinds and where each sort of workspace puts its role folders: feature libraries, the types library, the modeler package |
 | [IntelliJ bridge](intellij-bridge.md) | Bun binary, stdio JSON-RPC and protocol contract, process lifecycle and recovery, document causation, host-replicated state |
