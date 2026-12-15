@@ -1638,6 +1638,49 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 expect(host.notifier.logged("warning")).toEqual([]);
             });
 
+            it("merges an edit made at a file whose import report arrives after sixteen more were sent", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page } = opened;
+                await outsideChange(opened, posted);
+                for (let change = 1; change <= 16; change++) {
+                    await outsideChange(opened, verified(posted, change));
+                }
+                page.takeNextFile();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+
+                editor.receive(new SyncDocumentCommand(movedShip(posted), 1));
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(editor.content).toBe(movedShip(verified(posted, 16)));
+            });
+
+            it("merges an edit made at a large file the page reports importing after a newer one was sent", async () => {
+                const pad = `<!--${"x".repeat(3_000_000)}-->`;
+                const opened = await openWithScriptTab();
+                const { host, editor, page } = opened;
+                const first = posted.replace("</bpmn:definitions>", `${pad}\n</bpmn:definitions>`);
+                await outsideChange(opened, first);
+                page.takeNextFile();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+                const second = renamed(first, "Pack order", "Wrap order");
+                await outsideChange(opened, second);
+                await outsideChange(opened, verified(second, 1));
+                page.takeNextFile();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+
+                editor.receive(new SyncDocumentCommand(movedShip(second), 2));
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(editor.content === movedShip(verified(second, 1))).toBe(true);
+            });
+
             // The page was busy when both files were posted, and imports each only after the outside changes.
             it("merges an edit made at each file the page imports after it was kept hidden", async () => {
                 const opened = await openWithScriptTab();
