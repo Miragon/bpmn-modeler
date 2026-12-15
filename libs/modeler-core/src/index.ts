@@ -65,7 +65,10 @@ export * from "./kernel/domain/nonce";
 export * from "./kernel/domain/pageVisibility";
 
 // ── editorSession ────────────────────────────────────────────────────────────
-export { FOCUS_BPMN_DIAGRAM_MESSAGE } from "./editorSession/domain/CommandTarget";
+export {
+    FOCUS_BPMN_DIAGRAM_MESSAGE,
+    FOCUS_MODELER_MESSAGE,
+} from "./editorSession/domain/CommandTarget";
 export * from "./editorSession/domain/EditorSession";
 export * from "./editorSession/domain/documentRendering";
 export * from "./editorSession/domain/documentWrite";

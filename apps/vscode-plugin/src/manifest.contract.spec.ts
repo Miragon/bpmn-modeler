@@ -20,6 +20,7 @@ import {
     NEW_FORM_MODEL_CMD,
     RELOAD_MODELER_CMD,
     FORMAT_DIAGRAM_CMD,
+    FORMAT_DIAGRAM_KEY_WHEN,
     CLEANUP_DIAGRAM_CMD,
     GENERATE_ELEMENT_IDS_CMD,
     SAVE_SVG_CMD,
@@ -267,6 +268,18 @@ describe("package.json ↔ code contract", () => {
                 ({ command }) => command === GENERATE_ELEMENT_IDS_CMD,
             ),
         ).toEqual([]);
+    });
+
+    // In a text tab beside a hidden diagram, Shift+Alt+F stays VS Code's Format Document.
+    it("binds Shift+Alt+F to Format Diagram only while a BPMN tab is the active editor", () => {
+        expect(
+            manifest.contributes.keybindings.filter(
+                ({ command }) => command === FORMAT_DIAGRAM_CMD,
+            ),
+        ).toEqual([
+            { command: FORMAT_DIAGRAM_CMD, key: "shift+alt+f", when: FORMAT_DIAGRAM_KEY_WHEN },
+        ]);
+        expect(FORMAT_DIAGRAM_KEY_WHEN).toBe(`activeCustomEditorId == '${BPMN_VIEW_TYPE}'`);
     });
 
     // VS Code's own undo of the shared document would take back a co-writer's change.

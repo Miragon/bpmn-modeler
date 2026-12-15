@@ -964,8 +964,6 @@ describe("bridge script editor (real core over a fake transport)", () => {
     });
 
     it("hints to focus a diagram when script/openAll fires with no active editor", async () => {
-        // No session/register: getActiveEditorId() throws, and the guard must
-        // turn that into a balloon hint rather than surfacing the raw error.
         const frames: any[] = [];
         const { rpc } = createBridge((line) => frames.push(JSON.parse(line)));
 
@@ -975,7 +973,7 @@ describe("bridge script editor (real core over a fake transport)", () => {
         expect(info.params.message).toBe(FOCUS_BPMN_DIAGRAM_MESSAGE);
         expect(
             frames.find((f) => f.method === "notifier/log" && f.params?.level === "error"),
-        ).toBeDefined();
+        ).toBeUndefined();
         expect(frames.find((f) => f.method === "editor/postMessage")).toBeUndefined();
     });
 });

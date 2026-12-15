@@ -46,6 +46,7 @@ const isPickerShow = (f: any) => f.method === "picker/show" && f.id != null;
 const isConfirmRequest = (f: any) => f.method === "confirm/show" && f.id != null;
 const isShowInfo = (message: string) => (f: any) =>
     f.method === "notifier/showInfo" && f.params.message === message;
+const isErrorLog = (f: any) => f.method === "notifier/log" && f.params.level === "error";
 const postedQueries = (frames: any[], type: string) =>
     frames.filter((f) => f.method === "editor/postMessage" && f.params.message?.type === type);
 
@@ -632,13 +633,7 @@ describe("bridge modeler commands (real core over a fake transport)", () => {
 
             await rpc.handleLine(hostNotification("layout/format", {}));
 
-            expect(frames).toContainEqual({
-                method: "notifier/log",
-                params: {
-                    level: "error",
-                    message: expect.stringMatching(/^Error: No active editor\.\n\s+at /),
-                },
-            });
+            expect(frames.filter(isErrorLog)).toEqual([]);
             expect(frames.some(isShowInfo(FOCUS_BPMN_DIAGRAM_MESSAGE))).toBe(true);
             expect(frames.some((f) => f.method === "editor/postMessage")).toBe(false);
         });
@@ -765,13 +760,7 @@ describe("bridge modeler commands (real core over a fake transport)", () => {
 
             await rpc.handleLine(hostNotification("elementIds/generate", {}));
 
-            expect(frames).toContainEqual({
-                method: "notifier/log",
-                params: {
-                    level: "error",
-                    message: expect.stringMatching(/^Error: No active editor\.\n\s+at /),
-                },
-            });
+            expect(frames.filter(isErrorLog)).toEqual([]);
             expect(frames.some(isShowInfo(FOCUS_BPMN_DIAGRAM_MESSAGE))).toBe(true);
             expect(frames.some((f) => f.method === "editor/postMessage")).toBe(false);
         });

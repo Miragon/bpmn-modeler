@@ -77,8 +77,10 @@ vi.mock("vscode", () => ({
 
 import { supportedModelerLanguages } from "@miragon/bpmn-modeler-i18n-extras";
 import {
+    BpmnLayoutService,
     ElementIdReviewService,
     FOCUS_BPMN_DIAGRAM_MESSAGE,
+    FOCUS_MODELER_MESSAGE,
     getLatestVersion,
     newModelEnginePrompt,
     ModelerLanguageService,
@@ -103,7 +105,6 @@ function createController(promptAnswers: PromptAnswers = {}) {
         flushIntoDocument: vi.fn().mockResolvedValue({ status: "safe" as const, session: editor }),
         release: vi.fn(),
     };
-    const layoutSvc = { format: vi.fn(), inspectCleanup: vi.fn() };
 
     const controller = new CommandController(
         host.store,
@@ -114,7 +115,7 @@ function createController(promptAnswers: PromptAnswers = {}) {
         migrationSvc as never,
         host.picker,
         documentFlush as never,
-        layoutSvc as never,
+        new BpmnLayoutService(host.store, host.notifier, host.picker),
         new ElementIdReviewService(host.store, host.notifier, {
             show: vi.fn(),
             close: vi.fn(),
@@ -213,6 +214,17 @@ describe("CommandController.reloadModeler", () => {
 
         expect(documentFlush.release).toHaveBeenCalledWith(editor.id, editor);
     });
+
+    it("neither flushes nor reloads a modeler whose page is kept hidden, and hints to focus one", async () => {
+        const { controller, editor, notifier, documentFlush } = createController();
+        editor.hidePage({ keep: true });
+
+        await controller.reloadModeler();
+
+        expect(documentFlush.flushIntoDocument).not.toHaveBeenCalled();
+        expect(editor.reloadCount).toBe(0);
+        expect(notifier.infos).toEqual([FOCUS_MODELER_MESSAGE]);
+    });
 });
 
 describe("CommandController.showLogging", () => {
@@ -243,16 +255,28 @@ describe("CommandController.generateElementIds", () => {
 
 describe("CommandController layout commands", () => {
     it.each(["formatDiagram", "cleanupDiagram", "generateElementIds"] as const)(
-        "%s logs and hints to focus a diagram when none is open",
+        "%s hints to focus a diagram when none is open",
         async (command) => {
             const { controller, host, editor, notifier } = createController();
             host.store.unregister(editor.id, editor);
 
             await expect(controller[command]()).resolves.toBeUndefined();
 
-            expect(notifier.logged("error")).toEqual([
-                expect.stringContaining("Error: No active editor.\n"),
-            ]);
+            expect(notifier.logged("error")).toEqual([]);
+            expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+        },
+    );
+
+    // A page kept hidden would answer from a model older than the document.
+    it.each(["formatDiagram", "cleanupDiagram", "generateElementIds"] as const)(
+        "%s posts nothing to a diagram whose page is kept hidden and hints to focus one",
+        async (command) => {
+            const { controller, editor, notifier } = createController();
+            editor.hidePage({ keep: true });
+
+            await controller[command]();
+
+            expect(editor.posted).toEqual([]);
             expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
         },
     );
@@ -410,14 +434,34 @@ describe("CommandController SVG request lifecycle", () => {
 
     it("logs an error when posting the SVG request rejects", async () => {
         const { controller, editor, notifier } = createController();
-        editor.page = "unloaded";
+        const failure = new Error("Webview disposed");
+        vi.spyOn(editor, "postMessage").mockRejectedValue(failure);
 
-        controller.writeToClipboard();
-        await Promise.resolve();
+        await controller.writeToClipboard();
 
-        expect(notifier.logged("error")).toEqual([
-            expect.stringContaining("Error: The active editor is hidden.\n"),
-        ]);
+        expect(notifier.logged("error")).toEqual([failure.stack]);
+    });
+
+    it.each(["writeToClipboard", "writeToFile"] as const)(
+        "%s asks a diagram whose page is kept hidden for nothing and hints to focus one",
+        async (command) => {
+            const { controller, editor, notifier } = createController();
+            editor.hidePage({ keep: true });
+
+            await controller[command]();
+
+            expect(editor.postedOfType("GetDiagramAsSVGCommand")).toEqual([]);
+            expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+        },
+    );
+
+    it("hints to focus a diagram when none is open", async () => {
+        const { controller, host, editor, notifier } = createController();
+        host.store.unregister(editor.id, editor);
+
+        await expect(controller.writeToClipboard()).resolves.toBeUndefined();
+
+        expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
     });
 
     it("disposes the prior subscription before re-subscribing", () => {

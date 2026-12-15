@@ -48,6 +48,9 @@ export const FORMAT_DIAGRAM_CMD = "bpmn-modeler.formatDiagram";
 export const CLEANUP_DIAGRAM_CMD = "bpmn-modeler.cleanupDiagram";
 export const GENERATE_ELEMENT_IDS_CMD = "bpmn-modeler.generateElementIds";
 
+/** Elsewhere, such as a text tab beside a hidden diagram, Shift+Alt+F stays VS Code's own. */
+export const FORMAT_DIAGRAM_KEY_WHEN = `activeCustomEditorId == '${BPMN_VIEW_TYPE}'`;
+
 export type DocumentFlusher = Pick<PendingEditsFlush, "flushIntoDocument" | "release">;
 
 /**
