@@ -24,7 +24,8 @@ export const CROSSING_EDIT_BASE_LIMITS = {
 } as const;
 
 /** What a host's gate answers for a merged text before it is written. */
-export type CrossingEditVerdict = "admitted" | "invalidMerge" | "unreadableDocument";
+export type CrossingEditVerdict =
+    "admitted" | "invalidMerge" | "sameProperty" | "unreadableDocument";
 
 export type CrossingEditMerge =
     | { readonly kind: "merged"; readonly text: string }

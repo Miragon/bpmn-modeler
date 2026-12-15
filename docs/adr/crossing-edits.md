@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-14
+- Last reviewed: 2026-12-15
 
 ## Context
 
@@ -53,6 +53,14 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Gate.** The merged text keeps the engine and parses with the engine's moddle without a warning
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
+  Before the parse, each element's documentations and each flow's waypoints must stand in the
+  merged text as one side wrote them (`mixedBpmnProperties`), else the merge is refused as
+  `sameProperty`: where both changed one such list on lines the line merge can join, it kept two
+  documentations, of which the properties panel shows the first, or a route neither drew, and no
+  warning told ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)). A list one side
+  changed alone, or both alike, passes. The rule reads the text, not moddle, so it adds no parse;
+  it lives in `libs/shared` beside the line merge, not in it, because the browser specs' emulated
+  host applies it too.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -86,11 +94,14 @@ element made in that window crosses the core's own merged write: it loses to the
 edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
 per merge in the editor queue, three times when the merged text warns: a merge takes 19 ms at
 500 nodes and 67 ms at 2000 (39 and 167 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
-2026-12-10), and later syncs wait that long. On a 4-node model with four people about a fifth of
+2026-12-10), and later syncs wait that long; the list check adds about 6 ms at 2000 nodes
+(2026-12-15). A move of a shape rewrites the waypoints of its flows, so a move that crosses a bend
+point the peer added to one of them, or two moves at both ends of one flow, are refused as well.
+On a 4-node model with four people about a fifth of
 the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
-are each valid but do not fit together (a shape the peer moved and a waypoint the user dragged to
-its old place); only the moddle warnings are checked, and moddle does not warn for a child BPMN
-allows once. So two insertions at one point that start differently still merge where the element
+are each valid but do not fit together (a shape the peer moved and a flow the user drew to its old
+place); only the moddle warnings and the two lists above are checked, and moddle does not warn for
+a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
 it). The answer is the merge per element and property

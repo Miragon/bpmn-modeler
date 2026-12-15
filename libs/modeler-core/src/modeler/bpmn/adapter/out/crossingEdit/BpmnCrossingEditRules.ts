@@ -1,3 +1,4 @@
+import { mixedBpmnProperties } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
 import { EditedElement } from "../../../../../editorSession/domain/documentWrite";
@@ -10,9 +11,10 @@ import { mergedBpmnVerdict, mergeKeepsEngine, parsedCleanly } from "../../../dom
 import { BpmnTextParserPort } from "../../../port/bpmnPorts";
 
 /**
- * A merged BPMN text must keep the diagram's engine and parse with the
- * engine's moddle without a warning neither side had. The sides are parsed
- * only when the merged text is not clean.
+ * A merged BPMN text must keep the diagram's engine, hold each element's
+ * documentation and each flow's bend points as one side wrote them, and parse
+ * with the engine's moddle without a warning neither side had. The sides are
+ * parsed only when the merged text is not clean.
  */
 export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
     constructor(private readonly parser: BpmnTextParserPort) {}
@@ -22,6 +24,7 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
         { ours, theirs }: { readonly ours: string; readonly theirs: string },
     ): Promise<MergedTextVerdict> {
         if (!mergeKeepsEngine(merged, theirs)) return "invalidMerge";
+        if (mixedBpmnProperties(merged, { ours, theirs }).length > 0) return "sameProperty";
         const engine = detectEngineWithNamespaceFallback(theirs);
         const mergedParse = await this.parser.parse(merged, engine);
         if (parsedCleanly(mergedParse)) return "admitted";

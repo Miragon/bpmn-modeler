@@ -42,3 +42,8 @@ export {
     type CrossingEditVerdict,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";
+export {
+    type MixableBpmnProperty,
+    type MixedBpmnProperty,
+    mixedBpmnProperties,
+} from "./textMerge/domain/mixedBpmnProperties";

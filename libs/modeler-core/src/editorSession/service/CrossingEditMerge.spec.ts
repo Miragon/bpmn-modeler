@@ -165,7 +165,7 @@ describe("merging a page sync that crossed an outside change", () => {
         expect(editor.content).toBe(BOTH);
     });
 
-    it.each<MergedTextVerdict>(["invalidMerge", "unreadableDocument"])(
+    it.each<MergedTextVerdict>(["invalidMerge", "sameProperty", "unreadableDocument"])(
         "keeps the outside change where the gate answers %s",
         async (verdict) => {
             const { rules, sync, editor } = openWithMerge();

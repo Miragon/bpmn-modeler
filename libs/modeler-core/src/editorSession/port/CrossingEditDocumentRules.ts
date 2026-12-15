@@ -2,7 +2,7 @@ import { EditedElement, MergeRefusal } from "../domain/documentWrite";
 
 /** Whether an editor may write a merged text, or why not. */
 export type MergedTextVerdict =
-    "admitted" | Extract<MergeRefusal, "invalidMerge" | "unreadableDocument">;
+    "admitted" | Extract<MergeRefusal, "invalidMerge" | "sameProperty" | "unreadableDocument">;
 
 /**
  * What a document type contributes to merging a page edit that crossed an
