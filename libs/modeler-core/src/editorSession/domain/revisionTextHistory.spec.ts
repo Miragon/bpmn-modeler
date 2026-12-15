@@ -205,6 +205,16 @@ describe("RevisionTextHistory", () => {
             expect(textsAt(history, [1, 3, 4])).toEqual([undefined, "shown next", "outside again"]);
         });
 
+        it("lets the revision pinned before go at once when it held the history past its limits", () => {
+            const history = historyOf([[1, "shown"]], { maxRevisions: 1, maxCharacters: 1000 });
+            history.pin(1);
+            history.record(2, "shown next");
+
+            history.pin(2);
+
+            expect(textsAt(history, [1, 2])).toEqual([undefined, "shown next"]);
+        });
+
         it("forgets in revision order around it", () => {
             const history = historyOf(
                 [
