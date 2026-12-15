@@ -1,4 +1,4 @@
-import { commentAndCdataRanges, isInsideRanges } from "./xmlMarkup";
+import { commentAndCdataRanges, isInsideRanges } from "@miragon/bpmn-modeler-types/domain";
 
 interface Box {
     readonly x: number;

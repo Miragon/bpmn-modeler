@@ -1,8 +1,5 @@
-import type { CrossingEditVerdict } from "@miragon/bpmn-modeler-shared";
-import {
-    detectEngineWithNamespaceFallback,
-    flowsDetachedByMerge,
-} from "@miragon/bpmn-modeler-types/domain";
+import { type CrossingEditVerdict, flowsDetachedByMerge } from "@miragon/bpmn-modeler-shared";
+import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
 const REFERENCE_ATTRIBUTES = [
     "bpmnElement",

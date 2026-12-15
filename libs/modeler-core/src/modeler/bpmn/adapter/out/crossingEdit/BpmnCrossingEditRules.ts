@@ -1,7 +1,5 @@
-import {
-    detectEngineWithNamespaceFallback,
-    flowsDetachedByMerge,
-} from "@miragon/bpmn-modeler-types/domain";
+import { flowsDetachedByMerge } from "@miragon/bpmn-modeler-shared";
+import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
 import { EditedElement } from "../../../../../editorSession/domain/documentWrite";
 import {

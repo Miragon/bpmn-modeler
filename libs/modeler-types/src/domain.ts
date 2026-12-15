@@ -40,7 +40,6 @@ export * from "./surface/domain/surfaceThemeMode";
 export * from "./surface/domain/dmnView";
 export * from "./references/domain/workspaceDefinitions";
 export * from "./documents/domain/xmlMarkup";
-export * from "./documents/domain/flowAttachment";
 export * from "./references/domain/formPreview";
 export * from "./documents/domain/blankDocument";
 export * from "./documents/domain/lineEndings";

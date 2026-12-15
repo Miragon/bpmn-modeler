@@ -55,11 +55,14 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
   The gate also refuses a merge that draws a flow off its shapes: one whose first and last
   waypoint touch its source's and target's bounds (2 px tolerance) in each side that draws it,
-  but not in the merged text (`flowsDetachedByMerge` in `libs/modeler-types`, which the
-  emulator's gate calls too). Without it a move of a task that crossed an append to it kept the
-  new flow at the task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)).
-  A flow a side already drew detached is left alone, so a file that has one still merges. The
-  gate refuses rather than re-routes: a repaired route is one neither person drew.
+  but not in the merged text (`flowsDetachedByMerge` in `libs/shared`, which the emulator's gate
+  calls too). Without it a move of a task that crossed an append to it kept the new flow at the
+  task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)). A flow a side
+  already drew detached is left alone, so a file that has one still merges. The gate refuses
+  rather than re-routes: a repaired route is one neither person drew. It tests the box, not the
+  outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal drops the user's
+  edit, so only an end in empty space counts. An end inside the shape, or at an event's box
+  corner, is admitted: it still reads as attached.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page

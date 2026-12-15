@@ -42,3 +42,4 @@ export {
     type CrossingEditVerdict,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";
+export { flowsDetachedByMerge } from "./textMerge/domain/flowAttachment";
