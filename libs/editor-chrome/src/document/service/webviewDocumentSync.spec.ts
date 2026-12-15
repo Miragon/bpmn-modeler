@@ -517,6 +517,28 @@ describe("WebviewDocumentSync", () => {
             ]);
         });
 
+        // The host merges each export on the one it took before, so it must take them in the order they were made.
+        it("posts a flush's export after a sync whose export started before it", async () => {
+            const slowExport = deferred<string>();
+            const exportDocument = vi
+                .fn()
+                .mockReturnValueOnce(slowExport.promise)
+                .mockResolvedValueOnce("<flushed/>");
+            const { sync, posted } = createBaseSync({ exportDocument });
+            await importAt(sync, "<host/>", 1);
+            await edit(sync);
+
+            const flushing = sync.respondToFlush(new FlushDocumentQuery(9));
+            await endOfTask();
+            slowExport.resolve("<synced/>");
+            await flushing;
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<synced/>", 1, "<host/>"),
+                new DocumentFlushedCommand(9, "<flushed/>", "flushed", 1, "<host/>"),
+            ]);
+        });
+
         it("answers a flush during an import without an export, and sends the newly imported text with the next sync", async () => {
             const slowImport = deferred<void>();
             const importDocument = vi
