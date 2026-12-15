@@ -45,11 +45,16 @@ export class RevisionTextHistory {
         this.put(revision, CLOSED);
     }
 
-    /**
-     * The page was given the text at `revision` and syncs there until it gets
-     * another, so that text is kept however many revisions follow.
-     */
-    pin(revision: number): void {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    sentToPage(revision: number): void {
+        this.pin(revision);
+    }
+
+    syncedByPage(revision: number): void {
+        this.pin(revision);
+    }
+
+    private pin(revision: number): void {
         this.pinned = revision;
         this.forgetOldest();
     }

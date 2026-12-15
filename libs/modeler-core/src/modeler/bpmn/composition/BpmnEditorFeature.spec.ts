@@ -1455,6 +1455,67 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             expect(host.notifier.logged("warning")).toEqual([]);
         });
 
+        // Shown again, the page still syncs at its old revision until it imported the new one.
+        it("merges each edit the page synced at its old revision while it imports the one sent on show", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor } = opened;
+            editor.hidePage({ keep: true });
+            for (let change = 1; change <= 20; change++) {
+                await outsideChange(
+                    opened,
+                    renamed(scripted("edit 0"), "Check order", `Verify order ${change}`),
+                );
+            }
+
+            editor.showPage();
+            await settled();
+            editor.receive(new SyncDocumentCommand(scripted("edit 1"), 0));
+            editor.receive(new SyncDocumentCommand(scripted("edit 2"), 0));
+            await settled();
+            await host.store.waitForEditorQueue(editor.id);
+
+            expect(editor.content).toBe(
+                renamed(scripted("edit 2"), "Check order", "Verify order 20"),
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        it("merges the edit of a page hidden at a revision it synced at after an outside change", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor, scriptEditor, tabPath } = opened;
+            await outsideChange(opened, renamed(scripted("edit 0"), "Ship order", "Post order"));
+            await pageSettled(opened);
+            scriptEditor.typeByUser(tabPath, "edit 1");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+            await pageSettled(opened);
+
+            editor.hidePage({ keep: true });
+            for (let change = 1; change <= 20; change++) {
+                await outsideChange(
+                    opened,
+                    renamed(
+                        renamed(scripted("edit 1"), "Ship order", "Post order"),
+                        "Check order",
+                        `Verify order ${change}`,
+                    ),
+                );
+            }
+            scriptEditor.typeByUser(tabPath, "edit 2");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+            await pageSettled(opened);
+
+            expect(editor.content).toBe(
+                renamed(
+                    renamed(scripted("edit 2"), "Ship order", "Post order"),
+                    "Check order",
+                    "Verify order 20",
+                ),
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
         it("merges the first edit of a page kept hidden through twenty outside changes", async () => {
             const opened = await openWithScriptTab();
             const { host, editor, scriptEditor, tabPath } = opened;

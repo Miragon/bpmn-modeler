@@ -444,7 +444,7 @@ export class EditorSessionStore {
         const handle = this.requireHandle(editorId);
         if (this.owes(handle, "document")) return "owed";
         const outcome = await this.postUnlessUnloaded(editorId, message);
-        if (outcome === "sent") this.sessions.get(handle)?.revisionTexts.pin(revision);
+        if (outcome === "sent") this.sessions.get(handle)?.revisionTexts.sentToPage(revision);
         return outcome;
     }
 

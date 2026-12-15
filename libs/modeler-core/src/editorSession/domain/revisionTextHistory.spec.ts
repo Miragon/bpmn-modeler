@@ -156,10 +156,10 @@ describe("RevisionTextHistory", () => {
         expect(textsAt(history, [1, 3, 5])).toEqual(["late write at 1", undefined, "e"]);
     });
 
-    describe("a pinned revision", () => {
+    describe("the revision the page syncs at", () => {
         it("keeps its text past the count limit", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.pin(1);
+            history.syncedByPage(1);
 
             [2, 3, 4].forEach((revision) => history.record(revision, `outside ${revision}`));
 
@@ -173,7 +173,7 @@ describe("RevisionTextHistory", () => {
 
         it("keeps its text past the character budget, and the newest text too", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 16, maxCharacters: 8 });
-            history.pin(1);
+            history.syncedByPage(1);
 
             history.record(2, "bbbbbb");
             history.record(3, "far too long");
@@ -183,7 +183,7 @@ describe("RevisionTextHistory", () => {
 
         it("keeps the page's newest edit recorded at it", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.pin(1);
+            history.syncedByPage(1);
             history.record(2, "outside");
             history.record(3, "merged");
 
@@ -193,24 +193,24 @@ describe("RevisionTextHistory", () => {
             expect(textsAt(history, [1, 3, 4])).toEqual(["page edit", undefined, "merged again"]);
         });
 
-        it("lets the revision pinned before go once another one is pinned", () => {
+        it("lets the older one go once the page synced at a newer one", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.pin(1);
+            history.syncedByPage(1);
             history.record(2, "outside");
             history.record(3, "shown next");
 
-            history.pin(3);
+            history.syncedByPage(3);
             history.record(4, "outside again");
 
             expect(textsAt(history, [1, 3, 4])).toEqual([undefined, "shown next", "outside again"]);
         });
 
-        it("lets the revision pinned before go at once when it held the history past its limits", () => {
+        it("lets the older one go at once when it held the history past its limits", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 1, maxCharacters: 1000 });
-            history.pin(1);
+            history.syncedByPage(1);
             history.record(2, "shown next");
 
-            history.pin(2);
+            history.syncedByPage(2);
 
             expect(textsAt(history, [1, 2])).toEqual([undefined, "shown next"]);
         });
@@ -223,7 +223,7 @@ describe("RevisionTextHistory", () => {
                 ],
                 { maxRevisions: 2, maxCharacters: 1000 },
             );
-            history.pin(2);
+            history.syncedByPage(2);
 
             history.record(3, "c");
             history.record(4, "d");
@@ -231,9 +231,51 @@ describe("RevisionTextHistory", () => {
             expect(textsAt(history, [1, 2, 3, 4])).toEqual([undefined, "shown", undefined, "d"]);
         });
 
+        it("keeps the revision first sent to the page until the page syncs", () => {
+            const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
+            history.sentToPage(1);
+            history.record(2, "outside");
+            history.record(3, "sent next");
+
+            history.sentToPage(3);
+            history.record(4, "outside again");
+
+            expect(textsAt(history, [1, 3, 4])).toEqual(["shown", undefined, "outside again"]);
+        });
+
+        // The page may still sync at its old revision while it imports a newer one.
+        it("keeps the revision the page synced at when a newer one is sent", () => {
+            const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
+            history.syncedByPage(1);
+            history.record(2, "outside");
+
+            history.sentToPage(2);
+            history.record(3, "merged");
+            history.record(4, "merged again");
+
+            expect(textsAt(history, [1, 2, 3, 4])).toEqual([
+                "shown",
+                undefined,
+                undefined,
+                "merged again",
+            ]);
+        });
+
+        it("does not move back to an older revision the page synced at", () => {
+            const history = historyOf([[1, "a"]], { maxRevisions: 2, maxCharacters: 1000 });
+            history.record(3, "shown");
+            history.syncedByPage(3);
+
+            history.syncedByPage(1);
+            history.record(4, "d");
+            history.record(5, "e");
+
+            expect(textsAt(history, [3, 4, 5])).toEqual(["shown", undefined, "e"]);
+        });
+
         it("answers no text once closed", () => {
             const history = historyOf([[1, "shown"]]);
-            history.pin(1);
+            history.syncedByPage(1);
 
             history.close(1);
 
