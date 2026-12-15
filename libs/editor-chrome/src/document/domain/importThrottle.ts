@@ -24,13 +24,13 @@ export function importWindowMs(cadence: ImportCadence, lastImportMs: number): nu
 
 /**
  * The cadence a push is imported at: the one its post marks, but the shown one
- * for a page edited since its last import, such as by a script tab typed into
- * over the hidden diagram. Its edit comes back merged into a later text, and
- * an import of a text that crossed it drops it from the page, so each next
- * edit clashes with it until the page imports the merge.
+ * for a page whose edit may still come back merged, such as by a script tab
+ * typed into over the hidden diagram. An import of a text that crossed the
+ * edit drops it from the page, so each next edit clashes with it until the
+ * page imports the merge.
  */
-export function importCadence(marked: ImportCadence, editedSinceImport: boolean): ImportCadence {
-    return editedSinceImport ? "shown" : marked;
+export function importCadence(marked: ImportCadence, mergeMayCome: boolean): ImportCadence {
+    return mergeMayCome ? "shown" : marked;
 }
 
 /** Whether a push at `next` shows a page that the push before kept hidden. */
@@ -62,8 +62,10 @@ export type ImportThrottleDecision =
  * folded to the newest text. The window ({@link importWindowMs}) follows the
  * cadence of the newest push and of the page's edits ({@link importCadence}),
  * so a stream leaves the page at least as long between imports as an import
- * takes. A push marked shown after one marked hidden shows the page again and
- * imports at once, or right after the running import.
+ * takes. An edit's merge may come until an import that started after the edit
+ * ended and one more import ran: the first may have crossed the edit's sync.
+ * A push marked shown after one marked hidden shows the page again and imports
+ * at once, or right after the running import.
  */
 export class HostImportThrottle<T> {
     private waiting: { readonly item: T } | undefined;
@@ -75,22 +77,16 @@ export class HostImportThrottle<T> {
     private lastImportMs = 0;
     private cadence: ImportCadence = "shown";
     private shownAgain = false;
+    private editedSinceStart = false;
+    private startedAfterEdit = false;
 
-    /**
-     * A push marked `cadence` arrived; it replaces any older text still
-     * waiting. `edited` says whether the page was edited since its last import.
-     */
-    offer(
-        item: T,
-        now: number,
-        cadence: ImportCadence = "shown",
-        edited = false,
-    ): ImportThrottleDecision {
+    /** A push marked `cadence` arrived; it replaces any older text still waiting. */
+    offer(item: T, now: number, cadence: ImportCadence = "shown"): ImportThrottleDecision {
         if (showsAgain(this.cadence, cadence)) this.shownAgain = true;
         this.cadence = cadence;
         this.waiting = { item };
         if (this.isBusy) return { kind: "held" };
-        return this.decide(now, edited);
+        return this.decide(now);
     }
 
     /**
@@ -100,6 +96,7 @@ export class HostImportThrottle<T> {
      * imports in place of the text.
      */
     pageEdited(now: number): ImportThrottleDecision | undefined {
+        this.editedSinceStart = true;
         if (this.isBusy || !this.waiting) return undefined;
         // Never in the edit's own task: its sync goes out in a microtask of that task, and an
         // import queued there would run first and replace the edit before it was sent.
@@ -122,6 +119,8 @@ export class HostImportThrottle<T> {
             this.running = true;
             this.startedAt = now;
             this.shownAgain = false;
+            this.startedAfterEdit = this.editedSinceStart;
+            this.editedSinceStart = false;
         }
         return taken;
     }
@@ -137,7 +136,7 @@ export class HostImportThrottle<T> {
     }
 
     /** The running import ended; what becomes of a text that waits, if one waits and none is queued. */
-    ended(now: number, edited = false): ImportThrottleDecision | undefined {
+    ended(now: number): ImportThrottleDecision | undefined {
         if (!this.runningForced) {
             this.lastEndedAt = now;
             this.lastImportMs = now - this.startedAt;
@@ -145,7 +144,7 @@ export class HostImportThrottle<T> {
         this.running = false;
         this.runningForced = false;
         if (!this.waiting || this.queued) return undefined;
-        return this.decide(now, edited);
+        return this.decide(now);
     }
 
     clear(): void {
@@ -157,11 +156,12 @@ export class HostImportThrottle<T> {
         return this.running || this.waiting !== undefined;
     }
 
-    private decide(now: number, edited: boolean): ImportThrottleDecision {
+    private decide(now: number): ImportThrottleDecision {
+        const mergeMayCome = this.editedSinceStart || this.startedAfterEdit;
         const at = this.shownAgain
             ? Number.NEGATIVE_INFINITY
             : this.lastEndedAt +
-              importWindowMs(importCadence(this.cadence, edited), this.lastImportMs);
+              importWindowMs(importCadence(this.cadence, mergeMayCome), this.lastImportMs);
         if (now >= at) {
             this.queued = true;
             return { kind: "importNow" };

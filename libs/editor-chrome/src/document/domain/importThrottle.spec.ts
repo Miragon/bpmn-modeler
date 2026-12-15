@@ -285,8 +285,9 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
         "answers a hidden push to a page edited: $edited with $expected.kind $expected.at",
         ({ edited, expected }) => {
             const throttle = afterHiddenImport();
+            if (edited) throttle.pageEdited(1050);
 
-            expect(throttle.offer("b", 1100, "hidden", edited)).toEqual(expected);
+            expect(throttle.offer("b", 1100, "hidden")).toEqual(expected);
         },
     );
 
@@ -310,7 +311,7 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
         throttle.offer("b", 1100, "hidden");
         throttle.pageEdited(2500);
 
-        expect(throttle.offer("c", 2501, "hidden", true)).toEqual({ kind: "importNow" });
+        expect(throttle.offer("c", 2501, "hidden")).toEqual({ kind: "importNow" });
         expect(throttle.start(2501)).toEqual({ item: "c" });
     });
 
@@ -336,15 +337,6 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
         },
     ])("decides nothing on an edit when $state", ({ setUp }) => {
         expect(setUp().pageEdited(5000)).toBeUndefined();
-    });
-
-    it("opens the shown window at an import's end for a page still edited", () => {
-        const throttle = new HostImportThrottle<string>();
-        throttle.offer("a", 0, "hidden");
-        throttle.start(0);
-        throttle.offer("b", 100, "hidden");
-
-        expect(throttle.ended(1000, true)).toEqual({ kind: "waitUntil", at: 2000 });
     });
 
     it("counts an edit made while nothing waits toward the next push's window", () => {
@@ -399,12 +391,14 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
 
     it("imports at once on show what waits while the page is edited", () => {
         const throttle = afterHiddenImport();
-        throttle.offer("b", 1100, "hidden", true);
+        throttle.pageEdited(1050);
+        throttle.offer("b", 1100, "hidden");
         throttle.release();
         importFor(throttle, 2000, 2100);
-        throttle.offer("c", 2200, "hidden", true);
+        throttle.pageEdited(2150);
+        throttle.offer("c", 2200, "hidden");
 
-        expect(throttle.offer("c", 2300, "shown", true)).toEqual({ kind: "importNow" });
+        expect(throttle.offer("c", 2300, "shown")).toEqual({ kind: "importNow" });
     });
 });
 
@@ -452,14 +446,14 @@ describe("showsAgain", () => {
 
 describe("importCadence", () => {
     it.each([
-        { marked: "shown", editedSinceImport: false, cadence: "shown" },
-        { marked: "shown", editedSinceImport: true, cadence: "shown" },
-        { marked: "hidden", editedSinceImport: false, cadence: "hidden" },
-        { marked: "hidden", editedSinceImport: true, cadence: "shown" },
+        { marked: "shown", mergeMayCome: false, cadence: "shown" },
+        { marked: "shown", mergeMayCome: true, cadence: "shown" },
+        { marked: "hidden", mergeMayCome: false, cadence: "hidden" },
+        { marked: "hidden", mergeMayCome: true, cadence: "shown" },
     ] as const)(
-        "imports a push marked $marked at the $cadence cadence when edited since the last import: $editedSinceImport",
-        ({ marked, editedSinceImport, cadence }) => {
-            expect(importCadence(marked, editedSinceImport)).toBe(cadence);
+        "imports a push marked $marked at the $cadence cadence when its merge may come: $mergeMayCome",
+        ({ marked, mergeMayCome, cadence }) => {
+            expect(importCadence(marked, mergeMayCome)).toBe(cadence);
         },
     );
 });

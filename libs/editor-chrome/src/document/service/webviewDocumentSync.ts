@@ -69,7 +69,6 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly hostImports = new HostImportScheduler({
         runExclusive: (operation) => this.serializedOperation(operation),
         importText: (content, documentRevision) => this.importText(content, documentRevision),
-        isEditedSinceImport: () => this.revisions.isEditedSinceImport,
     });
     private readonly outbound = new OutboundSync({
         send: () => this.sendChanges(),
