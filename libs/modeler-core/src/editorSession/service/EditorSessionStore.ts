@@ -15,8 +15,6 @@ import { EditorHandle } from "../port/EditorHandle";
 /** What became of a message: delivered, kept back from a page torn down while hidden, or dropped by the host. */
 export type PostOutcome = "sent" | "unloaded" | "undelivered";
 
-/** What became of a document render: posted, or owed to a page kept hidden until it is shown. */
-export type RenderOutcome = PostOutcome | "owed";
 
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
 interface SessionState {
@@ -375,8 +373,9 @@ export class EditorSessionStore {
 
     /**
      * Fires when the page is shown again after a post of `kind` was kept from
-     * it while hidden. Until a session subscribes for a kind, its page is
-     * posted that kind even while kept hidden, since nothing would pay it.
+     * it, or the document was sent to it marked hidden, while hidden. Until a
+     * session subscribes for a kind, its page is posted that kind while kept
+     * hidden as while shown, since nothing would pay it.
      */
     subscribeToOwedPostEvent(editorId: string, kind: OwedPost, callback: () => void): void {
         const handle = this.requireHandle(editorId);
@@ -425,21 +424,28 @@ export class EditorSessionStore {
     }
 
     /**
-     * Posts the document's render, or owes it to a page kept hidden: the store
-     * reports {@link subscribeToOwedPostEvent} once the page is shown, and the
-     * caller renders the newest text then.
+     * Posts the document's render, marked hidden for a page kept hidden, which
+     * imports it at the hidden cadence: the store reports
+     * {@link subscribeToOwedPostEvent} once the page is shown, and the caller
+     * renders the newest text unmarked then.
      *
      * @throws If the post fails for any other reason than a page torn down while hidden.
      */
-    async postDocumentRender(
+    postDocumentRender(
         editorId: string,
         render: (delivery: { hidden: boolean }) => Command | Query,
-    ): Promise<RenderOutcome> {
-        if (this.owes(this.requireHandle(editorId), "document")) return "owed";
-        return this.postUnlessUnloaded(editorId, render({ hidden: false }));
+    ): Promise<PostOutcome> {
+        const handle = this.requireHandle(editorId);
+        const delivery = this.sessions
+            .get(handle)
+            ?.owedPosts.postDocument(handle.pageVisibility?.current());
+        return this.postUnlessUnloaded(editorId, render({ hidden: delivery === "hidden" }));
     }
 
-    /** Whether the page is kept hidden and owed its document, so it shows an older text than the document's. */
+    /**
+     * Whether the page is kept hidden and was sent its document marked hidden,
+     * so it may still show an older text than the document's.
+     */
     owesDocument(editorId: string): boolean {
         const handle = this.editors.get(editorId);
         return (handle && this.sessions.get(handle)?.owedPosts.isOwed("document")) ?? false;
@@ -451,7 +457,7 @@ export class EditorSessionStore {
      * failure ends in the log.
      */
     pushLanguage(editorId: string, locale: string, logger: LoggerPort): void {
-        if (this.owes(this.requireHandle(editorId), "language")) return;
+        if (this.owesLanguage(this.requireHandle(editorId))) return;
         this.postUnlessUnloaded(editorId, new LanguageQuery(locale)).catch((error: unknown) => {
             logger.logError(error instanceof Error ? error : new Error(String(error)));
         });
@@ -513,9 +519,9 @@ export class EditorSessionStore {
         if (subscription) handle.addSubscription(subscription);
     }
 
-    private owes(handle: EditorHandle, kind: OwedPost): boolean {
+    private owesLanguage(handle: EditorHandle): boolean {
         const page = handle.pageVisibility?.current();
-        return this.sessions.get(handle)?.owedPosts.post(kind, page) === "owe";
+        return this.sessions.get(handle)?.owedPosts.post("language", page) === "owe";
     }
 
     // Never creates one: a late record after dispose() would keep a text that nothing frees.

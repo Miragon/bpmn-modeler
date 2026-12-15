@@ -17,20 +17,26 @@ export function canReceivePosts(page: PageVisibility): boolean {
 
 /**
  * Whether a post to `page` goes out now: a page kept alive behind another tab
- * imports nothing until it is shown, since a hidden frame may lay a diagram
- * out wrong (Theia hides it with `display: none`) and spends CPU for nothing.
- * An unloaded page is posted to as before: the host drops the post, and the
- * page asks again when it loads. `undefined`: the host reports no visibility,
- * so its page counts as shown.
+ * is owed its language and a diff pane's file until it is shown, since their
+ * re-import clears the undo history unannounced and a stale label language or
+ * pane costs the user nothing while hidden. An unloaded page is posted to as
+ * before: the host drops the post, and the page asks again when it loads.
+ * `undefined`: the host reports no visibility, so its page counts as shown.
  */
 export function postsNow(page: PageVisibility | undefined): boolean {
     return page !== "keptHidden";
 }
 
+/** How a document render reaches a page: imported at the shown cadence, or at the hidden one. */
 export type DocumentDelivery = "shown" | "hidden";
 
-export function documentDelivery(_page: PageVisibility | undefined): DocumentDelivery {
-    return "shown";
+/**
+ * A page kept hidden still imports the document, at a slower cadence: script
+ * tabs edit through it, and it must not report data from an older text.
+ * `undefined`: the host reports no visibility, so its page counts as shown.
+ */
+export function documentDelivery(page: PageVisibility | undefined): DocumentDelivery {
+    return page === "keptHidden" ? "hidden" : "shown";
 }
 
 /** A post sent to a page now, or owed to it until it is shown. */

@@ -112,16 +112,17 @@ export class BpmnModelerService {
                 const engine = doc.detectEngine();
                 const outcome = await this.editorStore.postDocumentRender(
                     editorId,
-                    () =>
+                    ({ hidden }) =>
                         new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
                             defaultMode: this.settings.getDefaultMode(),
                             locale: this.settings.getLanguage(),
                             hostElementIdReview: this.options.hostElementIdReview ?? false,
                             modeSwitch: this.options.modeSwitch ?? true,
                             reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
+                            hidden: hidden || undefined,
                         }),
                 );
-                if (outcome === "unloaded" || outcome === "owed") {
+                if (outcome === "unloaded") {
                     return false;
                 }
 

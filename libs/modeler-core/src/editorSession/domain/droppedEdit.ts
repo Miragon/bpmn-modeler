@@ -66,7 +66,7 @@ export function lostEditCause(outcome: DocumentSyncOutcome): WriteLossCause | un
 
 /** What the core knows of the page when it reports a sync's outcome. */
 export interface PageAtReport {
-    /** The page is kept hidden and owed the document, so it still shows an older text. */
+    /** The page is kept hidden and was sent the document marked hidden, so it may still show an older text. */
     readonly owesDocument: boolean;
 }
 

@@ -1542,7 +1542,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         }
     });
 
-    // The page is owed the outside change until it is shown, so it shows nothing new yet.
+    // The page imports the outside change at the hidden cadence, so it may not show it yet.
     it("does not say the editor shows the file's content when its page is kept hidden", async () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
         try {
