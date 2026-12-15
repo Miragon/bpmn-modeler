@@ -106,20 +106,39 @@ for the undo history of a user working alone, under four rules:
 - **The document is the only truth.** Every edit is in the document within one debounce, whichever
   tab is visible; where no page takes a script-tab edit, the core writes it into the text. Nothing
   waits for a tab to be shown, so save, deploy and close need no write-back of their own.
-- **A hidden page is never stale.** Either it keeps importing, as IntelliJ's page does, or the host
-  parks it (blanks it and reports it `unloaded`) once the document changes past it, and it boots
-  when shown. Open until [#3144](https://github.com/Miragon/bpmn-modeler/issues/3144) has measured
-  both: importing costs the renderer all BPMN pages share and relies on a hidden page that Theia
-  hides with `display: none` and Chromium throttles; parking costs a boot on show and its own
-  lifecycle. Either way an outside change ends the history, as an import of a shown page does.
+- **A hidden page is never stale.** A hidden page keeps importing, at a slower cadence: the next
+  import waits `max(4 s, 6 × its last import)` instead of the shown page's `max(300 ms, its last
+  import)`. A page whose imports take longer than about 1 s is parked instead once the document
+  changes past it: the host blanks it and reports it `unloaded`, and it boots when shown. The
+  threshold reads the median of its recent imports with some hysteresis, so a page near it does
+  not flap. Measured in [#3144](https://github.com/Miragon/bpmn-modeler/issues/3144) (VS Code,
+  2000 nodes, a peer typing in the hidden diagram):
+  - **Why the cadence.** All BPMN pages share one renderer (VS Code gives a view type one
+    origin), and an import freezes every visible BPMN tab for its length. At the shown cadence a
+    visible tab was stuck 35 s a minute; at `max(4 s, 6×)` it was stuck 10–12 s.
+  - **Why the parking.** The cadence sets how often the tab freezes, not how long: each freeze
+    lasts one import, 1.3 s at 2000 nodes.
+  - **Theia** hides a tab with `visibility: hidden`, so a hidden import lays the diagram out
+    right.
+  - **Costs.** A hidden page lags the document by up to the cadence plus one import (about 4.3 s
+    at 500 nodes). A parked page pays one import on show, and its script-tab edits reach the
+    document only through the first rule. Either way an outside change ends the history, as an
+    import of a shown page does.
+  - **The lever beyond.** Patching the canvas for a peer's rename or move
+    ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)) shrinks the import itself, for
+    shown and hidden pages alike.
 - **Commands act only on a shown diagram.** A command that posts to the page shows the diagram
   first or refuses, decided in one place.
-- **The core keeps the text of the revision a live page syncs at**, however many follow, so the
-  page's next edit always has its merge base (built in
-  [#3133](https://github.com/Miragon/bpmn-modeler/pull/3133)).
+- **A page edit is merged on the text the page made it on.** The BPMN page sends the text it
+  imported with its first edit after each import, and the core keeps each page's last edit. So no
+  count of outside changes and no file size takes the merge base of a hidden or busy page's next
+  edit (built in [#3133](https://github.com/Miragon/bpmn-modeler/pull/3133)).
 
 Rejected: holding script-tab edits until the page is shown (saves, deploys and a close missed
-them), and fixing each sender of a stale page on its own.
+them); fixing each sender of a stale page on its own; keeping the texts of recent revisions and
+guessing which one the page holds (a busy or hidden page outran every bound); parking every hidden
+page once the document changes past it (a boot on show and no catch-up while hidden, where a small
+page's import costs little).
 
 ## Consequences and enforcement
 
