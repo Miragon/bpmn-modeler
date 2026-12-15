@@ -9,7 +9,8 @@ import { userEvent } from "vitest/browser";
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { requireElement, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
 import { peerRenames, peerWrites } from "../testing/peerChange";
-import { PANEL_SYNC_WAIT, settle, untilSyncsSettle } from "../testing/syncTiming";
+import { renameElement } from "../testing/peerEdits";
+import { PANEL_SYNC_WAIT, pause, settle, untilSyncsSettle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -186,6 +187,33 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
 
             expect(opened.host.text).toContain('print("tab")');
             expect(scriptSourcesSentToTab(opened)).toEqual([]);
+        });
+
+        // A text the page imports while its own keystroke is on its way lacks that keystroke, so the
+        // page's next ones clash with it in the merge until the page imports the merge.
+        it("keeps what the tab types into a hidden diagram while a peer edits it", async () => {
+            const opened = await openScriptTab();
+            opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
+            opened.host.hidePage();
+            let script = 'print("ship")';
+            for (let keystroke = 0; keystroke < 20; keystroke++) {
+                script += "x";
+                typeInScriptTab(script);
+                if (keystroke % 2 === 0) {
+                    opened.host.peerWrite(
+                        renameElement(opened.host.text, "Task_CheckOrder", `Check ${keystroke}`),
+                    );
+                }
+                await pause(100);
+            }
+            await untilSyncsSettle(opened);
+
+            script += "!";
+            typeInScriptTab(script);
+            await untilSyncsSettle(opened);
+
+            expect(opened.host.text).toContain(`<bpmn:script>${script}</bpmn:script>`);
+            expect(opened.host.text).toContain('name="Check 18"');
         });
 
         it("writes a keystroke the tab sends after the change into the re-imported task", async () => {
