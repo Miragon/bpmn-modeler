@@ -75,10 +75,8 @@ The other hosts do not combine edits yet:
 - A change from outside clears the history. The first undo or redo that then finds nothing says _Undo history was
   reset by a change made outside this editor._ In Orca the history clears without that message.
 - In VS Code the keys act on the diagram wherever the focus is while a BPMN tab is active, for example in the Problems
-  view. Text inputs and the terminal keep their own undo. In the desktop app the keys do nothing while the focus is
-  outside the editor.
-- In the text fields of the **Deploy** and **Add-ons** views the keys undo the diagram, not your typing there
-  ([#3127](https://github.com/Miragon/bpmn-modeler/issues/3127)).
+  view. Text inputs, the fields of the **Deploy** and **Add-ons** views and the terminal keep their own undo. In the
+  desktop app the keys do nothing while the focus is outside the editor.
 
 These still undo the file's last change, whoever made it, so they can take back a co-writer's change:
 

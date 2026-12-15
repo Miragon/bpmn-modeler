@@ -280,7 +280,7 @@ its own VS Code window, profile and workspace:
 
 | Suite | Covers |
 | --- | --- |
-| `bpmn-editor` | Open, direct editing, save, the editor's own undo (after an own edit, an outside change, with the focus in the Problems view, a tab switch, an outside change to a hidden tab, Reload Modeler, a save, and from the palette), fit, modes, the FEEL editor, Copy Diagram as SVG, template icons under the CSP and in View mode |
+| `bpmn-editor` | Open, direct editing, save, the editor's own undo (after an own edit, an outside change, with the focus in the Problems view, a tab switch, a Deploy view field's own undo, an outside change to a hidden tab, Reload Modeler, a save, and from the palette), fit, modes, the FEEL editor, Copy Diagram as SVG, template icons under the CSP and in View mode |
 | `themes` | The BPMN editor, the element template editor and the Add-ons view in Default Light+, Dark+ and High Contrast |
 | `element-ids` | Generate IDs from Names with its review panel, and its undo |
 | `bpmn-diff` | Compare Selected (BPMN), template icons in both panes, the element XML diff, a Source Control diff |

@@ -5,7 +5,7 @@
         "bpmn-editor": { "seconds": 22 },
         "themes": { "seconds": 8 },
         "element-ids": { "seconds": 6 },
-        "bpmn-diff": { "seconds": 8 },
+        "bpmn-diff": { "seconds": 10 },
         "dmn": { "seconds": 6 },
         "form": { "seconds": 11 },
         "element-templates": { "seconds": 11 },

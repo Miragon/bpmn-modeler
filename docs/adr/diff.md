@@ -1,7 +1,7 @@
 # Diff
 
 - Status: accepted
-- Last reviewed: 2026-12-04
+- Last reviewed: 2026-12-14
 
 ## Context
 
@@ -166,6 +166,15 @@ ordering heuristics are not. Failures throw and hosts own their error reporting.
   without input; a merge tab names no file, live or restored
   ([merge view](merge-view.md#opening-from-git)), so the working file opens as an editor
   beside it. A file no rule claims opens as an editor.
+- VS Code's multi diff editor (Git's Compare with… in the Source Control graph, Open
+  Changes on a group) renders every file as a text diff and resolves no custom editor; its menus
+  and `TabInputTextMultiDiff` are proposed API. A button in its editor title, shown while
+  the active multi diff compares a diagram, reads the tab's runtime `textDiffs` (VS Code
+  lists only files with both versions), offers the diagrams (`diagramDiffChoices`) and opens
+  the chosen one with `vscode.diff` as an `scm` session registered before it with fixed
+  sides (`registerScm`), so a renamed file's panes meet and two commits keep their order.
+  The cost: the read relies on a proposed shape; should it change, the button never
+  shows. An added or deleted diagram offers no diagram diff.
 
 The [Node import check](../../packages/bpmn-modeler/scripts/check-diff-node.mjs) and the
 [data-library tests](../../libs/bpmn-diff/src) guard the data/browser split.

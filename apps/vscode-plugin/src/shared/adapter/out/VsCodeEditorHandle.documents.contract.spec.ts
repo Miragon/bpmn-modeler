@@ -36,6 +36,7 @@ vi.mock("vscode", () => ({
             readonly end: { offset: number },
         ) {}
     },
+    EndOfLine: { LF: 1, CRLF: 2 },
 }));
 
 // `create` keeps the panel the bootstrap returns, which is the one VS Code handed over.

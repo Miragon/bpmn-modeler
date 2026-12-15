@@ -45,6 +45,28 @@ describe("DiffPaneStore", () => {
         expect(session.origin).toBe("compare-files");
     });
 
+    it("pre-registers an SCM diff whose panes attach to the sides it was opened with", () => {
+        const store = new DiffPaneStore();
+        const master = "git:/repo/order.bpmn?ref=master";
+        const renamed = "git:/repo/shipping.bpmn?ref=feature";
+
+        const session = store.registerScm(master, renamed);
+
+        expect(session.origin).toBe("scm");
+        expect(store.awaitingPaneFor(master)).toBe(session);
+        expect(session.sideFor(master)).toBe("before");
+        expect(session.sideFor(renamed)).toBe("after");
+    });
+
+    it("sweeps a pre-registered SCM diff whose tab never opened", () => {
+        const store = new DiffPaneStore();
+        store.registerScm(LEFT, RIGHT);
+
+        vi.advanceTimersByTime(30_000);
+
+        expect(store.findByUri(LEFT)).toBeUndefined();
+    });
+
     it("findByUri returns undefined for an unknown URI", () => {
         const store = new DiffPaneStore();
         expect(store.findByUri("file:///nothing.bpmn")).toBeUndefined();

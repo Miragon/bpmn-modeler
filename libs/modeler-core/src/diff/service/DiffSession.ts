@@ -75,7 +75,12 @@ export class DiffSession {
      * after, by `scmSides` where the host pairs them itself.
      */
     static forScm(before: DiffPaneHandle, after: DiffPaneHandle): DiffSession {
-        return new DiffSession("scm", before.uri, after.uri);
+        return DiffSession.forScmVersions(before.uri, after.uri);
+    }
+
+    /** Builds an `scm` session the host opens itself, with both versions' URIs known up front. */
+    static forScmVersions(beforeUri: string, afterUri: string): DiffSession {
+        return new DiffSession("scm", beforeUri, afterUri);
     }
 
     /**

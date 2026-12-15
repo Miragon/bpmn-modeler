@@ -122,6 +122,10 @@ const HANDLE_EVENTS: readonly HandleEvent[] = [
  *   document: the core checks the revision before it calls the handle, VS Code
  *   ignores it and the bridge's host checks it again; VS Code's handle throws
  *   on a read-only file system, where the bridge leaves the write to its host.
+ * - The line endings a document holds, and so a CRLF document: VS Code keeps
+ *   the ones the document opened with, an IntelliJ document holds LF and the
+ *   fake holds the written ones. The core compares contents with their line
+ *   endings normalized, and so do the rows on a write.
  * - `reload` and `webviewUrlOf`: optional, and each host restarts its webview
  *   and spells a webview URL its own way.
  * - A host that never hides its page (the bridge) leaves out the page
@@ -341,6 +345,12 @@ export function describeEditorHandleContract(
                     write: "of the content it holds",
                     prepare: () => undefined,
                     content: DOCUMENT.content,
+                    result: "unchanged",
+                },
+                {
+                    write: "that differs only in its line endings",
+                    prepare: () => undefined,
+                    content: DOCUMENT.content.replace(/\n/g, "\r\n"),
                     result: "unchanged",
                 },
                 {
