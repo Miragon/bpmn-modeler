@@ -531,6 +531,29 @@ describe("mixedBpmnProperties", () => {
         ).toEqual([{ elementId: "Flow_1", property: "documentation" }]);
     });
 
+    it("reads past markup in a comment or a CDATA section as text", () => {
+        const conditioned = (text: string) =>
+            definitions(
+                [
+                    '    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_B">',
+                    "      <bpmn:documentation><![CDATA[Bold</b>]]></bpmn:documentation>",
+                    "      <!-- <bpmn:conditionExpression> -->",
+                    '      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">',
+                    `        <bpmn:documentation>${text}</bpmn:documentation>`,
+                    "      </bpmn:conditionExpression>",
+                    "    </bpmn:sequenceFlow>",
+                ].join("\n"),
+            );
+
+        expect(
+            mixedBpmnProperties(conditioned("Merged"), {
+                base: conditioned("Base"),
+                ours: conditioned("Ours"),
+                theirs: conditioned("Theirs"),
+            }),
+        ).toEqual([{ elementId: "Flow_1", property: "documentation" }]);
+    });
+
     it("reads a list as the renaming side's alone where the DI node has no id to pair it by", () => {
         const route = (flowId: string, ...points: (readonly [number, number])[]) =>
             definitions(
@@ -569,5 +592,23 @@ describe("mixedBpmnProperties", () => {
         expect(
             mixedBpmnProperties(bare, { base: bare, ours: routed(60), theirs: routed(140) }),
         ).toEqual([{ elementId: "Flow_1", property: "waypoints" }]);
+    });
+
+    // A tag that never closes, or a documentation, must not make the scan read the text before it again.
+    it.each([
+        ["DI nodes that never close", "BPMNShape ".repeat(10_000)],
+        ["waypoints that never close", "<di:waypoint ".repeat(8_000)],
+        ["documentations that never close", "<bpmn:documentation>".repeat(5_000)],
+        ["unclosed tags before a documentation", `${"<a ".repeat(30_000)}<bpmn:documentation/>`],
+        [
+            "documentations apart from each other",
+            `<a id="A">${"<bpmn:documentation/>x".repeat(5_000)}`,
+        ],
+    ])("reads %s in linear time", (_, unclosed) => {
+        const started = performance.now();
+
+        mixedBpmnProperties(unclosed, { base: unclosed, ours: unclosed, theirs: unclosed });
+
+        expect(performance.now() - started).toBeLessThan(50);
     });
 });
