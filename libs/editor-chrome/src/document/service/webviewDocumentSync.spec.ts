@@ -643,6 +643,24 @@ describe("WebviewDocumentSync", () => {
             expect(sync.documentRevision()).toBe(2);
         });
 
+        it("imports a hidden push at the shown cadence once the page was edited since its last import", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+            sync.scheduleSync();
+            await endOfTask();
+
+            sync.receive(3);
+            void sync.importOnArrival("<merged/>", 3, "hidden");
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>", "<merged/>"]);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
         it("imports on show the text that waits for the hidden window at once, and keeps no timer", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);

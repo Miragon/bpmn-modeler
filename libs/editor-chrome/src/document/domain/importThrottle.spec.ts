@@ -4,6 +4,7 @@ import {
     HIDDEN_IMPORT_FLOOR_MS,
     HostImportThrottle,
     IMPORT_THROTTLE_MIN_MS,
+    importCadence,
     importsOnShow,
     importWindowMs,
     showsAgain,
@@ -305,4 +306,18 @@ describe("showsAgain", () => {
     ] as const)("says a $next push after a $previous one shows the page: $shows", ({ previous, next, shows }) => {
         expect(showsAgain(previous, next)).toBe(shows);
     });
+});
+
+describe("importCadence", () => {
+    it.each([
+        { marked: "shown", editedSinceImport: false, cadence: "shown" },
+        { marked: "shown", editedSinceImport: true, cadence: "shown" },
+        { marked: "hidden", editedSinceImport: false, cadence: "hidden" },
+        { marked: "hidden", editedSinceImport: true, cadence: "shown" },
+    ] as const)(
+        "imports a push marked $marked at the $cadence cadence when edited since the last import: $editedSinceImport",
+        ({ marked, editedSinceImport, cadence }) => {
+            expect(importCadence(marked, editedSinceImport)).toBe(cadence);
+        },
+    );
 });

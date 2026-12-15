@@ -23,6 +23,10 @@ export function importWindowMs(cadence: ImportCadence, lastImportMs: number): nu
         : Math.max(IMPORT_THROTTLE_MIN_MS, lastImportMs);
 }
 
+export function importCadence(marked: ImportCadence, _editedSinceImport: boolean): ImportCadence {
+    return marked;
+}
+
 /** Whether a push at `next` shows a page that the push before kept hidden. */
 export function showsAgain(previous: ImportCadence, next: ImportCadence): boolean {
     return previous === "hidden" && next === "shown";
