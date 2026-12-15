@@ -30,6 +30,11 @@ export interface WebviewDocumentSyncOptions {
      * import's caller does. Without it, no readability is tracked.
      */
     readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
+    /**
+     * Whether the first edit after an import tells the host the imported text,
+     * for a host that merges an edit made against a replaced revision.
+     */
+    readonly sendsEditBase?: boolean;
 }
 
 type DocumentSyncMessage =
