@@ -1,4 +1,5 @@
 import {
+    DocumentDelivery,
     OwedOrPosted,
     PageVisibility,
     postsNow,
@@ -32,6 +33,10 @@ export class OwedPosts {
         }
         this.owed.add(kind);
         return "owe";
+    }
+
+    postDocument(_page: PageVisibility | undefined): DocumentDelivery {
+        return "shown";
     }
 
     isOwed(kind: OwedPost): boolean {

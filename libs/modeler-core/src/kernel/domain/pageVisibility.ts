@@ -27,6 +27,12 @@ export function postsNow(page: PageVisibility | undefined): boolean {
     return page !== "keptHidden";
 }
 
+export type DocumentDelivery = "shown" | "hidden";
+
+export function documentDelivery(_page: PageVisibility | undefined): DocumentDelivery {
+    return "shown";
+}
+
 /** A post sent to a page now, or owed to it until it is shown. */
 export type OwedOrPosted = "post" | "owe";
 

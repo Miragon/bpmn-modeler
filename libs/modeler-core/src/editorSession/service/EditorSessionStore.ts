@@ -431,9 +431,12 @@ export class EditorSessionStore {
      *
      * @throws If the post fails for any other reason than a page torn down while hidden.
      */
-    async postDocumentRender(editorId: string, message: Command | Query): Promise<RenderOutcome> {
+    async postDocumentRender(
+        editorId: string,
+        render: (delivery: { hidden: boolean }) => Command | Query,
+    ): Promise<RenderOutcome> {
         if (this.owes(this.requireHandle(editorId), "document")) return "owed";
-        return this.postUnlessUnloaded(editorId, message);
+        return this.postUnlessUnloaded(editorId, render({ hidden: false }));
     }
 
     /** Whether the page is kept hidden and owed its document, so it shows an older text than the document's. */
