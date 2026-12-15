@@ -1,22 +1,45 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // `window.tabGroups.all` is the only vscode value `shouldResolveAsDiff` reads;
-// a mutable `tabs` array lets each test stage the label heuristic. `vi.hoisted`
-// keeps it usable inside the (hoisted) `vi.mock` factory.
-const { tabs, parsedUri } = vi.hoisted(() => ({
-    tabs: [] as { input: unknown; label: string }[],
-    /** A vscode `Uri` stand-in for an unencoded URI string, with the three fields the controller reads. */
-    parsedUri: (value: string) => ({
-        scheme: value.split(":")[0],
-        path: value.replace(/^[a-z]+:(\/\/[^/]*)?/, "").split(/[?#]/)[0],
-        toString: () => value,
-    }),
-}));
+// the mutable `tabs` of the first group and `sideTabs` of the second let each
+// test stage what the tabs say. `vi.hoisted` keeps them usable inside the
+// (hoisted) `vi.mock` factory.
+const { tabs, sideTabs, groups, parsedUri, TabInputCustom } = vi.hoisted(() => {
+    interface FakeTab {
+        input: unknown;
+        label: string;
+        isActive?: boolean;
+    }
+    const group = (viewColumn: number, groupTabs: FakeTab[]) => ({
+        viewColumn,
+        tabs: groupTabs,
+        get activeTab() {
+            return groupTabs.find((tab) => tab.isActive);
+        },
+    });
+    const tabs: FakeTab[] = [];
+    const sideTabs: FakeTab[] = [];
+    return {
+        tabs,
+        sideTabs,
+        groups: [group(1, tabs), group(2, sideTabs)],
+        /** A vscode `Uri` stand-in for an unencoded URI string, with the three fields the controller reads. */
+        parsedUri: (value: string) => ({
+            scheme: value.split(":")[0],
+            path: value.replace(/^[a-z]+:(\/\/[^/]*)?/, "").split(/[?#]/)[0],
+            toString: () => value,
+        }),
+        TabInputCustom: class {
+            constructor(readonly uri: { toString(): string }) {}
+        },
+    };
+});
 vi.mock("vscode", () => ({
-    window: { tabGroups: { all: [{ tabs }] } },
+    window: { tabGroups: { all: groups } },
     workspace: { onDidChangeConfiguration: vi.fn(), onDidChangeTextDocument: vi.fn() },
     commands: { executeCommand: vi.fn() },
     Uri: { parse: parsedUri },
+    TabInputCustom,
 }));
 
 import { commands, workspace } from "vscode";
@@ -69,9 +92,10 @@ function fakeDoc(scheme: string, path: string, value: string) {
  * A `WebviewPanel` stand-in that captures the message and dispose callbacks the
  * controller registers, so tests can drive `onMessage` and the dispose directly.
  */
-function fakePanel() {
+function fakePanel(viewColumn?: number) {
     const cbs: { message?: (m: unknown) => unknown; dispose?: () => void } = {};
     const panel = {
+        viewColumn,
         webview: {
             html: "",
             onDidReceiveMessage: vi.fn((cb: (m: unknown) => unknown) => {
@@ -165,6 +189,7 @@ const mergeDoc = (value: string) => ({ uri: parsedUri(value) }) as never;
 beforeEach(() => {
     vi.clearAllMocks();
     tabs.length = 0;
+    sideTabs.length = 0;
 });
 
 describe("DiffController.shouldResolveAsDiff", () => {
@@ -260,6 +285,49 @@ describe("DiffController.shouldResolveAsDiff", () => {
         tabs.push({ input: {}, label: "diagram.bpmn (Working Tree)" });
 
         expect(controller.shouldResolveAsDiff(uri("file", value))).toBe(false);
+    });
+});
+
+describe("DiffController on a panel in an editor's own tab", () => {
+    const orderDoc = () => fakeDoc("file", "/repo/order.bpmn", ORDER);
+    const editorTab = (isActive: boolean) => ({
+        input: new TabInputCustom(parsedUri(ORDER)),
+        label: "order.bpmn",
+        isActive,
+    });
+    const workingTreeDiffTab = (isActive: boolean) => ({
+        input: undefined,
+        label: "order.bpmn (Working Tree)",
+        isActive,
+    });
+
+    it("opens a restored file as an editor beside its restored diff tab, which has no pane yet", () => {
+        const { controller } = createController();
+        tabs.push(workingTreeDiffTab(false), editorTab(true));
+
+        expect(controller.resolveWhenDiffPane(orderDoc(), fakePanel(1).panel)).toBe(false);
+    });
+
+    it("resolves the file as a pane of its diff when the diff's tab shows the panel, beside the file's editor", () => {
+        const { controller } = createController();
+        tabs.push(editorTab(false), workingTreeDiffTab(true));
+
+        expect(controller.resolveWhenDiffPane(orderDoc(), fakePanel(1).panel)).toBe(true);
+    });
+
+    it("reads the tab of the panel's own group, not the file's editor in another group", () => {
+        const { controller } = createController();
+        tabs.push(editorTab(true));
+        sideTabs.push(workingTreeDiffTab(true));
+
+        expect(controller.resolveWhenDiffPane(orderDoc(), fakePanel(2).panel)).toBe(true);
+    });
+
+    it("counts the diff tabs for a panel whose group the host does not name", () => {
+        const { controller } = createController();
+        tabs.push(workingTreeDiffTab(false), editorTab(true));
+
+        expect(controller.resolveWhenDiffPane(orderDoc(), fakePanel().panel)).toBe(true);
     });
 });
 
