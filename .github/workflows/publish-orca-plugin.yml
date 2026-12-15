@@ -60,7 +60,7 @@ jobs:
       - run: yarn workspace @miragon/bpmn-modeler-orca build
 
       - id: orca
-        uses: Miragon/orca-plugin-kit/actions/setup-orca@c0114e487e0f716cbcbd7c223430f2f7361d159e # v3.0.0
+        uses: Miragon/orca-plugin-kit/actions/setup-orca@896001f2640388831ee0e22d3ff79ae147725754 # v4.0.0
         with:
           channel: latest
       - name: Smoke-test exactly this plugin folder in Orca
