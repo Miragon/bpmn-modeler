@@ -156,26 +156,34 @@ describe("the emulated host document", () => {
         expect(document.text).toBe(BOTH.replace("peer", "peer 20"));
     });
 
+    it("drops a sync whose base it does not know", () => {
+        const document = new HostDocument(LINES, admitsAll);
+        document.applyOutsideChange(PEER);
+
+        expect(document.receiveWebviewWrite(OURS, 0)).toEqual({
+            outcome: "dropped",
+            reason: "noBase",
+            base: undefined,
+        });
+    });
+
     it.each([
-        { case: "carries none", before: [] },
-        {
-            case: "follows only a save's write at its revision",
-            before: [{ via: "flush", baseContent: LINES }],
-        },
-    ] satisfies { case: string; before: PageWrite[] }[])(
-        "drops a sync whose base it does not know: it $case",
-        ({ before }) => {
+        { case: "carries none", baseContent: undefined },
+        { case: "carries the import the flush carried", baseContent: LINES },
+    ])(
+        "merges the page's next sync on a save's write at its revision, when that sync $case",
+        ({ baseContent }) => {
             const document = new HostDocument(LINES, admitsAll);
-            document.applyOutsideChange(PEER);
-            before.forEach((write) => document.receiveWebviewWrite(OURS, 0, write));
+            document.receiveWebviewWrite(OURS, 0, { via: "flush", baseContent: LINES });
+            document.applyOutsideChange(OURS.replace("<b/>", '<b name="peer"/>'));
 
             expect(
-                document.receiveWebviewWrite(OURS.replace("<c/>", '<c name="next"/>'), 0),
-            ).toEqual({
-                outcome: "dropped",
-                reason: "noBase",
-                base: undefined,
-            });
+                document.receiveWebviewWrite(OURS.replace("<c/>", '<c name="next"/>'), 0, {
+                    via: "sync",
+                    baseContent,
+                }),
+            ).toEqual({ outcome: "merged" });
+            expect(document.text).toBe(BOTH.replace("<c/>", '<c name="next"/>'));
         },
     );
 

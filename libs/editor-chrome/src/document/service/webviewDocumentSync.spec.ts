@@ -503,7 +503,7 @@ describe("WebviewDocumentSync", () => {
             expect(posted).toEqual([]);
         });
 
-        // The flush moves nothing on the host: the page's next sync is still made on the imported text.
+        // The host may never write the flush's export, so the next sync names its import again.
         it("sends the base with a flush's export and again with the next sync", async () => {
             const { sync, posted } = createBaseSync({ hasPendingInput: () => true });
             await importAt(sync, "<host/>", 1);
@@ -514,6 +514,32 @@ describe("WebviewDocumentSync", () => {
             expect(posted).toEqual([
                 new DocumentFlushedCommand(9, "<exported/>", "flushed", 1, "<host/>"),
                 new SyncDocumentCommand("<exported/>", 1, "<host/>"),
+            ]);
+        });
+
+        it("answers a flush during an import without an export, and sends the newly imported text with the next sync", async () => {
+            const slowImport = deferred<void>();
+            const importDocument = vi
+                .fn()
+                .mockResolvedValueOnce(undefined)
+                .mockReturnValueOnce(slowImport.promise);
+            const { sync, posted } = createBaseSync({
+                importDocument,
+                hasPendingInput: () => true,
+            });
+            await importAt(sync, "<host 1/>", 1);
+            sync.receive(2);
+            const importing = sync.importNow("<host 2/>", 2);
+            await endOfTask();
+
+            await sync.respondToFlush(new FlushDocumentQuery(9));
+            slowImport.resolve();
+            await importing;
+            await edit(sync);
+
+            expect(posted).toEqual([
+                new DocumentFlushedCommand(9, undefined, "host-updated", 1),
+                new SyncDocumentCommand("<exported/>", 2, "<host 2/>"),
             ]);
         });
 

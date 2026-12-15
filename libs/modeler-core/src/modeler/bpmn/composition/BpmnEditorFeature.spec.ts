@@ -1267,6 +1267,122 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         expect(editor.content).toBe(movedShip(PEER));
     });
 
+    describe("after a save flush the page answered at its revision", () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        async function pageSynced(opened: Opened, content: string, baseContent?: string) {
+            opened.editor.receive(new SyncDocumentCommand(content, 0, baseContent));
+            await settled();
+            await opened.host.store.waitForEditorQueue(opened.editor.id);
+        }
+
+        async function saveFlushed(opened: Opened, content: string, baseContent?: string) {
+            const { host, feature, editor } = opened;
+            const flushes = new DocumentFlushService(host.store, host.notifier);
+            const pendingEdits = new PendingEditsFlush(
+                host.store,
+                flushes,
+                host.notifier,
+                host.droppedEdits,
+            );
+            pendingEdits.serve(".bpmn", feature.bpmnService);
+            const flushing = pendingEdits.flushIntoDocument(editor.id);
+            const { token } = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
+            flushes.handleReply(
+                new DocumentFlushedCommand(token, content, "flushed", 0, baseContent),
+                editor.id,
+            );
+            await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+        }
+
+        const boxed = renamed(ORDER, "Pack order", "Box order");
+
+        // A peer read the saved file and renamed again what the flush renamed.
+        it.each([
+            {
+                case: "after a sync carried the import",
+                synced: [boxed],
+                flushed: renamed(boxed, "Ship order", "Post order"),
+                flushBase: undefined,
+                nextBase: undefined,
+            },
+            {
+                case: "that carried the import, which the next sync carries again",
+                synced: [],
+                flushed: renamed(ORDER, "Ship order", "Post order"),
+                flushBase: ORDER,
+                nextBase: ORDER,
+            },
+        ])(
+            "merges the page's next sync on the text the flush wrote, $case",
+            async ({ synced, flushed, flushBase, nextBase }) => {
+                const opened = await openOrder();
+                const { host, editor } = opened;
+                for (const content of synced) await pageSynced(opened, content, ORDER);
+                await saveFlushed(opened, flushed, flushBase);
+                const peer = renamed(flushed, "Post order", "Deliver order");
+                await outsideChange(opened, peer);
+
+                await pageSynced(opened, renamed(flushed, "Check order", "Verify order"), nextBase);
+
+                expect(editor.content).toBe(renamed(peer, "Check order", "Verify order"));
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            },
+        );
+
+        // The flush applied input still in its debounce; the sync, exported before, lacks it.
+        it.each([
+            { case: "after a sync carried the import", start: boxed, base: undefined },
+            { case: "before a sync carried the import", start: ORDER, base: ORDER },
+        ])(
+            "keeps the flushed input and every edit when a sync exported before the flush arrives after it, $case",
+            async ({ start, base }) => {
+                const opened = await openOrder();
+                const { host, editor } = opened;
+                if (base === undefined) await pageSynced(opened, start, ORDER);
+                const exportedBefore = movedShip(start);
+                const flushed = renamed(exportedBefore, "Check order", "Verify order");
+                await saveFlushed(opened, flushed, base);
+                const peer = renamed(flushed, "Ship order", "Deliver order");
+                await outsideChange(opened, peer);
+
+                await pageSynced(opened, exportedBefore, base);
+                await pageSynced(opened, flushed);
+
+                expect(editor.content).toBe(peer);
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            },
+        );
+
+        it("merges the first sync of a page reloaded at the revision its old page flushed at", async () => {
+            const opened = await openOrder();
+            const { host, editor } = opened;
+            const flushed = renamed(ORDER, "Ship order", "Post order");
+            await saveFlushed(opened, flushed, ORDER);
+            host.store.reload(editor.id);
+            editor.receive(new GetBpmnFileCommand());
+            await settled();
+            const imported = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)!;
+            expect(imported).toMatchObject({ content: flushed, documentRevision: 0 });
+            const peer = renamed(flushed, "Check order", "Verify order");
+            await outsideChange(opened, peer);
+
+            await pageSynced(opened, movedShip(flushed), flushed);
+
+            expect(editor.content).toBe(movedShip(peer));
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+    });
+
     it("answers a stale sync stale on a host that owns the revision, though it carries its base", async () => {
         const opened = await openOrder("host-driven");
         const { host, feature, editor } = opened;
