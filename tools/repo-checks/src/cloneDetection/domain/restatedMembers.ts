@@ -12,7 +12,7 @@ export interface MemberListSource {
     readonly memberLists: readonly MemberList[];
 }
 
-export interface RestatedPair {
+interface RestatedPair {
     readonly left: CloneOccurrence;
     readonly right: CloneOccurrence;
     /** The members both hold, as written. */
@@ -35,7 +35,7 @@ interface DeclarationPair {
     readonly members: readonly string[];
 }
 
-export const MIN_SHARED_MEMBERS = 3;
+const MIN_SHARED_MEMBERS = 3;
 const UNNAMED = "type literal";
 
 function declarationsOf(sources: readonly MemberListSource[]): Declaration[] {

@@ -20,9 +20,9 @@ interface Run {
     readonly start: number;
 }
 
-export const RUN_STATEMENTS = 3;
+const RUN_STATEMENTS = 3;
 /** Three one-line statements, such as three guards or three calls, repeat by coincidence. */
-export const MIN_HELD_STATEMENTS = RUN_STATEMENTS + 2;
+const MIN_HELD_STATEMENTS = RUN_STATEMENTS + 2;
 const MIN_FUNCTIONS = 2;
 
 function shapeAt({ list, start }: Run, offset: number): string | undefined {

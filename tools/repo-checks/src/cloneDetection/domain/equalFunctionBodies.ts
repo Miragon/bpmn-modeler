@@ -19,7 +19,7 @@ interface Unit {
     readonly body: FunctionBody;
 }
 
-export const MIN_BODY_NODES = 30;
+const MIN_BODY_NODES = 30;
 const MIN_OCCURRENCES = 2;
 
 function groupsOfOneShape(sources: readonly FunctionBodySource[]): Unit[][] {

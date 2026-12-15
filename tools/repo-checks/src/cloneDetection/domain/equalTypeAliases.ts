@@ -12,7 +12,7 @@ export interface AliasGroup {
     readonly occurrences: readonly CloneOccurrence[];
 }
 
-export const MIN_ALIAS_NODES = 8;
+const MIN_ALIAS_NODES = 8;
 
 // A union of string literals is a value set, which repeated-value-sets reports in any order.
 function isMeasured({ nodes, stringLiteralsOnly }: TypeAliasBody): boolean {
