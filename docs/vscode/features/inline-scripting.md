@@ -38,6 +38,7 @@ If `scriptFormat` is empty or unknown, the modeler asks for a language the first
 - Undo on the canvas also undoes script edits and updates the open tab. Deleting the element closes its tab.
 - Closing the tab keeps your edits in the model.
 - If the script changes in the `.bpmn` file at the same time, for example by another editor or Git, the file's script is kept: the tab shows it, and a warning says your edit was not written.
+- If your edit cannot be written, for example while the `.bpmn` file is not valid XML, a warning says so. The tab keeps your edit, and the modeler tries again when the diagram loads and before a save.
 - Renaming the element id closes the tab. The script stays in the model; open it again from the element.
 
 ## Files on disk

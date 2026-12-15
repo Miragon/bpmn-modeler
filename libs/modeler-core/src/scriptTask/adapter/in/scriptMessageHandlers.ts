@@ -17,7 +17,7 @@ import { ScriptTabService } from "../../service/ScriptTabService";
 /**
  * Second handler for `GetBpmnModelerSettingCommand`, which the webview sends on
  * every (re)load: it drops its field locks then. An edit made meanwhile is
- * already in the document it imports.
+ * already in the document it imports; one the core could not write is sent again.
  */
 export function resyncScriptEditorsHandler(scriptTabs: ScriptTabService): MessageHandler {
     return async (_message, editorId) => {

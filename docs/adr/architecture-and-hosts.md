@@ -181,9 +181,13 @@ failing session hooks); the price is indirection.
   `EditorSessionParticipant` in isolation, so one failing participant skips neither the
   others nor their teardown. Participants never see a host panel. A hidden editor is no
   failure: `postUnlessUnloaded` holds back what a torn-down webview asks for and reports
-  `"unloaded"` for what must be replayed. A page kept alive while hidden takes posts, but
-  its document render and language are owed until shown (`OwedPosts`), as
-  [editing across a re-import](editing-across-reimport.md) records.
+  `"unloaded"` for what must be replayed. A page that `EditorSessionStore.reload` restarts
+  counts as torn down too, for every post, until the new page asks for its document: VS
+  Code's new page drops what it is posted before it listens. The IntelliJ bridge's handle
+  is exempt (`reloadsAfterFlush`), because Kotlin flushes the old page into the Document
+  before it loads the new one, so the old page takes posts meanwhile. A page kept alive
+  while hidden takes posts, but its document render and language are owed until shown
+  (`OwedPosts`), as [editing across a re-import](editing-across-reimport.md) records.
 - A `*Feature` module builds a context's services, one router from a `CommandTable` with
   an entry for every type of the surface's command list, and its participants in one order.
   Features that contribute to the editor (navigation, definition search, code-link, script
