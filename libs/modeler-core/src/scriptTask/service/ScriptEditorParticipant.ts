@@ -8,8 +8,8 @@ import { ScriptTabService } from "./ScriptTabService";
 /**
  * A closed editor takes its script tabs, its script files and its process
  * variables with it, so a reopened editor never completes stale variables.
- * A page kept hidden gets the script edits held from it once it is shown and
- * given its document. Opening and syncing scripts are message-driven.
+ * Opening and syncing scripts are message-driven; only the teardown is a
+ * lifecycle concern.
  */
 export class ScriptEditorParticipant implements EditorSessionParticipant {
     constructor(
@@ -18,10 +18,6 @@ export class ScriptEditorParticipant implements EditorSessionParticipant {
     ) {}
 
     onResolve(session: EditorSessionContext): void {
-        session.onOwedPostDue(
-            "scriptEdits",
-            () => void this.scriptTabs.replayHeldEdits(session.editorId),
-        );
         session.onDispose(() => {
             this.scriptTabs.disposeEditor(session.editorId);
             this.variables.clear(session.editorId);

@@ -5,22 +5,12 @@ import {
     settlesOwedPosts,
 } from "../../kernel/domain/pageVisibility";
 
-/**
- * What a page kept hidden is owed once shown: the document's newest text and
- * the language its labels are drawn in, which it re-imports, and the script-tab
- * edits held back while it was owed its document.
- */
-export type OwedPost = "language" | "document" | "scriptEdits";
+/** What a page re-imports when it gets it: the document's newest text, or the language its labels are drawn in. */
+export type OwedPost = "language" | "document";
 
 // The document first: the language's re-import clears the undo history unannounced,
-// and the document's import must still find that history to owe its hint. Script
-// edits follow the document, so the page syncs them at the revision it then holds.
-const CATCH_UP_ORDER: readonly OwedPost[] = ["document", "scriptEdits", "language"];
-
-// A page owed its document syncs a script edit at the revision it last imported.
-// Each such sync is merged and advances the revision, so a burst of them outruns
-// the revision texts the core keeps to merge the next one.
-const HELD_ONLY_BEHIND: Partial<Record<OwedPost, OwedPost>> = { scriptEdits: "document" };
+// and the document's import must still find that history to owe its hint.
+const CATCH_UP_ORDER: readonly OwedPost[] = ["document", "language"];
 
 /**
  * The posts kept from a page while it is kept hidden ({@link postsNow}), owed
@@ -36,12 +26,7 @@ export class OwedPosts {
     }
 
     post(kind: OwedPost, page: PageVisibility | undefined): OwedOrPosted {
-        const heldBehind = HELD_ONLY_BEHIND[kind];
-        if (
-            !this.payable.has(kind) ||
-            postsNow(page) ||
-            (heldBehind !== undefined && !this.owed.has(heldBehind))
-        ) {
+        if (!this.payable.has(kind) || postsNow(page)) {
             this.owed.delete(kind);
             return "post";
         }

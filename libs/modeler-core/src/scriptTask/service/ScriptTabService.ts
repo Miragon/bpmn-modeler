@@ -18,18 +18,14 @@ import { ScriptTargetResolver } from "./ScriptTargetResolver";
  * Keeps the host's inline-script tabs in step with the model: which scripts
  * have a tab, the open-script list the webview locks, the edits each tab
  * streams into the model, a model change or removal reaching the tab, and the
- * edits a webview missed while hidden, replayed on its reload or once it was
- * given the document it was owed. The host only writes files and shows tabs,
- * behind {@link ScriptEditorPort}.
+ * edits a webview torn down while hidden missed, replayed on its reload. The host only writes
+ * files and shows tabs, behind {@link ScriptEditorPort}.
  */
 export class ScriptTabService {
     private readonly tabs = new OpenScriptTabs();
     private readonly contentStream: ScriptContentStream;
 
-    /**
-     * Editors whose webview missed an edit, torn down or kept hidden while owed
-     * its document; their reload, or the document paid once shown, replays every tab.
-     */
+    /** Editors whose torn-down webview missed an edit; their reload replays every tab. */
     private readonly missedEdits = new Set<string>();
 
     /** Tabs the host is still opening; a second open of the script reveals only once the tab is there. */
@@ -127,11 +123,6 @@ export class ScriptTabService {
     async resync(editorId: string): Promise<void> {
         await this.replayMissedEdits(editorId);
         this.broadcastOpenScripts(editorId);
-    }
-
-    /** The editor's page kept hidden was shown and given its document: replays the edits held from it. */
-    async replayHeldEdits(editorId: string): Promise<void> {
-        await this.replayMissedEdits(editorId);
     }
 
     variablesChanged(editorId: string): void {
@@ -250,12 +241,12 @@ export class ScriptTabService {
 
     /** Whether the webview took what the tab holds now. */
     private async replay(tabPath: string, tab: OpenScriptTab): Promise<boolean> {
+        const content = await this.scriptEditor.readTabContent(tabPath);
+        if (content === undefined) {
+            return false;
+        }
         const { editorId, elementId, kind, listenerIndex } = tab;
         try {
-            const content = await this.scriptEditor.readTabContent(tabPath);
-            if (content === undefined) {
-                return false;
-            }
             const outcome = await this.store.postUnlessUnloaded(
                 editorId,
                 new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),

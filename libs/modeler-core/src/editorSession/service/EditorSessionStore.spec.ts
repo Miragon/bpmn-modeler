@@ -5,7 +5,7 @@ import { type Command, LanguageQuery } from "@miragon/bpmn-modeler-shared";
 import type { LoggerPort } from "../../kernel/port/hostPorts";
 import { FakeEditorHandle } from "../../testing";
 import type { DocumentChangeEvent, SettingChange } from "../domain/EditorSession";
-import { EditorSessionStore, missedByPage } from "./EditorSessionStore";
+import { EditorSessionStore } from "./EditorSessionStore";
 
 const A_PATH = "/repo/a.bpmn";
 const A_ID = "file:///repo/a.bpmn";
@@ -816,7 +816,7 @@ describe("EditorSessionStore", () => {
         it("posts the render to a shown page", async () => {
             const { store, handle } = open();
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
@@ -824,7 +824,7 @@ describe("EditorSessionStore", () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("owed");
+            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("owed");
             handle.showPage();
             handle.showPage();
 
@@ -848,7 +848,7 @@ describe("EditorSessionStore", () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: false });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("unloaded");
+            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("unloaded");
             handle.showPage();
 
             expect(paid).toEqual([]);
@@ -861,7 +861,7 @@ describe("EditorSessionStore", () => {
             store.register(handle);
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("sent");
         });
 
         // Nothing would pay the debt, so the page would keep its old text.
@@ -871,14 +871,14 @@ describe("EditorSessionStore", () => {
             store.register(handle);
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
         it("asks a replaced session for nothing", async () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aCommand, 0);
 
             store.register(new FakeEditorHandle(A_PATH));
             handle.showPage();
@@ -886,78 +886,73 @@ describe("EditorSessionStore", () => {
             expect(paid).toEqual([]);
         });
 
+        describe("keeping the text of the revision the page was sent", () => {
+            /** Sends the render at revision 1, then records twenty newer revisions. */
+            async function renderThenMoveOn(page: "shown" | "keptHidden" | "unloaded") {
+                const { store, handle } = open();
+                store.recordRevisionText(A_ID, handle, 1, "sent to the page");
+                if (page !== "shown") handle.hidePage({ keep: page === "keptHidden" });
+                await store.postDocumentRender(A_ID, aCommand, 1);
+                for (let revision = 2; revision <= 21; revision++) {
+                    store.recordRevisionText(A_ID, handle, revision, `outside ${revision}`);
+                }
+                return store.textAtRevision(A_ID, handle, 1);
+            }
+
+            it.each([
+                { page: "shown", kept: "sent to the page" },
+                { page: "keptHidden", kept: undefined },
+                { page: "unloaded", kept: undefined },
+            ] as const)("on a $page page: $kept", async ({ page, kept }) => {
+                await expect(renderThenMoveOn(page)).resolves.toBe(kept);
+            });
+
+            it("keeps nothing for a render the page did not take", async () => {
+                const { store, handle } = open();
+                store.recordRevisionText(A_ID, handle, 1, "sent to the page");
+                vi.spyOn(handle, "postMessage").mockResolvedValue(false);
+
+                await store.postDocumentRender(A_ID, aCommand, 1);
+                for (let revision = 2; revision <= 21; revision++) {
+                    store.recordRevisionText(A_ID, handle, revision, `outside ${revision}`);
+                }
+
+                expect(store.textAtRevision(A_ID, handle, 1)).toBeUndefined();
+            });
+        });
+
+        it.each([
+            { page: "shown", owesDocument: false },
+            { page: "keptHidden", owesDocument: true },
+            { page: "unloaded", owesDocument: false },
+        ] as const)(
+            "says whether a $page page owes its document",
+            async ({ page, owesDocument }) => {
+                const { store, handle } = open();
+                if (page !== "shown") handle.hidePage({ keep: page === "keptHidden" });
+
+                await store.postDocumentRender(A_ID, aCommand, 0);
+
+                expect([
+                    store.owesDocument(A_ID),
+                    store.owesDocument("file:///elsewhere.bpmn"),
+                ]).toEqual([owesDocument, false]);
+            },
+        );
+
         it("asks for the document before the language when both were kept from the page", async () => {
             const { store, handle, paid } = open();
             store.subscribeToOwedPostEvent(A_ID, "language", () => paid.push("language"));
             handle.hidePage({ keep: true });
 
             store.pushLanguage(A_ID, "de", { logError: vi.fn() } as unknown as LoggerPort);
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aCommand, 0);
             handle.showPage();
 
             expect({ posted: handle.posted, paid }).toEqual({
                 posted: [],
                 paid: ["document", "language"],
             });
-        });
-    });
-
-    it.each([
-        ["sent", false],
-        ["undelivered", false],
-        ["unloaded", true],
-        ["owed", true],
-    ] as const)("counts a %s post as missed by the page: %s", (outcome, missed) => {
-        expect(missedByPage(outcome)).toBe(missed);
-    });
-
-    describe("posting a script tab's edit to a page that may be hidden", () => {
-        function open() {
-            const store = new EditorSessionStore(vi.fn());
-            const handle = new FakeEditorHandle(A_PATH);
-            store.register(handle);
-            const paid: string[] = [];
-            store.subscribeToOwedPostEvent(A_ID, "document", () => paid.push("document"));
-            store.subscribeToOwedPostEvent(A_ID, "scriptEdits", () => paid.push("scriptEdits"));
-            return { store, handle, paid };
-        }
-
-        it("posts the edit to a page kept hidden that is owed no document", async () => {
-            const { store, handle } = open();
-            handle.hidePage({ keep: true });
-
-            await expect(store.postScriptEdit(A_ID, aCommand)).resolves.toBe("sent");
-            expect([handle.posted, store.owesDocument(A_ID)]).toEqual([[aCommand], false]);
-        });
-
-        it("holds the edit from a page owed its document and asks for it after the document once shown", async () => {
-            const { store, handle, paid } = open();
-            handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand);
-
-            await expect(store.postScriptEdit(A_ID, aCommand)).resolves.toBe("owed");
-            const owedWhileHidden = store.owesDocument(A_ID);
-            handle.showPage();
-
-            expect({ owedWhileHidden, posted: handle.posted, paid }).toEqual({
-                owedWhileHidden: true,
-                posted: [],
-                paid: ["document", "scriptEdits"],
-            });
-            expect(store.owesDocument(A_ID)).toBe(false);
-        });
-
-        it("answers unloaded for a torn-down page", async () => {
-            const { store, handle } = open();
-            handle.hidePage({ keep: false });
-
-            await expect(store.postScriptEdit(A_ID, aCommand)).resolves.toBe("unloaded");
-        });
-
-        it("says a closed editor owes nothing", () => {
-            const { store } = open();
-
-            expect(store.owesDocument("file:///elsewhere.bpmn")).toBe(false);
         });
     });
 

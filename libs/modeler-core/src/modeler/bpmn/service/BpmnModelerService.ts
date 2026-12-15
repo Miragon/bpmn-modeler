@@ -18,10 +18,7 @@ import { EditorSessionDocuments } from "../../../editorSession/service/EditorSes
 import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { updateStatusSlot } from "../../../kernel/service/updateStatusSlot";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
-import {
-    EditorSessionStore,
-    missedByPage,
-} from "../../../editorSession/service/EditorSessionStore";
+import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
 import { BpmnEngineVersionChange } from "./BpmnEngineVersionChange";
 
@@ -123,8 +120,9 @@ export class BpmnModelerService {
                         modeSwitch: this.options.modeSwitch ?? true,
                         reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
                     }),
+                    snapshot.revision,
                 );
-                if (missedByPage(outcome)) {
+                if (outcome === "unloaded" || outcome === "owed") {
                     return false;
                 }
 

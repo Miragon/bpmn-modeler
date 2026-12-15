@@ -1,7 +1,7 @@
 import { UpdateScriptContentQuery } from "@miragon/bpmn-modeler-shared";
 import { AsyncDebounced, asyncDebounce } from "@miragon/bpmn-modeler-types";
 
-import { EditorSessionStore, missedByPage } from "../../editorSession/service/EditorSessionStore";
+import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { OpenScriptTab } from "../domain/OpenScriptTabs";
 
@@ -19,14 +19,11 @@ type ContentSender = AsyncDebounced<(tab: OpenScriptTab, content: string) => Pro
 export class ScriptContentStream {
     private readonly senders = new Map<string, ContentSender>();
 
-    /**
-     * `onMissed` hears of each editor whose webview missed an edit, torn down or
-     * held back while owed its document, so its host can replay it once shown.
-     */
+    /** `onUnloaded` hears of each editor whose torn-down webview missed an edit, so its host can replay it once shown. */
     constructor(
         private readonly store: EditorSessionStore,
         private readonly logger: LoggerPort,
-        private readonly onMissed?: (editorId: string) => void,
+        private readonly onUnloaded?: (editorId: string) => void,
     ) {}
 
     push(tabPath: string, tab: OpenScriptTab, content: string): void {
@@ -66,12 +63,12 @@ export class ScriptContentStream {
         content: string,
     ): Promise<void> {
         try {
-            const outcome = await this.store.postScriptEdit(
+            const outcome = await this.store.postUnlessUnloaded(
                 editorId,
                 new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),
             );
-            if (missedByPage(outcome)) {
-                this.onMissed?.(editorId);
+            if (outcome === "unloaded") {
+                this.onUnloaded?.(editorId);
             }
         } catch (error) {
             this.logger.logError(error as Error);

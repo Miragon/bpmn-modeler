@@ -19,7 +19,8 @@ function sizeOf(entry: RevisionEntry | undefined): number {
  * merged against it, so a page edit made against an older revision can find
  * the text it was made on. Revisions only
  * grow, so one never held below the newest was forgotten or never current, and
- * is not taken back. The newest revision is always kept, however long its text.
+ * is not taken back. The newest revision and the one pinned for the page are
+ * always kept, however long their texts.
  * Texts are kept as given, line endings included: a merge normalizes both of
  * its sides anyway.
  */
@@ -28,6 +29,7 @@ export class RevisionTextHistory {
     private readonly entries = new Map<number, RevisionEntry>();
     private characters = 0;
     private newestRevision: number | undefined;
+    private pinned: number | undefined;
 
     constructor(private readonly limits: RevisionTextLimits = DEFAULT_LIMITS) {}
 
@@ -43,8 +45,14 @@ export class RevisionTextHistory {
         this.put(revision, CLOSED);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    pin(revision: number): void {}
+    /**
+     * The page was given the text at `revision` and syncs there until it gets
+     * another, so that text is kept however many revisions follow.
+     */
+    pin(revision: number): void {
+        this.pinned = revision;
+        this.forgetOldest();
+    }
 
     textAt(revision: number): string | undefined {
         const entry = this.entries.get(revision);
@@ -67,7 +75,8 @@ export class RevisionTextHistory {
 
     private forgetOldest(): void {
         for (const [revision, entry] of this.entries) {
-            if (this.entries.size <= 1 || this.withinLimits()) return;
+            if (this.withinLimits()) return;
+            if (revision === this.newestRevision || revision === this.pinned) continue;
             this.entries.delete(revision);
             this.characters -= sizeOf(entry);
         }
