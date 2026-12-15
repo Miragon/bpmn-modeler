@@ -1,4 +1,4 @@
-import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
+import { sameDocumentText as sameScript } from "../../editorSession/domain/documentWrite";
 
 /**
  * What a script tab's edit does to the document's script: `held` where the
@@ -14,10 +14,6 @@ export type ScriptWriteDecision =
 
 /** How many edits a page took are kept; a page syncs them within a debounce, so few are ever unsynced. */
 export const MAX_POSTED_SCRIPTS = 8;
-
-function sameScript(a: string, b: string): boolean {
-    return normalizeLineEndings(a) === normalizeLineEndings(b);
-}
 
 /**
  * The script a tab and the document last agreed on, plus the edits a page
