@@ -2,7 +2,7 @@ import type { EditedElement } from "../domain/documentWrite";
 import type { ScriptLossCause } from "../domain/droppedEdit";
 
 /** What became of a rewrite: written and rendered, left alone, refused by the host, or its editor closed. */
-export type CurrentTextWrite = "written" | "unchanged" | "refused" | "closed";
+type CurrentTextWrite = "written" | "unchanged" | "refused" | "closed";
 
 /** The text a rewrite puts in the document, if any, and what it found. */
 export interface CurrentTextRewrite<T> {
