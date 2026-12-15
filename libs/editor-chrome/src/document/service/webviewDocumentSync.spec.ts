@@ -689,6 +689,7 @@ describe("WebviewDocumentSync", () => {
         /** A model the page imports into and edits; its posts and imports share one log. */
         function createModelSync() {
             let model = "";
+            let importGate: Promise<void> | undefined;
             const log: string[] = [];
             const sync = new WebviewDocumentSync(
                 {
@@ -703,6 +704,7 @@ describe("WebviewDocumentSync", () => {
                         importDocument: async (content) => {
                             log.push(`import ${content}`);
                             model = content ?? "";
+                            await importGate;
                         },
                         exportDocument: async () => model,
                     },
@@ -714,7 +716,16 @@ describe("WebviewDocumentSync", () => {
                 model = to;
                 sync.scheduleSync();
             };
-            return { sync, log, edit };
+            /** Holds every import from now on until the returned release. */
+            const holdImports = (): (() => void) => {
+                const gate = deferred<void>();
+                importGate = gate.promise;
+                return () => {
+                    importGate = undefined;
+                    gate.resolve();
+                };
+            };
+            return { sync, log, edit, holdImports };
         }
 
         /** A hidden page that imported `<a/>` at 0 ms and holds `<b/>` for the hidden window. */
@@ -769,6 +780,25 @@ describe("WebviewDocumentSync", () => {
             await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
 
             expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "sync <a+KL/>@1", "import <b/>"]);
+        });
+
+        it("posts an edit made during an import before the import a show queued behind it", async () => {
+            const { sync, log, edit, holdImports } = createModelSync();
+            const release = holdImports();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            edit("<a+K/>");
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "shown");
+            await endOfTask();
+
+            release();
+            await endOfTask();
+
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "import <b/>"]);
         });
 
         it("imports at the shown window the merge of an edit that the import before it crossed", async () => {
