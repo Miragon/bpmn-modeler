@@ -217,7 +217,8 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
         });
 
         // The import of the peer's text drops "a" from the page and the tab; the merge that holds it
-        // comes as a hidden push, and each keystroke clashes with it until the page imports it.
+        // imports at the shown window, as on a shown page, and the keystrokes typed before it clash
+        // with it and are dropped (#3099): about three, one window's worth, at most six here.
         it("keeps typing in the tab after one peer change crossed its keystroke on a hidden diagram", async () => {
             const opened = await openScriptTab();
             opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
@@ -247,7 +248,7 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
 
             const script = /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(opened.host.text)?.[1];
             expect(script).toBe(tab);
-            expect(script).toMatch(/^print\("ship"\)ab{20,30}$/);
+            expect(script).toMatch(/^print\("ship"\)ab{24,30}$/);
             expect(opened.host.text).toContain('name="Check once"');
         });
 
