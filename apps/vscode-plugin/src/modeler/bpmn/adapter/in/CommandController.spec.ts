@@ -445,6 +445,16 @@ describe("CommandController SVG request lifecycle", () => {
         expect(notifier.logged("error")).toEqual([failure.stack]);
     });
 
+    it("drops the reply subscription when posting the SVG request rejects", async () => {
+        const { controller, editor } = createController();
+        vi.spyOn(editor, "postMessage").mockRejectedValueOnce(new Error("Webview disposed"));
+
+        await controller.writeToClipboard();
+        editor.receive(svgReply("<svg/>"));
+
+        expect(clipboardWriteTextMock).not.toHaveBeenCalled();
+    });
+
     it.each(["writeToClipboard", "writeToFile"] as const)(
         "%s asks a diagram whose page is kept hidden for nothing and hints to focus one",
         async (command) => {
