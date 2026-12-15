@@ -365,7 +365,7 @@ describe("droppedEditLogLine", () => {
         ["invalidMerge", "merged, it would not be a valid BPMN diagram"],
         [
             "sameProperty",
-            "it and the document's change both changed the documentation or the bend points of one element, and the document's change was kept",
+            "it and the document's change both changed the same property of one element, and the document's change was kept",
         ],
         ["unreadableDocument", "the document's current content is not a valid BPMN diagram"],
         ["keptChanging", "the document kept changing while it was merged"],

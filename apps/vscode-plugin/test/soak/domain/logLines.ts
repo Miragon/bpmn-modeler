@@ -77,7 +77,7 @@ const HOST_DROP_REASONS: readonly (readonly [RegExp, DropReason])[] = [
     [/touch the same lines/, "sameLines"],
     [/more than \d+ line edits/, "lineBound"],
     [/merged, it would not be a valid/, "invalidMerge"],
-    [/the documentation or the bend points of one element/, "sameProperty"],
+    [/the same property of one element/, "sameProperty"],
     [/current content is not a valid/, "unreadableDocument"],
     [/kept changing while it was merged/, "keptChanging"],
     [/the editor refused the write/, "writeRefused"],
