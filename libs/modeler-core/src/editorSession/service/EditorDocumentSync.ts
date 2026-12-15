@@ -187,11 +187,7 @@ export class EditorDocumentSync {
     ): Promise<DocumentSyncOutcome> {
         const session = this.store.captureEditorSession(editorId);
         if (session) {
-            this.store.recordPageSyncRevision(
-                editorId,
-                session,
-                writeBaseRevision(documentRevision),
-            );
+            this.store.recordPageImport(editorId, session, writeBaseRevision(documentRevision));
         }
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
             return this.mergeOrStale(editorId, content, documentRevision);

@@ -90,6 +90,7 @@ class RecordedCommand extends Command {
 /** Every BPMN editor command on a host that supplies every capability. */
 const FULL_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     SyncDocumentCommand: HANDLED,
+    DocumentImportedCommand: HANDLED,
     DocumentFlushedCommand: HANDLED,
     LogDebugCommand: HANDLED,
     LogInfoCommand: HANDLED,
@@ -135,6 +136,7 @@ const BARE_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     ...FULL_HOST_ROUTES,
     GetBpmnFileCommand: OWN_PLUMBING,
     SyncDocumentCommand: OWN_PLUMBING,
+    DocumentImportedCommand: OWN_PLUMBING,
     DocumentFlushedCommand: OWN_PLUMBING,
     SetLintingEnabledCommand: ignored("the host has no linting switch"),
     SetPropertiesPanelStateCommand: ignored("the host does not keep the panel visibility"),
@@ -297,7 +299,7 @@ describe("BpmnEditorFeature", () => {
                 feature.router.routeOf(type),
             );
 
-            expect(groupRoutes).toEqual([groupRoutes[0], groupRoutes[0], groupRoutes[0]]);
+            expect(groupRoutes).toEqual(groupRoutes.map(() => groupRoutes[0]));
             expect(groupRoutes[0].kind).not.toBe("unrouted");
         },
     );

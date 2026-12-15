@@ -5,6 +5,7 @@ import {
     logPreviewWarning,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
+    PREVIEW_NO_FILE_TO_MERGE_EDIT_INTO,
     PREVIEW_NO_FILE_TO_SAVE,
     PREVIEW_NO_FILE_TO_WRITE_EDIT_TO,
     type PreviewCommandTable,
@@ -25,6 +26,7 @@ export const PREVIEW_COMMANDS: PreviewCommandTable<TemplateEditorCommand, Previe
     GetElementTemplateFileCommand: (_, preview) =>
         previewTemplateFile(preview.search).forEach((query) => preview.reply(query)),
     SyncDocumentCommand: { ignored: PREVIEW_NO_FILE_TO_WRITE_EDIT_TO },
+    DocumentImportedCommand: { ignored: PREVIEW_NO_FILE_TO_MERGE_EDIT_INTO },
     DocumentFlushedCommand: { ignored: PREVIEW_NO_FILE_TO_SAVE },
     LogDebugCommand: logPreviewDebug,
     LogInfoCommand: logPreviewInfo,

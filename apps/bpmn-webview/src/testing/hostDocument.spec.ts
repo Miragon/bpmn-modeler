@@ -153,6 +153,28 @@ describe("the emulated host document", () => {
         });
     });
 
+    it.each([
+        {
+            reported: "reported importing",
+            tell: (document: HostDocument) => document.pageImported(1),
+        },
+        {
+            reported: "synced at",
+            tell: (document: HostDocument) => document.receiveWebviewWrite(PEER, 1),
+        },
+    ])("keeps the text of a revision the page $reported, as the core does", ({ tell }) => {
+        const document = new HostDocument(LINES, admitsAll);
+        document.applyOutsideChange(PEER);
+        tell(document);
+        for (let change = 1; change <= 16; change++) {
+            document.applyOutsideChange(PEER.replace("peer", `peer ${change}`));
+        }
+
+        expect(document.textAt(1)).toBe(PEER);
+        expect(document.textAt(2)).toBeUndefined();
+        expect(document.receiveWebviewWrite(BOTH, 1)).toEqual({ outcome: "merged" });
+    });
+
     it("drops every sync made before an outside change where it is told not to merge", () => {
         const document = new HostDocument(LINES, { ...admitsAll, crossingEdits: "drop" });
         document.applyOutsideChange(PEER);

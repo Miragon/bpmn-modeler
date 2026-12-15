@@ -7,6 +7,7 @@ import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/p
 export const TEMPLATE_EDITOR_COMMAND_TYPES = [
     "GetElementTemplateFileCommand",
     "SyncDocumentCommand",
+    "DocumentImportedCommand",
     "DocumentFlushedCommand",
     "LogDebugCommand",
     "LogInfoCommand",

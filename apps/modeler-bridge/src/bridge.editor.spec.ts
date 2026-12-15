@@ -147,7 +147,7 @@ describe("the bridge's BPMN editor", () => {
 
         expect(
             DOCUMENT_SYNC_COMMAND_TYPES.map((type) => surfaceRoutes.bpmnEditor?.routeOf(type)),
-        ).toEqual([{ kind: "handled" }, { kind: "handled" }, { kind: "handled" }]);
+        ).toEqual(DOCUMENT_SYNC_COMMAND_TYPES.map(() => ({ kind: "handled" })));
     });
 
     it("opens the properties panel visible, since IntelliJ keeps no panel visibility", async () => {

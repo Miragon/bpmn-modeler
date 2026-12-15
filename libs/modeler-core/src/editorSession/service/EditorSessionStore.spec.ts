@@ -743,7 +743,7 @@ describe("EditorSessionStore", () => {
             const { store, handle } = open();
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aCommand, 0);
 
             expect(store.reachCommandTarget()).toEqual({ kind: "refuse" });
         });
@@ -888,10 +888,10 @@ describe("EditorSessionStore", () => {
 
         describe("keeping the text of the revision the page was sent", () => {
             /** Sends the render at revision 1, then records twenty newer revisions. */
-            async function renderThenMoveOn(page: "shown" | "keptHidden" | "unloaded") {
+            async function renderThenMoveOn(hidden: { keep: boolean } | undefined) {
                 const { store, handle } = open();
                 store.recordRevisionText(A_ID, handle, 1, "sent to the page");
-                if (page !== "shown") handle.hidePage({ keep: page === "keptHidden" });
+                if (hidden) handle.hidePage(hidden);
                 await store.postDocumentRender(A_ID, aCommand, 1);
                 for (let revision = 2; revision <= 21; revision++) {
                     store.recordRevisionText(A_ID, handle, revision, `outside ${revision}`);
@@ -900,20 +900,20 @@ describe("EditorSessionStore", () => {
             }
 
             it.each([
-                { page: "shown", kept: "sent to the page" },
-                { page: "keptHidden", kept: undefined },
-                { page: "unloaded", kept: undefined },
-            ] as const)("on a $page page: $kept", async ({ page, kept }) => {
-                await expect(renderThenMoveOn(page)).resolves.toBe(kept);
+                { page: "shown", hidden: undefined, kept: "sent to the page" },
+                { page: "keptHidden", hidden: { keep: true }, kept: undefined },
+                { page: "unloaded", hidden: { keep: false }, kept: undefined },
+            ])("on a $page page: $kept", async ({ hidden, kept }) => {
+                await expect(renderThenMoveOn(hidden)).resolves.toBe(kept);
             });
 
             it.each([
-                { page: "this session's", kept: "imported" },
-                { page: "a replaced session's", kept: undefined },
-            ] as const)("keeps the text $page page reported importing", ({ page, kept }) => {
+                { page: "this session's", replaced: false, kept: "imported" },
+                { page: "a replaced session's", replaced: true, kept: undefined },
+            ])("keeps the text $page page reported importing", ({ replaced, kept }) => {
                 const { store, handle } = open();
-                const current = page === "this session's" ? handle : new FakeEditorHandle(A_PATH);
-                if (current !== handle) store.register(current);
+                const current = replaced ? new FakeEditorHandle(A_PATH) : handle;
+                if (replaced) store.register(current);
                 store.recordRevisionText(A_ID, current, 1, "imported");
 
                 store.recordPageImport(A_ID, handle, 1);
@@ -939,23 +939,20 @@ describe("EditorSessionStore", () => {
         });
 
         it.each([
-            { page: "shown", owesDocument: false },
-            { page: "keptHidden", owesDocument: true },
-            { page: "unloaded", owesDocument: false },
-        ] as const)(
-            "says whether a $page page owes its document",
-            async ({ page, owesDocument }) => {
-                const { store, handle } = open();
-                if (page !== "shown") handle.hidePage({ keep: page === "keptHidden" });
+            { page: "shown", hidden: undefined, owesDocument: false },
+            { page: "keptHidden", hidden: { keep: true }, owesDocument: true },
+            { page: "unloaded", hidden: { keep: false }, owesDocument: false },
+        ])("says whether a $page page owes its document", async ({ hidden, owesDocument }) => {
+            const { store, handle } = open();
+            if (hidden) handle.hidePage(hidden);
 
-                await store.postDocumentRender(A_ID, aCommand, 0);
+            await store.postDocumentRender(A_ID, aCommand, 0);
 
-                expect([
-                    store.owesDocument(A_ID),
-                    store.owesDocument("file:///elsewhere.bpmn"),
-                ]).toEqual([owesDocument, false]);
-            },
-        );
+            expect([
+                store.owesDocument(A_ID),
+                store.owesDocument("file:///elsewhere.bpmn"),
+            ]).toEqual([owesDocument, false]);
+        });
 
         it("asks for the document before the language when both were kept from the page", async () => {
             const { store, handle, paid } = open();

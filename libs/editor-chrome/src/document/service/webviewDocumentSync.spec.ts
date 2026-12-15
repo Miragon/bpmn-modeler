@@ -41,6 +41,11 @@ function createSync(
     };
 }
 
+/** What a page posted but its import reports, which the specs of `reporting an import` cover. */
+function syncsIn(posted: readonly unknown[]): unknown[] {
+    return posted.filter((message) => !(message instanceof DocumentImportedCommand));
+}
+
 /** Lets every microtask run without advancing a timer, as a task does before the next one starts. */
 async function endOfTask(): Promise<void> {
     for (let turn = 0; turn < 20; turn++) await Promise.resolve();
@@ -73,7 +78,7 @@ describe("WebviewDocumentSync", () => {
             sync.scheduleSync();
             await endOfTask();
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 4)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<exported/>", 4)]);
             expect(vi.getTimerCount()).toBe(0);
             expect(sync.hasPendingSync()).toBe(false);
         });
@@ -127,7 +132,7 @@ describe("WebviewDocumentSync", () => {
             await endOfTask();
             expect(sync.receive(2)).toBe("update");
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
         });
 
         // A host push used to cancel the pending sync, which lost the edit without a trace.
@@ -140,7 +145,7 @@ describe("WebviewDocumentSync", () => {
             expect(sync.receive(2)).toBe("update");
             await endOfTask();
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
         });
 
         it("posts an export a host push overtook at the revision it was made against", async () => {
@@ -160,7 +165,7 @@ describe("WebviewDocumentSync", () => {
             pendingExport.resolve("<made-at-1/>");
             await endOfTask();
 
-            expect(posted).toEqual([new SyncDocumentCommand("<made-at-1/>", 1)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<made-at-1/>", 1)]);
             expect(sync.lastDocument()).toEqual({ content: "<pushed/>" });
             expect(afterSync).not.toHaveBeenCalled();
         });
@@ -182,7 +187,7 @@ describe("WebviewDocumentSync", () => {
             await sync.importOnArrival("<pushed/>", 2);
             await endOfTask();
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 2)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<exported/>", 2)]);
         });
 
         it("waits for the running import before it drains an edit the import held back", async () => {
@@ -205,11 +210,11 @@ describe("WebviewDocumentSync", () => {
 
             const drained = sync.flushScheduledSync();
             await endOfTask();
-            expect(posted).toEqual([]);
+            expect(syncsIn(posted)).toEqual([]);
             importRunning.resolve();
             await drained;
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 2)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<exported/>", 2)]);
             expect(sync.hasPendingSync()).toBe(false);
         });
 
@@ -224,7 +229,7 @@ describe("WebviewDocumentSync", () => {
             await endOfTask();
 
             expect(sync.hasPendingHostUpdate()).toBe(true);
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
         });
 
         it("sends an edit made while a text waits at the revision imported, when a push came during that import", async () => {
@@ -256,7 +261,7 @@ describe("WebviewDocumentSync", () => {
             sync.scheduleSync();
             await endOfTask();
 
-            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 3)]);
+            expect(syncsIn(posted)).toEqual([new SyncDocumentCommand("<exported/>", 3)]);
         });
 
         it("sends a scheduled edit once, whether a flush or its own microtask sends it", async () => {
@@ -661,7 +666,7 @@ describe("WebviewDocumentSync", () => {
         await sync.importNow("<rendered/>", 2);
         await sync.respondToFlush(new FlushDocumentQuery(10, true, true));
 
-        expect(posted).toEqual([
+        expect(syncsIn(posted)).toEqual([
             new SyncDocumentCommand("<exported/>", 1),
             new DocumentFlushedCommand(9, "<exported/>", "flushed", 1),
             new DocumentFlushedCommand(10, undefined, "clean", 2),
@@ -861,7 +866,11 @@ describe("WebviewDocumentSync's host channel", () => {
     it("takes a channel that accepts every message the sync posts", () => {
         expectTypeOf<{
             postMessage: (
-                message: SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand,
+                message:
+                    | SyncDocumentCommand
+                    | DocumentImportedCommand
+                    | DocumentFlushedCommand
+                    | LogErrorCommand,
             ) => void;
         }>().toExtend<DocumentSyncChannel>();
     });
@@ -869,6 +878,14 @@ describe("WebviewDocumentSync's host channel", () => {
     it("refuses a channel that cannot take the error it reports", () => {
         expectTypeOf<{
             postMessage: (message: SyncDocumentCommand | DocumentFlushedCommand) => void;
+        }>().not.toExtend<DocumentSyncChannel>();
+    });
+
+    it("refuses a channel that cannot take the import report", () => {
+        expectTypeOf<{
+            postMessage: (
+                message: SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand,
+            ) => void;
         }>().not.toExtend<DocumentSyncChannel>();
     });
 });

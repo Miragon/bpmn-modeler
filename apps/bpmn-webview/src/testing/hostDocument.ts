@@ -57,6 +57,7 @@ export class HostDocument {
     private dirty = false;
     private readonly versions: HostTextVersion[];
     private readonly revisionTexts = new Map<number, string>();
+    private importedRevision: number | undefined;
     private readonly crossingEdits: CrossingEdits;
     private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
 
@@ -96,6 +97,15 @@ export class HostDocument {
         return this.revisionTexts.get(revision);
     }
 
+    /**
+     * The page imported the text at `revision`, so it syncs at no older one:
+     * that text stays a merge base however far the document moves on. Sends the
+     * page has not reported yet are not kept here, as the page reports at once.
+     */
+    pageImported(revision: number): void {
+        this.importedRevision = Math.max(this.importedRevision ?? revision, revision);
+    }
+
     /** EditorSessionStore.ts:142: a sync without a revision is current only before the first outside change. */
     isRevisionCurrent(documentRevision: number | undefined): boolean {
         return documentRevision === undefined
@@ -114,6 +124,7 @@ export class HostDocument {
      * merged with the change that crossed it, which advances the revision.
      */
     receiveWebviewWrite(content: string, documentRevision: number | undefined): WebviewWriteResult {
+        this.pageImported(documentRevision ?? 0);
         if (this.isRevisionCurrent(documentRevision)) {
             // VsCodeEditorHandle.writeContent applies no edit for an unchanged text, so it stays clean.
             this.change(content, "webviewWrite");
@@ -190,9 +201,12 @@ export class HostDocument {
     }
 
     private forgetOldest(): void {
+        const newest = [...this.revisionTexts.keys()].at(-1);
         for (const revision of this.revisionTexts.keys()) {
-            if (this.revisionTexts.size <= 1 || this.withinLimits()) return;
-            this.revisionTexts.delete(revision);
+            if (this.withinLimits()) return;
+            if (revision !== newest && revision !== this.importedRevision) {
+                this.revisionTexts.delete(revision);
+            }
         }
     }
 

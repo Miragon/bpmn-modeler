@@ -1,5 +1,6 @@
 import {
     Command,
+    DocumentImportedCommand,
     LogErrorCommand,
     LogWarningCommand,
     readPageEditLoss,
@@ -9,6 +10,7 @@ import {
 import { LoggerPort } from "../../../kernel/port/hostPorts";
 import { DroppedEditNotices } from "../../service/DroppedEditNotices";
 import { ModelerDocumentService, RenderedDocumentService } from "../../service/EditorDocumentSync";
+import { EditorSessionStore } from "../../service/EditorSessionStore";
 import { MessageHandler } from "../../service/WebviewMessageRouter";
 
 /** `GetBpmnFileCommand` / `GetDmnFileCommand` / `GetFormFileCommand` / `GetElementTemplateFileCommand` → render the document. */
@@ -39,6 +41,19 @@ export function syncDocumentHandler(
             via: "sync",
         });
         report(await service.sync(editorId, sync.content, sync.documentRevision));
+    };
+}
+
+/**
+ * `DocumentImportedCommand` → the page syncs at no older revision than the one
+ * it imported; ordering behind the syncs before it lives in {@link dispatchInDocumentOrder}.
+ */
+export function documentImportedHandler(
+    store: Pick<EditorSessionStore, "captureEditorSession" | "recordPageImport">,
+): MessageHandler<DocumentImportedCommand> {
+    return (report, editorId) => {
+        const session = store.captureEditorSession(editorId);
+        if (session) store.recordPageImport(editorId, session, report.documentRevision);
     };
 }
 

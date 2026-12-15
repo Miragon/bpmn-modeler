@@ -5,6 +5,7 @@ import { DocumentRendering } from "../../../editorSession/domain/documentRenderi
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
     failedExportHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
@@ -78,6 +79,7 @@ export class DmnEditorFeature {
             SyncDocumentCommand: [
                 syncDocumentHandler(this.dmnService, extensions.documentSync.droppedEdits),
             ],
+            DocumentImportedCommand: [documentImportedHandler(ports.store)],
             DocumentFlushedCommand: [documentFlushedHandler(extensions.documentSync.flushes)],
             LogWarningCommand: [logToHost],
             LogErrorCommand: [logToHost, failedExportHandler(extensions.documentSync.droppedEdits)],

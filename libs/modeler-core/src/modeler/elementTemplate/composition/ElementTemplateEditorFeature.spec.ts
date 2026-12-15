@@ -29,6 +29,7 @@ const TEXT = '{"id":"status"}';
 const ROUTES: Record<TemplateEditorCommandType, MessageRoute> = {
     GetElementTemplateFileCommand: HANDLED,
     SyncDocumentCommand: HANDLED,
+    DocumentImportedCommand: HANDLED,
     DocumentFlushedCommand: HANDLED,
     LogDebugCommand: HANDLED,
     LogInfoCommand: HANDLED,

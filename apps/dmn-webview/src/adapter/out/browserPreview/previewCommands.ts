@@ -1,6 +1,7 @@
 import { logPreviewError, logPreviewWarning } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type DmnEditorCommand,
+    PREVIEW_NO_FILE_TO_MERGE_EDIT_INTO,
     PREVIEW_NO_FILE_TO_SAVE,
     PREVIEW_NO_FILE_TO_WRITE_EDIT_TO,
     PREVIEW_OPENS_PANEL_THE_SAME_WAY,
@@ -22,6 +23,7 @@ export const PREVIEW_COMMANDS: PreviewCommandTable<DmnEditorCommand, PreviewSess
     SetPropertiesPanelStateCommand: { ignored: PREVIEW_OPENS_PANEL_THE_SAME_WAY },
     RequestFocusCommand: (_, preview) => preview.reply(previewFocus()),
     SyncDocumentCommand: { ignored: PREVIEW_NO_FILE_TO_WRITE_EDIT_TO },
+    DocumentImportedCommand: { ignored: PREVIEW_NO_FILE_TO_MERGE_EDIT_INTO },
     DocumentFlushedCommand: { ignored: PREVIEW_NO_FILE_TO_SAVE },
     LogWarningCommand: logPreviewWarning,
     LogErrorCommand: logPreviewError,

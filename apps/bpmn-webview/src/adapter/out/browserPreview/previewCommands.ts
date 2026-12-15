@@ -5,6 +5,7 @@ import {
     logPreviewWarning,
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
+    PREVIEW_NO_FILE_TO_MERGE_EDIT_INTO,
     PREVIEW_NO_FILE_TO_SAVE,
     PREVIEW_NO_FILE_TO_WRITE_EDIT_TO,
     PREVIEW_NO_PARTNER_PANE,
@@ -59,6 +60,7 @@ export const PREVIEW_COMMANDS: PreviewCommandTable<BpmnWebviewCommand, PreviewSe
     GetTextClipboardCommand: (_, preview) => preview.reply(emptyTextClipboard()),
     SetTextClipboardCommand: { ignored: "the preview's text clipboard stays empty" },
     SyncDocumentCommand: { ignored: PREVIEW_NO_FILE_TO_WRITE_EDIT_TO },
+    DocumentImportedCommand: { ignored: PREVIEW_NO_FILE_TO_MERGE_EDIT_INTO },
     DocumentFlushedCommand: { ignored: PREVIEW_NO_FILE_TO_SAVE },
     LogDebugCommand: logPreviewDebug,
     LogInfoCommand: logPreviewInfo,

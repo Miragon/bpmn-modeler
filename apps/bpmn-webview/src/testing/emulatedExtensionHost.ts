@@ -99,6 +99,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         ...PREVIEW_COMMANDS,
         GetBpmnFileCommand: () => this.display(),
         SyncDocumentCommand: (sync) => this.applySync(sync),
+        DocumentImportedCommand: (report) => this.document.pageImported(report.documentRevision),
         DocumentFlushedCommand: (reply) => this.flushRoundTrip.handleReply(reply),
     };
     private readonly previewSession: PreviewSession = {

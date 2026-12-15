@@ -6,6 +6,7 @@ import { ActionNotifierPort, NotifierPort, SettingsPort } from "../../../kernel/
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
     failedExportHandler,
     syncDocumentHandler,
 } from "../../../editorSession/adapter/in/documentMessageHandlers";
@@ -66,6 +67,7 @@ export class ElementTemplateEditorFeature {
                 displayDocumentHandler(service, notifier, "Element template editor is ready"),
             ],
             SyncDocumentCommand: [syncDocumentHandler(service, this.droppedEdits)],
+            DocumentImportedCommand: [documentImportedHandler(this.store)],
             DocumentFlushedCommand: [documentFlushedHandler(flushes)],
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],

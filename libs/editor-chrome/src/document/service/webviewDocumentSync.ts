@@ -1,4 +1,5 @@
 import {
+    DocumentImportedCommand,
     type DocumentFlushedCommand,
     type HostDocumentReceipt,
     HostDocumentRevisions,
@@ -31,7 +32,8 @@ export interface WebviewDocumentSyncOptions {
     readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
 }
 
-type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand;
+type DocumentSyncMessage =
+    SyncDocumentCommand | DocumentImportedCommand | DocumentFlushedCommand | LogErrorCommand;
 
 type DocumentSyncChannel = { postMessage: (message: DocumentSyncMessage) => void };
 
@@ -192,6 +194,7 @@ export class WebviewDocumentSync implements FlushSource {
             await this.surface.importDocument(content);
             this.latestDocument = { content };
             this.revisions.markImported(documentRevision);
+            this.reportImport();
             this.followReadability(this.readability?.textImported());
         } catch (error) {
             const cause = unreadableCauseOf(error);
@@ -204,6 +207,13 @@ export class WebviewDocumentSync implements FlushSource {
             // applied, goes out now, at the revision just imported.
             this.outbound.resumeAfterImport();
         }
+    }
+
+    // A sync exported before the import still goes out at the older revision,
+    // and the host keeps that revision's text until it hears of the import.
+    private reportImport(): void {
+        const report = new DocumentImportedCommand(this.revisions.representedRevision);
+        void this.outbound.sent().then(() => this.post(report));
     }
 
     private followReadability(change: ReadabilityChange | undefined): void {
