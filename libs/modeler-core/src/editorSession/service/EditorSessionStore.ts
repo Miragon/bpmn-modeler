@@ -3,6 +3,7 @@ import { Command, LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 import { isUnloadedPageError } from "../../kernel/domain/errors";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
+import { CommandReach, commandReach } from "../domain/commandReach";
 import { CommandTarget } from "../domain/CommandTarget";
 import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
@@ -215,6 +216,14 @@ export class EditorSessionStore {
         return editorId;
     }
 
+    /** Whether a command that reads or changes a page acts on the command target now. */
+    reachCommandTarget(): CommandReach {
+        const editorId = this.commandTarget.editorId;
+        const page =
+            editorId === undefined ? undefined : this.editors.get(editorId)?.pageVisibility;
+        return commandReach(editorId, page?.current());
+    }
+
     /** Focus is the handle's `isActive()`; the active-editor pointer is the command target. */
     isFocused(editorId: string): boolean {
         return this.editors.get(editorId)?.isActive() ?? false;
@@ -325,11 +334,13 @@ export class EditorSessionStore {
 
     /**
      * Returns a free-standing subscription (not added to any session's bag)
-     * because SVG response handlers must outlive a single request/response
-     * exchange without being tied to editor lifecycle.
+     * that the caller disposes once the reply it waits for has arrived.
      */
-    subscribeToActiveEditorMessage(callback: (message: Command) => void): EditorSubscription {
-        return this.requireHandle(this.getActiveEditorId()).onDidReceiveMessage(callback);
+    subscribeToEditorMessage(
+        editorId: string,
+        callback: (message: Command) => void,
+    ): EditorSubscription {
+        return this.requireHandle(editorId).onDidReceiveMessage(callback);
     }
 
     subscribeToDocumentChangeEvent(

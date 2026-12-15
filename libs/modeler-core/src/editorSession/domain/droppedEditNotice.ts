@@ -220,7 +220,10 @@ const MERGE_REFUSAL_LOG: Record<MergeRefusal, string> = {
     sameLines:
         "it and the document's change touch the same lines, and the document's change was kept",
     lineBound: `one of the changes takes more than ${MAX_LINE_EDITS} line edits`,
-    invalidMerge: "merged, it would not be a valid BPMN diagram",
+    invalidMerge:
+        "merged, it would not be a valid BPMN diagram, would change its engine or would draw a connection off its shapes",
+    sameProperty:
+        "it and the document's change both changed the same property of one element, and the document's change was kept",
     unreadableDocument: "the document's current content is not a valid BPMN diagram",
     keptChanging: "the document kept changing while it was merged",
 };

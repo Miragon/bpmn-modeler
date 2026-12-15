@@ -362,7 +362,14 @@ describe("droppedEditLogLine", () => {
             "it and the document's change touch the same lines, and the document's change was kept",
         ],
         ["lineBound", "one of the changes takes more than 1000 line edits"],
-        ["invalidMerge", "merged, it would not be a valid BPMN diagram"],
+        [
+            "invalidMerge",
+            "merged, it would not be a valid BPMN diagram, would change its engine or would draw a connection off its shapes",
+        ],
+        [
+            "sameProperty",
+            "it and the document's change both changed the same property of one element, and the document's change was kept",
+        ],
         ["unreadableDocument", "the document's current content is not a valid BPMN diagram"],
         ["keptChanging", "the document kept changing while it was merged"],
     ])("says why the merge refused a stale sync (%s)", (refusedMerge, why) => {

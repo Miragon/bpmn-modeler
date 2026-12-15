@@ -2,6 +2,8 @@ import { EngineScriptSources } from "../../changeCoupling/adapter/out/engineScri
 import { EngineSourceStructure } from "../../changeCoupling/adapter/out/engineSourceStructure";
 import { createChangeCouplingFitnessFunction } from "../../changeCoupling/service/changeCouplingFitnessFunction";
 import { createMissedPartnerFitnessFunction } from "../../changeCoupling/service/missedPartnerFitnessFunction";
+import { EngineCloneSources } from "../../cloneDetection/adapter/out/engineCloneSources";
+import { createCloneDetectionFitnessFunction } from "../../cloneDetection/service/cloneDetectionFitnessFunction";
 import { EngineContractSuiteSources } from "../../contractSuites/adapter/out/engineContractSuiteSources";
 import { createContractSuitesFitnessFunction } from "../../contractSuites/service/contractSuitesFitnessFunction";
 import { GitMutationRuns } from "../../mutationScore/adapter/out/gitMutationRuns";
@@ -31,6 +33,7 @@ export const FITNESS_FUNCTIONS: readonly FitnessFunction[] = [
     }),
     createConventionCoverageFitnessFunction({ sources: new EngineRoleFolderSources() }),
     createRepeatedValueSetsFitnessFunction({ sources: new EngineValueSetSources() }),
+    createCloneDetectionFitnessFunction({ sources: new EngineCloneSources() }),
     createHostTextFitnessFunction({ sources: new EngineHostTextSources() }),
     createContractSuitesFitnessFunction({ sources: new EngineContractSuiteSources() }),
     createSizeAndComplexityFitnessFunction({ sources: sourceMeasures }),

@@ -49,7 +49,7 @@ Sometimes you edit the diagram in the very moment their change arrives. In VS Co
 then combines both:
 
 - Edits of different elements are both kept, except in the cases under [Limits](#limits). So are edits of different
-  parts of one element, for example your rename of a task and their move of it.
+  parts of one element, with the same exceptions, for example your rename of a task and their move of it.
 - Where you both changed the same part, their change wins, for example when you both renamed one task. Two additions
   at one spot that start the same way count as the same part too, for example when you both give one task its first
   input mapping or header.
@@ -98,9 +98,11 @@ These still undo the file's last change, whoever made it, so they can take back 
 
 - Two people cannot change the same part of one element at once; the other change wins. Combining per element and
   property is being explored in [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037).
-- Combining checks only that the result is still a valid diagram. Two edits that each make sense can be joined into
-  one that does not: a message and a timer definition added to one start event in the same moment give a start event
-  with both.
+- Combining checks that the result is still a valid diagram, that no connection ends away from its shapes, and that
+  it does not keep two people's documentation of one element or their route of one connection side by side. So when
+  you move an element while a co-writer connects a new element to it, or the other way round, or when you both edit
+  one element's documentation or bend one connection, your edit is dropped. Two edits that each make sense can still be joined into one that does not: a message and a timer definition
+  added to one start event in the same moment give a start event with both.
 - The diagram does not mark what a co-writer changed ([#3029](https://github.com/Miragon/bpmn-modeler/issues/3029)).
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element

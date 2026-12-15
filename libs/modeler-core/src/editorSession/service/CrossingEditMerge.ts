@@ -73,7 +73,7 @@ export class CrossingEditMerge {
             const merge = mergeCrossingEdit({ base, ours, theirs });
             if (merge.kind === "alreadyMerged") return "alreadyMerged";
             if (merge.kind !== "merged") return refused(merge.kind);
-            const verdict = await this.rules.admitMerged(merge.text, { ours, theirs });
+            const verdict = await this.rules.admitMerged(merge.text, { base, ours, theirs });
             if (!this.store.isCurrentEditorSession(editorId, session)) return "stale";
             if (!this.holdsAt(editorId, revision, theirs)) continue;
             if (verdict !== "admitted") return refused(verdict);

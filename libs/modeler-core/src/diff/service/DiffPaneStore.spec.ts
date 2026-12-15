@@ -89,6 +89,17 @@ describe("DiffPaneStore", () => {
         expect(store.paneCountFor(RIGHT)).toBe(1);
     });
 
+    it("lists the URIs each diff's panes show so far, a pane waiting for its partner as a diff of its own", () => {
+        const store = new DiffPaneStore();
+        const compare = store.registerCompareFiles(LEFT, RIGHT);
+        compare.attachPane(fakeHandle(LEFT));
+        compare.attachPane(fakeHandle(RIGHT));
+        store.registerCompareFiles(RIGHT, LEFT);
+        store.addPendingScm("/repo/diagram.bpmn", fakeHandle(RIGHT));
+
+        expect(store.paneUrisByDiff()).toEqual([[LEFT, RIGHT], [], [RIGHT]]);
+    });
+
     // ─── pending SCM panes ────────────────────────────────────────────────────
 
     it("pairs a pending SCM pane only with one of another URI", () => {

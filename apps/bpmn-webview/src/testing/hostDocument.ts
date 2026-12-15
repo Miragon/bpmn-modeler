@@ -39,7 +39,7 @@ export type CrossingEdits = "merge" | "drop";
 
 export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
-    readonly admitMerged?: (merged: string, ours: string, theirs: string) => CrossingEditVerdict;
+    readonly admitMerged?: (merged: string, sides: CrossingEditSides) => CrossingEditVerdict;
 }
 
 /**
@@ -192,7 +192,7 @@ export class HostDocument {
         const merge = mergeCrossingEdit({ base, ours, theirs });
         if (merge.kind === "alreadyMerged") return { outcome: "alreadyMerged" };
         if (merge.kind !== "merged") return { outcome: "dropped", reason: merge.kind, base };
-        const verdict = this.admitMerged(merge.text, ours, theirs);
+        const verdict = this.admitMerged(merge.text, { base, ours, theirs });
         if (verdict !== "admitted") return { outcome: "dropped", reason: verdict, base };
         this.currentRevision += 1;
         this.change(merge.text, "mergedWrite", { base, ours, theirs });

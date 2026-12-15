@@ -98,6 +98,7 @@ describe("ourDroppedEditOf", () => {
         sameLines: true,
         lineBound: true,
         invalidMerge: true,
+        sameProperty: true,
         unreadableDocument: true,
         keptChanging: true,
     };
