@@ -21,6 +21,7 @@ import {
     compareTabLabel,
     DiffFileExtension,
     diffTabAwaitsPaneOf,
+    hasFileExtension,
     lastWorkspacePathSegment,
     MergeViewOpener,
     mergeViewEndedText,
@@ -330,7 +331,7 @@ export class DiffController {
      * differ.
      */
     private diffTabLabels(uri: Uri): string[] {
-        if (!lastWorkspacePathSegment(uri.path).endsWith(this.format.extension)) {
+        if (!hasFileExtension(uri.path, this.format.extension)) {
             return [];
         }
         return window.tabGroups.all
