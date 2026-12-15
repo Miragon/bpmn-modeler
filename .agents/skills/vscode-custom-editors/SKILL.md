@@ -72,20 +72,31 @@ When the user edits the diagram in the webview:
 2. Webview exports current XML, sends `SyncDocumentCommand` to extension host
 3. The editor's `WebviewMessageRouter` dispatches it to `syncDocumentHandler`, which calls `service.sync(editorId, content)`
 4. Service acquires echo-prevention guard, writes XML to document via `EditorSessionDocuments`, which answers `stale` without a write when the sync was made against a replaced revision
-5. `EditorSessionDocuments` delegates to the editor's `VsCodeEditorHandle`, which uses `WorkspaceEdit.replace()` to update the full document content and answers `applied`, `unchanged` or `refused`
+5. `EditorSessionDocuments` delegates to the editor's `VsCodeEditorHandle`, which replaces only the changed range through `WorkspaceEdit.replace()` and answers `applied`, `unchanged` or `refused`
 6. The handler reports a `stale` or `refused` outcome to `DroppedEditNotices`, which logs it and shows one warning per editor for a burst of them (see `docs/adr/webview-protocol-and-sync.md`, "Telling the user about a lost edit")
 
 ### WorkspaceEdit.replace() Pattern
 
-Document writes replace the entire document content using `WorkspaceEdit`:
+Document writes replace only the range that changed, never the whole document, so a text editor open beside the modeler keeps its cursor. `documentReplacement` (`libs/modeler-core/src/kernel/domain/textReplacement.ts`) finds that range after giving the written text the document's line ending: the page writes LF, and VS Code holds a CRLF file with CRLF line breaks.
 
 ```typescript
+const replacement = documentReplacement(
+    doc.getText(),
+    content,
+    doc.eol === EndOfLine.CRLF ? "\r\n" : "\n",
+);
+if (!replacement) return "unchanged";
+
 const edit = new WorkspaceEdit();
-edit.replace(doc.uri, new Range(0, 0, doc.lineCount, 0), content);
-return workspace.applyEdit(edit);
+edit.replace(
+    doc.uri,
+    new Range(doc.positionAt(replacement.start), doc.positionAt(replacement.end)),
+    replacement.text,
+);
+return (await workspace.applyEdit(edit)) ? "applied" : "refused";
 ```
 
-VS Code handles dirty tracking and undo/redo integration automatically. The write short-circuits with `unchanged` if the new content equals the existing text.
+VS Code handles dirty tracking and undo/redo integration automatically. The write answers `unchanged` without an edit when the document already holds the content, also when the two differ only in their line endings, so the document stays clean.
 
 ## BPMN vs DMN Controller Differences
 

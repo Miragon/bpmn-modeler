@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { FrameLocator, Page } from "playwright-core";
@@ -13,9 +13,9 @@ import {
     legendSlots,
 } from "./support/diff";
 import { runGit } from "./support/git";
+import { fileUri } from "./support/vscodeDriver";
 import { diagramRendered, selectElement, settle } from "./support/modeler";
 import { smokeSuite } from "./support/smokeSuite";
-import { fileUri, parsedUri } from "./support/vscodeDriver";
 
 const BEFORE_FILE = "example.bpmn";
 const AFTER_FILE = "example-v2.bpmn";
@@ -36,6 +36,9 @@ const PANE_ALIGNMENT_TOLERANCE_PX = 2;
 const SCM_REPOSITORY_FOLDER = "scm-repository";
 const SCM_FOLLOWING_REPOSITORY_FOLDER = "scm-following-repository";
 const SCM_COMMITS_REPOSITORY_FOLDER = "scm-commits-repository";
+const SCM_BRANCHES_REPOSITORY_FOLDER = "scm-branches-repository";
+/** A file beside the process that changes too, so a comparison of branches is more than the diagram. */
+const SCM_NOTES_FILE = "notes.txt";
 const SCM_DIFF_FILE = "order.bpmn";
 /** VS Code names a working-tree change in Source Control by its newer side only. */
 const SCM_XML_DIFF_VERSIONS = `${SCM_DIFF_FILE} (Working Tree)`;
@@ -228,6 +231,32 @@ async function repositoryWithWorkingTreeChange(folder: string): Promise<string> 
     return repository;
 }
 
+/**
+ * A Git repository in the workspace whose `feature` branch changed the
+ * invoice process's Check invoice task and a text file beside it, with a
+ * working tree change of the text file, so Source Control lists the repository.
+ */
+async function repositoryWithBranchChange(folder: string): Promise<string> {
+    const repository = suite.file(folder);
+    await mkdir(repository);
+    await copyCompareFixture("invoice.bpmn", join(repository, SCM_DIFF_FILE));
+    await writeFile(join(repository, SCM_NOTES_FILE), "first\n");
+    await runGit(repository, "init", "-q");
+    await runGit(repository, "add", ".");
+    await runGit(repository, "commit", "-q", "--no-verify", "-m", "Add the order process");
+    await runGit(repository, "checkout", "-q", "-b", "feature");
+    await copyCompareFixture("invoice-b.bpmn", join(repository, SCM_DIFF_FILE));
+    await writeFile(join(repository, SCM_NOTES_FILE), "second\n");
+    await runGit(repository, "commit", "-q", "--no-verify", "-am", "Change the order process");
+    await writeFile(join(repository, SCM_NOTES_FILE), "third\n");
+    return repository;
+}
+
+/** A file's version at `ref`, as the Git extension's `toGitUri` writes it. */
+function gitUri(file: string, ref: string): { $uri: string } {
+    return { $uri: `git:${file}?${encodeURIComponent(JSON.stringify({ path: file, ref }))}` };
+}
+
 describe("the BPMN visual diff in a real VS Code", () => {
     it("shows a BPMN file's changes in the visual diff under the shared legend", async () => {
         const { before, after } = await compareFromExplorer(BEFORE_FILE, AFTER_FILE);
@@ -393,8 +422,6 @@ describe("the BPMN visual diff in a real VS Code", () => {
         const repository = await repositoryWithWorkingTreeChange(SCM_COMMITS_REPOSITORY_FOLDER);
         await runGit(repository, "commit", "-q", "--no-verify", "-am", "Change the check");
         const file = join(repository, SCM_DIFF_FILE);
-        const version = (ref: string) =>
-            parsedUri(`git:${file}?${encodeURIComponent(JSON.stringify({ path: file, ref }))}`);
         // Git serves a version only once it has scanned the repository, which a listed change shows.
         await copyCompareFixture("invoice.bpmn", file);
         await vscode().setGitEnabled(true);
@@ -408,8 +435,8 @@ describe("the BPMN visual diff in a real VS Code", () => {
         // Titled as the Source Control graph titles a commit's change of a file.
         await vscode().executeCommand(
             "vscode.diff",
-            version("HEAD~1"),
-            version("HEAD"),
+            gitUri(file, "HEAD~1"),
+            gitUri(file, "HEAD"),
             `${SCM_DIFF_FILE} (HEAD~1) ↔ ${SCM_DIFF_FILE} (HEAD)`,
             { preview: false },
         );
@@ -420,6 +447,50 @@ describe("the BPMN visual diff in a real VS Code", () => {
 
         const modeler = await vscode().editorWebview(".djs-palette");
         expect(await modeler.locator("#js-properties-panel").count()).toBe(1);
+    });
+
+    it("opens a diagram of a branch comparison, which VS Code shows as text, in the diagram diff from the editor title", async () => {
+        const page = vscode().page;
+        const repository = await repositoryWithBranchChange(SCM_BRANCHES_REPOSITORY_FOLDER);
+        await vscode().setGitEnabled(true);
+        await vscode().executeCommand("workbench.view.scm");
+        await page
+            .locator(".scm-view .monaco-list-row .resource")
+            .filter({ hasText: SCM_NOTES_FILE })
+            .first()
+            .waitFor();
+        const [diagram, notes] = [SCM_DIFF_FILE, SCM_NOTES_FILE].map((file) =>
+            join(repository, file),
+        );
+
+        // As Git's Compare with… in the Source Control graph opens it: every file as a text diff in one tab.
+        await vscode().executeCommand("vscode.changes", "main ↔ feature", [
+            [fileUri(notes), gitUri(notes, "main"), gitUri(notes, "feature")],
+            [fileUri(diagram), gitUri(diagram, "main"), gitUri(diagram, "feature")],
+        ]);
+        await page
+            .locator(".editor-group-container.active .editor-actions")
+            .locator('[aria-label^="Open Diagram Diff"]')
+            .click();
+
+        const after = await vscode().editorWebview('body[data-diff-side="after"]');
+        await expectMarked(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+        const before = await vscode().editorWebview('body[data-diff-side="before"]');
+        await expect
+            .poll(() => before.locator(".diff-side-label").textContent())
+            .toBe("Old version: main");
+        await expect
+            .poll(() => after.locator(".diff-side-label").textContent())
+            .toBe("New version: feature");
+        expect(await editorGroupsTopToBottom(page)).toEqual([
+            expect.objectContaining({
+                tabs: expect.stringContaining(
+                    `${SCM_DIFF_FILE} (main) ↔ ${SCM_DIFF_FILE} (feature)`,
+                ),
+            }),
+        ]);
+        await settle(after);
+        await suite.screenshot("bpmn-diff-from-branch-comparison");
     });
 
     it("follows its file's changes in an open Source Control diff: a restore, an edit on disk and a stage", async () => {

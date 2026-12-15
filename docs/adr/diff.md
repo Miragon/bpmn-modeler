@@ -173,6 +173,15 @@ ordering heuristics are not. Failures throw and hosts own their error reporting.
   cost: a restored diff tab that has not resolved its panes yet reads like one that is
   opening, so the file opened beside it becomes a lone diff pane, and files of one name
   in two folders count as one.
+- VS Code's multi diff editor (Git's Compare with… in the Source Control graph, Open
+  Changes on a group) renders every file as a text diff and resolves no custom editor; its menus
+  and `TabInputTextMultiDiff` are proposed API. A button in its editor title, shown while
+  the active multi diff compares a diagram, reads the tab's runtime `textDiffs` (VS Code
+  lists only files with both versions), offers the diagrams (`diagramDiffChoices`) and opens
+  the chosen one with `vscode.diff` as an `scm` session registered before it with fixed
+  sides (`registerScm`), so a renamed file's panes meet and two commits keep their order.
+  The cost: the read relies on a proposed shape; should it change, the button never
+  shows. An added or deleted diagram offers no diagram diff.
 
 The [Node import check](../../packages/bpmn-modeler/scripts/check-diff-node.mjs) and the
 [data-library tests](../../libs/bpmn-diff/src) guard the data/browser split.

@@ -412,6 +412,46 @@ describe("DiffController.openCompareFilesDiff", () => {
     });
 });
 
+describe("DiffController.openScmDiff", () => {
+    const gitUri = (path: string, ref: string) => {
+        const query = JSON.stringify({ path, ref });
+        return { scheme: "git", path, query, toString: () => `git:${path}?${query}` } as never;
+    };
+    const MASTER = gitUri("/repo/order.bpmn", "master");
+    const RENAMED = gitUri("/repo/shipping.bpmn", "feature");
+
+    it("opens both versions as one SCM diff whose panes keep the sides it was opened with", async () => {
+        const { controller, store } = createController();
+
+        await controller.openScmDiff(MASTER, RENAMED);
+        const after = fakePanel();
+        controller.resolveDiffPane(after.panel, { uri: RENAMED } as never);
+        const before = fakePanel();
+        controller.resolveDiffPane(before.panel, { uri: MASTER } as never);
+
+        const session = store.findByUri(String(MASTER));
+        expect(session?.origin).toBe("scm");
+        expect(session?.beforeUri).toBe(String(MASTER));
+        expect(session?.afterUri).toBe(String(RENAMED));
+        expect(store.paneCountFor(String(MASTER))).toBe(1);
+        expect(store.paneCountFor(String(RENAMED))).toBe(1);
+    });
+
+    it("titles the tab with the file and both versions, as the Git extension titles its diffs", async () => {
+        const { controller } = createController();
+
+        await controller.openScmDiff(MASTER, gitUri("/repo/order.bpmn", "feature"));
+
+        expect(commands.executeCommand).toHaveBeenCalledWith(
+            "vscode.diff",
+            MASTER,
+            expect.anything(),
+            "order.bpmn (master) ↔ order.bpmn (feature)",
+            { preview: false },
+        );
+    });
+});
+
 describe("DiffController.resolveDiffPane", () => {
     it("attaches a compare-files pane to its session and bootstraps the webview", () => {
         const { controller, store } = createController();

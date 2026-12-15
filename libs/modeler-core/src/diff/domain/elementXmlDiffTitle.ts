@@ -1,8 +1,8 @@
-import { type DiffOrigin, diffOriginSupports } from "@miragon/bpmn-modeler-types/domain";
+import type { DiffOrigin } from "@miragon/bpmn-modeler-types/domain";
 
-import { uriDisplayName } from "../../kernel/domain/workspacePath";
-import { DiffRevision, DiffSideVersion, readsHead, revisionName } from "./DiffRevision";
-import { ELEMENT_XML_TITLE_INFIX, compareTabLabel } from "./diffTabLabel";
+import { DiffSideVersion } from "./DiffRevision";
+import { ELEMENT_XML_TITLE_INFIX } from "./diffTabLabel";
+import { diffVersionsLabel } from "./scmDiffTabLabel";
 
 /**
  * The title of the text diff that shows one element's XML from both sides of
@@ -15,36 +15,5 @@ export function elementXmlDiffTitle(
     before: DiffSideVersion,
     after: DiffSideVersion,
 ): string {
-    return `${elementId}${ELEMENT_XML_TITLE_INFIX}${versionsLabel(origin, before, after)}`;
-}
-
-function versionsLabel(
-    origin: DiffOrigin,
-    before: DiffSideVersion,
-    after: DiffSideVersion,
-): string {
-    const beforeName = uriDisplayName(before.uri);
-    const afterName = uriDisplayName(after.uri);
-    if (diffOriginSupports(origin, "namesFiles") || beforeName !== afterName) {
-        return compareTabLabel(beforeName, afterName);
-    }
-    const beforeVersion = revisionName(before.revision);
-    const afterVersion = revisionName(after.revision);
-    if (!diffOriginSupports(origin, "namesVersions") || !beforeVersion || !afterVersion) {
-        return beforeName;
-    }
-    if (namesNewerSideOnly(before.revision, after.revision)) {
-        return `${beforeName} (${afterVersion})`;
-    }
-    return compareTabLabel(`${beforeName} (${beforeVersion})`, `${afterName} (${afterVersion})`);
-}
-
-// Mirrors the VS Code Git extension's own diff titles (resolveTimelineOpenDiffCommand): the working tree
-// against HEAD or the index, and the index against HEAD, are titled by the newer side alone.
-function namesNewerSideOnly(before: DiffRevision, after: DiffRevision): boolean {
-    const beforeIsHead = readsHead(before);
-    if (after.kind === "working-tree") {
-        return beforeIsHead || before.kind === "index-or-head";
-    }
-    return (after.kind === "index" || after.kind === "index-or-head") && beforeIsHead;
+    return `${elementId}${ELEMENT_XML_TITLE_INFIX}${diffVersionsLabel(origin, before, after)}`;
 }

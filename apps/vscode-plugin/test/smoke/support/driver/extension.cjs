@@ -12,8 +12,12 @@ const vscode = require("vscode");
 // Beside this file: the session copies the driver into its own folder, where it reads the endpoint.
 const ENDPOINT_FILE = join(__dirname, "endpoint.json");
 
-/** JSON has no URI, so a URI travels as `{ $fileUri: path }` or, of any scheme, as `{ $uri: text }`. */
+/**
+ * JSON has no URI, so a URI travels as `{ $fileUri: path }` or, of any scheme, as `{ $uri: text }`,
+ * also inside an array, such as the resources of `vscode.changes`.
+ */
 function revived(argument) {
+    if (Array.isArray(argument)) return argument.map(revived);
     if (argument === null || typeof argument !== "object") return argument;
     if ("$fileUri" in argument) return vscode.Uri.file(String(argument.$fileUri));
     if ("$uri" in argument) return vscode.Uri.parse(String(argument.$uri));

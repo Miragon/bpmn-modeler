@@ -1,5 +1,6 @@
 import { MERGE_SIDES, type MergeSide } from "@miragon/bpmn-modeler-types/domain";
 
+import { hasFileExtension } from "../../kernel/domain/modelerFileExtension";
 import { ConflictStageFacts } from "./conflictFacts";
 
 /** The sides of a conflict the merge view opens; the ancestor is absent when both sides added the file. */
@@ -21,7 +22,7 @@ export type ConflictReading =
 
 /** Whether the merge view opens a file of this name at all, before Git is asked about it. */
 export function isMergeViewCandidate(fileName: string): boolean {
-    return fileName.toLowerCase().endsWith(".bpmn");
+    return hasFileExtension(fileName, ".bpmn");
 }
 
 /**
