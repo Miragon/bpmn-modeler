@@ -101,11 +101,14 @@ the merged text, which brings it back, so the edit flickers away for one import 
 0.33 s on a small model, 1.25 s at 2000 nodes in the crossing simulation). An edit of the same
 element made in that window crosses the core's own merged write: it loses to the user's earlier
 edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
-per merge in the editor queue, three times when the merged text warns: a merge takes 21 ms at
-500 nodes and 67 ms at 2000 (41 and 168 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
-2026-12-15), and later syncs wait that long. At 2000 nodes the list rule takes 13 ms of that, 17 ms
-where a route both changed needs its ends read, and the flow rule 5 ms, 16 ms where the merged
-text draws a flow detached and both sides are read. A move at one end of a flow crossing a move at
+per merge in the editor queue, three times when the merged text warns: a merge takes 29 ms at
+500 nodes and 103 ms at 2000 (50 and 210 ms with a warning, 31 and 126 ms where a route both
+changed needs its ends read; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), and later syncs
+wait that long. At 2000 nodes the list rule takes 34 ms of that and the flow rule 8 ms, 24 ms where
+the merged text draws a flow detached and both sides are read. Both read each text through one tag
+reader that stops a tag at the next `<`, so a crafted text costs linear time; that reader costs the
+clean merge about 14 ms at 2000 nodes over the patterns it replaced, which backtracked
+polynomially. A move at one end of a flow crossing a move at
 its other end or a bend edit of the flow still merges into a route neither drew while its ends
 touch their shapes, as these are edits of different elements. A rename that also gives the DI
 node a new id, which no bpmn-js edit does, makes the list that side's alone, so two changes of it
