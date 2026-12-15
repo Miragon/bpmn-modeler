@@ -64,7 +64,13 @@ export class HostDocument {
     private currentRevision = 0;
     private dirty = false;
     private readonly versions: HostTextVersion[];
-    private lastSync: { readonly revision: number; readonly content: string } | undefined;
+    private lastWrite:
+        | {
+              readonly revision: number;
+              readonly content: string;
+              readonly importedText: string | undefined;
+          }
+        | undefined;
     private readonly crossingEdits: CrossingEdits;
     private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
 
@@ -95,12 +101,16 @@ export class HostDocument {
 
     /**
      * The text a page write at `revision` is merged against, as `PageSyncBase`
-     * answers it: the base the write carries, else the content of the page's
-     * last sync at that revision.
+     * answers it: the content of the page's last write at that revision, sync
+     * or flush, unless the write carries an import that write was not made on;
+     * else the base the write carries.
      */
     baseOf(revision: number, baseContent?: string): string | undefined {
-        if (baseContent !== undefined) return baseContent;
-        return this.lastSync?.revision === revision ? this.lastSync.content : undefined;
+        const last = this.lastWrite?.revision === revision ? this.lastWrite : undefined;
+        if (last && (baseContent === undefined || baseContent === last.importedText)) {
+            return last.content;
+        }
+        return baseContent;
     }
 
     /** EditorSessionStore.ts:142: a sync without a revision is current only before the first outside change. */
@@ -127,7 +137,7 @@ export class HostDocument {
     receiveWebviewWrite(
         content: string,
         documentRevision: number | undefined,
-        { via, baseContent }: PageWrite = { via: "sync" },
+        { baseContent }: PageWrite = { via: "sync" },
     ): WebviewWriteResult {
         // writeBaseRevision: a sync without a revision was made on the opened text.
         const revision = documentRevision ?? 0;
@@ -135,8 +145,11 @@ export class HostDocument {
         try {
             return this.writeOrMerge(content, documentRevision, base);
         } finally {
-            // EditorDocumentSync.sync: the page's next sync there is made on this text, whatever became of it.
-            if (via === "sync") this.lastSync = { revision, content };
+            // EditorDocumentSync.sync: the page's next write there is made on this text, whatever became of it.
+            const importedText =
+                baseContent ??
+                (this.lastWrite?.revision === revision ? this.lastWrite.importedText : undefined);
+            this.lastWrite = { revision, content, importedText };
         }
     }
 

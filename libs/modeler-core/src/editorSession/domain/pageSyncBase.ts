@@ -13,21 +13,35 @@ export type PageEditAt = Pick<PageEdit, "revision" | "baseContent">;
 
 /**
  * The text a page edit was made on, so an edit that crossed an outside change
- * can be merged however far the document moved on: the page sends the text it
- * imported with its first edit after that import, and every later sync at that
- * revision is made on the content of the one before it, which the core has
- * since it processes syncs in order. A save's flush does not move the page's
- * own text, so it moves nothing here either.
+ * can be merged however far the document moved on. Every export of the page,
+ * a sync's or a save flush's, is made from the canvas the one before it was
+ * made from, and the core processes them in order, so an edit at a revision is
+ * made on the content of the edit processed there last, whatever became of it.
+ * Before that, it is made on the text the page imported, which the page sends
+ * with its exports until a sync carried it. It sends it again after a flush,
+ * which the core may never write, so an edit that names the import the last
+ * edit was made on is made on that edit too.
  */
 export class PageSyncBase {
-    private lastSync: { readonly revision: number; readonly content: string } | undefined;
+    private last:
+        | {
+              readonly revision: number;
+              readonly content: string;
+              readonly importedText: string | undefined;
+          }
+        | undefined;
 
-    baseOf(edit: PageEditAt): string | undefined {
-        if (edit.baseContent !== undefined) return edit.baseContent;
-        return this.lastSync?.revision === edit.revision ? this.lastSync.content : undefined;
+    baseOf({ revision, baseContent }: PageEditAt): string | undefined {
+        const last = this.last?.revision === revision ? this.last : undefined;
+        if (last && (baseContent === undefined || baseContent === last.importedText)) {
+            return last.content;
+        }
+        return baseContent;
     }
 
-    processed({ via, revision, content }: PageEdit): void {
-        if (via === "sync") this.lastSync = { revision, content };
+    processed({ revision, content, baseContent }: PageEdit): void {
+        const importedText =
+            baseContent ?? (this.last?.revision === revision ? this.last.importedText : undefined);
+        this.last = { revision, content, importedText };
     }
 }
