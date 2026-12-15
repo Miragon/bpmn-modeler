@@ -88,6 +88,11 @@
 }
 
 /* The issue list: a popover on the raised surface. */
+.djs-container.bpmnlint-active {
+    /* The vendor colours the message and the rule with it; its default is bpmn-io's dark text in every mode. */
+    --bjsl-font-color: var(--modeler-text, hsl(225, 10%, 15%));
+}
+
 .djs-container.bpmnlint-active .bjsl-issues {
     padding: 10px 12px;
     border: 1px solid var(--modeler-line, hsl(225, 10%, 75%));
