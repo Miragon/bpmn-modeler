@@ -182,6 +182,26 @@ describe("mixedBpmnProperties", () => {
             [],
         ],
         [
+            "passes a documentation the merge took from the other side whole",
+            {
+                base: process([]),
+                ours: process(["Ours"]),
+                theirs: process(["Ours", "More"]),
+                merged: process(["Ours", "More"]),
+            },
+            [],
+        ],
+        [
+            "passes a documentation only one side changed whatever the merged text holds",
+            {
+                base: process(["Old"]),
+                ours: process(["Old"]),
+                theirs: process(["New"]),
+                merged: process([]),
+            },
+            [],
+        ],
+        [
             "finds a documentation the merge dropped that both sides hold differently",
             {
                 base: process([]),
@@ -509,6 +529,29 @@ describe("mixedBpmnProperties", () => {
                 theirs: conditioned("Theirs"),
             }),
         ).toEqual([{ elementId: "Flow_1", property: "documentation" }]);
+    });
+
+    it("reads a list as the renaming side's alone where the DI node has no id to pair it by", () => {
+        const route = (flowId: string, ...points: (readonly [number, number])[]) =>
+            definitions(
+                "",
+                [
+                    `      <bpmndi:BPMNEdge bpmnElement="${flowId}">`,
+                    ...points.map(([x, y]) => `        <di:waypoint x="${x}" y="${y}" />`),
+                    "      </bpmndi:BPMNEdge>",
+                    '      <bpmndi:BPMNShape id="Loose_di">',
+                    '        <dc:Bounds x="0" y="0" width="10" height="10" />',
+                    "      </bpmndi:BPMNShape>",
+                ].join("\n"),
+            );
+
+        expect(
+            mixedBpmnProperties(route("Flow_9", START, [200, 90], END, [400, 100]), {
+                base: route("Flow_1", START, [200, 60], END),
+                ours: route("Flow_9", START, [200, 90], END),
+                theirs: route("Flow_1", START, [200, 60], END, [400, 100]),
+            }),
+        ).toEqual([]);
     });
 
     it("reads an edge without waypoints as a route of none", () => {

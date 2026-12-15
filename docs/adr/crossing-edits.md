@@ -58,11 +58,14 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the merge is refused as `sameProperty`: where both changed one such list on lines the line merge
   can join, it kept two documentations, of which the properties panel shows the first, or a route
   neither drew, and no warning told ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)).
-  A list is read under the id its element has in each text, so a rename on one side and a change
-  of that element's list on the other merge. A route a side changed together with a move of the
-  flow's source or target shape is left out: the move rewrote it, so the two edited different
-  elements. The rule reads the text, not moddle, so it adds no parse; it lives in `libs/shared`
-  beside the line merge, not in it, because the browser specs' emulated host applies it too.
+  A list is read under its element's base id, which the DI node of a renamed element keeps, so a
+  rename on one side and a change of that element's list on the other merge, and two changes of
+  one list are refused where a side also renamed it. A route a side changed together with a move
+  of the flow's source or target shape is left out: the move rewrote it, so the two edited
+  different elements. A data association's ends are the element that holds it and the elements
+  its `sourceRef` and `targetRef` children name. The rule reads the text, not moddle, so it adds
+  no parse; it lives in `libs/shared` beside the line merge, not in it, because the browser specs'
+  emulated host applies it too.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -96,11 +99,12 @@ element made in that window crosses the core's own merged write: it loses to the
 edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
 per merge in the editor queue, three times when the merged text warns: a merge takes 19 ms at
 500 nodes and 67 ms at 2000 (39 and 167 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
-2026-12-10), and later syncs wait that long; the list check adds about 8 ms at 2000 nodes
-(2026-12-15). A move at one end of a flow crossing a move at its other end or a bend edit of the
-flow still merges into a route neither drew, as these are edits of different elements; a route
-both changed with no move of its ends is refused. Where one side also renames the element, its
-list counts as that side's alone, so two changes of one list still merge.
+2026-12-10), and later syncs wait that long; the list check takes 13 ms at 2000 nodes and 17 ms
+where a route both changed needs its ends read (3 and 4 ms at 500; 2026-12-15). A move at one end
+of a flow crossing a move at its other end or a bend edit of the flow still merges into a route
+neither drew, as these are edits of different elements; a route both changed with no move of its
+ends is refused. A rename that also gives the DI node a new id, which no bpmn-js edit does, makes
+the list that side's alone, so two changes of it still merge.
 On a 4-node model with four people about a fifth of
 the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
 are each valid but do not fit together (a shape the peer moved and a flow the user drew to its old
