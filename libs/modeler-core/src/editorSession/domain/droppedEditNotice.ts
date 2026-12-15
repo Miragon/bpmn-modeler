@@ -230,7 +230,7 @@ const SOURCE_TEXT: Record<UnwrittenEditSource, string> = {
 };
 
 const MERGE_REFUSAL_LOG: Record<MergeRefusal, string> = {
-    noBase: "no text of that revision is kept to merge it with",
+    noBase: "the text it was made on is not known",
     sameLines:
         "it and the document's change touch the same lines, and the document's change was kept",
     lineBound: `one of the changes takes more than ${MAX_LINE_EDITS} line edits`,

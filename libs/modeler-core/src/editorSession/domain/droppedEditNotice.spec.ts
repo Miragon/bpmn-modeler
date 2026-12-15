@@ -389,7 +389,7 @@ describe("droppedEditLogLine", () => {
     });
 
     it.each<[MergeRefusal, string]>([
-        ["noBase", "no text of that revision is kept to merge it with"],
+        ["noBase", "the text it was made on is not known"],
         [
             "sameLines",
             "it and the document's change touch the same lines, and the document's change was kept",
