@@ -1757,6 +1757,9 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 local: `${local.kind} ${local.elementId}`,
                                 peer: `${peer.kind} ${peer.elementId}`,
                                 relation,
+                                ...(relation === "same"
+                                    ? { element: classes.get(local.elementId) ?? "missing" }
+                                    : {}),
                                 strategy: strategyName,
                                 outcome,
                                 ...checks,
