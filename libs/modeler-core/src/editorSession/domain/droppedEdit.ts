@@ -116,6 +116,6 @@ export function droppedPageEdit({ reason, ...lost }: PageEditLoss): PageDroppedE
 }
 
 /** The drop for a script tab's edit the core did not write, naming the element of the script. */
-export function droppedScriptEdit(element: EditedElement, _cause: ScriptLossCause): HostDroppedEdit {
-    return { cause: "scriptRefused", elements: [element] };
+export function droppedScriptEdit(element: EditedElement, cause: ScriptLossCause): HostDroppedEdit {
+    return { cause, elements: [element] };
 }

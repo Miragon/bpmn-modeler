@@ -22,19 +22,16 @@ import { ScriptFileStore } from "./ScriptFileStore";
 import { ScriptTargetResolver } from "./ScriptTargetResolver";
 import { ScriptXmlService } from "./ScriptXmlService";
 
-interface DocumentWriter {
-    readonly writer: CurrentTextWriter;
-    readonly report: UnwrittenScriptReport;
-}
-
 /**
  * Keeps the host's inline-script tabs in step with the model: which scripts
  * have a tab, the open-script list the webview locks, the edits each tab
  * streams into the model, and a model change or removal reaching the tab. An
  * edit no page takes, its page torn down or reloading, is written into the
  * document by the core, over the script the tab last agreed on with the
- * document; a script changed outside since is kept and shown in the tab. The
- * host only writes files and shows tabs, behind {@link ScriptEditorPort}.
+ * document; a script changed outside since is kept and shown in the tab. An
+ * edit that neither reached a page nor was written is reported, kept, and
+ * tried again when the page loads and before a flush. The host only writes
+ * files and shows tabs, behind {@link ScriptEditorPort}.
  */
 export class ScriptTabService {
     private readonly tabs = new OpenScriptTabs();
@@ -44,7 +41,11 @@ export class ScriptTabService {
     /** Per tab path: the script its tab and the document last agreed on. */
     private readonly agreements = new Map<string, ScriptAgreement>();
 
-    private document: DocumentWriter | undefined;
+    /** Per tab path: the edit that neither reached a page nor was written. */
+    private readonly unwritten = new Map<string, string>();
+
+    private report: UnwrittenScriptReport | undefined;
+    private writer: CurrentTextWriter | undefined;
 
     /** Tabs the host is still opening; a second open of the script reveals only once the tab is there. */
     private readonly pendingOpens = new Map<string, Promise<void>>();
@@ -139,25 +140,29 @@ export class ScriptTabService {
         await this.scriptEditor.updateTabContent(tabPath, change.content);
     }
 
-    /** The editor's webview (re)loaded: locks its open scripts again. */
+    /** The editor's webview (re)loaded: locks its open scripts again and streams its tabs' unwritten edits. */
     resync(editorId: string): Promise<void> {
         this.broadcastOpenScripts(editorId);
+        this.retryUnwritten(editorId);
         return Promise.resolve();
     }
 
     /**
-     * Only where the core counts the document's revisions, so a page that
-     * synced on an older revision has its edit merged, not written over.
+     * The writer comes only where the core counts the document's revisions,
+     * so a page that synced on an older revision has its edit merged, not
+     * written over.
      */
     serveDocument(report: UnwrittenScriptReport, writer?: CurrentTextWriter): void {
-        if (writer) this.document = { writer, report };
+        this.report = report;
+        this.writer = writer;
     }
 
-    /** Has every edit waiting in the editor's tabs reach its page or the document now. */
+    /** Has every edit waiting in the editor's tabs, or left unwritten, reach its page or the document now. */
     async drain(editorId: string): Promise<void> {
         const tabPaths = this.tabs.ofEditor(editorId).map(([tabPath]) => tabPath);
         if (tabPaths.length === 0) return;
         const started = Date.now();
+        this.retryUnwritten(editorId);
         await Promise.all(tabPaths.map((tabPath) => this.contentStream.flush(tabPath)));
         this.logger.logDebug(
             `${uriDisplayName(editorId)}: drained the script tabs in ${Date.now() - started} ms`,
@@ -198,6 +203,7 @@ export class ScriptTabService {
     private streamEdit(tabPath: string, content: string): void {
         const tab = this.tabs.get(tabPath);
         if (tab) {
+            this.unwritten.delete(tabPath);
             this.contentStream.push(tabPath, tab, content);
         }
     }
@@ -258,13 +264,12 @@ export class ScriptTabService {
     /** Writes an edit no page took into the document, over the script the tab last agreed on. */
     private async writeEdit(tabPath: string, tab: OpenScriptTab, content: string): Promise<void> {
         if (!this.agreements.has(tabPath)) return;
-        if (!this.document) {
-            this.logUnwritten(tab, "unserved");
+        if (!this.writer) {
+            this.keepUnwritten(tabPath, tab, content, "unserved");
             return;
         }
-        const { writer, report } = this.document;
         try {
-            const { write, result } = await writer.rewriteCurrentText(tab.editorId, (text) =>
+            const { write, result } = await this.writer.rewriteCurrentText(tab.editorId, (text) =>
                 this.scriptXml.rewriteScript(text, { ...tab, content }, (inDocument) =>
                     (this.agreements.get(tabPath) ?? ScriptAgreement.unknown()).decide(
                         inDocument,
@@ -277,7 +282,7 @@ export class ScriptTabService {
             if (decision.kind === "refused") {
                 this.showDocumentScript(tabPath, decision.documentScript);
                 await this.scriptEditor.updateTabContent(tabPath, decision.documentScript);
-                report.reportUnwrittenScript(
+                this.report?.reportUnwrittenScript(
                     tab.editorId,
                     { elementId: tab.elementId, elementName },
                     "scriptRefused",
@@ -288,12 +293,40 @@ export class ScriptTabService {
                 await this.scriptEditor.closeTab(tabPath);
                 this.logUnwritten(tab, "gone");
             } else if (write === "refused") {
-                this.logUnwritten(tab, "writeRefused");
+                this.keepUnwritten(tabPath, tab, content, "writeRefused", elementName);
             } else {
                 this.agree(tabPath, (agreed) => agreed.agreedOn(content));
             }
         } catch (error) {
             this.logger.logError(error instanceof Error ? error : new Error(String(error)));
+            this.keepUnwritten(tabPath, tab, content, "failed");
+        }
+    }
+
+    /** Tells the user, and keeps the edit for its tab's next try unless the tab is gone. */
+    private keepUnwritten(
+        tabPath: string,
+        tab: OpenScriptTab,
+        content: string,
+        reason: "writeRefused" | "failed" | "unserved",
+        elementName?: string,
+    ): void {
+        if (this.agreements.has(tabPath)) this.unwritten.set(tabPath, content);
+        this.logUnwritten(tab, reason);
+        this.report?.reportUnwrittenScript(
+            tab.editorId,
+            { elementId: tab.elementId, ...(elementName !== undefined && { elementName }) },
+            "scriptUnwritten",
+        );
+    }
+
+    /** A newer edit on its way carries the whole tab, so the unwritten one waits for its outcome. */
+    private retryUnwritten(editorId: string): void {
+        for (const [tabPath, tab] of this.tabs.ofEditor(editorId)) {
+            const content = this.unwritten.get(tabPath);
+            if (content !== undefined && !this.contentStream.pending(tabPath)) {
+                this.contentStream.push(tabPath, tab, content);
+            }
         }
     }
 
@@ -303,7 +336,9 @@ export class ScriptTabService {
         this.agree(tabPath, (agreed) => agreed.agreedOn(script));
     }
 
+    /** Settles the tab's unwritten edit too: it reached a page or the document, or the document's script replaced it. */
     private agree(tabPath: string, next: (agreed: ScriptAgreement) => ScriptAgreement): void {
+        this.unwritten.delete(tabPath);
         const agreed = this.agreements.get(tabPath);
         if (agreed) this.agreements.set(tabPath, next(agreed));
     }
@@ -326,6 +361,7 @@ export class ScriptTabService {
     private forget(tabPath: string): string | undefined {
         this.contentStream.stop(tabPath);
         this.agreements.delete(tabPath);
+        this.unwritten.delete(tabPath);
         return this.tabs.untrack(tabPath)?.editorId;
     }
 

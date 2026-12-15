@@ -47,6 +47,11 @@ export class ScriptContentStream {
         await this.senders.get(tabPath)?.flush();
     }
 
+    /** Whether an edit of the tab waits or is on its way. */
+    pending(tabPath: string): boolean {
+        return this.senders.get(tabPath)?.pending() ?? false;
+    }
+
     /** Drops the tab's pending edit and forgets the tab. */
     stop(tabPath: string): void {
         this.cancel(tabPath);

@@ -51,6 +51,10 @@ interface CauseWording {
     readonly whenFileShown?: string;
 }
 
+function scriptEdit(named: string | undefined): string {
+    return `Your edit of ${named ? `the script of ${named}` : "a script"}`;
+}
+
 // A stale revision never says who changed the file: the user's own text
 // editor, an undo, format-on-save or Git cause one as often as a peer.
 const WORDING: Record<DroppedEditCause, CauseWording> = {
@@ -61,7 +65,7 @@ const WORDING: Record<DroppedEditCause, CauseWording> = {
     },
     writeRefused: { outcome: same("could not be written to the file") },
     scriptRefused: {
-        oneEdit: (named) => `Your edit of ${named ? `the script of ${named}` : "a script"}`,
+        oneEdit: scriptEdit,
         outcome: { one: "was not written", several: "were not written" },
         reason: {
             one: "the file's script changed at the same time, and the script tab now shows the file's script",
@@ -69,7 +73,14 @@ const WORDING: Record<DroppedEditCause, CauseWording> = {
                 "the file's scripts changed at the same time, and their tabs now show the file's scripts",
         },
     },
-    scriptUnwritten: { outcome: same("") },
+    scriptUnwritten: {
+        oneEdit: scriptEdit,
+        outcome: same("could not be written to the file"),
+        reason: {
+            one: "the script tab still shows it",
+            several: "their script tabs still show them",
+        },
+    },
     exportFailed: {
         outcome: same("could not be written to the file"),
         reason: same("the editor could not export it"),
@@ -297,18 +308,21 @@ export function refusedForOutsideChangeLogLine(
 
 /**
  * Why the core did not write a script tab's edit: the script changed outside,
- * it is gone, the host refused the write, or no page took the edit where the
- * core writes no document.
+ * it is gone, the host refused the write, the write failed, or no page took
+ * the edit where the core writes no document. The last three are tried again.
  */
 export type UnwrittenScriptEdit = "refused" | "gone" | "writeRefused" | "failed" | "unserved";
+
+const TRIED_AGAIN = "it is tried again when the page loads and before a save or deploy";
 
 const SCRIPT_EDIT_LOG_REASON: Record<UnwrittenScriptEdit, (elementId: string) => string> = {
     refused: (elementId) =>
         `the document's script of ${elementId} changed since the tab last matched it; the tab now shows the document's script`,
     gone: (elementId) => `the document has no script of ${elementId} any more; its tab was closed`,
-    writeRefused: () => "the document did not take the write",
-    failed: () => "",
-    unserved: () => "no editor page took it, and the core writes no script into this document",
+    writeRefused: () => `the document did not take the write; ${TRIED_AGAIN}`,
+    failed: () => `the write failed; ${TRIED_AGAIN}`,
+    unserved: () =>
+        `no editor page took it, and the core writes no script into this document; ${TRIED_AGAIN}`,
 };
 
 /** The output-channel line for a script tab's edit the core did not write. */
