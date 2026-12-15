@@ -12,6 +12,11 @@ export {
     SPEC_FILE,
     TYPESCRIPT_FILE,
 } from "./domain/fileKinds";
+export type { FunctionBody } from "./domain/functionBody";
 export type { ImportGraph } from "./domain/importGraph";
+export type { MemberList } from "./domain/memberList";
 export { ENTRY_FOLDERS, roleOf } from "./domain/roleFolders";
 export type { Role } from "./domain/roleFolders";
+export type { SpecHelperCalls } from "./domain/specHelperCalls";
+export type { ListedStatement, StatementList } from "./domain/statementList";
+export type { TypeAliasBody } from "./domain/typeAliasBody";
