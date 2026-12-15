@@ -25,10 +25,10 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Where.** On the host, in the editor queue: only the host holds the current text and orders the
   writes, while the page may not yet have imported the text it would merge with.
 - **Base.** The text the page made the edit on ([Base of a page edit](#base-of-a-page-edit)), never
-  `latestDocumentSync`. After each sync the core processed, merged or not, that sync's text is the
-  base of the page's next one, because the page's next edit is made on it: that edit is then merged
-  as its own change, and neither undoes the merged edit nor brings back a refused one. A sync with
-  no known base is dropped.
+  `latestDocumentSync`. After each sync or save flush the core processed, merged or not, its text is
+  the base of the page's next edit at that revision, because the page's next export is made from
+  the same canvas: that edit is then merged as its own change, and neither undoes the merged edit
+  nor brings back a refused one. An edit with no known base is dropped.
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
   made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
   and a save flush counts it as safe.
@@ -99,13 +99,13 @@ then lands on the other side of it.
 
 ### Base of a page edit
 
-The BPMN page sends, with its first sync after an import and with a save flush's export made on
-that import, the text it imported (`baseContent` on `SyncDocumentCommand` and
-`DocumentFlushedCommand`). The core keeps one slot per editor session (`PageSyncBase` in
-`editorSession`): the text and revision of the page's last sync, replaced after every sync it
-processed, merged, refused or dropped. A sync's base is the text it carries, else the slot's text
-when the sync is at the slot's revision. A save flush's write takes the same base and leaves the
-slot alone, as the page's next sync is made on its own last export, not on the flushed one.
+The BPMN page sends the text it imported (`baseContent` on `SyncDocumentCommand` and
+`DocumentFlushedCommand`) with its exports after an import until a sync carried it: the first sync,
+and every save flush before it. The core keeps one slot per editor session (`PageSyncBase` in
+`editorSession`): the revision and content of the page edit it processed last, sync or save flush,
+merged, refused or dropped, and the import that edit was made on. An edit at the slot's revision
+that names no import, or the slot's import, is made on the slot's content; any other edit on the
+text it names.
 
 - **Why the page says it.** The core kept the texts of the last 16 revisions and guessed which one
   a page had imported, first from what it had sent, then from a message the page sent after each
@@ -118,6 +118,20 @@ slot alone, as the page's next sync is made on its own last export, not on the f
   carries the base that export was made on, and the newer import's base waits for the next sync. An
   import that fails leaves the base for the next sync. A sync that carries none (after an import
   without content, or on a page that never sends one) is merged only on the slot.
+- **Why a flush moves the slot.** A flush exports the canvas the page's next sync is exported from,
+  so that sync is made on the flushed text, whatever the core did with it. Merged on the text
+  before the flush, a peer that read the saved file and changed what the flush changed clashed
+  with the flush's own change, and the page's next edit was dropped.
+- **Why the import is compared.** The page cannot tell whether the core wrote its flush: the reply
+  can come after the core stopped waiting, or answer the standalone app's own flush, which the core
+  ignores. So the page names its import again with its next sync, and the core tells an edit made
+  after a flush it processed from one made on a newer import by the text named. At one revision a
+  page imports the text the document holds, the last edit the core wrote there, so it finds the
+  same import again only where that write failed; it then merges on the edit the write failed with.
+- **Order.** The core takes a page's edits in the order the page posted them. A sync exported
+  before a flush but posted after it lacks the input the flush applied, and merged on the flushed
+  text it takes that input out of the document until the page's next sync, which carries it, is
+  merged on top: the document holds every edit again, but the page briefly shows it without.
 - **Hosts.** Only the BPMN page sends it (`sendsEditBase` on `WebviewDocumentSync`), because only
   BPMN edits are merged; only the core that counts the revisions keeps the slot and reads it.
   IntelliJ's bridge passes the field through to the core, which drops a crossing edit there; the
@@ -128,7 +142,8 @@ characters per editor); flow control, one unreported send per page, which stalls
 misses a report. Costs: the first sync after each import (on open, on reload, after an outside
 change or a merge the core renders) carries the whole imported text, and so does every save flush
 before that sync, so such an edit sends the text at least twice, on IntelliJ through JCEF and the
-bridge for nothing; the core keeps one more text per editor session.
+bridge for nothing; the core keeps two more texts per editor session, the last edit and its import,
+and compares a named import with the slot's once per such edit.
 
 ### What an edit writes
 
