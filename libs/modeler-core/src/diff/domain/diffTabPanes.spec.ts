@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { compareTabLabel, mergeResultTabLabel, mergeTabLabel } from "./diffTabLabel";
 import { diffTabAwaitsPaneOf, diffTabsWantingNoPaneOf, type OpenTabs } from "./diffTabPanes";
+import { mergePaneBasename } from "./mergePaneName";
 
 const ORDER = "file:///repo/order.bpmn";
 const HEAD = 'git:/repo/order.bpmn?{"path":"/repo/order.bpmn","ref":"HEAD"}';
@@ -9,6 +10,9 @@ const PARENT = 'git:/repo/order.bpmn?{"path":"/repo/order.bpmn","ref":"1a2b3c4^"
 const COMMIT = 'git:/repo/order.bpmn?{"path":"/repo/order.bpmn","ref":"1a2b3c4"}';
 const RATES_PARENT = 'git:/repo/rates.bpmn?{"path":"/repo/rates.bpmn","ref":"1a2b3c4^"}';
 const RATES_COMMIT = 'git:/repo/rates.bpmn?{"path":"/repo/rates.bpmn","ref":"1a2b3c4"}';
+const MERGE_PANES = (["current", "incoming"] as const).map(
+    (side) => `bpmn-merge:/repo/${mergePaneBasename("order.bpmn", side)}`,
+);
 
 describe("diffTabsWantingNoPaneOf", () => {
     it.each<[string, string[][], number]>([
@@ -20,11 +24,7 @@ describe("diffTabsWantingNoPaneOf", () => {
         ["a diff of two commits whose second pane has not come", [[PARENT]], 0],
         ["a diff of two commits of another file", [[RATES_PARENT, RATES_COMMIT]], 0],
         ["a diff of a renamed file, by its newer name", [[RATES_PARENT, COMMIT]], 1],
-        [
-            "a merge view, whose panes name its sides",
-            [["bpmn-merge:/repo/order.current.bpmn", "bpmn-merge:/repo/order.incoming.bpmn"]],
-            0,
-        ],
+        ["a merge view, whose panes name its sides", [MERGE_PANES], 0],
         [
             "each diff of the file once",
             [[HEAD, ORDER], [PARENT, COMMIT], [HEAD], [RATES_PARENT, RATES_COMMIT]],
@@ -41,7 +41,6 @@ const MERGE_LABEL = mergeTabLabel("order.bpmn", {
     current: { side: "current", role: "branch", ref: "main" },
     incoming: { side: "incoming", role: "upstream", ref: "feature" },
 });
-const MERGE_PANES = ["bpmn-merge:/repo/order.current.bpmn", "bpmn-merge:/repo/order.incoming.bpmn"];
 const OTHER = "file:///repo/other.bpmn";
 
 describe("diffTabAwaitsPaneOf", () => {

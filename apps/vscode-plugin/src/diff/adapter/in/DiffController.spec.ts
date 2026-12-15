@@ -360,14 +360,17 @@ describe("DiffController beside a merge view", () => {
         expect(controller.shouldResolveAsDiff(uri("file", ORDER))).toBe(false);
     });
 
-    it("still resolves the working file as a diff pane beside a real SCM diff of it while the merge view is open", () => {
-        const { controller } = createController();
+    it("still resolves the working file as a diff pane beside a real SCM diff of it while the merge view shows both panes", async () => {
+        const ctx = createController();
+        const uris = await openMergeView(ctx);
+        ctx.controller.resolveDiffPane(fakePanel().panel, mergeDoc(uris.current));
+        ctx.controller.resolveDiffPane(fakePanel().panel, mergeDoc(uris.incoming));
         tabs.push(
             { input: undefined, label: mergeTabLabel("order.bpmn", MERGE_CAPTIONS) },
             { input: undefined, label: "order.bpmn (Working Tree)" },
         );
 
-        expect(controller.shouldResolveAsDiff(uri("file", ORDER))).toBe(true);
+        expect(ctx.controller.shouldResolveAsDiff(uri("file", ORDER))).toBe(true);
     });
 
     it("resolves a bpmn-merge document as a diff pane, live or ended", () => {

@@ -6,8 +6,9 @@ export type MergePaneName = MergeSide | "result";
 /**
  * The name a merge pane's document carries: the side before the extension
  * (`order.bpmn` → `order.current.bpmn`). VS Code labels a restored merge tab
- * from these names, so that label never names the working file, and the
- * custom editor's `*.bpmn` pattern still matches.
+ * from these names, so that label never names the working file, and the two
+ * panes never pass for two other versions of it, as a diff of two commits
+ * shows. The custom editor's `*.bpmn` pattern still matches.
  */
 export function mergePaneBasename(fileName: string, side: MergePaneName): string {
     const extensionStart = fileName.lastIndexOf(".");
