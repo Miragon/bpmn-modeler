@@ -207,8 +207,10 @@ failing session hooks); the price is indirection.
 - Only tab handling is host API for inline scripts, so the host's `ScriptEditorPort` holds
   tab operations and host events and nothing else. Which scripts have a tab, which file a
   script gets, streaming a tab's edits into the model and what the webview's script
-  commands mean are the core's on both hosts; an edit still waiting to stream when its
-  editor closes is dropped on both. `ScriptFileStore` keeps scripts below the workspace
+  commands mean are the core's on both hosts, and so is writing an edit no page took into
+  the document ([BPMN editor undo](bpmn-editor-undo.md)): no host reads a tab back or
+  writes a script into the diagram. An edit still waiting to stream when its editor closes
+  is dropped on both. `ScriptFileStore` keeps scripts below the workspace
   root's config folder (the OS temp folder for a diagram that is not a file); a failed
   workspace lookup rejects instead of moving scripts somewhere the user did not configure.
 - The element ID review ([IDs from names](bpmn-modeler-features.md#ids-from-names)) is drawn
