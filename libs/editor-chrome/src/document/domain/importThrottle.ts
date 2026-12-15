@@ -1,3 +1,5 @@
+import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
+
 /**
  * The least time between the end of one host import and the start of the
  * next while pushes keep coming. A typing peer pushes about every 200 ms, so a
@@ -12,9 +14,6 @@ export const IMPORT_THROTTLE_MIN_MS = 300;
  */
 export const HIDDEN_IMPORT_FLOOR_MS = 4_000;
 export const HIDDEN_IMPORT_FACTOR = 6;
-
-/** Whether the host shows the page or keeps it hidden behind another tab. */
-export type ImportCadence = "shown" | "hidden";
 
 /** How long after an import of `lastImportMs` the next one of a stream may start. */
 export function importWindowMs(cadence: ImportCadence, lastImportMs: number): number {

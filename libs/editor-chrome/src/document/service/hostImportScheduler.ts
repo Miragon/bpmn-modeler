@@ -1,4 +1,6 @@
-import { HostImportThrottle, type ImportCadence } from "../domain/importThrottle";
+import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
+
+import { HostImportThrottle } from "../domain/importThrottle";
 
 interface HostText {
     readonly content: string | undefined;

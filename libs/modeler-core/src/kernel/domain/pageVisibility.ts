@@ -1,3 +1,5 @@
+import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
+
 /** An editor's or diff pane's page: drawn, alive behind another tab, or torn down until it is shown again. */
 export type PageVisibility = "shown" | "keptHidden" | "unloaded";
 
@@ -28,7 +30,7 @@ export function postsNow(page: PageVisibility | undefined): boolean {
 }
 
 /** How a document render reaches a page: imported at the shown cadence, or at the hidden one. */
-export type DocumentDelivery = "shown" | "hidden";
+export type DocumentDelivery = ImportCadence;
 
 /**
  * A page kept hidden still imports the document, at a slower cadence: script

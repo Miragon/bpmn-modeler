@@ -6,6 +6,7 @@ import {
     SyncDocumentCommand,
 } from "@miragon/bpmn-modeler-shared";
 import { serializeAsync } from "@miragon/bpmn-modeler-types";
+import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
 
 import {
     HostDocumentReadability,
@@ -13,12 +14,7 @@ import {
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
-import {
-    importCadence,
-    type ImportCadence,
-    importsOnShow,
-    showsAgain,
-} from "../domain/importThrottle";
+import { importCadence, importsOnShow, showsAgain } from "../domain/importThrottle";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
