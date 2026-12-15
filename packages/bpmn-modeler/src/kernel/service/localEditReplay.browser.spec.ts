@@ -97,8 +97,11 @@ class Session {
 
     modeler!: BpmnModelerHandle;
 
+    panel!: HTMLElement;
+
     async open(xml = BASE_XML): Promise<this> {
         const { container, panel } = mountWithPanel(600, 500);
+        this.panel = panel;
         const options: CreateModelerOptions & SurfaceLossOptions = {
             engine: "c7",
             propertiesPanel: { parent: panel },
@@ -242,6 +245,25 @@ describe("a committed rename across reloadDiagram", () => {
 });
 
 describe("a committed property across reloadDiagram", () => {
+    it("applies a name typed into the panel again when the peer set another property", async () => {
+        const open = await openSession();
+        open.modeler.selection.selectElementsByIds(["Task_1"]);
+        const nameField = () =>
+            open.panel.querySelector<HTMLTextAreaElement>("#bio-properties-panel-name");
+        await expect.poll(() => nameField()?.value).toBe("A");
+        nameField()!.value = "Approve order";
+        nameField()!.dispatchEvent(new Event("input", { bubbles: true }));
+        await expect.poll(() => open.name("Task_1")).toBe("Approve order");
+
+        await open.modeler.reloadDiagram(PEER.prioritisesTask());
+
+        expect([open.name("Task_1"), open.property("Task_1", "camunda:jobPriority")]).toEqual([
+            "Approve order",
+            "7",
+        ]);
+        expect(open.lost).toEqual([]);
+    });
+
     it("applies again when the peer renamed the element", async () => {
         const open = await openSession();
         open.modeling().updateProperties(open.element("Task_1"), { "camunda:jobPriority": "5" });
