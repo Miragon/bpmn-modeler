@@ -19,17 +19,17 @@ function sizeOf(entry: RevisionEntry | undefined): number {
  * merged against it, so a page edit made against an older revision can find
  * the text it was made on. Revisions only
  * grow, so one never held below the newest was forgotten or never current, and
- * is not taken back. The newest revision and the newest one the page imported
- * are always kept, however long their texts. A revision sent to the page since
- * is kept before any other until the page imports it or a newer one, but only
- * within the limits: a page that never reports an import holds no more.
+ * is not taken back. The newest revision, the newest one the page imported and
+ * the oldest one sent to the page since are always kept, however long their
+ * texts. The other revisions sent since stay until the page imports them or a
+ * newer one, within limits of their own: the page may report an import only
+ * after many more were sent, and one whose imports keep failing reports none.
  * Texts are kept as given, line endings included: a merge normalizes both of
  * its sides anyway.
  */
 export class RevisionTextHistory {
     // Insertion order is revision order, so the first entry is the oldest.
     private readonly entries = new Map<number, RevisionEntry>();
-    private characters = 0;
     private newestRevision: number | undefined;
     private importedRevision: number | undefined;
     private readonly sentRevisions = new Set<number>();
@@ -52,6 +52,7 @@ export class RevisionTextHistory {
     sentToPage(revision: number): void {
         if (this.entries.has(revision) && this.isAfterImported(revision)) {
             this.sentRevisions.add(revision);
+            this.forgetOldest();
         }
     }
 
@@ -81,7 +82,6 @@ export class RevisionTextHistory {
         const held = this.entries.get(revision);
         if (held === CLOSED) return;
         if (held === undefined && !this.isNewerThanHeld(revision)) return;
-        this.characters += sizeOf(entry) - sizeOf(held);
         this.entries.set(revision, entry);
         if (held === undefined) this.newestRevision = revision;
         this.forgetOldest();
@@ -92,30 +92,48 @@ export class RevisionTextHistory {
     }
 
     private forgetOldest(): void {
+        this.forgetOldestOf(false);
+        this.forgetOldestOf(true);
+    }
+
+    private forgetOldestOf(sent: boolean): void {
         for (const revision of this.entries.keys()) {
-            if (this.withinLimits()) return;
-            if (!this.isKept(revision) && !this.sentRevisions.has(revision)) this.forget(revision);
-        }
-        for (const revision of this.entries.keys()) {
-            if (this.withinLimits()) return;
-            if (!this.isKept(revision)) this.forget(revision);
+            if (this.withinLimits(sent)) return;
+            if (this.sentRevisions.has(revision) === sent && !this.isKept(revision)) {
+                this.forget(revision);
+            }
         }
     }
 
     private isKept(revision: number): boolean {
-        return revision === this.newestRevision || revision === this.importedRevision;
+        return (
+            revision === this.newestRevision ||
+            revision === this.importedRevision ||
+            revision === this.oldestSent()
+        );
+    }
+
+    private oldestSent(): number | undefined {
+        let oldest: number | undefined;
+        for (const revision of this.sentRevisions) {
+            if (oldest === undefined || revision < oldest) oldest = revision;
+        }
+        return oldest;
     }
 
     private forget(revision: number): void {
-        this.characters -= sizeOf(this.entries.get(revision));
         this.entries.delete(revision);
         this.sentRevisions.delete(revision);
     }
 
-    private withinLimits(): boolean {
-        return (
-            this.entries.size <= this.limits.maxRevisions &&
-            this.characters <= this.limits.maxCharacters
-        );
+    private withinLimits(sent: boolean): boolean {
+        let revisions = 0;
+        let characters = 0;
+        for (const [revision, entry] of this.entries) {
+            if (this.sentRevisions.has(revision) !== sent) continue;
+            revisions += 1;
+            characters += sizeOf(entry);
+        }
+        return revisions <= this.limits.maxRevisions && characters <= this.limits.maxCharacters;
     }
 }

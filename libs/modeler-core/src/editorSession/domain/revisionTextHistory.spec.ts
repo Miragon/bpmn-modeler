@@ -352,8 +352,8 @@ describe("RevisionTextHistory", () => {
             ]);
         });
 
-        // A page that never reports an import, such as one that crashed, holds no more than the limits.
-        it("keeps unreported sends within the count limit, giving the oldest up first", () => {
+        // A page whose imports keep failing reports none, so its sends get limits of their own.
+        it("keeps unreported sends within a count limit of their own, giving up the oldest but one first", () => {
             const history = historyOf([[1, "imported"]], tight);
             history.importedByPage(1);
 
@@ -364,7 +364,7 @@ describe("RevisionTextHistory", () => {
 
             expect(textsAt(history, [1, 2, 3, 4, 5, 6])).toEqual([
                 "imported",
-                undefined,
+                "sent 2",
                 undefined,
                 undefined,
                 "sent 5",
@@ -372,36 +372,79 @@ describe("RevisionTextHistory", () => {
             ]);
         });
 
-        it("keeps unreported sends within the character budget, giving the oldest up first", () => {
+        it("keeps unreported sends within a character budget of their own, giving up the oldest but one first", () => {
             const history = new RevisionTextHistory({ maxRevisions: 16, maxCharacters: 8 });
             for (let revision = 1; revision <= 4; revision++) {
                 history.record(revision, "aaa");
                 history.sentToPage(revision);
             }
 
-            expect(textsAt(history, [1, 2, 3, 4])).toEqual([undefined, undefined, "aaa", "aaa"]);
+            expect(textsAt(history, [1, 2, 3, 4])).toEqual(["aaa", undefined, undefined, "aaa"]);
         });
 
-        it("gives an unreported send up before the revision the page imported or the newest", () => {
-            const history = historyOf([[1, "imported"]], { maxRevisions: 2, maxCharacters: 1000 });
+        // The page imports the oldest one first unless it was busy, and may report it only after many more.
+        it("keeps the oldest unreported send past the limits until the page reports an import", () => {
+            const history = new RevisionTextHistory(tight);
+            for (let revision = 1; revision <= 20; revision++) {
+                history.record(revision, `sent ${revision}`);
+                history.sentToPage(revision);
+            }
+
             history.importedByPage(1);
 
-            history.record(2, "sent");
-            history.sentToPage(2);
-            history.record(3, "newest");
-
-            expect(textsAt(history, [1, 2, 3])).toEqual(["imported", undefined, "newest"]);
+            expect(textsAt(history, [1, 2, 19, 20])).toEqual([
+                "sent 1",
+                undefined,
+                "sent 19",
+                "sent 20",
+            ]);
         });
 
-        it("forgets every other revision before a sent one", () => {
-            const history = new RevisionTextHistory(tight);
-            history.record(1, "sent");
-            history.sentToPage(1);
-            history.record(2, "b");
-            history.record(3, "c");
-            history.record(4, "d");
+        it("keeps a send that alone exceeds the character budget beside the import and the newest", () => {
+            const history = historyOf([[1, "aaaa"]], { maxRevisions: 16, maxCharacters: 6 });
+            history.importedByPage(1);
+            history.record(2, "bbbbbbbb");
+            history.sentToPage(2);
 
-            expect(textsAt(history, [1, 2, 3, 4])).toEqual(["sent", undefined, "c", "d"]);
+            history.record(3, "cccccccc");
+            history.sentToPage(3);
+
+            expect(textsAt(history, [1, 2, 3])).toEqual(["aaaa", "bbbbbbbb", "cccccccc"]);
+        });
+
+        it("counts no unreported send against the other revisions' limits", () => {
+            const history = historyOf(
+                [
+                    [1, "a"],
+                    [2, "b"],
+                ],
+                { maxRevisions: 2, maxCharacters: 1000 },
+            );
+
+            for (let revision = 3; revision <= 5; revision++) {
+                history.record(revision, `sent ${revision}`);
+                history.sentToPage(revision);
+            }
+
+            expect(textsAt(history, [1, 2, 3, 4, 5])).toEqual([
+                undefined,
+                "b",
+                "sent 3",
+                undefined,
+                "sent 5",
+            ]);
+        });
+
+        it("counts a send the page reported against the other revisions' limits again", () => {
+            const history = new RevisionTextHistory({ maxRevisions: 2, maxCharacters: 1000 });
+            history.record(1, "a");
+            history.record(2, "sent");
+            history.sentToPage(2);
+            history.record(3, "c");
+
+            history.importedByPage(2);
+
+            expect(textsAt(history, [1, 2, 3])).toEqual([undefined, "sent", "c"]);
         });
     });
 
