@@ -139,6 +139,15 @@ const MERGE_CAPTIONS = {
     incoming: { side: "incoming", role: "upstream", ref: "feature" },
 } as const;
 
+/** Opens order.bpmn's diff of a commit and its parent, as the Source Control graph does: two `git:` panes. */
+function openCommitDiff(controller: DiffController) {
+    tabs.push({ input: undefined, label: "order.bpmn (1a2b3c4^) ↔ order.bpmn (1a2b3c4)" });
+    for (const ref of ["1a2b3c4^", "1a2b3c4"]) {
+        const value = `git:/repo/order.bpmn?${JSON.stringify({ path: "/repo/order.bpmn", ref })}`;
+        controller.resolveDiffPane(fakePanel().panel, fakeDoc("git", "/repo/order.bpmn", value));
+    }
+}
+
 /** Opens the merge view of order.bpmn and returns the pane URIs it served. */
 async function openMergeView(ctx: ReturnType<typeof createController>) {
     ctx.gitConflicts.conflict("file:///repo", {
@@ -228,6 +237,21 @@ describe("DiffController.shouldResolveAsDiff", () => {
 
         expect(controller.shouldResolveAsDiff(uri("file", "file:///repo/a.bpmn"))).toBe(true);
         expect(controller.shouldResolveAsDiff(uri("file", "file:///repo/b.bpmn"))).toBe(true);
+    });
+
+    it("opens the working file as an editor beside a diff of two commits, whose panes show other versions of it", () => {
+        const { controller } = createController();
+        openCommitDiff(controller);
+
+        expect(controller.shouldResolveAsDiff(uri("file", ORDER))).toBe(false);
+    });
+
+    it("still resolves the working file as a diff pane when its working tree diff opens beside a diff of two commits", () => {
+        const { controller } = createController();
+        openCommitDiff(controller);
+        tabs.push({ input: undefined, label: "order.bpmn (Working Tree)" });
+
+        expect(controller.shouldResolveAsDiff(uri("file", ORDER))).toBe(true);
     });
 
     it("ignores tabs that carry an input (regular editors, not diffs)", () => {
