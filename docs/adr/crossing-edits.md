@@ -53,14 +53,15 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Gate.** The merged text keeps the engine and parses with the engine's moddle without a warning
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
-  Before the parse, each element's documentations and each flow's waypoints must stand in the
-  merged text as one side wrote them (`mixedBpmnProperties`), else the merge is refused as
-  `sameProperty`: where both changed one such list on lines the line merge can join, it kept two
-  documentations, of which the properties panel shows the first, or a route neither drew, and no
-  warning told ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)). A list one side
-  changed alone, or both alike, passes. The rule reads the text, not moddle, so it adds no parse;
-  it lives in `libs/shared` beside the line merge, not in it, because the browser specs' emulated
-  host applies it too.
+  Before the parse, each element's documentations and each flow's waypoints that both sides changed
+  from the base must stand in the merged text as one side wrote them (`mixedBpmnProperties`), else
+  the merge is refused as `sameProperty`: where both changed one such list on lines the line merge
+  can join, it kept two documentations, of which the properties panel shows the first, or a route
+  neither drew, and no warning told ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)).
+  A list is read under the id its element has in each text, so a rename on one side and a change
+  of that element's list on the other merge. The rule reads the text, not moddle, so it adds no
+  parse; it lives in `libs/shared` beside the line merge, not in it, because the browser specs'
+  emulated host applies it too.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -94,9 +95,11 @@ element made in that window crosses the core's own merged write: it loses to the
 edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
 per merge in the editor queue, three times when the merged text warns: a merge takes 19 ms at
 500 nodes and 67 ms at 2000 (39 and 167 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
-2026-12-10), and later syncs wait that long; the list check adds about 6 ms at 2000 nodes
+2026-12-10), and later syncs wait that long; the list check adds about 8 ms at 2000 nodes
 (2026-12-15). A move of a shape rewrites the waypoints of its flows, so a move that crosses a bend
 point the peer added to one of them, or two moves at both ends of one flow, are refused as well.
+Where one side also renames the element, its list counts as that side's alone, so two changes of
+one list still merge.
 On a 4-node model with four people about a fifth of
 the crossings hit the same element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two edits that
 are each valid but do not fit together (a shape the peer moved and a flow the user drew to its old

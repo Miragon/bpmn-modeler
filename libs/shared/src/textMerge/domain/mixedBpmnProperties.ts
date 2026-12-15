@@ -1,5 +1,8 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
+import { bpmnNodeOwnerId } from "./bpmnNodeOwner";
+import type { CrossingEditSides } from "./crossingEdit";
+
 export type MixableBpmnProperty = "documentation" | "waypoints";
 
 export interface MixedBpmnProperty {
@@ -12,14 +15,15 @@ const PROPERTY_OF_TAG: Readonly<Record<string, MixableBpmnProperty>> = {
     waypoint: "waypoints",
 };
 
-const PROPERTY_ELEMENT =
-    /<(?:[\w.-]+:)?(documentation|waypoint)\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:[\w.-]+:)?\1\s*>)/g;
+const TAGS = Object.keys(PROPERTY_OF_TAG).join("|");
+const PROPERTY_ELEMENT = new RegExp(
+    `<(?:[\\w.-]+:)?(${TAGS})\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/(?:[\\w.-]+:)?\\1\\s*>)`,
+    "g",
+);
 
-const DI_REFERENCE = /\sbpmnElement="([^"]*)"/;
-const ID = /\sid="([^"]*)"/;
 const ONLY_WHITESPACE = /^\s*$/;
 
-/** The element whose start tag encloses `offset`: a DI node stands for the element it draws. */
+/** The nearest element around `offset` with an id: an id-less child's lists are its owner's. */
 function ownerAt(text: string, offset: number): string | undefined {
     let depth = 0;
     let cursor = offset;
@@ -31,7 +35,10 @@ function ownerAt(text: string, offset: number): string | undefined {
         if (tag.startsWith("<?") || tag.startsWith("<!") || tag.endsWith("/>")) continue;
         if (tag.startsWith("</")) depth++;
         else if (depth > 0) depth--;
-        else return (DI_REFERENCE.exec(tag) ?? ID.exec(tag))?.[1];
+        else {
+            const owner = bpmnNodeOwnerId(tag);
+            if (owner !== undefined) return owner;
+        }
     }
     return undefined;
 }
@@ -57,22 +64,29 @@ function propertyValues(text: string): Map<string, string> {
 }
 
 /**
- * The documentations of an element and the waypoints of an edge that a merged
- * BPMN text holds as neither side wrote them. A line merge joins two changes of
- * one such list where they touch other lines: two documentations, of which the
- * properties panel shows the first, or a route neither side drew. A list one
- * side changed alone, or both alike, is that side's in the merge.
+ * The documentations of an element and the waypoints of an edge that both
+ * sides changed and a merged BPMN text holds as neither wrote them. A line
+ * merge joins two changes of one such list where they touch other lines: two
+ * documentations, of which the properties panel shows the first, or a route
+ * neither side drew. A list is read by the id its element has in each text, so
+ * a list one side renamed and the other changed counts as changed by one side.
  */
 export function mixedBpmnProperties(
     merged: string,
-    { ours, theirs }: { readonly ours: string; readonly theirs: string },
+    { base, ours, theirs }: CrossingEditSides,
 ): MixedBpmnProperty[] {
-    const [mergedValues, oursValues, theirsValues] = [merged, ours, theirs].map(propertyValues);
+    const [mergedValues, baseValues, oursValues, theirsValues] = [merged, base, ours, theirs].map(
+        propertyValues,
+    );
     const keys = new Set([...mergedValues.keys(), ...oursValues.keys(), ...theirsValues.keys()]);
     const mixed: MixedBpmnProperty[] = [];
     for (const key of keys) {
+        const [baseValue, ourValue, theirValue] = [baseValues, oursValues, theirsValues].map(
+            (values) => values.get(key),
+        );
+        if (ourValue === baseValue || theirValue === baseValue) continue;
         const value = mergedValues.get(key);
-        if (value === oursValues.get(key) || value === theirsValues.get(key)) continue;
+        if (value === ourValue || value === theirValue) continue;
         const [property, elementId] = key.split(" ") as [MixableBpmnProperty, string];
         mixed.push({ elementId, property });
     }

@@ -1,4 +1,8 @@
-import { type CrossingEditVerdict, mixedBpmnProperties } from "@miragon/bpmn-modeler-shared";
+import {
+    type CrossingEditSides,
+    type CrossingEditVerdict,
+    mixedBpmnProperties,
+} from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
 const REFERENCE_ATTRIBUTES = [
@@ -32,11 +36,12 @@ const REFERENCE_ELEMENTS = new Set([
  * unresolved reference; this checks the references above, as attributes and
  * as element text, and no other.
  */
-export function admitMergedBpmn(merged: string, ours: string, theirs: string): CrossingEditVerdict {
+export function admitMergedBpmn(merged: string, sides: CrossingEditSides): CrossingEditVerdict {
+    const { ours, theirs } = sides;
     if (detectEngineWithNamespaceFallback(merged) !== detectEngineWithNamespaceFallback(theirs)) {
         return "invalidMerge";
     }
-    if (mixedBpmnProperties(merged, { ours, theirs }).length > 0) return "sameProperty";
+    if (mixedBpmnProperties(merged, sides).length > 0) return "sameProperty";
     const mergedFaults = faultsOf(merged);
     if (mergedFaults?.length === 0) return "admitted";
     const theirsFaults = faultsOf(theirs);

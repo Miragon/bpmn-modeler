@@ -1,4 +1,4 @@
-import { mixedBpmnProperties } from "@miragon/bpmn-modeler-shared";
+import { type CrossingEditSides, mixedBpmnProperties } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
 import { EditedElement } from "../../../../../editorSession/domain/documentWrite";
@@ -21,10 +21,11 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
 
     async admitMerged(
         merged: string,
-        { ours, theirs }: { readonly ours: string; readonly theirs: string },
+        sides: CrossingEditSides,
     ): Promise<MergedTextVerdict> {
+        const { ours, theirs } = sides;
         if (!mergeKeepsEngine(merged, theirs)) return "invalidMerge";
-        if (mixedBpmnProperties(merged, { ours, theirs }).length > 0) return "sameProperty";
+        if (mixedBpmnProperties(merged, sides).length > 0) return "sameProperty";
         const engine = detectEngineWithNamespaceFallback(theirs);
         const mergedParse = await this.parser.parse(merged, engine);
         if (parsedCleanly(mergedParse)) return "admitted";
