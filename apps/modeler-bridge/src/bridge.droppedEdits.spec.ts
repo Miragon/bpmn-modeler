@@ -186,8 +186,8 @@ describe("a page sync IntelliJ forwards behind its Document", () => {
         expect(frames.some((frame) => frame.method === "document/write")).toBe(false);
     });
 
-    // IntelliJ owns the revision and keeps no exact text of each, so the core merges nothing.
-    it("drops without a merge a sync of another element than the outside change, though the core holds its base", async () => {
+    // IntelliJ's revisions are only approximate, so the core merges nothing even with the base.
+    it("drops without a merge a sync of another element than the outside change, though the page sends its base", async () => {
         const diagram = [
             '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="D">',
             '  <bpmn:process id="P">',
@@ -212,6 +212,7 @@ describe("a page sync IntelliJ forwards behind its Document", () => {
             type: "SyncDocumentCommand",
             content: diagram.replace('"Check order"', '"Verify order"'),
             documentRevision: 0,
+            baseContent: diagram,
         });
         const notice = await waitForFrame(frames, isNotice, { timeoutMs: 5000 });
 
