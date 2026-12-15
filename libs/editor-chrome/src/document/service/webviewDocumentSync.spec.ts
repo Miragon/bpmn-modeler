@@ -771,6 +771,27 @@ describe("WebviewDocumentSync", () => {
             expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "sync <a+KL/>@1", "import <b/>"]);
         });
 
+        it("imports at the shown window the merge of an edit that the import before it crossed", async () => {
+            const { sync, log, edit } = createModelSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            edit("<a+E/>");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+            expect(log).toEqual(["import <a/>", "sync <a+E/>@1", "import <b/>"]);
+
+            await vi.advanceTimersByTimeAsync(10);
+            sync.receive(3);
+            void sync.importOnArrival("<b+E/>", 3, "hidden");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+
+            expect(log).toEqual(["import <a/>", "sync <a+E/>@1", "import <b/>", "import <b+E/>"]);
+        });
+
         it("imports on show the text that waits for the hidden window at once, and keeps no timer", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);

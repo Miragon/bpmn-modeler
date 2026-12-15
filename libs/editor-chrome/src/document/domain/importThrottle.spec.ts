@@ -347,6 +347,56 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
         expect(throttle.ended(1000, true)).toEqual({ kind: "waitUntil", at: 2000 });
     });
 
+    it("counts an edit made while nothing waits toward the next push's window", () => {
+        const throttle = afterHiddenImport();
+        throttle.pageEdited(1050);
+
+        expect(throttle.offer("b", 1100, "hidden")).toEqual({ kind: "waitUntil", at: 2000 });
+    });
+
+    it("counts an edit made during an import toward the window after it", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        throttle.start(0);
+        throttle.pageEdited(500);
+        throttle.offer("b", 600, "hidden");
+
+        expect(throttle.ended(1000)).toEqual({ kind: "waitUntil", at: 2000 });
+    });
+
+    // The import after an edit may have crossed the edit's sync; the host's merge comes after it.
+    it.each([
+        { editedBefore: "the import", expected: { kind: "waitUntil", at: 2100 + 300 } },
+        { editedBefore: "neither import", expected: { kind: "waitUntil", at: 2100 + 4000 } },
+    ] as const)(
+        "waits $expected.at for the push after an import when the page was edited before $editedBefore",
+        ({ editedBefore, expected }) => {
+            const throttle = afterHiddenImport();
+            if (editedBefore === "the import") throttle.pageEdited(1050);
+            throttle.offer("b", 1100, "hidden");
+            throttle.release();
+            importFor(throttle, 2000, 2100);
+
+            expect(throttle.offer("c", 2200, "hidden")).toEqual(expected);
+        },
+    );
+
+    it("goes back to the hidden window once an import that no edit preceded ran", () => {
+        const throttle = afterHiddenImport();
+        throttle.pageEdited(1050);
+        throttle.offer("b", 1100, "hidden");
+        throttle.release();
+        importFor(throttle, 2000, 2100);
+        throttle.offer("c", 2200, "hidden");
+        throttle.release();
+        importFor(throttle, 2400, 2500);
+
+        expect(throttle.offer("d", 2600, "hidden")).toEqual({
+            kind: "waitUntil",
+            at: 2500 + HIDDEN_IMPORT_FLOOR_MS,
+        });
+    });
+
     it("imports at once on show what waits while the page is edited", () => {
         const throttle = afterHiddenImport();
         throttle.offer("b", 1100, "hidden", true);
