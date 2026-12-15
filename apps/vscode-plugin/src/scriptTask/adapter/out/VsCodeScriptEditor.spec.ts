@@ -489,18 +489,22 @@ describe("VsCodeScriptEditor document changes reported to ScriptTabService", () 
         );
     });
 
-    it("logs a post that throws and replays nothing on the next reload", async () => {
+    it("hands a post that throws to the core, which posts the edit again once the page loads", async () => {
         const { scriptTabs, fireDocChange, editor, notifier } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
         const failure = new Error("boom");
         vi.spyOn(editor, "postMessage").mockRejectedValueOnce(failure);
 
         await typeInScript(fireDocChange, scriptPath("groovy"), "next");
-
-        expect(notifier.logged("error")).toEqual([failure.stack]);
         clearPosted(editor);
         await scriptTabs.resync(EDITOR_ID);
-        expect(contentQueries(editor)).toEqual([]);
+        await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+
+        expect(notifier.logged("error")).toEqual([failure.stack]);
+        expect(notifier.logged("warning")).toEqual([
+            "process.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document; it is tried again when the page loads and before a save or deploy.",
+        ]);
+        expect(contentQueries(editor).map(({ content }) => content)).toEqual(["next"]);
     });
 
     it("coalesces a keystroke burst into a single trailing query", async () => {
@@ -730,7 +734,7 @@ describe("VsCodeScriptEditor lock broadcast", () => {
         expect(lastBroadcastRefs(editor)).toEqual([]);
     });
 
-    it("locks its open scripts again on a reload with nothing to replay (resync)", async () => {
+    it("locks its open scripts again on a reload and posts no edit (resync)", async () => {
         const { scriptTabs, editor } = createService();
         await openCanonicalScript(scriptTabs, "groovy");
         clearPosted(editor);

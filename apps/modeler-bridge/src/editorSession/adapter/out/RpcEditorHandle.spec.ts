@@ -49,10 +49,12 @@ describe("RpcEditorHandle on the IntelliJ host", () => {
         },
     );
 
-    it("asks the host to reload this session's page", () => {
+    it("asks the host to reload this session's page, which takes posts until IntelliJ flushed it", () => {
         const { handle, frames } = editorHandle();
 
         handle.reload();
+
+        expect(handle.reloadsAfterFlush).toBe(true);
 
         expect(frames).toEqual([
             {

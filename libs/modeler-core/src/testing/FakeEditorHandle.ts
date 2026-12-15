@@ -71,6 +71,8 @@ export class FakeEditorHandle implements EditorHandle {
     refusesSaves = false;
     saveCount = 0;
     reloadCount = 0;
+    /** Like the IntelliJ bridge, the old page takes posts until the host flushed and reloaded it. */
+    reloadsAfterFlush = false;
     disposed = false;
     /** Like the IntelliJ bridge, the webview cannot load plugin files. */
     servesNoFiles = false;

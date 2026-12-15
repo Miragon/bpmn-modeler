@@ -4,7 +4,10 @@ import {
     scriptEditLogLine,
     UnwrittenScriptEdit,
 } from "../../editorSession/domain/droppedEditNotice";
-import { CurrentTextWriter, RefusedEditReport } from "../../editorSession/port/CurrentTextWriter";
+import {
+    CurrentTextWriter,
+    UnwrittenScriptReport,
+} from "../../editorSession/port/CurrentTextWriter";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { LoggerPort } from "../../kernel/port/hostPorts";
@@ -21,7 +24,7 @@ import { ScriptXmlService } from "./ScriptXmlService";
 
 interface DocumentWriter {
     readonly writer: CurrentTextWriter;
-    readonly refusals: RefusedEditReport;
+    readonly report: UnwrittenScriptReport;
 }
 
 /**
@@ -146,8 +149,8 @@ export class ScriptTabService {
      * Only where the core counts the document's revisions, so a page that
      * synced on an older revision has its edit merged, not written over.
      */
-    serveDocument(writer: CurrentTextWriter, refusals: RefusedEditReport): void {
-        this.document = { writer, refusals };
+    serveDocument(report: UnwrittenScriptReport, writer?: CurrentTextWriter): void {
+        if (writer) this.document = { writer, report };
     }
 
     /** Has every edit waiting in the editor's tabs reach its page or the document now. */
@@ -259,7 +262,7 @@ export class ScriptTabService {
             this.logUnwritten(tab, "unserved");
             return;
         }
-        const { writer, refusals } = this.document;
+        const { writer, report } = this.document;
         try {
             const { write, result } = await writer.rewriteCurrentText(tab.editorId, (text) =>
                 this.scriptXml.rewriteScript(text, { ...tab, content }, (inDocument) =>
@@ -274,10 +277,11 @@ export class ScriptTabService {
             if (decision.kind === "refused") {
                 this.showDocumentScript(tabPath, decision.documentScript);
                 await this.scriptEditor.updateTabContent(tabPath, decision.documentScript);
-                refusals.reportRefusedScript(tab.editorId, {
-                    elementId: tab.elementId,
-                    elementName,
-                });
+                report.reportUnwrittenScript(
+                    tab.editorId,
+                    { elementId: tab.elementId, elementName },
+                    "scriptRefused",
+                );
                 this.logUnwritten(tab, "refused");
             } else if (decision.kind === "gone") {
                 this.release(tabPath);

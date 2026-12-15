@@ -8,6 +8,7 @@ import {
     droppedPageEdit,
     droppedScriptEdit,
     droppedSyncEdit,
+    ScriptLossCause,
 } from "../domain/droppedEdit";
 import { DroppedEditFold, OpenedNotice } from "../domain/droppedEditFold";
 import {
@@ -86,9 +87,9 @@ export class DroppedEditNotices {
         this.add(editorId, droppedPageEdit(loss));
     }
 
-    /** The core kept a script that changed outside over a script tab's edit; its writer already logged why. */
-    reportRefusedScript(editorId: string, element: EditedElement): void {
-        this.add(editorId, droppedScriptEdit(element));
+    /** The core did not write a script tab's edit; its writer already logged why. */
+    reportUnwrittenScript(editorId: string, element: EditedElement, cause: ScriptLossCause): void {
+        this.add(editorId, droppedScriptEdit(element, cause));
     }
 
     dispose(): void {

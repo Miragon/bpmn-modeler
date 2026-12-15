@@ -1,4 +1,5 @@
 import type { EditedElement } from "../domain/documentWrite";
+import type { ScriptLossCause } from "../domain/droppedEdit";
 
 /** What became of a rewrite: written and rendered, left alone, refused by the host, or its editor closed. */
 export type CurrentTextWrite = "written" | "unchanged" | "refused" | "closed";
@@ -30,9 +31,9 @@ export interface CurrentTextWriter {
     ): Promise<CurrentTextWriteResult<T>>;
 }
 
-/** Tells the user of an edit the core did not write because the document changed under it. */
-export interface RefusedEditReport {
-    reportRefusedScript(editorId: string, element: EditedElement): void;
+/** Tells the user of a script tab's edit the core did not write. */
+export interface UnwrittenScriptReport {
+    reportUnwrittenScript(editorId: string, element: EditedElement, cause: ScriptLossCause): void;
 }
 
 /** Edits a feature holds back from the document for a while, such as a script tab's pause. */
@@ -43,6 +44,9 @@ export interface HeldEdits {
 
 /** Held edits the core writes into the document itself where no page takes them. */
 export interface CoreWrittenEdits extends HeldEdits {
-    /** Hands over the writer of the editor feature that owns the document. */
-    serve(writer: CurrentTextWriter, refusals: RefusedEditReport): void;
+    /**
+     * Hands over the editor feature's report of edits the core did not write,
+     * and its writer where the core counts the document's revisions.
+     */
+    serve(report: UnwrittenScriptReport, writer?: CurrentTextWriter): void;
 }

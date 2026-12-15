@@ -137,10 +137,10 @@ describe("droppedPageEdit", () => {
 });
 
 describe("droppedScriptEdit", () => {
-    it.each<[string, Parameters<typeof droppedScriptEdit>[0], DroppedEdit]>([
+    it.each<[string, Parameters<typeof droppedScriptEdit>, DroppedEdit]>([
         [
             "names the element whose script changed outside",
-            { elementId: "Task_Ship", elementName: "Ship order" },
+            [{ elementId: "Task_Ship", elementName: "Ship order" }, "scriptRefused"],
             {
                 cause: "scriptRefused",
                 elements: [{ elementId: "Task_Ship", elementName: "Ship order" }],
@@ -148,11 +148,19 @@ describe("droppedScriptEdit", () => {
         ],
         [
             "names an element without a name by its id",
-            { elementId: "Task_Ship" },
+            [{ elementId: "Task_Ship" }, "scriptRefused"],
             { cause: "scriptRefused", elements: [{ elementId: "Task_Ship" }] },
         ],
-    ])("%s", (_case, element, dropped) => {
-        expect(droppedScriptEdit(element)).toEqual(dropped);
+        [
+            "names the element of a script edit the core could not write",
+            [{ elementId: "Task_Ship", elementName: "Ship order" }, "scriptUnwritten"],
+            {
+                cause: "scriptUnwritten",
+                elements: [{ elementId: "Task_Ship", elementName: "Ship order" }],
+            },
+        ],
+    ])("%s", (_case, [element, cause], dropped) => {
+        expect(droppedScriptEdit(element, cause)).toEqual(dropped);
     });
 });
 

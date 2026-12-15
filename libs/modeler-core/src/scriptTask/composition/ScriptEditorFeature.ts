@@ -86,7 +86,7 @@ export class ScriptEditorFeature {
             },
             participant: new ScriptEditorParticipant(scriptTabs, variables),
             document: {
-                serve: (writer, refusals) => scriptTabs.serveDocument(writer, refusals),
+                serve: (report, writer) => scriptTabs.serveDocument(report, writer),
                 drain: (editorId) => scriptTabs.drain(editorId),
             },
         };

@@ -416,9 +416,10 @@ export class BpmnEditorFeature {
                 DocumentFlushedCommand: ownPlumbing,
             };
         }
-        if (coreCountsRevisions(this.rendering)) {
-            scriptEdits.serve(this.bpmnService, documentSync.droppedEdits);
-        }
+        scriptEdits.serve(
+            documentSync.droppedEdits,
+            coreCountsRevisions(this.rendering) ? this.bpmnService : undefined,
+        );
         documentSync.pendingEdits.serve(".bpmn", this.bpmnService, scriptEdits);
         return {
             GetBpmnFileCommand: [

@@ -809,6 +809,16 @@ describe("EditorSessionStore", () => {
             expect(handle.posted).toEqual([aCommand]);
         });
 
+        it("keeps posting to a page its host flushes before it reloads it", async () => {
+            const { store, handle } = open();
+            handle.reloadsAfterFlush = true;
+
+            store.reload(A_ID);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
         it("reloads one editor's page only", async () => {
             const { store } = open();
             const other = new FakeEditorHandle("/repo/b.bpmn");

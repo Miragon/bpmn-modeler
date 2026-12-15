@@ -7,6 +7,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 
 import { EditedElement } from "../../editorSession/domain/documentWrite";
+import { ScriptLossCause } from "../../editorSession/domain/droppedEdit";
 import { CurrentTextWriter } from "../../editorSession/port/CurrentTextWriter";
 import { ArtifactService } from "../../kernel/service/ArtifactService";
 import { createTestHost } from "../../testing/createTestHost";
@@ -431,24 +432,42 @@ describe("ScriptTabService", () => {
         function createWritingService({ serves = true } = {}) {
             const setup = createService();
             setup.diagram.content = scripted("x = 1");
-            const refusals: Array<{ editorId: string; element: EditedElement }> = [];
+            const reports: Array<{
+                editorId: string;
+                element: EditedElement;
+                cause: ScriptLossCause;
+            }> = [];
+            /** How the writer fails: the host refuses the write, or the rewrite throws. */
+            const writes: { refuse?: boolean; failure?: Error } = {};
             const writer: CurrentTextWriter = {
                 rewriteCurrentText: async (editorId, rewrite) => {
+                    if (writes.failure) throw writes.failure;
                     const editor =
                         editorId === setup.diagram.id ? setup.diagram : setup.otherDiagram;
                     const { text, result } = await rewrite(editor.content);
                     if (text === undefined) return { write: "unchanged", result };
+                    if (writes.refuse) return { write: "refused", result };
                     editor.content = text;
                     return { write: "written", result };
                 },
             };
-            if (serves) {
-                setup.scriptTabs.serveDocument(writer, {
-                    reportRefusedScript: (editorId, element) =>
-                        refusals.push({ editorId, element }),
-                });
-            }
-            return { ...setup, refusals };
+            setup.scriptTabs.serveDocument(
+                {
+                    reportUnwrittenScript: (editorId, element, cause) =>
+                        reports.push({ editorId, element, cause }),
+                },
+                serves ? writer : undefined,
+            );
+            return { ...setup, reports, writes };
+        }
+
+        /** Types and pauses; the core's write it starts may still run. */
+        async function typedOnly(
+            { scriptEditor, taskFile }: ReturnType<typeof createWritingService>,
+            content: string,
+        ): Promise<void> {
+            scriptEditor.typeByUser(taskFile, content);
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
         }
 
         /** Types, pauses, and waits for the core's write, which parses the XML in real time. */
@@ -474,7 +493,7 @@ describe("ScriptTabService", () => {
             await typed(setup, "typed while torn down");
 
             expect(scriptOf(setup.diagram.content)).toBe("typed while torn down");
-            expect(setup.refusals).toEqual([]);
+            expect(setup.reports).toEqual([]);
         });
 
         it("keeps a script that changed outside, shows it in the tab and reports the edit", async () => {
@@ -489,10 +508,11 @@ describe("ScriptTabService", () => {
             expect(setup.scriptEditor.contentUpdates).toEqual([
                 { tabPath: setup.taskFile, content: "theirs" },
             ]);
-            expect(setup.refusals).toEqual([
+            expect(setup.reports).toEqual([
                 {
                     editorId: setup.diagram.id,
                     element: { elementId: "Task_1", elementName: "Check order" },
+                    cause: "scriptRefused",
                 },
             ]);
             expect(setup.host.notifier.logged("warning")).toEqual([
@@ -510,7 +530,7 @@ describe("ScriptTabService", () => {
             await typed(setup, "theirs and mine");
 
             expect(scriptOf(setup.diagram.content)).toBe("theirs and mine");
-            expect(setup.refusals).toHaveLength(1);
+            expect(setup.reports).toHaveLength(1);
         });
 
         it("writes each edit over the one it wrote before", async () => {
@@ -522,7 +542,7 @@ describe("ScriptTabService", () => {
             await typed(setup, "second");
 
             expect(scriptOf(setup.diagram.content)).toBe("second");
-            expect(setup.refusals).toEqual([]);
+            expect(setup.reports).toEqual([]);
         });
 
         it("writes over an edit the page took but never synced before it was torn down", async () => {
@@ -535,7 +555,7 @@ describe("ScriptTabService", () => {
 
             expect(streamedContents(setup.diagram)).toEqual(["taken"]);
             expect(scriptOf(setup.diagram.content)).toBe("written");
-            expect(setup.refusals).toEqual([]);
+            expect(setup.reports).toEqual([]);
         });
 
         it("writes over the script of a model change the tab took", async () => {
@@ -564,7 +584,7 @@ describe("ScriptTabService", () => {
             expect(setup.diagram.content).toBe(WITHOUT_TASK);
             expect(setup.scriptEditor.closedTabs).toEqual([setup.taskFile]);
             expect(setup.scriptTabs.editorOfTab(setup.taskFile)).toBeUndefined();
-            expect(setup.refusals).toEqual([]);
+            expect(setup.reports).toEqual([]);
             expect(setup.host.notifier.logged("warning")).toEqual([
                 "order.bpmn: an edit from a script tab was not written: the document has no script of Task_1 any more; its tab was closed.",
             ]);
@@ -580,7 +600,7 @@ describe("ScriptTabService", () => {
             await typed(setup, "adopted");
 
             expect(scriptOf(setup.diagram.content)).toBe("adopted");
-            expect(setup.refusals).toEqual([]);
+            expect(setup.reports).toEqual([]);
         });
 
         it("writes the last edit of a closed tab, then forgets the tab", async () => {
@@ -595,61 +615,119 @@ describe("ScriptTabService", () => {
             expect(setup.scriptTabs.editorOfTab(setup.taskFile)).toBeUndefined();
         });
 
-        it("logs an edit whose write the document refused, and keeps the tab", async () => {
-            const setup = createService();
-            setup.scriptTabs.serveDocument(
-                {
-                    rewriteCurrentText: async (_editorId, rewrite) => ({
-                        write: "refused",
-                        result: (await rewrite(scripted("x = 1"))).result,
-                    }),
-                },
-                { reportRefusedScript: () => undefined },
-            );
+        const TRIED_AGAIN = "it is tried again when the page loads and before a save or deploy";
+
+        it("reports an edit whose write the document refused, keeps the tab and writes the edit before a save", async () => {
+            const setup = createWritingService();
             await setup.scriptTabs.open(setup.diagram.id, scriptTask());
             setup.diagram.page = "unloaded";
+            setup.writes.refuse = true;
+            await typedOnly(setup, "refused once");
+            await vi.waitFor(() => expect(setup.reports).toHaveLength(1));
 
-            setup.scriptEditor.typeByUser(setup.taskFile, "refused");
+            setup.writes.refuse = false;
             await setup.scriptTabs.drain(setup.diagram.id);
 
+            expect(scriptOf(setup.diagram.content)).toBe("refused once");
             expect(setup.scriptTabs.editorOfTab(setup.taskFile)).toBe(setup.diagram.id);
+            expect(setup.reports).toEqual([
+                {
+                    editorId: setup.diagram.id,
+                    element: { elementId: "Task_1", elementName: "Check order" },
+                    cause: "scriptUnwritten",
+                },
+            ]);
             expect(setup.host.notifier.logged("warning")).toEqual([
-                "order.bpmn: an edit from a script tab was not written: the document did not take the write.",
+                `order.bpmn: an edit from a script tab was not written: the document did not take the write; ${TRIED_AGAIN}.`,
             ]);
         });
 
-        it("logs a write that threw and keeps streaming the tab", async () => {
-            const setup = createService();
-            const failure = new Error("write failed");
-            setup.scriptTabs.serveDocument(
-                {
-                    rewriteCurrentText: () => Promise.reject(failure),
-                },
-                { reportRefusedScript: () => undefined },
-            );
+        it("reports a write that threw and posts the edit to the page once it loads again, once", async () => {
+            const setup = createWritingService();
+            const failure = new Error("unparsable content");
             await setup.scriptTabs.open(setup.diagram.id, scriptTask());
             setup.diagram.page = "unloaded";
+            setup.writes.failure = failure;
+            await typedOnly(setup, "lost for now");
 
-            setup.scriptEditor.typeByUser(setup.taskFile, "lost");
-            await setup.scriptTabs.drain(setup.diagram.id);
+            setup.writes.failure = undefined;
             setup.diagram.page = "shown";
-            setup.scriptEditor.typeByUser(setup.taskFile, "kept");
+            await setup.scriptTabs.resync(setup.diagram.id);
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+            await setup.scriptTabs.resync(setup.diagram.id);
             await setup.scriptTabs.drain(setup.diagram.id);
 
+            expect(streamedContents(setup.diagram)).toEqual(["lost for now"]);
             expect(setup.host.notifier.loggedErrors).toEqual([failure]);
-            expect(streamedContents(setup.diagram)).toEqual(["kept"]);
+            expect(setup.reports).toEqual([
+                {
+                    editorId: setup.diagram.id,
+                    element: { elementId: "Task_1" },
+                    cause: "scriptUnwritten",
+                },
+            ]);
+            expect(setup.host.notifier.logged("warning")).toEqual([
+                `order.bpmn: an edit from a script tab was not written: the write failed; ${TRIED_AGAIN}.`,
+            ]);
         });
 
-        it("logs an edit no page took where the core writes no document", async () => {
+        it("tries no edit it could not write again over a newer one of the tab", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+            setup.writes.failure = new Error("unparsable content");
+            await typedOnly(setup, "older");
+
+            setup.writes.failure = undefined;
+            setup.diagram.page = "shown";
+            setup.scriptEditor.typeByUser(setup.taskFile, "newer");
+            await setup.scriptTabs.resync(setup.diagram.id);
+            await setup.scriptTabs.drain(setup.diagram.id);
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+
+            expect(streamedContents(setup.diagram)).toEqual(["newer"]);
+        });
+
+        it("tries no edit again that a model change replaced in the tab", async () => {
+            const setup = createWritingService();
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+            setup.writes.failure = new Error("unparsable content");
+            await typedOnly(setup, "replaced");
+
+            setup.writes.failure = undefined;
+            await setup.scriptTabs.applyModelChange(setup.diagram.id, {
+                ...scriptTask(),
+                content: "undone",
+            });
+            setup.diagram.content = scripted("undone");
+            await setup.scriptTabs.drain(setup.diagram.id);
+
+            expect(scriptOf(setup.diagram.content)).toBe("undone");
+            expect(setup.reports).toHaveLength(1);
+        });
+
+        it("reports an edit no page took where the core writes no document, and posts it once the page loads", async () => {
             const setup = createWritingService({ serves: false });
             await setup.scriptTabs.open(setup.diagram.id, scriptTask());
             setup.diagram.page = "unloaded";
 
-            await typed(setup, "lost");
+            await typedOnly(setup, "lost");
+            setup.diagram.page = "shown";
+            await setup.scriptTabs.resync(setup.diagram.id);
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
 
             expect(scriptOf(setup.diagram.content)).toBe("x = 1");
+            expect(streamedContents(setup.diagram)).toEqual(["lost"]);
+            expect(setup.reports).toEqual([
+                {
+                    editorId: setup.diagram.id,
+                    element: { elementId: "Task_1" },
+                    cause: "scriptUnwritten",
+                },
+            ]);
             expect(setup.host.notifier.logged("warning")).toEqual([
-                "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document.",
+                `order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document; ${TRIED_AGAIN}.`,
             ]);
         });
 

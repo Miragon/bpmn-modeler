@@ -376,6 +376,27 @@ describe("droppedEditNotice", () => {
             `Some of your recent edits in order.bpmn (on "Ship" and Task_Pack) were not written: the file's scripts changed at the same time, and their tabs now show the file's scripts.`,
         ],
         [
+            "names the script of an edit the core could not write and says the tab still shows it",
+            [
+                {
+                    cause: "scriptUnwritten",
+                    elements: [{ elementId: "Task_Ship", elementName: "Ship" }],
+                },
+            ],
+            `Your edit of the script of "Ship" in order.bpmn could not be written to the file: the script tab still shows it.`,
+        ],
+        [
+            "names the scripts of several edits the core could not write",
+            [
+                {
+                    cause: "scriptUnwritten",
+                    elements: [{ elementId: "Task_Ship", elementName: "Ship" }],
+                },
+                { cause: "scriptUnwritten", elements: [{ elementId: "Task_Pack" }] },
+            ],
+            `Some of your recent edits in order.bpmn (on "Ship" and Task_Pack) could not be written to the file: their script tabs still show them.`,
+        ],
+        [
             "points to the log beside a stale sync",
             [
                 { cause: "scriptRefused", elements: [{ elementId: "Task_Ship" }] },
@@ -491,11 +512,15 @@ describe("scriptEditLogLine", () => {
         ],
         [
             "writeRefused",
-            "order.bpmn: an edit from a script tab was not written: the document did not take the write.",
+            "order.bpmn: an edit from a script tab was not written: the document did not take the write; it is tried again when the page loads and before a save or deploy.",
+        ],
+        [
+            "failed",
+            "order.bpmn: an edit from a script tab was not written: the write failed; it is tried again when the page loads and before a save or deploy.",
         ],
         [
             "unserved",
-            "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document.",
+            "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document; it is tried again when the page loads and before a save or deploy.",
         ],
     ])("says why a %s script edit was not written", (reason, line) => {
         expect(scriptEditLogLine("order.bpmn", "Task_Ship", reason)).toBe(line);

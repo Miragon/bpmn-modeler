@@ -181,8 +181,8 @@ function recordingContributions(
             },
             participant: participant("scriptEditor"),
             document: {
-                serve: () => {
-                    scriptWriters.push("served");
+                serve: (_report, writer) => {
+                    if (writer) scriptWriters.push("served");
                 },
                 drain: async () => undefined,
             },
@@ -2142,6 +2142,25 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 expect(editor.postedOfType("UpdateScriptContentQuery")).toEqual([]);
             });
 
+            it("tells the user of an edit it could not write, and has it written once the page boots on a readable file", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                host.store.reload(editor.id);
+                await outsideChange(opened, scripted("edit 0").replace("</bpmn:scriptTask>", ""));
+
+                await typeInTab(opened, "edit 1");
+                const notices = await noticesAfter(opened);
+                await outsideChange(opened, scripted("edit 0"));
+                const page = await pageBoots(opened);
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await pageSettled({ ...opened, page });
+
+                expect(notices).toEqual([
+                    "Your edit of the script of Task_Ship in order.bpmn could not be written to the file: the script tab still shows it.",
+                ]);
+                expect(scriptOf(editor.content)).toBe("edit 1");
+            });
+
             it("writes the last edit of a closed tab, then unlocks its field", async () => {
                 const opened = await openWithScriptTab();
                 const { editor, scriptEditor, tabPath } = opened;
@@ -2159,7 +2178,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 ).toEqual([]);
             });
 
-            it("logs the edit and writes nothing where the host counts the revisions", async () => {
+            it("writes nothing where the host counts the revisions, and tells the user", async () => {
                 const opened = await openWithScriptTab({ rendering: "host-driven" });
                 const { host, editor } = opened;
                 const before = editor.content;
@@ -2169,7 +2188,10 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
 
                 expect(editor.content).toBe(before);
                 expect(host.notifier.logged("warning")).toEqual([
-                    "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document.",
+                    "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document; it is tried again when the page loads and before a save or deploy.",
+                ]);
+                expect(await noticesAfter(opened)).toEqual([
+                    "Your edit of the script of Task_Ship in order.bpmn could not be written to the file: the script tab still shows it.",
                 ]);
             });
 

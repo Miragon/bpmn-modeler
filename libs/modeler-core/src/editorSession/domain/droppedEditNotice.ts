@@ -69,6 +69,7 @@ const WORDING: Record<DroppedEditCause, CauseWording> = {
                 "the file's scripts changed at the same time, and their tabs now show the file's scripts",
         },
     },
+    scriptUnwritten: { outcome: same("") },
     exportFailed: {
         outcome: same("could not be written to the file"),
         reason: same("the editor could not export it"),
@@ -299,13 +300,14 @@ export function refusedForOutsideChangeLogLine(
  * it is gone, the host refused the write, or no page took the edit where the
  * core writes no document.
  */
-export type UnwrittenScriptEdit = "refused" | "gone" | "writeRefused" | "unserved";
+export type UnwrittenScriptEdit = "refused" | "gone" | "writeRefused" | "failed" | "unserved";
 
 const SCRIPT_EDIT_LOG_REASON: Record<UnwrittenScriptEdit, (elementId: string) => string> = {
     refused: (elementId) =>
         `the document's script of ${elementId} changed since the tab last matched it; the tab now shows the document's script`,
     gone: (elementId) => `the document has no script of ${elementId} any more; its tab was closed`,
     writeRefused: () => "the document did not take the write",
+    failed: () => "",
     unserved: () => "no editor page took it, and the core writes no script into this document",
 };
 
