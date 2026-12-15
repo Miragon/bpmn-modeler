@@ -145,7 +145,7 @@ export class HostDocument {
         try {
             return this.writeOrMerge(content, documentRevision, base);
         } finally {
-            // EditorDocumentSync.sync: the page's next write there is made on this text, whatever became of it.
+            // EditorDocumentSync.sync: the page's next write there is made on this text; this host refuses no write.
             const importedText =
                 baseContent ??
                 (this.lastWrite?.revision === revision ? this.lastWrite.importedText : undefined);
