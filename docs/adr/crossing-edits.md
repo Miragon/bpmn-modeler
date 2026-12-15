@@ -25,10 +25,10 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Where.** On the host, in the editor queue: only the host holds the current text and orders the
   writes, while the page may not yet have imported the text it would merge with.
 - **Base.** The text the page made the edit on ([Base of a page edit](#base-of-a-page-edit)), never
-  `latestDocumentSync`. After each sync or save flush the core processed, merged or not, its text is
+  `latestDocumentSync`. After each sync or save flush the core wrote, merged or dropped, its text is
   the base of the page's next edit at that revision, because the page's next export is made from
   the same canvas: that edit is then merged as its own change, and neither undoes the merged edit
-  nor brings back a refused one. An edit with no known base is dropped.
+  nor brings back a dropped one. An edit with no known base is dropped.
 - **Merge.** `mergeCrossingEdit` (`libs/shared`): designIQ's line merge, with a change both sides
   made alike taken once. An edit the document already holds is `alreadyMerged`, writes nothing,
   and a save flush counts it as safe.
@@ -103,9 +103,10 @@ The BPMN page sends the text it imported (`baseContent` on `SyncDocumentCommand`
 `DocumentFlushedCommand`) with its exports after an import until a sync carried it: the first sync,
 and every save flush before it. The core keeps one slot per editor session (`PageSyncBase` in
 `editorSession`): the revision and content of the page edit it processed last, sync or save flush,
-merged, refused or dropped, and the import that edit was made on. An edit at the slot's revision
+written, merged or dropped, and the import that edit was made on. An edit at the slot's revision
 that names no import, or the slot's import, is made on the slot's content; any other edit on the
-text it names.
+text it names. A write the host refused, or that threw, leaves the slot on the text that edit was
+made on.
 
 - **Why the page says it.** The core kept the texts of the last 16 revisions and guessed which one
   a page had imported, first from what it had sent, then from a message the page sent after each
@@ -119,15 +120,21 @@ text it names.
   import that fails leaves the base for the next sync. A sync that carries none (after an import
   without content, or on a page that never sends one) is merged only on the slot.
 - **Why a flush moves the slot.** A flush exports the canvas the page's next sync is exported from,
-  so that sync is made on the flushed text, whatever the core did with it. Merged on the text
-  before the flush, a peer that read the saved file and changed what the flush changed clashed
-  with the flush's own change, and the page's next edit was dropped.
+  so that sync is made on the flushed text, whether the core wrote, merged or dropped it. Merged on
+  the text before the flush, a peer that read the saved file and changed what the flush changed
+  clashed with the flush's own change, and the page's next edit was dropped.
+- **Why a refused write leaves it.** The document never took that edit, and the page, which keeps
+  showing it, writes it again with its next export: at the same revision that export replaces the
+  whole text, edit included. Merged on the refused text after a peer's change, the edit was taken
+  for the peer reverting it: an edit of another element was written without it, and a retry of the
+  same element clashed with the peer's change and was dropped as well.
 - **Why the import is compared.** The page cannot tell whether the core wrote its flush: the reply
   can come after the core stopped waiting, or answer the standalone app's own flush. So the page
   names its import again with its next sync, and the core tells an edit made after a flush it
   processed from one made on a newer import by the text named. At one revision a page imports the
   text the document holds, the last edit the core wrote there, so it finds the same import again
-  only where that write failed; it then merges on the edit the write failed with.
+  only where the host refused or failed each write of an edit made on it, and the slot's content
+  is then that import.
 - **Order.** The core takes a page's edits in the order the page posted them, and the page posts a
   flush's export only once a sync whose export started before it was posted (`exportContent` on
   `WebviewDocumentSync`), so each export is merged on the one made before it. A sync posted after
@@ -146,7 +153,8 @@ change or a merge the core renders) carries the whole imported text, and so does
 before that sync, so such an edit sends the text at least twice, on IntelliJ through JCEF and the
 bridge for nothing; the core keeps two more texts per editor session, the last edit and its import,
 and compares a named import with the slot's once per such edit; a save's flush waits for a sync
-export in progress.
+export in progress; an edit whose write the host refuses is merged again with each later sync at
+that revision, and each such sync the host refuses brings its own notice.
 
 ### What an edit writes
 
