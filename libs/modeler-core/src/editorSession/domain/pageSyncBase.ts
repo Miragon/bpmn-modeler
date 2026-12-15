@@ -1,8 +1,5 @@
-import { UnwrittenEditSource } from "./droppedEditNotice";
-
-/** A page edit the core processed, and the text the page says it made the edit on. */
+/** A page edit the core processed, a sync or a save flush, and the text the page says it made the edit on. */
 export interface PageEdit {
-    readonly via: UnwrittenEditSource;
     readonly revision: number;
     readonly content: string;
     readonly baseContent?: string;

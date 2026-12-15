@@ -3,18 +3,13 @@ import { describe, expect, it } from "vitest";
 import { PageEdit, PageSyncBase } from "./pageSyncBase";
 
 const sync = (revision: number, content: string, baseContent?: string): PageEdit => ({
-    via: "sync",
     revision,
     content,
     baseContent,
 });
 
-const save = (revision: number, content: string, baseContent?: string): PageEdit => ({
-    via: "save",
-    revision,
-    content,
-    baseContent,
-});
+// A save's flush exports the canvas as a sync does, so it is the same edit to the slot.
+const save = sync;
 
 const LARGE = "x".repeat(9_000_000);
 

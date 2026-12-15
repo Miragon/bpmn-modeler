@@ -75,10 +75,9 @@ describe("EditorSessionStore", () => {
             return { store, handle, session };
         }
 
-        const synced = (revision: number, content: string) =>
-            ({ via: "sync", revision, content }) as const;
+        const synced = (revision: number, content: string) => ({ revision, content });
 
-        it("keeps the page's last sync for the exact session only", () => {
+        it("keeps the page's last edit for the exact session only", () => {
             const { store, session } = open();
             const otherSession = new FakeEditorHandle(A_PATH);
 

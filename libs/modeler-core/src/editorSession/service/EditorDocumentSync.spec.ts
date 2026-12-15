@@ -376,10 +376,7 @@ describe.each(KINDS)("a stale page sync of an open $name document", (kind) => {
         await service.display(editor.id, true);
         const posted = [...editor.posted];
 
-        const outcome = await service.sync(editor.id, pageEdit(kind), 0, {
-            via: "sync",
-            baseContent: kind.model,
-        });
+        const outcome = await service.sync(editor.id, pageEdit(kind), 0, kind.model);
 
         expect(outcome).toBe("stale");
         expect(editor.content).toBe(outsideChange(kind));

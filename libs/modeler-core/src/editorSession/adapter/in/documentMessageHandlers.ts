@@ -38,12 +38,7 @@ export function syncDocumentHandler(
             documentRevision: sync.documentRevision,
             via: "sync",
         });
-        report(
-            await service.sync(editorId, sync.content, sync.documentRevision, {
-                via: "sync",
-                baseContent: sync.baseContent,
-            }),
-        );
+        report(await service.sync(editorId, sync.content, sync.documentRevision, sync.baseContent));
     };
 }
 

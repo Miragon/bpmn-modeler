@@ -30,18 +30,13 @@ export interface RenderedDocumentService {
     display(editorId: string, hostUpdated?: boolean): Promise<boolean>;
 }
 
-/** How a page edit reached the core, and the text it says it was made on. */
-export type PageEditOrigin = Pick<PageEdit, "via" | "baseContent">;
-
-const PAGE_SYNC: PageEditOrigin = { via: "sync" };
-
 /** What the shared document handlers and render participant need from a modeler service. */
 export interface ModelerDocumentService extends RenderedDocumentService {
     sync(
         editorId: string,
         content: string,
         documentRevision?: number,
-        origin?: PageEditOrigin,
+        baseContent?: string,
     ): Promise<DocumentSyncOutcome>;
 }
 
@@ -185,13 +180,13 @@ export class EditorDocumentSync {
         editorId: string,
         content: string,
         documentRevision?: number,
-        origin: PageEditOrigin = PAGE_SYNC,
+        baseContent?: string,
     ): Promise<DocumentSyncOutcome> {
         const session = this.store.captureEditorSession(editorId);
         const edit: PageEdit = {
-            ...origin,
             revision: writeBaseRevision(documentRevision),
             content,
+            baseContent,
         };
         const base = session && this.store.pageEditBase(editorId, session, edit);
         try {

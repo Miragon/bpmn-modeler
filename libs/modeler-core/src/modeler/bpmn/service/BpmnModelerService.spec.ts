@@ -727,10 +727,12 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
         await service.display(editor.id);
         await service.changeEngineVersion(editor.id);
 
-        const outcome = await service.sync(editor.id, C8_DOC.replace(START, NAMED_START), 0, {
-            via: "sync",
-            baseContent: C8_DOC,
-        });
+        const outcome = await service.sync(
+            editor.id,
+            C8_DOC.replace(START, NAMED_START),
+            0,
+            C8_DOC,
+        );
 
         expect(outcome).toBe("merged");
         expect(editor.content).toContain(NAMED_START);
@@ -947,10 +949,7 @@ describe("BpmnModelerService with a page kept alive behind another tab", () => {
         editor.changeDocument(C8_DOC.replace(/<bpmn:process [^>]*>/, PEER_PROCESS));
         await vi.waitFor(() => expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1));
 
-        const outcome = await service.sync(editor.id, C8_DOC.replace(START, RECEIVED), 0, {
-            via: "sync",
-            baseContent: C8_DOC,
-        });
+        const outcome = await service.sync(editor.id, C8_DOC.replace(START, RECEIVED), 0, C8_DOC);
         const whileHidden = [...editor.posted];
         editor.showPage();
 
@@ -1052,9 +1051,7 @@ describe("a BPMN editor reopened after one of its file closed", () => {
             '<bpmn:startEvent id="StartEvent_1" />',
             '<bpmn:startEvent id="StartEvent_1" name="Order received" />',
         );
-        expect(await service.sync(closing.id, named, 0, { via: "sync", baseContent: C8_DOC })).toBe(
-            "merged",
-        );
+        expect(await service.sync(closing.id, named, 0, C8_DOC)).toBe("merged");
         closing.dispose();
 
         const query = await firstRender(host, service);

@@ -80,10 +80,7 @@ describe("the core's merge of a BPMN edit that crossed a document change", () =>
         editor.content = documentOf(row, "theirs", row.theirs);
         sync.read(editor.id, true);
 
-        const outcome = await sync.sync(editor.id, documentOf(row, "ours", row.ours), 0, {
-            via: "sync",
-            baseContent: documentOf(row, "base", row.base),
-        });
+        const outcome = await sync.sync(editor.id, documentOf(row, "ours", row.ours), 0, documentOf(row, "base", row.base));
 
         expectOutcome(row, outcome, editor.content);
     });
@@ -100,10 +97,7 @@ describe("the core's merge of a BPMN edit that crossed a document change", () =>
             return documentOf(row, "theirs", row.theirs);
         };
 
-        const outcome = await sync.sync(editor.id, ours, 0, {
-            via: "sync",
-            baseContent: documentOf(row, "base", row.base),
-        });
+        const outcome = await sync.sync(editor.id, ours, 0, documentOf(row, "base", row.base));
 
         expectOutcome(row, outcome, editor.content);
     });

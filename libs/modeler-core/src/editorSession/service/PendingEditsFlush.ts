@@ -93,7 +93,7 @@ export class PendingEditsFlush {
                     editorId,
                     decision.content,
                     decision.documentRevision,
-                    { via: "save", baseContent: result.baseContent },
+                    result.baseContent,
                 );
                 report(synced);
                 return synced;

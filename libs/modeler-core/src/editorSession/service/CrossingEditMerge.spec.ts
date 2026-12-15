@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
 import { DocumentSyncOutcome, EditedElement } from "../domain/documentWrite";
 import { CrossingEditDocumentRules, MergedTextVerdict } from "../port/CrossingEditDocumentRules";
-import { EditorDocumentSync, PageEditOrigin } from "./EditorDocumentSync";
+import { EditorDocumentSync } from "./EditorDocumentSync";
 
 const PATH = "/work/order.bpmn";
 const OPENED = "<a>\n  <b/>\n  <c/>\n  <d/>\n  <e/>\n</a>\n";
@@ -11,7 +11,7 @@ const PEER = OPENED.replace("<b/>", '<b name="peer"/>');
 const OURS = OPENED.replace("<d/>", '<d name="ours"/>');
 const BOTH = PEER.replace("<d/>", '<d name="ours"/>');
 /** The page's first sync after it imported the opened text. */
-const FIRST: PageEditOrigin = { via: "sync", baseContent: OPENED };
+const FIRST = OPENED;
 
 /** Names an edited line by its tag, and admits what it is told to. */
 class RecordingRules implements CrossingEditDocumentRules {
@@ -63,26 +63,20 @@ describe("merging a page sync that crossed an outside change", () => {
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
     });
 
-    it.each<{ case: string; first: string; gate?: MergedTextVerdict; via?: "save" }>([
+    it.each<{ case: string; first: string; gate?: MergedTextVerdict }>([
         { case: "a sync there it merged", first: OURS },
         {
             case: "a sync there it refused for the same lines",
             first: OPENED.replace("<b/>", '<b name="ours"/>'),
         },
         { case: "a sync there it refused by the gate", first: OURS, gate: "invalidMerge" },
-        { case: "a save's flush there it merged", first: OURS, via: "save" },
-        {
-            case: "a save's flush there it refused for the same lines",
-            first: OPENED.replace("<b/>", '<b name="ours"/>'),
-            via: "save",
-        },
     ])(
         "makes the page's next sync at a revision on the content of $case",
-        async ({ first, gate, via = "sync" }) => {
+        async ({ first, gate }) => {
             const { rules, sync, editor } = openWithMerge();
             outsideChange(sync, editor, PEER);
             if (gate) rules.verdict = gate;
-            await sync.sync(editor.id, first, 0, { ...FIRST, via });
+            await sync.sync(editor.id, first, 0, FIRST);
             rules.verdict = "admitted";
             const before = editor.content;
 
@@ -128,7 +122,7 @@ describe("merging a page sync that crossed an outside change", () => {
         await sync.sync(editor.id, OURS, 0, FIRST);
         const revision = host.store.currentHostDocumentRevision(editor.id);
 
-        const outcome = await sync.sync(editor.id, OURS, 0, { via: "save" });
+        const outcome = await sync.sync(editor.id, OURS, 0);
 
         expect(outcome).toBe("alreadyMerged");
         expect(editor.content).toBe(BOTH);
@@ -164,22 +158,13 @@ describe("merging a page sync that crossed an outside change", () => {
         expect(outcome).toMatchObject({ refusedMerge: "lineBound" });
     });
 
-    it.each<{ case: string; before: Array<{ revision: number; via: "sync" | "save" }> }>([
+    it.each<{ case: string; before: number[] }>([
         { case: "carries none and follows no edit", before: [] },
-        {
-            case: "carries none and follows a sync at another revision",
-            before: [{ revision: 1, via: "sync" }],
-        },
-        {
-            case: "carries none and follows a save's flush at another revision",
-            before: [{ revision: 1, via: "save" }],
-        },
+        { case: "carries none and follows an edit at another revision", before: [1] },
     ])("refuses a sync whose base is not known: it $case", async ({ before }) => {
         const { host, sync, editor } = openWithMerge();
         outsideChange(sync, editor, PEER);
-        for (const { revision, via } of before) {
-            await sync.sync(editor.id, PEER, revision, { via, baseContent: PEER });
-        }
+        for (const revision of before) await sync.sync(editor.id, PEER, revision, PEER);
         outsideChange(sync, editor, `${editor.content}<!-- later -->\n`);
         const revision = host.store.currentHostDocumentRevision(editor.id);
         const document = editor.content;

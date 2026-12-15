@@ -63,12 +63,9 @@ class RecordingDroppedEdits {
 }
 
 describe("syncDocumentHandler", () => {
-    it.each([
-        { base: undefined, origin: { via: "sync", baseContent: undefined } },
-        { base: "<imported/>", origin: { via: "sync", baseContent: "<imported/>" } },
-    ])(
+    it.each([{ base: undefined }, { base: "<imported/>" }])(
         "forwards the editor id, content, document revision and base $base to sync",
-        async ({ base, origin }) => {
+        async ({ base }) => {
             const service = createService();
 
             await syncDocumentHandler(service, new RecordingDroppedEdits())(
@@ -76,7 +73,7 @@ describe("syncDocumentHandler", () => {
                 EDITOR,
             );
 
-            expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3, origin);
+            expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3, base);
         },
     );
 
