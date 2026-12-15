@@ -156,10 +156,10 @@ describe("RevisionTextHistory", () => {
         expect(textsAt(history, [1, 3, 5])).toEqual(["late write at 1", undefined, "e"]);
     });
 
-    describe("the revision the page syncs at", () => {
+    describe("the revision the page imported", () => {
         it("keeps its text past the count limit", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.syncedByPage(1);
+            history.importedByPage(1);
 
             [2, 3, 4].forEach((revision) => history.record(revision, `outside ${revision}`));
 
@@ -173,7 +173,7 @@ describe("RevisionTextHistory", () => {
 
         it("keeps its text past the character budget, and the newest text too", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 16, maxCharacters: 8 });
-            history.syncedByPage(1);
+            history.importedByPage(1);
 
             history.record(2, "bbbbbb");
             history.record(3, "far too long");
@@ -183,7 +183,7 @@ describe("RevisionTextHistory", () => {
 
         it("keeps the page's newest edit recorded at it", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.syncedByPage(1);
+            history.importedByPage(1);
             history.record(2, "outside");
             history.record(3, "merged");
 
@@ -193,13 +193,13 @@ describe("RevisionTextHistory", () => {
             expect(textsAt(history, [1, 3, 4])).toEqual(["page edit", undefined, "merged again"]);
         });
 
-        it("lets the older one go once the page synced at a newer one", () => {
+        it("lets the older one go once the page imported a newer one", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.syncedByPage(1);
+            history.importedByPage(1);
             history.record(2, "outside");
             history.record(3, "shown next");
 
-            history.syncedByPage(3);
+            history.importedByPage(3);
             history.record(4, "outside again");
 
             expect(textsAt(history, [1, 3, 4])).toEqual([undefined, "shown next", "outside again"]);
@@ -207,10 +207,10 @@ describe("RevisionTextHistory", () => {
 
         it("lets the older one go at once when it held the history past its limits", () => {
             const history = historyOf([[1, "shown"]], { maxRevisions: 1, maxCharacters: 1000 });
-            history.syncedByPage(1);
+            history.importedByPage(1);
             history.record(2, "shown next");
 
-            history.syncedByPage(2);
+            history.importedByPage(2);
 
             expect(textsAt(history, [1, 2])).toEqual([undefined, "shown next"]);
         });
@@ -223,7 +223,7 @@ describe("RevisionTextHistory", () => {
                 ],
                 { maxRevisions: 2, maxCharacters: 1000 },
             );
-            history.syncedByPage(2);
+            history.importedByPage(2);
 
             history.record(3, "c");
             history.record(4, "d");
@@ -231,42 +231,13 @@ describe("RevisionTextHistory", () => {
             expect(textsAt(history, [1, 2, 3, 4])).toEqual([undefined, "shown", undefined, "d"]);
         });
 
-        it("keeps the revision first sent to the page until the page syncs", () => {
-            const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.sentToPage(1);
-            history.record(2, "outside");
-            history.record(3, "sent next");
-
-            history.sentToPage(3);
-            history.record(4, "outside again");
-
-            expect(textsAt(history, [1, 3, 4])).toEqual(["shown", undefined, "outside again"]);
-        });
-
-        // The page may still sync at its old revision while it imports a newer one.
-        it("keeps the revision the page synced at when a newer one is sent", () => {
-            const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
-            history.syncedByPage(1);
-            history.record(2, "outside");
-
-            history.sentToPage(2);
-            history.record(3, "merged");
-            history.record(4, "merged again");
-
-            expect(textsAt(history, [1, 2, 3, 4])).toEqual([
-                "shown",
-                undefined,
-                undefined,
-                "merged again",
-            ]);
-        });
-
-        it("does not move back to an older revision the page synced at", () => {
+        // Imports only move forward: the page syncs at the newest one it imported.
+        it("does not move back to an older revision the page reports", () => {
             const history = historyOf([[1, "a"]], { maxRevisions: 2, maxCharacters: 1000 });
             history.record(3, "shown");
-            history.syncedByPage(3);
+            history.importedByPage(3);
 
-            history.syncedByPage(1);
+            history.importedByPage(1);
             history.record(4, "d");
             history.record(5, "e");
 
@@ -275,11 +246,162 @@ describe("RevisionTextHistory", () => {
 
         it("answers no text once closed", () => {
             const history = historyOf([[1, "shown"]]);
-            history.syncedByPage(1);
+            history.importedByPage(1);
 
             history.close(1);
 
             expect(history.textAt(1)).toBeUndefined();
+        });
+    });
+
+    describe("a revision sent to the page", () => {
+        const tight = { maxRevisions: 3, maxCharacters: 1000 };
+
+        /** Records each step's text, then tells the history what the step says of the page. */
+        function play(
+            steps: ReadonlyArray<{
+                readonly revision: number;
+                readonly page?: "sent" | "imported";
+            }>,
+            then: ReadonlyArray<readonly ["sent" | "imported", number]> = [],
+        ): RevisionTextHistory {
+            const history = new RevisionTextHistory(tight);
+            for (const { revision, page } of steps) {
+                history.record(revision, `text ${revision}`);
+                if (page === "sent") history.sentToPage(revision);
+                if (page === "imported") history.importedByPage(revision);
+            }
+            for (const [page, revision] of then) {
+                if (page === "sent") history.sentToPage(revision);
+                else history.importedByPage(revision);
+            }
+            for (let revision = 10; revision <= 12; revision++) {
+                history.record(revision, `outside ${revision}`);
+            }
+            return history;
+        }
+
+        it.each([
+            {
+                case: "keeps every revision sent until the page imports one",
+                history: () =>
+                    play([
+                        { revision: 1, page: "sent" },
+                        { revision: 2, page: "sent" },
+                    ]),
+                kept: [1, 2],
+            },
+            {
+                case: "keeps a revision sent after the one the page imported",
+                history: () =>
+                    play([
+                        { revision: 1, page: "imported" },
+                        { revision: 2, page: "sent" },
+                    ]),
+                kept: [1, 2],
+            },
+            {
+                case: "keeps a sent revision newer than the one the page imported",
+                history: () =>
+                    play(
+                        [
+                            { revision: 1, page: "sent" },
+                            { revision: 2, page: "sent" },
+                        ],
+                        [["imported", 1]],
+                    ),
+                kept: [1, 2],
+            },
+            {
+                case: "lets every older sent revision go once the page imported a newer one",
+                history: () =>
+                    play(
+                        [
+                            { revision: 1, page: "sent" },
+                            { revision: 2, page: "sent" },
+                        ],
+                        [["imported", 2]],
+                    ),
+                kept: [2],
+            },
+            {
+                case: "keeps no revision sent below the one the page imported",
+                history: () =>
+                    play([{ revision: 1 }, { revision: 2, page: "imported" }], [["sent", 1]]),
+                kept: [2],
+            },
+        ])("$case", ({ history, kept }) => {
+            expect(textsAt(history(), [1, 2])).toEqual(
+                [1, 2].map((revision) =>
+                    kept.includes(revision) ? `text ${revision}` : undefined,
+                ),
+            );
+        });
+
+        it("keeps nothing for a send of a revision it did not hold yet", () => {
+            const history = new RevisionTextHistory(tight);
+            history.sentToPage(1);
+
+            [1, 2, 3, 4].forEach((revision) => history.record(revision, `text ${revision}`));
+
+            expect(textsAt(history, [1, 2, 3, 4])).toEqual([
+                undefined,
+                "text 2",
+                "text 3",
+                "text 4",
+            ]);
+        });
+
+        // A page that never reports an import, such as one that crashed, holds no more than the limits.
+        it("keeps unreported sends within the count limit, giving the oldest up first", () => {
+            const history = historyOf([[1, "imported"]], tight);
+            history.importedByPage(1);
+
+            for (let revision = 2; revision <= 6; revision++) {
+                history.record(revision, `sent ${revision}`);
+                history.sentToPage(revision);
+            }
+
+            expect(textsAt(history, [1, 2, 3, 4, 5, 6])).toEqual([
+                "imported",
+                undefined,
+                undefined,
+                undefined,
+                "sent 5",
+                "sent 6",
+            ]);
+        });
+
+        it("keeps unreported sends within the character budget, giving the oldest up first", () => {
+            const history = new RevisionTextHistory({ maxRevisions: 16, maxCharacters: 8 });
+            for (let revision = 1; revision <= 4; revision++) {
+                history.record(revision, "aaa");
+                history.sentToPage(revision);
+            }
+
+            expect(textsAt(history, [1, 2, 3, 4])).toEqual([undefined, undefined, "aaa", "aaa"]);
+        });
+
+        it("gives an unreported send up before the revision the page imported or the newest", () => {
+            const history = historyOf([[1, "imported"]], { maxRevisions: 2, maxCharacters: 1000 });
+            history.importedByPage(1);
+
+            history.record(2, "sent");
+            history.sentToPage(2);
+            history.record(3, "newest");
+
+            expect(textsAt(history, [1, 2, 3])).toEqual(["imported", undefined, "newest"]);
+        });
+
+        it("forgets every other revision before a sent one", () => {
+            const history = new RevisionTextHistory(tight);
+            history.record(1, "sent");
+            history.sentToPage(1);
+            history.record(2, "b");
+            history.record(3, "c");
+            history.record(4, "d");
+
+            expect(textsAt(history, [1, 2, 3, 4])).toEqual(["sent", undefined, "c", "d"]);
         });
     });
 

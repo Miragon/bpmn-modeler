@@ -51,6 +51,8 @@ export class RevisionTextHistory {
         if (this.pinned === undefined) this.keepFrom(revision);
     }
 
+    importedByPage(_revision: number): void {}
+
     /**
      * The page synced at `revision`, so it imported that text, and it syncs
      * there until it imports a newer one, however many revisions follow.

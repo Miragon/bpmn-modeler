@@ -193,6 +193,8 @@ export class EditorSessionStore {
         this.revisionTextsOf(editorId, session)?.syncedByPage(revision);
     }
 
+    recordPageImport(_editorId: string, _session: object, _revision: number): void {}
+
     /** A write the page did not produce changed the document at `revision`: no text there is a base. */
     closeRevisionText(editorId: string, session: object, revision: number): void {
         this.revisionTextsOf(editorId, session)?.close(revision);

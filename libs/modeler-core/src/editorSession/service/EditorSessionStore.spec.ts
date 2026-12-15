@@ -907,6 +907,23 @@ describe("EditorSessionStore", () => {
                 await expect(renderThenMoveOn(page)).resolves.toBe(kept);
             });
 
+            it.each([
+                { page: "this session's", kept: "imported" },
+                { page: "a replaced session's", kept: undefined },
+            ] as const)("keeps the text $page page reported importing", ({ page, kept }) => {
+                const { store, handle } = open();
+                const current = page === "this session's" ? handle : new FakeEditorHandle(A_PATH);
+                if (current !== handle) store.register(current);
+                store.recordRevisionText(A_ID, current, 1, "imported");
+
+                store.recordPageImport(A_ID, handle, 1);
+                for (let revision = 2; revision <= 21; revision++) {
+                    store.recordRevisionText(A_ID, current, revision, `outside ${revision}`);
+                }
+
+                expect(store.textAtRevision(A_ID, current, 1)).toBe(kept);
+            });
+
             it("keeps nothing for a render the page did not take", async () => {
                 const { store, handle } = open();
                 store.recordRevisionText(A_ID, handle, 1, "sent to the page");

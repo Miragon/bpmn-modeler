@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "v
 
 import {
     DocumentFlushedCommand,
+    DocumentImportedCommand,
     FlushDocumentQuery,
     LogErrorCommand,
     SyncDocumentCommand,
@@ -345,6 +346,93 @@ describe("WebviewDocumentSync", () => {
         await sync.importNow("<first/>", 1);
 
         expect(sync.documentRevision()).toBe(1);
+    });
+
+    describe("reporting an import", () => {
+        it.each([
+            { imports: [4], reported: [4] },
+            { imports: [1, 2], reported: [1, 2] },
+            { imports: [2, 1], reported: [2, 2] },
+        ])(
+            "reports the revision the page syncs at after importing $imports",
+            async ({ imports, reported }) => {
+                const { sync, posted } = createSync();
+                for (const revision of imports) {
+                    sync.receive(revision);
+                    await sync.importNow(`<host ${revision}/>`, revision);
+                }
+
+                expect(posted).toEqual(
+                    reported.map((revision) => new DocumentImportedCommand(revision)),
+                );
+            },
+        );
+
+        it("reports no import the surface failed", async () => {
+            const { sync, posted } = createSync({
+                importDocument: () => Promise.reject(new Error("unparsable")),
+            });
+            sync.receive(1);
+
+            await expect(sync.importNow("<broken", 1)).rejects.toThrow("unparsable");
+
+            expect(posted).toEqual([]);
+        });
+
+        // Reported first, the host would let go of the text that sync is merged against.
+        it("reports an import only once a sync exported before it went out", async () => {
+            const firstExport = deferred<string>();
+            const exportDocument = vi.fn().mockReturnValueOnce(firstExport.promise);
+            const { sync, posted } = createSync({ exportDocument });
+            sync.scheduleSync();
+            await endOfTask();
+
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+            const beforeTheSync = [...posted];
+            firstExport.resolve("<edit/>");
+            await endOfTask();
+
+            expect({ beforeTheSync, posted }).toEqual({
+                beforeTheSync: [],
+                posted: [new SyncDocumentCommand("<edit/>", 0), new DocumentImportedCommand(1)],
+            });
+        });
+
+        it("reports an import before the sync of an edit made while it ran", async () => {
+            const importing = deferred<void>();
+            const { sync, posted } = createSync({ importDocument: () => importing.promise });
+            sync.receive(1);
+            const imported = sync.importNow("<host/>", 1);
+            await endOfTask();
+
+            sync.scheduleSync();
+            await endOfTask();
+            importing.resolve();
+            await imported;
+            await endOfTask();
+
+            expect(posted).toEqual([
+                new DocumentImportedCommand(1),
+                new SyncDocumentCommand("<exported/>", 1),
+            ]);
+        });
+
+        it("reports nothing once disposed", async () => {
+            const firstExport = deferred<string>();
+            const exportDocument = vi.fn().mockReturnValueOnce(firstExport.promise);
+            const { sync, posted } = createSync({ exportDocument });
+            sync.scheduleSync();
+            await endOfTask();
+            sync.receive(1);
+            await sync.importNow("<host/>", 1);
+
+            sync.dispose();
+            firstExport.resolve("<edit/>");
+            await endOfTask();
+
+            expect(posted).toEqual([]);
+        });
     });
 
     describe("a host push", () => {

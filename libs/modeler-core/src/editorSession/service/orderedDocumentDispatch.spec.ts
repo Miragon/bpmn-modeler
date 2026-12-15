@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { Command, SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    Command,
+    DocumentImportedCommand,
+    SyncDocumentCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { createTestHost } from "../../testing";
 import { dispatchInDocumentOrder } from "./orderedDocumentDispatch";
@@ -77,6 +81,21 @@ describe("dispatchInDocumentOrder", () => {
         await Promise.all([first, queued]);
 
         expect(store.isLatestDocumentSyncApplied(EDITOR, handle)).toBe(true);
+    });
+
+    // Reported earlier, the import would let go of the text the queued sync is merged against.
+    it("dispatches the page's import report only after the syncs it posted before", async () => {
+        const { written, fire } = setup();
+        const slowWrite = deferred();
+
+        const pendingSync = fire(sync("first"), slowWrite.promise);
+        const report = fire(new DocumentImportedCommand(1));
+        await Promise.resolve();
+        expect(written).toEqual([]);
+        slowWrite.resolve();
+        await Promise.all([pendingSync, report]);
+
+        expect(written).toEqual(["first", "DocumentImportedCommand"]);
     });
 
     it("dispatches other messages without waiting for queued syncs", async () => {

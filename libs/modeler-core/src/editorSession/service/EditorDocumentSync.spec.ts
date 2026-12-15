@@ -421,6 +421,20 @@ describe.each(KINDS)("the text of recent revisions of an open $name document", (
             expect(textAt(opened, 1)).toBe(outsideChange(kind));
         });
 
+        // A page that never reports its imports says by the sync alone which revision it imported.
+        it("keeps the text a sync answered stale was made against past the limits", async () => {
+            const opened = openEditorOn(documentHost, kind, kind.model);
+            await opened.settled(opened.service.display(opened.editor.id));
+            await opened.changeFromOutside(outsideChange(kind));
+
+            await opened.settled(opened.service.sync(opened.editor.id, pageEdit(kind), 0));
+            for (let change = 1; change <= 20; change++) {
+                await opened.changeFromOutside(`${outsideChange(kind)}${" ".repeat(change)}`);
+            }
+
+            expect(textAt(opened, 0)).toBe(kind.model);
+        });
+
         it("records a write that resolves after an outside change at the revision it was made against", async () => {
             const opened = openEditorOn(documentHost, kind, kind.model);
             await opened.settled(opened.service.display(opened.editor.id));

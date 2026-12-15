@@ -21,6 +21,7 @@ import {
     BpmnPluginsQuery,
     Command,
     DocumentFlushedCommand,
+    DocumentImportedCommand,
     FlushDocumentQuery,
     GetBpmnFileCommand,
     HiddenElementTemplatesQuery,
@@ -1349,25 +1350,38 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             vi.useRealTimers();
         });
 
-        /** The page as far as it matters here: it imports what it is sent, and syncs each script edit at the revision it last imported. */
-        function pageOf(editor: FakeEditorHandle) {
-            let read = 0;
+        /**
+         * The page as far as it matters here: it imports what it is sent and
+         * reports each import, and syncs each script edit at the revision it
+         * last imported. A page booted later reads only what is posted after it.
+         */
+        function pageOf(editor: FakeEditorHandle, { bootedAt = 0 } = {}) {
+            let read = bootedAt;
             let xml = "";
             let revision = 0;
+            const take = (message: FakeEditorHandle["posted"][number]): void => {
+                if (message instanceof BpmnFileQuery) {
+                    xml = message.content ?? "";
+                    revision = message.documentRevision ?? 0;
+                    editor.receive(new DocumentImportedCommand(revision));
+                } else if (message instanceof UpdateScriptContentQuery) {
+                    xml = xml.replace(
+                        /<bpmn:script>[^<]*<\/bpmn:script>/,
+                        `<bpmn:script>${message.content}</bpmn:script>`,
+                    );
+                    editor.receive(new SyncDocumentCommand(xml, revision));
+                }
+            };
             return {
                 takePosts(): void {
+                    while (read < editor.posted.length) take(editor.posted[read++]);
+                },
+                /** Takes the next file posted to the page and what came before it, as a page busy until then. */
+                takeNextFile(): void {
                     while (read < editor.posted.length) {
                         const message = editor.posted[read++];
-                        if (message instanceof BpmnFileQuery) {
-                            xml = message.content ?? "";
-                            revision = message.documentRevision ?? 0;
-                        } else if (message instanceof UpdateScriptContentQuery) {
-                            xml = xml.replace(
-                                /<bpmn:script>[^<]*<\/bpmn:script>/,
-                                `<bpmn:script>${message.content}</bpmn:script>`,
-                            );
-                            editor.receive(new SyncDocumentCommand(xml, revision));
-                        }
+                        take(message);
+                        if (message instanceof BpmnFileQuery) return;
                     }
                 },
             };
@@ -1536,6 +1550,103 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             );
             expect(await noticesAfter(opened)).toEqual([]);
             expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        describe("at a revision the page imported but never synced at", () => {
+            const posted = renamed(scripted("edit 0"), "Ship order", "Post order");
+            const verified = (text: string, change: number) =>
+                renamed(text, "Check order", `Verify order ${change}`);
+
+            async function twentyOutsideChanges(
+                opened: Awaited<ReturnType<typeof openWithScriptTab>>,
+                base: string,
+            ): Promise<void> {
+                for (let change = 1; change <= 20; change++) {
+                    await outsideChange(opened, verified(base, change));
+                }
+            }
+
+            async function typeInTab(
+                opened: Awaited<ReturnType<typeof openWithScriptTab>>,
+                script: string,
+            ): Promise<void> {
+                opened.scriptEditor.typeByUser(opened.tabPath, script);
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await pageSettled(opened);
+            }
+
+            it("merges the edit of a page that imported an outside change while shown, then was kept hidden", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                await outsideChange(opened, posted);
+                await pageSettled(opened);
+
+                editor.hidePage({ keep: true });
+                await twentyOutsideChanges(opened, posted);
+                await typeInTab(opened, "edit 1");
+
+                expect(editor.content).toBe(
+                    verified(renamed(scripted("edit 1"), "Ship order", "Post order"), 20),
+                );
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
+
+            it("merges the first edit of a reloaded page kept hidden after it imported the document", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                await typeInTab(opened, "edit 1");
+                const outside = renamed(scripted("edit 1"), "Ship order", "Post order");
+                await outsideChange(opened, outside);
+
+                host.store.reload(editor.id);
+                const reloaded = {
+                    ...opened,
+                    page: pageOf(editor, { bootedAt: editor.posted.length }),
+                };
+                editor.receive(new GetBpmnFileCommand());
+                await pageSettled(reloaded);
+                editor.hidePage({ keep: true });
+                await twentyOutsideChanges(reloaded, outside);
+                await typeInTab(reloaded, "edit 2");
+
+                expect(editor.content).toBe(
+                    verified(renamed(scripted("edit 2"), "Ship order", "Post order"), 20),
+                );
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
+
+            // The page was busy when both files were posted, and imports each only after the outside changes.
+            it("merges an edit made at each file the page imports after it was kept hidden", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page } = opened;
+                const second = renamed(posted, "Pack order", "Wrap order");
+                await outsideChange(opened, posted);
+                await outsideChange(opened, second);
+                editor.hidePage({ keep: true });
+                await twentyOutsideChanges(opened, second);
+
+                page.takeNextFile();
+                editor.receive(new SyncDocumentCommand(movedShip(posted), 1));
+                await pageSettled(opened);
+                await typeInTab(opened, "edit 1");
+
+                expect(editor.content).toBe(
+                    movedShip(
+                        verified(
+                            renamed(
+                                renamed(scripted("edit 1"), "Ship order", "Post order"),
+                                "Pack order",
+                                "Wrap order",
+                            ),
+                            20,
+                        ),
+                    ),
+                );
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
         });
     });
 });
