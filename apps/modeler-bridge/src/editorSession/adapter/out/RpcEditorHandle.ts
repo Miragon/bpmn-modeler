@@ -111,6 +111,9 @@ export class RpcEditorHandle implements HostEditorHandle {
         return true;
     }
 
+    /** IntelliJ writes the old page's edits into the Document before it loads the page anew. */
+    readonly reloadsAfterFlush = true;
+
     /**
      * The page reloads in full: it asks for its plugins once, before it builds
      * the modeler, so a newly approved plugin needs a fresh page.

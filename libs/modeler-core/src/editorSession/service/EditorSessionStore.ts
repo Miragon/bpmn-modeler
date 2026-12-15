@@ -465,13 +465,6 @@ export class EditorSessionStore {
      *
      * @throws If the host's handle does not support in-place reload.
      */
-    /** The editor's page booted: a page that reloaded takes posts again. */
-    pageAskedForDocument(editorId: string): void {
-        const handle = this.editors.get(editorId);
-        const state = handle && this.sessions.get(handle);
-        if (state) state.reloading = false;
-    }
-
     reload(editorId: string): void {
         const handle = this.requireHandle(editorId);
         if (!handle.reload) {
@@ -479,7 +472,14 @@ export class EditorSessionStore {
         }
         handle.reload();
         const state = this.sessions.get(handle);
-        if (state) state.reloading = true;
+        if (state && !handle.reloadsAfterFlush) state.reloading = true;
+    }
+
+    /** The editor's page booted: a page that reloaded takes posts again. */
+    pageAskedForDocument(editorId: string): void {
+        const handle = this.editors.get(editorId);
+        const state = handle && this.sessions.get(handle);
+        if (state) state.reloading = false;
     }
 
     requireHandle(editorId: string): EditorHandle {
