@@ -56,6 +56,7 @@ describe("HostImportThrottle", () => {
 
         expect(throttle.isPending).toBe(true);
         expect(throttle.release()).toBe(true);
+        expect(throttle.offer("c", 305)).toEqual({ kind: "held" });
         expect(throttle.start(310)).toEqual({ item: "c" });
     });
 
@@ -127,6 +128,7 @@ describe("HostImportThrottle", () => {
 
         expect(throttle.offer("a", 5)).toEqual({ kind: "held" });
         expect(throttle.ended(20)).toEqual({ kind: "importNow" });
+        expect(throttle.offer("a", 20)).toEqual({ kind: "held" });
         expect(throttle.start(20)).toEqual({ item: "a" });
     });
 
@@ -231,6 +233,14 @@ describe("HostImportThrottle", () => {
 
         expect(throttle.offer("b", 100, "shown")).toEqual({ kind: "held" });
         expect(throttle.ended(1000)).toEqual({ kind: "importNow" });
+    });
+
+    it("counts a push that names no cadence as one to a shown page", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+
+        expect(throttle.offer("b", 300)).toEqual({ kind: "importNow" });
     });
 
     it("goes back to the shown window once the show's import ran", () => {
