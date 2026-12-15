@@ -15,6 +15,7 @@ import {
 import { runGit } from "./support/git";
 import { diagramRendered, selectElement, settle } from "./support/modeler";
 import { smokeSuite } from "./support/smokeSuite";
+import { fileUri, parsedUri } from "./support/vscodeDriver";
 
 const BEFORE_FILE = "example.bpmn";
 const AFTER_FILE = "example-v2.bpmn";
@@ -34,6 +35,7 @@ const PANE_ALIGNMENT_TOLERANCE_PX = 2;
 /** A Git repository in the workspace whose committed process has a change in the working tree. */
 const SCM_REPOSITORY_FOLDER = "scm-repository";
 const SCM_FOLLOWING_REPOSITORY_FOLDER = "scm-following-repository";
+const SCM_COMMITS_REPOSITORY_FOLDER = "scm-commits-repository";
 const SCM_DIFF_FILE = "order.bpmn";
 /** VS Code names a working-tree change in Source Control by its newer side only. */
 const SCM_XML_DIFF_VERSIONS = `${SCM_DIFF_FILE} (Working Tree)`;
@@ -385,6 +387,39 @@ describe("the BPMN visual diff in a real VS Code", () => {
             await expect.poll(() => labelOf("before")).toBe(oldVersion);
             await expect.poll(() => labelOf("after")).toBe(newVersion);
         }
+    });
+
+    it("opens a file as an editor beside the diff of two of its commits", async () => {
+        const repository = await repositoryWithWorkingTreeChange(SCM_COMMITS_REPOSITORY_FOLDER);
+        await runGit(repository, "commit", "-q", "--no-verify", "-am", "Change the check");
+        const file = join(repository, SCM_DIFF_FILE);
+        const version = (ref: string) =>
+            parsedUri(`git:${file}?${encodeURIComponent(JSON.stringify({ path: file, ref }))}`);
+        // Git serves a version only once it has scanned the repository, which a listed change shows.
+        await copyCompareFixture("invoice.bpmn", file);
+        await vscode().setGitEnabled(true);
+        await vscode().executeCommand("workbench.view.scm");
+        await vscode()
+            .page.locator(".scm-view .monaco-list-row .resource")
+            .filter({ hasText: SCM_DIFF_FILE })
+            .first()
+            .waitFor();
+
+        // Titled as the Source Control graph titles a commit's change of a file.
+        await vscode().executeCommand(
+            "vscode.diff",
+            version("HEAD~1"),
+            version("HEAD"),
+            `${SCM_DIFF_FILE} (HEAD~1) ↔ ${SCM_DIFF_FILE} (HEAD)`,
+            { preview: false },
+        );
+        const after = await vscode().editorWebview('body[data-diff-side="after"]');
+        await expectMarked(after, CHECK_INVOICE_TASK_ID, "diff-changed");
+
+        await vscode().executeCommand("vscode.open", fileUri(file), { preview: false });
+
+        const modeler = await vscode().editorWebview(".djs-palette");
+        expect(await modeler.locator("#js-properties-panel").count()).toBe(1);
     });
 
     it("follows its file's changes in an open Source Control diff: a restore, an edit on disk and a stage", async () => {

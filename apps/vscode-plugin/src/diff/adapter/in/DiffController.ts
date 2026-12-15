@@ -18,7 +18,7 @@ import {
     DiffSession,
     compareTabLabel,
     DiffFileExtension,
-    diffTabLabelNamesFile,
+    diffTabAwaitsPaneOf,
     lastWorkspacePathSegment,
     MergeViewOpener,
     mergeViewEndedText,
@@ -172,12 +172,11 @@ export class DiffController {
      *      its view is live or ended.
      *   3. The document comes from a Git provider ({@link isGitProvidedDocument})
      *      → true: such a document is read-only and always belongs to a diff.
-     *   4. More diff tabs name the file, per the label heuristic, than diff
-     *      panes already render it → true. A file opened in a normal editor
-     *      tab beside its diff stays an editable modeler, while a second diff
-     *      tab of the same file (a restored tab opened again) gets a pane of
-     *      its own. A merge tab names no file, live or restored, so the
-     *      working file opens as an editor beside its merge view.
+     *   4. A diff tab still waits for a pane of the file, which the core's
+     *      {@link diffTabAwaitsPaneOf} decides from the tabs' labels and the
+     *      diffs' panes → true. A file opened in a normal editor tab beside
+     *      its diff stays an editable modeler, whether the diff shows it or
+     *      two other versions of it.
      */
     shouldResolveAsDiff(uri: Uri): boolean {
         const needle = uri.toString();
@@ -190,7 +189,10 @@ export class DiffController {
         if (isGitProvidedDocument(uri)) {
             return true;
         }
-        return this.diffTabsNaming(uri) > this.store.paneCountFor(needle);
+        return diffTabAwaitsPaneOf(needle, {
+            labels: this.diffTabLabels(uri),
+            paneUrisByDiff: this.store.paneUrisByDiff(),
+        });
     }
 
     /**
@@ -277,7 +279,7 @@ export class DiffController {
     }
 
     /**
-     * Counts the open diff tabs of this format that name `uri`'s file.
+     * The labels of the open diff tabs, for a file of this format.
      *
      * Label-based heuristic: when a file type has a `CustomTextEditorProvider`
      * registered as default, VS Code's diff tabs surface as `Tab` objects with
@@ -286,18 +288,16 @@ export class DiffController {
      * which every diff annotates with a parenthetical (e.g.
      * `"my-bpmn.bpmn (Working Tree)"`, `"… (HEAD)"`, `"… (HEAD~1 ↔ HEAD)"`)
      * or the `↔` separator used by `vscode.diff(a, b)` when the two basenames
-     * differ.  The label must name this file: a compare tab of two other
-     * files must not turn every file opened afterwards into a diff pane.
+     * differ.
      */
-    private diffTabsNaming(uri: Uri): number {
-        const basename = lastWorkspacePathSegment(uri.path);
-        if (!basename.endsWith(this.format.extension)) {
-            return 0;
+    private diffTabLabels(uri: Uri): string[] {
+        if (!lastWorkspacePathSegment(uri.path).endsWith(this.format.extension)) {
+            return [];
         }
         return window.tabGroups.all
             .flatMap((group) => group.tabs)
-            .filter((tab) => tab.input === undefined && diffTabLabelNamesFile(tab.label, basename))
-            .length;
+            .filter((tab) => tab.input === undefined)
+            .map((tab) => tab.label);
     }
 
     /**

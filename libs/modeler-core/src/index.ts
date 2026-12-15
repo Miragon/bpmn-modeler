@@ -185,6 +185,7 @@ export * from "./diff/domain/compareTexts";
 export * from "./diff/domain/conflictFacts";
 export * from "./diff/domain/conflictReading";
 export * from "./diff/domain/diffTabLabel";
+export { diffTabAwaitsPaneOf } from "./diff/domain/diffTabPanes";
 export type { MergeSideTitle } from "./diff/domain/mergeSideNames";
 export * from "./diff/domain/diffFileExtension";
 export * from "./diff/domain/DiffRevision";

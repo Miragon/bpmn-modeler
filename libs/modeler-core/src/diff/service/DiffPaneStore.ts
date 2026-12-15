@@ -142,6 +142,15 @@ export class DiffPaneStore implements EditorSubscription {
         return attached + pending;
     }
 
+    /** The URIs each diff's panes show so far; a pending SCM pane is a diff of its own. */
+    paneUrisByDiff(): string[][] {
+        const paired = [...this.sessions].map((session) =>
+            session.attachedPanes().map((pane) => pane.uri),
+        );
+        const pending = [...this.pendingScm.values()].flat().map((pane) => [pane.uri]);
+        return [...paired, ...pending];
+    }
+
     /**
      * Disarms the TTL sweeper for `session`, if one is armed.
      */
