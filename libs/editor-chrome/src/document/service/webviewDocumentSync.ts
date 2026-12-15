@@ -29,6 +29,11 @@ export interface WebviewDocumentSyncOptions {
      * import's caller does. Without it, no readability is tracked.
      */
     readonly onReadabilityChanged?: (change: ReadabilityChange) => void;
+    /**
+     * Whether the first edit after an import tells the host the imported text,
+     * for a host that merges an edit made against a replaced revision.
+     */
+    readonly sendsEditBase?: boolean;
 }
 
 type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand;
@@ -48,6 +53,9 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly flushLock: InertLock;
     private disposed = false;
     private latestDocument: { readonly content: string | undefined } | undefined;
+    /** The text last imported, until a sync carried it to the host as the base of its edit. */
+    private unsentBase: string | undefined;
+    private readonly sendsEditBase: boolean;
     private runningImport: Promise<void> | undefined;
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
@@ -71,9 +79,16 @@ export class WebviewDocumentSync implements FlushSource {
 
     constructor(
         private readonly host: DocumentSyncChannel,
-        { surface, flushLock, isReady, onReadabilityChanged }: WebviewDocumentSyncOptions,
+        {
+            surface,
+            flushLock,
+            isReady,
+            onReadabilityChanged,
+            sendsEditBase = false,
+        }: WebviewDocumentSyncOptions,
     ) {
         this.surface = surface;
+        this.sendsEditBase = sendsEditBase;
         this.flushLock = flushLock;
         this.isReady = isReady;
         this.onReadabilityChanged = onReadabilityChanged;
@@ -170,9 +185,16 @@ export class WebviewDocumentSync implements FlushSource {
         return this.latestDocument;
     }
 
+    editBase(): string | undefined {
+        return this.unsentBase;
+    }
+
     async exportContent(): Promise<string> {
+        const syncExportedBefore = this.outbound.posted();
         this.surface.flushPendingInput?.();
-        return this.surface.exportDocument();
+        const content = await this.surface.exportDocument();
+        await syncExportedBefore;
+        return content;
     }
 
     /** Stops posting to the host and drops every pending import and sync. */
@@ -191,6 +213,7 @@ export class WebviewDocumentSync implements FlushSource {
         try {
             await this.surface.importDocument(content);
             this.latestDocument = { content };
+            this.unsentBase = this.sendsEditBase ? content : undefined;
             this.revisions.markImported(documentRevision);
             this.followReadability(this.readability?.textImported());
         } catch (error) {
@@ -216,12 +239,14 @@ export class WebviewDocumentSync implements FlushSource {
         try {
             const revisionAtExport = this.revisions.representedRevision;
             const importsAtExport = this.revisions.importCount;
+            const baseAtExport = this.unsentBase;
             const content = await this.surface.exportDocument();
             // Sent even when a host import finished meanwhile: the content was made
             // against `revisionAtExport`, and the host decides on that revision.
-            this.post(new SyncDocumentCommand(content, revisionAtExport));
+            this.post(new SyncDocumentCommand(content, revisionAtExport, baseAtExport));
             if (!this.revisions.importedSince(importsAtExport)) {
                 this.latestDocument = { content };
+                this.unsentBase = undefined;
                 this.surface.afterSync?.();
             }
         } catch (error) {

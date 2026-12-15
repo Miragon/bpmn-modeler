@@ -56,6 +56,26 @@ describe("DocumentFlushService", () => {
         });
     });
 
+    it.each([
+        { base: "<imported/>", result: { baseContent: "<imported/>" } },
+        { base: 7, result: {} },
+    ])("keeps the base $base an export carries only as text", async ({ base, result }) => {
+        const promise = svc.requestFlush(E1);
+        svc.handleReply(
+            Object.assign(new DocumentFlushedCommand(tokenFor(editor), "<xml/>", "flushed", 3), {
+                baseContent: base,
+            }),
+            E1,
+        );
+
+        await expect(promise).resolves.toEqual({
+            status: "flushed",
+            content: "<xml/>",
+            documentRevision: 3,
+            ...result,
+        });
+    });
+
     it("distinguishes a confirmed clean reply from an unavailable webview", async () => {
         const promise = svc.requestFlush(E1);
         svc.handleReply(new DocumentFlushedCommand(tokenFor(editor)), E1);

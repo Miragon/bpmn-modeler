@@ -52,10 +52,10 @@ made it, so a co-writer's change came undone for everyone
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
 - **Clearing.** An import of a host text empties the stack (diagram-js clears it on
-  `diagram.clear`). Keeping it needs the page to replay its own edits across the import, which
-  spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) measured without a reverted
-  peer and which is parked with the merge per element
-  ([Crossing edits](crossing-edits.md#merging-per-element-and-property-parked)); a canvas patch
+  `diagram.clear`). Spike [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) kept it
+  without a reverted peer in two ways, the page replaying its own edits across the import and,
+  too slowly, an undo as a revert merge on the host; both are parked with the merge per element
+  ([Merging crossing edits per element](element-level-merge.md)); a canvas patch
   ([#2989](https://github.com/Miragon/bpmn-modeler/issues/2989)) alone does not keep it safely, as
   a local undo after a peer's rename erased both edits in its prototype. A rebuilt page starts
   empty too: a window reload, Reload Webviews, Reload Modeler, a plugin change, an engine switch,
@@ -86,7 +86,12 @@ made it, so a co-writer's change came undone for everyone
   should cost no CPU. Templates, lint and settings reach the live page without a re-import (a
   template change may redraw shapes there: accepted); a plugin change rebuilds every BPMN page it
   affects, hidden ones too. A page torn down while hidden (DMN, Form) is posted to as before;
-  IntelliJ keeps its JCEF page and reports no visibility.
+  IntelliJ keeps its JCEF page and reports no visibility. Script-tab edits still reach the page,
+  which syncs each at the revision it last imported: every merge leaves that revision further
+  behind, so the page sends the text it imported with its first sync, however many follow
+  ([Base of a page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at
+  once ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until
+  the page is shown was rejected: saves, deploys and closing the hidden diagram missed them.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the

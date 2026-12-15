@@ -10,6 +10,8 @@ export const FLUSH_TIMEOUT_MS = 500;
 
 export interface FlushRoundTripResult {
     readonly reply: FlushReply;
+    /** The text the page made its export on, when it says so (DocumentFlushService.ts `FlushResult`). */
+    readonly baseContent?: string;
     /** `false` when no reply with the token came back before the timeout or the host closed. */
     readonly replied: boolean;
 }
@@ -59,6 +61,7 @@ export class FlushRoundTrip {
         if (this.pending?.token !== command.token) return;
         this.pending.settle({
             reply: parseFlushReply(command) ?? { status: "unavailable" },
+            baseContent: command.baseContent,
             replied: true,
         });
     }

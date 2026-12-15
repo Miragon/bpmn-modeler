@@ -8,7 +8,6 @@ import {
     MergeRefusal,
     RefusedMerge,
     sameDocumentText,
-    writeBaseRevision,
 } from "../domain/documentWrite";
 import { CrossingEditDocumentRules } from "../port/CrossingEditDocumentRules";
 import { EditorSessionDocuments } from "./EditorSessionDocuments";
@@ -26,7 +25,7 @@ export type GuardedWrite = (
 
 /**
  * Merges a page edit made against a replaced revision into the document's
- * current text: the base is the last text of the edit's revision, the
+ * current text: the base is the text the page made the edit on, the
  * document's change wins a clash, and the merged text is written at the
  * current revision, which then advances, so a page edit made on the text
  * before the merged one is merged too, not written over it.
@@ -39,22 +38,16 @@ export class CrossingEditMerge {
         private readonly write: GuardedWrite,
     ) {}
 
+    /** @param base The text the page made the edit on; `undefined` when it is not known. */
     async merge(
         editorId: string,
         ours: string,
-        documentRevision?: number,
+        base: string | undefined,
     ): Promise<DocumentSyncOutcome> {
         const session = this.store.captureEditorSession(editorId);
         if (!session) return "stale";
-        const revision = writeBaseRevision(documentRevision);
-        const base = this.store.textAtRevision(editorId, session, revision);
         if (base === undefined) return { refusedMerge: "noBase", editedElements: [] };
-        try {
-            return await this.mergeInto(editorId, session, base, ours);
-        } finally {
-            // The page's next edit at this revision is made on this text, whatever became of it.
-            this.store.recordRevisionText(editorId, session, revision, ours);
-        }
+        return this.mergeInto(editorId, session, base, ours);
     }
 
     private async mergeInto(

@@ -102,6 +102,21 @@ describe("OwedPosts", () => {
         ]);
     });
 
+    it.each<{ posts: Post[]; owesDocument: boolean }>([
+        { posts: [], owesDocument: false },
+        { posts: [["language", "keptHidden"]], owesDocument: false },
+        { posts: [["document", "keptHidden"]], owesDocument: true },
+        {
+            posts: [
+                ["document", "keptHidden"],
+                ["document", "shown"],
+            ],
+            owesDocument: false,
+        },
+    ])("says whether it owes the document after $posts", ({ posts, owesDocument }) => {
+        expect(afterPosts(...posts).owed.isOwed("document")).toBe(owesDocument);
+    });
+
     it("owes one catch-up for posts kept from a hidden page, and nothing on the next show", () => {
         const { owed } = afterPosts(["document", "keptHidden"], ["document", "keptHidden"]);
 

@@ -55,8 +55,9 @@ then combines both:
   at one spot that start the same way count as the same part too, for example when you both give one task its first
   input mapping or header.
 - A warning names the element whose edit was dropped, for example: _Your last edit of "Check order" in order.bpmn was
-  discarded: the file changed at the same time, and the editor now shows the file's content._ **Show Log** lists each
-  dropped edit.
+  discarded: the file changed at the same time, and the editor now shows the file's content._ When the diagram's tab
+  is hidden, the warning ends after "at the same time": the diagram shows the file's content once you switch back to
+  it. **Show Log** lists each dropped edit.
 - Edits lost within one second share one warning. While a warning is open, edits lost in the next 30 seconds raise no
   new one; the log lists them.
 
@@ -99,8 +100,8 @@ These still undo the file's last change, whoever made it, so they can take back 
 
 - Two people cannot change the same part of one element at once; the other change wins. Combining per element and
   property was explored in [#3037](https://github.com/Miragon/bpmn-modeler/issues/3037) and is not planned for now.
-- A rename and a change of another setting that the file keeps next to the name, such as the job priority, count as
-  the same part, so your edit is dropped with the warning.
+- Two changes that the file keeps on the element's own tag, such as its name and its job priority, or two such
+  settings, count as the same part, so your edit is dropped with the warning.
 - An event or a gateway has its label outside the shape. A rename of it and a move, a setting or the documentation of
   it count as the same part, and so do a move of it and a move of its label. Your edit is dropped with the warning.
 - Combining checks that the result is still a valid diagram, that no connection ends away from its shapes, and that
@@ -108,8 +109,8 @@ These still undo the file's last change, whoever made it, so they can take back 
   you move an element while a co-writer connects a new element to it, or the other way round, or when you both edit
   one element's documentation or bend one connection, your edit is dropped. Two edits that each make sense can still be joined into one that does not: a message and a timer definition
   added to one start event in the same moment give a start event with both.
-- When you move the element at one end of a connection while a co-writer moves the element at its other end or bends
-  it, the connection can take a route neither of you drew, without a warning.
+- When you and a co-writer move the elements at a connection's two ends, or one of you moves an end while the other
+  bends it, the connection can take a route neither of you drew, without a warning.
 - The diagram does not mark what a co-writer changed ([#3029](https://github.com/Miragon/bpmn-modeler/issues/3029)).
 - A co-writer that writes the XML in another layout, such as other indentation or attribute order, changes nearly
   every line, so your crossing edit is dropped even when it touched another element

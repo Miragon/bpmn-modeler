@@ -34,6 +34,10 @@ export class OwedPosts {
         return "owe";
     }
 
+    isOwed(kind: OwedPost): boolean {
+        return this.owed.has(kind);
+    }
+
     /** What the page, now `page`, is due of the posts kept from it; a due post is settled. */
     pageChanged(page: PageVisibility): readonly OwedPost[] {
         if (!settlesOwedPosts(page)) return [];

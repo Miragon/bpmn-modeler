@@ -15,6 +15,7 @@ import { WebviewDocumentSync } from "./webviewDocumentSync";
 function createSync(
     surface: Partial<DocumentSyncSurface> = {},
     onReadabilityChanged?: (change: ReadabilityChange) => void,
+    { sendsEditBase = false }: { sendsEditBase?: boolean } = {},
 ) {
     const posted: unknown[] = [];
     const flushLock = { acquire: vi.fn(), release: vi.fn() };
@@ -30,6 +31,7 @@ function createSync(
             flushLock,
             isReady: () => ready,
             onReadabilityChanged,
+            sendsEditBase,
         },
     );
     return {
@@ -38,6 +40,10 @@ function createSync(
         flushLock,
         setReady: (value: boolean) => (ready = value),
     };
+}
+
+function lastOf(posted: readonly unknown[]): unknown {
+    return posted[posted.length - 1];
 }
 
 /** Lets every microtask run without advancing a timer, as a task does before the next one starts. */
@@ -345,6 +351,231 @@ describe("WebviewDocumentSync", () => {
         await sync.importNow("<first/>", 1);
 
         expect(sync.documentRevision()).toBe(1);
+    });
+
+    describe("the base of an edit", () => {
+        function createBaseSync(surface: Partial<DocumentSyncSurface> = {}) {
+            return createSync(surface, undefined, { sendsEditBase: true });
+        }
+
+        async function importAt(
+            sync: WebviewDocumentSync,
+            content: string | undefined,
+            revision: number,
+        ): Promise<void> {
+            sync.receive(revision);
+            await sync.importNow(content, revision);
+        }
+
+        async function edit(sync: WebviewDocumentSync): Promise<void> {
+            sync.scheduleSync();
+            await endOfTask();
+        }
+
+        it("sends the imported text with the first sync after the import, and with none after it", async () => {
+            const exportDocument = vi
+                .fn()
+                .mockResolvedValueOnce("<first/>")
+                .mockResolvedValueOnce("<second/>")
+                .mockResolvedValueOnce("<third/>");
+            const { sync, posted } = createBaseSync({ exportDocument });
+            await importAt(sync, "<host 1/>", 1);
+
+            await edit(sync);
+            await edit(sync);
+            await importAt(sync, "<host 2/>", 2);
+            await edit(sync);
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<first/>", 1, "<host 1/>"),
+                new SyncDocumentCommand("<second/>", 1),
+                new SyncDocumentCommand("<third/>", 2, "<host 2/>"),
+            ]);
+        });
+
+        it.each([
+            {
+                case: "the first after its import",
+                editsBefore: 0,
+                posted: [
+                    new SyncDocumentCommand("<made at 1/>", 1, "<host 1/>"),
+                    new SyncDocumentCommand("<made at 2/>", 2, "<host 2/>"),
+                ],
+            },
+            {
+                case: "made after a sync at its revision",
+                editsBefore: 1,
+                posted: [
+                    new SyncDocumentCommand("<before/>", 1, "<host 1/>"),
+                    new SyncDocumentCommand("<made at 1/>", 1),
+                    new SyncDocumentCommand("<made at 2/>", 2, "<host 2/>"),
+                ],
+            },
+        ])(
+            "sends a sync exported before an import and posted after it with the base of its own revision, when $case",
+            async ({ editsBefore, posted: expected }) => {
+                const slowExport = deferred<string>();
+                const exportDocument = vi.fn();
+                if (editsBefore > 0) exportDocument.mockResolvedValueOnce("<before/>");
+                exportDocument
+                    .mockReturnValueOnce(slowExport.promise)
+                    .mockResolvedValueOnce("<made at 2/>");
+                const { sync, posted } = createBaseSync({ exportDocument });
+                await importAt(sync, "<host 1/>", 1);
+                for (let made = 0; made < editsBefore; made++) await edit(sync);
+
+                await edit(sync);
+                await importAt(sync, "<host 2/>", 2);
+                slowExport.resolve("<made at 1/>");
+                await endOfTask();
+                await edit(sync);
+
+                expect(posted).toEqual(expected);
+            },
+        );
+
+        it.each([
+            { case: "no sync carried it yet", editsBefore: 0, base: "<host 1/>" },
+            { case: "a sync carried it", editsBefore: 1, base: undefined },
+        ])(
+            "keeps the base as it was when an import fails and $case",
+            async ({ editsBefore, base }) => {
+                const importDocument = vi
+                    .fn()
+                    .mockResolvedValueOnce(undefined)
+                    .mockRejectedValueOnce(new Error("unparsable"));
+                const { sync, posted } = createBaseSync({ importDocument });
+                await importAt(sync, "<host 1/>", 1);
+                for (let made = 0; made < editsBefore; made++) await edit(sync);
+
+                await expect(importAt(sync, "<broken", 2)).rejects.toThrow("unparsable");
+                await edit(sync);
+
+                expect(lastOf(posted)).toEqual(new SyncDocumentCommand("<exported/>", 1, base));
+            },
+        );
+
+        it("sends the base with the next sync when the export of the first failed", async () => {
+            const exportDocument = vi
+                .fn()
+                .mockRejectedValueOnce(new Error("export broke"))
+                .mockResolvedValueOnce("<edit/>");
+            const { sync, posted } = createBaseSync({ exportDocument });
+            await importAt(sync, "<host/>", 1);
+
+            await edit(sync);
+            await edit(sync);
+
+            expect(lastOf(posted)).toEqual(new SyncDocumentCommand("<edit/>", 1, "<host/>"));
+        });
+
+        // The page shows no text the host could merge its edit into.
+        it("sends no base after an import of no text", async () => {
+            const { sync, posted } = createBaseSync();
+            await importAt(sync, undefined, 1);
+
+            await edit(sync);
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+        });
+
+        it("sends no base for a host that merges no edit", async () => {
+            const { sync, posted } = createSync();
+            await importAt(sync, "<host/>", 1);
+
+            await edit(sync);
+
+            expect(posted).toEqual([new SyncDocumentCommand("<exported/>", 1)]);
+        });
+
+        it("posts no sync once disposed, so the base goes with none", async () => {
+            const slowExport = deferred<string>();
+            const { sync, posted } = createBaseSync({
+                exportDocument: vi.fn().mockReturnValueOnce(slowExport.promise),
+            });
+            await importAt(sync, "<host/>", 1);
+            await edit(sync);
+
+            sync.dispose();
+            slowExport.resolve("<edit/>");
+            await endOfTask();
+
+            expect(posted).toEqual([]);
+        });
+
+        // The host may never write the flush's export, so the next sync names its import again.
+        it("sends the base with a flush's export and again with the next sync", async () => {
+            const { sync, posted } = createBaseSync({ hasPendingInput: () => true });
+            await importAt(sync, "<host/>", 1);
+
+            await sync.respondToFlush(new FlushDocumentQuery(9));
+            await edit(sync);
+
+            expect(posted).toEqual([
+                new DocumentFlushedCommand(9, "<exported/>", "flushed", 1, "<host/>"),
+                new SyncDocumentCommand("<exported/>", 1, "<host/>"),
+            ]);
+        });
+
+        // The host merges each export on the one it took before, so it must take them in the order they were made.
+        it("posts a flush's export after a sync whose export started before it", async () => {
+            const slowExport = deferred<string>();
+            const exportDocument = vi
+                .fn()
+                .mockReturnValueOnce(slowExport.promise)
+                .mockResolvedValueOnce("<flushed/>");
+            const { sync, posted } = createBaseSync({ exportDocument });
+            await importAt(sync, "<host/>", 1);
+            await edit(sync);
+
+            const flushing = sync.respondToFlush(new FlushDocumentQuery(9));
+            await endOfTask();
+            slowExport.resolve("<synced/>");
+            await flushing;
+
+            expect(posted).toEqual([
+                new SyncDocumentCommand("<synced/>", 1, "<host/>"),
+                new DocumentFlushedCommand(9, "<flushed/>", "flushed", 1, "<host/>"),
+            ]);
+        });
+
+        it("answers a flush during an import without an export, and sends the newly imported text with the next sync", async () => {
+            const slowImport = deferred<void>();
+            const importDocument = vi
+                .fn()
+                .mockResolvedValueOnce(undefined)
+                .mockReturnValueOnce(slowImport.promise);
+            const { sync, posted } = createBaseSync({
+                importDocument,
+                hasPendingInput: () => true,
+            });
+            await importAt(sync, "<host 1/>", 1);
+            sync.receive(2);
+            const importing = sync.importNow("<host 2/>", 2);
+            await endOfTask();
+
+            await sync.respondToFlush(new FlushDocumentQuery(9));
+            slowImport.resolve();
+            await importing;
+            await edit(sync);
+
+            expect(posted).toEqual([
+                new DocumentFlushedCommand(9, undefined, "host-updated", 1),
+                new SyncDocumentCommand("<exported/>", 2, "<host 2/>"),
+            ]);
+        });
+
+        it("sends no base with a flush's export once a sync carried it", async () => {
+            const { sync, posted } = createBaseSync({ hasPendingInput: () => true });
+            await importAt(sync, "<host/>", 1);
+            await edit(sync);
+
+            await sync.respondToFlush(new FlushDocumentQuery(9));
+
+            expect(lastOf(posted)).toEqual(
+                new DocumentFlushedCommand(9, "<exported/>", "flushed", 1),
+            );
+        });
     });
 
     describe("a host push", () => {

@@ -73,7 +73,7 @@ export interface OurDroppedEdit {
 
 // The clauses of droppedEditLogLine, in the order they are tried: a merge refusal names its reason.
 const HOST_DROP_REASONS: readonly (readonly [RegExp, DropReason])[] = [
-    [/no text of that revision is kept/, "noBase"],
+    [/the text it was made on is not known/, "noBase"],
     [/touch the same lines/, "sameLines"],
     [/more than \d+ line edits/, "lineBound"],
     [/merged, it would not be a valid/, "invalidMerge"],

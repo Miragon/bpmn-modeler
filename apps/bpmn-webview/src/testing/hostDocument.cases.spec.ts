@@ -52,7 +52,10 @@ describe("the emulated host's merge of a BPMN edit that crossed a document chang
         const document = new HostDocument(documentOf(row, "base", base));
         document.applyOutsideChange(documentOf(row, "theirs", theirs));
 
-        const written = document.receiveWebviewWrite(documentOf(row, "ours", ours), 0);
+        const written = document.receiveWebviewWrite(documentOf(row, "ours", ours), 0, {
+            via: "sync",
+            baseContent: documentOf(row, "base", base),
+        });
 
         if (expected === "alreadyMerged") {
             expect(written).toEqual({ outcome: "alreadyMerged" });

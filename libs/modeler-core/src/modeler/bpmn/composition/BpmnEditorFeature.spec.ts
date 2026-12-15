@@ -6,7 +6,11 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from "vitest";
 import type { NavigationFeature } from "../../../navigation/composition/NavigationFeature";
-import type { ScriptEditorFeature } from "../../../scriptTask/composition/ScriptEditorFeature";
+import { ScriptEditorFeature } from "../../../scriptTask/composition/ScriptEditorFeature";
+import { ScriptVariableStore } from "../../../scriptTask/domain/ScriptVariableStore";
+import { ScriptUri } from "../../../scriptTask/domain/ScriptUri";
+import { SCRIPT_STREAM_DEBOUNCE_MS } from "../../../scriptTask/service/ScriptContentStream";
+import { ScriptFileStore } from "../../../scriptTask/service/ScriptFileStore";
 import type { CodeLinkFeature } from "../../../codeLink/composition/CodeLinkFeature";
 
 import {
@@ -25,6 +29,7 @@ import {
     LogWarningCommand,
     SetLintingEnabledCommand,
     SyncDocumentCommand,
+    UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
@@ -47,8 +52,10 @@ import {
     ignored,
     InMemoryInstalledPackages,
     RecordingAddOnView,
+    RecordingScriptEditor,
     routesOf,
     ScriptedReview,
+    TestHost,
 } from "../../../testing";
 import { AddOnsFeature } from "../../../addOns/composition/AddOnsFeature";
 import { BpmnPluginsFeature } from "../../../bpmnPlugins/composition/BpmnPluginsFeature";
@@ -192,13 +199,20 @@ function createFeature(
         servesPlugins = false,
         keepsSwitches = false,
         undoHintAfterReopen,
-    }: { servesPlugins?: boolean; keepsSwitches?: boolean; undoHintAfterReopen?: boolean } = {},
+        scriptEditorOf,
+    }: {
+        servesPlugins?: boolean;
+        keepsSwitches?: boolean;
+        undoHintAfterReopen?: boolean;
+        scriptEditorOf?: (host: TestHost) => BpmnEditorContributions["scriptEditor"];
+    } = {},
 ) {
     const host = createTestHost({ folders: ["/work"] });
     const calls: string[] = [];
     const servedExtensions: string[] = [];
     const contributions: BpmnEditorContributions = {
         ...recordingContributions(calls, onScriptResync),
+        ...(scriptEditorOf && { scriptEditor: scriptEditorOf(host) }),
         ...(servesPlugins
             ? {
                   plugins: {
@@ -1122,7 +1136,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             path: "arrives stale",
             sync: async (opened, peer, ours) => {
                 await outsideChange(opened, peer);
-                opened.editor.receive(new SyncDocumentCommand(ours, 0));
+                opened.editor.receive(new SyncDocumentCommand(ours, 0, ORDER));
                 await settled();
                 await opened.host.store.waitForEditorQueue(opened.editor.id);
             },
@@ -1134,7 +1148,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 let release: () => void = () => undefined;
                 const blocker = new Promise<void>((resolve) => (release = resolve));
                 void host.store.runInEditorQueue(editor.id, () => blocker);
-                editor.receive(new SyncDocumentCommand(ours, 0));
+                editor.receive(new SyncDocumentCommand(ours, 0, ORDER));
                 expect(host.store.isHostDocumentRevisionCurrent(editor.id, 0)).toBe(true);
                 await outsideChange(opened, peer);
                 release();
@@ -1146,7 +1160,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             path: "is refused because the peer's change landed during its write",
             sync: async ({ host, editor }, peer, ours) => {
                 editor.changeDuringWrite = (content) => (content === ours ? peer : undefined);
-                editor.receive(new SyncDocumentCommand(ours, 0));
+                editor.receive(new SyncDocumentCommand(ours, 0, ORDER));
                 await settled();
                 await host.store.waitForEditorQueue(editor.id);
             },
@@ -1156,6 +1170,34 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
     async function noticesAfter(opened: Opened): Promise<string[]> {
         await vi.advanceTimersByTimeAsync(NOTICE_DELAY_MS);
         return opened.host.actionNotifier.notices.map((notice) => notice.message);
+    }
+
+    async function pageSynced(opened: Opened, content: string, baseContent?: string) {
+        opened.editor.receive(new SyncDocumentCommand(content, 0, baseContent));
+        await settled();
+        await opened.host.store.waitForEditorQueue(opened.editor.id);
+    }
+
+    /** A save's flush the page answers with `content`, exported at revision 0. */
+    async function flushedAt(opened: Opened, content: string, baseContent?: string) {
+        const { host, feature, editor } = opened;
+        const flushes = new DocumentFlushService(host.store, host.notifier);
+        const pendingEdits = new PendingEditsFlush(
+            host.store,
+            flushes,
+            host.notifier,
+            host.droppedEdits,
+        );
+        pendingEdits.serve(".bpmn", feature.bpmnService);
+        const flushing = pendingEdits.flushIntoDocument(editor.id);
+        const { token } = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
+        flushes.handleReply(
+            new DocumentFlushedCommand(token, content, "flushed", 0, baseContent),
+            editor.id,
+        );
+        const result = await flushing;
+        await settled();
+        return result;
     }
 
     describe.each(crossings)("a sync that $path", ({ sync }) => {
@@ -1245,7 +1287,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         const flushing = pendingEdits.flushIntoDocument(editor.id, { destructive: true });
         const { token } = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
         flushes.handleReply(
-            new DocumentFlushedCommand(token, movedShip(ORDER), "flushed", 0),
+            new DocumentFlushedCommand(token, movedShip(ORDER), "flushed", 0, ORDER),
             editor.id,
         );
 
@@ -1253,7 +1295,213 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         expect(editor.content).toBe(movedShip(PEER));
     });
 
-    it("answers a stale sync stale on a host that owns the revision, though it holds the sync's base", async () => {
+    describe("after a save flush the page answered at its revision", () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        async function saveFlushed(opened: Opened, content: string, baseContent?: string) {
+            const flushing = flushedAt(opened, content, baseContent);
+            await expect(flushing).resolves.toEqual({ status: "safe", session: opened.editor });
+        }
+
+        const boxed = renamed(ORDER, "Pack order", "Box order");
+
+        // A peer read the saved file and renamed again what the flush renamed.
+        it.each([
+            {
+                case: "after a sync carried the import",
+                synced: [boxed],
+                flushed: renamed(boxed, "Ship order", "Post order"),
+                flushBase: undefined,
+                nextBase: undefined,
+            },
+            {
+                case: "that carried the import, which the next sync carries again",
+                synced: [],
+                flushed: renamed(ORDER, "Ship order", "Post order"),
+                flushBase: ORDER,
+                nextBase: ORDER,
+            },
+        ])(
+            "merges the page's next sync on the text the flush wrote, $case",
+            async ({ synced, flushed, flushBase, nextBase }) => {
+                const opened = await openOrder();
+                const { host, editor } = opened;
+                for (const content of synced) await pageSynced(opened, content, ORDER);
+                await saveFlushed(opened, flushed, flushBase);
+                const peer = renamed(flushed, "Post order", "Deliver order");
+                await outsideChange(opened, peer);
+
+                await pageSynced(opened, renamed(flushed, "Check order", "Verify order"), nextBase);
+
+                expect(editor.content).toBe(renamed(peer, "Check order", "Verify order"));
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            },
+        );
+
+        // The flush applied input still in its debounce; the sync, exported before, lacks it. The
+        // page posts such a sync before the flush, and one that still comes after it loses nothing.
+        it.each([
+            { case: "after a sync carried the import", start: boxed, base: undefined },
+            { case: "before a sync carried the import", start: ORDER, base: ORDER },
+        ])(
+            "keeps the flushed input and every edit when a sync exported before the flush arrives after it, $case",
+            async ({ start, base }) => {
+                const opened = await openOrder();
+                const { host, editor } = opened;
+                if (base === undefined) await pageSynced(opened, start, ORDER);
+                const exportedBefore = movedShip(start);
+                const flushed = renamed(exportedBefore, "Check order", "Verify order");
+                await saveFlushed(opened, flushed, base);
+                const peer = renamed(flushed, "Ship order", "Deliver order");
+                await outsideChange(opened, peer);
+
+                await pageSynced(opened, exportedBefore, base);
+                await pageSynced(opened, flushed);
+
+                expect(editor.content).toBe(peer);
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            },
+        );
+
+        it("merges the first sync of a page reloaded at the revision its old page flushed at", async () => {
+            const opened = await openOrder();
+            const { host, editor } = opened;
+            const flushed = renamed(ORDER, "Ship order", "Post order");
+            await saveFlushed(opened, flushed, ORDER);
+            host.store.reload(editor.id);
+            editor.receive(new GetBpmnFileCommand());
+            await settled();
+            const imported = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)!;
+            expect(imported).toMatchObject({ content: flushed, documentRevision: 0 });
+            const peer = renamed(flushed, "Check order", "Verify order");
+            await outsideChange(opened, peer);
+
+            await pageSynced(opened, movedShip(flushed), flushed);
+
+            expect(editor.content).toBe(movedShip(peer));
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+    });
+
+    describe("after the host refused the write of a page edit at the page's revision, or it threw", () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const boxed = renamed(ORDER, "Pack order", "Box order");
+        const posted = renamed(boxed, "Ship order", "Post order");
+
+        async function refusing({ editor }: Opened, write: () => Promise<unknown>) {
+            editor.refusesWrites = true;
+            try {
+                await write();
+            } finally {
+                editor.refusesWrites = false;
+            }
+        }
+
+        // `peer` reads the file and renames Check order in it.
+        const failures: Array<{
+            write: string;
+            steps: (opened: Opened, peer: () => Promise<void>) => Promise<void>;
+        }> = [
+            {
+                write: "a sync the host refused",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    await refusing(opened, () => pageSynced(opened, posted));
+                    await peer();
+                },
+            },
+            {
+                write: "the first sync after the import, which the host refused",
+                steps: async (opened, peer) => {
+                    await refusing(opened, () => pageSynced(opened, posted, ORDER));
+                    await peer();
+                },
+            },
+            {
+                write: "a sync whose write threw",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    vi.spyOn(opened.editor, "writeContent").mockRejectedValueOnce(
+                        new Error("The disk is full."),
+                    );
+                    await pageSynced(opened, posted);
+                    await peer();
+                },
+            },
+            {
+                write: "a save flush the host refused",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    await refusing(opened, () => flushedAt(opened, posted));
+                    await peer();
+                },
+            },
+            {
+                write: "a merged sync the host refused",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    await peer();
+                    await refusing(opened, () => pageSynced(opened, posted));
+                },
+            },
+        ];
+
+        describe.each(failures)("$write", ({ steps }) => {
+            it.each([
+                { next: "an edit of another element", edit: movedShip },
+                {
+                    next: "a retry of the same element",
+                    edit: (text: string) => renamed(text, "Post order", "Mail order"),
+                },
+            ])(
+                "merges the page's next sync with the edit the write failed with, for $next",
+                async ({ edit }) => {
+                    const opened = await openOrder();
+                    const { editor } = opened;
+                    await steps(opened, () =>
+                        outsideChange(
+                            opened,
+                            renamed(editor.content, "Check order", "Verify order"),
+                        ),
+                    );
+                    const peer = editor.content;
+                    expect(peer).not.toContain("Post order");
+                    const noticesBefore = await noticesAfter(opened);
+
+                    await pageSynced(opened, edit(posted));
+
+                    expect(editor.content).toBe(
+                        edit(
+                            renamed(
+                                renamed(peer, "Pack order", "Box order"),
+                                "Ship order",
+                                "Post order",
+                            ),
+                        ),
+                    );
+                    expect(await noticesAfter(opened)).toEqual(noticesBefore);
+                },
+            );
+        });
+    });
+
+    it("answers a stale sync stale on a host that owns the revision, though it carries its base", async () => {
         const opened = await openOrder("host-driven");
         const { host, feature, editor } = opened;
         editor.changeDocument(PEER);
@@ -1261,11 +1509,10 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         await feature.bpmnService.display(editor.id);
         const posted = editor.postedOfType("BpmnFileQuery").length;
 
-        editor.receive(new SyncDocumentCommand(movedShip(ORDER), 0));
+        editor.receive(new SyncDocumentCommand(movedShip(ORDER), 0, ORDER));
         await settled();
         await host.store.waitForEditorQueue(editor.id);
 
-        expect(host.store.textAtRevision(editor.id, editor, 0)).toBe(ORDER);
         expect(editor.content).toBe(PEER);
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(posted);
@@ -1293,5 +1540,451 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    // The page is owed the outside change until it is shown, so it shows nothing new yet.
+    it("does not say the editor shows the file's content when its page is kept hidden", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        try {
+            const opened = await openOrder();
+            const { host, editor } = opened;
+            editor.hidePage({ keep: true });
+            await outsideChange(opened, renamed(ORDER, "Ship order", "Post order"));
+
+            editor.receive(
+                new SyncDocumentCommand(renamed(ORDER, "Ship order", "Send order"), 0, ORDER),
+            );
+            await settled();
+            await host.store.waitForEditorQueue(editor.id);
+
+            expect(await noticesAfter(opened)).toEqual([
+                `Your last edit of "Ship order" in order.bpmn was discarded: the file changed at the same time.`,
+            ]);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    describe("with a script tab typed into while the page is kept hidden", () => {
+        const SHIP_TASK = '<bpmn:task id="Task_Ship" name="Ship order" />';
+        const scripted = (script: string) =>
+            ORDER.replace(
+                SHIP_TASK,
+                `<bpmn:scriptTask id="Task_Ship" name="Ship order" scriptFormat="groovy">
+      <bpmn:script>${script}</bpmn:script>
+    </bpmn:scriptTask>`,
+            );
+        const SCRIPT_DIR = "/work/.camunda/tmp/scripting";
+
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        /**
+         * The page as far as it matters here: it imports what it is sent, sends
+         * the imported text with its first sync after an import, and syncs each
+         * script edit at the revision it last imported. A page booted later reads
+         * only what is posted after it.
+         */
+        function pageOf(editor: FakeEditorHandle, { bootedAt = 0 } = {}) {
+            let read = bootedAt;
+            let xml = "";
+            let revision = 0;
+            let base: string | undefined;
+            const sync = (content: string): void => {
+                editor.receive(new SyncDocumentCommand(content, revision, base));
+                base = undefined;
+                xml = content;
+            };
+            const take = (message: FakeEditorHandle["posted"][number]): void => {
+                if (message instanceof BpmnFileQuery) {
+                    xml = message.content ?? "";
+                    revision = message.documentRevision ?? 0;
+                    base = xml;
+                } else if (message instanceof UpdateScriptContentQuery) {
+                    sync(
+                        xml.replace(
+                            /<bpmn:script>[^<]*<\/bpmn:script>/,
+                            `<bpmn:script>${message.content}</bpmn:script>`,
+                        ),
+                    );
+                }
+            };
+            return {
+                takePosts(): void {
+                    while (read < editor.posted.length) take(editor.posted[read++]);
+                },
+                /** Takes the next file posted to the page and what came before it, as a page busy until then. */
+                takeNextFile(): void {
+                    while (read < editor.posted.length) {
+                        const message = editor.posted[read++];
+                        take(message);
+                        if (message instanceof BpmnFileQuery) return;
+                    }
+                },
+                /** Imports the file posted at `revision` and skips the ones before it, as a page folding a stream. */
+                foldTo(revision: number): void {
+                    while (read < editor.posted.length) {
+                        const message = editor.posted[read++];
+                        if (!(message instanceof BpmnFileQuery)) take(message);
+                        else if (message.documentRevision === revision) return take(message);
+                    }
+                },
+                /** An edit the user made in the page. */
+                sync,
+            };
+        }
+
+        async function openWithScriptTab() {
+            let scripts:
+                { feature: ScriptEditorFeature; editor: RecordingScriptEditor } | undefined;
+            const { host, feature } = createFeature("full", "on-host-document-change", undefined, {
+                scriptEditorOf: (testHost) => {
+                    const scriptFiles = new ScriptFileStore(
+                        testHost.store,
+                        testHost.workspace,
+                        testHost.settings,
+                        new ArtifactService(testHost.workspace, testHost.settings),
+                        testHost.notifier,
+                        "/tmp",
+                        (path) => path,
+                    );
+                    const scriptEditor = new RecordingScriptEditor(scriptFiles);
+                    const scriptFeature = new ScriptEditorFeature({
+                        store: testHost.store,
+                        scriptEditor,
+                        picker: testHost.picker,
+                        variables: new ScriptVariableStore(),
+                        scriptFiles,
+                        notifier: testHost.notifier,
+                    });
+                    scripts = { feature: scriptFeature, editor: scriptEditor };
+                    return scriptFeature.editorContribution;
+                },
+            });
+            const editor = await host.openSession(PATH, [...feature.participants], {
+                content: scripted("edit 0"),
+                router: feature.router,
+            });
+            const page = pageOf(editor);
+            await feature.bpmnService.display(editor.id);
+            page.takePosts();
+            await scripts!.feature.scriptTabs.open(editor.id, {
+                elementId: "Task_Ship",
+                kind: "script-task",
+                listenerIndex: undefined,
+                eventName: undefined,
+                scriptFormat: "groovy",
+                content: "edit 0",
+            });
+            const tabPath = `${SCRIPT_DIR}/${ScriptUri.hashEditorId(editor.id)}/Task_Ship/script-task/Task_Ship.groovy`;
+            return { host, feature, editor, page, scriptEditor: scripts!.editor, tabPath };
+        }
+
+        async function pageSettled({
+            host,
+            editor,
+            page,
+        }: Awaited<ReturnType<typeof openWithScriptTab>>): Promise<void> {
+            for (let round = 0; round < 3; round++) {
+                page.takePosts();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+            }
+        }
+
+        it("keeps every edit in the document while the page stays hidden after an outside change", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor, scriptEditor, tabPath } = opened;
+            editor.hidePage({ keep: true });
+            await outsideChange(opened, renamed(scripted("edit 0"), "Check order", "Verify order"));
+
+            for (let edit = 1; edit <= 20; edit++) {
+                scriptEditor.typeByUser(tabPath, `edit ${edit}`);
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await pageSettled(opened);
+            }
+
+            const expected = renamed(scripted("edit 20"), "Check order", "Verify order");
+            expect(editor.content).toBe(expected);
+            editor.showPage();
+            await pageSettled(opened);
+            expect(editor.content).toBe(expected);
+            expect(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)?.content).toBe(
+                expected,
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        // Shown again, the page still syncs at its old revision until it imported the new one.
+        it("merges each edit the page synced at its old revision while it imports the one sent on show", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor, page } = opened;
+            editor.hidePage({ keep: true });
+            for (let change = 1; change <= 20; change++) {
+                await outsideChange(
+                    opened,
+                    renamed(scripted("edit 0"), "Check order", `Verify order ${change}`),
+                );
+            }
+
+            editor.showPage();
+            await settled();
+            page.sync(scripted("edit 1"));
+            page.sync(scripted("edit 2"));
+            await settled();
+            await host.store.waitForEditorQueue(editor.id);
+
+            expect(editor.content).toBe(
+                renamed(scripted("edit 2"), "Check order", "Verify order 20"),
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        it("merges the edit of a page hidden at a revision it synced at after an outside change", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor, scriptEditor, tabPath } = opened;
+            await outsideChange(opened, renamed(scripted("edit 0"), "Ship order", "Post order"));
+            await pageSettled(opened);
+            scriptEditor.typeByUser(tabPath, "edit 1");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+            await pageSettled(opened);
+
+            editor.hidePage({ keep: true });
+            for (let change = 1; change <= 20; change++) {
+                await outsideChange(
+                    opened,
+                    renamed(
+                        renamed(scripted("edit 1"), "Ship order", "Post order"),
+                        "Check order",
+                        `Verify order ${change}`,
+                    ),
+                );
+            }
+            scriptEditor.typeByUser(tabPath, "edit 2");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+            await pageSettled(opened);
+
+            expect(editor.content).toBe(
+                renamed(
+                    renamed(scripted("edit 2"), "Ship order", "Post order"),
+                    "Check order",
+                    "Verify order 20",
+                ),
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        it("merges the first edit of a page kept hidden through twenty outside changes", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor, scriptEditor, tabPath } = opened;
+            editor.hidePage({ keep: true });
+            for (let change = 1; change <= 20; change++) {
+                await outsideChange(
+                    opened,
+                    renamed(scripted("edit 0"), "Check order", `Verify order ${change}`),
+                );
+            }
+
+            scriptEditor.typeByUser(tabPath, "edit 1");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+            await pageSettled(opened);
+
+            expect(editor.content).toBe(
+                renamed(scripted("edit 1"), "Check order", "Verify order 20"),
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        describe("at a revision the page imported but never synced at", () => {
+            const posted = renamed(scripted("edit 0"), "Ship order", "Post order");
+            const verified = (text: string, change: number) =>
+                renamed(text, "Check order", `Verify order ${change}`);
+
+            async function twentyOutsideChanges(
+                opened: Awaited<ReturnType<typeof openWithScriptTab>>,
+                base: string,
+            ): Promise<void> {
+                for (let change = 1; change <= 20; change++) {
+                    await outsideChange(opened, verified(base, change));
+                }
+            }
+
+            async function typeInTab(
+                opened: Awaited<ReturnType<typeof openWithScriptTab>>,
+                script: string,
+            ): Promise<void> {
+                opened.scriptEditor.typeByUser(opened.tabPath, script);
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await pageSettled(opened);
+            }
+
+            it("merges the edit of a page that imported an outside change while shown, then was kept hidden", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                await outsideChange(opened, posted);
+                await pageSettled(opened);
+
+                editor.hidePage({ keep: true });
+                await twentyOutsideChanges(opened, posted);
+                await typeInTab(opened, "edit 1");
+
+                expect(editor.content).toBe(
+                    verified(renamed(scripted("edit 1"), "Ship order", "Post order"), 20),
+                );
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
+
+            it("merges the first edit of a reloaded page kept hidden after it imported the document", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                await typeInTab(opened, "edit 1");
+                const outside = renamed(scripted("edit 1"), "Ship order", "Post order");
+                await outsideChange(opened, outside);
+
+                host.store.reload(editor.id);
+                const reloaded = {
+                    ...opened,
+                    page: pageOf(editor, { bootedAt: editor.posted.length }),
+                };
+                editor.receive(new GetBpmnFileCommand());
+                await pageSettled(reloaded);
+                editor.hidePage({ keep: true });
+                await twentyOutsideChanges(reloaded, outside);
+                await typeInTab(reloaded, "edit 2");
+
+                expect(editor.content).toBe(
+                    verified(renamed(scripted("edit 2"), "Ship order", "Post order"), 20),
+                );
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
+
+            async function pageEdited(
+                opened: Awaited<ReturnType<typeof openWithScriptTab>>,
+                content: string,
+            ): Promise<void> {
+                opened.page.sync(content);
+                await settled();
+                await opened.host.store.waitForEditorQueue(opened.editor.id);
+            }
+
+            const padded = (text: string, length: number) =>
+                text.replace(
+                    "</bpmn:definitions>",
+                    `<!--${"x".repeat(length)}-->\n</bpmn:definitions>`,
+                );
+
+            it("merges an edit made at the file the page imported while seventeen more were sent to it", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page } = opened;
+                await outsideChange(opened, posted);
+                page.takeNextFile();
+                for (let change = 1; change <= 17; change++) {
+                    await outsideChange(opened, verified(posted, change));
+                }
+
+                await pageEdited(opened, movedShip(posted));
+
+                expect(editor.content).toBe(movedShip(verified(posted, 17)));
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
+
+            it("merges an edit made at a file the page imports only after sixteen more were sent", async () => {
+                const opened = await openWithScriptTab();
+                const { editor, page } = opened;
+                await outsideChange(opened, posted);
+                for (let change = 1; change <= 16; change++) {
+                    await outsideChange(opened, verified(posted, change));
+                }
+                page.takeNextFile();
+
+                await pageEdited(opened, movedShip(posted));
+
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(editor.content).toBe(movedShip(verified(posted, 16)));
+            });
+
+            it("merges an edit made at a file near the old 8 Mi limit the page imports after a newer one was sent", async () => {
+                const opened = await openWithScriptTab();
+                const { editor, page } = opened;
+                const first = padded(posted, 4_300_000);
+                await outsideChange(opened, first);
+                page.takeNextFile();
+                const second = renamed(first, "Pack order", "Wrap order");
+                await outsideChange(opened, second);
+                await outsideChange(opened, verified(second, 1));
+                page.takeNextFile();
+
+                await pageEdited(opened, movedShip(second));
+
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(editor.content === movedShip(verified(second, 1))).toBe(true);
+            });
+
+            // A busy page imports a stream of outside changes folded to the newest text it holds.
+            it("merges an edit made at the newest file a busy page folded large outside changes to", async () => {
+                const opened = await openWithScriptTab();
+                const { editor, page } = opened;
+                const first = padded(posted, 3_000_000);
+                await outsideChange(opened, first);
+                page.takeNextFile();
+                const boxed = renamed(first, "Pack order", "Box order");
+                await pageEdited(opened, boxed);
+                const second = renamed(boxed, "Check order", "Verify order");
+                const third = renamed(second, "Post order", "Send order");
+                const fourth = renamed(third, "Box order", "Wrap order");
+                await outsideChange(opened, second);
+                await outsideChange(opened, third);
+                await outsideChange(opened, fourth);
+                page.foldTo(3);
+
+                await pageEdited(opened, movedShip(third));
+
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(editor.content === movedShip(fourth)).toBe(true);
+            });
+
+            // The page was busy when both files were posted, and imports each only after the outside changes.
+            it("merges an edit made at each file the page imports after it was kept hidden", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page } = opened;
+                const second = renamed(posted, "Pack order", "Wrap order");
+                await outsideChange(opened, posted);
+                await outsideChange(opened, second);
+                editor.hidePage({ keep: true });
+                await twentyOutsideChanges(opened, second);
+
+                page.takeNextFile();
+                page.sync(movedShip(posted));
+                await pageSettled(opened);
+                await typeInTab(opened, "edit 1");
+
+                expect(editor.content).toBe(
+                    movedShip(
+                        verified(
+                            renamed(
+                                renamed(scripted("edit 1"), "Ship order", "Post order"),
+                                "Pack order",
+                                "Wrap order",
+                            ),
+                            20,
+                        ),
+                    ),
+                );
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
+        });
     });
 });
