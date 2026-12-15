@@ -204,15 +204,18 @@ describe("CommandController.reloadModeler", () => {
         expect(documentFlush.release).toHaveBeenCalledWith(editor.id, editor);
     });
 
-    it("releases the mutation lock when reloading throws", async () => {
-        const { controller, editor, documentFlush } = createController();
+    it("releases the mutation lock and logs the failure when reloading throws", async () => {
+        const { controller, editor, notifier, documentFlush } = createController();
+        const failure = new Error("reload failed");
         vi.spyOn(editor, "reload").mockImplementation(() => {
-            throw new Error("reload failed");
+            throw failure;
         });
 
-        await expect(controller.reloadModeler()).rejects.toThrow("reload failed");
+        await controller.reloadModeler();
 
         expect(documentFlush.release).toHaveBeenCalledWith(editor.id, editor);
+        expect(notifier.loggedErrors).toEqual([failure]);
+        expect(notifier.infos).toEqual([FOCUS_MODELER_MESSAGE]);
     });
 
     it("neither flushes nor reloads a modeler whose page is kept hidden, and hints to focus one", async () => {
@@ -462,6 +465,17 @@ describe("CommandController SVG request lifecycle", () => {
         await expect(controller.writeToClipboard()).resolves.toBeUndefined();
 
         expect(notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+    });
+
+    it("takes the reply of the diagram it asked after the target moves to another", async () => {
+        const { controller, host, editor } = createController();
+        await controller.writeToClipboard();
+
+        const other = host.openEditor("/work/other.bpmn", "", { focused: true });
+        other.receive(svgReply("<svg id='other'/>"));
+        editor.receive(svgReply("<svg/>"));
+
+        expect(clipboardWriteTextMock).toHaveBeenCalledExactlyOnceWith("<svg/>");
     });
 
     it("disposes the prior subscription before re-subscribing", () => {

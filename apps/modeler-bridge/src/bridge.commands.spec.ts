@@ -46,7 +46,8 @@ const isPickerShow = (f: any) => f.method === "picker/show" && f.id != null;
 const isConfirmRequest = (f: any) => f.method === "confirm/show" && f.id != null;
 const isShowInfo = (message: string) => (f: any) =>
     f.method === "notifier/showInfo" && f.params.message === message;
-const isErrorLog = (f: any) => f.method === "notifier/log" && f.params.level === "error";
+const isErrorLog = (f: { method: string; params?: { level?: string } }) =>
+    f.method === "notifier/log" && f.params?.level === "error";
 const postedQueries = (frames: any[], type: string) =>
     frames.filter((f) => f.method === "editor/postMessage" && f.params.message?.type === type);
 

@@ -2,7 +2,7 @@ import { commands, env, ExtensionContext, Uri, workspace } from "vscode";
 
 import { Command, GetDiagramAsSVGCommand, isMessageOfType } from "@miragon/bpmn-modeler-shared";
 
-import { EditorSubscription } from "@miragon/bpmn-modeler-core";
+import { EditorSubscription, runOnShownPage } from "@miragon/bpmn-modeler-core";
 import { EditorSessionStore } from "@miragon/bpmn-modeler-core";
 import { EditorSessionDocuments } from "@miragon/bpmn-modeler-core";
 import {
@@ -10,7 +10,7 @@ import {
     BpmnDocument,
     createEmptyForm,
     DMN_VIEW_TYPE,
-    FOCUS_BPMN_DIAGRAM_MESSAGE,
+    FOCUS_MODELER_MESSAGE,
     FORM_VIEW_TYPE,
     EngineVersionSelectionService,
     ModelerLanguageService,
@@ -110,26 +110,23 @@ export class CommandController {
      * so there is nothing to report here.
      */
     formatDiagram(): Promise<void> {
-        return this.withActiveDiagram((editorId) => this.layoutSvc.format(editorId));
+        return runOnShownPage(this.editorStore, this.notifier, (editorId) =>
+            this.layoutSvc.format(editorId),
+        );
     }
 
     /** Reports what a cleanup would remove; removal happens only after confirmation. */
     cleanupDiagram(): Promise<void> {
-        return this.withActiveDiagram((editorId) => this.layoutSvc.inspectCleanup(editorId));
+        return runOnShownPage(this.editorStore, this.notifier, (editorId) =>
+            this.layoutSvc.inspectCleanup(editorId),
+        );
     }
 
     /** Opens the review in the active diagram; {@link ElementIdReviewService} reports its outcome. */
     generateElementIds(): Promise<void> {
-        return this.withActiveDiagram((editorId) => this.elementIdReview.generate(editorId));
-    }
-
-    private async withActiveDiagram(action: (editorId: string) => Promise<void>): Promise<void> {
-        try {
-            await action(this.editorStore.getActiveEditorId());
-        } catch (error) {
-            this.notifier.logError(error as Error);
-            this.notifier.showInfo(FOCUS_BPMN_DIAGRAM_MESSAGE);
-        }
+        return runOnShownPage(this.editorStore, this.notifier, (editorId) =>
+            this.elementIdReview.generate(editorId),
+        );
     }
 
     /** Toggles the standard VS Code text editor for the active document. */
@@ -146,19 +143,27 @@ export class CommandController {
      * workspace). Unsaved edits survive: the `TextDocument` is the source of
      * truth and the restarted webview re-imports its (dirty) text.
      */
-    async reloadModeler(): Promise<void> {
-        const editorId = this.editorStore.getActiveEditorId();
-        const result = await this.documentFlush.flushIntoDocument(editorId, { destructive: true });
-        if (result.status !== "safe") return;
-        if (!this.editorStore.isCurrentEditorSession(editorId, result.session)) {
-            this.documentFlush.release(editorId, result.session);
-            return;
-        }
-        try {
-            this.editorStore.reload(editorId);
-        } finally {
-            this.documentFlush.release(editorId, result.session);
-        }
+    reloadModeler(): Promise<void> {
+        return runOnShownPage(
+            this.editorStore,
+            this.notifier,
+            async (editorId) => {
+                const result = await this.documentFlush.flushIntoDocument(editorId, {
+                    destructive: true,
+                });
+                if (result.status !== "safe") return;
+                if (!this.editorStore.isCurrentEditorSession(editorId, result.session)) {
+                    this.documentFlush.release(editorId, result.session);
+                    return;
+                }
+                try {
+                    this.editorStore.reload(editorId);
+                } finally {
+                    this.documentFlush.release(editorId, result.session);
+                }
+            },
+            FOCUS_MODELER_MESSAGE,
+        );
     }
 
     /** Reveals the extension's output channel. */
@@ -285,15 +290,15 @@ export class CommandController {
     }
 
     /** Requests the current diagram's SVG from the active webview and copies it to the clipboard. */
-    writeToClipboard(): void {
-        this.requestSvg((svg) => {
+    writeToClipboard(): Promise<void> {
+        return this.requestSvg((svg) => {
             env.clipboard.writeText(svg);
         });
     }
 
     /** Requests the current diagram's SVG and writes it to a `.svg` next to the `.bpmn` source. */
-    writeToFile(): void {
-        this.requestSvg(async (svg, sourceEditorId) => {
+    writeToFile(): Promise<void> {
+        return this.requestSvg(async (svg, sourceEditorId) => {
             const filePath = this.vsDocument.getFilePath(sourceEditorId).replace(/\.bpmn$/, ".svg");
             await workspace.fs.writeFile(Uri.file(filePath), Buffer.from(svg));
             this.notifier.logInfo(`Diagram SVG exported to ${filePath}`);
@@ -301,43 +306,46 @@ export class CommandController {
     }
 
     /**
-     * Sends a `GetDiagramAsSVGCommand` to the active webview and subscribes to the
-     * response, disposing any previously active SVG subscription first. `onSvg`'s
-     * result is awaited so a rejected async sink (a failed `workspace.fs` write, a
-     * denied clipboard write) reaches the channel instead of floating away as an
-     * unhandled rejection.
+     * Sends a `GetDiagramAsSVGCommand` to the target webview and takes the reply
+     * from that editor, disposing any previously active SVG subscription first.
+     * `onSvg`'s result is awaited so a rejected async sink (a failed `workspace.fs`
+     * write, a denied clipboard write) reaches the channel instead of floating
+     * away as an unhandled rejection.
      *
      * `onSvg` receives the editor the request went to, because the command target
      * may have moved to another diagram by the time the reply arrives.
      */
-    private requestSvg(onSvg: (svg: string, sourceEditorId: string) => void | Promise<void>): void {
-        const sourceEditorId = this.editorStore.getActiveEditorId();
-
-        this.editorStore
-            .postMessage(sourceEditorId, new GetDiagramAsSVGCommand())
-            .catch((error) => {
-                this.notifier.logError(error instanceof Error ? error : new Error(String(error)));
-            });
-
-        // Dispose previous subscription to avoid accumulating listeners.
-        this.svgSubscription?.dispose();
-
-        this.svgSubscription = this.editorStore.subscribeToActiveEditorMessage(
-            (message: Command) => {
-                if (isMessageOfType(message, "GetDiagramAsSVGCommand")) {
-                    const cmd = message;
-                    if (cmd.svg && cmd.svg.length > 0) {
-                        Promise.resolve(onSvg(cmd.svg, sourceEditorId)).catch((error) => {
+    private requestSvg(
+        onSvg: (svg: string, sourceEditorId: string) => void | Promise<void>,
+    ): Promise<void> {
+        return runOnShownPage(this.editorStore, this.notifier, async (sourceEditorId) => {
+            this.svgSubscription?.dispose();
+            const subscription = this.editorStore.subscribeToEditorMessage(
+                sourceEditorId,
+                (message: Command) => {
+                    if (!isMessageOfType(message, "GetDiagramAsSVGCommand")) return;
+                    if (message.svg && message.svg.length > 0) {
+                        Promise.resolve(onSvg(message.svg, sourceEditorId)).catch((error) => {
                             this.notifier.logError(
                                 error instanceof Error ? error : new Error(String(error)),
                             );
                         });
                     }
-                    // Dispose after receiving the response.
-                    this.svgSubscription?.dispose();
-                    this.svgSubscription = undefined;
-                }
-            },
-        );
+                    this.disposeSvgSubscription(subscription);
+                },
+            );
+            this.svgSubscription = subscription;
+            try {
+                await this.editorStore.postMessage(sourceEditorId, new GetDiagramAsSVGCommand());
+            } catch (error) {
+                this.disposeSvgSubscription(subscription);
+                throw error;
+            }
+        });
+    }
+
+    private disposeSvgSubscription(subscription: EditorSubscription): void {
+        subscription.dispose();
+        if (this.svgSubscription === subscription) this.svgSubscription = undefined;
     }
 }
