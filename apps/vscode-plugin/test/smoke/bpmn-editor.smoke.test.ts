@@ -328,7 +328,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
     });
 
-    it("draws an outside change made while the tab was hidden once it is shown, and Ctrl+Z says why", async () => {
+    it("draws an outside change made while the tab was hidden, and Ctrl+Z says why once it is shown", async () => {
         const file = suite.file(BPMN_FILE);
         let webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
@@ -344,9 +344,10 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await expect
             .poll(async () => nameInText(await documentText(file), END_EVENT_ID))
             .toBe("Order verified");
-        // Longer than the page's import throttle: the hidden page imports nothing.
-        await new Promise((resolve) => setTimeout(resolve, 1_000));
-        expect(await endEventLabel(vscode().webviewNamed(bpmnFrame))).toContain("Order checked");
+        // The first push of a quiet period imports at once, at the hidden cadence too.
+        await expect
+            .poll(() => endEventLabel(vscode().webviewNamed(bpmnFrame)), { timeout: 5_000 })
+            .toContain("Order verified");
         webview = await suite.open(BPMN_FILE, async (shown) =>
             ((await endEventLabel(shown)) ?? "").includes("Order verified"),
         );

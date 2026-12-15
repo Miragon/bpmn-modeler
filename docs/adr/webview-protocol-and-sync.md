@@ -111,7 +111,11 @@ edit to it (85 % of the losses measured on
   ended, with the newest text. 300 ms folds a typing peer's pushes, about 200 ms apart, and stays
   under designIQ's own 350 ms import debounce plus import; the duration term leaves a large model's
   page at least as long without an import as the last one took (work after an import, such as a
-  lint pass, is not counted). The first document opens no window.
+  lint pass, is not counted). The first document opens no window. A page kept hidden reads from
+  the post itself (`BpmnFileQuery.hidden`) that it waits `max(4 s, 6 × the last import)` instead;
+  the post that shows it again imports what waits at once, and nothing when the page already holds
+  that revision ([BPMN editor undo](bpmn-editor-undo.md)). The core sends only hidden or shown,
+  never a window, so the numbers live in one place (`importWindowMs`, `libs/editor-chrome`).
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
   the standalone app the core merges a BPMN one by line in the editor queue, against the text the
@@ -119,7 +123,8 @@ edit to it (85 % of the losses measured on
   IntelliJ, DMN and Form drop them as stale, the import replaces the edit on the canvas, and the
   user gets the notice of [Telling the user about a lost edit](lost-edit-notices.md).
   While a peer types, most local edits cross a waiting text. A save during a stream that never
-  pauses keeps the host's document (`host-updated`).
+  pauses keeps the host's document (`host-updated`); on a hidden page it does so while a text waits
+  for the hidden window, up to that window plus one import.
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
   imported with its first sync after the import and every save flush before it, which such an
   export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
