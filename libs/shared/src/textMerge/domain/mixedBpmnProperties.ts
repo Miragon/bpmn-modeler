@@ -1,6 +1,6 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
-import { bpmnTagsWithOwner, renamedBpmnIds } from "./bpmnNodeOwner";
+import { bpmnTagsWithOwner, drawnElement, renamedBpmnIds } from "./bpmnNodeOwner";
 import type { CrossingEditSides } from "./crossingEdit";
 import { flowsWithMovedEnd } from "./flowsWithMovedEnd";
 
@@ -18,39 +18,61 @@ const PROPERTY_OF_TAG = new Map<string, MixableBpmnProperty>([
 
 const keyOf = (elementId: string, property: MixableBpmnProperty) => `${property} ${elementId}`;
 
-interface PropertyElement {
+interface OwnedList {
     readonly property: MixableBpmnProperty;
-    readonly ownerId: string | undefined;
-    readonly start: number;
-    readonly end: number;
+    readonly ownerId: string;
+    readonly element: string;
 }
 
-/** Each documentation and waypoint element, from its start tag to the end tag that closes it. */
-function* propertyElements(text: string): Generator<PropertyElement> {
-    let open: Omit<PropertyElement, "end"> | undefined;
+interface BpmnLists {
+    /** Each DI node's id with the element it draws. */
+    readonly drawn: Map<string, string>;
+    /** Each documentation and waypoint element, start tag to end tag, with its owner. */
+    readonly lists: OwnedList[];
+}
+
+/** One pass: rename pairing and the lists both need every tag. */
+function bpmnLists(text: string): BpmnLists {
+    const drawn = new Map<string, string>();
+    const lists: OwnedList[] = [];
+    let open:
+        { property: MixableBpmnProperty; ownerId: string | undefined; start: number } | undefined;
+    const add = (
+        ownerId: string | undefined,
+        property: MixableBpmnProperty,
+        start: number,
+        end: number,
+    ) => {
+        if (ownerId !== undefined)
+            lists.push({ property, ownerId, element: text.slice(start, end) });
+    };
     for (const { tag, ownerId } of bpmnTagsWithOwner(text)) {
+        const node = drawnElement(tag);
+        if (node) drawn.set(...node);
         const property = PROPERTY_OF_TAG.get(tag.localName);
         if (property === undefined) continue;
         if (tag.closing) {
             if (open?.property !== property) continue;
-            yield { ...open, end: tag.end };
+            add(open.ownerId, property, open.start, tag.end);
             open = undefined;
         } else if (tag.selfClosing) {
-            yield { property, ownerId, start: tag.start, end: tag.end };
+            add(ownerId, property, tag.start, tag.end);
         } else {
             open ??= { property, ownerId, start: tag.start };
         }
     }
+    return { drawn, lists };
 }
 
 /** Each element's documentations and each edge's waypoints, in order, by `keyOf` of its base id. */
-function propertyValues(text: string, baseIdOf: (id: string) => string): Map<string, string> {
+function propertyValues(
+    lists: readonly OwnedList[],
+    baseIdOf: (id: string) => string,
+): Map<string, string> {
     const values = new Map<string, string>();
-    for (const { property, ownerId, start, end } of propertyElements(text)) {
-        if (ownerId === undefined) continue;
+    for (const { property, ownerId, element } of lists) {
         const key = keyOf(baseIdOf(ownerId), property);
-        const element = normalizeLineEndings(text.slice(start, end));
-        values.set(key, `${values.get(key) ?? ""}\n${element}`);
+        values.set(key, `${values.get(key) ?? ""}\n${normalizeLineEndings(element)}`);
     }
     return values;
 }
@@ -69,25 +91,28 @@ export function mixedBpmnProperties(
     merged: string,
     { base, ours, theirs }: CrossingEditSides,
 ): MixedBpmnProperty[] {
-    const [mergedRenames, oursRenames, theirsRenames] = renamedBpmnIds(base, [
-        merged,
-        ours,
-        theirs,
+    const [mergedLists, baseLists, oursLists, theirsLists] = [merged, base, ours, theirs].map(
+        bpmnLists,
+    );
+    const [mergedRenames, oursRenames, theirsRenames] = renamedBpmnIds(baseLists.drawn, [
+        mergedLists.drawn,
+        oursLists.drawn,
+        theirsLists.drawn,
     ]);
     const baseIdIn = (renames: Map<string, string>) => (id: string) => renames.get(id) ?? id;
     const [mergedValues, baseValues, oursValues, theirsValues] = [
-        propertyValues(merged, baseIdIn(mergedRenames)),
-        propertyValues(base, (id) => id),
-        propertyValues(ours, baseIdIn(oursRenames)),
-        propertyValues(theirs, baseIdIn(theirsRenames)),
+        propertyValues(mergedLists.lists, baseIdIn(mergedRenames)),
+        propertyValues(baseLists.lists, (id) => id),
+        propertyValues(oursLists.lists, baseIdIn(oursRenames)),
+        propertyValues(theirsLists.lists, baseIdIn(theirsRenames)),
     ];
     const mergedIdOf = new Map([...mergedRenames].map(([mergedId, baseId]) => [baseId, mergedId]));
     let movedEnds: Set<string>[] | undefined;
     const routeFollowedAMove = (flowId: string) => {
-        movedEnds ??= [
-            flowsWithMovedEnd(ours, base, baseIdIn(oursRenames)),
-            flowsWithMovedEnd(theirs, base, baseIdIn(theirsRenames)),
-        ];
+        movedEnds ??= flowsWithMovedEnd(base, [
+            { text: ours, baseIdOf: baseIdIn(oursRenames) },
+            { text: theirs, baseIdOf: baseIdIn(theirsRenames) },
+        ]);
         return movedEnds.some((flows) => flows.has(flowId));
     };
     const keys = new Set([...mergedValues.keys(), ...oursValues.keys(), ...theirsValues.keys()]);

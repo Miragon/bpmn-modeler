@@ -25,27 +25,26 @@ export function* bpmnTagsWithOwner(text: string): Generator<OwnedXmlTag> {
     }
 }
 
-function drawnElements(text: string): Map<string, string> {
-    const drawn = new Map<string, string>();
-    for (const { localName, attributes, closing } of xmlTags(text)) {
-        if (closing || !DI_NODES.has(localName)) continue;
-        const diId = xmlAttribute(attributes, "id");
-        const elementId = xmlAttribute(attributes, "bpmnElement");
-        if (diId !== undefined && elementId !== undefined) drawn.set(diId, elementId);
-    }
-    return drawn;
+/** The DI node's id and the element it draws, for a `BPMNShape` or `BPMNEdge` start tag. */
+export function drawnElement(tag: XmlTag): readonly [string, string] | undefined {
+    if (tag.closing || !DI_NODES.has(tag.localName)) return undefined;
+    const diId = xmlAttribute(tag.attributes, "id");
+    const elementId = xmlAttribute(tag.attributes, "bpmnElement");
+    return diId !== undefined && elementId !== undefined ? [diId, elementId] : undefined;
 }
 
 /**
- * For each side, the base id of each element it renamed, by its new id. A
- * rename keeps the id of the DI node that draws the element, so that node
- * pairs the two.
+ * For each side, the base id of each element it renamed, by its new id, from
+ * the elements each text's DI nodes draw (`drawnElement`). A rename keeps the
+ * id of the DI node that draws the element, so that node pairs the two.
  */
-export function renamedBpmnIds(base: string, sides: readonly string[]): Map<string, string>[] {
-    const drawnInBase = drawnElements(base);
-    return sides.map((side) => {
+export function renamedBpmnIds(
+    drawnInBase: ReadonlyMap<string, string>,
+    drawnInSides: readonly ReadonlyMap<string, string>[],
+): Map<string, string>[] {
+    return drawnInSides.map((drawnInSide) => {
         const renamed = new Map<string, string>();
-        for (const [diId, elementId] of drawnElements(side)) {
+        for (const [diId, elementId] of drawnInSide) {
             const baseId = drawnInBase.get(diId);
             if (baseId !== undefined && baseId !== elementId) renamed.set(elementId, baseId);
         }

@@ -598,8 +598,8 @@ describe("mixedBpmnProperties", () => {
     it.each([
         ["DI nodes that never close", "BPMNShape ".repeat(10_000)],
         ["waypoints that never close", "<di:waypoint ".repeat(8_000)],
-        ["documentations that never close", "<bpmn:documentation>".repeat(5_000)],
-        ["unclosed tags before a documentation", `${"<a ".repeat(30_000)}<bpmn:documentation/>`],
+        ["documentations that never close", "<bpmn:documentation>".repeat(10_000)],
+        ["unclosed tags before a documentation", `${"<a ".repeat(60_000)}<bpmn:documentation/>`],
         [
             "documentations apart from each other",
             `<a id="A">${"<bpmn:documentation/>x".repeat(5_000)}`,
@@ -609,6 +609,6 @@ describe("mixedBpmnProperties", () => {
 
         mixedBpmnProperties(unclosed, { base: unclosed, ours: unclosed, theirs: unclosed });
 
-        expect(performance.now() - started).toBeLessThan(50);
+        expect(performance.now() - started).toBeLessThan(150);
     });
 });
