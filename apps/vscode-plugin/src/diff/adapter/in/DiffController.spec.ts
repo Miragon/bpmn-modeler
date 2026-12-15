@@ -247,6 +247,13 @@ describe("DiffController.shouldResolveAsDiff", () => {
         expect(bpmn.shouldResolveAsDiff(uri("file", "file:///repo/shipping.dmn"))).toBe(false);
     });
 
+    it("resolves the file of a working tree diff as a pane when its extension is upper case", () => {
+        const { controller } = createController();
+        tabs.push({ input: undefined, label: "Order.BPMN (Working Tree)" });
+
+        expect(controller.shouldResolveAsDiff(uri("file", "file:///repo/Order.BPMN"))).toBe(true);
+    });
+
     it("opens an unrelated file as an editor while a compare tab is open", () => {
         const bpmn = createController(".bpmn").controller;
         const dmn = createController(".dmn").controller;
