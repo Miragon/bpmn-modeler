@@ -8,6 +8,8 @@ See what changed between two versions of a `.dmn` file as two decision requireme
 
 **From Source Control.** Click a modified `.dmn` file in the Source Control view, or open any Git diff of one (history, pull-request review). The left pane shows the old version, the right pane the new one.
 
+**From a comparison of commits or branches.** Right-click a commit in the Source Control graph and choose **Compare with...**, or **Open Changes** on a group in the Source Control view: VS Code lists every changed file as text in one tab. Click **Open Diagram Diff** (the BPMN icon in the tab's title bar) to open a changed `.dmn` file as a diagram diff; with several changed diagrams, pick one. A file only one version has stays text.
+
 **Compare two files.** In the Explorer:
 
 - Select two `.dmn` files, right-click, **Compare Selected (DMN)**. The first selected file is the before side.

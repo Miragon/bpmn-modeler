@@ -4,8 +4,8 @@ import { MergePaneUris } from "../port/MergeSidesView";
 import { DiffSession } from "./DiffSession";
 
 /**
- * Milliseconds a pre-registered `compare-files`, `merge` or `merge-result` session stays alive
- * with no panes attached before it is swept.  Covers the "user triggered the command
+ * Milliseconds a pre-registered session stays alive with no panes attached
+ * before it is swept.  Covers the "user triggered the command
  * but the diff tab never opened" edge case.  Longer than any realistic
  * `vscode.diff` → `resolveCustomTextEditor` latency; short enough that
  * registering the same pair again after a cancel works without collisions.
@@ -55,6 +55,16 @@ export class DiffPaneStore implements EditorSubscription {
      */
     registerCompareFiles(beforeUri: string, afterUri: string): DiffSession {
         return this.preRegister(DiffSession.forCompareFiles(beforeUri, afterUri));
+    }
+
+    /**
+     * Pre-registers an `scm` session the host opens itself, with its sides
+     * fixed as for `compare-files`, so a renamed file's panes meet and two
+     * commits keep their order; swept like a `compare-files` session when no
+     * pane arrives.
+     */
+    registerScm(beforeUri: string, afterUri: string): DiffSession {
+        return this.preRegister(DiffSession.forScmVersions(beforeUri, afterUri));
     }
 
     /**

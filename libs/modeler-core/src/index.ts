@@ -190,6 +190,8 @@ export * from "./diff/domain/diffFileExtension";
 export * from "./diff/domain/DiffRevision";
 export * from "./diff/domain/mergeEditorHost";
 export * from "./diff/domain/mergeViewTexts";
+export * from "./diff/domain/multiDiffDiagrams";
+export { scmDiffTabLabel } from "./diff/domain/scmDiffTabLabel";
 export type { ConflictVersionsSource } from "./diff/port/ConflictVersionsSource";
 export * from "./diff/port/DiffPaneHandle";
 export * from "./diff/port/ElementXmlDiffView";
