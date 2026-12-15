@@ -20,7 +20,13 @@ interface FlowEnds {
 // bpmn-js docks a flow on its shape's outline; a rounded coordinate may lie just off it.
 const TOUCH_TOLERANCE = 2;
 
-const TAG = /<\/?(?:[\w.-]+:)?([\w.-]+)((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
+// The name may not be split between a prefix and a local part, and attributes start after a
+// space: either ambiguity backtracks polynomially on a tag that never closes.
+const TAG = /<\/?([\w.:-]+)(\s(?:"[^"]*"|'[^']*'|[^'">])*)?\/?>/g;
+
+function localName(qualifiedName: string): string {
+    return qualifiedName.slice(qualifiedName.lastIndexOf(":") + 1);
+}
 
 const attributePattern = (name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`);
 
@@ -66,7 +72,8 @@ function flowAttachments(text: string): Map<string, boolean> {
     let edgePoints: Point[] = [];
     for (const match of text.matchAll(TAG)) {
         if (isInsideRanges(hidden, match.index)) continue;
-        const [, name, attributes] = match;
+        const name = localName(match[1]);
+        const attributes = match[2] ?? "";
         if (name === "BPMNShape") {
             shapeElement = attribute(attributes, "bpmnElement");
         } else if (name === "Bounds" && shapeElement !== undefined) {
