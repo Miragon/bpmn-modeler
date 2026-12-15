@@ -188,6 +188,11 @@ export class EditorSessionStore {
         this.revisionTextsOf(editorId, session)?.record(revision, text);
     }
 
+    /** The page of this exact session synced at `revision`: it imported the text there. */
+    recordPageSyncRevision(editorId: string, session: object, revision: number): void {
+        this.revisionTextsOf(editorId, session)?.syncedByPage(revision);
+    }
+
     /** A write the page did not produce changed the document at `revision`: no text there is a base. */
     closeRevisionText(editorId: string, session: object, revision: number): void {
         this.revisionTextsOf(editorId, session)?.close(revision);
@@ -430,9 +435,9 @@ export class EditorSessionStore {
     /**
      * Posts the document's render at `revision`, or owes it to a page kept
      * hidden: the store reports {@link subscribeToOwedPostEvent} once the page
-     * is shown, and the caller renders the newest text then. The page syncs at
-     * the revision it was last sent until its next render, so the text there
-     * stays a merge base however far the document moves on.
+     * is shown, and the caller renders the newest text then. Before the page's
+     * first sync, the text at `revision` stays a merge base however far the
+     * document moves on ({@link recordPageSyncRevision} takes over from there).
      *
      * @throws If the post fails for any other reason than a page torn down while hidden.
      */

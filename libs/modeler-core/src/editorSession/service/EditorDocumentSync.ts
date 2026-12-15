@@ -185,10 +185,17 @@ export class EditorDocumentSync {
         content: string,
         documentRevision?: number,
     ): Promise<DocumentSyncOutcome> {
+        const session = this.store.captureEditorSession(editorId);
+        if (session) {
+            this.store.recordPageSyncRevision(
+                editorId,
+                session,
+                writeBaseRevision(documentRevision),
+            );
+        }
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
             return this.mergeOrStale(editorId, content, documentRevision);
         }
-        const session = this.store.captureEditorSession(editorId);
         const outcome = await this.write(editorId, content, documentRevision);
         if (documentHoldsWrite(outcome)) {
             this.closedHistories?.edited(editorId);

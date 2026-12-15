@@ -125,9 +125,10 @@ edit to it (85 % of the losses measured on
   (`host-updated`).
 - **Revision text history.** The core keeps, per editor session, the last text of each of its last
   16 revisions (at most 8 Mi characters), so the merge finds the text a stale edit was made on.
-  The newest is always kept, and so is the revision the page was last sent: the page syncs there
-  until its next render, which a page kept hidden gets only once shown, however many revisions
-  follow. A revision's text is the core's read, then each page sync, save flush or empty-file
+  Two are kept past those limits: the newest, and the one the page syncs at (the last it synced
+  at, or before its first sync the first it was sent). A page syncs at the revision it last
+  imported, which a page kept hidden does not move however many revisions follow, and a page
+  shown again still syncs there until it has imported the newer text. A revision's text is the core's read, then each page sync, save flush or empty-file
   initialization the document holds at that revision, and the text of each merge attempt. Echoes,
   writes answered `stale` or `refused` and `latestDocumentSync` (it holds refused syncs too) never
   enter. A core write while the page may still show the text before it (IntelliJ's BPMN engine
@@ -135,7 +136,8 @@ edit to it (85 % of the losses measured on
   older text. Where the core counts the revisions, the BPMN engine version write instead migrates
   the current text in the editor queue and advances the revision after it, so an edit made on
   either text is merged. Cost: one entry while editing alone, about 4.3 MiB (500 nodes) or 7.6 MiB
-  (2000) per editor after outside changes, plus one text for a page behind them.
+  (2000) per editor after outside changes; a page far behind keeps its text in one of those
+  slots.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through

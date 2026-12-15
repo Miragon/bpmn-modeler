@@ -19,8 +19,9 @@ function sizeOf(entry: RevisionEntry | undefined): number {
  * merged against it, so a page edit made against an older revision can find
  * the text it was made on. Revisions only
  * grow, so one never held below the newest was forgotten or never current, and
- * is not taken back. The newest revision and the one pinned for the page are
- * always kept, however long their texts.
+ * is not taken back. The newest revision and the one the page syncs at are
+ * always kept, however long their texts: a page sent a newer text may still
+ * sync at the older one until it imported it.
  * Texts are kept as given, line endings included: a merge normalizes both of
  * its sides anyway.
  */
@@ -45,16 +46,20 @@ export class RevisionTextHistory {
         this.put(revision, CLOSED);
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    /** The page was sent the text at `revision`; before its first sync, it syncs there. */
     sentToPage(revision: number): void {
-        this.pin(revision);
+        if (this.pinned === undefined) this.keepFrom(revision);
     }
 
+    /**
+     * The page synced at `revision`, so it imported that text, and it syncs
+     * there until it imports a newer one, however many revisions follow.
+     */
     syncedByPage(revision: number): void {
-        this.pin(revision);
+        if (this.pinned === undefined || revision > this.pinned) this.keepFrom(revision);
     }
 
-    private pin(revision: number): void {
+    private keepFrom(revision: number): void {
         this.pinned = revision;
         this.forgetOldest();
     }
