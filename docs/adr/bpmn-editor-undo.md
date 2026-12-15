@@ -1,7 +1,7 @@
 # BPMN editor undo
 
 - Status: accepted
-- Last reviewed: 2026-12-14
+- Last reviewed: 2026-12-15
 
 ## Context
 
@@ -92,6 +92,34 @@ scope; deferred under [#3100](https://github.com/Miragon/bpmn-modeler/issues/310
 keeps one stack per view and clears it on a view switch. Costs: Ctrl+Z can take back a co-writer's
 change ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)), undo reaches back only to the
 last outside change or rebuild, and an undo to the saved text leaves the tab dirty.
+
+### Proposed: one source of truth for a hidden page
+
+**Status: proposed**, tracked in [#3141](https://github.com/Miragon/bpmn-modeler/issues/3141). It
+replaces "A hidden page imports nothing" once built.
+
+A page kept hidden and owed its document is alive but stale: senders, commands and host heuristics
+written for "alive means current" or "hidden means torn down" act on it, and each single fix opened
+another path ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). The page stays retained
+for the undo history of a user working alone, under four rules:
+
+- **The document is the only truth.** Every edit is in the document within one debounce, whichever
+  tab is visible; where no page takes a script-tab edit, the core writes it into the text. Nothing
+  waits for a tab to be shown, so save, deploy and close need no write-back of their own.
+- **A hidden page is never stale.** Either it keeps importing, as IntelliJ's page does, or the host
+  parks it (blanks it and reports it `unloaded`) once the document changes past it, and it boots
+  when shown. Open until [#3144](https://github.com/Miragon/bpmn-modeler/issues/3144) has measured
+  both: importing costs the renderer all BPMN pages share and relies on a hidden page that Theia
+  hides with `display: none` and Chromium throttles; parking costs a boot on show and its own
+  lifecycle. Either way an outside change ends the history, as an import of a shown page does.
+- **Commands act only on a shown diagram.** A command that posts to the page shows the diagram
+  first or refuses, decided in one place.
+- **The core keeps the text of the revision a live page syncs at**, however many follow, so the
+  page's next edit always has its merge base (built in
+  [#3133](https://github.com/Miragon/bpmn-modeler/pull/3133)).
+
+Rejected: holding script-tab edits until the page is shown (saves, deploys and a close missed
+them), and fixing each sender of a stale page on its own.
 
 ## Consequences and enforcement
 
