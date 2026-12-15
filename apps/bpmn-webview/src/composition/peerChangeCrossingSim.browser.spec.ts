@@ -57,8 +57,9 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   the host merges, only the writes it dropped are merged offline.
  *
  * The offline merge strategies are designIQ's line merges (`lineMerge`,
- * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` before
- * the host's gate). A strategy may answer a promise. The pairs also run page
+ * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` and the
+ * emulator's stand-in for the host's gate; `ourHostUngated`: before the gate).
+ * A strategy may answer a promise. The pairs also run page
  * strategies (`PAGE_STRATEGIES`), which make the merged text on the live
  * webview; `pageRecipe` makes the local edit again on the peer's text.
  *
@@ -189,8 +190,16 @@ async function loadSimulation() {
             webCanvas: lineMerge.mergedEdit,
             // text-diff.ts mergeTexts: sameOnce + edgesClash
             liveHost: lineMerge.mergeTexts,
-            // mergeCrossingEdit, before its gate: what VS Code and the standalone app run
-            ourHost: crossingStrategy(shared.mergeCrossingEdit),
+            // mergeCrossingEdit and the gate: what VS Code and the standalone app run
+            ourHost: crossingStrategy((sides) => {
+                const merge = shared.mergeCrossingEdit(sides);
+                if (merge.kind !== "merged") return merge;
+                return gate.admitMergedBpmn(merge.text, sides) === "admitted"
+                    ? merge
+                    : { kind: "sameLines" };
+            }),
+            // Spike #3037: ourHost before #3147 and #3148, the line merge without its gate
+            ourHostUngated: crossingStrategy(shared.mergeCrossingEdit),
         } satisfies Record<string, MergeStrategy>,
         admitMerged: gate.admitMergedBpmn,
         coreCrossingEditMergeOf: coreMerge.coreCrossingEditMergeOf,
@@ -2143,7 +2152,11 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                           merged,
                                       ) ?? -1)
                                     : -1;
-                                const gate = sim.admitMerged(merged, local.text, peer.text);
+                                const gate = sim.admitMerged(merged, {
+                                    base: opened,
+                                    ours: local.text,
+                                    theirs: peer.text,
+                                });
                                 Object.assign(checks, {
                                     drawn: check?.drawn ?? false,
                                     labelsNear,
