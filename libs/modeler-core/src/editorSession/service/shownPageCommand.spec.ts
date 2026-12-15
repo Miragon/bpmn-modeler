@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createTestHost } from "../../testing";
-import { FOCUS_BPMN_DIAGRAM_MESSAGE, FOCUS_MODELER_MESSAGE } from "../domain/CommandTarget";
+import { FOCUS_MODELER_MESSAGE } from "../domain/CommandTarget";
 import { runOnShownPage } from "./shownPageCommand";
 
 describe("runOnShownPage", () => {
@@ -38,7 +38,7 @@ describe("runOnShownPage", () => {
         expect(ran).toEqual([editor.id]);
     });
 
-    it("logs a failed action and answers it with the hint", async () => {
+    it("reports a failed action on a shown page as an error, not with the focus hint", async () => {
         const host = createTestHost();
         host.openEditor("/work/diagram.bpmn");
         const failure = new Error("Webview disposed");
@@ -46,6 +46,7 @@ describe("runOnShownPage", () => {
         await runOnShownPage(host.store, host.notifier, () => Promise.reject(failure));
 
         expect(host.notifier.loggedErrors).toEqual([failure]);
-        expect(host.notifier.infos).toEqual([FOCUS_BPMN_DIAGRAM_MESSAGE]);
+        expect(host.notifier.infos).toEqual([]);
+        expect(host.notifier.errors).toEqual([expect.stringContaining("Webview disposed")]);
     });
 });

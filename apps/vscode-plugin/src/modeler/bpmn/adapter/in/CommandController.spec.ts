@@ -204,7 +204,7 @@ describe("CommandController.reloadModeler", () => {
         expect(documentFlush.release).toHaveBeenCalledWith(editor.id, editor);
     });
 
-    it("releases the mutation lock and logs the failure when reloading throws", async () => {
+    it("releases the mutation lock and reports the failure as an error when reloading throws", async () => {
         const { controller, editor, notifier, documentFlush } = createController();
         const failure = new Error("reload failed");
         vi.spyOn(editor, "reload").mockImplementation(() => {
@@ -215,7 +215,8 @@ describe("CommandController.reloadModeler", () => {
 
         expect(documentFlush.release).toHaveBeenCalledWith(editor.id, editor);
         expect(notifier.loggedErrors).toEqual([failure]);
-        expect(notifier.infos).toEqual([FOCUS_MODELER_MESSAGE]);
+        expect(notifier.infos).toEqual([]);
+        expect(notifier.errors).toEqual([expect.stringContaining("reload failed")]);
     });
 
     it("neither flushes nor reloads a modeler whose page is kept hidden, and hints to focus one", async () => {
@@ -435,14 +436,16 @@ describe("CommandController SVG request lifecycle", () => {
         expect(clipboardWriteTextMock).toHaveBeenCalledWith("<svg/>");
     });
 
-    it("logs an error when posting the SVG request rejects", async () => {
+    it("reports a rejected SVG request as an error, not with the focus hint", async () => {
         const { controller, editor, notifier } = createController();
         const failure = new Error("Webview disposed");
         vi.spyOn(editor, "postMessage").mockRejectedValue(failure);
 
         await controller.writeToClipboard();
 
-        expect(notifier.logged("error")).toEqual([failure.stack]);
+        expect(notifier.loggedErrors).toEqual([failure]);
+        expect(notifier.infos).toEqual([]);
+        expect(notifier.errors).toEqual([expect.stringContaining("Webview disposed")]);
     });
 
     it("drops the reply subscription when posting the SVG request rejects", async () => {
