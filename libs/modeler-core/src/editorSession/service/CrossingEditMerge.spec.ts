@@ -176,7 +176,7 @@ describe("merging a page sync that crossed an outside change", () => {
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(revision);
     });
 
-    it("makes the page's next sync on a current sync whose write the host refused", async () => {
+    it("never takes a current sync whose write the host refused as the base", async () => {
         const { sync, editor } = openWithMerge();
         editor.refusesWrites = true;
         const refused = OPENED.replace("<d/>", '<d name="refused"/>');
@@ -187,7 +187,9 @@ describe("merging a page sync that crossed an outside change", () => {
         const outcome = await sync.sync(editor.id, refused.replace("<e/>", '<e name="next"/>'), 0);
 
         expect(outcome).toBe("merged");
-        expect(editor.content).toBe(PEER.replace("<e/>", '<e name="next"/>'));
+        expect(editor.content).toBe(
+            PEER.replace("<d/>", '<d name="refused"/>').replace("<e/>", '<e name="next"/>'),
+        );
     });
 
     it.each<MergedTextVerdict>(["invalidMerge", "unreadableDocument"])(

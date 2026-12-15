@@ -189,6 +189,7 @@ export class EditorDocumentSync {
             baseContent,
         };
         const base = session && this.store.pageEditBase(editorId, session, edit);
+        // A write that threw is `failed`, as the modeler service answers it.
         let outcome: DocumentSyncOutcome = "failed";
         try {
             outcome = await this.writeOrMerge(editorId, edit, base, documentRevision);
