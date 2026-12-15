@@ -17,7 +17,10 @@ import {
 import { EditorSessionDocuments } from "../../../editorSession/service/EditorSessionDocuments";
 import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { updateStatusSlot } from "../../../kernel/service/updateStatusSlot";
-import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
+import {
+    EditorDocumentSync,
+    PageEditOrigin,
+} from "../../../editorSession/service/EditorDocumentSync";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
 import { BpmnEngineVersionChange } from "./BpmnEngineVersionChange";
@@ -120,7 +123,6 @@ export class BpmnModelerService {
                         modeSwitch: this.options.modeSwitch ?? true,
                         reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
                     }),
-                    snapshot.revision,
                 );
                 if (outcome === "unloaded" || outcome === "owed") {
                     return false;
@@ -156,9 +158,10 @@ export class BpmnModelerService {
         editorId: string,
         content: string,
         documentRevision?: number,
+        origin?: PageEditOrigin,
     ): Promise<DocumentSyncOutcome> {
         try {
-            const outcome = await this.documents.sync(editorId, content, documentRevision);
+            const outcome = await this.documents.sync(editorId, content, documentRevision, origin);
             // The core's own write is an echo it does not render, so it pushes the merged text.
             if (mergedIntoDocument(outcome)) await this.display(editorId);
             return outcome;

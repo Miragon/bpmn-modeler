@@ -89,7 +89,6 @@ class RecordedCommand extends Command {
 /** Every BPMN editor command on a host that supplies every capability. */
 const FULL_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     SyncDocumentCommand: HANDLED,
-    DocumentImportedCommand: HANDLED,
     DocumentFlushedCommand: HANDLED,
     LogDebugCommand: HANDLED,
     LogInfoCommand: HANDLED,
@@ -135,7 +134,6 @@ const BARE_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     ...FULL_HOST_ROUTES,
     GetBpmnFileCommand: OWN_PLUMBING,
     SyncDocumentCommand: OWN_PLUMBING,
-    DocumentImportedCommand: OWN_PLUMBING,
     DocumentFlushedCommand: OWN_PLUMBING,
     SetLintingEnabledCommand: ignored("the host has no linting switch"),
     SetPropertiesPanelStateCommand: ignored("the host does not keep the panel visibility"),
@@ -298,7 +296,7 @@ describe("BpmnEditorFeature", () => {
                 feature.router.routeOf(type),
             );
 
-            expect(groupRoutes).toEqual(groupRoutes.map(() => groupRoutes[0]));
+            expect(groupRoutes).toEqual([groupRoutes[0], groupRoutes[0], groupRoutes[0]]);
             expect(groupRoutes[0].kind).not.toBe("unrouted");
         },
     );
@@ -1269,7 +1267,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         expect(editor.content).toBe(movedShip(PEER));
     });
 
-    it("answers a stale sync stale on a host that owns the revision, though it holds the sync's base", async () => {
+    it("answers a stale sync stale on a host that owns the revision, though it carries its base", async () => {
         const opened = await openOrder("host-driven");
         const { host, feature, editor } = opened;
         editor.changeDocument(PEER);
@@ -1277,11 +1275,10 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         await feature.bpmnService.display(editor.id);
         const posted = editor.postedOfType("BpmnFileQuery").length;
 
-        editor.receive(new SyncDocumentCommand(movedShip(ORDER), 0));
+        editor.receive(new SyncDocumentCommand(movedShip(ORDER), 0, ORDER));
         await settled();
         await host.store.waitForEditorQueue(editor.id);
 
-        expect(host.store.textAtRevision(editor.id, editor, 0)).toBe(ORDER);
         expect(editor.content).toBe(PEER);
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(posted);

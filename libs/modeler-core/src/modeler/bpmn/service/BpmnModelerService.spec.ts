@@ -484,64 +484,6 @@ describe("BpmnModelerService.changeEngineVersion", () => {
         expect(editor.postedOfType("BpmnFileQuery")).toHaveLength(1);
     });
 
-    it("leaves no base at the revision it wrote, not even after its display reads the version back", async () => {
-        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
-        await service.display(editor.id);
-        const session = host.store.captureEditorSession(editor.id)!;
-
-        expect(await service.changeEngineVersion(editor.id)).toBe(true);
-
-        expect(editor.content).toContain('modeler:executionPlatformVersion="8.5.0"');
-        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
-        expect(host.store.textAtRevision(editor.id, session, 0)).toBeUndefined();
-    });
-
-    it("keeps the base at its revision when the host refuses the version write", async () => {
-        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
-        await service.display(editor.id);
-        const session = host.store.captureEditorSession(editor.id)!;
-        editor.refusesWrites = true;
-
-        expect(await service.changeEngineVersion(editor.id)).toBe(false);
-
-        expect(host.store.textAtRevision(editor.id, session, 0)).toBe(C8_DOC);
-    });
-
-    it("closes the revision it wrote at, not a peer's newer one, when the write resolves after a peer change", async () => {
-        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
-        await service.display(editor.id);
-        const session = host.store.captureEditorSession(editor.id)!;
-        const finishWrite = holdNextWrite(host);
-        const changing = service.changeEngineVersion(editor.id);
-        await vi.waitFor(() => expect(host.documents.write).toHaveBeenCalled());
-        editor.changeDocument(C7_DOC);
-        await service.display(editor.id, true);
-
-        finishWrite(true);
-        await changing;
-
-        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
-        expect(host.store.textAtRevision(editor.id, session, 0)).toBeUndefined();
-        expect(host.store.textAtRevision(editor.id, session, 1)).toBe(C7_DOC);
-    });
-
-    it("closes nothing in a replacement for a version write of the session it replaced", async () => {
-        const { service, host, editor } = createService(C8_DOC, { c8EngineVersion: "8.5.0" });
-        await service.display(editor.id);
-        const finishWrite = holdNextWrite(host);
-        const changing = service.changeEngineVersion(editor.id);
-        await vi.waitFor(() => expect(host.documents.write).toHaveBeenCalled());
-        const reopened = host.openEditor(PATH, C8_DOC);
-        service.registerSession(reopened.id);
-        await service.display(reopened.id);
-        const replacement = host.store.captureEditorSession(reopened.id)!;
-
-        finishWrite(true);
-        await changing;
-
-        expect(host.store.textAtRevision(reopened.id, replacement, 0)).toBe(C8_DOC);
-    });
-
     // The host owns the revision, and the core's own sync leaves it as it is.
     it.fails("keeps a page edit synced while the version was picked", async () => {
         const start = '<bpmn:startEvent id="StartEvent_1" />';
@@ -742,20 +684,17 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
         crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
     };
 
-    it("advances the revision past its write and takes the migrated text as its base", async () => {
+    it("advances the revision past its write and shows the migrated text", async () => {
         const { service, host, editor } = createService(
             C8_DOC,
             { c8EngineVersion: "8.5.0" },
             merging,
         );
         await service.display(editor.id);
-        const session = host.store.captureEditorSession(editor.id)!;
 
         expect(await service.changeEngineVersion(editor.id)).toBe(true);
 
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
-        expect(host.store.textAtRevision(editor.id, session, 0)).toBe(C8_DOC);
-        expect(host.store.textAtRevision(editor.id, session, 1)).toBe(editor.content);
         expect(
             editor
                 .postedOfType<BpmnFileQuery>("BpmnFileQuery")
@@ -788,7 +727,10 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
         await service.display(editor.id);
         await service.changeEngineVersion(editor.id);
 
-        const outcome = await service.sync(editor.id, C8_DOC.replace(START, NAMED_START), 0);
+        const outcome = await service.sync(editor.id, C8_DOC.replace(START, NAMED_START), 0, {
+            via: "sync",
+            baseContent: C8_DOC,
+        });
 
         expect(outcome).toBe("merged");
         expect(editor.content).toContain(NAMED_START);
@@ -1005,7 +947,10 @@ describe("BpmnModelerService with a page kept alive behind another tab", () => {
         editor.changeDocument(C8_DOC.replace(/<bpmn:process [^>]*>/, PEER_PROCESS));
         await vi.waitFor(() => expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1));
 
-        const outcome = await service.sync(editor.id, C8_DOC.replace(START, RECEIVED), 0);
+        const outcome = await service.sync(editor.id, C8_DOC.replace(START, RECEIVED), 0, {
+            via: "sync",
+            baseContent: C8_DOC,
+        });
         const whileHidden = [...editor.posted];
         editor.showPage();
 
@@ -1107,7 +1052,9 @@ describe("a BPMN editor reopened after one of its file closed", () => {
             '<bpmn:startEvent id="StartEvent_1" />',
             '<bpmn:startEvent id="StartEvent_1" name="Order received" />',
         );
-        expect(await service.sync(closing.id, named, 0)).toBe("merged");
+        expect(await service.sync(closing.id, named, 0, { via: "sync", baseContent: C8_DOC })).toBe(
+            "merged",
+        );
         closing.dispose();
 
         const query = await firstRender(host, service);

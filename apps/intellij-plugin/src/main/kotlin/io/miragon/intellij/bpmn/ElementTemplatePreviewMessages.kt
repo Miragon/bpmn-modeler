@@ -25,9 +25,8 @@ internal object ElementTemplatePreviewMessages {
             "LogWarningCommand" to PageRoute.LOG_WARNING,
             "LogInfoCommand" to PageRoute.LOG_DEBUG,
             "LogDebugCommand" to PageRoute.LOG_DEBUG,
-            // The preview-only page has no builder, so it never edits or flushes, and no edit of it is merged.
+            // The preview-only page has no builder, so it never edits or flushes.
             "SyncDocumentCommand" to PageRoute.IGNORE,
-            "DocumentImportedCommand" to PageRoute.IGNORE,
             "DocumentFlushedCommand" to PageRoute.IGNORE,
         )
 

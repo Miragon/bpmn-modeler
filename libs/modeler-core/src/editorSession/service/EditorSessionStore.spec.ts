@@ -66,7 +66,7 @@ describe("EditorSessionStore", () => {
         expect(store.currentHostDocumentRevision(handle.id)).toBe(4);
     });
 
-    describe("the text of recent revisions", () => {
+    describe("the base of the page's next sync", () => {
         function open() {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
@@ -75,80 +75,65 @@ describe("EditorSessionStore", () => {
             return { store, handle, session };
         }
 
-        it("remembers a revision's text for the exact session only", () => {
+        const synced = (revision: number, content: string) =>
+            ({ via: "sync", revision, content }) as const;
+
+        it("keeps the page's last sync for the exact session only", () => {
             const { store, session } = open();
             const otherSession = new FakeEditorHandle(A_PATH);
 
-            store.recordRevisionText(A_ID, session, 0, "loaded");
-            store.recordRevisionText(A_ID, otherSession, 1, "not this session's");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"));
+            store.recordPageEdit(A_ID, otherSession, synced(0, "not this session's"));
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
-            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
-            expect(store.textAtRevision(A_ID, otherSession, 0)).toBeUndefined();
-            expect(store.textAtRevision("file:///repo/unknown.bpmn", session, 0)).toBeUndefined();
+            expect([
+                store.pageEditBase(A_ID, session, { revision: 0 }),
+                store.pageEditBase(A_ID, otherSession, { revision: 0 }),
+                store.pageEditBase("file:///repo/unknown.bpmn", session, { revision: 0 }),
+            ]).toEqual(["synced", undefined, undefined]);
         });
 
-        it("closes a revision for the exact session only", () => {
-            const { store, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
-
-            store.closeRevisionText(A_ID, new FakeEditorHandle(A_PATH), 0);
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
-
-            store.closeRevisionText(A_ID, session, 0);
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
-        });
-
-        it("keeps a session's texts when the same session registers again", () => {
+        it("keeps a session's base when the same session registers again", () => {
             const { store, handle, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"));
 
             store.register(handle);
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBe("synced");
         });
 
-        it("starts a same-id replacement with no texts and ignores a record from the replaced session", () => {
+        it("starts a same-id replacement with no base and ignores a record from the replaced session", () => {
             const { store, session: replaced } = open();
-            store.recordRevisionText(A_ID, replaced, 0, "replaced session's text");
+            store.recordPageEdit(A_ID, replaced, synced(0, "replaced session's sync"));
             const replacement = new FakeEditorHandle(A_PATH);
             store.register(replacement);
 
-            store.recordRevisionText(A_ID, replaced, 1, "late write of the replaced session");
+            store.recordPageEdit(A_ID, replaced, synced(1, "late sync of the replaced session"));
 
-            expect(store.textAtRevision(A_ID, replacement, 0)).toBeUndefined();
-            expect(store.textAtRevision(A_ID, replacement, 1)).toBeUndefined();
+            expect([
+                store.pageEditBase(A_ID, replacement, { revision: 0 }),
+                store.pageEditBase(A_ID, replacement, { revision: 1 }),
+            ]).toEqual([undefined, undefined]);
         });
 
-        it("forgets a replaced session's texts", () => {
-            const { store, handle: replaced, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "replaced session's text");
-            store.register(new FakeEditorHandle(A_PATH));
-
-            store.register(replaced);
-
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
-        });
-
-        it("forgets a session's texts when it is unregistered", () => {
+        it("forgets a session's base when it is unregistered", () => {
             const { store, handle, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"));
 
             store.unregister(A_ID, session);
             store.register(handle);
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBeUndefined();
         });
 
-        it("forgets every session's texts when the store is disposed, and keeps none recorded after", () => {
+        it("forgets every session's base when the store is disposed, and keeps none recorded after", () => {
             const { store, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"));
 
             store.dispose();
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBeUndefined();
 
-            store.recordRevisionText(A_ID, session, 1, "after the store was disposed");
-            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
+            store.recordPageEdit(A_ID, session, synced(1, "after the store was disposed"));
+            expect(store.pageEditBase(A_ID, session, { revision: 1 })).toBeUndefined();
         });
     });
 
@@ -743,7 +728,7 @@ describe("EditorSessionStore", () => {
             const { store, handle } = open();
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand, 0);
+            await store.postDocumentRender(A_ID, aCommand);
 
             expect(store.reachCommandTarget()).toEqual({ kind: "refuse" });
         });
@@ -816,7 +801,7 @@ describe("EditorSessionStore", () => {
         it("posts the render to a shown page", async () => {
             const { store, handle } = open();
 
-            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
@@ -824,7 +809,7 @@ describe("EditorSessionStore", () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("owed");
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("owed");
             handle.showPage();
             handle.showPage();
 
@@ -848,7 +833,7 @@ describe("EditorSessionStore", () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: false });
 
-            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("unloaded");
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("unloaded");
             handle.showPage();
 
             expect(paid).toEqual([]);
@@ -861,7 +846,7 @@ describe("EditorSessionStore", () => {
             store.register(handle);
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
 
-            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
         });
 
         // Nothing would pay the debt, so the page would keep its old text.
@@ -871,71 +856,19 @@ describe("EditorSessionStore", () => {
             store.register(handle);
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand, 0)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
         it("asks a replaced session for nothing", async () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand, 0);
+            await store.postDocumentRender(A_ID, aCommand);
 
             store.register(new FakeEditorHandle(A_PATH));
             handle.showPage();
 
             expect(paid).toEqual([]);
-        });
-
-        describe("keeping the text of the revision the page was sent", () => {
-            /** Sends the render at revision 1, then records twenty newer revisions. */
-            async function renderThenMoveOn(hidden: { keep: boolean } | undefined) {
-                const { store, handle } = open();
-                store.recordRevisionText(A_ID, handle, 1, "sent to the page");
-                if (hidden) handle.hidePage(hidden);
-                await store.postDocumentRender(A_ID, aCommand, 1);
-                for (let revision = 2; revision <= 21; revision++) {
-                    store.recordRevisionText(A_ID, handle, revision, `outside ${revision}`);
-                }
-                return store.textAtRevision(A_ID, handle, 1);
-            }
-
-            it.each([
-                { page: "shown", hidden: undefined, kept: "sent to the page" },
-                { page: "keptHidden", hidden: { keep: true }, kept: undefined },
-                { page: "unloaded", hidden: { keep: false }, kept: undefined },
-            ])("on a $page page: $kept", async ({ hidden, kept }) => {
-                await expect(renderThenMoveOn(hidden)).resolves.toBe(kept);
-            });
-
-            it.each([
-                { page: "this session's", replaced: false, kept: "imported" },
-                { page: "a replaced session's", replaced: true, kept: undefined },
-            ])("keeps the text $page page reported importing", ({ replaced, kept }) => {
-                const { store, handle } = open();
-                const current = replaced ? new FakeEditorHandle(A_PATH) : handle;
-                if (replaced) store.register(current);
-                store.recordRevisionText(A_ID, current, 1, "imported");
-
-                store.recordPageImport(A_ID, handle, 1);
-                for (let revision = 2; revision <= 21; revision++) {
-                    store.recordRevisionText(A_ID, current, revision, `outside ${revision}`);
-                }
-
-                expect(store.textAtRevision(A_ID, current, 1)).toBe(kept);
-            });
-
-            it("keeps nothing for a render the page did not take", async () => {
-                const { store, handle } = open();
-                store.recordRevisionText(A_ID, handle, 1, "sent to the page");
-                vi.spyOn(handle, "postMessage").mockResolvedValue(false);
-
-                await store.postDocumentRender(A_ID, aCommand, 1);
-                for (let revision = 2; revision <= 21; revision++) {
-                    store.recordRevisionText(A_ID, handle, revision, `outside ${revision}`);
-                }
-
-                expect(store.textAtRevision(A_ID, handle, 1)).toBeUndefined();
-            });
         });
 
         it.each([
@@ -946,7 +879,7 @@ describe("EditorSessionStore", () => {
             const { store, handle } = open();
             if (hidden) handle.hidePage(hidden);
 
-            await store.postDocumentRender(A_ID, aCommand, 0);
+            await store.postDocumentRender(A_ID, aCommand);
 
             expect([
                 store.owesDocument(A_ID),
@@ -960,7 +893,7 @@ describe("EditorSessionStore", () => {
             handle.hidePage({ keep: true });
 
             store.pushLanguage(A_ID, "de", { logError: vi.fn() } as unknown as LoggerPort);
-            await store.postDocumentRender(A_ID, aCommand, 0);
+            await store.postDocumentRender(A_ID, aCommand);
             handle.showPage();
 
             expect({ posted: handle.posted, paid }).toEqual({

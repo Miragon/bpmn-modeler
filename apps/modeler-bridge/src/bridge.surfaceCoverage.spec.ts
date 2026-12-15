@@ -14,7 +14,6 @@ import { createBridge } from "./composition/bridge";
 const INTELLIJ_SURFACES: HostSurfaceCoverage = {
     bpmnEditor: {
         SyncDocumentCommand: HANDLED,
-        DocumentImportedCommand: HANDLED,
         DocumentFlushedCommand: HANDLED,
         LogDebugCommand: HANDLED,
         LogInfoCommand: HANDLED,
@@ -78,7 +77,6 @@ const INTELLIJ_SURFACES: HostSurfaceCoverage = {
     },
     dmnEditor: {
         SyncDocumentCommand: HANDLED,
-        DocumentImportedCommand: HANDLED,
         DocumentFlushedCommand: HANDLED,
         LogWarningCommand: HANDLED,
         LogErrorCommand: HANDLED,

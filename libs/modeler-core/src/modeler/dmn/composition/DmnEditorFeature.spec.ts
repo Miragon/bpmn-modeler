@@ -31,7 +31,6 @@ const EDITED_DMN_XML = '<definitions id="edited"/>';
 
 const FULL_HOST_ROUTES: Record<(typeof DMN_EDITOR_COMMAND_TYPES)[number], MessageRoute> = {
     SyncDocumentCommand: HANDLED,
-    DocumentImportedCommand: HANDLED,
     DocumentFlushedCommand: HANDLED,
     LogWarningCommand: HANDLED,
     LogErrorCommand: HANDLED,

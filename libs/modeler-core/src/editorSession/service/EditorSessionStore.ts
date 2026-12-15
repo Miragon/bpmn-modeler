@@ -8,7 +8,7 @@ import { CommandTarget } from "../domain/CommandTarget";
 import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { OwedPost, OwedPosts } from "../domain/owedPosts";
-import { RevisionTextHistory } from "../domain/revisionTextHistory";
+import { PageEdit, PageSyncBase } from "../domain/pageSyncBase";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
 
@@ -24,7 +24,7 @@ interface SessionState {
     queue?: Promise<void>;
     latestDocumentSync?: string;
     hostDocumentRevision: number;
-    readonly revisionTexts: RevisionTextHistory;
+    readonly pageSyncBase: PageSyncBase;
     readonly owedPosts: OwedPosts;
     /** Pays a post kept from the page while hidden, once it is shown. */
     readonly payers: Map<OwedPost, () => void>;
@@ -33,7 +33,7 @@ interface SessionState {
 function newSessionState(): SessionState {
     return {
         hostDocumentRevision: 0,
-        revisionTexts: new RevisionTextHistory(),
+        pageSyncBase: new PageSyncBase(),
         owedPosts: new OwedPosts(),
         payers: new Map(),
     };
@@ -183,30 +183,18 @@ export class EditorSessionStore {
         return expected === undefined || sameDocumentText(handle.getContent(), expected);
     }
 
-    /** Remembers `text` as the last the document of this exact session held at `revision`. */
-    recordRevisionText(editorId: string, session: object, revision: number, text: string): void {
-        this.revisionTextsOf(editorId, session)?.record(revision, text);
+    /** The text the page of this exact session made `edit` on; `undefined` when it is not known. */
+    pageEditBase(
+        editorId: string,
+        session: object,
+        edit: Pick<PageEdit, "revision" | "baseContent">,
+    ): string | undefined {
+        return this.pageSyncBaseOf(editorId, session)?.baseOf(edit);
     }
 
-    /**
-     * The page of this exact session imported the text at `revision`, as it
-     * reported or as a sync made there shows: it syncs at no older one again.
-     */
-    recordPageImport(editorId: string, session: object, revision: number): void {
-        this.revisionTextsOf(editorId, session)?.importedByPage(revision);
-    }
-
-    /** A write the page did not produce changed the document at `revision`: no text there is a base. */
-    closeRevisionText(editorId: string, session: object, revision: number): void {
-        this.revisionTextsOf(editorId, session)?.close(revision);
-    }
-
-    /**
-     * The last text this exact session's document held at `revision`, the base
-     * of a page edit made at it; `undefined` once forgotten or closed.
-     */
-    textAtRevision(editorId: string, session: object, revision: number): string | undefined {
-        return this.revisionTextsOf(editorId, session)?.textAt(revision);
+    /** The core processed a page edit of this exact session, whatever became of it. */
+    recordPageEdit(editorId: string, session: object, edit: PageEdit): void {
+        this.pageSyncBaseOf(editorId, session)?.processed(edit);
     }
 
     /** EOL-insensitive content verification scoped to an exact editor session. */
@@ -436,24 +424,15 @@ export class EditorSessionStore {
     }
 
     /**
-     * Posts the document's render at `revision`, or owes it to a page kept
-     * hidden: the store reports {@link subscribeToOwedPostEvent} once the page
-     * is shown, and the caller renders the newest text then. A sent text stays
-     * a merge base until the page reports importing it or a newer one
-     * ({@link recordPageImport}).
+     * Posts the document's render, or owes it to a page kept hidden: the store
+     * reports {@link subscribeToOwedPostEvent} once the page is shown, and the
+     * caller renders the newest text then.
      *
      * @throws If the post fails for any other reason than a page torn down while hidden.
      */
-    async postDocumentRender(
-        editorId: string,
-        message: Command | Query,
-        revision: number,
-    ): Promise<RenderOutcome> {
-        const handle = this.requireHandle(editorId);
-        if (this.owes(handle, "document")) return "owed";
-        const outcome = await this.postUnlessUnloaded(editorId, message);
-        if (outcome === "sent") this.sessions.get(handle)?.revisionTexts.sentToPage(revision);
-        return outcome;
+    async postDocumentRender(editorId: string, message: Command | Query): Promise<RenderOutcome> {
+        if (this.owes(this.requireHandle(editorId), "document")) return "owed";
+        return this.postUnlessUnloaded(editorId, message);
     }
 
     /** Whether the page is kept hidden and owed its document, so it shows an older text than the document's. */
@@ -535,10 +514,10 @@ export class EditorSessionStore {
         return this.sessions.get(handle)?.owedPosts.post(kind, page) === "owe";
     }
 
-    // Never creates a history: a late record after dispose() would keep one that nothing frees.
-    private revisionTextsOf(editorId: string, session: object): RevisionTextHistory | undefined {
+    // Never creates one: a late record after dispose() would keep a text that nothing frees.
+    private pageSyncBaseOf(editorId: string, session: object): PageSyncBase | undefined {
         const handle = this.editors.get(editorId);
-        return handle === session ? this.sessions.get(handle)?.revisionTexts : undefined;
+        return handle === session ? this.sessions.get(handle)?.pageSyncBase : undefined;
     }
 
     private announceActiveEditor(editorId: string | undefined): void {

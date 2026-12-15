@@ -10,7 +10,6 @@
     "commands": [
         "GetElementTemplateFileCommand",
         "SyncDocumentCommand",
-        "DocumentImportedCommand",
         "DocumentFlushedCommand",
         "LogDebugCommand",
         "LogInfoCommand",

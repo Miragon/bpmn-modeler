@@ -31,7 +31,6 @@ import type {
 } from "./mergePaneMessages";
 import type {
     DocumentFlushedCommand,
-    DocumentImportedCommand,
     FlushDocumentQuery,
     LogDebugCommand,
     LogErrorCommand,
@@ -213,7 +212,6 @@ export type ProtocolQuery =
 
 export type ProtocolCommand =
     | SyncDocumentCommand
-    | DocumentImportedCommand
     | DocumentFlushedCommand
     | LogDebugCommand
     | LogInfoCommand

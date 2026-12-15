@@ -33,7 +33,6 @@ import { ClosedEditorHistories } from "../../../editorSession/domain/closedEdito
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
-    documentImportedHandler,
     failedExportHandler,
     pageEditLossHandler,
     syncDocumentHandler,
@@ -104,11 +103,10 @@ import { BpmnRulePackagePorts, RulePackageLinting, rulePackageLinting } from "./
 
 export type { BpmnRulePackagePorts } from "./rulePackageLinting";
 
-/** The document plumbing: a host routes all of it to the core's document services, or none. */
+/** The document plumbing: a host routes all three to the core's document services, or none. */
 export const DOCUMENT_SYNC_COMMAND_TYPES = [
     "GetBpmnFileCommand",
     "SyncDocumentCommand",
-    "DocumentImportedCommand",
     "DocumentFlushedCommand",
 ] as const satisfies readonly BpmnEditorCommandType[];
 
@@ -409,7 +407,6 @@ export class BpmnEditorFeature {
             return {
                 GetBpmnFileCommand: ownPlumbing,
                 SyncDocumentCommand: ownPlumbing,
-                DocumentImportedCommand: ownPlumbing,
                 DocumentFlushedCommand: ownPlumbing,
             };
         }
@@ -424,7 +421,6 @@ export class BpmnEditorFeature {
                 resumeElementIdReviewHandler(this.elementIdReview),
             ],
             SyncDocumentCommand: [syncDocumentHandler(this.bpmnService, documentSync.droppedEdits)],
-            DocumentImportedCommand: [documentImportedHandler(this.ports.store)],
             DocumentFlushedCommand: [documentFlushedHandler(documentSync.flushes)],
         };
     }

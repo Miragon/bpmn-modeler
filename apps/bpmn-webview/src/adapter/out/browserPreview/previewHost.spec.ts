@@ -44,7 +44,6 @@ import {
     ShowInfoCommand,
     SwapCompareSidesCommand,
     SyncActivitiesCommand,
-    DocumentImportedCommand,
     SyncDocumentCommand,
     TakeFocusQuery,
     UpdateLintResultsCommand,
@@ -85,7 +84,6 @@ type Reply = { type: string } & Record<string, unknown>;
 // Keyed by the closed lists, so a command added to one cannot skip the preview check below.
 const BPMN_EDITOR_COMMANDS: { [Type in BpmnEditorCommandType]: MessageOfType<Type> } = {
     SyncDocumentCommand: new SyncDocumentCommand("<edited />", 1),
-    DocumentImportedCommand: new DocumentImportedCommand(1),
     DocumentFlushedCommand: new DocumentFlushedCommand(1),
     LogDebugCommand: new LogDebugCommand("debug"),
     LogInfoCommand: new LogInfoCommand("info"),

@@ -1,5 +1,4 @@
 import {
-    CROSSING_EDIT_BASE_LIMITS,
     type CrossingEditSides,
     type CrossingEditVerdict,
     mergeCrossingEdit,
@@ -37,6 +36,12 @@ export interface HostTextVersion {
 /** `merge` as VS Code and the standalone app do, `drop` as before the merge and as IntelliJ does. */
 export type CrossingEdits = "merge" | "drop";
 
+/** How a page write reached the host, and the text the page says it made it on (`PageEdit` in libs/modeler-core). */
+export interface PageWrite {
+    readonly via: "sync" | "save";
+    readonly baseContent?: string;
+}
+
 export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
     readonly admitMerged?: (merged: string, ours: string, theirs: string) => CrossingEditVerdict;
@@ -56,8 +61,7 @@ export class HostDocument {
     private currentRevision = 0;
     private dirty = false;
     private readonly versions: HostTextVersion[];
-    private readonly revisionTexts = new Map<number, string>();
-    private importedRevision: number | undefined;
+    private lastSync: { readonly revision: number; readonly content: string } | undefined;
     private readonly crossingEdits: CrossingEdits;
     private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
 
@@ -66,7 +70,6 @@ export class HostDocument {
         this.versions = [{ revision: 0, text, cause: "opened" }];
         this.crossingEdits = options.crossingEdits ?? "merge";
         this.admitMerged = options.admitMerged ?? admitMergedBpmn;
-        this.rememberText(0, text);
     }
 
     get text(): string {
@@ -88,22 +91,13 @@ export class HostDocument {
     }
 
     /**
-     * The last text the core keeps for `revision`, which a page edit made at it
-     * is merged against; `undefined` once forgotten. After a merge attempt it
-     * is the attempted edit's own text, so the page's next edit at that
-     * revision is merged as its own change only.
+     * The text a page write at `revision` is merged against, as `PageSyncBase`
+     * answers it: the base the write carries, else the content of the page's
+     * last sync at that revision.
      */
-    textAt(revision: number): string | undefined {
-        return this.revisionTexts.get(revision);
-    }
-
-    /**
-     * The page imported the text at `revision`, so it syncs at no older one:
-     * that text stays a merge base however far the document moves on. Sends the
-     * page has not reported yet are not kept here, as the page reports at once.
-     */
-    pageImported(revision: number): void {
-        this.importedRevision = Math.max(this.importedRevision ?? revision, revision);
+    baseOf(revision: number, baseContent?: string): string | undefined {
+        if (baseContent !== undefined) return baseContent;
+        return this.lastSync?.revision === revision ? this.lastSync.content : undefined;
     }
 
     /** EditorSessionStore.ts:142: a sync without a revision is current only before the first outside change. */
@@ -113,8 +107,12 @@ export class HostDocument {
             : documentRevision === this.currentRevision;
     }
 
-    applyWebviewSync(content: string, documentRevision: number | undefined): DocumentSyncOutcome {
-        return this.receiveWebviewWrite(content, documentRevision).outcome;
+    applyWebviewSync(
+        content: string,
+        documentRevision: number | undefined,
+        write: PageWrite = { via: "sync" },
+    ): DocumentSyncOutcome {
+        return this.receiveWebviewWrite(content, documentRevision, write).outcome;
     }
 
     /**
@@ -123,26 +121,37 @@ export class HostDocument {
      * host's own write from counting as an outside change. A stale one is
      * merged with the change that crossed it, which advances the revision.
      */
-    receiveWebviewWrite(content: string, documentRevision: number | undefined): WebviewWriteResult {
-        this.pageImported(documentRevision ?? 0);
+    receiveWebviewWrite(
+        content: string,
+        documentRevision: number | undefined,
+        { via, baseContent }: PageWrite = { via: "sync" },
+    ): WebviewWriteResult {
+        // writeBaseRevision: a sync without a revision was made on the opened text.
+        const revision = documentRevision ?? 0;
+        const base = this.baseOf(revision, baseContent);
+        try {
+            return this.writeOrMerge(content, documentRevision, base);
+        } finally {
+            // EditorDocumentSync.sync: the page's next sync there is made on this text, whatever became of it.
+            if (via === "sync") this.lastSync = { revision, content };
+        }
+    }
+
+    private writeOrMerge(
+        content: string,
+        documentRevision: number | undefined,
+        base: string | undefined,
+    ): WebviewWriteResult {
         if (this.isRevisionCurrent(documentRevision)) {
             // VsCodeEditorHandle.writeContent applies no edit for an unchanged text, so it stays clean.
             this.change(content, "webviewWrite");
-            this.rememberText(this.currentRevision, content);
             return { outcome: "accepted" };
         }
         if (this.crossingEdits === "drop") {
             return { outcome: "dropped", reason: "stale", base: undefined };
         }
-        // writeBaseRevision: a sync without a revision was made on the opened text.
-        const revision = documentRevision ?? 0;
-        const base = this.textAt(revision);
         if (base === undefined) return { outcome: "dropped", reason: "noBase", base };
-        try {
-            return this.merge(base, content);
-        } finally {
-            this.overwriteText(revision, content);
-        }
+        return this.merge(base, content);
     }
 
     /**
@@ -153,7 +162,6 @@ export class HostDocument {
         if (text === this.currentText) return false;
         this.currentRevision += 1;
         this.change(text, "outsideChange");
-        this.rememberText(this.currentRevision, text);
         return true;
     }
 
@@ -170,7 +178,6 @@ export class HostDocument {
         if (verdict !== "admitted") return { outcome: "dropped", reason: verdict, base };
         this.currentRevision += 1;
         this.change(merge.text, "mergedWrite", { base, ours, theirs });
-        this.rememberText(this.currentRevision, merge.text);
         return { outcome: "merged" };
     }
 
@@ -184,38 +191,5 @@ export class HostDocument {
             cause,
             ...(sides && { sides }),
         });
-    }
-
-    private rememberText(revision: number, text: string): void {
-        if (!this.revisionTexts.has(revision)) {
-            const newest = [...this.revisionTexts.keys()].at(-1);
-            if (newest !== undefined && revision < newest) return;
-        }
-        this.revisionTexts.set(revision, text);
-        this.forgetOldest();
-    }
-
-    private overwriteText(revision: number, text: string): void {
-        if (this.revisionTexts.has(revision)) this.revisionTexts.set(revision, text);
-        this.forgetOldest();
-    }
-
-    private forgetOldest(): void {
-        const newest = [...this.revisionTexts.keys()].at(-1);
-        for (const revision of this.revisionTexts.keys()) {
-            if (this.withinLimits()) return;
-            if (revision !== newest && revision !== this.importedRevision) {
-                this.revisionTexts.delete(revision);
-            }
-        }
-    }
-
-    private withinLimits(): boolean {
-        let characters = 0;
-        for (const text of this.revisionTexts.values()) characters += text.length;
-        return (
-            this.revisionTexts.size <= CROSSING_EDIT_BASE_LIMITS.maxRevisions &&
-            characters <= CROSSING_EDIT_BASE_LIMITS.maxCharacters
-        );
     }
 }

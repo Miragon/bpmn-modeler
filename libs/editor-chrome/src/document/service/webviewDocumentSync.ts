@@ -1,5 +1,4 @@
 import {
-    DocumentImportedCommand,
     type DocumentFlushedCommand,
     type HostDocumentReceipt,
     HostDocumentRevisions,
@@ -37,8 +36,7 @@ export interface WebviewDocumentSyncOptions {
     readonly sendsEditBase?: boolean;
 }
 
-type DocumentSyncMessage =
-    SyncDocumentCommand | DocumentImportedCommand | DocumentFlushedCommand | LogErrorCommand;
+type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand;
 
 type DocumentSyncChannel = { postMessage: (message: DocumentSyncMessage) => void };
 
@@ -55,6 +53,9 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly flushLock: InertLock;
     private disposed = false;
     private latestDocument: { readonly content: string | undefined } | undefined;
+    /** The text last imported, until a sync carried it to the host as the base of its edit. */
+    private unsentBase: string | undefined;
+    private readonly sendsEditBase: boolean;
     private runningImport: Promise<void> | undefined;
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
@@ -78,9 +79,16 @@ export class WebviewDocumentSync implements FlushSource {
 
     constructor(
         private readonly host: DocumentSyncChannel,
-        { surface, flushLock, isReady, onReadabilityChanged }: WebviewDocumentSyncOptions,
+        {
+            surface,
+            flushLock,
+            isReady,
+            onReadabilityChanged,
+            sendsEditBase = false,
+        }: WebviewDocumentSyncOptions,
     ) {
         this.surface = surface;
+        this.sendsEditBase = sendsEditBase;
         this.flushLock = flushLock;
         this.isReady = isReady;
         this.onReadabilityChanged = onReadabilityChanged;
@@ -177,6 +185,10 @@ export class WebviewDocumentSync implements FlushSource {
         return this.latestDocument;
     }
 
+    editBase(): string | undefined {
+        return this.unsentBase;
+    }
+
     async exportContent(): Promise<string> {
         this.surface.flushPendingInput?.();
         return this.surface.exportDocument();
@@ -198,8 +210,8 @@ export class WebviewDocumentSync implements FlushSource {
         try {
             await this.surface.importDocument(content);
             this.latestDocument = { content };
+            this.unsentBase = this.sendsEditBase ? content : undefined;
             this.revisions.markImported(documentRevision);
-            this.reportImport();
             this.followReadability(this.readability?.textImported());
         } catch (error) {
             const cause = unreadableCauseOf(error);
@@ -214,13 +226,6 @@ export class WebviewDocumentSync implements FlushSource {
         }
     }
 
-    // A sync exported before the import still goes out at the older revision,
-    // and the host keeps that revision's text until it hears of the import.
-    private reportImport(): void {
-        const report = new DocumentImportedCommand(this.revisions.representedRevision);
-        void this.outbound.sent().then(() => this.post(report));
-    }
-
     private followReadability(change: ReadabilityChange | undefined): void {
         if (change) this.onReadabilityChanged?.(change);
     }
@@ -231,12 +236,14 @@ export class WebviewDocumentSync implements FlushSource {
         try {
             const revisionAtExport = this.revisions.representedRevision;
             const importsAtExport = this.revisions.importCount;
+            const baseAtExport = this.unsentBase;
             const content = await this.surface.exportDocument();
             // Sent even when a host import finished meanwhile: the content was made
             // against `revisionAtExport`, and the host decides on that revision.
-            this.post(new SyncDocumentCommand(content, revisionAtExport));
+            this.post(new SyncDocumentCommand(content, revisionAtExport, baseAtExport));
             if (!this.revisions.importedSince(importsAtExport)) {
                 this.latestDocument = { content };
+                this.unsentBase = undefined;
                 this.surface.afterSync?.();
             }
         } catch (error) {

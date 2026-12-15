@@ -6,7 +6,6 @@ import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/p
  */
 export const DMN_EDITOR_COMMAND_TYPES = [
     "SyncDocumentCommand",
-    "DocumentImportedCommand",
     "DocumentFlushedCommand",
     "LogWarningCommand",
     "LogErrorCommand",

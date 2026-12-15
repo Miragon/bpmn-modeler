@@ -259,7 +259,7 @@ describe("the extension host's save flush", () => {
         );
         expect(registry.getAll()).toHaveLength(elementCount);
         expect(registry.get("Task_ShipOrder")).toMatchObject({ x: 440, y: 220 });
-        expect(host.textAt(3)).toBe(foreign);
+        expect(host.text).toBe(foreign);
         expect(host.history.map((version) => version.revision)).toEqual([0, 1, 2, 3]);
         expect(host.syncs).toEqual([]);
     });

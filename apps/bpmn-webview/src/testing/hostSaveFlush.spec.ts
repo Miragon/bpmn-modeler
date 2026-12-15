@@ -72,22 +72,22 @@ describe("the emulated host's save flush", () => {
     });
 
     it("merges an export made against an older revision with the change that crossed it", async () => {
-        const merging = new HostDocument("<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n", {
-            admitMerged: () => "admitted",
-        });
+        const opened = "<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n";
+        const merging = new HostDocument(opened, { admitMerged: () => "admitted" });
         const roundTrip: FlushRoundTrip = new FlushRoundTrip((query) => {
-            const ours = merging.textAt(0)!.replace("<d/>", "<d ours/>");
+            const ours = opened.replace("<d/>", "<d ours/>");
             setTimeout(
                 () =>
                     roundTrip.handleReply(
-                        new DocumentFlushedCommand(query.token, ours, "flushed", 0),
+                        new DocumentFlushedCommand(query.token, ours, "flushed", 0, opened),
                     ),
                 PAGE_REPLY_MS,
             );
         });
         saves = new HostSaveFlush(
             merging,
-            (content, documentRevision) => merging.applyWebviewSync(content, documentRevision),
+            (content, documentRevision, baseContent) =>
+                merging.applyWebviewSync(content, documentRevision, { via: "save", baseContent }),
             roundTrip,
         );
         merging.applyOutsideChange(merging.text.replace("<b/>", "<b peer/>"));

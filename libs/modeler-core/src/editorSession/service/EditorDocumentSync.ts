@@ -8,6 +8,7 @@ import {
     writeBaseRevision,
     writeChangedDocument,
 } from "../domain/documentWrite";
+import { PageEdit } from "../domain/pageSyncBase";
 import { ModelerSession } from "../domain/session";
 import { CrossingEditDocumentRules } from "../port/CrossingEditDocumentRules";
 import { CrossingEditMerge } from "./CrossingEditMerge";
@@ -29,12 +30,18 @@ export interface RenderedDocumentService {
     display(editorId: string, hostUpdated?: boolean): Promise<boolean>;
 }
 
+/** How a page edit reached the core, and the text it says it was made on. */
+export type PageEditOrigin = Pick<PageEdit, "via" | "baseContent">;
+
+const PAGE_SYNC: PageEditOrigin = { via: "sync" };
+
 /** What the shared document handlers and render participant need from a modeler service. */
 export interface ModelerDocumentService extends RenderedDocumentService {
     sync(
         editorId: string,
         content: string,
         documentRevision?: number,
+        origin?: PageEditOrigin,
     ): Promise<DocumentSyncOutcome>;
 }
 
@@ -54,7 +61,7 @@ export class EditorDocumentSync {
     /**
      * @param crossingEditRules Merge a page edit made against a replaced
      *   revision instead of answering it `stale`. Only where the core counts the
-     *   revisions, so its revision texts are exact.
+     *   revisions, so the revision a page edit names is exact.
      * @param closedHistories Remembers which documents an editor closed with
      *   page edits, for the page of the editor that reopens one.
      */
@@ -99,9 +106,7 @@ export class EditorDocumentSync {
         this.histories.get(editorId)?.recordContent(content);
         if (this.guards.get(editorId)?.isGuarded(content)) return undefined;
         if (hostUpdated) this.store.markHostDocumentUpdated(editorId);
-        const snapshot = this.snapshot(editorId);
-        this.rememberText(editorId, this.store.captureEditorSession(editorId), snapshot);
-        return snapshot;
+        return this.snapshot(editorId);
     }
 
     snapshot(editorId: string): DocumentSnapshot {
@@ -152,14 +157,10 @@ export class EditorDocumentSync {
                 throw error;
             }
             if (!snapshot.isCurrent()) return undefined;
-            const session = this.store.captureEditorSession(editorId);
             const written = documentHoldsWrite(
                 await this.write(editorId, content, snapshot.revision),
             );
-            if (written) {
-                this.histories.get(editorId)?.recordInitialization(content);
-                this.rememberText(editorId, session, { content, revision: snapshot.revision });
-            }
+            if (written) this.histories.get(editorId)?.recordInitialization(content);
             if (!snapshot.isCurrent()) return undefined;
             if (!written) {
                 throw new Error("The empty document could not be initialized.");
@@ -184,33 +185,44 @@ export class EditorDocumentSync {
         editorId: string,
         content: string,
         documentRevision?: number,
+        origin: PageEditOrigin = PAGE_SYNC,
     ): Promise<DocumentSyncOutcome> {
         const session = this.store.captureEditorSession(editorId);
-        if (session) {
-            this.store.recordPageImport(editorId, session, writeBaseRevision(documentRevision));
+        const edit: PageEdit = {
+            ...origin,
+            revision: writeBaseRevision(documentRevision),
+            content,
+        };
+        const base = session && this.store.pageEditBase(editorId, session, edit);
+        try {
+            return await this.writeOrMerge(editorId, edit, base, documentRevision);
+        } finally {
+            // The page's next edit at this revision is made on this text, whatever became of it.
+            if (session && this.crossingEdits) this.store.recordPageEdit(editorId, session, edit);
         }
+    }
+
+    private async writeOrMerge(
+        editorId: string,
+        { content }: PageEdit,
+        base: string | undefined,
+        documentRevision?: number,
+    ): Promise<DocumentSyncOutcome> {
         if (!this.store.isHostDocumentRevisionCurrent(editorId, documentRevision)) {
-            return this.mergeOrStale(editorId, content, documentRevision);
+            return this.mergeOrStale(editorId, content, base);
         }
         const outcome = await this.write(editorId, content, documentRevision);
-        if (documentHoldsWrite(outcome)) {
-            this.closedHistories?.edited(editorId);
-            this.rememberText(editorId, session, {
-                content,
-                revision: writeBaseRevision(documentRevision),
-            });
-        }
-        if (outcome === "stale") return this.mergeOrStale(editorId, content, documentRevision);
+        if (documentHoldsWrite(outcome)) this.closedHistories?.edited(editorId);
+        if (outcome === "stale") return this.mergeOrStale(editorId, content, base);
         return outcome;
     }
 
     private async mergeOrStale(
         editorId: string,
         content: string,
-        documentRevision?: number,
+        base: string | undefined,
     ): Promise<DocumentSyncOutcome> {
-        const outcome =
-            (await this.crossingEdits?.merge(editorId, content, documentRevision)) ?? "stale";
+        const outcome = (await this.crossingEdits?.merge(editorId, content, base)) ?? "stale";
         if (documentHoldsMergedEdit(outcome)) this.closedHistories?.edited(editorId);
         return outcome;
     }
@@ -240,27 +252,13 @@ export class EditorDocumentSync {
      * Writes content, like {@link write}, while the page may still show the text
      * before it at `documentRevision`, and resolves whether the document holds it
      * afterwards: a write the host skipped because the content was already there
-     * counts as written, a refused one does not. A held write leaves no base at
-     * its revision, because a page edit made there may be made on the older text.
+     * counts as written, a refused one does not.
      */
     async writeBehindPage(
         editorId: string,
         content: string,
         documentRevision?: number,
     ): Promise<boolean> {
-        const session = this.store.captureEditorSession(editorId);
-        const written = documentHoldsWrite(await this.write(editorId, content, documentRevision));
-        if (written && session) {
-            this.store.closeRevisionText(editorId, session, writeBaseRevision(documentRevision));
-        }
-        return written;
-    }
-
-    private rememberText(
-        editorId: string,
-        session: object | undefined,
-        { content, revision }: Pick<DocumentSnapshot, "content" | "revision">,
-    ): void {
-        if (session) this.store.recordRevisionText(editorId, session, revision, content);
+        return documentHoldsWrite(await this.write(editorId, content, documentRevision));
     }
 }

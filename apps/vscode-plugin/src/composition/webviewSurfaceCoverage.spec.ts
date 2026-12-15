@@ -32,7 +32,6 @@ import * as templateMarketplaceFeature from "./templateMarketplaceFeature";
 const VSCODE_SURFACES: HostSurfaceCoverage = {
     bpmnEditor: {
         SyncDocumentCommand: HANDLED,
-        DocumentImportedCommand: HANDLED,
         DocumentFlushedCommand: HANDLED,
         LogDebugCommand: HANDLED,
         LogInfoCommand: HANDLED,
@@ -103,7 +102,6 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
     },
     dmnEditor: {
         SyncDocumentCommand: HANDLED,
-        DocumentImportedCommand: HANDLED,
         DocumentFlushedCommand: HANDLED,
         LogWarningCommand: HANDLED,
         LogErrorCommand: HANDLED,
@@ -125,7 +123,6 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
     templateEditor: {
         GetElementTemplateFileCommand: HANDLED,
         SyncDocumentCommand: HANDLED,
-        DocumentImportedCommand: HANDLED,
         DocumentFlushedCommand: HANDLED,
         LogDebugCommand: HANDLED,
         LogInfoCommand: HANDLED,

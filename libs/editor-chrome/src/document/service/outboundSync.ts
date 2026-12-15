@@ -78,11 +78,6 @@ export class OutboundSync {
         this.generation++;
     }
 
-    /** Settles once the send in flight now was posted; a later send is not waited for. */
-    sent(): Promise<void> {
-        return this.inFlight ?? Promise.resolve();
-    }
-
     isPending(): boolean {
         return (
             this.scheduled || this.inFlight !== undefined || this.again || this.deferredBehindImport

@@ -12,7 +12,6 @@ import {
     LogWarningCommand,
     type MessageOfType,
     type Query,
-    DocumentImportedCommand,
     SyncDocumentCommand,
     type TemplateEditorCommand,
     type TemplateEditorCommandType,
@@ -30,7 +29,6 @@ const TEMPLATE_EDITOR_COMMANDS_BY_TYPE: {
 } = {
     GetElementTemplateFileCommand: new GetElementTemplateFileCommand(),
     SyncDocumentCommand: new SyncDocumentCommand("[]", 1),
-    DocumentImportedCommand: new DocumentImportedCommand(1),
     DocumentFlushedCommand: new DocumentFlushedCommand(1),
     LogDebugCommand: new LogDebugCommand("debug"),
     LogInfoCommand: new LogInfoCommand("info"),

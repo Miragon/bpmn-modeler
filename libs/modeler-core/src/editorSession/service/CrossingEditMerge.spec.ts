@@ -3,13 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
 import { DocumentSyncOutcome, EditedElement } from "../domain/documentWrite";
 import { CrossingEditDocumentRules, MergedTextVerdict } from "../port/CrossingEditDocumentRules";
-import { EditorDocumentSync } from "./EditorDocumentSync";
+import { EditorDocumentSync, PageEditOrigin } from "./EditorDocumentSync";
 
 const PATH = "/work/order.bpmn";
 const OPENED = "<a>\n  <b/>\n  <c/>\n  <d/>\n  <e/>\n</a>\n";
 const PEER = OPENED.replace("<b/>", '<b name="peer"/>');
 const OURS = OPENED.replace("<d/>", '<d name="ours"/>');
 const BOTH = PEER.replace("<d/>", '<d name="ours"/>');
+/** The page's first sync after it imported the opened text. */
+const FIRST: PageEditOrigin = { via: "sync", baseContent: OPENED };
 
 /** Names an edited line by its tag, and admits what it is told to. */
 class RecordingRules implements CrossingEditDocumentRules {
@@ -54,29 +56,55 @@ describe("merging a page sync that crossed an outside change", () => {
         const { host, sync, editor } = openWithMerge();
         outsideChange(sync, editor, PEER);
 
-        const outcome = await sync.sync(editor.id, OURS, 0);
+        const outcome = await sync.sync(editor.id, OURS, 0, FIRST);
 
         expect(outcome).toBe<DocumentSyncOutcome>("merged");
         expect(editor.content).toBe(BOTH);
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
-        sync.read(editor.id, false);
-        expect(host.store.textAtRevision(editor.id, editor, 2)).toBe(BOTH);
     });
 
-    it("keeps the merged text as the base of the revision the sync was made at", async () => {
-        const { host, sync, editor } = openWithMerge();
-        outsideChange(sync, editor, PEER);
+    it.each<{ case: string; first: string; gate?: MergedTextVerdict }>([
+        { case: "merged", first: OURS },
+        { case: "refused for the same lines", first: OPENED.replace("<b/>", '<b name="ours"/>') },
+        { case: "refused by the gate", first: OURS, gate: "invalidMerge" },
+    ])(
+        "makes the page's next sync at a revision on the content of a sync there it $case",
+        async ({ first, gate }) => {
+            const { rules, sync, editor } = openWithMerge();
+            outsideChange(sync, editor, PEER);
+            if (gate) rules.verdict = gate;
+            await sync.sync(editor.id, first, 0, FIRST);
+            rules.verdict = "admitted";
+            const before = editor.content;
 
-        await sync.sync(editor.id, OURS, 0);
+            const outcome = await sync.sync(
+                editor.id,
+                first.replace("<e/>", '<e name="next"/>'),
+                0,
+            );
 
-        expect(host.store.textAtRevision(editor.id, editor, 0)).toBe(OURS);
-        expect(host.store.textAtRevision(editor.id, editor, 1)).toBe(PEER);
+            expect(outcome).toBe("merged");
+            expect(editor.content).toBe(before.replace("<e/>", '<e name="next"/>'));
+        },
+    );
+
+    it("merges a sync that carries its base however far and however large the document moved on", async () => {
+        const large = `<!-- ${"x".repeat(9_000_000)} -->\n`;
+        const { sync, editor } = openWithMerge();
+        for (let revision = 0; revision < 20; revision++) {
+            outsideChange(sync, editor, `${PEER}${large}<!-- ${revision} -->\n`);
+        }
+
+        const outcome = await sync.sync(editor.id, OURS, 0, FIRST);
+
+        expect(outcome).toBe("merged");
+        expect(editor.content === `${BOTH}${large}<!-- 19 -->\n`).toBe(true);
     });
 
     it("merges a second sync at the same stale revision on top of the first", async () => {
         const { sync, editor } = openWithMerge();
         outsideChange(sync, editor, PEER);
-        await sync.sync(editor.id, OURS, 0);
+        await sync.sync(editor.id, OURS, 0, FIRST);
 
         const second = OURS.replace("<e/>", '<e name="ours too"/>');
         const outcome = await sync.sync(editor.id, second, 0);
@@ -88,10 +116,10 @@ describe("merging a page sync that crossed an outside change", () => {
     it("finds a save flush of a merged sync already merged", async () => {
         const { host, sync, editor } = openWithMerge();
         outsideChange(sync, editor, PEER);
-        await sync.sync(editor.id, OURS, 0);
+        await sync.sync(editor.id, OURS, 0, FIRST);
         const revision = host.store.currentHostDocumentRevision(editor.id);
 
-        const outcome = await sync.sync(editor.id, OURS, 0);
+        const outcome = await sync.sync(editor.id, OURS, 0, { via: "save" });
 
         expect(outcome).toBe("alreadyMerged");
         expect(editor.content).toBe(BOTH);
@@ -102,7 +130,12 @@ describe("merging a page sync that crossed an outside change", () => {
         const { rules, sync, editor } = openWithMerge();
         outsideChange(sync, editor, PEER);
 
-        const outcome = await sync.sync(editor.id, OPENED.replace("<b/>", '<b name="ours"/>'), 0);
+        const outcome = await sync.sync(
+            editor.id,
+            OPENED.replace("<b/>", '<b name="ours"/>'),
+            0,
+            FIRST,
+        );
 
         expect(outcome).toEqual({
             refusedMerge: "sameLines",
@@ -117,52 +150,46 @@ describe("merging a page sync that crossed an outside change", () => {
         const { sync, editor } = openWithMerge(long);
         outsideChange(sync, editor, long.replace("<l0/>", "<l0 peer/>"));
 
-        const outcome = await sync.sync(editor.id, long.replace(/<l(\d+)\/>/g, "<m$1/>"), 0);
+        const outcome = await sync.sync(editor.id, long.replace(/<l(\d+)\/>/g, "<m$1/>"), 0, FIRST);
 
         expect(outcome).toMatchObject({ refusedMerge: "lineBound" });
     });
 
-    it.each<
-        [string, (sync: EditorDocumentSync, editor: FakeEditorHandle) => Promise<unknown> | void]
-    >([
-        [
-            "forgotten",
-            (sync, editor) => {
-                for (let revision = 0; revision < 20; revision++) {
-                    outsideChange(sync, editor, `${PEER}<!-- ${revision} -->\n`);
-                }
-            },
-        ],
-        [
-            "closed by a write the page did not make",
-            (sync, editor) => sync.writeBehindPage(editor.id, PEER, 0),
-        ],
-    ])("refuses a sync whose revision's text is %s", async (_case, replace) => {
+    it.each<{ case: string; before: Array<"save" | 1> }>([
+        { case: "carries none and follows no sync", before: [] },
+        { case: "carries none and follows a sync at another revision", before: [1] },
+        { case: "carries none and follows only a save's flush at its revision", before: ["save"] },
+    ])("refuses a sync whose base is not known: it $case", async ({ before }) => {
         const { host, sync, editor } = openWithMerge();
-        await replace(sync, editor);
-        if (host.store.currentHostDocumentRevision(editor.id) === 0) {
-            host.store.markHostDocumentUpdated(editor.id);
+        outsideChange(sync, editor, PEER);
+        for (const earlier of before) {
+            if (earlier === "save")
+                await sync.sync(editor.id, OURS, 0, { via: "save", baseContent: OPENED });
+            else await sync.sync(editor.id, PEER, earlier, { via: "sync", baseContent: PEER });
         }
-        const before = editor.content;
+        outsideChange(sync, editor, `${editor.content}<!-- later -->\n`);
+        const revision = host.store.currentHostDocumentRevision(editor.id);
+        const document = editor.content;
 
-        const outcome = await sync.sync(editor.id, OURS, 0);
+        const outcome = await sync.sync(editor.id, OURS.replace("<e/>", '<e name="ours"/>'), 0);
 
         expect(outcome).toEqual({ refusedMerge: "noBase", editedElements: [] });
-        expect(editor.content).toBe(before);
+        expect(editor.content).toBe(document);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(revision);
     });
 
-    it("never takes a current sync whose write the host refused as the base", async () => {
+    it("makes the page's next sync on a current sync whose write the host refused", async () => {
         const { sync, editor } = openWithMerge();
         editor.refusesWrites = true;
         const refused = OPENED.replace("<d/>", '<d name="refused"/>');
-        expect(await sync.sync(editor.id, refused, 0)).toBe("refused");
+        expect(await sync.sync(editor.id, refused, 0, FIRST)).toBe("refused");
         editor.refusesWrites = false;
         outsideChange(sync, editor, PEER);
 
-        const outcome = await sync.sync(editor.id, OURS, 0);
+        const outcome = await sync.sync(editor.id, refused.replace("<e/>", '<e name="next"/>'), 0);
 
         expect(outcome).toBe("merged");
-        expect(editor.content).toBe(BOTH);
+        expect(editor.content).toBe(PEER.replace("<e/>", '<e name="next"/>'));
     });
 
     it.each<MergedTextVerdict>(["invalidMerge", "unreadableDocument"])(
@@ -172,7 +199,7 @@ describe("merging a page sync that crossed an outside change", () => {
             rules.verdict = verdict;
             outsideChange(sync, editor, PEER);
 
-            const outcome = await sync.sync(editor.id, OURS, 0);
+            const outcome = await sync.sync(editor.id, OURS, 0, FIRST);
 
             expect(outcome).toEqual({
                 refusedMerge: verdict,
@@ -189,7 +216,7 @@ describe("merging a page sync that crossed an outside change", () => {
         const gate = holdNext(rules, "admitMerged");
         const later = PEER.replace("<c/>", '<c name="later"/>');
 
-        const merging = sync.sync(editor.id, OURS, 0);
+        const merging = sync.sync(editor.id, OURS, 0, FIRST);
         await gate.reached;
         editor.content = later;
         gate.release();
@@ -205,7 +232,7 @@ describe("merging a page sync that crossed an outside change", () => {
         outsideChange(sync, editor, PEER);
         const gate = holdNext(rules, "admitMerged");
 
-        const merging = sync.sync(editor.id, OURS, 0);
+        const merging = sync.sync(editor.id, OURS, 0, FIRST);
         await gate.reached;
         host.store.markHostDocumentUpdated(editor.id);
         gate.release();
@@ -224,7 +251,7 @@ describe("merging a page sync that crossed an outside change", () => {
             return "admitted";
         };
 
-        const outcome = await sync.sync(editor.id, OURS, 0);
+        const outcome = await sync.sync(editor.id, OURS, 0, FIRST);
 
         expect(outcome).toEqual({
             refusedMerge: "keptChanging",
@@ -238,7 +265,7 @@ describe("merging a page sync that crossed an outside change", () => {
         outsideChange(sync, editor, PEER);
         const gate = holdNext(rules, "admitMerged");
 
-        const merging = sync.sync(editor.id, OURS, 0);
+        const merging = sync.sync(editor.id, OURS, 0, FIRST);
         await gate.reached;
         const reopened = host.openEditor(PATH, PEER);
         gate.release();
@@ -252,7 +279,7 @@ describe("merging a page sync that crossed an outside change", () => {
         outsideChange(sync, editor, PEER);
         const write = holdNext(editor, "writeContent");
 
-        const merging = sync.sync(editor.id, OURS, 0);
+        const merging = sync.sync(editor.id, OURS, 0, FIRST);
         await write.reached;
         host.store.markHostDocumentUpdated(editor.id);
         write.release();
@@ -271,7 +298,7 @@ describe("merging a page sync that crossed an outside change", () => {
             return outcome;
         });
 
-        expect(await sync.sync(editor.id, OURS, 0)).toBe("merged");
+        expect(await sync.sync(editor.id, OURS, 0, FIRST)).toBe("merged");
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
     });
 
@@ -280,7 +307,7 @@ describe("merging a page sync that crossed an outside change", () => {
         outsideChange(sync, editor, PEER);
         editor.refusesWrites = true;
 
-        expect(await sync.sync(editor.id, OURS, 0)).toBe("refused");
+        expect(await sync.sync(editor.id, OURS, 0, FIRST)).toBe("refused");
         expect(editor.content).toBe(PEER);
     });
 });
@@ -302,12 +329,11 @@ describe("a page sync whose write the host refused because an outside change lan
             content === OURS ? PEER : undefined,
         );
 
-        const outcome = await sync.sync(editor.id, OURS, 0);
+        const outcome = await sync.sync(editor.id, OURS, 0, FIRST);
 
         expect(outcome).toBe<DocumentSyncOutcome>("merged");
         expect(editor.content).toBe(BOTH);
         expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
-        expect(host.store.textAtRevision(editor.id, editor, 0)).toBe(OURS);
         expect(host.notifier.logged("warning")).toEqual([]);
     });
 
@@ -317,7 +343,7 @@ describe("a page sync whose write the host refused because an outside change lan
         const peer = OPENED.replace("<d/>", '<d name="peer"/>');
         refuseWritesAfterOutsideChange(sync, editor, () => peer);
 
-        const outcome = await sync.sync(editor.id, ours, 0);
+        const outcome = await sync.sync(editor.id, ours, 0, FIRST);
 
         expect(outcome).toEqual({
             refusedMerge: "sameLines",
@@ -335,7 +361,7 @@ describe("a page sync whose write the host refused because an outside change lan
         });
         const writeContent = vi.spyOn(editor, "writeContent");
 
-        const outcome = await sync.sync(editor.id, OURS, 0);
+        const outcome = await sync.sync(editor.id, OURS, 0, FIRST);
 
         expect(outcome).toEqual({
             refusedMerge: "keptChanging",
@@ -355,7 +381,7 @@ describe("a page sync whose write the host refused because an outside change lan
         sync.read(editor.id, false);
         refuseWritesAfterOutsideChange(sync, editor, () => PEER);
 
-        expect(await sync.sync(editor.id, OURS, 0)).toBe("stale");
+        expect(await sync.sync(editor.id, OURS, 0, FIRST)).toBe("stale");
         expect(editor.content).toBe(PEER);
     });
 });
@@ -369,7 +395,7 @@ describe("a page sync that crossed an outside change, without merge rules", () =
         sync.read(editor.id, false);
         outsideChange(sync, editor, PEER);
 
-        expect(await sync.sync(editor.id, OURS, 0)).toBe("stale");
+        expect(await sync.sync(editor.id, OURS, 0, FIRST)).toBe("stale");
         expect(editor.content).toBe(PEER);
     });
 });

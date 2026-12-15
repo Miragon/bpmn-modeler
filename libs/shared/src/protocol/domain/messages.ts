@@ -10,7 +10,6 @@ import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
  * Also contains cross-cutting concrete commands that are not specific to any one
  * modeler feature:
  * - {@link SyncDocumentCommand} — webview notifies the host to persist the current document
- * - {@link DocumentImportedCommand} — webview tells the host which revision it imported
  * - {@link FlushDocumentQuery} / {@link DocumentFlushedCommand} — host asks the
  *   webview to flush debounced changes before a save/close and receives the content
  * - {@link LogDebugCommand} / {@link LogInfoCommand} / {@link LogWarningCommand} /
@@ -56,20 +55,6 @@ export class SyncDocumentCommand extends Command<"SyncDocumentCommand"> {
         this.content = content;
         this.documentRevision = documentRevision;
         this.baseContent = baseContent;
-    }
-}
-
-/**
- * Webview → host: the page imported the host's text at `documentRevision`, so
- * it makes every later edit at that revision or a newer one. Posted after any
- * sync made at an older revision, so the host can let that revision's text go.
- */
-export class DocumentImportedCommand extends Command<"DocumentImportedCommand"> {
-    public readonly documentRevision: number;
-
-    constructor(documentRevision = 0) {
-        super("DocumentImportedCommand");
-        this.documentRevision = documentRevision;
     }
 }
 

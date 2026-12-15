@@ -36,7 +36,6 @@ export {
     withoutClosingLineBreaks,
 } from "./textMerge/domain/lineMerge";
 export {
-    CROSSING_EDIT_BASE_LIMITS,
     type CrossingEditMerge,
     type CrossingEditSides,
     type CrossingEditVerdict,

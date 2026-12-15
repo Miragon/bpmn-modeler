@@ -24,6 +24,7 @@ import {
     type DocumentSyncOutcome,
     type DropReason,
     HostDocument,
+    type PageWrite,
     type HostTextVersion,
 } from "./hostDocument";
 import { type DocumentFlushRecord, HostSaveFlush } from "./hostSaveFlush";
@@ -68,6 +69,12 @@ export interface EmulatedExtensionHostOptions {
     readonly reopenedWithoutHistory?: boolean;
 }
 
+// A flush's write reaches the core as the sync of a save (PendingEditsFlush.ts).
+const PAGE_WRITE_VIA: Record<DroppedWebviewWrite["via"], PageWrite["via"]> = {
+    sync: "sync",
+    flush: "save",
+};
+
 // BpmnModelerService.ts:82 with VS Code's default settings; the review stays in the webview.
 const VS_CODE_FILE_OFFER: HostFileOffer = {
     defaultMode: "implement",
@@ -99,7 +106,6 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         ...PREVIEW_COMMANDS,
         GetBpmnFileCommand: () => this.display(),
         SyncDocumentCommand: (sync) => this.applySync(sync),
-        DocumentImportedCommand: (report) => this.document.pageImported(report.documentRevision),
         DocumentFlushedCommand: (reply) => this.flushRoundTrip.handleReply(reply),
     };
     private readonly previewSession: PreviewSession = {
@@ -124,8 +130,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.toHost = new OrderedDelivery(options.latency?.webviewToHostMs);
         this.saves = new HostSaveFlush(
             this.document,
-            (content, documentRevision) =>
-                this.writeFromWebview(content, documentRevision, "flush"),
+            (content, documentRevision, baseContent) =>
+                this.writeFromWebview(content, documentRevision, "flush", baseContent),
             this.flushRoundTrip,
         );
         this.designIq = options.designIqSaves
@@ -180,9 +186,9 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         return this.document.history;
     }
 
-    /** The last text the core keeps for `revision`, which a page write made at it is merged against. */
-    textAt(revision: number): string | undefined {
-        return this.document.textAt(revision);
+    /** The text a page write at `revision` is merged against when it carries none. */
+    baseOf(revision: number): string | undefined {
+        return this.document.baseOf(revision);
     }
 
     /** Applies to messages sent from now on; those on their way keep their delay. */
@@ -273,7 +279,12 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     }
 
     private applySync(sync: SyncDocumentCommand): void {
-        const outcome = this.writeFromWebview(sync.content, sync.documentRevision, "sync");
+        const outcome = this.writeFromWebview(
+            sync.content,
+            sync.documentRevision,
+            "sync",
+            sync.baseContent,
+        );
         this.syncs.push({
             outcome,
             documentRevision: sync.documentRevision,
@@ -286,9 +297,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         content: string,
         documentRevision: number | undefined,
         via: DroppedWebviewWrite["via"],
+        baseContent: string | undefined,
     ): DocumentSyncOutcome {
         const textBefore = this.document.text;
-        const written = this.document.receiveWebviewWrite(content, documentRevision);
+        const written = this.document.receiveWebviewWrite(content, documentRevision, {
+            via: PAGE_WRITE_VIA[via],
+            baseContent,
+        });
         if (written.outcome === "dropped") {
             this.droppedWrites.push({
                 via,

@@ -96,6 +96,7 @@ export class BpmnDocumentSession {
             flushLock: pageInertLocks.createLock(),
             isReady: () => this.initialized,
             onReadabilityChanged,
+            sendsEditBase: true,
         });
         this.engineReloadLock = pageInertLocks.createLock();
     }
