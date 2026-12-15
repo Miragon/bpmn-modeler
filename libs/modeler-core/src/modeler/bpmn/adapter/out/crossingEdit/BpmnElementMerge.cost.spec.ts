@@ -5,6 +5,8 @@ import {
     generateLargeC7Model,
     largeModelPresets,
 } from "../../../../../../../../scripts/perf/largeBpmnModel.mjs";
+import { mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
+
 import { ModdleBpmnTextParser } from "../moddle/ModdleBpmnTextParser";
 import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
 import { mergeCrossingEditByElement } from "./BpmnElementMerge";
@@ -178,6 +180,8 @@ interface PairKind {
     readonly theirs: (text: string, id: string) => string;
     readonly ours: (text: string, id: string) => string;
     readonly keepsBoth?: (merged: string) => boolean;
+    /** After an undo of `ours`: the peer's change is there and the page's is gone. */
+    readonly undone?: (text: string) => boolean;
 }
 
 const PAIR_KINDS: readonly PairKind[] = [
@@ -187,6 +191,7 @@ const PAIR_KINDS: readonly PairKind[] = [
         theirs: (text, id) => rename(text, id, "Peer name"),
         ours: setJobPriority,
         keepsBoth: (merged) => /name="Peer name" [^>]*camunda:jobPriority="5"/.test(merged),
+        undone: (text) => text.includes('name="Peer name"') && !text.includes('camunda:jobPriority="5"'),
     },
     {
         name: "rename/documentation",
@@ -195,6 +200,7 @@ const PAIR_KINDS: readonly PairKind[] = [
         ours: addDocumentation,
         keepsBoth: (merged) =>
             merged.includes('name="Peer name"') && merged.includes("Look twice"),
+        undone: (text) => text.includes('name="Peer name"') && !text.includes("Look twice"),
     },
     {
         name: "rename/rename",
@@ -363,6 +369,91 @@ describe.skipIf(process.env.ELEMENT_MERGE_COST !== "1")("the cost of Way 1 on th
                         churnSample: lost.slice(0, 3).map((line) => line.trim()),
                     })}`,
                 );
+            }
+        },
+    );
+    // Q5, Way 1b: the page undoes its own edit after the peer's crossed it and Way 1 merged both.
+    const UNDO_MERGES = {
+        line: async (sides: Parameters<typeof mergeCrossingEdit>[0]) => mergeCrossingEdit(sides),
+        way1: mergeCrossingEditByElement,
+    } as const;
+
+    it.each([
+        [500, "generator"],
+        [2000, "generator"],
+        [500, "ours"],
+        [2000, "ours"],
+    ] as const)(
+        "undo as a revert merge on the %s-node model (%s serialisation)",
+        { timeout: 1_200_000 },
+        async (nodes, serialisation) => {
+            const generated = generateLargeC7Model(largeModelPresets[nodes]).xml;
+            let base = generated;
+            if (serialisation === "ours") {
+                const { prefix, descriptor } = await loadExecutionPackage("camunda");
+                const moddle = (await loadBpmnModdle())({ [prefix]: descriptor });
+                const { rootElement } = await moddle.fromXML(generated);
+                base = (await moddle.toXML(rootElement, { format: true })).xml;
+            }
+            const id = `svc_${largeModelPresets[nodes].rows / 2}_21`;
+            const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
+            for (const kind of PAIR_KINDS.filter(({ undone }) => undone)) {
+                const after = kind.ours(base, id);
+                const crossing = await mergeCrossingEditByElement({
+                    base,
+                    theirs: kind.theirs(base, id),
+                    ours: after,
+                });
+                expect(crossing.kind).toBe("merged");
+                if (crossing.kind !== "merged") continue;
+                const current = crossing.text;
+                const undoSides = { base: after, ours: base, theirs: current };
+                for (const [mergeName, merge] of Object.entries(UNDO_MERGES)) {
+                    const totals: number[] = [];
+                    const longest: number[] = [];
+                    let last: Awaited<ReturnType<typeof merge>> | undefined;
+                    let gate: string | undefined;
+                    for (let run = 0; run < WARM_UPS + RUNS; run++) {
+                        const startedAt = performance.now();
+                        const { value: undone, longestMs } = await withLongestStretch(async () => {
+                            const merged = await merge(undoSides);
+                            if (merged.kind === "merged") gate = await rules.admitMerged(merged.text, undoSides);
+                            return merged;
+                        });
+                        if (run >= WARM_UPS) {
+                            totals.push(performance.now() - startedAt);
+                            longest.push(longestMs);
+                        }
+                        last = undone;
+                    }
+                    const undone = last!;
+                    const text = undone.kind === "merged" ? undone.text : undone.kind === "alreadyMerged" ? current : undefined;
+                    console.log(
+                        `ELEMENT_MERGE_UNDO ${JSON.stringify({
+                            nodes,
+                            serialisation,
+                            kind: kind.name,
+                            crossingOutcome: crossing.kind,
+                            undoMerge: mergeName,
+                            outcome: undone.kind,
+                            fallback: (undone as { fallback?: string }).fallback,
+                            gate,
+                            verdict:
+                                text === undefined
+                                    ? "refused"
+                                    : !text.includes('name="Peer name"')
+                                      ? "peerReverted"
+                                      : kind.undone!(text)
+                                        ? "applied"
+                                        : "partial",
+                            runs: totals.length,
+                            totalMedianMs: rounded(nearestRank(totals, 0.5)),
+                            totalP95Ms: rounded(nearestRank(totals, 0.95)),
+                            longestSyncMedianMs: rounded(nearestRank(longest, 0.5)),
+                            longestSyncMaxMs: rounded(Math.max(...longest)),
+                        })}`,
+                    );
+                }
             }
         },
     );

@@ -154,6 +154,7 @@ async function loadSimulation() {
         syncTiming,
         webviewUnderTest,
         composition,
+        elementMerge,
     ] = await Promise.all([
         import("@miragon/bpmn-modeler-shared"),
         import("../__fixtures__/c7-order-process"),
@@ -164,6 +165,9 @@ async function loadSimulation() {
         import("../testing/syncTiming"),
         import("../testing/webviewUnderTest"),
         import("./bootstrap"),
+        import(
+            "../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnElementMerge"
+        ),
     ]);
     return {
         lineChanges: shared.lineChanges,
@@ -177,7 +181,19 @@ async function loadSimulation() {
             liveHost: lineMerge.mergeTexts,
             // mergeCrossingEdit, before its gate: what VS Code and the standalone app run
             ourHost: crossingStrategy(shared.mergeCrossingEdit),
+            // Spike #3037 Way 1: line merge, then the element merge on a refusal
+            elementMerge: notedCrossingStrategy("elementMerge", elementMerge.mergeCrossingEditByElement),
+            // The element merge alone, for comparison only (not Way 1)
+            elementOnly: notedCrossingStrategy("elementOnly", elementMerge.mergeCrossingElements),
         } satisfies Record<string, MergeStrategy>,
+        undoMerges: {
+            line: shared.mergeCrossingEdit,
+            way1: elementMerge.mergeCrossingEditByElement,
+            element: elementMerge.mergeCrossingElements,
+        } satisfies Record<
+            string,
+            (sides: CrossingEditSides) => CrossingEditMerge | Promise<CrossingEditMerge>
+        >,
         admitMerged: gate.admitMergedBpmn,
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         pairModels: {
@@ -192,6 +208,73 @@ async function loadSimulation() {
         WebviewUnderTest: webviewUnderTest.WebviewUnderTest,
         bootstrap: composition.bootstrap,
     };
+}
+
+/** The last answer of each noted strategy: outcome, fallback and the ids the user is told the peer won. */
+const strategyNotes = new Map<string, string>();
+
+type NotedMerge = CrossingEditMerge & {
+    readonly fallback?: string;
+    readonly peerWon?: readonly string[];
+    readonly pageWonLayout?: readonly string[];
+    readonly handMerged?: readonly string[];
+};
+
+function noteOf(merged: NotedMerge): string {
+    return [
+        merged.kind,
+        ...(merged.fallback ? [`fallback=${merged.fallback}`] : []),
+        ...(merged.peerWon?.length ? [`peerWon=${merged.peerWon.join(",")}`] : []),
+        ...(merged.pageWonLayout?.length ? [`pageWonLayout=${merged.pageWonLayout.join(",")}`] : []),
+        ...(merged.handMerged?.length ? [`handMerged=${merged.handMerged.join(",")}`] : []),
+    ].join(" ");
+}
+
+function notedCrossingStrategy(
+    name: string,
+    merge: (sides: CrossingEditSides) => Promise<NotedMerge>,
+): MergeStrategy {
+    return crossingStrategy(async (sides) => {
+        const merged = await merge(sides);
+        strategyNotes.set(name, noteOf(merged));
+        return merged;
+    });
+}
+
+/**
+ * Undo of the page's edit as a revert merge (base = the page's edit, ours = the text before it,
+ * theirs = the crossing's result), per merge: applied, partial (some of the edit stays),
+ * peerReverted (a peer property lost or overwritten), refused; with the gate's verdict.
+ */
+async function undoVerdicts(
+    sim: Awaited<ReturnType<typeof loadSimulation>>,
+    before: string,
+    after: string,
+    current: string,
+): Promise<string> {
+    const verdicts: string[] = [];
+    for (const [name, merge] of Object.entries(sim.undoMerges)) {
+        const undone = await merge({ base: after, ours: before, theirs: current });
+        if (undone.kind !== "merged" && undone.kind !== "alreadyMerged") {
+            verdicts.push(`${name}:refused`);
+            continue;
+        }
+        const result = undone.kind === "merged" ? undone.text : current;
+        const outcomes = isWellFormed(result)
+            ? propertyOutcomes(after, before, current, result)
+            : undefined;
+        const verdict = !outcomes
+            ? "unreadable"
+            : outcomes.lost.some((entry) => !entry.startsWith("local:")) ||
+                outcomes.clash.some((entry) => entry.winner !== "peer")
+              ? "peerReverted"
+              : outcomes.lost.length === 0 && outcomes.clash.length === 0
+                ? "applied"
+                : "partial";
+        const gate = undone.kind === "merged" ? sim.admitMerged(result, before, current) : "same";
+        verdicts.push(`${name}:${verdict}:${undone.kind}:${gate}`);
+    }
+    return verdicts.join(" ");
 }
 
 /** Hunks onto `current` that merge `next`'s change; `[]` already merged, `undefined` refused. */
@@ -1659,7 +1742,9 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                     : undefined;
                             for (const tally of tallies) tally.pairs++;
                             if (kindTally) kindTally.pairs++;
+                            strategyNotes.delete(strategyName);
                             const hunks = await strategy(localIndex, peerIndex);
+                            const strategyNote = strategyNotes.get(strategyName);
                             let outcome = "conflict";
                             // A refusal leaves the peer's text: the page imports it and drops the local edit.
                             const merged = hunks ? sim.patchText(peer.text, hunks) : peer.text;
@@ -1753,6 +1838,16 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             const pageNote = pageResults.get(
                                 pageKey(strategyName, localIndex, peerIndex),
                             )?.note;
+                            // Spike #3037 Q5, Way 1b: undo the page's edit as a revert merge on the crossing's result.
+                            const keptLocal =
+                                hunks !== undefined &&
+                                hunks.length > 0 &&
+                                !lost.some((entry) => entry.startsWith("local:")) &&
+                                !(properties?.clash ?? []).some((entry) => entry.winner !== "local");
+                            const undo =
+                                strategyName === "elementMerge" && relation === "same" && keptLocal
+                                    ? await undoVerdicts(sim, opened, local.text, merged)
+                                    : undefined;
                             rows.push({
                                 local: `${local.kind} ${local.elementId}`,
                                 peer: `${peer.kind} ${peer.elementId}`,
@@ -1764,6 +1859,8 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                 outcome,
                                 ...checks,
                                 ...(pageNote ? { page: pageNote } : {}),
+                                ...(strategyNote ? { note: strategyNote } : {}),
+                                ...(undo ? { undo } : {}),
                             });
                         }
                     }

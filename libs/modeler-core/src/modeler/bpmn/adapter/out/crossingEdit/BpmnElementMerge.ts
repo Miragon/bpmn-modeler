@@ -115,7 +115,8 @@ export async function mergeCrossingElements(
     } catch {
         return peerWins("buildRefused");
     }
-    if (xml === versions.current) return { kind: "alreadyMerged" };
+    // The line merge refused a clash, so the peer's text back means the page lost it.
+    if (xml === versions.current) return peerWins("nothingOfPageKept");
     return {
         kind: "merged",
         text: xml,

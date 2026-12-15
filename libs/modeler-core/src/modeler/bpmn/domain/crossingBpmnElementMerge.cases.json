@@ -4,9 +4,15 @@
         {
             "name": "keeps a rename and an attribute the page set on the same start tag",
             "kind": "rename/attribute",
-            "base": ["<bpmn:serviceTask id=\"A\" name=\"Charge\" />"],
-            "theirs": ["<bpmn:serviceTask id=\"A\" name=\"Charge card\" />"],
-            "ours": ["<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"5\" />"],
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge\" />"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge card\" />"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"5\" />"
+            ],
             "elementMerge": {
                 "merged": [
                     "<bpmn:serviceTask id=\"A\" name=\"Charge card\" camunda:jobPriority=\"5\" />"
@@ -18,11 +24,15 @@
         {
             "name": "keeps two different attributes both set on one start tag",
             "kind": "attribute/attribute",
-            "base": ["<bpmn:serviceTask id=\"A\" name=\"Charge\" />"],
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge\" />"
+            ],
             "theirs": [
                 "<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:asyncBefore=\"true\" />"
             ],
-            "ours": ["<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"5\" />"],
+            "ours": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"5\" />"
+            ],
             "elementMerge": {
                 "merged": [
                     "<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:asyncBefore=\"true\" camunda:jobPriority=\"5\" />"
@@ -34,8 +44,12 @@
         {
             "name": "keeps a rename and the documentation the page added",
             "kind": "rename/documentation",
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
-            "theirs": ["<bpmn:task id=\"A\" name=\"Verify\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\" />"
+            ],
             "ours": [
                 "<bpmn:task id=\"A\" name=\"Check\">",
                 "  <bpmn:documentation>Look twice</bpmn:documentation>",
@@ -76,9 +90,15 @@
         {
             "name": "keeps the peer's attribute where both set it differently",
             "kind": "attribute/attribute same",
-            "base": ["<bpmn:serviceTask id=\"A\" name=\"Charge\" />"],
-            "theirs": ["<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"1\" />"],
-            "ours": ["<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"5\" />"],
+            "base": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge\" />"
+            ],
+            "theirs": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"1\" />"
+            ],
+            "ours": [
+                "<bpmn:serviceTask id=\"A\" name=\"Charge\" camunda:jobPriority=\"5\" />"
+            ],
             "elementMerge": {
                 "peerWins": "nothingOfPageKept"
             }
@@ -86,8 +106,12 @@
         {
             "name": "keeps the peer's name and the page's documentation where the page also renamed",
             "kind": "rename+documentation/rename",
-            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
-            "theirs": ["<bpmn:task id=\"A\" name=\"Verify\" />"],
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Verify\" />"
+            ],
             "ours": [
                 "<bpmn:task id=\"A\" name=\"Inspect\">",
                 "  <bpmn:documentation>Look twice</bpmn:documentation>",
@@ -99,7 +123,9 @@
                     "  <bpmn:documentation>Look twice</bpmn:documentation>",
                     "</bpmn:task>"
                 ],
-                "peerWon": ["A"],
+                "peerWon": [
+                    "A"
+                ],
                 "frameLinesLost": 3
             }
         },
@@ -110,7 +136,9 @@
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"B\" name=\"Pack\" />"
             ],
-            "theirs": ["<bpmn:task id=\"A\" name=\"Check\" />"],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Check\" />"
+            ],
             "ours": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"B\" name=\"Box\" />"
@@ -300,6 +328,114 @@
             }
         },
         {
+            "name": "keeps the peer's drawing of an event the page moved and the peer renamed, and tells the user (stage one)",
+            "kind": "move/rename external label, incoming flow",
+            "planes": {
+                "base": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"End_1_di\" bpmnElement=\"End_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"140\" y=\"145\" width=\"60\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"F_di\" bpmnElement=\"F\">",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "theirs": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"End_1_di\" bpmnElement=\"End_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"102\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"135\" y=\"145\" width=\"70\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"F_di\" bpmnElement=\"F\">",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "  <di:waypoint x=\"188\" y=\"120\" />",
+                    "</bpmndi:BPMNEdge>"
+                ],
+                "ours": [
+                    "<bpmndi:BPMNShape id=\"A_di\" bpmnElement=\"A\">",
+                    "  <dc:Bounds x=\"240\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"B_di\" bpmnElement=\"B\">",
+                    "  <dc:Bounds x=\"400\" y=\"80\" width=\"100\" height=\"80\" />",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNShape id=\"End_1_di\" bpmnElement=\"End_1\">",
+                    "  <dc:Bounds x=\"152\" y=\"162\" width=\"36\" height=\"36\" />",
+                    "  <bpmndi:BPMNLabel>",
+                    "    <dc:Bounds x=\"140\" y=\"205\" width=\"60\" height=\"14\" />",
+                    "  </bpmndi:BPMNLabel>",
+                    "</bpmndi:BPMNShape>",
+                    "<bpmndi:BPMNEdge id=\"F_di\" bpmnElement=\"F\">",
+                    "  <di:waypoint x=\"240\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"120\" />",
+                    "  <di:waypoint x=\"214\" y=\"180\" />",
+                    "  <di:waypoint x=\"188\" y=\"180\" />",
+                    "</bpmndi:BPMNEdge>"
+                ]
+            },
+            "base": [
+                "<bpmn:task id=\"A\" name=\"Check\">",
+                "  <bpmn:outgoing>F</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:endEvent id=\"End_1\" name=\"Done\">",
+                "  <bpmn:incoming>F</bpmn:incoming>",
+                "</bpmn:endEvent>",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"End_1\" />"
+            ],
+            "theirs": [
+                "<bpmn:task id=\"A\" name=\"Check\">",
+                "  <bpmn:outgoing>F</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:endEvent id=\"End_1\" name=\"All done\">",
+                "  <bpmn:incoming>F</bpmn:incoming>",
+                "</bpmn:endEvent>",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"End_1\" />"
+            ],
+            "ours": [
+                "<bpmn:task id=\"A\" name=\"Check\">",
+                "  <bpmn:outgoing>F</bpmn:outgoing>",
+                "</bpmn:task>",
+                "<bpmn:task id=\"B\" name=\"Pack\" />",
+                "<bpmn:endEvent id=\"End_1\" name=\"Done\">",
+                "  <bpmn:incoming>F</bpmn:incoming>",
+                "</bpmn:endEvent>",
+                "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"End_1\" />"
+            ],
+            "elementMerge": {
+                "merged": [
+                    "<bpmn:task id=\"A\" name=\"Check\">",
+                    "  <bpmn:outgoing>F</bpmn:outgoing>",
+                    "</bpmn:task>",
+                    "<bpmn:task id=\"B\" name=\"Pack\" />",
+                    "<bpmn:endEvent id=\"End_1\" name=\"All done\">",
+                    "  <bpmn:incoming>F</bpmn:incoming>",
+                    "</bpmn:endEvent>",
+                    "<bpmn:sequenceFlow id=\"F\" sourceRef=\"A\" targetRef=\"End_1\" />"
+                ],
+                "peerWon": [
+                    "End_1"
+                ],
+                "frameLinesLost": 1
+            }
+        },
+        {
             "name": "keeps the page's rename of an event the peer moved, with the label size the peer drew (stage one)",
             "kind": "move/rename external label",
             "planes": {
@@ -367,7 +503,9 @@
                     "<bpmn:task id=\"B\" name=\"Pack\" />",
                     "<bpmn:endEvent id=\"End_1\" name=\"All done\" />"
                 ],
-                "peerWon": ["End_1"],
+                "peerWon": [
+                    "End_1"
+                ],
                 "frameLinesLost": 1
             }
         }
