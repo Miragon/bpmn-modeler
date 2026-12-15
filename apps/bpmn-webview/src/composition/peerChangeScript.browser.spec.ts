@@ -251,6 +251,27 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.text).toContain('name="Check once"');
         });
 
+        // The keystroke must leave before any import, and the host's merge of it with the waiting
+        // text must import in place of that text, which would drop it from the page and the tab.
+        it("sends a keystroke the tab types while a peer's text waits for the hidden window", async () => {
+            const opened = await openScriptTab();
+            opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
+            opened.host.hidePage();
+            opened.host.peerWrite(renameElement(opened.host.text, "Task_CheckOrder", "Check 1"));
+            await pause(100);
+            opened.host.peerWrite(renameElement(opened.host.text, "Task_CheckOrder", "Check 2"));
+            await pause(600);
+            const sourcesBefore = scriptSourcesSentToTab(opened).length;
+
+            typeInScriptTab('print("ship")K');
+            await untilSyncsSettle(opened);
+
+            expect(opened.host.text).toContain('<bpmn:script>print("ship")K</bpmn:script>');
+            expect(opened.host.text).toContain('name="Check 2"');
+            expect(scriptSourcesSentToTab(opened).slice(sourcesBefore)).toEqual([]);
+            expect(opened.host.lostEdits).toEqual([]);
+        });
+
         it("writes a keystroke the tab sends after the change into the re-imported task", async () => {
             const opened = await openScriptTab();
             await peerRenames(opened, "Task_CheckOrder", "Verify order");

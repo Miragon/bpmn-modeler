@@ -290,11 +290,13 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
         },
     );
 
+    // The edit's sync goes out first and crosses the waiting text; the host's merge of the two may
+    // replace that text within the window.
     it.each([
-        { editedAt: 1200, expected: { kind: "waitUntil", at: 2000 } },
-        { editedAt: 2000, expected: { kind: "importNow" } },
+        { editedAt: 1200, expected: { kind: "waitUntil", at: 2200 } },
+        { editedAt: 2000, expected: { kind: "waitUntil", at: 3000 } },
     ] as const)(
-        "moves a text that waits for the hidden window to the shown one on an edit at $editedAt",
+        "moves a text that waits for the hidden window to a shown window after an edit at $editedAt",
         ({ editedAt, expected }) => {
             const throttle = afterHiddenImport();
             throttle.offer("b", 1100, "hidden");
@@ -303,13 +305,13 @@ describe("HostImportThrottle on a hidden page edited since its import", () => {
         },
     );
 
-    it("queues the text an edit lets import, so a later push only replaces it", () => {
+    it("queues nothing on an edit, so the text waits for a release or the next push", () => {
         const throttle = afterHiddenImport();
         throttle.offer("b", 1100, "hidden");
-        throttle.pageEdited(2000);
+        throttle.pageEdited(2500);
 
-        expect(throttle.offer("c", 2001, "hidden", true)).toEqual({ kind: "held" });
-        expect(throttle.start(2001)).toEqual({ item: "c" });
+        expect(throttle.offer("c", 2501, "hidden", true)).toEqual({ kind: "importNow" });
+        expect(throttle.start(2501)).toEqual({ item: "c" });
     });
 
     it.each([

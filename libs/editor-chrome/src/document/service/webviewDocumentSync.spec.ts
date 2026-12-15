@@ -705,6 +705,91 @@ describe("WebviewDocumentSync", () => {
             expect(vi.getTimerCount()).toBe(0);
         });
 
+        /** A model the page imports into and edits; its posts and imports share one log. */
+        function createModelSync() {
+            let model = "";
+            const log: string[] = [];
+            const sync = new WebviewDocumentSync(
+                {
+                    postMessage: (message) => {
+                        if (message instanceof SyncDocumentCommand) {
+                            log.push(`sync ${message.content}@${message.documentRevision}`);
+                        }
+                    },
+                },
+                {
+                    surface: {
+                        importDocument: async (content) => {
+                            log.push(`import ${content}`);
+                            model = content ?? "";
+                        },
+                        exportDocument: async () => model,
+                    },
+                    flushLock: { acquire: vi.fn(), release: vi.fn() },
+                    isReady: () => true,
+                },
+            );
+            const edit = (to: string): void => {
+                model = to;
+                sync.scheduleSync();
+            };
+            return { sync, log, edit };
+        }
+
+        /** A hidden page that imported `<a/>` at 0 ms and holds `<b/>` for the hidden window. */
+        async function withHiddenTextWaiting() {
+            const context = createModelSync();
+            context.sync.receive(1);
+            void context.sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            context.sync.receive(2);
+            void context.sync.importOnArrival("<b/>", 2, "hidden");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(400);
+            return context;
+        }
+
+        it("posts an edit before the text it moves imports, a shown window after the edit", async () => {
+            const { log, edit } = await withHiddenTextWaiting();
+
+            edit("<a+K/>");
+            await endOfTask();
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1"]);
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 1);
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1"]);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "import <b/>"]);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("imports the host's merge of an edit in place of the text the edit crossed", async () => {
+            const { sync, log, edit } = await withHiddenTextWaiting();
+            edit("<a+K/>");
+            await endOfTask();
+
+            await vi.advanceTimersByTimeAsync(10);
+            sync.receive(3);
+            void sync.importOnArrival("<b+K/>", 3, "hidden");
+            await vi.runAllTimersAsync();
+
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "import <b+K/>"]);
+        });
+
+        it("keeps the window the first edit opened while the page is edited on", async () => {
+            const { log, edit } = await withHiddenTextWaiting();
+            edit("<a+K/>");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            edit("<a+KL/>");
+            await endOfTask();
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "sync <a+KL/>@1", "import <b/>"]);
+        });
+
         it("imports on show the text that waits for the hidden window at once, and keeps no timer", async () => {
             const { sync, imported } = createRecordingSync();
             sync.receive(1);
