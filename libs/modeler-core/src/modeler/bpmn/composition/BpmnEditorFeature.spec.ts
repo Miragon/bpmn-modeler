@@ -1619,6 +1619,25 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 expect(host.notifier.logged("warning")).toEqual([]);
             });
 
+            // Unreported, its import would be the oldest send, which goes first once the sends fill the history.
+            it("merges an edit made at the file the page reported importing while seventeen more were sent to it", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page } = opened;
+                await outsideChange(opened, posted);
+                page.takeNextFile();
+                for (let change = 1; change <= 17; change++) {
+                    await outsideChange(opened, verified(posted, change));
+                }
+
+                editor.receive(new SyncDocumentCommand(movedShip(posted), 1));
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+
+                expect(editor.content).toBe(movedShip(verified(posted, 17)));
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(host.notifier.logged("warning")).toEqual([]);
+            });
+
             // The page was busy when both files were posted, and imports each only after the outside changes.
             it("merges an edit made at each file the page imports after it was kept hidden", async () => {
                 const opened = await openWithScriptTab();
