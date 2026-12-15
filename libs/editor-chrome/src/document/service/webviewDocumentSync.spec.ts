@@ -8,7 +8,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 
 import { emptyDocument, type ReadabilityChange } from "../domain/documentReadability";
-import { IMPORT_THROTTLE_MIN_MS } from "../domain/importThrottle";
+import { HIDDEN_IMPORT_FLOOR_MS, IMPORT_THROTTLE_MIN_MS } from "../domain/importThrottle";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { WebviewDocumentSync } from "./webviewDocumentSync";
 
@@ -625,6 +625,64 @@ describe("WebviewDocumentSync", () => {
             expect(settled).toEqual(["a", "b", "c"]);
             expect(sync.documentRevision()).toBe(3);
             expect(sync.hasPendingHostUpdate()).toBe(false);
+        });
+
+        it("imports a stream to a hidden page at the hidden window", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+            expect(imported).toEqual(["<a/>"]);
+            await vi.advanceTimersByTimeAsync(HIDDEN_IMPORT_FLOOR_MS - IMPORT_THROTTLE_MIN_MS);
+
+            expect(imported).toEqual(["<a/>", "<b/>"]);
+            expect(sync.documentRevision()).toBe(2);
+        });
+
+        it("imports on show the text that waits for the hidden window at once, and keeps no timer", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "shown");
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>", "<b/>"]);
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("imports nothing on show at the revision the page imported while hidden", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1, "hidden");
+
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "shown");
+            await vi.runAllTimersAsync();
+
+            expect(imported).toEqual(["<a/>"]);
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+        });
+
+        it("imports a post at the revision it holds again when the page was not hidden", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1);
+
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1);
+            await vi.runAllTimersAsync();
+
+            expect(imported).toEqual(["<a/>", "<a/>"]);
         });
 
         it("drains a throttled import on demand", async () => {

@@ -5,6 +5,23 @@
  */
 export const IMPORT_THROTTLE_MIN_MS = 300;
 
+export const HIDDEN_IMPORT_FLOOR_MS = 4_000;
+export const HIDDEN_IMPORT_FACTOR = 6;
+
+export type ImportCadence = "shown" | "hidden";
+
+export function importWindowMs(_cadence: ImportCadence, _lastImportMs: number): number {
+    return 0;
+}
+
+export function importsOnShow(_page: {
+    readonly revision: number;
+    readonly representedRevision: number;
+    readonly pending: boolean;
+}): boolean {
+    return true;
+}
+
 export type ImportThrottleDecision =
     | { readonly kind: "importNow" }
     | { readonly kind: "waitUntil"; readonly at: number }
@@ -26,7 +43,7 @@ export class HostImportThrottle<T> {
     private nextImportAt = Number.NEGATIVE_INFINITY;
 
     /** A push arrived; it replaces any older text still waiting. */
-    offer(item: T, now: number): ImportThrottleDecision {
+    offer(item: T, now: number, _cadence: ImportCadence = "shown"): ImportThrottleDecision {
         this.waiting = { item };
         if (this.isBusy) return { kind: "held" };
         if (now >= this.nextImportAt) {

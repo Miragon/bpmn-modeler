@@ -13,6 +13,7 @@ import {
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
+import type { ImportCadence } from "../domain/importThrottle";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
@@ -114,7 +115,11 @@ export class WebviewDocumentSync implements FlushSource {
      * Imports a pushed host text in the task it arrives in, or, while pushes
      * keep coming, once the throttle's window ends, folded to the newest text.
      */
-    importOnArrival(content: string | undefined, documentRevision: number): Promise<void> {
+    importOnArrival(
+        content: string | undefined,
+        documentRevision: number,
+        _cadence: ImportCadence = "shown",
+    ): Promise<void> {
         return this.hostImports.offer(content, documentRevision);
     }
 

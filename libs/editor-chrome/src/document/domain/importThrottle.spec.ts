@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { HostImportThrottle, IMPORT_THROTTLE_MIN_MS } from "./importThrottle";
+import {
+    HIDDEN_IMPORT_FLOOR_MS,
+    HostImportThrottle,
+    IMPORT_THROTTLE_MIN_MS,
+    importsOnShow,
+    importWindowMs,
+} from "./importThrottle";
 
 /** Imports `item` from `start` to `end` through the throttle, as the scheduler does. */
 function importFor<T>(
@@ -179,4 +185,102 @@ describe("HostImportThrottle", () => {
         expect(throttle.start(5)).toBeUndefined();
         expect(throttle.offer("b", 6)).toEqual({ kind: "importNow" });
     });
+
+    it("opens a hidden page's window at max(4 s, 6 x its last import)", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+
+        expect(throttle.offer("b", 300, "hidden")).toEqual({ kind: "waitUntil", at: 4200 });
+    });
+
+    it("widens a hidden page's window to six times an import that took longer than its floor", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        throttle.start(0);
+        throttle.offer("b", 100, "hidden");
+
+        expect(throttle.ended(1000)).toEqual({ kind: "waitUntil", at: 7000 });
+    });
+
+    it("imports the first hidden push of a quiet period at once", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+
+        expect(throttle.offer("b", 200 + HIDDEN_IMPORT_FLOOR_MS, "hidden")).toEqual({
+            kind: "importNow",
+        });
+    });
+
+    it("imports at once on show what waits for a hidden window", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+        throttle.offer("b", 300, "hidden");
+
+        expect(throttle.offer("b", 400, "shown")).toEqual({ kind: "importNow" });
+        expect(throttle.start(400)).toEqual({ item: "b" });
+    });
+
+    it("imports the text that waits on show right after the import that runs then", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        throttle.start(0);
+
+        expect(throttle.offer("b", 100, "shown")).toEqual({ kind: "held" });
+        expect(throttle.ended(1000)).toEqual({ kind: "importNow" });
+    });
+
+    it("goes back to the shown window once the show's import ran", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+        throttle.offer("b", 300, "shown");
+        importFor(throttle, 300, 310);
+
+        expect(throttle.offer("c", 320, "shown")).toEqual({
+            kind: "waitUntil",
+            at: 310 + IMPORT_THROTTLE_MIN_MS,
+        });
+    });
+
+    it("waits the hidden window for a push that comes once the page is hidden again", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "shown");
+        importFor(throttle, 0, 10);
+
+        expect(throttle.offer("b", 20, "hidden")).toEqual({
+            kind: "waitUntil",
+            at: 10 + HIDDEN_IMPORT_FLOOR_MS,
+        });
+    });
+});
+
+describe("importWindowMs", () => {
+    it.each([
+        { cadence: "shown", lastImportMs: 100, expected: 300 },
+        { cadence: "shown", lastImportMs: 900, expected: 900 },
+        { cadence: "hidden", lastImportMs: 100, expected: 4000 },
+        { cadence: "hidden", lastImportMs: 666, expected: 4000 },
+        { cadence: "hidden", lastImportMs: 1000, expected: 6000 },
+    ] as const)(
+        "waits $expected ms after a $lastImportMs ms import of a $cadence page",
+        ({ cadence, lastImportMs, expected }) => {
+            expect(importWindowMs(cadence, lastImportMs)).toBe(expected);
+        },
+    );
+});
+
+describe("importsOnShow", () => {
+    it.each([
+        { revision: 3, representedRevision: 3, pending: false, expected: false },
+        { revision: 4, representedRevision: 3, pending: false, expected: true },
+        { revision: 3, representedRevision: 3, pending: true, expected: true },
+    ])(
+        "imports $expected on a show at revision $revision when the page holds $representedRevision, pending $pending",
+        ({ expected, ...page }) => {
+            expect(importsOnShow(page)).toBe(expected);
+        },
+    );
 });
