@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { TextDocument, WebviewPanel } from "vscode";
+import { EndOfLine, type TextDocument, type WebviewPanel } from "vscode";
 
 import { ModelerSettingsSnapshot, settingKeyOf } from "@miragon/bpmn-modeler-core";
 import {
@@ -45,6 +45,7 @@ vi.mock("vscode", () => ({
             readonly end: { offset: number },
         ) {}
     },
+    EndOfLine: { LF: 1, CRLF: 2 },
 }));
 
 // `create` keeps the panel the bootstrap returns, which is the one VS Code handed over.
@@ -84,6 +85,8 @@ class Emitter<T> {
 class FakeTextDocument {
     isDirty = false;
     refusesSave = false;
+    // The contract opens no CRLF document.
+    readonly eol = EndOfLine.LF;
 
     constructor(
         readonly uri: Uri,
