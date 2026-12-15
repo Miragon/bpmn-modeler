@@ -1,4 +1,5 @@
 import "diagram-js/assets/diagram-js.css";
+import "../../../styles/themes.css";
 
 import Modeler from "bpmn-js/lib/Modeler";
 import type EventBus from "diagram-js/lib/core/EventBus";
@@ -9,6 +10,10 @@ import { userEvent } from "vitest/browser";
 
 import type { LintResults } from "@miragon/bpmn-modeler-types";
 
+import {
+    contrastRatio,
+    WCAG_AA_NORMAL_TEXT_CONTRAST,
+} from "../../../../../../libs/modeler-browser/src/theme/__fixtures__/contrast";
 import { createLintModule } from "../../../lint";
 import type { LintConfigService } from "../../service/LintConfigService";
 
@@ -45,7 +50,10 @@ function issue(id: string, message: string) {
 
 const RESULTS: LintResults = {
     "label-required": [
-        issue("Task_Hovered", "Element is missing label/name"),
+        {
+            ...issue("Task_Hovered", "Element is missing label/name"),
+            meta: { documentation: { url: "https://example.invalid/label-required" } },
+        },
         issue("Task_Overlapped", "Element is missing label/name"),
         issue("Task_TopEdge", "Element is missing label/name"),
         issue("Task_RightEdge", "Element is missing label/name"),
@@ -206,5 +214,28 @@ describe("LintIssuePopover", () => {
         await userEvent.keyboard(" ");
         expect(isPinned("Task_Hovered")).toBe(false);
         expect(icon.getAttribute("aria-expanded")).toBe("false");
+    });
+});
+
+describe("the issue list's text", () => {
+    it.each([
+        ["light", {}],
+        ["dark", {}],
+        ["high-contrast", { "data-bpmn-contrast": "high" }],
+    ])("keeps every message and rule, linked or not, readable in %s", async (mode, extra) => {
+        container!.setAttribute("data-bpmn-theme", mode === "light" ? "light" : "dark");
+        Object.entries(extra).forEach(([name, value]) => container!.setAttribute(name, value));
+        await userEvent.click(iconOf("Task_Hovered"));
+        const issues = overlayOf("Task_Hovered").querySelector<HTMLElement>(".bjsl-issues")!;
+        const surface = getComputedStyle(issues).backgroundColor;
+        const parts = issues.querySelectorAll(".message, .rule, .rule a");
+
+        expect(issues.querySelector(".rule a")).not.toBeNull();
+        for (const part of parts) {
+            expect(
+                contrastRatio(getComputedStyle(part).color, surface),
+                part.outerHTML,
+            ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_CONTRAST);
+        }
     });
 });
