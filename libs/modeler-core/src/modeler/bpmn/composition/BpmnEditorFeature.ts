@@ -43,6 +43,7 @@ import { webviewLogHandler } from "../../../editorSession/adapter/in/webviewLogM
 import { logSourceOf } from "../../../editorSession/service/webviewLog";
 import { showInfoHandler } from "../../../editorSession/adapter/in/webviewNotificationMessageHandlers";
 import { documentFlushedHandler } from "../../../editorSession/service/DocumentFlushService";
+import { CoreWrittenEdits } from "../../../editorSession/port/CurrentTextWriter";
 import { EditorContribution } from "../../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
@@ -162,14 +163,18 @@ export interface BpmnEditorContributions {
     >;
     readonly definitionSearch: EditorContribution<SearchWorkspaceDefinitionsCommand>;
     readonly deploymentStatus: EditorSessionParticipant;
-    /** Its `GetBpmnModelerSettingCommand` handler runs after the settings broadcast. */
+    /**
+     * Its `GetBpmnModelerSettingCommand` handler runs after the settings
+     * broadcast; its `document` takes the editor's writer where the core
+     * counts the revisions, and is drained before every flush.
+     */
     readonly scriptEditor: EditorContribution<
         | OpenScriptEditorCommand
         | OpenScriptEditorsCommand
         | UpdateScriptSourceCommand
         | UpdateScriptVariablesCommand
         | GetBpmnModelerSettingCommand
-    >;
+    > & { readonly document: CoreWrittenEdits };
     readonly codeLink: EditorContribution<NavigateToImplementationCommand | SyncActivitiesCommand>;
     /** Absent: the host serves no plugins, and the editor is told so at once. */
     readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
@@ -281,7 +286,7 @@ export class BpmnEditorFeature {
         const { navigation, definitionSearch, scriptEditor, codeLink } = contributions;
 
         const commands: CommandTable<BpmnEditorCommand> = {
-            ...this.documentSyncRoutes(extensions.documentSync),
+            ...this.documentSyncRoutes(extensions.documentSync, scriptEditor.document),
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],
@@ -401,6 +406,7 @@ export class BpmnEditorFeature {
 
     private documentSyncRoutes(
         documentSync: ModelerDocumentSync | undefined,
+        scriptEdits: CoreWrittenEdits,
     ): CommandTable<DocumentSyncCommand> {
         if (!documentSync) {
             const ownPlumbing = { ignored: "the host's own plumbing owns the document" };
@@ -410,13 +416,17 @@ export class BpmnEditorFeature {
                 DocumentFlushedCommand: ownPlumbing,
             };
         }
-        documentSync.pendingEdits.serve(".bpmn", this.bpmnService);
+        if (coreCountsRevisions(this.rendering)) {
+            scriptEdits.serve(this.bpmnService, documentSync.droppedEdits);
+        }
+        documentSync.pendingEdits.serve(".bpmn", this.bpmnService, scriptEdits);
         return {
             GetBpmnFileCommand: [
                 displayDocumentHandler(
                     this.bpmnService,
                     this.ports.notifier,
                     "Bpmn modeler is ready",
+                    this.ports.store,
                 ),
                 resumeElementIdReviewHandler(this.elementIdReview),
             ],

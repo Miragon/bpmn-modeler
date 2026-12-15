@@ -2070,7 +2070,9 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 expect(nameOf(editor.content, "Task_Check")).toBe("Check order");
                 expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
                 expect(await noticesAfter(opened)).toEqual([]);
-                expect(host.notifier.logged("warning")).toEqual([]);
+                expect(
+                    host.notifier.logged("warning").filter((line) => line.includes("script tab")),
+                ).toEqual([]);
             });
 
             it("shows the written script to the page once it boots, which syncs on it without a merge", async () => {

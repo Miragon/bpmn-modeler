@@ -63,7 +63,12 @@ export class ElementTemplateEditorFeature {
         });
         const commands: CommandTable<TemplateEditorCommand> = {
             GetElementTemplateFileCommand: [
-                displayDocumentHandler(service, notifier, "Element template editor is ready"),
+                displayDocumentHandler(
+                    service,
+                    notifier,
+                    "Element template editor is ready",
+                    this.store,
+                ),
             ],
             SyncDocumentCommand: [syncDocumentHandler(service, this.droppedEdits)],
             DocumentFlushedCommand: [documentFlushedHandler(flushes)],

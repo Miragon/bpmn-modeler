@@ -12,6 +12,6 @@ export interface ModelerDocumentSync {
     readonly pendingEdits: Pick<PendingEditsFlush, "serve">;
     readonly droppedEdits: Pick<
         DroppedEditNotices,
-        "watchWrite" | "reportFailedExport" | "reportPageLoss"
+        "watchWrite" | "reportFailedExport" | "reportPageLoss" | "reportRefusedScript"
     >;
 }

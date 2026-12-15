@@ -451,12 +451,19 @@ describe("ScriptTabService", () => {
             return { ...setup, refusals };
         }
 
+        /** Types, pauses, and waits for the core's write, which parses the XML in real time. */
         async function typed(
-            { scriptEditor, taskFile }: ReturnType<typeof createWritingService>,
+            {
+                scriptEditor,
+                scriptTabs,
+                diagram,
+                taskFile,
+            }: ReturnType<typeof createWritingService>,
             content: string,
         ): Promise<void> {
             scriptEditor.typeByUser(taskFile, content);
             await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+            await scriptTabs.drain(diagram.id);
         }
 
         it("writes the edit into the document", async () => {
@@ -586,6 +593,51 @@ describe("ScriptTabService", () => {
 
             expect(scriptOf(setup.diagram.content)).toBe("last");
             expect(setup.scriptTabs.editorOfTab(setup.taskFile)).toBeUndefined();
+        });
+
+        it("logs an edit whose write the document refused, and keeps the tab", async () => {
+            const setup = createService();
+            setup.scriptTabs.serveDocument(
+                {
+                    rewriteCurrentText: async (_editorId, rewrite) => ({
+                        write: "refused",
+                        result: (await rewrite(scripted("x = 1"))).result,
+                    }),
+                },
+                { reportRefusedScript: () => undefined },
+            );
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+
+            setup.scriptEditor.typeByUser(setup.taskFile, "refused");
+            await setup.scriptTabs.drain(setup.diagram.id);
+
+            expect(setup.scriptTabs.editorOfTab(setup.taskFile)).toBe(setup.diagram.id);
+            expect(setup.host.notifier.logged("warning")).toEqual([
+                "order.bpmn: an edit from a script tab was not written: the document did not take the write.",
+            ]);
+        });
+
+        it("logs a write that threw and keeps streaming the tab", async () => {
+            const setup = createService();
+            const failure = new Error("write failed");
+            setup.scriptTabs.serveDocument(
+                {
+                    rewriteCurrentText: () => Promise.reject(failure),
+                },
+                { reportRefusedScript: () => undefined },
+            );
+            await setup.scriptTabs.open(setup.diagram.id, scriptTask());
+            setup.diagram.page = "unloaded";
+
+            setup.scriptEditor.typeByUser(setup.taskFile, "lost");
+            await setup.scriptTabs.drain(setup.diagram.id);
+            setup.diagram.page = "shown";
+            setup.scriptEditor.typeByUser(setup.taskFile, "kept");
+            await setup.scriptTabs.drain(setup.diagram.id);
+
+            expect(setup.host.notifier.loggedErrors).toEqual([failure]);
+            expect(streamedContents(setup.diagram)).toEqual(["kept"]);
         });
 
         it("logs an edit no page took where the core writes no document", async () => {

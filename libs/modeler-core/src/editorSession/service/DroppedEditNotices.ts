@@ -2,8 +2,13 @@ import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { ActionNotifierPort, NotifierPort } from "../../kernel/port/hostPorts";
-import { DocumentSyncOutcome } from "../domain/documentWrite";
-import { DroppedEdit, droppedPageEdit, droppedSyncEdit } from "../domain/droppedEdit";
+import { DocumentSyncOutcome, EditedElement } from "../domain/documentWrite";
+import {
+    DroppedEdit,
+    droppedPageEdit,
+    droppedScriptEdit,
+    droppedSyncEdit,
+} from "../domain/droppedEdit";
 import { DroppedEditFold, OpenedNotice } from "../domain/droppedEditFold";
 import {
     droppedEditLogLine,
@@ -79,6 +84,11 @@ export class DroppedEditNotices {
     /** The page lost an edit before it reached the host; the page's own log line already says why. */
     reportPageLoss(editorId: string, loss: PageEditLoss): void {
         this.add(editorId, droppedPageEdit(loss));
+    }
+
+    /** The core kept a script that changed outside over a script tab's edit; its writer already logged why. */
+    reportRefusedScript(editorId: string, element: EditedElement): void {
+        this.add(editorId, droppedScriptEdit(element));
     }
 
     dispose(): void {

@@ -108,16 +108,6 @@ export class RecordingScriptEditor implements ScriptEditorPort {
         if (editorScriptDir !== undefined) void this.scriptFiles.deleteFolder(editorScriptDir);
     }
 
-    async readTabContent(tabPath: string): Promise<string | undefined> {
-        const shown = this.shownTabs.get(tabPath);
-        if (shown !== undefined) return shown;
-        return this.scriptFiles.readFile(tabPath).catch(() => undefined);
-    }
-
-    isTabShown(tabPath: string): boolean {
-        return this.shownTabs.has(tabPath);
-    }
-
     /** The user opened the file at `filePath` outside the modeler. */
     async openFileByUser(filePath: string): Promise<void> {
         await this.listener?.didOpenFile(filePath);

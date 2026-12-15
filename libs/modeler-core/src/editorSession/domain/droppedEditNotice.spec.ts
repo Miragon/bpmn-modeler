@@ -11,6 +11,7 @@ import {
     refusedForOutsideChangeLogLine,
     scriptEditLogLine,
     SHOW_LOG_LABEL,
+    UnwrittenScriptEdit,
 } from "./droppedEditNotice";
 
 const drop = (cause: HostLossCause): DroppedEdit => ({ cause });
@@ -479,7 +480,7 @@ describe("droppedEditLogLine", () => {
 });
 
 describe("scriptEditLogLine", () => {
-    it.each<["refused" | "gone", string]>([
+    it.each<[UnwrittenScriptEdit, string]>([
         [
             "refused",
             "order.bpmn: an edit from a script tab was not written: the document's script of Task_Ship changed since the tab last matched it; the tab now shows the document's script.",
@@ -488,8 +489,16 @@ describe("scriptEditLogLine", () => {
             "gone",
             "order.bpmn: an edit from a script tab was not written: the document has no script of Task_Ship any more; its tab was closed.",
         ],
-    ])("says why a %s script edit was not written", (decision, line) => {
-        expect(scriptEditLogLine("order.bpmn", "Task_Ship", decision)).toBe(line);
+        [
+            "writeRefused",
+            "order.bpmn: an edit from a script tab was not written: the document did not take the write.",
+        ],
+        [
+            "unserved",
+            "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document.",
+        ],
+    ])("says why a %s script edit was not written", (reason, line) => {
+        expect(scriptEditLogLine("order.bpmn", "Task_Ship", reason)).toBe(line);
     });
 });
 

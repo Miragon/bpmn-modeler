@@ -112,8 +112,16 @@ async function editorOfProject(
     };
 }
 
+/** The page boots, as after each reload: it asks for its document, then for its plugins. */
 async function servedPlugins({ rpc, frames, editorId }: ProjectBridge): Promise<string[]> {
     const fromIndex = frames.length;
+    await rpc.handleLine(
+        hostNotification(METHODS.webviewMessage, {
+            editorId,
+            sessionId: 1,
+            message: { type: "GetBpmnFileCommand" },
+        }),
+    );
     await rpc.handleLine(
         hostNotification(METHODS.webviewMessage, {
             editorId,

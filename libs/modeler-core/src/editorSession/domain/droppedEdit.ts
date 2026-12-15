@@ -14,8 +14,12 @@ export type WriteLossCause = "staleRevision" | "writeRefused";
 /** Why the page lost an edit before it could send it. */
 type PageLossCause = "staleRevision" | "importFailed" | "commandFailed" | "documentUnreadable";
 
-/** Why an edit the page sent, or failed to export, did not reach the document. */
-export type HostLossCause = WriteLossCause | "exportFailed";
+/**
+ * Why an edit the page sent, or failed to export, did not reach the document;
+ * `scriptRefused` is a script tab's edit the core did not write over a script
+ * that changed outside.
+ */
+export type HostLossCause = WriteLossCause | "exportFailed" | "scriptRefused";
 
 export type DroppedEditCause = HostLossCause | PageLossCause;
 
@@ -109,6 +113,7 @@ export function droppedPageEdit({ reason, ...lost }: PageEditLoss): PageDroppedE
     return { cause: PAGE_LOSS_CAUSE[reason], lost };
 }
 
-export function droppedScriptEdit(_element: EditedElement): HostDroppedEdit {
-    return { cause: "staleRevision" };
+/** The drop for a script tab's edit the core refused, naming the element whose script changed. */
+export function droppedScriptEdit(element: EditedElement): HostDroppedEdit {
+    return { cause: "scriptRefused", elements: [element] };
 }

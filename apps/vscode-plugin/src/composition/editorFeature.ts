@@ -73,7 +73,12 @@ export function register(
     const formMessageRouter = new WebviewMessageRouter()
         .on(
             "GetFormFileCommand",
-            displayDocumentHandler(formService, deps.notifier, "Form editor is ready"),
+            displayDocumentHandler(
+                formService,
+                deps.notifier,
+                "Form editor is ready",
+                deps.editorStore,
+            ),
         )
         .on("GetFormInputValuesCommand", getFormInputValuesHandler(formValues))
         .on("UpdateFormOutputValuesCommand", updateFormOutputValuesHandler(formValues))

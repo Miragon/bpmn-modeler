@@ -28,6 +28,8 @@ interface SessionState {
     readonly owedPosts: OwedPosts;
     /** Pays a post kept from the page while hidden, once it is shown. */
     readonly payers: Map<OwedPost, () => void>;
+    /** The page restarts and drops what it is posted until the new page asks for its document. */
+    reloading?: boolean;
 }
 
 function newSessionState(): SessionState {
@@ -409,11 +411,13 @@ export class EditorSessionStore {
     /**
      * Posts something a webview asks for again once it is shown: a page torn
      * down while hidden is no failure, it restarts and catches up by itself.
-     * A page kept alive while hidden takes the post.
+     * A page kept alive while hidden takes the post; a page that reloads does
+     * not, until it asks for its document.
      *
      * @throws If the post fails for any other reason.
      */
     async postUnlessUnloaded(editorId: string, message: Command | Query): Promise<PostOutcome> {
+        if (this.sessions.get(this.requireHandle(editorId))?.reloading) return "unloaded";
         try {
             return (await this.postMessage(editorId, message)) ? "sent" : "undelivered";
         } catch (error) {
@@ -461,7 +465,12 @@ export class EditorSessionStore {
      *
      * @throws If the host's handle does not support in-place reload.
      */
-    pageAskedForDocument(_editorId: string): void {}
+    /** The editor's page booted: a page that reloaded takes posts again. */
+    pageAskedForDocument(editorId: string): void {
+        const handle = this.editors.get(editorId);
+        const state = handle && this.sessions.get(handle);
+        if (state) state.reloading = false;
+    }
 
     reload(editorId: string): void {
         const handle = this.requireHandle(editorId);
@@ -469,6 +478,8 @@ export class EditorSessionStore {
             throw new Error("This host does not support reloading the editor.");
         }
         handle.reload();
+        const state = this.sessions.get(handle);
+        if (state) state.reloading = true;
     }
 
     requireHandle(editorId: string): EditorHandle {

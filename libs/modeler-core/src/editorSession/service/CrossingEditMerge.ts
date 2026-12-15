@@ -14,7 +14,7 @@ import { EditorSessionDocuments } from "./EditorSessionDocuments";
 import { EditorSessionStore } from "./EditorSessionStore";
 
 // A document that changes under every gate run is a stream the merge cannot catch.
-const MAX_MERGE_ATTEMPTS = 3;
+export const MAX_MERGE_ATTEMPTS = 3;
 
 /** The core's write that the document's change event reads as its own echo. */
 export type GuardedWrite = (

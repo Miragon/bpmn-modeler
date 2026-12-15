@@ -39,6 +39,8 @@ function same(text: string): ForOneAndSeveral {
 const DISCARDED: ForOneAndSeveral = { one: "was discarded", several: "were discarded" };
 
 interface CauseWording {
+    /** The one edit, by the element it changed where known. */
+    readonly oneEdit?: (named: string | undefined) => string;
     /** What became of the edits. */
     readonly outcome: ForOneAndSeveral;
     /** Why, where the outcome does not say it. */
@@ -58,6 +60,15 @@ const WORDING: Record<DroppedEditCause, CauseWording> = {
         whenFileShown: "the editor now shows the file's content",
     },
     writeRefused: { outcome: same("could not be written to the file") },
+    scriptRefused: {
+        oneEdit: (named) => `Your edit of ${named ? `the script of ${named}` : "a script"}`,
+        outcome: { one: "was not written", several: "were not written" },
+        reason: {
+            one: "the file's script changed at the same time, and the script tab now shows the file's script",
+            several:
+                "the file's scripts changed at the same time, and their tabs now show the file's scripts",
+        },
+    },
     exportFailed: {
         outcome: same("could not be written to the file"),
         reason: same("the editor could not export it"),
@@ -102,8 +113,9 @@ function reasonFor(
 function oneEdit(fileName: string, drop: HostDroppedEdit): string {
     const { cause, elements = [] } = drop;
     const named = elementList(labelsOf(elements));
+    const edit = WORDING[cause].oneEdit?.(named) ?? `Your last edit${named ? ` of ${named}` : ""}`;
     return sentence(
-        `Your last edit${named ? ` of ${named}` : ""} in ${fileName}`,
+        `${edit} in ${fileName}`,
         WORDING[cause].outcome.one,
         reasonFor(cause, "one", [drop]),
     );
@@ -282,10 +294,26 @@ export function refusedForOutsideChangeLogLine(
     return `${fileName}: the editor refused a write made against revision ${writeRevision}: the file changed to revision ${documentRevision} while it was written.`;
 }
 
+/**
+ * Why the core did not write a script tab's edit: the script changed outside,
+ * it is gone, the host refused the write, or no page took the edit where the
+ * core writes no document.
+ */
+export type UnwrittenScriptEdit = "refused" | "gone" | "writeRefused" | "unserved";
+
+const SCRIPT_EDIT_LOG_REASON: Record<UnwrittenScriptEdit, (elementId: string) => string> = {
+    refused: (elementId) =>
+        `the document's script of ${elementId} changed since the tab last matched it; the tab now shows the document's script`,
+    gone: (elementId) => `the document has no script of ${elementId} any more; its tab was closed`,
+    writeRefused: () => "the document did not take the write",
+    unserved: () => "no editor page took it, and the core writes no script into this document",
+};
+
+/** The output-channel line for a script tab's edit the core did not write. */
 export function scriptEditLogLine(
-    _fileName: string,
-    _elementId: string,
-    _decision: "refused" | "gone",
+    fileName: string,
+    elementId: string,
+    reason: UnwrittenScriptEdit,
 ): string {
-    return "";
+    return `${fileName}: an edit from a script tab was not written: ${SCRIPT_EDIT_LOG_REASON[reason](elementId)}.`;
 }

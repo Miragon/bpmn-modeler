@@ -1,5 +1,5 @@
 import { UpdateScriptContentQuery } from "@miragon/bpmn-modeler-shared";
-import { AsyncDebounced, asyncDebounce } from "@miragon/bpmn-modeler-types";
+import { AsyncDebounced, asyncDebounce, serializeAsync } from "@miragon/bpmn-modeler-types";
 
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { LoggerPort } from "../../kernel/port/hostPorts";
@@ -8,6 +8,7 @@ import { OpenScriptTab } from "../domain/OpenScriptTabs";
 /** How long edits in a script tab coalesce before one streams into the webview model. */
 export const SCRIPT_STREAM_DEBOUNCE_MS = 300;
 
+/** Where a tab's edit went: to a page that syncs it itself, or to the core to write it. */
 export interface ScriptEditDelivery {
     taken(tabPath: string, content: string): void;
     notTaken(tabPath: string, tab: OpenScriptTab, content: string): Promise<void>;
@@ -18,17 +19,18 @@ type ContentSender = AsyncDebounced<(tab: OpenScriptTab, content: string) => Pro
 /**
  * Streams the edits of each open script tab into its editor's webview model.
  * A burst of typing becomes one `UpdateScriptContentQuery`, and with it one
- * export of the whole diagram, instead of one per keystroke. A tab is keyed by
- * its tab path, as in `OpenScriptTabs`.
+ * export of the whole diagram, instead of one per keystroke. An edit no page
+ * takes goes to the core instead. A tab's edits go one after the other, so
+ * each is checked against what the one before left. A tab is keyed by its tab
+ * path, as in `OpenScriptTabs`.
  */
 export class ScriptContentStream {
     private readonly senders = new Map<string, ContentSender>();
 
-    /** `onUnloaded` hears of each editor whose torn-down webview missed an edit, so its host can replay it once shown. */
     constructor(
         private readonly store: EditorSessionStore,
         private readonly logger: LoggerPort,
-        private readonly onUnloaded?: (editorId: string) => void,
+        private readonly delivery: ScriptEditDelivery,
     ) {}
 
     push(tabPath: string, tab: OpenScriptTab, content: string): void {
@@ -40,7 +42,7 @@ export class ScriptContentStream {
         this.senders.get(tabPath)?.cancel();
     }
 
-    /** Streams the tab's pending edit now; resolves once it reached the webview or failed. */
+    /** Streams the tab's pending edit now; resolves once a page took it or the core is done with it. */
     async flush(tabPath: string): Promise<void> {
         await this.senders.get(tabPath)?.flush();
     }
@@ -54,29 +56,29 @@ export class ScriptContentStream {
     private senderOf(tabPath: string): ContentSender {
         let sender = this.senders.get(tabPath);
         if (!sender) {
-            sender = asyncDebounce(
-                (tab: OpenScriptTab, content: string) => this.send(tab, content),
-                SCRIPT_STREAM_DEBOUNCE_MS,
+            const send = serializeAsync((tab: OpenScriptTab, content: string) =>
+                this.send(tabPath, tab, content),
             );
+            sender = asyncDebounce(send, SCRIPT_STREAM_DEBOUNCE_MS);
             this.senders.set(tabPath, sender);
         }
         return sender;
     }
 
-    private async send(
-        { editorId, elementId, kind, listenerIndex }: OpenScriptTab,
-        content: string,
-    ): Promise<void> {
+    private async send(tabPath: string, tab: OpenScriptTab, content: string): Promise<void> {
+        const { editorId, elementId, kind, listenerIndex } = tab;
         try {
             const outcome = await this.store.postUnlessUnloaded(
                 editorId,
                 new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),
             );
-            if (outcome === "unloaded") {
-                this.onUnloaded?.(editorId);
+            if (outcome === "sent") {
+                this.delivery.taken(tabPath, content);
+                return;
             }
         } catch (error) {
             this.logger.logError(error as Error);
         }
+        await this.delivery.notTaken(tabPath, tab, content);
     }
 }
