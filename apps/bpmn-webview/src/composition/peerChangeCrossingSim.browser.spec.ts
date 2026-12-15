@@ -37,6 +37,8 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   documentation on the small model took 19 s; `legacyTotals` holds them.
  * - VITE_PEER_SIM_PAIR_MODELS: the pairs' models, `small,gateway,lanes` by
  *   default.
+ * - VITE_PEER_SIM_PAIRS_HOST_MERGE: `1` has the pairs' host merge a page sync
+ *   that crossed a page strategy's `receiveFromHost`; it drops it otherwise.
  * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default; each one run per
  *   configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
@@ -77,6 +79,9 @@ const SEEDS = String(import.meta.env.VITE_PEER_SIM_SEEDS ?? "1,2,3,4,5")
     .map(Number);
 const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
 const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
+// Only a page strategy's receiveFromHost writes at a replaced revision; the edits never do.
+const PAIRS_HOST_CROSSING_EDITS =
+    import.meta.env.VITE_PEER_SIM_PAIRS_HOST_MERGE === "1" ? "merge" : "drop";
 const PAIR_MODEL_NAMES = String(
     import.meta.env.VITE_PEER_SIM_PAIR_MODELS ?? "small,gateway,lanes",
 ).split(",");
@@ -1255,6 +1260,14 @@ interface PairPage {
     readonly webview: WebviewUnderTest;
     /** Imports `xml` on the live surface, past the host and the kernel's reload. */
     importXML(xml: string): Promise<void>;
+    /**
+     * Writes `xml` into the host document as a peer would, ahead of the page's
+     * syncs still on their way, so they cross it; the host pushes it and the
+     * page imports it through the kernel's reload. Resolves once that import
+     * is done and no message is on its way. The pairs' host drops a crossed
+     * sync unless VITE_PEER_SIM_PAIRS_HOST_MERGE=1.
+     */
+    receiveFromHost(xml: string): Promise<void>;
     /** Makes `kind` on `elementId` as every pair edit is made. */
     makeEdit(kind: PairKind, elementId: string, tag: "L" | "P"): void;
     exportXML(): Promise<string>;
@@ -1326,7 +1339,10 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 expect(source, `a pair model named ${modelName}`).toBeDefined();
                 const opened = await ourSerialization(signal, source);
                 signal.throwIfAborted();
-                const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml: opened });
+                const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, {
+                    xml: opened,
+                    crossingEdits: PAIRS_HOST_CROSSING_EDITS,
+                });
                 const { surface } = webview;
                 const registry = surface.get<ElementRegistry>("elementRegistry");
                 const modeling = surface.get<PairModeling>("modeling");
@@ -1489,6 +1505,18 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     webview,
                     importXML: async (xml) => {
                         await saver.importXML(xml);
+                    },
+                    receiveFromHost: async (xml) => {
+                        if (webview.host.text === xml) return;
+                        const imported = new Promise<void>((resolve) =>
+                            surface.get<EventBus>("eventBus").once("import.done", () => resolve()),
+                        );
+                        webview.host.peerWrite(xml);
+                        await imported;
+                        await vi.waitFor(
+                            () => expect(webview.host.hasMessagesInFlight()).toBe(false),
+                            { timeout: 10_000, interval: 5 },
+                        );
                     },
                     makeEdit: (kind, elementId, tag) =>
                         makeEdit(kind, registry.get(elementId) as unknown as PairElement, tag),
