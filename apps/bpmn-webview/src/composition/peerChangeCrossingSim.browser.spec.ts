@@ -177,7 +177,7 @@ async function loadSimulation() {
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         pairModels: {
             small: fixture.C7_ORDER_PROCESS_XML,
-            gateway: pairModels.GATEWAY_PROPERTIES_PAIRS_XML,
+            gateway: pairModels.GATEWAY_DETAILED_PAIRS_XML,
             lanes: pairModels.LANES_PAIRS_XML,
         } satisfies Record<string, string>,
         foreignSerialization: peerEdits.foreignSerialization,
@@ -1433,7 +1433,8 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                         modeling.updateProperties(element, { "camunda:jobPriority": `[${tag}]` });
                     } else if (kind === "labelMove") {
                         if (!element.label) throw new Error(`${element.id} has no external label`);
-                        modeling.moveShape(element.label, { x: 25 * sign, y: 0 });
+                        // Sideways and short: a vertical flow's label stays within labelsNear's 20 px.
+                        modeling.moveShape(element.label, { x: 10 * sign, y: 0 });
                     } else if (kind === "extensionItem") {
                         const list = propertyListOf(element);
                         if (!list) throw new Error(`${element.id} has no camunda:properties`);

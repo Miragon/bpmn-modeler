@@ -110,7 +110,17 @@ export function propertyOutcomes(
             changed,
         );
     }
-    return { lost: lost.sort(), clash };
+    return { lost: withoutPartsOfLostElements(lost).sort(), clash };
+}
+
+// An element (or its DI) lost whole is named once, by its `exists`.
+function withoutPartsOfLostElements(lost: readonly string[]): string[] {
+    const wholes = lost
+        .filter((entry) => entry.endsWith(".exists"))
+        .map((entry) => entry.slice(0, -"exists".length));
+    return lost.filter(
+        (entry) => entry.endsWith(".exists") || !wholes.some((whole) => entry.startsWith(whole)),
+    );
 }
 
 function sameOffset(a: unknown, b: unknown): boolean {

@@ -79,11 +79,25 @@ export const LANES_PAIRS_XML = `<?xml version="1.0" encoding="UTF-8"?>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>`;
 
-/** The gateway model with a `camunda:properties` list on its first task, for an edit that adds one item. */
-export const GATEWAY_PROPERTIES_PAIRS_XML = GATEWAY_PAIRS_XML.replace(
+/**
+ * The gateway model with a `camunda:properties` list on its first task, for an
+ * edit that adds one item, and the gateway's two flows named, with labels.
+ */
+export const GATEWAY_DETAILED_PAIRS_XML = GATEWAY_PAIRS_XML.replace(
     'xmlns:modeler="http://camunda.org/schema/modeler/1.0"',
     'xmlns:modeler="http://camunda.org/schema/modeler/1.0" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"',
-).replace(
-    '<bpmn:task id="Task_Review" name="Review request">',
-    '<bpmn:task id="Task_Review" name="Review request"><bpmn:extensionElements><camunda:properties><camunda:property name="owner" value="sales" /></camunda:properties></bpmn:extensionElements>',
-);
+)
+    .replace(
+        '<bpmn:task id="Task_Review" name="Review request">',
+        '<bpmn:task id="Task_Review" name="Review request"><bpmn:extensionElements><camunda:properties><camunda:property name="owner" value="sales" /></camunda:properties></bpmn:extensionElements>',
+    )
+    .replace('<bpmn:sequenceFlow id="Flow_3" ', '<bpmn:sequenceFlow id="Flow_3" name="yes" ')
+    .replace('<bpmn:sequenceFlow id="Flow_5" ', '<bpmn:sequenceFlow id="Flow_5" name="no" ')
+    .replace(
+        '<di:waypoint x="500" y="200" /></bpmndi:BPMNEdge>',
+        '<di:waypoint x="500" y="200" /><bpmndi:BPMNLabel><dc:Bounds x="463" y="182" width="19" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>',
+    )
+    .replace(
+        '<di:waypoint x="420" y="322" /></bpmndi:BPMNEdge>',
+        '<di:waypoint x="420" y="322" /><bpmndi:BPMNLabel><dc:Bounds x="428" y="263" width="13" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>',
+    );

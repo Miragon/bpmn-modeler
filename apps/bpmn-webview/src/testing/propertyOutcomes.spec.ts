@@ -245,14 +245,17 @@ describe("propertyOutcomes", () => {
         expect(
             propertyOutcomes(BASE, local, peer, model({ startName: "Ours", appended: true })),
         ).toEqual({ lost: [], clash: [] });
-        expect(propertyOutcomes(BASE, local, peer, local)?.lost).toEqual(
-            expect.arrayContaining([
-                "peer:Flow_2.exists",
-                "peer:Process_1.child{Task_2}",
-                "peer:Task_1.outgoing",
-                "peer:Task_2.di.exists",
-            ]),
-        );
+        expect(propertyOutcomes(BASE, local, peer, local)?.lost).toEqual([
+            "peer:Flow_2.di.exists",
+            "peer:Flow_2.exists",
+            "peer:Process_1.child{Flow_2}",
+            "peer:Process_1.child{Task_2}",
+            "peer:Process_1.di.child{Flow_2_di}",
+            "peer:Process_1.di.child{Task_2_di}",
+            "peer:Task_1.outgoing",
+            "peer:Task_2.di.exists",
+            "peer:Task_2.exists",
+        ]);
     });
 
     it("answers undefined for a text that does not parse", () => {
