@@ -216,6 +216,41 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.text).toContain('name="Check 18"');
         });
 
+        // The import of the peer's text drops "a" from the page and the tab; the merge that holds it
+        // comes as a hidden push, and each keystroke clashes with it until the page imports it.
+        it("keeps typing in the tab after one peer change crossed its keystroke on a hidden diagram", async () => {
+            const opened = await openScriptTab();
+            opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
+            opened.host.hidePage();
+            let tab = 'print("ship")';
+            let sourcesSeen = 0;
+            const followTab = (): void => {
+                const sources = scriptSourcesSentToTab(opened);
+                for (; sourcesSeen < sources.length; sourcesSeen++) {
+                    tab = sources[sourcesSeen] ?? tab;
+                }
+            };
+            const typeKey = (key: string): void => {
+                followTab();
+                tab += key;
+                typeInScriptTab(tab);
+            };
+
+            typeKey("a");
+            opened.host.peerWrite(renameElement(opened.host.text, "Task_CheckOrder", "Check once"));
+            for (let keystroke = 0; keystroke < 30; keystroke++) {
+                await pause(100);
+                typeKey("b");
+            }
+            await untilSyncsSettle(opened);
+            followTab();
+
+            const script = /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(opened.host.text)?.[1];
+            expect(script).toBe(tab);
+            expect(script).toMatch(/^print\("ship"\)ab{20,30}$/);
+            expect(opened.host.text).toContain('name="Check once"');
+        });
+
         it("writes a keystroke the tab sends after the change into the re-imported task", async () => {
             const opened = await openScriptTab();
             await peerRenames(opened, "Task_CheckOrder", "Verify order");
