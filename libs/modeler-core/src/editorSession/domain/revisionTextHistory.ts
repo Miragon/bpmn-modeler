@@ -43,6 +43,9 @@ export class RevisionTextHistory {
         this.put(revision, CLOSED);
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    pin(revision: number): void {}
+
     textAt(revision: number): string | undefined {
         const entry = this.entries.get(revision);
         return typeof entry === "string" ? entry : undefined;

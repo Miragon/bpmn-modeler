@@ -156,6 +156,81 @@ describe("RevisionTextHistory", () => {
         expect(textsAt(history, [1, 3, 5])).toEqual(["late write at 1", undefined, "e"]);
     });
 
+    describe("a pinned revision", () => {
+        it("keeps its text past the count limit", () => {
+            const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
+            history.pin(1);
+
+            [2, 3, 4].forEach((revision) => history.record(revision, `outside ${revision}`));
+
+            expect(textsAt(history, [1, 2, 3, 4])).toEqual([
+                "shown",
+                undefined,
+                undefined,
+                "outside 4",
+            ]);
+        });
+
+        it("keeps its text past the character budget, and the newest text too", () => {
+            const history = historyOf([[1, "shown"]], { maxRevisions: 16, maxCharacters: 8 });
+            history.pin(1);
+
+            history.record(2, "bbbbbb");
+            history.record(3, "far too long");
+
+            expect(textsAt(history, [1, 2, 3])).toEqual(["shown", undefined, "far too long"]);
+        });
+
+        it("keeps the page's newest edit recorded at it", () => {
+            const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
+            history.pin(1);
+            history.record(2, "outside");
+            history.record(3, "merged");
+
+            history.record(1, "page edit");
+            history.record(4, "merged again");
+
+            expect(textsAt(history, [1, 3, 4])).toEqual(["page edit", undefined, "merged again"]);
+        });
+
+        it("lets the revision pinned before go once another one is pinned", () => {
+            const history = historyOf([[1, "shown"]], { maxRevisions: 2, maxCharacters: 1000 });
+            history.pin(1);
+            history.record(2, "outside");
+            history.record(3, "shown next");
+
+            history.pin(3);
+            history.record(4, "outside again");
+
+            expect(textsAt(history, [1, 3, 4])).toEqual([undefined, "shown next", "outside again"]);
+        });
+
+        it("forgets in revision order around it", () => {
+            const history = historyOf(
+                [
+                    [1, "a"],
+                    [2, "shown"],
+                ],
+                { maxRevisions: 2, maxCharacters: 1000 },
+            );
+            history.pin(2);
+
+            history.record(3, "c");
+            history.record(4, "d");
+
+            expect(textsAt(history, [1, 2, 3, 4])).toEqual([undefined, "shown", undefined, "d"]);
+        });
+
+        it("answers no text once closed", () => {
+            const history = historyOf([[1, "shown"]]);
+            history.pin(1);
+
+            history.close(1);
+
+            expect(history.textAt(1)).toBeUndefined();
+        });
+    });
+
     describe("a closed revision", () => {
         it.each([
             { case: "it held a text", records: [[4, "page text"]] as const },

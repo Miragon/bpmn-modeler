@@ -1431,7 +1431,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             }
         }
 
-        it("brings every edit into the document after an outside change, once the page is shown", async () => {
+        it("keeps every edit in the document while the page stays hidden after an outside change", async () => {
             const opened = await openWithScriptTab();
             const { host, editor, scriptEditor, tabPath } = opened;
             editor.hidePage({ keep: true });
@@ -1442,11 +1442,36 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
                 await pageSettled(opened);
             }
+
+            const expected = renamed(scripted("edit 20"), "Check order", "Verify order");
+            expect(editor.content).toBe(expected);
             editor.showPage();
+            await pageSettled(opened);
+            expect(editor.content).toBe(expected);
+            expect(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)?.content).toBe(
+                expected,
+            );
+            expect(await noticesAfter(opened)).toEqual([]);
+            expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        it("merges the first edit of a page kept hidden through twenty outside changes", async () => {
+            const opened = await openWithScriptTab();
+            const { host, editor, scriptEditor, tabPath } = opened;
+            editor.hidePage({ keep: true });
+            for (let change = 1; change <= 20; change++) {
+                await outsideChange(
+                    opened,
+                    renamed(scripted("edit 0"), "Check order", `Verify order ${change}`),
+                );
+            }
+
+            scriptEditor.typeByUser(tabPath, "edit 1");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
             await pageSettled(opened);
 
             expect(editor.content).toBe(
-                renamed(scripted("edit 20"), "Check order", "Verify order"),
+                renamed(scripted("edit 1"), "Check order", "Verify order 20"),
             );
             expect(await noticesAfter(opened)).toEqual([]);
             expect(host.notifier.logged("warning")).toEqual([]);
