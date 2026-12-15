@@ -114,11 +114,10 @@ export class RevisionTextHistory {
     }
 
     private oldestSent(): number | undefined {
-        let oldest: number | undefined;
-        for (const revision of this.sentRevisions) {
-            if (oldest === undefined || revision < oldest) oldest = revision;
+        for (const revision of this.entries.keys()) {
+            if (this.sentRevisions.has(revision)) return revision;
         }
-        return oldest;
+        return undefined;
     }
 
     private forget(revision: number): void {
