@@ -5,6 +5,7 @@ import type {
 } from "@miragon/bpmn-modeler-types/domain";
 
 import { refusedEditWarning } from "./editingLock";
+import type { LocalEditKind } from "./localEditStep";
 import { type LocalInputLoss, localInputLossWarning } from "./localInputLoss";
 import { type StoppedCommand, stoppedCommandWarning } from "./stoppedCommand";
 
@@ -21,6 +22,19 @@ const LOST_INPUT_REASON = {
     unknownDrag: "outsideChange",
     failed: "importFailed",
 } as const satisfies Record<LocalInputLoss["reason"], LostInput["reason"]>;
+
+// The host protocol names no committed edit yet; each is reported as the input it was made with.
+const REPORTED_LOCAL_EDIT = {
+    label: "labelEdit",
+    property: "panelInput",
+    move: "gesture",
+    resize: "gesture",
+    waypoints: "gesture",
+} as const satisfies Record<LocalEditKind, LostInput["edit"]>;
+
+function reportedEditOf(loss: LocalInputLoss): LostInput["edit"] {
+    return loss.kind === "localEdit" ? REPORTED_LOCAL_EDIT[loss.edit] : loss.kind;
+}
 
 /** A name as a report shows it: trimmed; a blank one names nothing. */
 export function shownName(value: unknown): string | undefined {
@@ -45,11 +59,11 @@ export function lostInputReport(
 ): LostEditReport {
     return withKnown({
         warning: localInputLossWarning(loss),
-        edit: loss.kind,
+        edit: reportedEditOf(loss),
         reason: LOST_INPUT_REASON[loss.reason],
         elementId: loss.elementId,
         elementName: names.before ?? names.after,
-        text: loss.kind === "gesture" ? undefined : loss.text,
+        text: "text" in loss ? loss.text : undefined,
     });
 }
 

@@ -8,6 +8,7 @@ import type { EditableSurfaceMode } from "@miragon/bpmn-modeler-types/domain";
 import type { ContrastMode, ThemeMode } from "../domain/themeMode";
 import { recoverFromFailedCommands } from "./commandStackRecovery";
 import type { ImportCarry } from "./importCarry";
+import type { LocalEditRecorder, RecordedCommandStack } from "./localEditRecorder";
 import type { SurfaceReporter } from "./reporting";
 import type { KernelInstance } from "./surfaceBase";
 import type { SurfaceCore } from "./surfaceCore";
@@ -18,7 +19,9 @@ type WiredCore = Pick<
     "service" | "optionalService" | "roots" | "setTheme" | "setContrast"
 >;
 
-type WiredEventBus = Parameters<typeof holdModeOnRoots>[1] & Parameters<ImportCarry["listen"]>[1];
+type WiredEventBus = Parameters<typeof holdModeOnRoots>[1] &
+    Parameters<ImportCarry["listen"]>[1] &
+    Parameters<LocalEditRecorder["wrap"]>[2];
 
 type RecoverableCommandStack = Parameters<typeof recoverFromFailedCommands>[0];
 
@@ -37,6 +40,7 @@ export class InstanceWiring {
     constructor(
         private readonly core: WiredCore,
         private readonly carry: ImportCarry,
+        private readonly localEdits: LocalEditRecorder,
         private readonly reporter: SurfaceReporter,
         private readonly options: InstanceWiringOptions,
     ) {}
@@ -47,6 +51,7 @@ export class InstanceWiring {
         const commandStack = this.core.optionalService<RecoverableCommandStack>("commandStack");
         if (commandStack) {
             recoverFromFailedCommands(commandStack, this.reporter);
+            this.localEdits.wrap(store, commandStack as unknown as RecordedCommandStack, eventBus);
         }
         if (mode !== undefined) {
             this.holdMode(store, eventBus, mode);

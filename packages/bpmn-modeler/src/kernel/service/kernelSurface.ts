@@ -29,6 +29,8 @@ import { GestureCarry } from "./gestureCarry";
 import { ImportCarry } from "./importCarry";
 import { InstanceWiring } from "./instanceWiring";
 import { LabelEditorCarry } from "./labelEditorCarry";
+import { LocalEditRecorder } from "./localEditRecorder";
+import { LocalEditReplay } from "./localEditReplay";
 import { MissingEngineModdleReport } from "./missingEngineModdleReport";
 import { PanelInputCarry } from "./panelInputCarry";
 import { PendingPanelInput } from "./pendingPanelInput";
@@ -66,7 +68,7 @@ export class KernelSurface {
 
     private readonly pendingInput: PendingPanelInput;
 
-    // Resumes in this order: panel input, the gesture, the search pad, then the label
+    // Resumes in this order: the committed local edits, panel input, the gesture, the search pad, then the label
     // editor, which a later command or selection change, such as the pad's preselect,
     // would complete. Panel input finishes later, once the panel drew its field again.
     private readonly carry: ImportCarry;
@@ -106,8 +108,10 @@ export class KernelSurface {
             onEditLost: options.onEditLost,
         });
         this.pendingInput = new PendingPanelInput(this.core);
+        const localEdits = new LocalEditRecorder();
         this.carry = new ImportCarry(
             [
+                new LocalEditReplay(localEdits, this.core, this.reporter),
                 new PanelInputCarry(this.pendingInput, this.core),
                 new GestureCarry(this.core),
                 new SearchPadCarry(this.core),
@@ -116,7 +120,7 @@ export class KernelSurface {
             this.reporter,
             new ElementNames(this.core),
         );
-        this.wiring = new InstanceWiring(this.core, this.carry, this.reporter, options);
+        this.wiring = new InstanceWiring(this.core, this.carry, localEdits, this.reporter, options);
         this.editing = new EditingGuard(this.core, this.carry, this.reporter);
         this.importDiagram = createDiagramImport((error) => this.reporter.reportError(error));
         this.missingEngineModdle = new MissingEngineModdleReport(

@@ -129,6 +129,51 @@ describe("lostInputReport", () => {
                 elementName: "Check order",
             },
         },
+        {
+            name: "a committed rename a peer overwrote, as the label edit it was",
+            loss: {
+                kind: "localEdit",
+                edit: "label",
+                elementId: "Task_1",
+                text: "Ship it",
+                reason: "changed",
+            },
+            report: {
+                edit: "labelEdit",
+                reason: "outsideChange",
+                elementId: "Task_1",
+                elementName: "Check order",
+                text: "Ship it",
+            },
+        },
+        {
+            name: "a committed property a peer overwrote, as panel input",
+            loss: {
+                kind: "localEdit",
+                edit: "property",
+                elementId: "Task_1",
+                key: "camunda:jobPriority",
+                text: "5",
+                reason: "changed",
+            },
+            report: {
+                edit: "panelInput",
+                reason: "outsideChange",
+                elementId: "Task_1",
+                elementName: "Check order",
+                text: "5",
+            },
+        },
+        ...(["move", "resize", "waypoints"] as const).map((edit) => ({
+            name: `a committed ${edit} when the re-import failed, as a gesture`,
+            loss: { kind: "localEdit", edit, elementId: "Task_1", reason: "failed" } as const,
+            report: {
+                edit: "gesture",
+                reason: "importFailed",
+                elementId: "Task_1",
+                elementName: "Check order",
+            } as const,
+        })),
     ])(
         "reports $name with the element's name before the import and its line",
         ({ loss, report }) => {
