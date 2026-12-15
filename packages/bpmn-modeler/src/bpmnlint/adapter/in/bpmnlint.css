@@ -88,13 +88,22 @@
 }
 
 /* The issue list: a popover on the raised surface. */
+.djs-container.bpmnlint-active {
+    /* The vendor colours the message and the rule with it; its default is bpmn-io's dark text in every mode. */
+    --bjsl-font-color: var(--modeler-text, hsl(225, 10%, 15%));
+}
+
 .djs-container.bpmnlint-active .bjsl-issues {
     padding: 10px 12px;
     border: 1px solid var(--modeler-line, hsl(225, 10%, 75%));
     border-radius: var(--modeler-radius-md, 3px);
     background: var(--modeler-surface-raised, hsl(0, 0%, 100%));
     box-shadow: var(--modeler-shadow-3, 0 1px 4px hsla(0, 0%, 0%, 30%));
-    color: var(--modeler-text, hsl(225, 10%, 15%));
+}
+
+/* A rule with documentation links to it; the vendor leaves the link in the browser's blue. */
+.djs-container.bpmnlint-active .bjsl-issues .rule a {
+    color: var(--modeler-link, hsl(205, 100%, 40%));
 }
 
 .djs-container.bpmnlint-active .bjsl-id-hint {
