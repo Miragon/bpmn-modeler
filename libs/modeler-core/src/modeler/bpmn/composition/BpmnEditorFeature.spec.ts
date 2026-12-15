@@ -1223,7 +1223,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             ]);
             expect(host.notifier.logged("warning")).toEqual([
                 expect.stringContaining(
-                    "it was not merged: merged, it would not be a valid BPMN diagram",
+                    "it was not merged: merged, it would not be a valid BPMN diagram,",
                 ),
             ]);
         });

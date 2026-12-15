@@ -1,4 +1,4 @@
-import type { CrossingEditVerdict } from "@miragon/bpmn-modeler-shared";
+import { type CrossingEditVerdict, flowsDetachedByMerge } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
 const REFERENCE_ATTRIBUTES = [
@@ -26,15 +26,16 @@ const REFERENCE_ELEMENTS = new Set([
 
 /**
  * The emulator's stand-in for the core's gate (`BpmnCrossingEditRules`): a
- * merge that changes the engine is refused, then one that does not parse or
- * holds a fault neither side had. bpmn-moddle warns for a duplicate id and an
- * unresolved reference; this checks the references above, as attributes and
- * as element text, and no other.
+ * merge that changes the engine or detaches a flow is refused, as there, then
+ * one that does not parse or holds a fault neither side had. bpmn-moddle warns
+ * for a duplicate id and an unresolved reference; this checks the references
+ * above, as attributes and as element text, and no other.
  */
 export function admitMergedBpmn(merged: string, ours: string, theirs: string): CrossingEditVerdict {
     if (detectEngineWithNamespaceFallback(merged) !== detectEngineWithNamespaceFallback(theirs)) {
         return "invalidMerge";
     }
+    if (flowsDetachedByMerge(merged, { ours, theirs }).length > 0) return "invalidMerge";
     const mergedFaults = faultsOf(merged);
     if (mergedFaults?.length === 0) return "admitted";
     const theirsFaults = faultsOf(theirs);

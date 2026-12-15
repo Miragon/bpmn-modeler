@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { misplacedElements } from "./mergedModel";
+import { edgesTouchTheirShapes, misplacedElements } from "./mergedModel";
 
 const NS = `xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0"`;
 
@@ -457,5 +457,73 @@ describe("misplacedElements", () => {
 
     it("answers undefined for a merged text that does not parse", () => {
         expect(misplacedElements(BASE, BASE, BASE, BASE.slice(0, -30))).toBeUndefined();
+    });
+});
+
+describe("edgesTouchTheirShapes", () => {
+    const NOTE = '<bpmn:textAnnotation id="Note_1" />';
+    const NOTE_SHAPE = [
+        '<bpmndi:BPMNShape id="Note_1_di" bpmnElement="Note_1">',
+        '  <dc:Bounds x="240" y="60" width="100" height="30" />',
+        "</bpmndi:BPMNShape>",
+    ];
+    const ASSOCIATION =
+        '<bpmn:association id="Association_1" sourceRef="Task_1" targetRef="Note_1" />';
+    const associationEdge = (fromY: number) => [
+        '<bpmndi:BPMNEdge id="Association_1_di" bpmnElement="Association_1">',
+        `  <di:waypoint x="290" y="${fromY}" />`,
+        '  <di:waypoint x="290" y="90" />',
+        EDGE_CLOSE,
+    ];
+    const withAssociation = (fromY: number) =>
+        model(
+            [...START, ...TASK_1, FLOW_1, NOTE, ASSOCIATION],
+            [
+                ...SHAPES,
+                ...NOTE_SHAPE,
+                EDGE_1_OPEN,
+                ...EDGE_1_WAYPOINTS,
+                EDGE_CLOSE,
+                ...associationEdge(fromY),
+            ],
+        );
+
+    it("passes a sequence flow drawn on both its shapes", () => {
+        expect(edgesTouchTheirShapes(BASE)).toBe(true);
+    });
+
+    it("flags a sequence flow that starts off its source", () => {
+        expect(edgesTouchTheirShapes(BASE.replace('x="188" y="200"', 'x="120" y="200"'))).toBe(
+            false,
+        );
+    });
+
+    it("counts every flow with a sourceRef and a targetRef, not only sequence flows", () => {
+        expect(edgesTouchTheirShapes(withAssociation(160))).toBe(true);
+        expect(edgesTouchTheirShapes(withAssociation(300))).toBe(false);
+    });
+
+    it("skips an edge whose element names its ends as children, as a data association does", () => {
+        const dataAssociationEdge = [
+            '<bpmndi:BPMNEdge id="DataAssociation_1_di" bpmnElement="DataAssociation_1">',
+            '  <di:waypoint x="0" y="0" />',
+            '  <di:waypoint x="10" y="10" />',
+            EDGE_CLOSE,
+        ];
+
+        expect(
+            edgesTouchTheirShapes(
+                model(
+                    [...START, ...TASK_1, FLOW_1],
+                    [
+                        ...SHAPES,
+                        EDGE_1_OPEN,
+                        ...EDGE_1_WAYPOINTS,
+                        EDGE_CLOSE,
+                        ...dataAssociationEdge,
+                    ],
+                ),
+            ),
+        ).toBe(true);
     });
 });
