@@ -26,6 +26,25 @@ interface Modeling {
 
 const NOTHING: CapturedInput = {};
 
+/** Fired after each replay, for measurements: what became of every step. */
+export const LOCAL_EDIT_REPLAYED_EVENT = "localEdit.replayed";
+
+export type ReplayOutcome = "applied" | "alreadyThere" | "dropped" | "threw";
+
+export interface LocalEditReplayed {
+    readonly notReplayable?: string;
+    readonly steps: readonly {
+        readonly kind: LocalEditStep["kind"];
+        readonly elementId: string;
+        readonly after: unknown;
+        readonly outcome: ReplayOutcome;
+    }[];
+}
+
+interface ReplayEventBus {
+    fire(event: string, payload: LocalEditReplayed): void;
+}
+
 /**
  * Applies the user's committed edits again after a re-import of an outside
  * change, each step on its own value, through modeling: the commands land on the
@@ -44,7 +63,16 @@ export class LocalEditReplay implements ImportCarryParticipant {
 
     capture(): CapturedInput {
         const window = this.recorder.take();
-        if (window.kind === "notReplayable" || window.edits.length === 0) {
+        if (window.kind === "notReplayable") {
+            const command = window.command;
+            return {
+                resume: () => {
+                    this.announce({ notReplayable: command, steps: [] });
+                    return [];
+                },
+            };
+        }
+        if (window.edits.length === 0) {
             return NOTHING;
         }
         return { resume: (outcome) => this.resume(window.edits, outcome) };
@@ -55,8 +83,10 @@ export class LocalEditReplay implements ImportCarryParticipant {
         outcome: ImportOutcome,
     ): readonly LocalInputLoss[] {
         const losses: LocalInputLoss[] = [];
+        const outcomes: LocalEditReplayed["steps"][number][] = [];
         for (const steps of edits) {
             const applied: LocalEditStep[] = [];
+            const decided: [LocalEditStep, ReplayOutcome][] = [];
             for (const step of steps) {
                 const live = restoresInputAfter(outcome)
                     ? this.liveValueOf(step)
@@ -64,17 +94,42 @@ export class LocalEditReplay implements ImportCarryParticipant {
                 const decision = localEditAcrossImport(step, live);
                 if (decision.kind === "apply") applied.push(step);
                 if (decision.kind === "drop") losses.push(decision.loss);
+                decided.push([
+                    step,
+                    decision.kind === "apply"
+                        ? "applied"
+                        : decision.kind === "drop"
+                          ? "dropped"
+                          : "alreadyThere",
+                ]);
             }
+            let threw = false;
             if (applied.length > 0) {
                 // A command that throws is reported by the command stack's recovery.
                 try {
                     this.apply(applied);
                 } catch (error) {
+                    threw = true;
                     this.reporter.reportError(error);
                 }
             }
+            for (const [step, stepOutcome] of decided) {
+                outcomes.push({
+                    kind: step.kind,
+                    elementId: step.elementId,
+                    after: step.after,
+                    outcome: threw && stepOutcome === "applied" ? "threw" : stepOutcome,
+                });
+            }
         }
+        this.announce({ steps: outcomes });
         return losses;
+    }
+
+    private announce(replayed: LocalEditReplayed): void {
+        this.services
+            .liveService<ReplayEventBus>("eventBus")
+            ?.fire(LOCAL_EDIT_REPLAYED_EVENT, replayed);
     }
 
     private registry(): ElementRegistry | undefined {

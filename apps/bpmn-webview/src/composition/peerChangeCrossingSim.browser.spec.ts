@@ -583,6 +583,11 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
 
                 const eventBus = surface.get<EventBus>("eventBus");
                 const saver = surface.get<XmlSaver>("bpmnjs");
+                const replays: LocalEditReplayed[] = [];
+                eventBus.on(LOCAL_EDIT_REPLAYED_EVENT, (event: unknown) => {
+                    const { notReplayable, steps } = event as LocalEditReplayed;
+                    replays.push({ notReplayable, steps });
+                });
                 const imports: ImportRecord[] = [];
                 let representedRevision = 0;
                 const canvasHas = (edit: LocalEdit): boolean =>
@@ -826,6 +831,42 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                             items.filter((item) => key(item) === value).length,
                         ]),
                     );
+                // Way 2: how often each edit was applied again; a second time means its replayed sync crossed again.
+                const replayedSteps = replays.flatMap((replay) => replay.steps);
+                const markerOfStep = (step: LocalEditReplayed["steps"][number]) =>
+                    markersIn(String(step.after ?? ""), "L").at(-1) ?? "?";
+                const appliedByMarker = new Map<string, number>();
+                for (const step of replayedSteps.filter((step) => step.outcome === "applied")) {
+                    const marker = markerOfStep(step);
+                    appliedByMarker.set(marker, (appliedByMarker.get(marker) ?? 0) + 1);
+                }
+                const reCrossings = [...appliedByMarker.values()].reduce(
+                    (sum, count) => sum + count - 1,
+                    0,
+                );
+                const hostNoticeMarkers = host.droppedWrites.flatMap((write) =>
+                    markersIn(write.content, "L").filter((m) => !write.hostText.includes(m)),
+                );
+                const pageNoticeMarkers = lostTexts.flatMap((loss) => markersIn(loss, "L"));
+                const noticed = [...new Set([...hostNoticeMarkers, ...pageNoticeMarkers])];
+                const replay = {
+                    events: replays.length,
+                    notReplayable: replays.filter((r) => r.notReplayable).length,
+                    steps: countBy(replayedSteps, (step) => step.outcome),
+                    replayedEdits: appliedByMarker.size,
+                    reCrossings,
+                    reCrossingsPerReplayedEdit: Number(
+                        (reCrossings / (appliedByMarker.size || 1)).toFixed(3),
+                    ),
+                    noticedMarkers: noticed.length,
+                    wrongNotices: noticed.filter((m) => finalText.includes(m)),
+                    wrongHostNotices: [...new Set(hostNoticeMarkers)].filter((m) =>
+                        finalText.includes(m),
+                    ).length,
+                    wrongPageNotices: [...new Set(pageNoticeMarkers)].filter((m) =>
+                        finalText.includes(m),
+                    ).length,
+                };
                 const restoreMs = localEdits.flatMap((edit) => {
                     if (edit.wipedByImport === undefined || !finalText.includes(edit.marker)) {
                         return [];
@@ -1095,6 +1136,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         preAndPost: predicted(meanAccept + meanPre),
                     },
                     hostMerges: HOST_MERGES,
+                    replay,
                     lostByElement: {
                         different: losses.filter((loss) => loss.element === "different").length,
                         same: losses.filter((loss) => loss.element === "same").length,
@@ -1289,7 +1331,170 @@ interface PageResult {
 /** Runs on the live webview before it is disposed; its text joins the pairs as a whole-text hunk. */
 type PageStrategy = (pair: PagePair, page: PairPage) => Promise<PageResult>;
 
+// packages/bpmn-modeler/src/kernel/service/localEditReplay.ts fires it after each replay.
+const LOCAL_EDIT_REPLAYED_EVENT = "localEdit.replayed";
+
+interface LocalEditReplayed {
+    readonly notReplayable?: string;
+    readonly steps: readonly {
+        kind: string;
+        elementId: string;
+        after?: unknown;
+        outcome: string;
+    }[];
+}
+
+function replayNoteOf(replays: readonly LocalEditReplayed[]): string {
+    if (replays.length === 0) return "none";
+    return replays
+        .map((replay) =>
+            replay.notReplayable
+                ? `notReplayable:${replay.notReplayable}`
+                : replay.steps.map((step) => `${step.kind}:${step.outcome}`).join("+") || "empty",
+        )
+        .join(";");
+}
+
+interface HistoryStack {
+    canUndo(): boolean;
+    canRedo(): boolean;
+}
+
+/** How an undo's text stands against the peer's and the local edit's properties. */
+function undoResultOf(opened: string, local: PairEdit, peer: PairEdit, undone: string): string {
+    if (undone === peer.text) return "peer";
+    const peerLost = propertyOutcomes(opened, opened, peer.text, undone)?.lost;
+    if (peerLost === undefined) return "doesNotParse";
+    if (peerLost.length > 0) return `revertsPeer(${peerLost.join(",")})`;
+    const localLost = propertyOutcomes(opened, local.text, opened, undone)?.lost ?? [];
+    return localLost.length > 0 ? "peerKept" : "localStillThere";
+}
+
+/**
+ * Plan section 4: Ctrl+Z (through the host's history step, as the VS Code key
+ * sends it) on the replayed step, a second Ctrl+Z on the then empty stack for
+ * the reset hint, then Ctrl+Y.
+ */
+async function undoProbe(
+    opened: string,
+    local: PairEdit,
+    peer: PairEdit,
+    replayed: string,
+    page: PairPage,
+): Promise<string[]> {
+    const { host, surface } = page.webview;
+    const stack = surface.get<HistoryStack>("commandStack");
+    const errorsBefore = host.loggedErrors.length;
+    const hint = document.querySelector<HTMLElement>(".undo-history-hint");
+    let hintsShown = 0;
+    const observer = new MutationObserver(() => {
+        if (hint && !hint.hidden) hintsShown++;
+    });
+    if (hint) observer.observe(hint, { childList: true, attributes: true });
+    const reached = (condition: () => boolean) =>
+        vi
+            .waitFor(() => expect(condition()).toBe(true), { timeout: 2_000, interval: 5 })
+            .then(() => true)
+            .catch(() => false);
+    try {
+        host.takeHistoryStep("undo");
+        const undid = await reached(() => stack.canRedo());
+        const afterUndo = await page.exportXML();
+        const undo = undid ? undoResultOf(opened, local, peer, afterUndo) : "nothingUndone";
+        const stepsLeft = stack.canUndo();
+        host.takeHistoryStep("undo");
+        await sim.pause(60);
+        const hintAfterEmptyUndo = hintsShown > 0;
+        host.takeHistoryStep("redo");
+        const redid = await reached(() => !stack.canRedo());
+        const afterRedo = await page.exportXML();
+        const redo = !redid
+            ? "nothingRedone"
+            : afterRedo === replayed
+              ? "replayed"
+              : (propertyOutcomes(opened, local.text, peer.text, afterRedo)?.lost ?? ["?"])
+                      .length === 0
+                ? "bothKept"
+                : "differs";
+        await reached(() => !host.hasMessagesInFlight() && host.text === afterRedo);
+        const threw = host.loggedErrors.length > errorsBefore;
+        return [
+            `undo=${threw ? "threw" : undo}`,
+            `redo=${redo}`,
+            `hint=${hintAfterEmptyUndo}`,
+            ...(stepsLeft ? ["stepsLeftAfterUndo"] : []),
+        ];
+    } finally {
+        observer.disconnect();
+    }
+}
+
 const PAGE_STRATEGIES: Record<string, PageStrategy> = {
+    // Way 2 on the real kernel path: the local edit on the live page, the peer's text
+    // through the host (the page's sync crosses it), the kernel's replay, the export.
+    pageReplay: async ({ opened, local, peer }, page) => {
+        const { host, surface } = page.webview;
+        if (host.text === peer.text) return { note: "skipped: the host held the peer's text" };
+        await page.importXML(opened);
+        const replays: LocalEditReplayed[] = [];
+        const onReplayed = (event: unknown) => {
+            const { notReplayable, steps } = event as LocalEditReplayed;
+            replays.push({ notReplayable, steps });
+        };
+        const eventBus = surface.get<EventBus>("eventBus");
+        eventBus.on(LOCAL_EDIT_REPLAYED_EVENT, onReplayed);
+        const lossesBefore = host.lostEdits.length;
+        const droppedBefore = host.droppedWrites.length;
+        try {
+            if (local.kind === "labelMove") {
+                // The move tool's command; the pairs' moveShape is a command no user gesture issues.
+                const element = surface
+                    .get<ElementRegistry>("elementRegistry")
+                    .get(local.elementId) as unknown as PairElement;
+                if (!element.label) throw new Error(`${local.elementId} has no external label`);
+                surface.get<PairModeling>("modeling").moveElements([element.label], {
+                    x: 10,
+                    y: 0,
+                });
+            } else {
+                page.makeEdit(local.kind, local.elementId, "L");
+            }
+            const made = await page.exportXML();
+            await page.receiveFromHost(peer.text);
+            await vi
+                .waitFor(() => expect(replays.length).toBeGreaterThan(0), {
+                    timeout: 1_000,
+                    interval: 5,
+                })
+                .catch(() => undefined);
+            const text = await page.exportXML();
+            const accepted = await vi
+                .waitFor(
+                    () => {
+                        expect(host.hasMessagesInFlight()).toBe(false);
+                        expect(host.text).toBe(text);
+                    },
+                    { timeout: 3_000, interval: 5 },
+                )
+                .then(() => true)
+                .catch(() => false);
+            const applied = replays.some((replay) =>
+                replay.steps.some((step) => step.outcome === "applied"),
+            );
+            const undoNotes = applied ? await undoProbe(opened, local, peer, text, page) : [];
+            const note = [
+                `replay=${replayNoteOf(replays)}`,
+                ...undoNotes,
+                `loss=${host.lostEdits.length - lossesBefore}`,
+                `hostDropped=${host.droppedWrites.length - droppedBefore}`,
+                ...(made === local.text ? [] : ["madeDiffers"]),
+                ...(accepted ? [] : ["hostDiffers"]),
+            ].join(" ");
+            return { text, note };
+        } finally {
+            eventBus.off(LOCAL_EDIT_REPLAYED_EVENT, onReplayed);
+        }
+    },
     // Upper bound of a replay: the local edit's intent made again on the peer's text,
     // so a rename appends its marker to the peer's name.
     pageRecipe: async ({ local, peer }, page) => {
