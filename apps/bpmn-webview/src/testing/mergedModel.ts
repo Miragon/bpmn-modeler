@@ -56,10 +56,95 @@ export function edgesTouchTheirShapes(xml: string): boolean {
     });
 }
 
+interface Box {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+// bpmn-js places an external label 7 px below an event; a gateway's hand-placed label sits 16 px above it.
+const LABEL_NEAR_PX = 20;
+
+/**
+ * Every external label lies within 20 px of what it names: a shape's label of
+ * the shape's bounds, an edge's label of one of its segments.
+ */
+export function labelsNearTheirShapes(xml: string): boolean {
+    return labelsFarFromTheirShapes(xml).length === 0;
+}
+
+/** The DI ids of the labels {@link labelsNearTheirShapes} finds too far. */
+export function labelsFarFromTheirShapes(xml: string): string[] {
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    const far: string[] = [];
+    for (const shape of parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNShape")) {
+        const label = labelBoxOf(shape);
+        const own = boxOf(directChild(shape, DC_NS, "Bounds"));
+        if (label && own && boxGap(label, own) > LABEL_NEAR_PX) far.push(shape.id);
+    }
+    for (const edge of parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNEdge")) {
+        const label = labelBoxOf(edge);
+        if (!label) continue;
+        const points = [...edge.getElementsByTagNameNS(DI_NS, "waypoint")].map((point) => ({
+            x: Number(point.getAttribute("x")),
+            y: Number(point.getAttribute("y")),
+        }));
+        const nearest = Math.min(
+            ...points.slice(1).map((end, index) => segmentBoxGap(points[index], end, label)),
+        );
+        if (!(nearest <= LABEL_NEAR_PX)) far.push(edge.id);
+    }
+    return far.sort();
+}
+
+function directChild(parent: Element, namespace: string, localName: string): Element | undefined {
+    return [...parent.children].find(
+        (child) => child.namespaceURI === namespace && child.localName === localName,
+    );
+}
+
+function labelBoxOf(diElement: Element): Box | undefined {
+    const label = directChild(diElement, BPMNDI_NS, "BPMNLabel");
+    return label && boxOf(directChild(label, DC_NS, "Bounds"));
+}
+
+function boxOf(bounds: Element | undefined): Box | undefined {
+    if (!bounds) return undefined;
+    return {
+        x: Number(bounds.getAttribute("x")),
+        y: Number(bounds.getAttribute("y")),
+        width: Number(bounds.getAttribute("width")),
+        height: Number(bounds.getAttribute("height")),
+    };
+}
+
+function boxGap(a: Box, b: Box): number {
+    const dx = Math.max(0, a.x - (b.x + b.width), b.x - (a.x + a.width));
+    const dy = Math.max(0, a.y - (b.y + b.height), b.y - (a.y + a.height));
+    return Math.hypot(dx, dy);
+}
+
+function segmentBoxGap(
+    from: { x: number; y: number },
+    to: { x: number; y: number },
+    box: Box,
+): number {
+    // 1 px samples are exact enough against a 20 px threshold.
+    const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y)));
+    let nearest = Number.POSITIVE_INFINITY;
+    for (let step = 0; step <= steps; step++) {
+        const x = from.x + ((to.x - from.x) * step) / steps;
+        const y = from.y + ((to.y - from.y) * step) / steps;
+        nearest = Math.min(nearest, boxGap({ x, y, width: 0, height: 0 }, box));
+    }
+    return nearest;
+}
+
 const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 
 /** An element's own content: its tag, attributes and children, each child with an id cut to `#id`. */
-interface OwnContent {
+export interface OwnContent {
     readonly tag: string;
     readonly attributes: ReadonlyMap<string, string>;
     readonly children: readonly Child[];
@@ -72,7 +157,7 @@ interface Child {
     readonly content?: OwnContent;
 }
 
-type Occurrence = OwnContent | "absent" | "twice";
+export type Occurrence = OwnContent | "absent" | "twice";
 
 /**
  * The ids of the elements, model and DI alike, whose own content in `merged`
@@ -188,14 +273,14 @@ function countOf(items: readonly string[], item: string): number {
 }
 
 // The tags of the children without an id that no text holds twice.
-function kindsHeldOnce(contents: readonly OwnContent[]): Set<string> {
+export function kindsHeldOnce(contents: readonly OwnContent[]): Set<string> {
     const kinds = new Set(contents.flatMap((own) => own.children.flatMap(kindOf)));
     return new Set(
         [...kinds].filter((kind) => contents.every((own) => countOfKind(own, kind) <= 1)),
     );
 }
 
-function onlyChildOf(own: OwnContent, kind: string): Occurrence {
+export function onlyChildOf(own: OwnContent, kind: string): Occurrence {
     return own.children.find((child) => child.content?.tag === kind)?.content ?? "absent";
 }
 
@@ -225,7 +310,7 @@ function doublesASingleContainer(sides: readonly OwnContent[], merged: OwnConten
     );
 }
 
-function holdsElements(own: OwnContent): boolean {
+export function holdsElements(own: OwnContent): boolean {
     return own.children.some((child) => !child.token.startsWith('"'));
 }
 
@@ -237,13 +322,13 @@ function kindOf(child: Child): string[] {
     return child.content ? [child.content.tag] : [];
 }
 
-function occurrenceIn(contents: ReadonlyMap<string, OwnContent[]>, id: string): Occurrence {
+export function occurrenceIn(contents: ReadonlyMap<string, OwnContent[]>, id: string): Occurrence {
     const found = contents.get(id) ?? [];
     if (found.length === 0) return "absent";
     return found.length > 1 ? "twice" : found[0];
 }
 
-function ownContents(xml: string): Map<string, OwnContent[]> | undefined {
+export function ownContents(xml: string): Map<string, OwnContent[]> | undefined {
     if (!isWellFormed(xml)) return undefined;
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
     const contents = new Map<string, OwnContent[]>();
