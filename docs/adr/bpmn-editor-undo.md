@@ -84,11 +84,15 @@ made it, so a co-writer's change came undone for everyone
   import)`. Script tabs edit through the page, so a stale page reported data from an old text (a
   script gone, which closes its tab). Once shown, the page gets the newest text again unmarked and
   imports it at once, right after a running import, or nothing when it already holds that revision,
-  so its history stays. A page edited since its last import (a script tab typed into over it)
-  waits only the shown window, and its edit moves a text that already waits for the hidden window
-  to the shown one: an import of a text that crossed its edit drops that edit from the page, and
-  every later edit clashed with the merged one and was dropped until the page imported the merge,
-  seconds later. Only the post's mark tells a show; an edit shortens the window and skips none. The
+  so its history stays. A page whose edit may still come back merged (a script tab typed into over
+  it) waits only the shown window, from the edit up to the import after the first one that started
+  after it, since that one may have crossed the edit's sync: an import of a text that crossed an
+  edit drops it from the page, and every later edit clashed with the merged one and was dropped
+  until the page imported the merge, seconds later. An edit moves a text that already waits for
+  the hidden window to a shown window after the edit, not sooner: the edit's sync goes out first,
+  and the host's merge of the two comes within that window and imports in place of the text (an
+  import queued in the edit's own task ran ahead of its sync and lost the edit). Only the post's
+  mark tells a show; an edit shortens the window and skips none. The
   core decides only hidden or shown (`documentDelivery`); the page owns the windows
   (`importWindowMs`, `importCadence`). Why the slower cadence: all BPMN pages share one
   renderer (VS Code gives a view type one origin), so a hidden import freezes every visible BPMN tab

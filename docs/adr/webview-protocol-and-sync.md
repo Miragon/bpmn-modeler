@@ -101,7 +101,9 @@ edit to it (85 % of the losses measured on
 [#2008](https://github.com/Miragon/bpmn-modeler/issues/2008#issuecomment-7539087390)), so:
 
 - **An edit is sent with its change.** The export runs in a microtask of the task whose change
-  triggered it, so a push, which arrives in a task of its own, never finds an edit waiting.
+  triggered it, so a push, which arrives in a task of its own, never finds an edit waiting. Nor
+  does an import an edit makes due: it waits for a timer task, never the edit's own (a hidden
+  page's waiting text, [BPMN editor undo](bpmn-editor-undo.md)).
   Changes of one task share an export, but a burst of key presses exports once per press
   ([#1677](https://github.com/Miragon/bpmn-modeler/issues/1677) has the cost); the DMN webview
   exports once per edit, and the template editor sends its text once per keystroke.
