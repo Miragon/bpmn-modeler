@@ -34,7 +34,44 @@ describe("scmDiffTabLabel", () => {
         expect(scmDiffTabLabel(before, after)).toBe(expected);
     });
 
-    it("names the file, so a diff tab restored with it still opens its panes as a diff", () => {
-        expect(diffTabLabelNamesFile(scmDiffTabLabel(MASTER, FEATURE), "order.bpmn")).toBe(true);
+    it.each<[string, DiffSideVersion, DiffSideVersion, string]>([
+        [
+            "a provider's versions it cannot name",
+            side("review:/repo/order.bpmn?base", { kind: "unknown" }),
+            side("review:/repo/order.bpmn?head", { kind: "unknown" }),
+            "order.bpmn ↔ order.bpmn",
+        ],
+        [
+            "the working tree against a version it cannot name",
+            side("review:/repo/order.bpmn?base", { kind: "unknown" }),
+            side("file:///repo/order.bpmn", { kind: "working-tree" }),
+            "order.bpmn ↔ order.bpmn",
+        ],
+    ])("titles %s as VS Code titles a diff given no title", (_case, before, after, expected) => {
+        expect(scmDiffTabLabel(before, after)).toBe(expected);
     });
+
+    it.each<[string, DiffSideVersion, DiffSideVersion]>([
+        ["two branches", MASTER, FEATURE],
+        [
+            "a change's base and the working tree",
+            side("git:/repo/order.bpmn?ref=~", { kind: "index-or-head" }),
+            side("file:///repo/order.bpmn", { kind: "working-tree" }),
+        ],
+        [
+            "HEAD and the index",
+            side("git:/repo/order.bpmn?ref=HEAD", ref("HEAD")),
+            side("git:/repo/order.bpmn?ref=", { kind: "index" }),
+        ],
+        [
+            "versions it cannot name",
+            side("review:/repo/order.bpmn?base", { kind: "unknown" }),
+            side("review:/repo/order.bpmn?head", { kind: "unknown" }),
+        ],
+    ])(
+        "names the file for %s, so a diff tab restored with it still opens its panes as a diff",
+        (_case, before, after) => {
+            expect(diffTabLabelNamesFile(scmDiffTabLabel(before, after), "order.bpmn")).toBe(true);
+        },
+    );
 });

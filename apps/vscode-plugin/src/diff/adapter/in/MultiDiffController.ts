@@ -1,13 +1,13 @@
-import { dirname } from "path";
-import { commands, ExtensionContext, TabInputTextDiff, Uri, window, workspace } from "vscode";
+import { commands, ExtensionContext, TabInputTextDiff, Uri, window } from "vscode";
 
 import {
     DiagramDiffChoice,
     diagramDiffChoices,
+    diagramDiffOffer,
     DiffFileExtension,
     NO_DIAGRAM_DIFF_IN_COMPARISON_TEXT,
     NotifierPort,
-    PICK_DIAGRAM_DIFF_PLACEHOLDER,
+    PickerPort,
 } from "@miragon/bpmn-modeler-core";
 import type { DiffController } from "./DiffController";
 
@@ -15,6 +15,8 @@ export const OPEN_DIAGRAM_DIFF_COMMAND = "bpmn-modeler.openDiagramDiff";
 
 /** Whether the active editor is a multi diff editor that compares a diagram, for the button's `when`. */
 export const MULTI_DIFF_SHOWS_DIAGRAMS_KEY = "bpmn-modeler.multiDiffShowsDiagrams";
+
+type DiagramDiffOpener = Pick<DiffController, "extension" | "openScmDiff">;
 
 interface ComparedUris {
     readonly before: Uri;
@@ -36,12 +38,17 @@ interface ComparedDiagram extends ComparedUris {
  * diagram's versions with `vscode.diff`, which the diagram diff resolves.
  */
 export class MultiDiffController {
+    private readonly diffs: ReadonlyMap<DiffFileExtension, DiagramDiffOpener>;
+
     private showsDiagrams: boolean | undefined;
 
     constructor(
-        private readonly diffs: Record<DiffFileExtension, Pick<DiffController, "openScmDiff">>,
+        diffs: readonly DiagramDiffOpener[],
         private readonly notifier: NotifierPort,
-    ) {}
+        private readonly picker: PickerPort,
+    ) {
+        this.diffs = new Map(diffs.map((diff) => [diff.extension, diff]));
+    }
 
     register(context: ExtensionContext): void {
         context.subscriptions.push(
@@ -54,27 +61,18 @@ export class MultiDiffController {
 
     async openDiagramDiff(): Promise<void> {
         const diagrams = this.activeDiagrams();
-        const diagram = diagrams.length === 1 ? diagrams[0] : await this.pick(diagrams);
+        const offer = diagramDiffOffer(diagrams.map(({ choice }) => choice));
+        if (offer.kind === "none") {
+            this.notifier.showInfo(NO_DIAGRAM_DIFF_IN_COMPARISON_TEXT);
+            return;
+        }
+        const after =
+            offer.kind === "single" ? offer.after : await this.picker.choose(offer.prompt);
+        const diagram = diagrams.find(({ choice }) => choice.after === after);
         if (!diagram) {
             return;
         }
-        await this.diffs[diagram.choice.extension].openScmDiff(diagram.before, diagram.after);
-    }
-
-    private async pick(diagrams: ComparedDiagram[]): Promise<ComparedDiagram | undefined> {
-        if (diagrams.length === 0) {
-            this.notifier.showInfo(NO_DIAGRAM_DIFF_IN_COMPARISON_TEXT);
-            return undefined;
-        }
-        const picked = await window.showQuickPick(
-            diagrams.map((diagram) => ({
-                label: diagram.choice.fileName,
-                description: folderOf(Uri.file(diagram.after.path)),
-                diagram,
-            })),
-            { placeHolder: PICK_DIAGRAM_DIFF_PLACEHOLDER },
-        );
-        return picked?.diagram;
+        await this.diffs.get(diagram.choice.extension)?.openScmDiff(diagram.before, diagram.after);
     }
 
     private activeDiagrams(): ComparedDiagram[] {
@@ -84,8 +82,9 @@ export class MultiDiffController {
             compared.map(({ before, after }) => ({
                 before: before.toString(),
                 after: after.toString(),
+                path: after.path,
             })),
-            Object.keys(this.diffs) as DiffFileExtension[],
+            [...this.diffs.keys()],
         );
         return choices.map((choice) => ({ ...byAfter.get(choice.after)!, choice }));
     }
@@ -109,9 +108,4 @@ function comparedUrisOf(input: unknown): ComparedUris[] {
     return textDiffs
         .filter((diff): diff is TabInputTextDiff => diff instanceof TabInputTextDiff)
         .map(({ original, modified }) => ({ before: original, after: modified }));
-}
-
-function folderOf(file: Uri): string {
-    const folder = dirname(workspace.asRelativePath(file));
-    return folder === "." ? "" : folder;
 }

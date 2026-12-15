@@ -2,11 +2,18 @@ import { type DiffOrigin, diffOriginSupports } from "@miragon/bpmn-modeler-types
 
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { DiffRevision, DiffSideVersion, readsHead, revisionName } from "./DiffRevision";
-import { compareTabLabel } from "./diffTabLabel";
+import { compareTabLabel, diffTabLabelNamesFile } from "./diffTabLabel";
 
-/** The title of an SCM diff tab the extension opens itself, as VS Code's Git extension titles its own. */
+/**
+ * The title of an SCM diff tab the extension opens itself, as VS Code's Git
+ * extension titles its own. Without a version to name it is titled as VS Code
+ * titles a diff given no title: a bare file name is no diff tab's label, so
+ * the restored tab's panes would open as editors.
+ */
 export function scmDiffTabLabel(before: DiffSideVersion, after: DiffSideVersion): string {
-    return diffVersionsLabel("scm", before, after);
+    const label = diffVersionsLabel("scm", before, after);
+    const fileName = uriDisplayName(after.uri);
+    return diffTabLabelNamesFile(label, fileName) ? label : compareTabLabel(fileName, fileName);
 }
 
 /**

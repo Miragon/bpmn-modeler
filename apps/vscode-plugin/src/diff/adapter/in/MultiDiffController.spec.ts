@@ -1,19 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { executeCommand, showQuickPick, registered, tabListeners, tabState, fakeUri } = vi.hoisted(
-    () => ({
-        executeCommand: vi.fn(),
-        showQuickPick: vi.fn(),
-        registered: new Map<string, () => Promise<void>>(),
-        tabListeners: [] as (() => void)[],
-        tabState: { activeInput: undefined as unknown },
-        /** A vscode `Uri` stand-in for an unencoded URI string. */
-        fakeUri: (value: string) => ({
-            path: value.replace(/^[a-z]+:(\/\/[^/]*)?/, "").split(/[?#]/)[0],
-            toString: () => value,
-        }),
+const { executeCommand, registered, tabListeners, tabState, fakeUri } = vi.hoisted(() => ({
+    executeCommand: vi.fn(),
+    registered: new Map<string, () => Promise<void>>(),
+    tabListeners: [] as (() => void)[],
+    tabState: { activeInput: undefined as unknown },
+    /** A vscode `Uri` stand-in for an unencoded URI string. */
+    fakeUri: (value: string) => ({
+        path: value.replace(/^[a-z]+:(\/\/[^/]*)?/, "").split(/[?#]/)[0],
+        toString: () => value,
     }),
-);
+}));
 
 vi.mock("vscode", () => {
     class TabInputTextDiff {
@@ -36,7 +33,6 @@ vi.mock("vscode", () => {
             executeCommand: (...args: unknown[]) => executeCommand(...args),
         },
         window: {
-            showQuickPick: (...args: unknown[]) => showQuickPick(...args),
             tabGroups: {
                 activeTabGroup: {
                     get activeTab() {
@@ -47,19 +43,17 @@ vi.mock("vscode", () => {
                 onDidChangeTabGroups: onTabsChanged,
             },
         },
-        workspace: {
-            asRelativePath: (uri: { path: string }) => uri.path.replace(/^\/repo\//, ""),
-        },
-        Uri: {
-            file: (path: string) => fakeUri(`file://${path}`),
-        },
     };
 });
 
 import { TabInputTextDiff } from "vscode";
 
-import { NO_DIAGRAM_DIFF_IN_COMPARISON_TEXT } from "@miragon/bpmn-modeler-core";
-import { RecordingNotifier } from "@miragon/bpmn-modeler-core/testing";
+import { type ChoicePrompt, NO_DIAGRAM_DIFF_IN_COMPARISON_TEXT } from "@miragon/bpmn-modeler-core";
+import {
+    type PromptAnswers,
+    RecordingNotifier,
+    ScriptedPicker,
+} from "@miragon/bpmn-modeler-core/testing";
 
 import {
     MULTI_DIFF_SHOWS_DIAGRAMS_KEY,
@@ -86,16 +80,17 @@ function multiDiff(...pairs: (typeof ORDER)[]) {
     return { textDiffs: pairs.map(([before, after]) => new TextDiff(before, after)) };
 }
 
-function setup() {
-    const bpmn = { openScmDiff: vi.fn().mockResolvedValue(undefined) };
-    const dmn = { openScmDiff: vi.fn().mockResolvedValue(undefined) };
+function setup(promptAnswers: PromptAnswers = {}) {
+    const bpmn = { extension: ".bpmn", openScmDiff: vi.fn().mockResolvedValue(undefined) };
+    const dmn = { extension: ".dmn", openScmDiff: vi.fn().mockResolvedValue(undefined) };
     const notifier = new RecordingNotifier();
-    new MultiDiffController({ ".bpmn": bpmn, ".dmn": dmn } as never, notifier).register({
+    const picker = new ScriptedPicker(promptAnswers);
+    new MultiDiffController([dmn, bpmn] as never, notifier, picker).register({
         subscriptions: [],
     } as never);
     const run = () => registered.get(OPEN_DIAGRAM_DIFF_COMMAND)!();
     const changeTabs = () => tabListeners.forEach((listener) => listener());
-    return { bpmn, dmn, notifier, run, changeTabs };
+    return { bpmn, dmn, notifier, picker, run, changeTabs };
 }
 
 const shownDiagramsKey = () =>
@@ -107,7 +102,6 @@ const shownDiagramsKey = () =>
 
 beforeEach(() => {
     executeCommand.mockReset();
-    showQuickPick.mockReset();
     registered.clear();
     tabListeners.length = 0;
     tabState.activeInput = undefined;
@@ -116,28 +110,25 @@ beforeEach(() => {
 describe("MultiDiffController", () => {
     it("opens the one changed diagram of a branch comparison in its diagram diff", async () => {
         tabState.activeInput = multiDiff(HANDLER, ORDER);
-        const { bpmn, dmn, run } = setup();
+        const { bpmn, dmn, picker, run } = setup();
 
         await run();
 
-        expect(showQuickPick).not.toHaveBeenCalled();
+        expect(picker.prompts).toEqual([]);
         expect(bpmn.openScmDiff).toHaveBeenCalledWith(ORDER[0], ORDER[1]);
         expect(dmn.openScmDiff).not.toHaveBeenCalled();
     });
 
     it("lets the user pick among several changed diagrams and opens the picked one in its format's diff", async () => {
         tabState.activeInput = multiDiff(ORDER, HANDLER, RATES);
-        showQuickPick.mockImplementation(async (items: { label: string }[]) =>
-            items.find(({ label }) => label === "rates.dmn"),
-        );
-        const { bpmn, dmn, run } = setup();
+        const { bpmn, dmn, picker, run } = setup({ diagramDiff: RATES[1].toString() });
 
         await run();
 
-        const [items] = showQuickPick.mock.calls[0] as [{ label: string; description: string }[]];
-        expect(items.map(({ label, description }) => [label, description])).toEqual([
-            ["order.bpmn", "flows"],
-            ["rates.dmn", ""],
+        const [prompt] = picker.prompts[0].args as [ChoicePrompt<string>];
+        expect(prompt.items.map(({ label, path }) => [label, path])).toEqual([
+            ["order.bpmn", "/repo/flows/order.bpmn"],
+            ["rates.dmn", "/repo/rates.dmn"],
         ]);
         expect(dmn.openScmDiff).toHaveBeenCalledWith(RATES[0], RATES[1]);
         expect(bpmn.openScmDiff).not.toHaveBeenCalled();
@@ -145,7 +136,6 @@ describe("MultiDiffController", () => {
 
     it("opens nothing when the user dismisses the pick", async () => {
         tabState.activeInput = multiDiff(ORDER, RATES);
-        showQuickPick.mockResolvedValue(undefined);
         const { bpmn, dmn, run } = setup();
 
         await run();

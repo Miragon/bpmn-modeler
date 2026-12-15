@@ -34,7 +34,8 @@ export function register(
         DMN_COMPARE,
     ).register(context);
     new MultiDiffController(
-        { ".bpmn": handles.diffController, ".dmn": handles.dmnDiffController },
+        [handles.diffController, handles.dmnDiffController],
         deps.notifier,
+        deps.picker,
     ).register(context);
 }

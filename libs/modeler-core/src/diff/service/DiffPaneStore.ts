@@ -4,8 +4,8 @@ import { MergePaneUris } from "../port/MergeSidesView";
 import { DiffSession } from "./DiffSession";
 
 /**
- * Milliseconds a pre-registered `compare-files`, `merge` or `merge-result` session stays alive
- * with no panes attached before it is swept.  Covers the "user triggered the command
+ * Milliseconds a pre-registered session stays alive with no panes attached
+ * before it is swept.  Covers the "user triggered the command
  * but the diff tab never opened" edge case.  Longer than any realistic
  * `vscode.diff` → `resolveCustomTextEditor` latency; short enough that
  * registering the same pair again after a cancel works without collisions.
