@@ -70,7 +70,7 @@ search pad, label editor), and tells each resume whether the import failed; what
 Each loss, and each command the kernel stops below, goes to the reporter as a lost-edit report: its
 kind, reason, element id and name and the dropped text. The in-repo `onEditLost` sink gets it
 instead of `onWarning`, which otherwise gets the same line; the BPMN page sends it to its host,
-which shows the notice ([Telling the user about a lost edit](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit)).
+which shows the notice ([Telling the user about a lost edit](lost-edit-notices.md)).
 The carry reads the shown names at every clear, before the participants capture, because
 cancelling panel input leaves its value in the element; a loss names its element as it was then,
 else as the import drew it. A drag holds a registry id (an external label's is `<id>_label`), so

@@ -84,7 +84,7 @@ made it, so a co-writer's change came undone for everyone
   IntelliJ keeps its JCEF page and reports no visibility. Script-tab edits still reach the page,
   which syncs each at the revision it last imported: every merge leaves that revision further
   behind, so the core keeps the text the page reported importing however many follow
-  ([Revision text history](webview-protocol-and-sync.md)), and each edit is in the `.bpmn` at
+  ([Revision text history](crossing-edits.md#revision-text-history)), and each edit is in the `.bpmn` at
   once ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until
   the page is shown was rejected: saves, deploys and closing the hidden diagram missed them.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot

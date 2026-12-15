@@ -15,7 +15,6 @@ core/host seam (ports, core-built text, features built once) is in
 
 - [Protocol](#protocol)
 - [Document sync and flush](#document-sync-and-flush)
-- [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit)
 - [Bundle and CSP](#bundle-and-csp)
 
 ## Decision
@@ -118,28 +117,12 @@ edit to it (85 % of the losses measured on
   the standalone app the core merges a BPMN one by line in the editor queue, against the last text
   of its revision, and the document's change wins a clash ([Crossing edits](crossing-edits.md)).
   IntelliJ, DMN and Form drop them as stale, the import replaces the edit on the canvas, and the
-  user gets the notice of [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit).
+  user gets the notice of [Telling the user about a lost edit](lost-edit-notices.md).
   While a peer types, most local edits cross a waiting text. A save during a stream that never
   pauses keeps the host's document (`host-updated`).
-- **Revision text history.** The core keeps, per editor session, the last text of each of its last
-  16 revisions (at most 8 Mi characters), so the merge finds the text a stale edit was made on. A
-  page syncs at the revision it last imported and reports each import: `WebviewDocumentSync` posts
-  `DocumentImportedCommand` once any sync exported before the import went out, and the core runs it
-  in the editor queue behind the syncs before it. Past the limits the core keeps the newest revision
-  and the newest one the page reported or synced at, however many follow while the page is hidden.
-  Each revision sent since is kept before any other until reported, but within the limits, oldest
-  first: a page that never reports (Form, whose edits are not merged; a crashed page) holds no more.
-  Guessing it (the first sent, then the last synced at) dropped the edit of a page that imported a
-  revision without syncing there. Cost: one message per import; IntelliJ's template preview and the
-  browser previews ignore it. A revision's text is the core's read, then each page sync, save flush
-  or empty-file initialization the document holds at that revision, and the text of each merge
-  attempt. Echoes, writes answered `stale` or `refused` and `latestDocumentSync` (it holds refused
-  syncs too) never enter. A core write while the page may still show the text before it (IntelliJ's
-  BPMN engine version write, the Form engine write) closes the revision, as an edit there may be
-  made on the older text. Where the core counts the revisions, the BPMN engine version write instead
-  migrates the current text in the editor queue and advances the revision after it, so an edit made
-  on either text is merged. Cost: one entry while editing alone, about 4.3 MiB (500 nodes) or 7.6
-  MiB (2000) per editor after outside changes, and a page far behind keeps one text more.
+- **Revision text history.** A page syncs at the revision it last imported and reports each
+  import, so the core keeps the text such a sync is merged against
+  ([Crossing edits](crossing-edits.md#revision-text-history)).
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through
@@ -240,81 +223,6 @@ widen every `PageEditLoss` reader; so the lost-edit notice says the content cann
   new model; the user reopens the editor. A new session on an emptied document (a reopened editor,
   an IntelliJ bridge restart, an Orca tab opened mid-replace) or one emptied before its first
   display counts as a new file, and the first pick or edit writes a model into the room.
-
-### Telling the user about a lost edit
-
-The write port answers `applied`, `unchanged`, `refused` or `stale`, and `unchanged` only when the
-document holds the written text afterwards: the bridge reads IntelliJ's "accepted, not changed"
-as `refused` unless its mirror holds the text, because IntelliJ answers so for a disposed project
-too. `stale` comes from the core when it knows a newer revision before the write or by the time the host refuses it, and from IntelliJ, which
-counts an outside change before its debounce tells the core (the reply's `staleRevision`), so one
-loss reads the same on both hosts. A modeler service's sync adds `failed` (the write threw, and the
-service showed its error). The core no longer drops a stale sync before
-its handler; the handler answers it, so one place sees every outcome.
-
-`DroppedEditNotices` (`modeler-core`, `editorSession`) is the one channel. A stale or refused sync,
-a stale or refused save-flush write and an export the page marks `documentSyncFailed` each log a
-line and report a drop. Nothing is reported for an `applied` or `unchanged` write, a write whose
-text the document holds anyway (line endings aside), a `failed` one, or an outcome that lands after
-its session closed or was replaced (the close or reload flush owns that edit). Reporting never
-awaits the notice and never throws: it runs inside the editor's sync queue.
-
-- **One warning per editor and window.** The first drop opens a fixed 1 s window; every drop in it
-  joins one `ActionNotice` with a Show Log action, so each notice shows within 1 s of its first
-  drop. A quiet-gap window was rejected: drops 250 ms apart never close a 250 ms gap, and drops
-  just under it split a burst in two.
-- **An open notice covers later drops for 30 s.** No window folds every burst within a second
-  (a burst may straddle two windows), and on a host that does not merge a typing peer drops most
-  local edits, which would raise a notice about every second. Drops it covers are logged, and
-  Show Log lists them. The 30 s cap
-  keeps a warning left in VS Code's notification centre, whose promise stays pending, from hiding
-  later drops for good. The value is a judgment, not measured. IntelliJ caps it the same way: it
-  answers only when the user picks the action or clears the notice from the Notifications tool
-  window, where a hidden balloon stays, so identical warnings can gather there, one per 30 s of drops.
-- **Surface.** A warning notification, per the UX table: the user cannot ignore an edit that
-  vanished, the status bar auto-hides and is not for acknowledgement, and nothing blocks the
-  workflow, so not an error. The text is built in the core and names the file and the reason, but
-  no count, because one edit can be dropped twice (its sync and its save flush); a stale revision
-  never names a peer, because the user's own text editor, an undo, format-on-save or Git cause one
-  as often. IntelliJ's Show Log opens `idea.log` at its end, where the bridge's log lines go.
-- **The page's own losses.** The BPMN page reports a label being typed, panel input or a held drag
-  that an import of an outside change replaced or a failed re-import ended, and a command the
-  kernel stopped because it threw, on its `LogWarningCommand` with a `lostEdit` field (kind,
-  reason, element id and name, dropped text), as a failed export marks its `LogErrorCommand`. One
-  message carries both, so the line is logged once, by the page, and no host reads log text; a new
-  command was rejected because it is two messages for one event and a route in every host's table.
-  The loss has one home that the kernel's report extends and the protocol carries (`PageEditLoss`
-  in `@miragon/bpmn-modeler-types`); it pairs a stopped command only with `commandFailed` and an
-  edit the read-only canvas refused (`refusedEdit`) only with `documentUnreadable`, so the core's
-  reader refuses a pair whose notice would contradict itself.
-  The kernel names the element as the user saw it, before the import, else after it. The core maps
-  an outside change to `staleRevision`, so a page loss and a host stale drop in one window read as
-  one cause, and adds `importFailed` and `commandFailed`. One drop names its element (its name,
-  else its id) and the text, clipped to 40 characters; several name up to three elements. A
-  stopped command reads "An edit", not "your": the page's own alignment, add-ons and templates run
-  commands through the same stack. A surface build's lost edits are held with its warnings until
-  the build is kept, so a plugin build the page discards raises no notice
-  ([add-ons](bpmn-plugins.md#ownership)). Only `BpmnEditorFeature` routes the field; a DMN or template
-  page that starts setting it needs its feature to route `pageEditLossHandler` too. "Within 1 s"
-  counts from when the kernel decides the loss: a panel loss settles up to about 1 s after its
-  import, once the panel drew the field again.
-
-Costs: a host drop names elements only for a refused merge. IntelliJ forwards a page sync made
-before an outside change instead of dropping it in Kotlin, so it shows the same notice
-([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
-a sync without a revision, which no shipped page sends, is still dropped silently, and so is a page
-sync while the bridge is down, unless a reliable frame waits ahead of it in Kotlin's outbound queue,
-or when that queue is full.
-Orca's documents have no
-revisions and its host plumbing owns the document, so it shows none, and none for the page's
-losses either, though its BPMN canvas re-imports through the same carry and watching an agent write
-is where a loss while typing is most likely: it would need an in-frame notice widget, a fold of its
-own or a dependency on the core's pure entry, and its own silent export drops would belong in the
-same notice ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). Its read-only canvas
-says why in the banner alone: an edit it refuses is not reported. A drop seen by
-both the page and the host folds into one notice only within one window. A page loss that an open
-notice covers is named only in the log. No host text goes through `newDiagram` any more: an emptied
-document locks the canvas, which ends held input and reports it as `importFailed`.
 
 ### Bundle and CSP
 

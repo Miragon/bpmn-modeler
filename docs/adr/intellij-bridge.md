@@ -195,7 +195,7 @@ mutation.
   the revision so a restart cannot reset the protection.
 - Kotlin forwards a page sync made at a revision below the Document's instead of
   dropping it, so the core shows the
-  [lost-edit notice](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+  [lost-edit notice](lost-edit-notices.md).
   The forward runs off the EDT and is no guard: the core answers `stale` when it
   knows the newer revision, and otherwise writes at the sync's revision, which the
   write check on the EDT refuses because the listener advances the revision before
@@ -226,7 +226,7 @@ mutation.
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the
-  [lost-edit notice](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+  [lost-edit notice](lost-edit-notices.md).
   Accepted cost: Change Engine Version blames a failed edit on a change made while the
   user picked a version.
 - The read-only canvas of a document the page cannot read needs nothing in Kotlin: the page

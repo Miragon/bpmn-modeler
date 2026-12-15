@@ -1,17 +1,16 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-14
+- Last reviewed: 2026-12-15
 
 ## Context
 
 Under live sync a peer's change reaches the host while the page's own edit is on its way. The
 page sends that edit at the revision it was made on, so the host finds it made against a replaced
 revision: a crossing edit. Dropping it loses the user's work although, most of the time, the two
-changed different elements. How the page sends edits and imports host texts, and the revision
-text history this merge reads, are in [Webview protocol and sync](webview-protocol-and-sync.md#document-sync-and-flush);
-the notice for an edit that is still dropped is in
-[Telling the user about a lost edit](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+changed different elements. How the page sends edits and imports host texts is in
+[Webview protocol and sync](webview-protocol-and-sync.md#document-sync-and-flush); the notice for
+an edit that is still dropped is in [Telling the user about a lost edit](lost-edit-notices.md).
 
 ## Decision
 
@@ -99,6 +98,40 @@ two children that start alike where the element allows both; the user's edit is 
 the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
 then lands on the other side of it.
+
+### Revision text history
+
+The core keeps, per editor session, the last text of each of its last 16 revisions (at most 8 Mi
+characters), so the merge finds the text a stale edit was made on: the core's read, then each page
+sync, save flush or empty-file initialization the document holds at that revision, and the text of
+each merge attempt. Echoes, writes answered `stale` or `refused` and `latestDocumentSync` (it holds
+refused syncs too) never enter. A core write while the page may still show the text before it
+(IntelliJ's BPMN engine version write, the Form engine write) closes the revision, as an edit there
+may be made on the older text. Where the core counts the revisions, the BPMN engine version write
+instead migrates the current text in the editor queue and advances the revision after it, so an
+edit made on either text is merged. Cost: one entry while editing alone, about 4.3 MiB (500 nodes)
+or 7.6 MiB (2000) per editor after outside changes.
+
+- **The page reports each import** (`DocumentImportedCommand`), after any sync it made before, as
+  it syncs at the revision it last imported; a sync at a revision counts as a report. Guessing that
+  revision (the first sent, then the last synced at) dropped the edit of a page that imported a
+  revision and was hidden or reloaded before it synced there
+  ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)).
+- **Kept past every limit:** the newest revision, the newest one the page reported, and the oldest
+  one sent to it since, which it imports first unless busy, however many follow while it is hidden.
+- **Sends have limits of their own.** Every other revision sent since stays until the page reports
+  it or a newer one, within a second 16 revisions and 8 Mi characters the other texts do not share.
+  Sharing them dropped a send whose report was still on its way after about 15 more sends, or one
+  more of a 3 Mi-character file. No bound was rejected: a page whose imports keep failing reports
+  none. Flow control (one unreported send per page) would make this exact but stalls a page that
+  misses a report. Cost: memory up to twice the limits plus three texts; a page busy with an import
+  of neither its oldest nor its newest send while more than 16 others follow loses an edit there.
+- **Sessions and pages.** A report from a replaced or disposed session is dropped, like its texts.
+  A page reloaded in the same session leaves the old page's report until the new page reports its
+  first import, which comes before its first sync: one text stays longer.
+- **Hosts.** BPMN, DMN and template pages report; IntelliJ's bridge forwards the message like every
+  other page message. Form pages, whose edits are not merged, Orca (no revisions), IntelliJ's
+  template preview and the browser previews send or route none, and lose nothing by it.
 
 ### What an edit writes
 
