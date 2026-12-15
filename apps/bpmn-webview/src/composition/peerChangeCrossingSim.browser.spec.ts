@@ -58,7 +58,10 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * counts kept local edits whose marker is not in their element's name. A run
  * only renames, so it cannot make the append-and-label shape the pairs find.
  *
- * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
+ * Each run logs one `PEER_SIM_RESULT {json}` line. `longestTaskPerCrossingMs`
+ * is the longest page task (Chromium reports them from 50 ms, else 0) from a
+ * crossing text's receipt to the page's next written sync; a crossing is an
+ * import that wiped a local edit. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
  * which the command above does not set. A run takes its duration
  * plus the boots and an import check per merged text: one 60 s run on the
@@ -550,6 +553,17 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 ].sort((a, b) => a.at - b.at);
 
                 // --- observers ---
+                // Chromium reports a task from 50 ms; a crossing without one blocked the page less.
+                const longTasks: Array<{ start: number; end: number }> = [];
+                const longTaskObserver = new PerformanceObserver((list) => {
+                    for (const entry of list.getEntries()) {
+                        longTasks.push({
+                            start: entry.startTime,
+                            end: entry.startTime + entry.duration,
+                        });
+                    }
+                });
+                longTaskObserver.observe({ type: "longtask" });
                 const receipts: FileReceipt[] = [];
                 const onMessage = (event: MessageEvent): void => {
                     const data = event.data as { type?: string; documentRevision?: number };
@@ -667,6 +681,7 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                 await sim.pause(500);
                 const runEndedAt = performance.now() - startedAt;
                 window.removeEventListener("message", onMessage, true);
+                longTaskObserver.disconnect();
 
                 // --- outcome ---
                 const finalText = host.text;
@@ -816,6 +831,40 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         .find((record) => record.incoming.includes(edit.marker));
                     return restore?.doneAt === undefined ? [] : [restore.doneAt - wipe.startedAt];
                 });
+
+                // A crossing: an import that wiped a local edit, from the text's receipt to
+                // the page's first written sync after it, and never past the next receipt.
+                const longestTaskIn = (from: number, to: number) =>
+                    longTasks
+                        .filter((task) => task.end > from && task.start < to)
+                        .reduce((longest, task) => Math.max(longest, task.end - task.start), 0);
+                const windowOf = (record: ImportRecord) => {
+                    const from = record.receiptAt ?? record.startedAt;
+                    const doneAt = record.doneAt ?? record.startedAt;
+                    const written = host.syncs.find(
+                        (sync) =>
+                            sync.at >= doneAt &&
+                            (sync.outcome === "accepted" || sync.outcome === "merged"),
+                    )?.at;
+                    const nextReceipt = receipts.find((receipt) => receipt.at > from)?.at;
+                    const to = Math.min(
+                        Math.max(written ?? doneAt, doneAt),
+                        nextReceipt !== undefined && nextReceipt > doneAt
+                            ? nextReceipt
+                            : Number.POSITIVE_INFINITY,
+                    );
+                    return { from, to };
+                };
+                const crossingRecords = imports.filter(
+                    (record) => record.wiped.length > 0 && record.doneAt !== undefined,
+                );
+                const longestTaskPerCrossing = crossingRecords.map((record) => {
+                    const { from, to } = windowOf(record);
+                    return longestTaskIn(from, to);
+                });
+                const longestTaskPerImport = imports
+                    .filter((record) => record.doneAt !== undefined)
+                    .map((record) => longestTaskIn(record.startedAt, record.doneAt ?? 0));
 
                 const importDurations = imports
                     .filter((record) => record.doneAt !== undefined)
@@ -1019,6 +1068,21 @@ describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
                         flush: landed.filter((entry) => entry.via === "flush").length,
                     },
                     importMs: stats(importDurations),
+                    longTasks: {
+                        count: longTasks.length,
+                        totalMs: Math.round(
+                            longTasks.reduce((sum, task) => sum + task.end - task.start, 0),
+                        ),
+                        longestMs: Math.round(
+                            longTasks.reduce(
+                                (longest, task) => Math.max(longest, task.end - task.start),
+                                0,
+                            ),
+                        ),
+                    },
+                    crossings: crossingRecords.length,
+                    longestTaskPerCrossingMs: stats(longestTaskPerCrossing),
+                    longestTaskPerImportMs: stats(longestTaskPerImport),
                     receiptToImportDoneMs: stats(receiptToImportDone),
                     windowMs: { pre: Math.round(meanPre), post: Math.round(meanAccept) },
                     predictedLoss: {
