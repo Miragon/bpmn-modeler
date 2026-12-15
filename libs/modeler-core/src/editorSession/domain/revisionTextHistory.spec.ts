@@ -400,6 +400,20 @@ describe("RevisionTextHistory", () => {
             ]);
         });
 
+        // A page reloaded at the revision it imported is sent that revision again.
+        it("keeps the oldest send newer than the imported revision when that one is sent again", () => {
+            const history = historyOf([[1, "imported"]], tight);
+            history.importedByPage(1);
+            history.sentToPage(1);
+
+            for (let revision = 2; revision <= 6; revision++) {
+                history.record(revision, `sent ${revision}`);
+                history.sentToPage(revision);
+            }
+
+            expect(textsAt(history, [1, 2, 3])).toEqual(["imported", "sent 2", undefined]);
+        });
+
         it("keeps a send that alone exceeds the character budget beside the import and the newest", () => {
             const history = historyOf([[1, "aaaa"]], { maxRevisions: 16, maxCharacters: 6 });
             history.importedByPage(1);
