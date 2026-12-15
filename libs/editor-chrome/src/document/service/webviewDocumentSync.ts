@@ -14,7 +14,7 @@ import {
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
-import { importCadence, importsOnShow, showsAgain } from "../domain/importThrottle";
+import { importsOnShow, showsAgain } from "../domain/importThrottle";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
@@ -69,6 +69,7 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly hostImports = new HostImportScheduler({
         runExclusive: (operation) => this.serializedOperation(operation),
         importText: (content, documentRevision) => this.importText(content, documentRevision),
+        isEditedSinceImport: () => this.revisions.isEditedSinceImport,
     });
     private readonly outbound = new OutboundSync({
         send: () => this.sendChanges(),
@@ -116,8 +117,8 @@ export class WebviewDocumentSync implements FlushSource {
     /**
      * Imports a pushed host text in the task it arrives in, or, while pushes
      * keep coming, once the throttle's window for `cadence` ends, folded to
-     * the newest text ({@link importCadence}). The post that shows a hidden
-     * page again imports only what the page does not hold yet.
+     * the newest text. The post that shows a hidden page again imports only
+     * what the page does not hold yet.
      */
     importOnArrival(
         content: string | undefined,
@@ -136,11 +137,7 @@ export class WebviewDocumentSync implements FlushSource {
         ) {
             return Promise.resolve();
         }
-        return this.hostImports.offer(
-            content,
-            documentRevision,
-            importCadence(cadence, this.revisions.isEditedSinceImport),
-        );
+        return this.hostImports.offer(content, documentRevision, cadence);
     }
 
     /** Imports every waiting host text now; a failed one is reported and the drain goes on. */
@@ -154,6 +151,7 @@ export class WebviewDocumentSync implements FlushSource {
 
     scheduleSync(): void {
         this.revisions.markEdited();
+        this.hostImports.pageEdited();
         this.outbound.schedule();
     }
 

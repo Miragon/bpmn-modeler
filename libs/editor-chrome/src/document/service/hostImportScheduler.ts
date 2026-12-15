@@ -1,6 +1,6 @@
 import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
 
-import { HostImportThrottle } from "../domain/importThrottle";
+import { HostImportThrottle, type ImportThrottleDecision } from "../domain/importThrottle";
 
 interface HostText {
     readonly content: string | undefined;
@@ -19,6 +19,8 @@ export interface HostImportSchedulerPorts {
     readonly runExclusive: (operation: () => Promise<void>) => Promise<void>;
     /** Imports a host text into the modeler. */
     readonly importText: (content: string | undefined, documentRevision: number) => Promise<void>;
+    /** Whether the page was edited since its last import, which shortens a hidden page's window. */
+    readonly isEditedSinceImport: () => boolean;
 }
 
 /**
@@ -50,13 +52,18 @@ export class HostImportScheduler {
             { content, documentRevision, offer: ++this.offers },
             Date.now(),
             cadence,
+            this.ports.isEditedSinceImport(),
         );
-        if (decision.kind === "importNow") {
-            this.queueThrottledImport();
-        } else if (decision.kind === "waitUntil") {
-            this.armWindowTimer(decision.at);
-        }
+        this.follow(decision);
         return settled;
+    }
+
+    /** The page was edited; a text that waits may import sooner. */
+    pageEdited(): void {
+        const decision = this.throttle.pageEdited(Date.now());
+        // The shown window never ends after the hidden one the timer was armed for.
+        if (decision) this.clearWindowTimer();
+        this.follow(decision);
     }
 
     /** Imports `content` now, behind the queue, as the first document must be. */
@@ -141,7 +148,10 @@ export class HostImportScheduler {
     }
 
     private importEnded(): void {
-        const decision = this.throttle.ended(Date.now());
+        this.follow(this.throttle.ended(Date.now(), this.ports.isEditedSinceImport()));
+    }
+
+    private follow(decision: ImportThrottleDecision | undefined): void {
         if (decision?.kind === "importNow") {
             this.queueThrottledImport();
         } else if (decision?.kind === "waitUntil") {
