@@ -80,6 +80,44 @@ const flowBetweenTasks = ({
         ].join("\n"),
     );
 
+/** Task_A reads Data_1 through Flow_1, or with `output` writes it. */
+const dataFlow = ({
+    data = 200,
+    task = 60,
+    route = ROUTE,
+    output = false,
+}: {
+    data?: number;
+    task?: number;
+    route?: (readonly [number, number])[];
+    output?: boolean;
+}) =>
+    definitions(
+        [
+            '    <bpmn:task id="Task_A">',
+            '      <bpmn:property id="Property_1" name="__targetRef_placeholder" />',
+            output
+                ? [
+                      '      <bpmn:dataOutputAssociation id="Flow_1">',
+                      "        <bpmn:targetRef>Data_1</bpmn:targetRef>",
+                      "      </bpmn:dataOutputAssociation>",
+                  ].join("\n")
+                : [
+                      '      <bpmn:dataInputAssociation id="Flow_1">',
+                      "        <bpmn:sourceRef>Data_1</bpmn:sourceRef>",
+                      "        <bpmn:targetRef>Property_1</bpmn:targetRef>",
+                      "      </bpmn:dataInputAssociation>",
+                  ].join("\n"),
+            "    </bpmn:task>",
+            '    <bpmn:dataObjectReference id="Data_1" dataObjectRef="DataObject_1" />',
+            '    <bpmn:dataObject id="DataObject_1" />',
+        ].join("\n"),
+        [shape("Task_A", 300, task), shape("Data_1", 0, data), edge("Flow_1", ...route)].join("\n"),
+    );
+
+const drawnTask = (...docs: string[]) =>
+    definitions(task("Task_A", ...docs.map(documentation)), shape("Task_A", 0, 60));
+
 const renamed = (text: string, from: string, to: string) =>
     text
         .replace(`id="${from}"`, `id="${to}"`)
@@ -287,6 +325,92 @@ describe("mixedBpmnProperties", () => {
                 }),
             },
             [{ elementId: "Flow_1", property: "waypoints" }],
+        ],
+        [
+            "passes a route whose data object one side moved and whose bend point the other moved",
+            {
+                base: dataFlow({}),
+                ours: dataFlow({ data: 230, route: [[100, 130], [200, 100], END] }),
+                theirs: dataFlow({ route: [START, [200, 100], [250, 140], END] }),
+                merged: dataFlow({
+                    data: 230,
+                    route: [[100, 130], [200, 100], [250, 140], END],
+                }),
+            },
+            [],
+        ],
+        [
+            "passes a route whose writing task one side moved and whose bend point the other moved",
+            {
+                base: dataFlow({ output: true }),
+                ours: dataFlow({ output: true, route: [START, [150, 60], [200, 100], END] }),
+                theirs: dataFlow({
+                    output: true,
+                    task: 90,
+                    route: [START, [200, 100], [300, 130]],
+                }),
+                merged: dataFlow({
+                    output: true,
+                    task: 90,
+                    route: [START, [150, 60], [200, 100], [300, 130]],
+                }),
+            },
+            [],
+        ],
+        [
+            "finds two bend points of a data association whose ends stayed",
+            {
+                base: dataFlow({}),
+                ours: dataFlow({ route: [START, [150, 60], [200, 100], END] }),
+                theirs: dataFlow({ route: [START, [200, 100], [250, 140], END] }),
+                merged: dataFlow({ route: [START, [150, 60], [200, 100], [250, 140], END] }),
+            },
+            [{ elementId: "Flow_1", property: "waypoints" }],
+        ],
+        [
+            "finds two bend points of one flow where a side also renamed it",
+            {
+                base: routes([START, [200, 60], END], [START, END]),
+                ours: renamed(routes([START, [200, 90], END], [START, END]), "Flow_1", "Flow_9"),
+                theirs: routes([START, [200, 60], END, [400, 100]], [START, END]),
+                merged: renamed(
+                    routes([START, [200, 90], END, [400, 100]], [START, END]),
+                    "Flow_1",
+                    "Flow_9",
+                ),
+            },
+            [{ elementId: "Flow_9", property: "waypoints" }],
+        ],
+        [
+            "finds two documentations of one task where a side also renamed it",
+            {
+                base: drawnTask(),
+                ours: drawnTask("Ours"),
+                theirs: renamed(drawnTask("Theirs"), "Task_A", "Task_X"),
+                merged: renamed(drawnTask("Theirs", "Ours"), "Task_A", "Task_X"),
+            },
+            [{ elementId: "Task_X", property: "documentation" }],
+        ],
+        [
+            "passes a route whose source one side renamed and moved and whose bend point the other moved",
+            {
+                base: flowBetweenTasks({}),
+                ours: renamed(
+                    flowBetweenTasks({ source: 30, route: [[100, 70], [200, 100], END] }),
+                    "Task_A",
+                    "Task_X",
+                ).replace('sourceRef="Task_A"', 'sourceRef="Task_X"'),
+                theirs: flowBetweenTasks({ route: [START, [200, 100], [250, 140], END] }),
+                merged: renamed(
+                    flowBetweenTasks({
+                        source: 30,
+                        route: [[100, 70], [200, 100], [250, 140], END],
+                    }),
+                    "Task_A",
+                    "Task_X",
+                ).replace('sourceRef="Task_A"', 'sourceRef="Task_X"'),
+            },
+            [],
         ],
     ])("%s", (_case, { merged, ...sides }, mixed) => {
         expect(mixedBpmnProperties(merged, sides)).toEqual(mixed);
