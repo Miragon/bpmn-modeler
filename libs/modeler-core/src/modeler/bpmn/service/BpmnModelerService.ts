@@ -8,7 +8,6 @@ import { ClosedEditorHistories } from "../../../editorSession/domain/closedEdito
 import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
 import {
     CurrentTextRewrite,
-    CurrentTextWriter,
     CurrentTextWriteResult,
 } from "../../../editorSession/port/CurrentTextWriter";
 import { UserCancelledError } from "../../../kernel/domain/errors";
@@ -51,7 +50,7 @@ export interface BpmnModelerServiceOptions {
  * {@link EditorDocumentSync}; adds the engine choice for an empty file and the
  * engine-version status.
  */
-export class BpmnModelerService implements CurrentTextWriter {
+export class BpmnModelerService {
     private readonly documents: EditorDocumentSync;
     private readonly coreWrite: CoreTextWrite;
     private readonly engineVersion: BpmnEngineVersionChange;
