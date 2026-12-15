@@ -18,6 +18,8 @@ const RENAMED_TASK_NAME = "Ship order";
 const END_EVENT_ID = "End_Order";
 const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";
 const PAGE_REBUILT_HINT = "Undo history was reset when this editor was closed or reloaded.";
+/** The Deploy view's field the core fills with the active diagram's file name. */
+const DEPLOYMENT_NAME_FIELD = "#deployment-name";
 
 async function taskNameInFile(file: string): Promise<string | undefined> {
     try {
@@ -235,6 +237,28 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
         expect(await vscode().takeDocumentChanges(file)).toEqual([]);
         expect(await panelFocused()).toBe(true);
+    });
+
+    it("undoes the typing in a Deploy view field, not the diagram, while the BPMN tab is active", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await vscode().takeDocumentChanges(file);
+        await vscode().executeCommand("bpmn-modeler.deploymentView.focus");
+        const deploy = await vscode().viewWebview(DEPLOYMENT_NAME_FIELD);
+        const field = deploy.locator(DEPLOYMENT_NAME_FIELD);
+        await expect.poll(() => field.inputValue()).toBe("smoke");
+        await field.click();
+        await vscode().page.keyboard.press("End");
+        await vscode().page.keyboard.type("-order");
+        await expect.poll(() => field.inputValue()).toBe("smoke-order");
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await expect.poll(() => field.inputValue()).toBe("smoke");
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
     });
 
     it("undoes an own edit from the palette's Undo in Diagram", async () => {

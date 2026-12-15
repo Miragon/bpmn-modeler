@@ -43,10 +43,11 @@ made it, so a co-writer's change came undone for everyone
   document undo, so they can still take back a co-writer's change. No contribution point reaches
   that menu, and the handler checks no focus. Nor does the key in the Explorer: VS Code undoes a
   file operation there and, with none left, the document; no context key says whether one is
-  left. The user guide says both. Cost: a text field in a webview view, the extension's own Deploy
-  and Add-ons views included, gets the diagram's undo while a BPMN tab is active, since the
-  workbench sees the frame, not the field, so `inputFocus` is false. Before, VS Code's handler gave
-  it the document's, ahead of the webview's; neither page keeps the chord for its own text undo.
+  left. The user guide says both. Cost: a text field in another extension's webview view gets the
+  diagram's undo while a BPMN tab is active, since the workbench sees the frame, not the field, so
+  `inputFocus` is false. The extension's own Deploy and Add-ons views keep the chord in a text field
+  for its text undo (`installTextUndoKeyGuard`, the text half of the editor's guard)
+  ([#3127](https://github.com/Miragon/bpmn-modeler/issues/3127)).
 - **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
@@ -95,6 +96,7 @@ last outside change or rebuild, and an undo to the saved text leaves the tab dir
 ## Consequences and enforcement
 
 Undo is held by `undoHistoryReset.spec.ts`, `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`,
+`textUndoKeyGuard.spec.ts`, the two views' `textUndo.browser.spec.ts`,
 `undoAfterOutsideChange.browser.spec.ts`, `EditorHistoryController.spec.ts`, the manifest contract
 and the `bpmn-editor` VS Code smoke suite. The owed posts are held by their domain specs, the
 store's, the services' and the contract specs, and the composition specs that pin which editors

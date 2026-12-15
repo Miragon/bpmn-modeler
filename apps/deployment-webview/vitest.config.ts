@@ -1,13 +1,11 @@
 import { defineConfig } from "vitest/config";
 
-import { coveragePreset, workspaceAliases } from "../../vitest.shared";
+import { coveragePreset } from "../../vitest.shared";
 
+// One run over both projects, so the jsdom and Chromium coverage merge into one report.
 export default defineConfig({
-    resolve: { alias: workspaceAliases },
     test: {
-        name: "deployment-webview",
-        environment: "jsdom",
-        include: ["src/**/*.{spec,test}.{ts,tsx}"],
+        projects: ["./vitest.unit.config.ts", "./vitest.browser.config.ts"],
         coverage: {
             // Import-time entry wiring; bootstrap.ts carries the logic.
             ...coveragePreset(__dirname, { exclude: ["src/main.ts"] }),
