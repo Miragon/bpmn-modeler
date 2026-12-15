@@ -30,6 +30,8 @@ import { type DocumentFlushRecord, HostSaveFlush } from "./hostSaveFlush";
 import { OrderedDelivery } from "./orderedDelivery";
 
 export interface DocumentSyncRecord {
+    /** The sync's place among the page's syncs, from 1, in the order the host got them. */
+    readonly sequence: number;
     readonly outcome: DocumentSyncOutcome;
     readonly documentRevision: number | undefined;
     readonly content: string;
@@ -47,6 +49,23 @@ export interface DroppedWebviewWrite {
     readonly reason: DropReason;
     /** The text the write was merged against, when the host kept one. */
     readonly base: string | undefined;
+}
+
+/**
+ * The field each pushed `BpmnFileQuery` carries here and no host sends yet:
+ * the sequence of the last page sync the document held before this text,
+ * written as it came or merged (0: none). A page that counts its syncs from 1
+ * tells by it which of them the push's text already holds and which the host
+ * dropped, so a replay never re-applies a sync a peer has since changed.
+ */
+export const APPLIED_THROUGH_SYNC_FIELD = "appliedThroughSync";
+
+/** A text the host pushed to the page. */
+export interface HostPush {
+    readonly revision: number;
+    readonly appliedThroughSync: number;
+    /** `performance.now()` when the host sent it. */
+    readonly at: number;
 }
 
 export interface MessageLatency {
@@ -85,6 +104,7 @@ const VS_CODE_FILE_OFFER: HostFileOffer = {
  */
 export class EmulatedExtensionHost implements BpmnWebviewHost {
     readonly syncs: DocumentSyncRecord[] = [];
+    readonly pushes: HostPush[] = [];
     readonly droppedWrites: DroppedWebviewWrite[] = [];
     readonly receivedCommands: BpmnWebviewCommand[] = [];
 
@@ -111,6 +131,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     };
     private closed = false;
     private readonly fileOffer: HostFileOffer;
+    private appliedThroughSync = 0;
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
         this.webviewState = options.webviewState;
@@ -260,20 +281,32 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
 
     private display(): void {
         const { text, revision } = this.document;
+        const push = new BpmnFileQuery(
+            text,
+            detectEngineWithNamespaceFallback(text),
+            "modeler",
+            revision,
+            this.fileOffer,
+        );
+        this.pushes.push({
+            revision,
+            appliedThroughSync: this.appliedThroughSync,
+            at: performance.now(),
+        });
         this.sendToWebview(
-            new BpmnFileQuery(
-                text,
-                detectEngineWithNamespaceFallback(text),
-                "modeler",
-                revision,
-                this.fileOffer,
-            ),
+            Object.assign(push, { [APPLIED_THROUGH_SYNC_FIELD]: this.appliedThroughSync }),
         );
     }
 
     private applySync(sync: SyncDocumentCommand): void {
+        const sequence = this.syncs.length + 1;
+        // Set before the write: a merged write pushes its text from inside it.
+        const previouslyApplied = this.appliedThroughSync;
+        this.appliedThroughSync = sequence;
         const outcome = this.writeFromWebview(sync.content, sync.documentRevision, "sync");
+        if (outcome === "dropped") this.appliedThroughSync = previouslyApplied;
         this.syncs.push({
+            sequence,
             outcome,
             documentRevision: sync.documentRevision,
             content: sync.content,
