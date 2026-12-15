@@ -215,9 +215,7 @@ describe("LintIssuePopover", () => {
         expect(isPinned("Task_Hovered")).toBe(false);
         expect(icon.getAttribute("aria-expanded")).toBe("false");
     });
-});
 
-describe("the issue list's text", () => {
     it.each([
         ["light", {}],
         ["dark", {}],
