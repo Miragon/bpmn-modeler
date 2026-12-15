@@ -1,38 +1,52 @@
-import { bpmnNodeOwnerAt, bpmnNodeOwnerId } from "./bpmnNodeOwner";
+import { bpmnNodeOwnerId, bpmnTagsWithOwner } from "./bpmnNodeOwner";
+import { type XmlTag, xmlAttribute, xmlTags } from "./xmlTags";
 
-const SHAPE_BOUNDS =
-    /<(?:[\w.-]+:)?BPMNShape\b([^>]*?)(?<!\/)>\s*<(?:[\w.-]+:)?Bounds\b([^>]*?)\/?>/g;
-const FLOW_START_TAG = /<[\w.:-]+\s[^>]*\bsourceRef="[^"]*"[^>]*>/g;
-const DATA_ASSOCIATION =
-    /<(?:[\w.-]+:)?data(?:Input|Output)Association\b([^>]*?)(?<!\/)>([\s\S]*?)<\/(?:[\w.-]+:)?data(?:Input|Output)Association\s*>/g;
-const REFERENCE_CHILD = /<(?:[\w.-]+:)?(?:sourceRef|targetRef)\s*>\s*([^<\s]+)\s*</g;
-const ID = /\sid="([^"]*)"/;
-const SOURCE_REF = /\ssourceRef="([^"]*)"/;
-const TARGET_REF = /\stargetRef="([^"]*)"/;
+const DATA_ASSOCIATIONS = new Set(["dataInputAssociation", "dataOutputAssociation"]);
+const REFERENCE_CHILDREN = new Set(["sourceRef", "targetRef"]);
+const ONLY_WHITESPACE = /^\s*$/;
+const REFERENCE = /^\s*(\S+)\s*$/;
 
 /** Each shape's own bounds, by the element it draws; a label's bounds come after them. */
 function shapeBounds(text: string, baseIdOf: (id: string) => string): Map<string, string> {
     const bounds = new Map<string, string>();
-    for (const [, shapeAttributes, boundsAttributes] of text.matchAll(SHAPE_BOUNDS)) {
-        const elementId = bpmnNodeOwnerId(shapeAttributes);
-        if (elementId !== undefined) bounds.set(baseIdOf(elementId), boundsAttributes.trim());
+    let previous: XmlTag | undefined;
+    for (const tag of xmlTags(text)) {
+        const shape = previous;
+        previous = tag;
+        if (tag.localName !== "Bounds" || tag.closing || shape?.localName !== "BPMNShape") continue;
+        if (shape.closing || shape.selfClosing) continue;
+        if (!ONLY_WHITESPACE.test(text.slice(shape.end, tag.start))) continue;
+        const elementId = bpmnNodeOwnerId(shape.attributes);
+        if (elementId !== undefined) bounds.set(baseIdOf(elementId), tag.attributes.trim());
     }
     return bounds;
 }
 
 /** Each flow with the ids of its ends; a data association's ends are its parent and its references. */
 function* flowEnds(text: string): Generator<[string, (string | undefined)[]]> {
-    for (const [startTag] of text.matchAll(FLOW_START_TAG)) {
-        const flowId = ID.exec(startTag)?.[1];
-        if (flowId !== undefined) {
-            yield [flowId, [SOURCE_REF.exec(startTag)?.[1], TARGET_REF.exec(startTag)?.[1]]];
-        }
-    }
-    for (const match of text.matchAll(DATA_ASSOCIATION)) {
-        const flowId = ID.exec(match[1])?.[1];
-        if (flowId !== undefined) {
-            const references = [...match[2].matchAll(REFERENCE_CHILD)].map(([, id]) => id);
-            yield [flowId, [bpmnNodeOwnerAt(text, match.index), ...references]];
+    let association: { flowId: string | undefined; ends: (string | undefined)[] } | undefined;
+    for (const { tag, ownerId } of bpmnTagsWithOwner(text)) {
+        if (DATA_ASSOCIATIONS.has(tag.localName)) {
+            if (tag.closing && association) {
+                if (association.flowId !== undefined) yield [association.flowId, association.ends];
+                association = undefined;
+            } else if (!tag.closing && !tag.selfClosing && !association) {
+                association = { flowId: xmlAttribute(tag.attributes, "id"), ends: [ownerId] };
+            }
+        } else if (tag.closing) {
+            continue;
+        } else if (association && REFERENCE_CHILDREN.has(tag.localName)) {
+            if (tag.selfClosing || tag.attributes.trim() !== "") continue;
+            const contentEnd = text.indexOf("<", tag.end);
+            const reference =
+                contentEnd < 0 ? undefined : REFERENCE.exec(text.slice(tag.end, contentEnd))?.[1];
+            if (reference !== undefined) association.ends.push(reference);
+        } else {
+            const flowId = xmlAttribute(tag.attributes, "id");
+            const source = xmlAttribute(tag.attributes, "sourceRef");
+            if (flowId !== undefined && source !== undefined) {
+                yield [flowId, [source, xmlAttribute(tag.attributes, "targetRef")]];
+            }
         }
     }
 }

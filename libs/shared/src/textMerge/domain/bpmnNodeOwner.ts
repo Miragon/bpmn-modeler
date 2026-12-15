@@ -1,37 +1,36 @@
-const DI_REFERENCE = /\sbpmnElement="([^"]*)"/;
-const ID = /\sid="([^"]*)"/;
-// Starts at the literal name, not at "<", so a scan of a large model stays fast.
-const DI_NODE_START_TAG = /BPMN(?:Shape|Edge)\s[^>]*>/g;
+import { type XmlTag, xmlAttribute, xmlTags } from "./xmlTags";
+
+const DI_NODES = new Set(["BPMNShape", "BPMNEdge"]);
 
 /** A DI node answers to the element it draws, any other node to its own id. */
 export const bpmnNodeOwnerId = (startTag: string): string | undefined =>
-    (DI_REFERENCE.exec(startTag) ?? ID.exec(startTag))?.[1];
+    xmlAttribute(startTag, "bpmnElement") ?? xmlAttribute(startTag, "id");
 
-/** The nearest element around `offset` with an id: an id-less child's lists are its owner's. */
-export function bpmnNodeOwnerAt(text: string, offset: number): string | undefined {
-    let depth = 0;
-    let cursor = offset;
-    while (cursor > 0) {
-        const start = text.lastIndexOf("<", cursor - 1);
-        if (start === -1) return undefined;
-        cursor = start;
-        const tag = text.slice(start, text.indexOf(">", start) + 1);
-        if (tag.startsWith("<?") || tag.startsWith("<!") || tag.endsWith("/>")) continue;
-        if (tag.startsWith("</")) depth++;
-        else if (depth > 0) depth--;
-        else {
-            const owner = bpmnNodeOwnerId(tag);
-            if (owner !== undefined) return owner;
+interface OwnedXmlTag {
+    readonly tag: XmlTag;
+    /** The nearest element around the tag with an owner id: an id-less child's lists are its owner's. */
+    readonly ownerId: string | undefined;
+}
+
+/** Each tag of `text` with its owner, read in one pass. */
+export function* bpmnTagsWithOwner(text: string): Generator<OwnedXmlTag> {
+    const owners: (string | undefined)[] = [];
+    for (const tag of xmlTags(text)) {
+        if (tag.closing) owners.pop();
+        const ownerId = owners[owners.length - 1];
+        yield { tag, ownerId };
+        if (!tag.closing && !tag.selfClosing) {
+            owners.push(bpmnNodeOwnerId(tag.attributes) ?? ownerId);
         }
     }
-    return undefined;
 }
 
 function drawnElements(text: string): Map<string, string> {
     const drawn = new Map<string, string>();
-    for (const [startTag] of text.matchAll(DI_NODE_START_TAG)) {
-        const diId = ID.exec(startTag)?.[1];
-        const elementId = DI_REFERENCE.exec(startTag)?.[1];
+    for (const { localName, attributes, closing } of xmlTags(text)) {
+        if (closing || !DI_NODES.has(localName)) continue;
+        const diId = xmlAttribute(attributes, "id");
+        const elementId = xmlAttribute(attributes, "bpmnElement");
         if (diId !== undefined && elementId !== undefined) drawn.set(diId, elementId);
     }
     return drawn;

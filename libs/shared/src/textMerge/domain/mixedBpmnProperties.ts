@@ -1,6 +1,6 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
-import { bpmnNodeOwnerAt, renamedBpmnIds } from "./bpmnNodeOwner";
+import { bpmnTagsWithOwner, renamedBpmnIds } from "./bpmnNodeOwner";
 import type { CrossingEditSides } from "./crossingEdit";
 import { flowsWithMovedEnd } from "./flowsWithMovedEnd";
 
@@ -11,35 +11,46 @@ export interface MixedBpmnProperty {
     readonly property: MixableBpmnProperty;
 }
 
-const PROPERTY_OF_TAG: Readonly<Record<string, MixableBpmnProperty>> = {
-    documentation: "documentation",
-    waypoint: "waypoints",
-};
-
-const TAGS = Object.keys(PROPERTY_OF_TAG).join("|");
-const PROPERTY_ELEMENT = new RegExp(
-    `<(?:[\\w.-]+:)?(${TAGS})\\b[^>]*?(?:\\/>|>[\\s\\S]*?<\\/(?:[\\w.-]+:)?\\1\\s*>)`,
-    "g",
-);
-
-const ONLY_WHITESPACE = /^\s*$/;
+const PROPERTY_OF_TAG = new Map<string, MixableBpmnProperty>([
+    ["documentation", "documentation"],
+    ["waypoint", "waypoints"],
+]);
 
 const keyOf = (elementId: string, property: MixableBpmnProperty) => `${property} ${elementId}`;
+
+interface PropertyElement {
+    readonly property: MixableBpmnProperty;
+    readonly ownerId: string | undefined;
+    readonly start: number;
+    readonly end: number;
+}
+
+/** Each documentation and waypoint element, from its start tag to the end tag that closes it. */
+function* propertyElements(text: string): Generator<PropertyElement> {
+    let open: Omit<PropertyElement, "end"> | undefined;
+    for (const { tag, ownerId } of bpmnTagsWithOwner(text)) {
+        const property = PROPERTY_OF_TAG.get(tag.localName);
+        if (property === undefined) continue;
+        if (tag.closing) {
+            if (open?.property !== property) continue;
+            yield { ...open, end: tag.end };
+            open = undefined;
+        } else if (tag.selfClosing) {
+            yield { property, ownerId, start: tag.start, end: tag.end };
+        } else {
+            open ??= { property, ownerId, start: tag.start };
+        }
+    }
+}
 
 /** Each element's documentations and each edge's waypoints, in order, by `keyOf` of its base id. */
 function propertyValues(text: string, baseIdOf: (id: string) => string): Map<string, string> {
     const values = new Map<string, string>();
-    let elementId: string | undefined;
-    let previousEnd = -1;
-    for (const match of text.matchAll(PROPERTY_ELEMENT)) {
-        // A sibling right after the previous one has its owner: an edge's waypoints are walked once.
-        if (previousEnd < 0 || !ONLY_WHITESPACE.test(text.slice(previousEnd, match.index))) {
-            elementId = bpmnNodeOwnerAt(text, match.index);
-        }
-        previousEnd = match.index + match[0].length;
-        if (elementId === undefined) continue;
-        const key = keyOf(baseIdOf(elementId), PROPERTY_OF_TAG[match[1]]);
-        values.set(key, `${values.get(key) ?? ""}\n${normalizeLineEndings(match[0])}`);
+    for (const { property, ownerId, start, end } of propertyElements(text)) {
+        if (ownerId === undefined) continue;
+        const key = keyOf(baseIdOf(ownerId), property);
+        const element = normalizeLineEndings(text.slice(start, end));
+        values.set(key, `${values.get(key) ?? ""}\n${element}`);
     }
     return values;
 }
