@@ -20,7 +20,7 @@ import {
     NEW_FORM_MODEL_CMD,
     RELOAD_MODELER_CMD,
     FORMAT_DIAGRAM_CMD,
-    FORMAT_DIAGRAM_KEY_WHEN,
+    BPMN_DIAGRAM_ACTIVE_WHEN,
     CLEANUP_DIAGRAM_CMD,
     GENERATE_ELEMENT_IDS_CMD,
     SAVE_SVG_CMD,
@@ -253,7 +253,7 @@ describe("package.json ↔ code contract", () => {
         ).toMatchObject({ title: "Generate IDs from Names", category: "Miragon BPMN Modeler" });
         expect(manifest.contributes.menus.commandPalette).toContainEqual({
             command: GENERATE_ELEMENT_IDS_CMD,
-            when: "bpmn-modeler.openCustomEditors > 0 && bpmn-modeler.elementIdReviewAvailable",
+            when: `${BPMN_DIAGRAM_ACTIVE_WHEN} && bpmn-modeler.elementIdReviewAvailable`,
         });
         const titleEntry = manifest.contributes.menus["editor/title"].find(
             ({ command }) => command === GENERATE_ELEMENT_IDS_CMD,
@@ -277,9 +277,34 @@ describe("package.json ↔ code contract", () => {
                 ({ command }) => command === FORMAT_DIAGRAM_CMD,
             ),
         ).toEqual([
-            { command: FORMAT_DIAGRAM_CMD, key: "shift+alt+f", when: FORMAT_DIAGRAM_KEY_WHEN },
+            { command: FORMAT_DIAGRAM_CMD, key: "shift+alt+f", when: BPMN_DIAGRAM_ACTIVE_WHEN },
         ]);
-        expect(FORMAT_DIAGRAM_KEY_WHEN).toBe(`activeCustomEditorId == '${BPMN_VIEW_TYPE}'`);
+    });
+
+    it("names the active BPMN diagram once for the page commands", () => {
+        expect(BPMN_DIAGRAM_ACTIVE_WHEN).toBe(`activeCustomEditorId == '${BPMN_VIEW_TYPE}'`);
+    });
+
+    // They act on the shown diagram and refuse any other tab, so the palette leaves them out there.
+    it.each([
+        FORMAT_DIAGRAM_CMD,
+        CLEANUP_DIAGRAM_CMD,
+        COPY_SVG_CMD,
+        SAVE_SVG_CMD,
+        OPEN_ALL_SCRIPT_TASKS_CMD,
+    ])("offers %s in the palette only while a BPMN diagram is active", (command) => {
+        expect(
+            manifest.contributes.menus.commandPalette.filter((entry) => entry.command === command),
+        ).toEqual([{ command, when: BPMN_DIAGRAM_ACTIVE_WHEN }]);
+    });
+
+    // Its use is right after editing a template, often in a text tab beside the diagram it reloads.
+    it("offers Reload Modeler in the palette while any modeler tab is open", () => {
+        expect(
+            manifest.contributes.menus.commandPalette.filter(
+                (entry) => entry.command === RELOAD_MODELER_CMD,
+            ),
+        ).toEqual([{ command: RELOAD_MODELER_CMD, when: "bpmn-modeler.openCustomEditors > 0" }]);
     });
 
     // VS Code's own undo of the shared document would take back a co-writer's change.
@@ -308,7 +333,7 @@ describe("package.json ↔ code contract", () => {
             },
         ]);
         // No editor-area focus key: VS Code's undo reads none, and the desktop app has no editorAreaFocus.
-        const activeTabOutsideText = `activeCustomEditorId == '${BPMN_VIEW_TYPE}' && !inputFocus && !terminalFocus`;
+        const activeTabOutsideText = `${BPMN_DIAGRAM_ACTIVE_WHEN} && !inputFocus && !terminalFocus`;
         expect(DIAGRAM_HISTORY_KEY_WHEN).toBe(
             `${activeTabOutsideText} && !filesExplorerFocus || ${activeTabOutsideText} && !config.explorer.enableUndo`,
         );
@@ -325,7 +350,7 @@ describe("package.json ↔ code contract", () => {
             });
             expect(manifest.contributes.menus.commandPalette).toContainEqual({
                 command,
-                when: `activeCustomEditorId == '${BPMN_VIEW_TYPE}'`,
+                when: BPMN_DIAGRAM_ACTIVE_WHEN,
             });
         }
     });

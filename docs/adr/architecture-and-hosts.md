@@ -295,6 +295,13 @@ which in a split acts on the other one silently. Costs: one more click, and Thei
 hidden tabs as active and visible, so after a restart a hidden diagram can keep the target
 and count as shown until a diagram is focused (`VsCodeEditorHandle.spec.ts`, #1972).
 
+So that the palette lists no command that would refuse, VS Code and Theia offer the BPMN
+ones only while a BPMN diagram is the active custom editor (`BPMN_DIAGRAM_ACTIVE_WHEN`);
+the refusal stays for keys, IntelliJ actions and direct calls. Reload keeps any open modeler
+tab: it serves DMN and Form too and follows a template edit, often in a text tab beside the
+diagram. Cost: while a text tab beside a shown diagram has focus, or in Theia a sidebar
+(it clears `activeCustomEditorId`), the palette drops them until the diagram is focused.
+
 ### Shared host caches
 
 A host process serves every open editor, so work whose result does not depend on the editor

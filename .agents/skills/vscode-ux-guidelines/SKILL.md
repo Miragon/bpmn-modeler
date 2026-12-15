@@ -253,7 +253,7 @@ The (`vscode`-free) `EditorSessionStore` reports its open-editor count through a
 commands.executeCommand("setContext", "bpmn-modeler.openCustomEditors", count);
 ```
 
-This allows `package.json` keybinding entries to use `"when": "bpmn-modeler.openCustomEditors > 0"` so shortcuts only activate when a BPMN editor is focused.
+`"when": "bpmn-modeler.openCustomEditors > 0"` means a modeler tab is open somewhere, not that one is active. A BPMN command that reads or changes the shown page (it runs through `runOnShownPage`) is gated in the palette and on its key by the active editor instead, with `BPMN_DIAGRAM_ACTIVE_WHEN` from `modeler/bpmn/adapter/in/CommandController.ts`. The runtime refusal stays for the cases a clause does not cover. Reload Modeler keeps `openCustomEditors > 0`, since it serves DMN and Form too and is run from a template beside the diagram.
 
 ## Toggle Text Editor
 

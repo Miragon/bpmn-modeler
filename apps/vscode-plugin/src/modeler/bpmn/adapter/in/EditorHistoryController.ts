@@ -7,10 +7,12 @@ import {
     EditorHistoryStepQuery,
 } from "@miragon/bpmn-modeler-shared";
 
+import { BPMN_DIAGRAM_ACTIVE_WHEN } from "./CommandController";
+
 export const UNDO_IN_DIAGRAM_CMD = "bpmn-modeler.undoInDiagram";
 export const REDO_IN_DIAGRAM_CMD = "bpmn-modeler.redoInDiagram";
 
-const ACTIVE_TAB_OUTSIDE_TEXT = `activeCustomEditorId == '${BPMN_VIEW_TYPE}' && !inputFocus && !terminalFocus`;
+const ACTIVE_TAB_OUTSIDE_TEXT = `${BPMN_DIAGRAM_ACTIVE_WHEN} && !inputFocus && !terminalFocus`;
 
 /**
  * Wherever the focus is while a BPMN tab is active, as VS Code's undo of the document reads no focus,

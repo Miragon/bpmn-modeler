@@ -782,15 +782,15 @@
                 },
                 {
                     "command": "bpmn-modeler.copyDiagramAsSvg",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.saveDiagramAsSvgCommand",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.openAllScriptTasks",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.deployDiagram",
@@ -874,15 +874,15 @@
                 },
                 {
                     "command": "bpmn-modeler.formatDiagram",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.cleanupDiagram",
-                    "when": "bpmn-modeler.openCustomEditors > 0"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
                 },
                 {
                     "command": "bpmn-modeler.generateElementIds",
-                    "when": "bpmn-modeler.openCustomEditors > 0 && bpmn-modeler.elementIdReviewAvailable"
+                    "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && bpmn-modeler.elementIdReviewAvailable"
                 },
                 {
                     "command": "bpmn-modeler.elementIdReview.apply",
