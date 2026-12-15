@@ -1,4 +1,4 @@
-import { lineChanges } from "@miragon/bpmn-modeler-shared";
+import { bpmnNodeOwnerId, lineChanges } from "@miragon/bpmn-modeler-shared";
 import { decodeXmlEntities } from "@miragon/bpmn-modeler-types/domain";
 
 import { EditedElement } from "../../../editorSession/domain/documentWrite";
@@ -19,9 +19,6 @@ function attribute(line: string, name: string): string | undefined {
 const DEFINITIONS = /^<([\w.-]+:)?definitions[\s>]/;
 
 const isDefinitions = (line: string) => DEFINITIONS.test(line.trim());
-
-/** A DI node answers to the element it draws, any other node to its own id. */
-const ownId = (line: string) => attribute(line, "bpmnElement") ?? attribute(line, "id");
 
 interface ElementBlock {
     readonly elementId: string;
@@ -44,7 +41,7 @@ interface LineOwnership {
 
 function nodeOpenedBy(line: string, parent: OpenNode): OpenNode {
     if (isDefinitions(line)) return {};
-    const elementId = ownId(line);
+    const elementId = bpmnNodeOwnerId(line);
     if (elementId !== undefined) return { block: { elementId, lines: [line] }, startsBlock: true };
     parent.block?.lines.push(line);
     return { block: parent.block };

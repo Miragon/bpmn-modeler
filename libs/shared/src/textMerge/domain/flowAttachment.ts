@@ -1,4 +1,4 @@
-import { commentAndCdataRanges, isInsideRanges } from "@miragon/bpmn-modeler-types/domain";
+import { xmlAttribute as attribute, xmlTags } from "./xmlTags";
 
 interface Box {
     readonly x: number;
@@ -20,32 +20,6 @@ interface FlowEnds {
 // bpmn-js docks a flow on its shape's outline; a rounded coordinate may lie just off it.
 const TOUCH_TOLERANCE = 2;
 
-// XML allows no "<" inside a tag, so a tag that never closes is read only up to the next one.
-// A name split anywhere or a scan past the next "<" would backtrack polynomially.
-const TAG = /<\/?([\w.:-]+)(\s(?:"[^"<]*"|'[^'<]*'|[^'"<>])*)?\/?>/g;
-
-function localName(qualifiedName: string): string {
-    return qualifiedName.slice(qualifiedName.lastIndexOf(":") + 1);
-}
-
-const attributePattern = (name: string) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`);
-
-const ATTRIBUTES = {
-    id: attributePattern("id"),
-    bpmnElement: attributePattern("bpmnElement"),
-    sourceRef: attributePattern("sourceRef"),
-    targetRef: attributePattern("targetRef"),
-    x: attributePattern("x"),
-    y: attributePattern("y"),
-    width: attributePattern("width"),
-    height: attributePattern("height"),
-} as const;
-
-function attribute(attributes: string, name: keyof typeof ATTRIBUTES): string | undefined {
-    const match = ATTRIBUTES[name].exec(attributes);
-    return match ? (match[1] ?? match[2]) : undefined;
-}
-
 function touches(point: Point | undefined, box: Box | undefined): boolean {
     if (!point || !box) return false;
     return (
@@ -64,16 +38,12 @@ function touches(point: Point | undefined, box: Box | undefined): boolean {
  * has no attributes, so it ends the shape or edge it closes.
  */
 function flowAttachments(text: string): Map<string, boolean> {
-    const hidden = commentAndCdataRanges(text);
     const shapes = new Map<string, Box>();
     const edges = new Map<string, Point[]>();
     const flows = new Map<string, FlowEnds>();
     let shapeElement: string | undefined;
     let edgePoints: Point[] = [];
-    for (const match of text.matchAll(TAG)) {
-        if (isInsideRanges(hidden, match.index)) continue;
-        const name = localName(match[1]);
-        const attributes = match[2] ?? "";
+    for (const { localName: name, attributes } of xmlTags(text)) {
         if (name === "BPMNShape") {
             shapeElement = attribute(attributes, "bpmnElement");
         } else if (name === "Bounds" && shapeElement !== undefined) {

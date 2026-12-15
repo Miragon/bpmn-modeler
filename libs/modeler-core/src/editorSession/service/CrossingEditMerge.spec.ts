@@ -1,3 +1,4 @@
+import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
@@ -14,12 +15,9 @@ const BOTH = PEER.replace("<d/>", '<d name="ours"/>');
 /** Names an edited line by its tag, and admits what it is told to. */
 class RecordingRules implements CrossingEditDocumentRules {
     verdict: MergedTextVerdict = "admitted";
-    readonly admitted: Array<{ merged: string; ours: string; theirs: string }> = [];
+    readonly admitted: Array<{ merged: string } & CrossingEditSides> = [];
 
-    async admitMerged(
-        merged: string,
-        sides: { ours: string; theirs: string },
-    ): Promise<MergedTextVerdict> {
+    async admitMerged(merged: string, sides: CrossingEditSides): Promise<MergedTextVerdict> {
         this.admitted.push({ merged, ...sides });
         return this.verdict;
     }
@@ -165,7 +163,7 @@ describe("merging a page sync that crossed an outside change", () => {
         expect(editor.content).toBe(BOTH);
     });
 
-    it.each<MergedTextVerdict>(["invalidMerge", "unreadableDocument"])(
+    it.each<MergedTextVerdict>(["invalidMerge", "sameProperty", "unreadableDocument"])(
         "keeps the outside change where the gate answers %s",
         async (verdict) => {
             const { rules, sync, editor } = openWithMerge();
@@ -178,7 +176,9 @@ describe("merging a page sync that crossed an outside change", () => {
                 refusedMerge: verdict,
                 editedElements: [{ elementId: "d" }],
             });
-            expect(rules.admitted).toEqual([{ merged: BOTH, ours: OURS, theirs: PEER }]);
+            expect(rules.admitted).toEqual([
+                { merged: BOTH, base: OPENED, ours: OURS, theirs: PEER },
+            ]);
             expect(editor.content).toBe(PEER);
         },
     );

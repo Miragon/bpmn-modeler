@@ -8,7 +8,13 @@ export type DocumentWriteOutcome = "applied" | "unchanged" | "refused" | "stale"
 
 /** Why the core did not merge a page edit that crossed a change of the document. */
 export type MergeRefusal =
-    "noBase" | "sameLines" | "lineBound" | "invalidMerge" | "unreadableDocument" | "keptChanging";
+    | "noBase"
+    | "sameLines"
+    | "lineBound"
+    | "invalidMerge"
+    | "sameProperty"
+    | "unreadableDocument"
+    | "keptChanging";
 
 /** An element an edit changed: its id, and its name where the text gives one. */
 export interface EditedElement {

@@ -53,16 +53,24 @@ why, so the core reads a refusal as stale when its revision moved during the wri
 - **Gate.** The merged text keeps the engine and parses with the engine's moddle without a warning
   neither side had (warnings counted per text, positions stripped). bpmn-moddle refuses only
   unclosed XML; a duplicate id or a reference to an element the peer deleted is only a warning.
-  The gate also refuses a merge that draws a flow off its shapes: one whose first and last
-  waypoint touch its source's and target's bounds (2 px tolerance) in each side that draws it,
-  but not in the merged text (`flowsDetachedByMerge` in `libs/shared`, which the emulator's gate
-  calls too). Without it a move of a task that crossed an append to it kept the new flow at the
-  task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)). A flow a side
-  already drew detached is left alone, so a file that has one still merges. The gate refuses
-  rather than re-routes: a repaired route is one neither person drew. It tests the box, not the
-  outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal drops the user's
-  edit, so only an end in empty space counts. An end inside the shape, or at an event's box
-  corner, is admitted: it still reads as attached.
+  Before the parse two text rules in `libs/shared` run, which the emulator's gate calls too, and
+  refuse rather than repair: a repaired list or route is one neither person wrote.
+  `mixedBpmnProperties` refuses as `sameProperty` a merge that holds an element's documentations or
+  a flow's waypoints, both sides having changed them, as neither side wrote them: two
+  documentations, of which the properties panel shows the first, or a route neither drew
+  ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)). A list is read under its
+  element's base id, which a renamed element's DI node keeps. A route a side changed with a move of
+  the flow's source or target is left out: the move rewrote it, so the two edited different
+  elements. A data association's ends are its holder and the elements its `sourceRef` and
+  `targetRef` children name. `flowsDetachedByMerge` then refuses as `invalidMerge` a merge that
+  draws a flow off its shapes although each side drawing it drew its first and last waypoint in
+  its source's and target's bounds (2 px tolerance): a move of a task crossing an append to it
+  kept the new flow at the task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)).
+  A flow a side already drew detached is left alone, so a file that has one still merges. It tests
+  the box, not the outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal
+  drops the user's edit, so only an end in empty space counts, and an end inside the shape or at an
+  event's box corner is admitted. The list rule runs first because a route both changed may also be detached, and
+  `sameProperty` names the cause.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -94,15 +102,20 @@ the merged text, which brings it back, so the edit flickers away for one import 
 0.33 s on a small model, 1.25 s at 2000 nodes in the crossing simulation). An edit of the same
 element made in that window crosses the core's own merged write: it loses to the user's earlier
 edit as a same-lines clash, and the notice reads as a clash with the file. The gate parses once
-per merge in the editor queue, three times when the merged text warns: a merge takes 21 ms at
-500 nodes and 67 ms at 2000 (41 and 168 ms with a warning; `BpmnCrossingEditRules.cost.spec.ts`,
-2026-12-15), and later syncs wait that long. The flow check scans the merged text in 5 ms of that
-at 2000 nodes, and both sides too, 16 ms in all, when the merged text draws a flow detached. On a
-4-node model with four people about a fifth of the crossings hit the same element and stay lost
-(2 % of local edits at a peer write every 3 s). A line merge can join two edits that are each
-valid but do not fit together (a shape the peer moved and a bend point the user dragged next to
-its old place); only the moddle warnings and the flows' ends are checked, and moddle does not warn
-for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
+per merge in the editor queue, three times when the merged text warns: a merge takes 29 ms at
+500 nodes and 103 ms at 2000 (50 and 210 ms with a warning, 31 and 126 ms where a route both
+changed needs its ends read; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), and later syncs
+wait that long. At 2000 nodes the list rule takes 34 ms of that and the flow rule 8 ms, 24 ms where
+the merged text draws a flow detached and both sides are read. Both read each text through one tag
+reader that stops a tag at the next `<`, so a crafted text costs linear time. A move at one end of a flow crossing a move at
+its other end or a bend edit of the flow still merges into a route neither drew while its ends
+touch their shapes, as these are edits of different elements. A rename that also gives the DI
+node a new id, which no bpmn-js edit does, makes the list that side's alone, so two changes of it
+still merge. On a 4-node model with four people about a fifth of the crossings hit the same
+element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two
+edits that are each valid but do not fit together (a shape the peer moved and a bend point the
+user dragged next to its old place); only the moddle warnings, the two lists and the flows' ends
+are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
 it). The answer is the merge per element and property
