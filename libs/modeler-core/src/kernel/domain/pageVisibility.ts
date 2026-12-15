@@ -33,6 +33,32 @@ export function settlesOwedPosts(page: PageVisibility): boolean {
 }
 
 function spikeHiddenPageImports(): boolean {
+    return spikeHiddenPageMode() !== undefined;
+}
+
+/**
+ * SPIKE #3144: `import` posts to a hidden page as to a shown one; `cadence` also marks the post hidden, so the
+ * page throttles it to max(floor, factor x last import), and re-posts the newest render unmarked on show;
+ * `post-only` marks it so the page takes the post but skips the import, and re-posts on show.
+ */
+export type SpikeHiddenPageMode = "import" | "cadence" | "post-only";
+
+export function spikeHiddenPageMode(): SpikeHiddenPageMode | undefined {
     const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
-    return env?.SPIKE_HIDDEN_PAGE === "import";
+    const mode = env?.SPIKE_HIDDEN_PAGE;
+    return mode === "import" || mode === "cadence" || mode === "post-only" ? mode : undefined;
+}
+
+/** SPIKE #3144: the mark a render to a kept-hidden page carries, or `undefined` when it is posted unmarked. */
+export function spikeHiddenMark(
+    page: PageVisibility | undefined,
+): { mode: "cadence" | "post-only"; floorMs: number; factor: number } | undefined {
+    const mode = spikeHiddenPageMode();
+    if (page !== "keptHidden" || (mode !== "cadence" && mode !== "post-only")) return undefined;
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+    return {
+        mode,
+        floorMs: Number(env?.SPIKE_CADENCE_FLOOR_MS ?? 2000),
+        factor: Number(env?.SPIKE_CADENCE_FACTOR ?? 4),
+    };
 }

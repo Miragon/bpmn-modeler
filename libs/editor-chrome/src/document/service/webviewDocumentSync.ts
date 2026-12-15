@@ -12,6 +12,7 @@ import {
     type ReadabilityChange,
     unreadableCauseOf,
 } from "../domain/documentReadability";
+import type { SpikeImportWindow } from "../domain/importThrottle";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
@@ -99,8 +100,12 @@ export class WebviewDocumentSync implements FlushSource {
      * Imports a pushed host text in the task it arrives in, or, while pushes
      * keep coming, once the throttle's window ends, folded to the newest text.
      */
-    importOnArrival(content: string | undefined, documentRevision: number): Promise<void> {
-        return this.hostImports.offer(content, documentRevision);
+    importOnArrival(
+        content: string | undefined,
+        documentRevision: number,
+        spikeWindow?: SpikeImportWindow,
+    ): Promise<void> {
+        return this.hostImports.offer(content, documentRevision, spikeWindow);
     }
 
     /** Imports every waiting host text now; a failed one is reported and the drain goes on. */

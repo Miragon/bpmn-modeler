@@ -1,0 +1,45 @@
+[vscode-smoke:container] install in 20 s
+[vscode-smoke:container] build in 88 s
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.smoke.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/work/apps/vscode-plugin[39m
+
+[vscode-smoke] VS Code 1.151.0
+ [32m✓[39m [30m[42m vscode-smoke [49m[39m test/smoke/spike-cadence.smoke.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 2815050[2mms[22m[39m
+   [32m✓[39m spike #3144 round 2: the hidden cadence and the warm boot proxy [2m(26)[22m
+     [33m[2m✓[22m[39m size 500, cadence46, run 4[33m 102256[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, postonly, run 4[33m 105184[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, current, run 4[33m 105239[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, import, run 4[33m 103019[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, cadence24, run 4[33m 103556[2mms[22m[39m
+     [33m[2m✓[22m[39m size 1000, import, run 4[33m 104386[2mms[22m[39m
+     [33m[2m✓[22m[39m size 1000, cadence24, run 4[33m 104055[2mms[22m[39m
+     [33m[2m✓[22m[39m size 1000, cadence46, run 4[33m 107142[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, current, run 4[33m 112434[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, import, run 4[33m 109206[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, cadence24, run 4[33m 116409[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, cadence46, run 4[33m 123116[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, postonly, run 4[33m 114818[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, postonly, run 5[33m 105664[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, current, run 5[33m 106933[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, import, run 5[33m 104119[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, cadence24, run 5[33m 103070[2mms[22m[39m
+     [33m[2m✓[22m[39m size 500, cadence46, run 5[33m 105991[2mms[22m[39m
+     [33m[2m✓[22m[39m size 1000, cadence24, run 5[33m 111324[2mms[22m[39m
+     [33m[2m✓[22m[39m size 1000, cadence46, run 5[33m 106100[2mms[22m[39m
+     [33m[2m✓[22m[39m size 1000, import, run 5[33m 106444[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, import, run 5[33m 111346[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, cadence24, run 5[33m 108342[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, cadence46, run 5[33m 113820[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, postonly, run 5[33m 110736[2mms[22m[39m
+     [33m[2m✓[22m[39m size 2000, current, run 5[33m 110336[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m26 passed[39m[22m[90m (26)[39m
+[2m   Start at [22m 14:03:01
+[2m   Duration [22m 2817.45s[2m (tests 100%)[22m
+
+[vscode-smoke] exit code 0 after 2931 s; results in /tmp/spike-3144/test-results/vscode-smoke
+exit 0

@@ -56,6 +56,12 @@ const forwarded = [
     "SPIKE_LONG_SIZES",
     "SPIKE_SKIP_SHORT",
     "SPIKE_LONG_MODES",
+    "SPIKE_CONDITIONS",
+    "SPIKE_WARM_RUNS",
+    "SPIKE_WARM_WINDOWS",
+    "SPIKE_RUN_FROM",
+    "SPIKE_SIZE_CONDITIONS",
+    "SPIKE_QUIET_LOAD",
 ].filter(
     (name) => process.env[name],
 );

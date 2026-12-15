@@ -5,6 +5,15 @@
  */
 export const IMPORT_THROTTLE_MIN_MS = 300;
 
+/**
+ * SPIKE #3144: how a push wants its window. `hidden`: the page is kept hidden, so it waits
+ * max(floorMs, factor x last import) after its last import. `urgent`: the page was just shown and imports at once.
+ */
+export interface SpikeImportWindow {
+    readonly hidden?: { readonly floorMs: number; readonly factor: number };
+    readonly urgent?: boolean;
+}
+
 export type ImportThrottleDecision =
     | { readonly kind: "importNow" }
     | { readonly kind: "waitUntil"; readonly at: number }
@@ -23,11 +32,26 @@ export class HostImportThrottle<T> {
     private running = false;
     private runningForced = false;
     private startedAt = 0;
-    private nextImportAt = Number.NEGATIVE_INFINITY;
+    // SPIKE #3144: the window is computed from the last import and the waiting push's mark.
+    private lastEndedAt = Number.NEGATIVE_INFINITY;
+    private lastDuration = 0;
+    private waitingWindow: SpikeImportWindow | undefined;
+    private urgent = false;
+
+    private get nextImportAt(): number {
+        if (this.urgent) return Number.NEGATIVE_INFINITY;
+        const hidden = this.waitingWindow?.hidden;
+        const window = hidden
+            ? Math.max(hidden.floorMs, hidden.factor * this.lastDuration)
+            : Math.max(IMPORT_THROTTLE_MIN_MS, this.lastDuration);
+        return this.lastEndedAt + window;
+    }
 
     /** A push arrived; it replaces any older text still waiting. */
-    offer(item: T, now: number): ImportThrottleDecision {
+    offer(item: T, now: number, spikeWindow?: SpikeImportWindow): ImportThrottleDecision {
         this.waiting = { item };
+        this.waitingWindow = spikeWindow;
+        if (spikeWindow?.urgent) this.urgent = true;
         if (this.isBusy) return { kind: "held" };
         if (now >= this.nextImportAt) {
             this.queued = true;
@@ -48,6 +72,7 @@ export class HostImportThrottle<T> {
         this.queued = false;
         const taken = this.waiting;
         this.waiting = undefined;
+        this.urgent = false;
         if (taken) {
             this.running = true;
             this.startedAt = now;
@@ -68,7 +93,8 @@ export class HostImportThrottle<T> {
     /** The running import ended; what becomes of a text that waits, if one waits and none is queued. */
     ended(now: number): ImportThrottleDecision | undefined {
         if (!this.runningForced) {
-            this.nextImportAt = now + Math.max(IMPORT_THROTTLE_MIN_MS, now - this.startedAt);
+            this.lastEndedAt = now;
+            this.lastDuration = now - this.startedAt;
         }
         this.running = false;
         this.runningForced = false;

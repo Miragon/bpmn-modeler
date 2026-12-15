@@ -1,4 +1,4 @@
-import { HostImportThrottle } from "../domain/importThrottle";
+import { HostImportThrottle, type SpikeImportWindow } from "../domain/importThrottle";
 
 interface HostText {
     readonly content: string | undefined;
@@ -36,13 +36,18 @@ export class HostImportScheduler {
 
     constructor(private readonly ports: HostImportSchedulerPorts) {}
 
-    offer(content: string | undefined, documentRevision: number): Promise<void> {
+    offer(
+        content: string | undefined,
+        documentRevision: number,
+        spikeWindow?: SpikeImportWindow,
+    ): Promise<void> {
         const settled = new Promise<void>((resolve, reject) => {
             this.waitingCallers.push({ resolve, reject });
         });
         const decision = this.throttle.offer(
             { content, documentRevision, offer: ++this.offers },
             Date.now(),
+            spikeWindow,
         );
         if (decision.kind === "importNow") {
             this.queueThrottledImport();
@@ -142,11 +147,17 @@ export class HostImportScheduler {
         }
     }
 
+    private windowTimerAt = Number.POSITIVE_INFINITY;
+
     private armWindowTimer(at: number): void {
-        if (this.windowTimer !== undefined) return;
+        // SPIKE #3144: a shown push may end a longer hidden window early.
+        if (this.windowTimer !== undefined && at >= this.windowTimerAt) return;
+        this.clearWindowTimer();
+        this.windowTimerAt = at;
         this.windowTimer = setTimeout(
             () => {
                 this.windowTimer = undefined;
+                this.windowTimerAt = Number.POSITIVE_INFINITY;
                 if (this.throttle.release()) this.queueThrottledImport();
             },
             Math.max(0, at - Date.now()),
@@ -156,5 +167,6 @@ export class HostImportScheduler {
     private clearWindowTimer(): void {
         clearTimeout(this.windowTimer);
         this.windowTimer = undefined;
+        this.windowTimerAt = Number.POSITIVE_INFINITY;
     }
 }

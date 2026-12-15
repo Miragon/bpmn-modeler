@@ -1,0 +1,336 @@
+diff --git a/apps/bpmn-webview/src/service/documentSession.ts b/apps/bpmn-webview/src/service/documentSession.ts
+index 3df68f09..e9b32b72 100644
+--- a/apps/bpmn-webview/src/service/documentSession.ts
++++ b/apps/bpmn-webview/src/service/documentSession.ts
+@@ -62,6 +62,8 @@ export class BpmnDocumentSession {
+     private pendingActionDrain: Promise<void> | undefined;
+     // Set while the boot waits, after a failed first import, for the host's next file.
+     private nextHostFile: ReturnType<typeof createResolver<BpmnFileQuery>> | undefined;
++    // SPIKE #3144: whether the last render the page took carried the hidden mark.
++    private spikeSawHidden = false;
+ 
+     // Never released: the page stays locked until the reload replaces it.
+     private readonly engineReloadLock: InertLock;
+@@ -120,14 +122,31 @@ export class BpmnDocumentSession {
+     async receiveHostFile(query: BpmnFileQuery): Promise<void> {
+         const documentRevision = query.documentRevision ?? 0;
+         const receipt = this.document.receive(documentRevision);
+-        // SPIKE #3144: counts every document render the page takes, with its receipt.
++        // SPIKE #3144: counts every document render the page takes, with its receipt and hidden mark.
++        const spikeHidden = (
++            query as { spikeHidden?: { mode: "cadence" | "post-only"; floorMs: number; factor: number } }
++        ).spikeHidden;
+         ((globalThis as { __spike3144Received?: unknown[] }).__spike3144Received ??= []).push({
+             revision: documentRevision,
+             receipt,
+             at: Date.now(),
++            hidden: spikeHidden?.mode,
+         });
+         if (receipt === "stale") return;
+         this.latestFile = query;
++        // SPIKE #3144: the first unmarked render after hidden ones is the show; it imports at once, if behind.
++        const spikeShown = !spikeHidden && this.spikeSawHidden;
++        if (spikeHidden) this.spikeSawHidden = true;
++        else this.spikeSawHidden = false;
++        if (spikeHidden?.mode === "post-only" && this.canImportHostUpdates) return;
++        if (
++            spikeShown &&
++            this.canImportHostUpdates &&
++            documentRevision <= this.document.documentRevision() &&
++            !this.document.hasPendingHostUpdate()
++        ) {
++            return;
++        }
+ 
+         if (receipt === "initial") {
+             this.initialHostFile.done(query);
+@@ -149,7 +168,15 @@ export class BpmnDocumentSession {
+             }
+         }
+         try {
+-            await this.document.importOnArrival(query.content, documentRevision);
++            await this.document.importOnArrival(
++                query.content,
++                documentRevision,
++                spikeHidden?.mode === "cadence"
++                    ? { hidden: { floorMs: spikeHidden.floorMs, factor: spikeHidden.factor } }
++                    : spikeShown
++                      ? { urgent: true }
++                      : undefined,
++            );
+         } finally {
+             // A drain forces the waiting imports, so only an action that waits for them may start one.
+             if (this.initialized && this.hasPendingAction()) {
+diff --git a/apps/vscode-plugin/test/smoke/run-in-container.mjs b/apps/vscode-plugin/test/smoke/run-in-container.mjs
+index 070e787b..9d784c9e 100644
+--- a/apps/vscode-plugin/test/smoke/run-in-container.mjs
++++ b/apps/vscode-plugin/test/smoke/run-in-container.mjs
+@@ -56,6 +56,11 @@ const forwarded = [
+     "SPIKE_LONG_SIZES",
+     "SPIKE_SKIP_SHORT",
+     "SPIKE_LONG_MODES",
++    "SPIKE_CONDITIONS",
++    "SPIKE_WARM_RUNS",
++    "SPIKE_WARM_WINDOWS",
++    "SPIKE_RUN_FROM",
++    "SPIKE_SIZE_CONDITIONS",
+ ].filter(
+     (name) => process.env[name],
+ );
+diff --git a/libs/editor-chrome/src/document/domain/importThrottle.ts b/libs/editor-chrome/src/document/domain/importThrottle.ts
+index f6a317c9..74c0796c 100644
+--- a/libs/editor-chrome/src/document/domain/importThrottle.ts
++++ b/libs/editor-chrome/src/document/domain/importThrottle.ts
+@@ -5,6 +5,15 @@
+  */
+ export const IMPORT_THROTTLE_MIN_MS = 300;
+ 
++/**
++ * SPIKE #3144: how a push wants its window. `hidden`: the page is kept hidden, so it waits
++ * max(floorMs, factor x last import) after its last import. `urgent`: the page was just shown and imports at once.
++ */
++export interface SpikeImportWindow {
++    readonly hidden?: { readonly floorMs: number; readonly factor: number };
++    readonly urgent?: boolean;
++}
++
+ export type ImportThrottleDecision =
+     | { readonly kind: "importNow" }
+     | { readonly kind: "waitUntil"; readonly at: number }
+@@ -23,11 +32,26 @@ export class HostImportThrottle<T> {
+     private running = false;
+     private runningForced = false;
+     private startedAt = 0;
+-    private nextImportAt = Number.NEGATIVE_INFINITY;
++    // SPIKE #3144: the window is computed from the last import and the waiting push's mark.
++    private lastEndedAt = Number.NEGATIVE_INFINITY;
++    private lastDuration = 0;
++    private waitingWindow: SpikeImportWindow | undefined;
++    private urgent = false;
++
++    private get nextImportAt(): number {
++        if (this.urgent) return Number.NEGATIVE_INFINITY;
++        const hidden = this.waitingWindow?.hidden;
++        const window = hidden
++            ? Math.max(hidden.floorMs, hidden.factor * this.lastDuration)
++            : Math.max(IMPORT_THROTTLE_MIN_MS, this.lastDuration);
++        return this.lastEndedAt + window;
++    }
+ 
+     /** A push arrived; it replaces any older text still waiting. */
+-    offer(item: T, now: number): ImportThrottleDecision {
++    offer(item: T, now: number, spikeWindow?: SpikeImportWindow): ImportThrottleDecision {
+         this.waiting = { item };
++        this.waitingWindow = spikeWindow;
++        if (spikeWindow?.urgent) this.urgent = true;
+         if (this.isBusy) return { kind: "held" };
+         if (now >= this.nextImportAt) {
+             this.queued = true;
+@@ -48,6 +72,7 @@ export class HostImportThrottle<T> {
+         this.queued = false;
+         const taken = this.waiting;
+         this.waiting = undefined;
++        this.urgent = false;
+         if (taken) {
+             this.running = true;
+             this.startedAt = now;
+@@ -68,7 +93,8 @@ export class HostImportThrottle<T> {
+     /** The running import ended; what becomes of a text that waits, if one waits and none is queued. */
+     ended(now: number): ImportThrottleDecision | undefined {
+         if (!this.runningForced) {
+-            this.nextImportAt = now + Math.max(IMPORT_THROTTLE_MIN_MS, now - this.startedAt);
++            this.lastEndedAt = now;
++            this.lastDuration = now - this.startedAt;
+         }
+         this.running = false;
+         this.runningForced = false;
+diff --git a/libs/editor-chrome/src/document/service/hostImportScheduler.ts b/libs/editor-chrome/src/document/service/hostImportScheduler.ts
+index 45bf3297..2d2de3bb 100644
+--- a/libs/editor-chrome/src/document/service/hostImportScheduler.ts
++++ b/libs/editor-chrome/src/document/service/hostImportScheduler.ts
+@@ -1,4 +1,4 @@
+-import { HostImportThrottle } from "../domain/importThrottle";
++import { HostImportThrottle, type SpikeImportWindow } from "../domain/importThrottle";
+ 
+ interface HostText {
+     readonly content: string | undefined;
+@@ -36,13 +36,18 @@ export class HostImportScheduler {
+ 
+     constructor(private readonly ports: HostImportSchedulerPorts) {}
+ 
+-    offer(content: string | undefined, documentRevision: number): Promise<void> {
++    offer(
++        content: string | undefined,
++        documentRevision: number,
++        spikeWindow?: SpikeImportWindow,
++    ): Promise<void> {
+         const settled = new Promise<void>((resolve, reject) => {
+             this.waitingCallers.push({ resolve, reject });
+         });
+         const decision = this.throttle.offer(
+             { content, documentRevision, offer: ++this.offers },
+             Date.now(),
++            spikeWindow,
+         );
+         if (decision.kind === "importNow") {
+             this.queueThrottledImport();
+@@ -142,11 +147,17 @@ export class HostImportScheduler {
+         }
+     }
+ 
++    private windowTimerAt = Number.POSITIVE_INFINITY;
++
+     private armWindowTimer(at: number): void {
+-        if (this.windowTimer !== undefined) return;
++        // SPIKE #3144: a shown push may end a longer hidden window early.
++        if (this.windowTimer !== undefined && at >= this.windowTimerAt) return;
++        this.clearWindowTimer();
++        this.windowTimerAt = at;
+         this.windowTimer = setTimeout(
+             () => {
+                 this.windowTimer = undefined;
++                this.windowTimerAt = Number.POSITIVE_INFINITY;
+                 if (this.throttle.release()) this.queueThrottledImport();
+             },
+             Math.max(0, at - Date.now()),
+@@ -156,5 +167,6 @@ export class HostImportScheduler {
+     private clearWindowTimer(): void {
+         clearTimeout(this.windowTimer);
+         this.windowTimer = undefined;
++        this.windowTimerAt = Number.POSITIVE_INFINITY;
+     }
+ }
+diff --git a/libs/editor-chrome/src/document/service/webviewDocumentSync.ts b/libs/editor-chrome/src/document/service/webviewDocumentSync.ts
+index cdd4fc9a..dbb1445c 100644
+--- a/libs/editor-chrome/src/document/service/webviewDocumentSync.ts
++++ b/libs/editor-chrome/src/document/service/webviewDocumentSync.ts
+@@ -12,6 +12,7 @@ import {
+     type ReadabilityChange,
+     unreadableCauseOf,
+ } from "../domain/documentReadability";
++import type { SpikeImportWindow } from "../domain/importThrottle";
+ import type { DocumentSyncSurface } from "../port/documentSyncSurface";
+ import { createFlushResponder, type FlushSource } from "./flushResponder";
+ import { HostImportScheduler } from "./hostImportScheduler";
+@@ -99,8 +100,12 @@ export class WebviewDocumentSync implements FlushSource {
+      * Imports a pushed host text in the task it arrives in, or, while pushes
+      * keep coming, once the throttle's window ends, folded to the newest text.
+      */
+-    importOnArrival(content: string | undefined, documentRevision: number): Promise<void> {
+-        return this.hostImports.offer(content, documentRevision);
++    importOnArrival(
++        content: string | undefined,
++        documentRevision: number,
++        spikeWindow?: SpikeImportWindow,
++    ): Promise<void> {
++        return this.hostImports.offer(content, documentRevision, spikeWindow);
+     }
+ 
+     /** Imports every waiting host text now; a failed one is reported and the drain goes on. */
+diff --git a/libs/modeler-core/src/editorSession/domain/owedPosts.ts b/libs/modeler-core/src/editorSession/domain/owedPosts.ts
+index 94491d09..4291ca47 100644
+--- a/libs/modeler-core/src/editorSession/domain/owedPosts.ts
++++ b/libs/modeler-core/src/editorSession/domain/owedPosts.ts
+@@ -3,6 +3,7 @@ import {
+     PageVisibility,
+     postsNow,
+     settlesOwedPosts,
++    spikeHiddenPageMode,
+ } from "../../kernel/domain/pageVisibility";
+ 
+ /** What a page re-imports when it gets it: the document's newest text, or the language its labels are drawn in. */
+@@ -26,6 +27,13 @@ export class OwedPosts {
+     }
+ 
+     post(kind: OwedPost, page: PageVisibility | undefined): OwedOrPosted {
++        // SPIKE #3144: in `cadence` and `post-only` a hidden page is posted to, and still re-posted the newest
++        // document once shown, unmarked, so it imports at once if it is behind.
++        const spikeMode = spikeHiddenPageMode();
++        if (kind === "document" && page === "keptHidden" && this.payable.has(kind) && (spikeMode === "cadence" || spikeMode === "post-only")) {
++            this.owed.add(kind);
++            return "post";
++        }
+         if (!this.payable.has(kind) || postsNow(page)) {
+             this.owed.delete(kind);
+             return "post";
+diff --git a/libs/modeler-core/src/kernel/domain/pageVisibility.ts b/libs/modeler-core/src/kernel/domain/pageVisibility.ts
+index 74b949f9..a54cf87c 100644
+--- a/libs/modeler-core/src/kernel/domain/pageVisibility.ts
++++ b/libs/modeler-core/src/kernel/domain/pageVisibility.ts
+@@ -33,6 +33,32 @@ export function settlesOwedPosts(page: PageVisibility): boolean {
+ }
+ 
+ function spikeHiddenPageImports(): boolean {
++    return spikeHiddenPageMode() !== undefined;
++}
++
++/**
++ * SPIKE #3144: `import` posts to a hidden page as to a shown one; `cadence` also marks the post hidden, so the
++ * page throttles it to max(floor, factor x last import), and re-posts the newest render unmarked on show;
++ * `post-only` marks it so the page takes the post but skips the import, and re-posts on show.
++ */
++export type SpikeHiddenPageMode = "import" | "cadence" | "post-only";
++
++export function spikeHiddenPageMode(): SpikeHiddenPageMode | undefined {
++    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
++    const mode = env?.SPIKE_HIDDEN_PAGE;
++    return mode === "import" || mode === "cadence" || mode === "post-only" ? mode : undefined;
++}
++
++/** SPIKE #3144: the mark a render to a kept-hidden page carries, or `undefined` when it is posted unmarked. */
++export function spikeHiddenMark(
++    page: PageVisibility | undefined,
++): { mode: "cadence" | "post-only"; floorMs: number; factor: number } | undefined {
++    const mode = spikeHiddenPageMode();
++    if (page !== "keptHidden" || (mode !== "cadence" && mode !== "post-only")) return undefined;
+     const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+-    return env?.SPIKE_HIDDEN_PAGE === "import";
++    return {
++        mode,
++        floorMs: Number(env?.SPIKE_CADENCE_FLOOR_MS ?? 2000),
++        factor: Number(env?.SPIKE_CADENCE_FACTOR ?? 4),
++    };
+ }
+diff --git a/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts b/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts
+index 7721288a..df479c98 100644
+--- a/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts
++++ b/libs/modeler-core/src/modeler/bpmn/service/BpmnModelerService.ts
+@@ -8,6 +8,7 @@ import { ClosedEditorHistories } from "../../../editorSession/domain/closedEdito
+ import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
+ import { UserCancelledError } from "../../../kernel/domain/errors";
+ import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
++import { spikeHiddenMark } from "../../../kernel/domain/pageVisibility";
+ import {
+     NotifierPort,
+     PickerPort,
+@@ -111,17 +112,20 @@ export class BpmnModelerService {
+                 // `undefined` rather than throwing, and the webview routes to
+                 // Design. The default mode seeds the editor's initial surface.
+                 const engine = doc.detectEngine();
+-                const outcome = await this.editorStore.postDocumentRender(
+-                    editorId,
+-                    new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
+-                        defaultMode: this.settings.getDefaultMode(),
+-                        locale: this.settings.getLanguage(),
+-                        hostElementIdReview: this.options.hostElementIdReview ?? false,
+-                        modeSwitch: this.options.modeSwitch ?? true,
+-                        reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
+-                    }),
++                const render = new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
++                    defaultMode: this.settings.getDefaultMode(),
++                    locale: this.settings.getLanguage(),
++                    hostElementIdReview: this.options.hostElementIdReview ?? false,
++                    modeSwitch: this.options.modeSwitch ?? true,
++                    reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
++                });
++                // SPIKE #3144: a render to a kept-hidden page carries the hidden mark (cadence or post-only).
++                const spikeMark = spikeHiddenMark(
++                    this.editorStore.requireHandle(editorId).pageVisibility?.current(),
+                 );
+-                spikeRecordRender(editorId, outcome, snapshot.revision);
++                if (spikeMark) Object.assign(render, { spikeHidden: spikeMark });
++                const outcome = await this.editorStore.postDocumentRender(editorId, render);
++                spikeRecordRender(editorId, spikeMark ? `${outcome}:hidden` : outcome, snapshot.revision);
+                 if (outcome === "unloaded" || outcome === "owed") {
+                     return false;
+                 }

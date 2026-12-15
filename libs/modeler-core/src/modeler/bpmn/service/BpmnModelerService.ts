@@ -8,6 +8,7 @@ import { ClosedEditorHistories } from "../../../editorSession/domain/closedEdito
 import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
+import { spikeHiddenMark } from "../../../kernel/domain/pageVisibility";
 import {
     NotifierPort,
     PickerPort,
@@ -111,17 +112,20 @@ export class BpmnModelerService {
                 // `undefined` rather than throwing, and the webview routes to
                 // Design. The default mode seeds the editor's initial surface.
                 const engine = doc.detectEngine();
-                const outcome = await this.editorStore.postDocumentRender(
-                    editorId,
-                    new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
-                        defaultMode: this.settings.getDefaultMode(),
-                        locale: this.settings.getLanguage(),
-                        hostElementIdReview: this.options.hostElementIdReview ?? false,
-                        modeSwitch: this.options.modeSwitch ?? true,
-                        reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
-                    }),
+                const render = new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
+                    defaultMode: this.settings.getDefaultMode(),
+                    locale: this.settings.getLanguage(),
+                    hostElementIdReview: this.options.hostElementIdReview ?? false,
+                    modeSwitch: this.options.modeSwitch ?? true,
+                    reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
+                });
+                // SPIKE #3144: a render to a kept-hidden page carries the hidden mark (cadence or post-only).
+                const spikeMark = spikeHiddenMark(
+                    this.editorStore.requireHandle(editorId).pageVisibility?.current(),
                 );
-                spikeRecordRender(editorId, outcome, snapshot.revision);
+                if (spikeMark) Object.assign(render, { spikeHidden: spikeMark });
+                const outcome = await this.editorStore.postDocumentRender(editorId, render);
+                spikeRecordRender(editorId, spikeMark ? `${outcome}:hidden` : outcome, snapshot.revision);
                 if (outcome === "unloaded" || outcome === "owed") {
                     return false;
                 }

@@ -3,6 +3,7 @@ import {
     PageVisibility,
     postsNow,
     settlesOwedPosts,
+    spikeHiddenPageMode,
 } from "../../kernel/domain/pageVisibility";
 
 /** What a page re-imports when it gets it: the document's newest text, or the language its labels are drawn in. */
@@ -26,6 +27,13 @@ export class OwedPosts {
     }
 
     post(kind: OwedPost, page: PageVisibility | undefined): OwedOrPosted {
+        // SPIKE #3144: in `cadence` and `post-only` a hidden page is posted to, and still re-posted the newest
+        // document once shown, unmarked, so it imports at once if it is behind.
+        const spikeMode = spikeHiddenPageMode();
+        if (kind === "document" && page === "keptHidden" && this.payable.has(kind) && (spikeMode === "cadence" || spikeMode === "post-only")) {
+            this.owed.add(kind);
+            return "post";
+        }
         if (!this.payable.has(kind) || postsNow(page)) {
             this.owed.delete(kind);
             return "post";

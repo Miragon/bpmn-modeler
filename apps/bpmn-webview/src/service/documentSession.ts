@@ -62,6 +62,8 @@ export class BpmnDocumentSession {
     private pendingActionDrain: Promise<void> | undefined;
     // Set while the boot waits, after a failed first import, for the host's next file.
     private nextHostFile: ReturnType<typeof createResolver<BpmnFileQuery>> | undefined;
+    // SPIKE #3144: whether the last render the page took carried the hidden mark.
+    private spikeSawHidden = false;
 
     // Never released: the page stays locked until the reload replaces it.
     private readonly engineReloadLock: InertLock;
@@ -120,14 +122,31 @@ export class BpmnDocumentSession {
     async receiveHostFile(query: BpmnFileQuery): Promise<void> {
         const documentRevision = query.documentRevision ?? 0;
         const receipt = this.document.receive(documentRevision);
-        // SPIKE #3144: counts every document render the page takes, with its receipt.
+        // SPIKE #3144: counts every document render the page takes, with its receipt and hidden mark.
+        const spikeHidden = (
+            query as { spikeHidden?: { mode: "cadence" | "post-only"; floorMs: number; factor: number } }
+        ).spikeHidden;
         ((globalThis as { __spike3144Received?: unknown[] }).__spike3144Received ??= []).push({
             revision: documentRevision,
             receipt,
             at: Date.now(),
+            hidden: spikeHidden?.mode,
         });
         if (receipt === "stale") return;
         this.latestFile = query;
+        // SPIKE #3144: the first unmarked render after hidden ones is the show; it imports at once, if behind.
+        const spikeShown = !spikeHidden && this.spikeSawHidden;
+        if (spikeHidden) this.spikeSawHidden = true;
+        else this.spikeSawHidden = false;
+        if (spikeHidden?.mode === "post-only" && this.canImportHostUpdates) return;
+        if (
+            spikeShown &&
+            this.canImportHostUpdates &&
+            documentRevision <= this.document.documentRevision() &&
+            !this.document.hasPendingHostUpdate()
+        ) {
+            return;
+        }
 
         if (receipt === "initial") {
             this.initialHostFile.done(query);
@@ -149,7 +168,15 @@ export class BpmnDocumentSession {
             }
         }
         try {
-            await this.document.importOnArrival(query.content, documentRevision);
+            await this.document.importOnArrival(
+                query.content,
+                documentRevision,
+                spikeHidden?.mode === "cadence"
+                    ? { hidden: { floorMs: spikeHidden.floorMs, factor: spikeHidden.factor } }
+                    : spikeShown
+                      ? { urgent: true }
+                      : undefined,
+            );
         } finally {
             // A drain forces the waiting imports, so only an action that waits for them may start one.
             if (this.initialized && this.hasPendingAction()) {
