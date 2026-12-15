@@ -60,7 +60,7 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and search for "Mirago
 | Command | Keybinding | What it does |
 |---|---|---|
 | Toggle Standard Text Editor | `Ctrl+Shift+E` | Switch between the visual editor and the XML |
-| Format Diagram | `Shift+Alt+F` | Lay out the open diagram |
+| Format Diagram | `Shift+Alt+F` | Lay out the open diagram. The key works while a diagram tab is active; in a text tab the key does what VS Code binds it to there (Format Document on Windows and macOS) |
 | Undo in Diagram | `Ctrl+Z` | Undo your last change in the open diagram, never someone else's ([Undo](/vscode/features/canvas#undo)) |
 | Redo in Diagram | `Ctrl+Shift+Z`, `Ctrl+Y` | Redo it |
 | Clean Up Diagram | | List leftovers in the diagram and remove them after you confirm |
@@ -77,6 +77,8 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and search for "Mirago
 | Review Add-ons | | Open the [Add-ons view](/vscode/features/add-ons) on the add-ons that need your review |
 | Refresh Add-ons | | Read the [Add-ons view](/vscode/features/add-ons) again, installed packages included |
 | Display Logging Information | | Open the modeler log |
+
+The diagram commands work on the diagram you last focused, as long as you can see it. If its tab is behind another one, they ask you to focus it and change nothing.
 
 ## Next steps
 

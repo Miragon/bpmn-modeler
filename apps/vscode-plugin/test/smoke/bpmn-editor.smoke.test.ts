@@ -18,6 +18,7 @@ const RENAMED_TASK_NAME = "Ship order";
 const END_EVENT_ID = "End_Order";
 const OUTSIDE_CHANGE_HINT = "Undo history was reset by a change made outside this editor.";
 const PAGE_REBUILT_HINT = "Undo history was reset when this editor was closed or reloaded.";
+const FOCUS_DIAGRAM_HINT = "Focus a BPMN diagram tab, then run the command again.";
 /** The Deploy view's field the core fills with the active diagram's file name. */
 const DEPLOYMENT_NAME_FIELD = "#deployment-name";
 
@@ -381,6 +382,28 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await settle(webview);
         expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
         expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("formats no diagram hidden behind its text tab, asks to focus it, and leaves Shift+Alt+F to the text tab", async () => {
+        const file = suite.file(BPMN_FILE);
+        await suite.open(BPMN_FILE, diagramRendered);
+        await vscode().openFileWith(file, "default");
+        const focusHint = vscode()
+            .page.locator(".notifications-toasts .notification-toast")
+            .filter({ hasText: FOCUS_DIAGRAM_HINT });
+        await vscode().takeDocumentChanges(file);
+
+        await vscode().executeCommand("bpmn-modeler.formatDiagram");
+
+        await focusHint.first().waitFor({ state: "visible" });
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+
+        await vscode().executeCommand("notifications.clearAll");
+        await focusHint.first().waitFor({ state: "detached" });
+        await vscode().page.keyboard.press("Shift+Alt+KeyF");
+        // Longer than a refusal takes to show its notice.
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+        expect(await focusHint.count()).toBe(0);
     });
 
     it("takes back nothing by Ctrl+Z after the tab is closed and the file reopened, and says why", async () => {

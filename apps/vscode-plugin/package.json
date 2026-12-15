@@ -651,7 +651,7 @@
             {
                 "command": "bpmn-modeler.formatDiagram",
                 "key": "shift+alt+f",
-                "when": "bpmn-modeler.openCustomEditors > 0"
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn'"
             },
             {
                 "command": "bpmn-modeler.mergeKeepThisSide",

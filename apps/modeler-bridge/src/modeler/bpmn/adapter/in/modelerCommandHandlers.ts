@@ -4,9 +4,9 @@ import {
     EngineVersionSelectionService,
     EditorSessionStore,
     ElementIdReviewService,
-    FOCUS_BPMN_DIAGRAM_MESSAGE,
     NotifierPort,
     ModelerLanguageService,
+    runOnShownPage,
 } from "@miragon/bpmn-modeler-core";
 
 import { METHODS } from "../../../../protocol/domain/descriptor";
@@ -38,15 +38,6 @@ export function modelerCommandHandlers({
     workspaceRoots: WorkspaceRoots;
     language: ModelerLanguageService;
 }): RpcHandlerTable {
-    const withActiveEditor = async (action: (editorId: string) => Promise<void>): Promise<void> => {
-        try {
-            await action(store.getActiveEditorId());
-        } catch (error) {
-            notifier.logError(error as Error);
-            notifier.showInfo(FOCUS_BPMN_DIAGRAM_MESSAGE);
-        }
-    };
-
     return {
         [METHODS.modelerChangeLanguage]: async () => {
             try {
@@ -62,9 +53,11 @@ export function modelerCommandHandlers({
         },
         // Formatting and cleanup: the host fires them as notifications and the
         // outcome comes back over the webview channel, which the BPMN editor routes.
-        [METHODS.layoutFormat]: () => withActiveEditor((id) => layout.format(id)),
-        [METHODS.layoutCleanup]: () => withActiveEditor((id) => layout.inspectCleanup(id)),
-        [METHODS.elementIdsGenerate]: () => withActiveEditor((id) => elementIdReview.generate(id)),
+        [METHODS.layoutFormat]: () => runOnShownPage(store, notifier, (id) => layout.format(id)),
+        [METHODS.layoutCleanup]: () =>
+            runOnShownPage(store, notifier, (id) => layout.inspectCleanup(id)),
+        [METHODS.elementIdsGenerate]: () =>
+            runOnShownPage(store, notifier, (id) => elementIdReview.generate(id)),
         [METHODS.migrationMigrateAll]: async (params: MigrateAllParams) => {
             // Migrate can fire with no editor open, so temporarily register its root.
             // NodeWorkspace reference-counts roots, preserving any live session claim.

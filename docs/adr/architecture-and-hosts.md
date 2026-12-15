@@ -1,7 +1,7 @@
 # Architecture and hosts
 
 - Status: accepted
-- Last reviewed: 2026-12-11
+- Last reviewed: 2026-12-15
 
 ## Context
 
@@ -50,11 +50,10 @@ watermark and license notices still bind: document them in the package README). 
 publish each private library as an independently versioned API.
 
 **`modeler-types`.** A module belongs here only if it is free of the private protocol
-and is a surface worth publishing (portable mode types, disposable primitives,
-engine versions, viewbox checks), a pure rule that both browser code and the core
-apply (script-surface addressing, the XML comment/CDATA scan, process-variable
-extraction, element-template folder rules) or a model a message carries between them
-(**Protocol copies** below). Browser code cannot import the core, whose
+and is a surface worth publishing (portable mode types, engine versions), a pure rule
+that both browser code and the core apply (script-surface addressing, the XML
+comment/CDATA scan, process-variable extraction) or a model a message carries between
+them (**Protocol copies** below). Browser code cannot import the core, whose
 barrel exports Node-only modules, so such a rule has no other common home. The same holds
 for a pure rule two browser workspaces apply where neither should depend on the other,
 such as the polyline midpoint that bpmn-layout's label follow and the BPMN webview's
@@ -84,11 +83,10 @@ only for a copy that cannot import any home: another language, a manifest, a JSO
 HTML or a published API snapshot. The TypeScript pins in place today (the add-ons view
 payloads, the merge pane types, `AuthTypePayload`) move the next time their type changes;
 nothing moves ahead of that. A pin keeps two spellings equal but does not make them one:
-every change still edits both files (`mergePaneView.ts` and `mergePaneMessages.ts` changed
-together in 6 PRs, 75 %), and no finding shows the pair. A threshold of pins per boundary
-was rejected because a count does not say whether the copy could import its home. The
-cost: `modeler-types` takes types not worth publishing on their own, and a `feat` or `fix`
-to one of them triggers both npm release lines.
+every change still edits both files, and no finding shows the pair. A threshold of pins per
+boundary was rejected because a count does not say whether the copy could import its home.
+The cost: `modeler-types` takes types not worth publishing on their own, and a `feat` or
+`fix` to one of them triggers both npm release lines.
 
 A public type that references a declaration in a private library publishes that
 declaration too, even unnamed. A consumer cannot import it, but editing it changes the
@@ -164,9 +162,7 @@ definition search, form preview, scripting or deployment), and Implement is Orca
 feature list, without element templates, their icons and copy as image, so none ships in its bundle
 ([kernel](bpmn-modeler-kernel.md#in-repo-clients-compose-their-own-list)). Orca's
 document session is the document authority
-([`syncDocument`](../../apps/orca-plugin/src/service/documentSync.ts)): imports run one
-at a time, an edit's export is sent only while no newer import replaced its source, and
-pending panel input is applied on Orca's `editor.flush` before a save. In a BPMN tab, only a
+([`syncDocument`](../../apps/orca-plugin/src/service/documentSync.ts)). In a BPMN tab, only a
 blank text in an editable tab that has seen no text and no edit opens a new diagram; any other
 blank text is an [emptied document](webview-protocol-and-sync.md#an-emptied-document). A DMN tab
 still loads an empty DMN diagram for every blank text: DMN has no lock to refuse it with. A read-only tab
@@ -188,12 +184,11 @@ failing session hooks); the price is indirection.
   `"unloaded"` for what must be replayed. A page kept alive while hidden takes posts, but
   its document render and language are owed until shown (`OwedPosts`), as
   [editing across a re-import](editing-across-reimport.md) records.
-- A `*Feature` module (`BpmnEditorFeature`, `ElementTemplateEditorFeature`,
-  `DeploymentFeature`, …) builds a context's services, one router from a `CommandTable`
-  with an entry for every type of the surface's command list, and its participants in
-  one order. Features that contribute to the editor (navigation, definition search,
-  code-link, script editor) export an `EditorContribution` that the host composition
-  hands over; importing them would need a composition exception that never shrinks.
+- A `*Feature` module builds a context's services, one router from a `CommandTable` with
+  an entry for every type of the surface's command list, and its participants in one order.
+  Features that contribute to the editor (navigation, definition search, code-link, script
+  editor) export an `EditorContribution` that the host composition hands over; importing
+  them would need a composition exception that never shrinks.
 - A capability that differs per host is a `BpmnEditorHostExtensions` entry; an absent one
   makes the editor ignore its commands with one stated reason. The three document
   commands (`DOCUMENT_SYNC_COMMAND_TYPES`) are routed or ignored as a group, since
@@ -217,13 +212,11 @@ failing session hooks); the price is indirection.
   root's config folder (the OS temp folder for a diagram that is not a file); a failed
   workspace lookup rejects instead of moving scripts somewhere the user did not configure.
 - The element ID review ([IDs from names](bpmn-modeler-features.md#ids-from-names)) is drawn
-  natively by each host from a view the core builds (VS Code: an Element IDs checkbox tree in
-  the Panel area; IntelliJ: an Element IDs tool window). The core keeps the review's state
-  (`reduceElementIdReview`), including which rows are unchecked: rows that start unchecked
-  come from the first listing, and later listings add only such rows new to the review, so a
-  listing that crosses a checkbox click cannot undo it. The review lives in the core process
-  only, at the cost of a review lost on a crash: IntelliJ closes its tool window when the
-  bridge dies, and the core tells a page that lists for a review it does not hold to stop.
+  natively by each host from a view the core builds. The core keeps the review's state
+  (`reduceElementIdReview`), including which rows are unchecked, so a listing that crosses
+  a checkbox click cannot undo it. The review lives in the core process only, at the cost of
+  a review lost on a crash: IntelliJ closes its tool window when the bridge dies, and the
+  core tells a page that lists for a review it does not hold to stop.
   VS Code wires the port only from 1.80: 1.76 to 1.79 export the checkbox API only as a
   proposal, which fails the activation, so an older VS Code hides the command behind
   `bpmn-modeler.elementIdReviewAvailable` and keeps Generate from name.
@@ -247,9 +240,9 @@ touch needs a field in the shared shape first.
   dismissal is an answer (`undefined`, `[]`, `false`) and the caller decides whether it
   cancels. IntelliJ shows `chooseMany` as a checkbox dialog, not a list popup, because a
   plain click chooses a popup row at once and one stray click would remove a marketplace
-  or deploy a file. Test prompts of one run carry distinct ids (`ScriptedPicker` answers by
-  id). A new choice needs a builder and an id; a new *kind* of input (the masked token,
-  the marketplace's free-text location) needs its own port method, RPC and Kotlin handler.
+  or deploy a file. A new choice needs a builder and an id; a new *kind* of input (the
+  masked token, the marketplace's free-text location) needs its own port method, RPC and
+  Kotlin handler.
 - *Kotlin copies.* IntelliJ shows its New BPMN/DMN Model dialog without a bridge session,
   because starting the bridge only to fetch static text would cost a process start before
   the dialog opens. It therefore keeps those texts in Kotlin, and a test holds each copy to
@@ -274,12 +267,11 @@ touch needs a field in the shared shape first.
 (`excludedDirsGlob`: `EXCLUDED_DIRS` plus every dot-folder) and passes the exclude to the
 host's `findFiles`. Filtering afterwards made every host read `node_modules` first; the cost
 is a stricter port contract, which the workspace contract suite checks for every adapter.
-Both hosts prune while listing (the bridge before following a symlink) and follow
-symlinked folders. Dot-folders are left out everywhere because nothing listed needs a
-file in one (templates, targets, payloads and code-link maps are read by path). The
-bridge's recursive watch also skips VCS, build and IDE state folders to stay within the OS
-watch budget but keeps other dot-folders, since the config-folder watchers need them.
-Pickers offer every match: a cap cut the list in each host before the core sorted it.
+Dot-folders are left out everywhere because nothing listed needs a file in one (templates,
+targets, payloads and code-link maps are read by path). The bridge's recursive watch also
+skips VCS, build and IDE state folders to stay within the OS watch budget but keeps other
+dot-folders, since the config-folder watchers need them. Pickers offer every match: a cap
+cut the list in each host before the core sorted it.
 
 The Add-ons view is in [Add-ons](add-ons.md), workspace code and its approval in
 [Workspace code allowance](code-allowance.md), and the host/webview seam in
@@ -290,9 +282,18 @@ items show an editor's state only while it is focused. The store's command targe
 session focused *last*, not focus: it stays on a diagram while a text editor or sidebar has
 focus, a background session does not take it from the holder, and a closed target returns
 to the editor that held it before. The VS Code handle counts a panel active only while also
-visible. Theia restores hidden tabs as active and caches view state, so after a restart a
-hidden diagram can keep the target until the user focuses a diagram (pinned as an expected
-failure in `VsCodeEditorHandle.spec.ts`, tracked in #1972).
+visible.
+
+A command that reads or changes the target's page (format, cleanup, IDs from names, SVG,
+script files, reload) acts only while that page is shown, or its host reports no
+visibility; otherwise it refuses with the focus hint. `commandReach` decides it and
+`runOnShownPage` is the only runner: a page kept hidden takes posts but answers from a
+model that can be older than the document. Rejected: showing the page first (a reveal port
+on every host, a wait for the shown report and page-side ordering behind the owed import,
+whose end the page does not signal; #3144), and retargeting to the only visible diagram,
+which in a split acts on the other one silently. Costs: one more click, and Theia restores
+hidden tabs as active and visible, so after a restart a hidden diagram can keep the target
+and count as shown until a diagram is focused (`VsCodeEditorHandle.spec.ts`, #1972).
 
 ### Shared host caches
 
@@ -312,11 +313,10 @@ cached result must equal an uncached run.
 - *Escalated lint setup* (`NodeBpmnLinter`): moddle, extensions and resolved rules per
   `.bpmnlintrc`, keyed by config content and the rule package rows, and rebuilt when an
   admitted package's manifest stamps differently
-  ([rule packages](bpmn-linting.md#updates-without-a-reload)); every run still builds its
-  own `Linter`. Unresolved rules are not kept, so installing a package takes effect on the
-  next run.
-  Accepted cost: a workspace plugin installed mid-session that shadows a bundled rule takes
-  effect only after the config changes or the host restarts.
+  ([rule packages](bpmn-linting.md#updates-without-a-reload)). Unresolved rules are not
+  kept, so installing a package takes effect on the next run. Accepted cost: a workspace
+  plugin installed mid-session that shadows a bundled rule takes effect only after the
+  config changes or the host restarts.
 - *Code-link source index* (`SourceIndex`): per workspace-folder set, each file's bean ids
   and short literals, kept current by one `**/*` watcher per folder and held to the content
   matchers by a fuzz spec. Accepted costs: facts stay in memory while an editor of the

@@ -691,6 +691,78 @@ describe("EditorSessionStore", () => {
         expect(event.affects("language")).toBe(true);
     });
 
+    describe("resolving the command target against its page", () => {
+        function open() {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            store.register(handle);
+            return { store, handle };
+        }
+
+        it("acts on a shown target", () => {
+            const { store } = open();
+
+            expect(store.reachCommandTarget()).toEqual({ kind: "act", editorId: A_ID });
+        });
+
+        it("refuses a target whose page is kept hidden, and acts again once it is shown", () => {
+            const { store, handle } = open();
+
+            handle.hidePage({ keep: true });
+            const hidden = store.reachCommandTarget();
+            handle.showPage();
+
+            expect(hidden).toEqual({ kind: "refuse" });
+            expect(store.reachCommandTarget()).toEqual({ kind: "act", editorId: A_ID });
+        });
+
+        it("refuses a target whose page is unloaded", () => {
+            const { store, handle } = open();
+            handle.hidePage({ keep: false });
+
+            expect(store.reachCommandTarget()).toEqual({ kind: "refuse" });
+        });
+
+        it("refuses with no editor open", () => {
+            const store = new EditorSessionStore(vi.fn());
+
+            expect(store.reachCommandTarget()).toEqual({ kind: "refuse" });
+        });
+
+        it("acts on a target whose host does not report its page's visibility", () => {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            Object.assign(handle, { pageVisibility: undefined });
+            store.register(handle);
+
+            expect(store.reachCommandTarget()).toEqual({ kind: "act", editorId: A_ID });
+        });
+
+        // Its page still shows the text from before the outside change.
+        it("refuses a hidden target that is owed an outside change", async () => {
+            const { store, handle } = open();
+            store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
+            handle.hidePage({ keep: true });
+            await store.postDocumentRender(A_ID, aCommand);
+
+            expect(store.reachCommandTarget()).toEqual({ kind: "refuse" });
+        });
+
+        it("hands a subscriber only the replies of the editor it subscribed to", () => {
+            const { store, handle } = open();
+            const other = new FakeEditorHandle("/repo/b.bpmn");
+            store.register(other);
+            store.setActiveEditor(other.id);
+            const received: Command[] = [];
+
+            store.subscribeToEditorMessage(A_ID, (message) => received.push(message));
+            other.receive(anotherCommand);
+            handle.receive(aCommand);
+
+            expect(received).toEqual([aCommand]);
+        });
+    });
+
     // ─── postUnlessUnloaded ──────────────────────────────────────────────────
 
     describe("posting to an editor whose page may be unloaded", () => {
