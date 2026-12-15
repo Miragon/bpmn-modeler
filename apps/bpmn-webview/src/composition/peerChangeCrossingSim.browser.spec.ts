@@ -1351,6 +1351,11 @@ interface PagePair {
 interface PageResult {
     readonly text?: string;
     readonly note?: string;
+    /**
+     * The local edit's text as the page made it, when it differs from the
+     * pairs' own (an appended element gets ids of its own): the row is scored against it.
+     */
+    readonly made?: string;
 }
 
 /** Runs on the live webview before it is disposed; its text joins the pairs as a whole-text hunk. */
@@ -1577,7 +1582,7 @@ function crossingOnThePage({ host: hostMode, replay }: CrossingOnThePage): PageS
                     : []),
                 ...(firstBase !== undefined && firstBase !== opened ? ["baseWrong"] : []),
             ].join(" ");
-            return { text, note };
+            return { text, note, ...(made === local.text ? {} : { made }) };
         } finally {
             eventBus.off(LOCAL_EDIT_REPLAYED_EVENT, onReplayed);
             if (!replay) eventBus.off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
@@ -1956,8 +1961,9 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                 const misplacedKinds: Record<string, Record<string, number>> = {};
                 const sameElementByKinds: Record<string, Record<string, KindTally>> = {};
                 const startedAt = performance.now();
-                for (const [localIndex, local] of edits.L.entries()) {
+                for (const [localIndex, pairLocal] of edits.L.entries()) {
                     for (const [peerIndex, peer] of edits.P.entries()) {
+                        const local = pairLocal;
                         const relation =
                             local.elementId === peer.elementId
                                 ? "same"
@@ -1972,6 +1978,12 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                             ...addedLines(opened, peer.text),
                         ];
                         for (const [strategyName, strategy] of strategies) {
+                            const madeOnPage = pageResults.get(
+                                pageKey(strategyName, localIndex, peerIndex),
+                            )?.made;
+                            const local = madeOnPage
+                                ? { ...pairLocal, text: madeOnPage }
+                                : pairLocal;
                             const tallies = [totals, ...(legacy ? [legacyTotals] : [])].map(
                                 (byStrategy) =>
                                     ((byStrategy[strategyName] ??= {})[relation] ??= {
