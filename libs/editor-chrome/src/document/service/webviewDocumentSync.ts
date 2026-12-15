@@ -14,7 +14,7 @@ import {
     unreadableCauseOf,
 } from "../domain/documentReadability";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
-import { importsOnShow, showsAgain } from "../domain/importThrottle";
+import { importsOnShow } from "../domain/importThrottle";
 import { createFlushResponder, type FlushSource } from "./flushResponder";
 import { HostImportScheduler } from "./hostImportScheduler";
 import type { InertLock } from "./inertLock";
@@ -59,7 +59,6 @@ export class WebviewDocumentSync implements FlushSource {
     private unsentBase: string | undefined;
     private readonly sendsEditBase: boolean;
     private runningImport: Promise<void> | undefined;
-    private cadence: ImportCadence = "shown";
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
 
@@ -124,16 +123,15 @@ export class WebviewDocumentSync implements FlushSource {
         documentRevision: number,
         cadence: ImportCadence = "shown",
     ): Promise<void> {
-        const shownAgain = showsAgain(this.cadence, cadence);
-        this.cadence = cadence;
         if (
-            shownAgain &&
+            this.hostImports.shows(cadence) &&
             !importsOnShow({
                 revision: documentRevision,
                 representedRevision: this.revisions.representedRevision,
                 pending: this.hostImports.isPending(),
             })
         ) {
+            this.hostImports.skipped(cadence);
             return Promise.resolve();
         }
         return this.hostImports.offer(content, documentRevision, cadence);

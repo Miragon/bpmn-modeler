@@ -56,6 +56,16 @@ export class HostImportScheduler {
         return settled;
     }
 
+    /** Whether a push marked `cadence` shows the page again. */
+    shows(cadence: ImportCadence): boolean {
+        return this.throttle.shows(cadence);
+    }
+
+    /** A post marked `cadence` imports nothing: the page holds its text and nothing waits. */
+    skipped(cadence: ImportCadence): void {
+        this.throttle.skipped(cadence);
+    }
+
     /** The page was edited; a text that waits may import sooner. */
     pageEdited(): void {
         this.follow(this.throttle.pageEdited(Date.now()));

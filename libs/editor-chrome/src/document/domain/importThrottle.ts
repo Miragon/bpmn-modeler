@@ -80,6 +80,16 @@ export class HostImportThrottle<T> {
     private editedSinceStart = false;
     private startedAfterEdit = false;
 
+    /** Whether a push marked `cadence` shows the page again. */
+    shows(cadence: ImportCadence): boolean {
+        return showsAgain(this.cadence, cadence);
+    }
+
+    /** A post marked `cadence` imports nothing: the page holds its text and nothing waits. */
+    skipped(cadence: ImportCadence): void {
+        this.cadence = cadence;
+    }
+
     /** A push marked `cadence` arrived; it replaces any older text still waiting. */
     offer(item: T, now: number, cadence: ImportCadence = "shown"): ImportThrottleDecision {
         if (showsAgain(this.cadence, cadence)) this.shownAgain = true;

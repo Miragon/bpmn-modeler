@@ -257,6 +257,21 @@ describe("HostImportThrottle", () => {
         });
     });
 
+    it("waits the shown window for the next push after a show that imported nothing", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 100);
+
+        expect(throttle.shows("shown")).toBe(true);
+        throttle.skipped("shown");
+
+        expect(throttle.shows("shown")).toBe(false);
+        expect(throttle.offer("b", 150, "shown")).toEqual({
+            kind: "waitUntil",
+            at: 100 + IMPORT_THROTTLE_MIN_MS,
+        });
+    });
+
     it("waits the hidden window for a push that comes once the page is hidden again", () => {
         const throttle = new HostImportThrottle<string>();
         throttle.offer("a", 0, "shown");
