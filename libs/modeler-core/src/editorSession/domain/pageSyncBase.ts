@@ -1,3 +1,5 @@
+import { DocumentSyncOutcome } from "./documentWrite";
+
 /** A page edit the core processed, a sync or a save flush, and the text the page says it made the edit on. */
 export interface PageEdit {
     readonly revision: number;
@@ -36,7 +38,7 @@ export class PageSyncBase {
         return baseContent;
     }
 
-    processed({ revision, content, baseContent }: PageEdit): void {
+    processed({ revision, content, baseContent }: PageEdit, _outcome: DocumentSyncOutcome): void {
         const importedText =
             baseContent ?? (this.last?.revision === revision ? this.last.importedText : undefined);
         this.last = { revision, content, importedText };

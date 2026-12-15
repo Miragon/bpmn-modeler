@@ -189,11 +189,14 @@ export class EditorDocumentSync {
             baseContent,
         };
         const base = session && this.store.pageEditBase(editorId, session, edit);
+        let outcome: DocumentSyncOutcome = "failed";
         try {
-            return await this.writeOrMerge(editorId, edit, base, documentRevision);
+            outcome = await this.writeOrMerge(editorId, edit, base, documentRevision);
+            return outcome;
         } finally {
-            // The page's next edit at this revision is made on this text, whatever became of it.
-            if (session && this.crossingEdits) this.store.recordPageEdit(editorId, session, edit);
+            if (session && this.crossingEdits) {
+                this.store.recordPageEdit(editorId, session, edit, outcome);
+            }
         }
     }
 

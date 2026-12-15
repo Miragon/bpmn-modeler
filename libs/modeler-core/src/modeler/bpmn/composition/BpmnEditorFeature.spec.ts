@@ -1172,6 +1172,34 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         return opened.host.actionNotifier.notices.map((notice) => notice.message);
     }
 
+    async function pageSynced(opened: Opened, content: string, baseContent?: string) {
+        opened.editor.receive(new SyncDocumentCommand(content, 0, baseContent));
+        await settled();
+        await opened.host.store.waitForEditorQueue(opened.editor.id);
+    }
+
+    /** A save's flush the page answers with `content`, exported at revision 0. */
+    async function flushedAt(opened: Opened, content: string, baseContent?: string) {
+        const { host, feature, editor } = opened;
+        const flushes = new DocumentFlushService(host.store, host.notifier);
+        const pendingEdits = new PendingEditsFlush(
+            host.store,
+            flushes,
+            host.notifier,
+            host.droppedEdits,
+        );
+        pendingEdits.serve(".bpmn", feature.bpmnService);
+        const flushing = pendingEdits.flushIntoDocument(editor.id);
+        const { token } = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
+        flushes.handleReply(
+            new DocumentFlushedCommand(token, content, "flushed", 0, baseContent),
+            editor.id,
+        );
+        const result = await flushing;
+        await settled();
+        return result;
+    }
+
     describe.each(crossings)("a sync that $path", ({ sync }) => {
         beforeEach(() => {
             vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
@@ -1276,29 +1304,9 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             vi.useRealTimers();
         });
 
-        async function pageSynced(opened: Opened, content: string, baseContent?: string) {
-            opened.editor.receive(new SyncDocumentCommand(content, 0, baseContent));
-            await settled();
-            await opened.host.store.waitForEditorQueue(opened.editor.id);
-        }
-
         async function saveFlushed(opened: Opened, content: string, baseContent?: string) {
-            const { host, feature, editor } = opened;
-            const flushes = new DocumentFlushService(host.store, host.notifier);
-            const pendingEdits = new PendingEditsFlush(
-                host.store,
-                flushes,
-                host.notifier,
-                host.droppedEdits,
-            );
-            pendingEdits.serve(".bpmn", feature.bpmnService);
-            const flushing = pendingEdits.flushIntoDocument(editor.id);
-            const { token } = editor.postedOfType<FlushDocumentQuery>("FlushDocumentQuery").at(-1)!;
-            flushes.handleReply(
-                new DocumentFlushedCommand(token, content, "flushed", 0, baseContent),
-                editor.id,
-            );
-            await expect(flushing).resolves.toEqual({ status: "safe", session: editor });
+            const flushing = flushedAt(opened, content, baseContent);
+            await expect(flushing).resolves.toEqual({ status: "safe", session: opened.editor });
         }
 
         const boxed = renamed(ORDER, "Pack order", "Box order");
@@ -1381,6 +1389,115 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             expect(editor.content).toBe(movedShip(peer));
             expect(await noticesAfter(opened)).toEqual([]);
             expect(host.notifier.logged("warning")).toEqual([]);
+        });
+    });
+
+    describe("after the host refused the write of a page edit at the page's revision, or it threw", () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        const boxed = renamed(ORDER, "Pack order", "Box order");
+        const posted = renamed(boxed, "Ship order", "Post order");
+
+        async function refusing({ editor }: Opened, write: () => Promise<unknown>) {
+            editor.refusesWrites = true;
+            try {
+                await write();
+            } finally {
+                editor.refusesWrites = false;
+            }
+        }
+
+        // `peer` reads the file and renames Check order in it.
+        const failures: Array<{
+            write: string;
+            steps: (opened: Opened, peer: () => Promise<void>) => Promise<void>;
+        }> = [
+            {
+                write: "a sync the host refused",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    await refusing(opened, () => pageSynced(opened, posted));
+                    await peer();
+                },
+            },
+            {
+                write: "the first sync after the import, which the host refused",
+                steps: async (opened, peer) => {
+                    await refusing(opened, () => pageSynced(opened, posted, ORDER));
+                    await peer();
+                },
+            },
+            {
+                write: "a sync whose write threw",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    vi.spyOn(opened.editor, "writeContent").mockRejectedValueOnce(
+                        new Error("The disk is full."),
+                    );
+                    await pageSynced(opened, posted);
+                    await peer();
+                },
+            },
+            {
+                write: "a save flush the host refused",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    await refusing(opened, () => flushedAt(opened, posted));
+                    await peer();
+                },
+            },
+            {
+                write: "a merged sync the host refused",
+                steps: async (opened, peer) => {
+                    await pageSynced(opened, boxed, ORDER);
+                    await peer();
+                    await refusing(opened, () => pageSynced(opened, posted));
+                },
+            },
+        ];
+
+        describe.each(failures)("$write", ({ steps }) => {
+            it.each([
+                { next: "an edit of another element", edit: movedShip },
+                {
+                    next: "a retry of the same element",
+                    edit: (text: string) => renamed(text, "Post order", "Mail order"),
+                },
+            ])(
+                "merges the page's next sync with the edit the write failed with, for $next",
+                async ({ edit }) => {
+                    const opened = await openOrder();
+                    const { editor } = opened;
+                    await steps(opened, () =>
+                        outsideChange(
+                            opened,
+                            renamed(editor.content, "Check order", "Verify order"),
+                        ),
+                    );
+                    const peer = editor.content;
+                    expect(peer).not.toContain("Post order");
+                    const noticesBefore = await noticesAfter(opened);
+
+                    await pageSynced(opened, edit(posted));
+
+                    expect(editor.content).toBe(
+                        edit(
+                            renamed(
+                                renamed(peer, "Pack order", "Box order"),
+                                "Ship order",
+                                "Post order",
+                            ),
+                        ),
+                    );
+                    expect(await noticesAfter(opened)).toEqual(noticesBefore);
+                },
+            );
         });
     });
 

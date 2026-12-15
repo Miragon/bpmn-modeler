@@ -5,7 +5,7 @@ import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandReach, commandReach } from "../domain/commandReach";
 import { CommandTarget } from "../domain/CommandTarget";
-import { sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
+import { DocumentSyncOutcome, sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { OwedPost, OwedPosts } from "../domain/owedPosts";
 import { PageEdit, PageEditAt, PageSyncBase } from "../domain/pageSyncBase";
@@ -188,9 +188,14 @@ export class EditorSessionStore {
         return this.pageSyncBaseOf(editorId, session)?.baseOf(edit);
     }
 
-    /** The core processed a page edit of this exact session, whatever became of it. */
-    recordPageEdit(editorId: string, session: object, edit: PageEdit): void {
-        this.pageSyncBaseOf(editorId, session)?.processed(edit);
+    /** The core processed a page edit of this exact session, and `outcome` became of it. */
+    recordPageEdit(
+        editorId: string,
+        session: object,
+        edit: PageEdit,
+        outcome: DocumentSyncOutcome,
+    ): void {
+        this.pageSyncBaseOf(editorId, session)?.processed(edit, outcome);
     }
 
     /** EOL-insensitive content verification scoped to an exact editor session. */
