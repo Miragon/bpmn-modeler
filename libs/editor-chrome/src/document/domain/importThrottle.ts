@@ -13,7 +13,7 @@ export const IMPORT_THROTTLE_MIN_MS = 300;
  * one renderer, so a hidden page's import freezes the shown ones for as long.
  */
 export const HIDDEN_IMPORT_FLOOR_MS = 4_000;
-export const HIDDEN_IMPORT_FACTOR = 6;
+const HIDDEN_IMPORT_FACTOR = 6;
 
 /** How long after an import of `lastImportMs` the next one of a stream may start. */
 export function importWindowMs(cadence: ImportCadence, lastImportMs: number): number {
