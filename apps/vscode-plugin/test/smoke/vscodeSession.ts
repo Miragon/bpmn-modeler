@@ -642,17 +642,61 @@ export class VsCodeSession {
      * just opened can still take the focus, which closes the palette at any
      * point. So the title goes into the palette's input and a click on the row
      * runs the command, which fails on a palette that closed; that one starts over.
+     * `exact` takes only the row titled `title`, not one that contains it, as
+     * VS Code's "Undo" beside "Undo in Diagram".
      */
-    async runCommand(title: string): Promise<void> {
+    async runCommand(title: string, { exact = false } = {}): Promise<void> {
         const palette = this.page.locator(".quick-input-widget");
         const input = palette.locator(".quick-input-box input");
         // The best match; until the list has filtered, that row holds another command.
-        const row = palette.locator(".monaco-list-row.focused").filter({ hasText: title });
+        const row = palette
+            .locator(".monaco-list-row.focused")
+            .filter(
+                exact
+                    ? { has: this.page.locator(".label-name", { hasText: exactText(title) }) }
+                    : { hasText: title },
+            );
         for (let attempt = 1; ; attempt++) {
             await this.executeCommand("workbench.action.showCommands");
             try {
                 await input.fill(`>${title}`, { timeout: PALETTE_ATTEMPT_MS });
                 await row.click({ timeout: PALETTE_ATTEMPT_MS });
+                await this.movePointerAway();
+                return;
+            } catch (error) {
+                if (attempt === PALETTE_ATTEMPTS) {
+                    throw error;
+                }
+            }
+        }
+    }
+
+    /**
+     * Clicks an item of the menu bar, as a user does: in the menu bar VS Code
+     * draws in its title bar, or else in the native one (macOS). A webview that
+     * takes the focus closes a drawn menu, so a closed menu is opened again.
+     */
+    async runMenuBarItem(menu: string, item: string): Promise<void> {
+        const menuBar = this.page.locator(".part.titlebar .menubar");
+        if (!(await menuBar.isVisible())) {
+            if (!(await this.mainProcess.clickApplicationMenuItem(menu, item))) {
+                throw new Error(`The application menu has no ${menu} > ${item}`);
+            }
+            return;
+        }
+        const button = menuBar.locator(".menubar-menu-button").filter({
+            has: this.page.locator(".menubar-menu-title", { hasText: exactText(menu) }),
+        });
+        const entry = this.page
+            .locator(".monaco-menu .action-menu-item")
+            .filter({ has: this.page.locator(".action-label", { hasText: exactText(item) }) });
+        for (let attempt = 1; ; attempt++) {
+            if (attempt > 1) await this.page.keyboard.press("Escape");
+            await button.click();
+            try {
+                await entry.waitFor({ timeout: PALETTE_ATTEMPT_MS });
+                await delay(MENU_MOUSE_DELAY_MS);
+                await entry.click({ timeout: PALETTE_ATTEMPT_MS });
                 await this.movePointerAway();
                 return;
             } catch (error) {
@@ -930,4 +974,9 @@ function environmentWithoutParentVsCode(): Record<string, string> {
                 entry[0] !== "ELECTRON_RUN_AS_NODE",
         ),
     );
+}
+
+/** Matches a label that reads `text` and nothing more. */
+function exactText(text: string): RegExp {
+    return new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`);
 }
