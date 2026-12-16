@@ -10,7 +10,12 @@ import {
     stylesheetsOf,
     tagsOf,
 } from "../../../__fixtures__/webviewShell";
-import { INITIALLY_COLLAPSED_PANEL_ATTRIBUTE } from "@miragon/bpmn-modeler-shared";
+import {
+    DocumentFlushedCommand,
+    FlushDocumentQuery,
+    INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
+    parseFlushReply,
+} from "@miragon/bpmn-modeler-shared";
 
 import {
     bpmnEditorUi,
@@ -75,12 +80,13 @@ describe("parkedEditorHtml", () => {
     it("runs only its nonced inline script, which answers a flush as clean", () => {
         const { html, posted, receive } = runParkedPage();
 
-        receive({ type: "FlushDocumentQuery", token: -3 });
+        receive({ ...new FlushDocumentQuery(-3, true) });
 
         expect(tagsOf(html, "script")).toEqual([{ nonce: scriptNonceOf(html) }]);
         expect(stylesheetsOf(html)).toEqual([]);
         expect(tagsOf(html, "div")).toEqual([{ id: "app" }]);
-        expect(posted).toEqual([{ type: "DocumentFlushedCommand", token: -3, status: "clean" }]);
+        expect(posted).toEqual([{ ...new DocumentFlushedCommand(-3) }]);
+        expect(parseFlushReply(posted[0] as DocumentFlushedCommand)).toEqual({ status: "clean" });
     });
 
     it("answers nothing else", () => {

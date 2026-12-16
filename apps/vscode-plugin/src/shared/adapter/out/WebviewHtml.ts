@@ -1,6 +1,8 @@
 import { Uri, Webview } from "vscode";
 
 import {
+    DocumentFlushedCommand,
+    FlushDocumentQuery,
     INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
     type WebviewSurface,
 } from "@miragon/bpmn-modeler-shared";
@@ -110,6 +112,8 @@ export function dmnModelerHtml(webview: Webview, extensionUri: Uri, page: DmnPag
         `;
 }
 
+const FLUSH_TOKEN = "token" satisfies keyof FlushDocumentQuery & keyof DocumentFlushedCommand;
+
 /**
  * A parked editor's blank page. The core posts nothing to it, but Theia's
  * frontend flushes the iframe itself before a shutdown or a window move and
@@ -130,10 +134,11 @@ export function parkedEditorHtml(webview: Webview): string {
                 <div id="app"></div>
                 <script nonce="${nonce}">
                     const host = acquireVsCodeApi();
+                    const clean = ${JSON.stringify(new DocumentFlushedCommand(0))};
                     window.addEventListener("message", (event) => {
                         const query = event.data;
-                        if (query && query.type === "FlushDocumentQuery") {
-                            host.postMessage({ type: "DocumentFlushedCommand", token: query.token, status: "clean" });
+                        if (query && query.type === ${JSON.stringify(new FlushDocumentQuery(0).type)}) {
+                            host.postMessage({ ...clean, ${FLUSH_TOKEN}: query.${FLUSH_TOKEN} });
                         }
                     });
                 </script>
