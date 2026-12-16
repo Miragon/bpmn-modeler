@@ -1,3 +1,4 @@
+import { crossingFlowRoutes } from "@miragon/bpmn-modeler-shared";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -64,6 +65,7 @@ async function mergeMs(
     base: string,
     theirs: string,
     ours: string,
+    outcomes?: string[],
 ): Promise<number> {
     const host = createTestHost();
     const sync = new EditorDocumentSync(host.store, host.documents, rules);
@@ -77,7 +79,8 @@ async function mergeMs(
     const outcome = await sync.sync(editor.id, ours, 0, base);
     const elapsed = performance.now() - startedAt;
 
-    expect(outcome).toBe("merged");
+    if (outcomes) outcomes.push(typeof outcome === "string" ? outcome : outcome.refusedMerge);
+    else expect(outcome).toBe("merged");
     return elapsed;
 }
 
@@ -125,6 +128,71 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
                 warningMaxMs: Math.round(Math.max(...warningMs)),
                 routeMedianMs: Math.round(median(routeMs)),
                 routeMaxMs: Math.round(Math.max(...routeMs)),
+            })}`,
+        );
+    });
+});
+
+// Spike #3037 E3c: the same merges with `deriveRoutes`, interleaved with today's so drift hits both alike.
+describe.skipIf(process.env.MERGE_COST !== "1")("the cost of a derived route", () => {
+    it.each([500, 2000] as const)("on the %s-node model", { timeout: 300_000 }, async (nodes) => {
+        const { xml } = generateLargeC7Model(largeModelPresets[nodes]);
+        const namedLines = xml
+            .split("\n")
+            .flatMap((line, index) => (/<bpmn:\w+ id="[^"]+" name="/.test(line) ? [index] : []));
+        const lines = [namedLines[10], namedLines[namedLines.length - 10]] as const;
+        const today = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
+        const derived = new BpmnCrossingEditRules(new ModdleBpmnTextParser(), {
+            deriveRoutes: true,
+        });
+        const renames = [
+            renamedLine(xml, lines[0], "peer"),
+            renamedLine(xml, lines[1], "ours"),
+        ] as const;
+        const bent = withBentFlow(xml);
+        const runs = {
+            clean: [] as number[],
+            cleanDerived: [] as number[],
+            route: [] as number[],
+            routeDerived: [] as number[],
+        };
+        const outcomes = { route: [] as string[], routeDerived: [] as string[] };
+        await mergeMs(derived, xml, ...renames);
+        for (let run = 0; run < WARM_RUNS; run++) {
+            runs.clean.push(await mergeMs(today, xml, ...renames));
+            runs.cleanDerived.push(await mergeMs(derived, xml, ...renames));
+            runs.route.push(
+                await mergeMs(today, bent, movedSource(bent), movedBend(bent), outcomes.route),
+            );
+            runs.routeDerived.push(
+                await mergeMs(
+                    derived,
+                    bent,
+                    movedSource(bent),
+                    movedBend(bent),
+                    outcomes.routeDerived,
+                ),
+            );
+        }
+        // The derivation alone, which the merge and the gate each run once.
+        const scanMs: number[] = [];
+        for (let run = 0; run < WARM_RUNS; run++) {
+            const startedAt = performance.now();
+            crossingFlowRoutes({ base: bent, ours: movedBend(bent), theirs: movedSource(bent) });
+            scanMs.push(performance.now() - startedAt);
+        }
+        console.log(
+            `DERIVED_ROUTE_COST ${JSON.stringify({
+                nodes,
+                derivationMedianMs: Math.round(median(scanMs) * 10) / 10,
+                ...Object.fromEntries(
+                    Object.entries(runs).flatMap(([name, values]) => [
+                        [`${name}MedianMs`, Math.round(median(values))],
+                        [`${name}MaxMs`, Math.round(Math.max(...values))],
+                    ]),
+                ),
+                routeOutcome: [...new Set(outcomes.route)].join(","),
+                routeDerivedOutcome: [...new Set(outcomes.routeDerived)].join(","),
             })}`,
         );
     });

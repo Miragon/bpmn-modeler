@@ -1,0 +1,6 @@
+start 19:56:14 head a37d4871 load 2.17, 2.20, 1.80
+small exit 0 20:06:37
+lanes exit 0 20:06:41
+gateway exit 0 20:22:47
+done 20:22:47 1593 s load 1.15, 1.13, 1.48
+3 /tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-volute/5c4012ff-8074-4c0f-a8f8-c026f1c2d103/scratchpad/e3c/pairs-all.jsonl

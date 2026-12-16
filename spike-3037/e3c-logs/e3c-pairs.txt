@@ -1,0 +1,27 @@
+== small: 696 different-element pairs
+   ourHost              {'kept': 678, 'mixed': 18} misplaced 0
+   ourHostDerivedRoute  {'kept': 678, 'mixed': 18} misplaced 18 refused by (page host) {}
+   changed category (today -> derived): {}
+   route pairs: 18
+     move/move      today mixed -> merged, oracle identical: 6
+     move/waypoint  today mixed -> merged, oracle identical: 6
+     waypoint/move  today mixed -> merged, oracle identical: 6
+   mixed or misplaced derived rows not explained by an identical oracle route: 0
+== lanes: 696 different-element pairs
+   ourHost              {'kept': 676, 'mixed': 18, 'refused': 2} misplaced 0
+   ourHostDerivedRoute  {'kept': 676, 'mixed': 18, 'refused': 2} misplaced 15 refused by (page host) {'sameLines': 2}
+   changed category (today -> derived): {}
+   route pairs: 18
+     move/move      today mixed -> merged, oracle identical: 6
+     move/waypoint  today mixed -> merged, oracle identical: 6
+     waypoint/move  today mixed -> merged, oracle identical: 6
+   mixed or misplaced derived rows not explained by an identical oracle route: 0
+== gateway: 1972 different-element pairs
+   ourHost              {'kept': 1920, 'mixed': 14, 'refused': 38} misplaced 0
+   ourHostDerivedRoute  {'kept': 1920, 'mixed': 17, 'refused': 35} misplaced 17 refused by (page host) {'sameLines': 35}
+   changed category (today -> derived): {('refused', 'mixed', 'route pair'): 3}
+   route pairs: 30
+     move/move      today mixed -> merged, oracle identical: 4; today refused -> merged, oracle identical: 1; today refused -> refused:sameLines (oracle spec sameLines): 5
+     move/waypoint  today mixed -> merged, oracle identical: 5; today refused -> merged, oracle identical: 1; today refused -> refused:sameLines (oracle spec sameLines): 4
+     waypoint/move  today mixed -> merged, oracle identical: 5; today refused -> merged, oracle identical: 1; today refused -> refused:sameLines (oracle spec sameLines): 4
+   mixed or misplaced derived rows not explained by an identical oracle route: 0

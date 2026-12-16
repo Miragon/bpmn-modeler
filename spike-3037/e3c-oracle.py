@@ -6,6 +6,8 @@ Per model (small, gateway, lanes, fuzz) and class (move/move, move/waypoint, way
 - identical: the host merged, its gate admitted, and the flow's route is the oracle's within 1 px per waypoint
   with as many waypoints;
 - refused: the host refused (line merge or gate), so the page edit is dropped with a notice;
+  `alreadyMerged` (the merge equals the peer's text) counts by the peer's route against the oracle, as the page
+  then shows the peer's text;
 - differs: admitted, but the route is not the oracle's (the no-go case).
 Also: what today's ourHost made of the same pair (`today`), whether the derivation found a route (`plan`), whether
 every other edge and shape of the merged text is the oracle's (`otherEdgesSame`), and for waypoint/move the
@@ -18,12 +20,27 @@ from collections import Counter, defaultdict
 CLASSES = ("move/move", "move/waypoint", "waypoint/move")
 
 
+def points(text):
+    return [tuple(map(float, p.split(","))) for p in text.split()] if text != "-" else None
+
+
+def within(a, b):
+    a, b = points(a), points(b)
+    return a is not None and b is not None and len(a) == len(b) and all(
+        abs(p[0] - q[0]) <= 1 and abs(p[1] - q[1]) <= 1 for p, q in zip(a, b))
+
+
 def rows(paths):
     for path in paths:
         for line in open(path):
             at = line.find("ROUTE_ORACLE_RESULT ")
             if at >= 0:
-                yield json.loads(line[at + len("ROUTE_ORACLE_RESULT "):])
+                row = json.loads(line[at + len("ROUTE_ORACLE_RESULT "):])
+                # The host writes nothing and the page imports the peer's text: that is the result.
+                if row["verdict"] == "alreadyMerged":
+                    row["outcome"] = "identical" if within(row["theirs"], row["oracle"]) else "differs"
+                    row["alreadyMerged"] = True
+                yield row
 
 
 def main():
@@ -44,7 +61,9 @@ def main():
             plan = Counter(r["plan"] for r in of_class)
             refused = Counter(r["verdict"] for r in of_class if r["outcome"] == "refused")
             other = Counter(str(r.get("otherEdgesSame")) for r in of_class if r["outcome"] != "refused")
-            print(f"   {cls:14s} {dict(outcome)}")
+            already = sum(1 for r in of_class if r.get("alreadyMerged"))
+            print(f"   {cls:14s} {dict(outcome)}" + (f" ({already} of them alreadyMerged: the peer's text is "
+                                                     f"the oracle's, nothing written)" if already else ""))
             print(f"   {'':14s} today {dict(today)}; plan {dict(plan)}; refused by {dict(refused)}; "
                   f"other edges and shapes as the oracle {dict(other)}")
             core_differs = sum(1 for r in of_class if r["verdict"] != r["coreVerdict"])

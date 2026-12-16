@@ -1,0 +1,37 @@
+== small: 18 cases
+   move/move      {'identical': 6}
+                  today {'merged:neither': 6}; plan {'derived': 6}; refused by {}; other edges and shapes as the oracle {'True': 6}
+   move/waypoint  {'identical': 6}
+                  today {'merged:neither': 6}; plan {'derived': 6}; refused by {}; other edges and shapes as the oracle {'True': 6}
+   waypoint/move  {'identical': 6}
+                  today {'merged:neither': 6}; plan {'derived': 6}; refused by {}; other edges and shapes as the oracle {'True': 6}
+                  literal peer-first oracle {'differs': 6}
+   total identical 18/18 (100.0 %), differs 0, refused 0
+== gateway: 30 cases
+   move/move      {'identical': 5, 'refused': 5}
+                  today {'merged:neither': 4, 'refused:sameLines': 6}; plan {'derived': 10}; refused by {'sameLines': 5}; other edges and shapes as the oracle {'True': 5}
+   move/waypoint  {'identical': 6, 'refused': 4}
+                  today {'merged:neither': 5, 'refused:sameLines': 5}; plan {'derived': 10}; refused by {'sameLines': 4}; other edges and shapes as the oracle {'True': 6}
+   waypoint/move  {'identical': 6, 'refused': 4}
+                  today {'merged:neither': 5, 'refused:sameLines': 5}; plan {'derived': 10}; refused by {'sameLines': 4}; other edges and shapes as the oracle {'True': 6}
+                  literal peer-first oracle {'differs': 6, 'refused': 4}
+   total identical 17/30 (56.7 %), differs 0, refused 13
+== lanes: 18 cases
+   move/move      {'identical': 6}
+                  today {'merged:neither': 6}; plan {'derived': 6}; refused by {}; other edges and shapes as the oracle {'True': 6}
+   move/waypoint  {'identical': 6}
+                  today {'merged:neither': 6}; plan {'derived': 6}; refused by {}; other edges and shapes as the oracle {'True': 6}
+   waypoint/move  {'identical': 6}
+                  today {'merged:neither': 6}; plan {'derived': 6}; refused by {}; other edges and shapes as the oracle {'True': 6}
+                  literal peer-first oracle {'differs': 6}
+   total identical 18/18 (100.0 %), differs 0, refused 0
+== fuzz: 360 cases
+   move/move      {'identical': 120}
+                  today {'refused:sameLines': 41, 'merged:neither': 79}; plan {'derived': 120}; refused by {}; other edges and shapes as the oracle {'True': 120}
+   move/waypoint  {'identical': 120}
+                  today {'merged:neither': 88, 'refused:sameLines': 32}; plan {'derived': 120}; refused by {}; other edges and shapes as the oracle {'True': 120}
+   waypoint/move  {'identical': 120} (6 of them alreadyMerged: the peer's text is the oracle's, nothing written)
+                  today {'refused:sameLines': 39, 'merged:neither': 81}; plan {'derived': 120}; refused by {}; other edges and shapes as the oracle {'True': 114, 'None': 6}
+                  literal peer-first oracle {'differs': 112, 'refused': 6, 'identical': 2}
+   total identical 360/360 (100.0 %), differs 0, refused 0
+== all models: identical 413/426 (96.9 %), differs 0, refused 13

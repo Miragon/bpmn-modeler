@@ -106,3 +106,38 @@ describe("the core's merge of a BPMN edit that crossed a document change", () =>
         expect(TABLE.cases.length - writtenEdits.length).toBe(2);
     });
 });
+
+// Spike #3037 E3c: each row through the merge and gate with derived routes; logs, asserts nothing. E3C_CASES=1.
+describe.skipIf(process.env.E3C_CASES !== "1")("the case table with derived routes", () => {
+    const derived = new BpmnCrossingEditRules(new ModdleBpmnTextParser(), { deriveRoutes: true });
+
+    it.each(TABLE.cases)("$name", async (row) => {
+        const { sync, editor } = openBase(row, derived);
+        editor.content = documentOf(row, "theirs", row.theirs);
+        sync.read(editor.id, true);
+        const outcome = await sync.sync(
+            editor.id,
+            documentOf(row, "ours", row.ours),
+            0,
+            documentOf(row, "base", row.base),
+        );
+        const { expected } = row;
+        const expectedClass =
+            expected === "alreadyMerged" ? expected : "merged" in expected ? "merged" : expected.refused;
+        const outcomeClass = typeof outcome === "string" ? outcome : outcome.refusedMerge;
+        const sameText =
+            expected !== "alreadyMerged" && "merged" in expected
+                ? editor.content === documentOf(row, "merged", expected.merged)
+                : undefined;
+        console.log(
+            `E3C_CASE ${JSON.stringify({
+                row: TABLE.cases.indexOf(row) + 1,
+                name: row.name,
+                expectedClass,
+                outcomeClass,
+                sameText,
+                waypoints: sameText === false ? editor.content.match(/<di:waypoint[^>]*>/g) : undefined,
+            })}`,
+        );
+    });
+});

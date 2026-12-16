@@ -1,4 +1,3 @@
-import type { CrossingEditSides } from "./crossingEdit";
 import {
     importedDockings,
     movedDocking,
@@ -47,6 +46,13 @@ interface RouteDrawing {
     readonly processOf: Map<string, string>;
     /** The pool drawing each process. */
     readonly poolOf: Map<string, string>;
+}
+
+/** The three texts of a crossing edit (`CrossingEditSides`, whose module imports this one). */
+interface RouteSides {
+    readonly base: string;
+    readonly ours: string;
+    readonly theirs: string;
 }
 
 const DI_TAGS = new Set([
@@ -166,7 +172,9 @@ export interface CrossingFlowRoute {
  * and a move of one end by both sides are left to the other rules; a resized
  * end, a side that moved both ends and a reconnected flow get no route.
  */
-export function crossingFlowRoutes({ base, ours, theirs }: CrossingEditSides): CrossingFlowRoute[] {
+export function crossingFlowRoutes({ base, ours, theirs }: RouteSides): CrossingFlowRoute[] {
+    const baseRoutes = routeLines(base);
+    if (routeLines(ours) === baseRoutes || routeLines(theirs) === baseRoutes) return [];
     const [baseDrawing, oursDrawing, theirsDrawing] = [base, ours, theirs].map(routeDrawing);
     const routes: CrossingFlowRoute[] = [];
     for (const [flowId, baseEdge] of baseDrawing.edges) {
@@ -186,6 +194,13 @@ export function crossingFlowRoutes({ base, ours, theirs }: CrossingEditSides): C
         if (route !== "unrelated") routes.push({ flowId, route });
     }
     return routes;
+}
+
+const ROUTE_LINE = /^.*<(?:[\w-]+:)?(?:BPMNEdge|waypoint)\b.*$/gm;
+
+/** Every edge and waypoint line in order: a side whose lines equal the base's changed no route. */
+function routeLines(text: string): string {
+    return (text.match(ROUTE_LINE) ?? []).join("\n");
 }
 
 function derivedRoute(
@@ -302,7 +317,7 @@ export function flowRoutesIn(
  * derived route, or whose route cannot be derived: a route both sides
  * re-drew is either the one bpmn-js would lay or refused.
  */
-export function routesNotDerived(merged: string, sides: CrossingEditSides): string[] {
+export function routesNotDerived(merged: string, sides: RouteSides): string[] {
     const routes = crossingFlowRoutes(sides);
     if (routes.length === 0) return [];
     const drawn = flowRoutesIn(
