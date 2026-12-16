@@ -71,4 +71,19 @@ describe("the emulated host's notices of dropped edits", () => {
         expect(host.syncs.map((sync) => sync.outcome)).toEqual(["accepted"]);
         expect(host.hasMessagesInFlight()).toBe(false);
     });
+
+    it("delivers no push to the page while pushes are held", () => {
+        const pushes: unknown[] = [];
+        const listener = (event: MessageEvent) => pushes.push(event.data);
+        window.addEventListener("message", listener);
+        const release = host.holdPushes();
+        host.peerWrite(renamed("later"));
+        vi.runAllTimers();
+
+        expect(pushes).toEqual([]);
+        release();
+        vi.runAllTimers();
+        window.removeEventListener("message", listener);
+        expect(pushes).toHaveLength(1);
+    });
 });

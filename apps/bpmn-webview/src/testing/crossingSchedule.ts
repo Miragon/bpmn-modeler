@@ -20,16 +20,16 @@ export const OP_KINDS: readonly OpKind[] = [
 
 /**
  * How a step's peer write meets its local edit: `syncCrossesPush` holds the
- * page's sync until the page imported the peer's text, `editBeforeImport`
- * edits after the peer's text reached the page and before the page handled
- * it, `save` saves while the peer's text and the edit's sync cross, and
- * `apart` lets each settle before the next.
+ * page's sync until the page imported the peer's text, `pushCrossesSync`
+ * holds the peer's text from the page until the host handled the page's
+ * sync, `save` saves while the two cross, and `apart` lets each settle
+ * before the next.
  */
-export type CrossingKind = "syncCrossesPush" | "editBeforeImport" | "save" | "apart";
+export type CrossingKind = "syncCrossesPush" | "pushCrossesSync" | "save" | "apart";
 
 export const CROSSING_KINDS: readonly CrossingKind[] = [
     "syncCrossesPush",
-    "editBeforeImport",
+    "pushCrossesSync",
     "save",
     "apart",
 ];

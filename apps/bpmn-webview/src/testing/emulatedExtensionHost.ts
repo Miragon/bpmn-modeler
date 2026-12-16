@@ -216,6 +216,11 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         return this.toHost.hold();
     }
 
+    /** Keeps the host's messages from the page until the returned release, which delivers them in order. */
+    holdPushes(): () => void {
+        return this.toWebview.hold();
+    }
+
     /** Whether a message is still on its way in either direction. */
     hasMessagesInFlight(): boolean {
         return this.toWebview.hasPending() || this.toHost.hasPending();

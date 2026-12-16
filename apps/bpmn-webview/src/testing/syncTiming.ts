@@ -2,6 +2,7 @@ import { IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
 import { PANEL_INPUT_DEBOUNCE_MS } from "@miragon/bpmn-modeler-properties-panel/debounceInput/flushableDebounceInput";
 import { vi } from "vitest";
 
+import { changedFacts, elementFacts } from "./modelFacts";
 import type { WebviewUnderTest } from "./webviewUnderTest";
 
 // The webview restores the viewbox and selection, and the panel renders, in the tasks after an import.
@@ -43,4 +44,42 @@ export async function untilSyncsSettle(webview: WebviewUnderTest): Promise<void>
     await noMessageInFlight();
     await pause(SYNC_QUIET_MS);
     await noMessageInFlight();
+}
+
+export interface Quiescence {
+    readonly settled: boolean;
+    readonly waitedMs: number;
+}
+
+interface XmlExport {
+    saveXML(options: { format: boolean }): Promise<{ xml?: string }>;
+}
+
+/**
+ * Waits until no message is on its way, the page shows the host's current
+ * revision and its canvas holds the host's text, fact for fact; a page that
+ * does not get there within `timeoutMs` answers `settled: false`.
+ */
+export async function untilQuiescent(
+    webview: WebviewUnderTest,
+    representedRevision: () => number,
+    timeoutMs: number,
+): Promise<Quiescence> {
+    const startedAt = performance.now();
+    for (;;) {
+        await untilSyncsSettle(webview).catch(() => undefined);
+        const { host } = webview;
+        if (!host.hasMessagesInFlight() && representedRevision() === host.revision) {
+            const { xml = "" } = await webview.surface
+                .get<XmlExport>("bpmnjs")
+                .saveXML({ format: true });
+            const [canvas, document] = [elementFacts(xml), elementFacts(host.text)];
+            if (canvas && document && changedFacts(document, canvas).length === 0) {
+                return { settled: true, waitedMs: performance.now() - startedAt };
+            }
+        }
+        if (performance.now() - startedAt > timeoutMs) {
+            return { settled: false, waitedMs: performance.now() - startedAt };
+        }
+    }
 }

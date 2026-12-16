@@ -55,7 +55,7 @@ describe("planSteps", () => {
         expect(scheduleDigest(planSteps({ seed: 2, graph: GRAPH, people: 4 }))).not.toBe(
             scheduleDigest(steps),
         );
-        expect(scheduleDigest(steps)).toBe("e7bacf0d");
+        expect(scheduleDigest(steps)).toBe("fcc5a714");
     });
 });
 

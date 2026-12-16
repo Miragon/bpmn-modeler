@@ -1,7 +1,7 @@
 const MODEL_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL";
 const FLOW_NODE_TAG = /(?:task|event|gateway)$|^(?:subProcess|callActivity|transaction)$/i;
 
-export interface GraphNode {
+interface GraphNode {
     readonly id: string;
     /** The element's local name, such as `userTask`. */
     readonly kind: string;

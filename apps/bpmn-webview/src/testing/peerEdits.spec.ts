@@ -2,10 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import {
+    addBendpoint,
+    appendTask,
     foreignSerialization,
     moveShape,
+    moveShapeWithEdges,
     nameIn,
+    removeAppendedTask,
     renameElement,
+    replaceTaskType,
+    setDocumentation,
     shapePositionIn,
 } from "./peerEdits";
 
@@ -87,5 +93,83 @@ describe("a live-sync peer's edits as text", () => {
 
         expect(changedLines(camundaFirst, foreign)).toHaveLength(2);
         expect(foreign).toBe(C7_ORDER_PROCESS_XML);
+    });
+
+    it("documents an element as its first child, and replaces its documentation", () => {
+        const documented = setDocumentation(C7_ORDER_PROCESS_XML, "Task_CheckOrder", "why <now>");
+
+        expect(changedLines(C7_ORDER_PROCESS_XML, documented)[0]).toBe(
+            "      <bpmn:documentation>why &lt;now&gt;</bpmn:documentation>",
+        );
+        expect(setDocumentation(documented, "Task_CheckOrder", "later")).toBe(
+            setDocumentation(C7_ORDER_PROCESS_XML, "Task_CheckOrder", "later"),
+        );
+        expect(setDocumentation('  <bpmn:task id="Task_A" />', "Task_A", "x")).toBe(
+            '  <bpmn:task id="Task_A">\n    <bpmn:documentation>x</bpmn:documentation>\n  </bpmn:task>',
+        );
+    });
+
+    it("moves a shape with the ends of its flows", () => {
+        const moved = moveShapeWithEdges(C7_ORDER_PROCESS_XML, "Task_CheckOrder", 0, 40);
+
+        expect(changedLines(C7_ORDER_PROCESS_XML, moved)).toEqual([
+            '        <dc:Bounds x="240" y="200" width="100" height="80" />',
+            '        <di:waypoint x="240" y="240" />',
+            '        <di:waypoint x="340" y="240" />',
+        ]);
+    });
+
+    it("adds a bend point between a flow's ends", () => {
+        const bent = addBendpoint(C7_ORDER_PROCESS_XML, "Flow_ToShip", 30);
+
+        expect(bent.split("\n")).toContain('        <di:waypoint x="370" y="230" />');
+        expect(bent.split("\n").length).toBe(C7_ORDER_PROCESS_XML.split("\n").length + 1);
+    });
+
+    it("replaces a task's kind, moving it last in its process and naming its shape anew", () => {
+        const replaced = replaceTaskType(
+            C7_ORDER_PROCESS_XML,
+            "Task_CheckOrder",
+            "manualTask",
+            "Activity_X_di",
+        );
+        const lines = replaced.split("\n");
+
+        expect(lines.indexOf('    <bpmn:manualTask id="Task_CheckOrder" name="Check order">')).toBe(
+            lines.indexOf("  </bpmn:process>") - 4,
+        );
+        expect(lines).toContain("    </bpmn:manualTask>");
+        expect(lines).toContain(
+            '      <bpmndi:BPMNShape id="Activity_X_di" bpmnElement="Task_CheckOrder">',
+        );
+        expect(replaced).not.toContain("userTask");
+    });
+
+    it("appends a task with its flow and drawings, and removes them again", () => {
+        const ids = { task: "Task_P1_1", flow: "Flow_P1_1" };
+        const appended = appendTask(C7_ORDER_PROCESS_XML, "Task_ShipOrder", ids, "[P1_1]", -120);
+
+        expect(changedLines(C7_ORDER_PROCESS_XML, appended)).toContain(
+            "      <bpmn:outgoing>Flow_P1_1</bpmn:outgoing>",
+        );
+        expect(appended).toContain(
+            [
+                '    <bpmn:task id="Task_P1_1" name="[P1_1]">',
+                "      <bpmn:incoming>Flow_P1_1</bpmn:incoming>",
+                "    </bpmn:task>",
+                '    <bpmn:sequenceFlow id="Flow_P1_1" sourceRef="Task_ShipOrder" targetRef="Task_P1_1" />',
+                "  </bpmn:process>",
+            ].join("\n"),
+        );
+        expect(appended).toContain('<dc:Bounds x="400" y="40" width="100" height="80" />');
+        expect(appended).toContain(
+            [
+                '        <di:waypoint x="450" y="160" />',
+                '        <di:waypoint x="450" y="120" />',
+                "      </bpmndi:BPMNEdge>",
+                "    </bpmndi:BPMNPlane>",
+            ].join("\n"),
+        );
+        expect(removeAppendedTask(appended, "Task_P1_1")).toBe(C7_ORDER_PROCESS_XML);
     });
 });
