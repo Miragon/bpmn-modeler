@@ -48,3 +48,7 @@ export {
     mixedBpmnProperties,
 } from "./textMerge/domain/mixedBpmnProperties";
 export { flowsDetachedByMerge } from "./textMerge/domain/flowAttachment";
+export {
+    bpmnElementIdsChangedBetween,
+    elementsChangedBeyondEdit,
+} from "./textMerge/domain/bpmnElementBlocks";

@@ -74,7 +74,7 @@ async function mergeMs(
     sync.read(editor.id, true);
 
     const startedAt = performance.now();
-    const outcome = await sync.sync(editor.id, ours, 0);
+    const outcome = await sync.sync(editor.id, ours, 0, base);
     const elapsed = performance.now() - startedAt;
 
     expect(outcome).toBe("merged");

@@ -1,7 +1,7 @@
 # Crossing edits
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -68,7 +68,13 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the box, not the outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal
   drops the user's edit, so only an end in empty space counts, and an end inside the shape or at an
   event's box corner is admitted. The list rule runs first because a route both changed may also be detached, and
-  `sameProperty` names the cause.
+  `sameProperty` names the cause. Last, once the merged text parses, `elementsChangedBeyondEdit`
+  refuses as `invalidMerge` a merge that changes, against the document, an element the edit did not
+  change against its base (each read by its base id): a line diff aligns lines, not elements, so
+  where a side moved a block whose inner lines its neighbours repeat, such as service tasks of one
+  job type that a type change or a delete and undo put at the process's end, the other side's
+  change landed in a twin, the element it was made in lost it, and every earlier rule admitted it
+  (1 of 1,106 random pairs of real editor edits on six twin tasks; none on the C8 example).
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -102,7 +108,9 @@ edit as a same-lines clash, and the notice reads as a clash with the file. The g
 per merge in the editor queue, three times when the merged text warns: a merge takes 29 ms at
 500 nodes and 103 ms at 2000 (50 and 210 ms with a warning, 31 and 126 ms where a route both
 changed needs its ends read; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), and later syncs
-wait that long. At 2000 nodes the list rule takes 34 ms of that and the flow rule 8 ms, 24 ms where
+wait that long. The element rule diffs two more pairs of texts: about 7 ms more at 500 nodes and
+25 ms more at 2000 (medians of three runs on a loaded x64 VM, 2026-12-16; 34 and 119 ms there
+without it). At 2000 nodes the list rule takes 34 ms of that and the flow rule 8 ms, 24 ms where
 the merged text draws a flow detached and both sides are read. Both read each text through one tag
 reader that stops a tag at the next `<`, so a crafted text costs linear time. A move at one end of a flow crossing a move at
 its other end or a bend edit of the flow still merges into a route neither drew while its ends
@@ -111,8 +119,8 @@ node a new id, which no bpmn-js edit does, makes the list that side's alone, so 
 still merge. On a 4-node model with four people about a fifth of the crossings hit the same
 element and stay lost (2 % of local edits at a peer write every 3 s). A line merge can join two
 edits that are each valid but do not fit together (a shape the peer moved and a bend point the
-user dragged next to its old place); only the moddle warnings, the two lists and the flows' ends
-are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
+user dragged next to its old place); only the moddle warnings, the two lists, the flows' ends
+and which elements changed are checked, and moddle does not warn for a child BPMN allows once. So two insertions at one point that start differently still merge where the element
 takes only one of them: a message and a timer definition added to one start event give a start
 event with two definitions, and the gate admits it (a row of `crossingBpmnEdit.cases.json` pins
 it). Only a merge per element and property would read both as one property of the start event,
@@ -120,7 +128,9 @@ and that merge is parked ([Merging crossing edits per element](element-level-mer
 first-line rule also refuses two children that start alike where the element allows both; the
 user's edit is then dropped with the notice. The slide places an insertion that does start with a line
 it repeats after that line: the text is the same, but a change of the other side at that place
-then lands on the other side of it.
+then lands on the other side of it, which the element rule refuses where that is another element.
+That rule refuses the twin cases whole: the user's edit is dropped with the notice, as for a
+clash, though the two edits changed different elements.
 
 ### Base of a page edit
 

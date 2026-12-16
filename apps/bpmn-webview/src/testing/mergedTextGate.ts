@@ -1,6 +1,7 @@
 import {
     type CrossingEditSides,
     type CrossingEditVerdict,
+    elementsChangedBeyondEdit,
     flowsDetachedByMerge,
     mixedBpmnProperties,
 } from "@miragon/bpmn-modeler-shared";
@@ -33,12 +34,18 @@ const REFERENCE_ELEMENTS = new Set([
  * The emulator's stand-in for the core's gate (`BpmnCrossingEditRules`): a
  * merge that changes the engine is refused, then one that mixes both sides'
  * documentation or bend points of one element, then one that detaches a flow,
- * in the core gate's order, then one that does not parse or holds a fault
- * neither side had. bpmn-moddle warns for a duplicate id and an unresolved
- * reference; this checks the references above, as attributes and as element
- * text, and no other.
+ * then one that does not parse or holds a fault neither side had, then one
+ * that changes an element the edit did not change, in the core gate's order.
+ * bpmn-moddle warns for a duplicate id and an unresolved reference; this
+ * checks the references above, as attributes and as element text, and no other.
  */
 export function admitMergedBpmn(merged: string, sides: CrossingEditSides): CrossingEditVerdict {
+    const verdict = parsedVerdict(merged, sides);
+    if (verdict !== "admitted") return verdict;
+    return elementsChangedBeyondEdit(merged, sides).length > 0 ? "invalidMerge" : "admitted";
+}
+
+function parsedVerdict(merged: string, sides: CrossingEditSides): CrossingEditVerdict {
     const { ours, theirs } = sides;
     if (detectEngineWithNamespaceFallback(merged) !== detectEngineWithNamespaceFallback(theirs)) {
         return "invalidMerge";
