@@ -7,6 +7,7 @@ import {
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type BpmnFileQuery,
+    DocumentImportedCommand,
     type FlushDocumentQuery,
     type FocusElementQuery,
     type LanguageQuery,
@@ -97,6 +98,8 @@ export class BpmnDocumentSession {
             isReady: () => this.initialized,
             onReadabilityChanged,
             sendsEditBase: true,
+            onTextImported: (documentRevision, importMs) =>
+                host.postMessage(new DocumentImportedCommand(documentRevision, importMs)),
         });
         this.engineReloadLock = pageInertLocks.createLock();
     }

@@ -92,6 +92,7 @@ class RecordedCommand extends Command {
 const FULL_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
     SyncDocumentCommand: HANDLED,
     DocumentFlushedCommand: HANDLED,
+    DocumentImportedCommand: HANDLED,
     LogDebugCommand: HANDLED,
     LogInfoCommand: HANDLED,
     LogWarningCommand: HANDLED,

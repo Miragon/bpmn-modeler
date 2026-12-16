@@ -71,7 +71,9 @@ export function pageEditLossHandler(
 
 /** `DocumentImportedCommand` → the store learns how far, and how fast, the page imports. */
 export function documentImportedHandler(
-    _store: Pick<EditorSessionStore, "pageImported">,
+    store: Pick<EditorSessionStore, "pageImported">,
 ): MessageHandler<DocumentImportedCommand> {
-    return () => undefined;
+    return (report, editorId) => {
+        store.pageImported(editorId, report.documentRevision, report.importMs);
+    };
 }

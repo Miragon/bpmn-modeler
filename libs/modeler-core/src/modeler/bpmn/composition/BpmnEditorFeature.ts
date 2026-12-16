@@ -33,6 +33,7 @@ import { ClosedEditorHistories } from "../../../editorSession/domain/closedEdito
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
     failedExportHandler,
     pageEditLossHandler,
     syncDocumentHandler,
@@ -227,6 +228,10 @@ export class BpmnEditorFeature {
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
                     : undefined,
+                // Only there the core writes a parked page's script-tab edits.
+                hiddenPages: coreCountsRevisions(extensions.rendering)
+                    ? extensions.documentSync
+                    : undefined,
             },
         );
         const loadedTemplateDirs = new LoadedTemplateDirs();
@@ -287,6 +292,7 @@ export class BpmnEditorFeature {
 
         const commands: CommandTable<BpmnEditorCommand> = {
             ...this.documentSyncRoutes(extensions.documentSync, scriptEditor.document),
+            DocumentImportedCommand: [documentImportedHandler(ports.store)],
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],

@@ -157,8 +157,16 @@ export class FakeEditorHandle implements EditorHandle {
         this.reloadCount++;
     }
 
+    /** Blanks a hidden page as a host does, reported `unloaded` until {@link showPage}. */
     get park(): (() => boolean) | undefined {
-        return this.parksNoPage ? undefined : () => false;
+        if (this.parksNoPage) return undefined;
+        return () => {
+            if (this.page === "shown") return false;
+            this.parkCount++;
+            this.page = "unloaded";
+            this.pageVisibilityChanges.emit(this.page);
+            return true;
+        };
     }
 
     get webviewUrlOf(): ((path: string) => string) | undefined {

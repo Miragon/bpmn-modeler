@@ -114,7 +114,10 @@ export class DocumentFlushService {
         return promise;
     }
 
-    async settled(_editorId: string): Promise<void> {}
+    /** Settles once the flush now on its way to the editor's page is answered or given up. */
+    async settled(editorId: string): Promise<void> {
+        await this.pending.get(editorId)?.promise;
+    }
 
     /** Releases a mutation lock held by a successful destructive flush. */
     releaseFlush(editorId: string, session: object): void {
