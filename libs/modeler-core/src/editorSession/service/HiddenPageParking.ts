@@ -10,11 +10,11 @@ export const PARK_FLUSH_TIMEOUT_MS = 3_000;
 /**
  * Parks a heavy page kept hidden: has the host blank it until shown, when it
  * boots with the newest text. Nothing the page holds may be lost, so the park
- * keeps the document renders and the script-tab edits back from the page,
- * waits for a save's flush on its way, and flushes the page's edits into the
- * document destructively first. A park
- * that cannot be sure of the page, or finds the tab shown, gives up and renders
- * the newest text instead.
+ * keeps the document renders and the edits posted into the page back, waits
+ * for a save's flush on its way, and flushes the page's edits into the
+ * document destructively first. The page takes every other post meanwhile. A
+ * park that cannot be sure of the page, or finds the tab shown or shown
+ * meanwhile, gives up and renders the newest text instead.
  *
  * Started without waiting on it, outside the editor queue: the flush queues
  * its own write, and a render that asks for a park may run inside the queue.
