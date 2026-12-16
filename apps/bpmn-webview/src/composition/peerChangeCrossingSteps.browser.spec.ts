@@ -28,6 +28,9 @@ import { IMPORT_TIMEOUT_MS, untilQuiescent } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
+// A CI runner under load has taken more than the default 20 s to settle a larger model.
+const READY_TIMEOUT_MS = 60_000;
+
 /**
  * The crossing simulation's stepped part, run in every PR: one local person
  * and three peers edit the small model, each step a local edit crossing a
@@ -67,7 +70,10 @@ async function exportOf(webview: WebviewUnderTest): Promise<string> {
 }
 
 async function ourSerialization(xml: string): Promise<string> {
-    const webview = await WebviewUnderTest.boot(bootstrap, { xml });
+    const webview = await WebviewUnderTest.boot(bootstrap, {
+        xml,
+        readyTimeoutMs: READY_TIMEOUT_MS,
+    });
     try {
         return await exportOf(webview);
     } finally {
@@ -77,7 +83,10 @@ async function ourSerialization(xml: string): Promise<string> {
 
 /** Plays `steps` on a webview opened on `opened`; resolves with what landed and what it saw. */
 async function playSteps(seed: number, opened: string, steps: readonly PlannedStep[]) {
-    const webview = await WebviewUnderTest.boot(bootstrap, { xml: opened });
+    const webview = await WebviewUnderTest.boot(bootstrap, {
+        xml: opened,
+        readyTimeoutMs: READY_TIMEOUT_MS,
+    });
     const { host, surface } = webview;
     const imports = new ImportLog(surface, host);
     let syncsSent = 0;

@@ -10,6 +10,9 @@ import { modelGraph } from "../testing/modelGraph";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
+// A CI runner under load has taken more than the default 20 s to settle a larger model.
+const READY_TIMEOUT_MS = 60_000;
+
 /**
  * A property of the line merge and its gate, with real editor edits: each
  * pair edits one opened model twice through bpmn-js, a peer with one to three
@@ -89,7 +92,10 @@ async function exportOf(webview: WebviewUnderTest): Promise<string> {
 }
 
 async function ourSerialization(xml: string): Promise<string> {
-    const webview = await WebviewUnderTest.boot(bootstrap, { xml });
+    const webview = await WebviewUnderTest.boot(bootstrap, {
+        xml,
+        readyTimeoutMs: READY_TIMEOUT_MS,
+    });
     try {
         return await exportOf(webview);
     } finally {
@@ -99,7 +105,10 @@ async function ourSerialization(xml: string): Promise<string> {
 
 /** Service tasks of one job type with a header each, the lines a line merge finds twice. */
 async function chainOfTwins(tasks: number): Promise<string> {
-    const webview = await WebviewUnderTest.boot(bootstrap, { xml: EMPTY_C8 });
+    const webview = await WebviewUnderTest.boot(bootstrap, {
+        xml: EMPTY_C8,
+        readyTimeoutMs: READY_TIMEOUT_MS,
+    });
     try {
         const { surface } = webview;
         const modeling = surface.get<Modeling>("modeling");
@@ -158,7 +167,10 @@ async function mergePairs(
     seed: number,
     pairs: number,
 ): Promise<Tally> {
-    const webview = await WebviewUnderTest.boot(bootstrap, { xml: opened });
+    const webview = await WebviewUnderTest.boot(bootstrap, {
+        xml: opened,
+        readyTimeoutMs: READY_TIMEOUT_MS,
+    });
     const bpmnjs = webview.surface.get<Modeler>("bpmnjs");
     const nodes = modelGraph(opened)
         .nodes.map((node) => node.id)
