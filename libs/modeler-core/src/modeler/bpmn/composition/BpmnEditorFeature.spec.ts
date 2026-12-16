@@ -32,6 +32,7 @@ import {
     SyncDocumentCommand,
     UpdateOpenScriptEditorsQuery,
     UpdateScriptContentQuery,
+    UpdateScriptSourceCommand,
 } from "@miragon/bpmn-modeler-shared";
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
@@ -1630,9 +1631,11 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         /**
          * The page as far as it matters here: it imports what it is sent, sends
          * the imported text with its first sync after an import, and syncs each
-         * script edit at the revision it last imported. A page booted later reads
-         * only what is posted after it. Given `importMs`, it reports each import
-         * as taking that long and answers a flush.
+         * script edit at the revision it last imported. An import that changes
+         * the script of a tab it was told is open reports the new script, as
+         * its script source watcher does. A page booted later reads only what
+         * is posted after it. Given `importMs`, it reports each import as
+         * taking that long and answers a flush.
          */
         function pageOf(
             editor: FakeEditorHandle,
@@ -1643,6 +1646,9 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             let xml = "";
             let revision = 0;
             let base: string | undefined;
+            let watched = false;
+            const scriptIn = (text: string) =>
+                /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(text)?.[1];
             const sync = (content: string): void => {
                 editor.receive(new SyncDocumentCommand(content, revision, base));
                 base = undefined;
@@ -1651,9 +1657,20 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             const take = (message: FakeEditorHandle["posted"][number]): void => {
                 if (takenAhead.has(message)) return;
                 if (message instanceof BpmnFileQuery) {
+                    const before = scriptIn(xml);
                     xml = message.content ?? "";
                     revision = message.documentRevision ?? 0;
                     base = xml;
+                    if (watched && scriptIn(xml) !== before) {
+                        editor.receive(
+                            new UpdateScriptSourceCommand(
+                                "Task_Ship",
+                                "script-task",
+                                undefined,
+                                scriptIn(xml),
+                            ),
+                        );
+                    }
                     if (importMs !== undefined) {
                         editor.receive(new DocumentImportedCommand(revision, importMs));
                     }
@@ -1661,6 +1678,10 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                     // Every edit went out with its sync, so nothing waits.
                     editor.receive(
                         new DocumentFlushedCommand(message.token, undefined, "clean", revision),
+                    );
+                } else if (message instanceof UpdateOpenScriptEditorsQuery) {
+                    watched = message.openScripts.some(
+                        ({ elementId }) => elementId === "Task_Ship",
                     );
                 } else if (message instanceof UpdateScriptContentQuery) {
                     sync(
@@ -2369,6 +2390,26 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         expect(scriptOf(editor.content)).toBe("edit 3");
                         expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
                         expect(editor.parkCount).toBe(0);
+                        expect(await noticesAfter(opened)).toEqual([]);
+                    });
+
+                    // Its script source watcher reports each import's script as a change of the model.
+                    it("keeps the tab as typed while the page imports the core's writes, and an edit typed meanwhile", async () => {
+                        const opened = await behindTheCore();
+                        const { editor, page, scriptEditor, tabPath } = opened;
+                        await typeInTab(opened, "edit 2");
+
+                        page.takeNextFile();
+                        await settled();
+                        scriptEditor.typeByUser(tabPath, "edit 3");
+                        page.takeNextFile();
+                        await settled();
+                        await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                        await pageSettled(opened);
+
+                        expect(scriptEditor.contentUpdates).toEqual([]);
+                        expect(scriptOf(editor.content)).toBe("edit 3");
+                        expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
                         expect(await noticesAfter(opened)).toEqual([]);
                     });
                 });
