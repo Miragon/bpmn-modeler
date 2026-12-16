@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.24.1](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.24.0...intellij-v1.24.1) (2026-12-16)
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the lint issue list readable in dark mode ([#3158](https://github.com/Miragon/bpmn-modeler/issues/3158)) [sync 5c0c81c] ([efa61ca](https://github.com/Miragon/bpmn-modeler/commit/efa61ca7f073f1402561fbc35814e7859e8f7049))
+* **modeler-core:** merge a bpmn page's edit on the text it imported ([#3133](https://github.com/Miragon/bpmn-modeler/issues/3133)) [sync 0651572] ([a29a042](https://github.com/Miragon/bpmn-modeler/commit/a29a0425056a89a69a344d4f911713625925db4f))
+* **modeler-core:** write a script tab's edit when no page takes it ([#3163](https://github.com/Miragon/bpmn-modeler/issues/3163)) [sync e782424] ([72cb6a8](https://github.com/Miragon/bpmn-modeler/commit/72cb6a8294837e5b5602c855ab588bc4a29e454f))
+
 ## [1.24.0](https://github.com/Miragon/bpmn-modeler/compare/intellij-v1.23.0...intellij-v1.24.0) (2026-12-14)
 
 
