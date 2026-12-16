@@ -697,13 +697,15 @@ export class VsCodeSession {
                 await entry.waitFor({ timeout: PALETTE_ATTEMPT_MS });
                 await delay(MENU_MOUSE_DELAY_MS);
                 await entry.click({ timeout: PALETTE_ATTEMPT_MS });
-                await this.movePointerAway();
-                return;
             } catch (error) {
                 if (attempt === PALETTE_ATTEMPTS) {
                     throw error;
                 }
+                continue;
             }
+            // Outside the retry: a second click would take a second step.
+            await this.movePointerAway();
+            return;
         }
     }
 

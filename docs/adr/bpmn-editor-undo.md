@@ -45,7 +45,7 @@ made it, so a co-writer's change came undone for everyone
   the built-in `undo` and `redo`, which no contribution point reaches. An extension may register a
   command under a built-in id, and the last registration wins; so while the active tab is a BPMN
   editor with a session, the extension holds `undo` and `redo` and takes the keys' step. Any other
-  case, and a context-menu undo that names another resource (`editorHistoryRoute`), goes on to
+  case, and a code editor's context-menu undo, which names its text (`editorHistoryRoute`), goes on to
   `default:undo` and `default:redo`, VS Code's own; so does Undo in Diagram without a diagram, which
   would otherwise call itself. Held only while a BPMN tab is active, so a text editor's undo takes no
   extension host round trip. The keys the diagram binding leaves out would now reach the held `undo`,

@@ -9,8 +9,8 @@ describe("editorHistoryRoute", () => {
     it.each([
         ["undo", DIAGRAM, undefined, { kind: "diagram", editorId: DIAGRAM }],
         ["redo", DIAGRAM, undefined, { kind: "diagram", editorId: DIAGRAM }],
-        // A code editor's context menu names its own model.
-        ["undo", DIAGRAM, DIAGRAM, { kind: "diagram", editorId: DIAGRAM }],
+        // A code editor's context menu names its own model, the diagram's file in its text tab.
+        ["undo", DIAGRAM, DIAGRAM, { kind: "document", command: "default:undo" }],
         ["undo", DIAGRAM, SEARCH_INPUT, { kind: "document", command: "default:undo" }],
         ["redo", DIAGRAM, SEARCH_INPUT, { kind: "document", command: "default:redo" }],
         ["undo", undefined, undefined, { kind: "document", command: "default:undo" }],
