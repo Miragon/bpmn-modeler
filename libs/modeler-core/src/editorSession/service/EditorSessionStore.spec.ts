@@ -12,6 +12,8 @@ const A_ID = "file:///repo/a.bpmn";
 
 const aCommand = { type: "command" } as unknown as Command;
 const anotherCommand = { type: "another-command" } as unknown as Command;
+const aHiddenRender = { type: "command", hidden: true } as unknown as Command;
+const aRender = ({ hidden }: { hidden: boolean }): Command => (hidden ? aHiddenRender : aCommand);
 
 describe("EditorSessionStore", () => {
     // ─── register ──────────────────────────────────────────────────────────
@@ -732,12 +734,12 @@ describe("EditorSessionStore", () => {
             expect(store.reachCommandTarget()).toEqual({ kind: "act", editorId: A_ID });
         });
 
-        // Its page still shows the text from before the outside change.
+        // Its page may still show the text from before the outside change.
         it("refuses a hidden target that is owed an outside change", async () => {
             const { store, handle } = open();
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aRender);
 
             expect(store.reachCommandTarget()).toEqual({ kind: "refuse" });
         });
@@ -795,6 +797,58 @@ describe("EditorSessionStore", () => {
 
             await expect(store.postUnlessUnloaded(A_ID, aCommand)).rejects.toBe(failure);
         });
+
+        it("keeps a message back from a page that reloads until the new page asks for its document", async () => {
+            const { store, handle } = open();
+
+            store.reload(A_ID);
+            const whileReloading = await store.postUnlessUnloaded(A_ID, aCommand);
+            const render = await store.postDocumentRender(A_ID, () => aCommand);
+            store.pageAskedForDocument(A_ID);
+            const afterwards = await store.postUnlessUnloaded(A_ID, aCommand);
+
+            expect([whileReloading, render, afterwards]).toEqual(["unloaded", "unloaded", "sent"]);
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("keeps posting to a page its host flushes before it reloads it", async () => {
+            const { store, handle } = open();
+            handle.reloadsAfterFlush = true;
+
+            store.reload(A_ID);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("reloads one editor's page only", async () => {
+            const { store } = open();
+            const other = new FakeEditorHandle("/repo/b.bpmn");
+            store.register(other);
+
+            store.reload(A_ID);
+
+            await expect(store.postUnlessUnloaded(other.id, aCommand)).resolves.toBe("sent");
+        });
+
+        it("starts a session that replaced a reloading one with its page loaded", async () => {
+            const { store } = open();
+            store.reload(A_ID);
+
+            const reopened = new FakeEditorHandle(A_PATH);
+            store.register(reopened);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+            expect(reopened.posted).toEqual([aCommand]);
+        });
+
+        it("keeps a page loaded that asks for its document without a reload", async () => {
+            const { store } = open();
+
+            store.pageAskedForDocument(A_ID);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+        });
     });
 
     describe("rendering the document of a page that may be hidden", () => {
@@ -810,20 +864,20 @@ describe("EditorSessionStore", () => {
         it("posts the render to a shown page", async () => {
             const { store, handle } = open();
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
-        it("keeps the render from a page kept hidden and asks for it once when the page is shown", async () => {
+        it("posts the render to a page kept hidden marked hidden, and asks once on show for it unmarked", async () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("owed");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
             handle.showPage();
             handle.showPage();
 
             expect({ posted: handle.posted, paid }).toEqual({
-                posted: [],
+                posted: [aHiddenRender],
                 paid: ["document"],
             });
         });
@@ -842,7 +896,7 @@ describe("EditorSessionStore", () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: false });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("unloaded");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("unloaded");
             handle.showPage();
 
             expect(paid).toEqual([]);
@@ -855,24 +909,24 @@ describe("EditorSessionStore", () => {
             store.register(handle);
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
         });
 
-        // Nothing would pay the debt, so the page would keep its old text.
-        it("posts to a page kept hidden when nothing renders it once shown", async () => {
+        // Nothing would post it unmarked on show, so the page would keep the hidden cadence.
+        it("posts unmarked to a page kept hidden when nothing renders it once shown", async () => {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
             store.register(handle);
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
         it("asks a replaced session for nothing", async () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aRender);
 
             store.register(new FakeEditorHandle(A_PATH));
             handle.showPage();
@@ -888,7 +942,7 @@ describe("EditorSessionStore", () => {
             const { store, handle } = open();
             if (hidden) handle.hidePage(hidden);
 
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aRender);
 
             expect([
                 store.owesDocument(A_ID),
@@ -902,11 +956,11 @@ describe("EditorSessionStore", () => {
             handle.hidePage({ keep: true });
 
             store.pushLanguage(A_ID, "de", { logError: vi.fn() } as unknown as LoggerPort);
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aRender);
             handle.showPage();
 
             expect({ posted: handle.posted, paid }).toEqual({
-                posted: [],
+                posted: [aHiddenRender],
                 paid: ["document", "language"],
             });
         });

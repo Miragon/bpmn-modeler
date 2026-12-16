@@ -112,6 +112,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     };
     private closed = false;
     private readonly fileOffer: HostFileOffer;
+    private pageHidden = false;
+    private displayedWhileHidden = false;
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
         this.webviewState = options.webviewState;
@@ -208,6 +210,22 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.designIq?.documentChanged();
     }
 
+    /**
+     * VS Code hiding the tab of a page it keeps alive: the core posts each
+     * render marked hidden until {@link showPage}.
+     */
+    hidePage(): void {
+        this.pageHidden = true;
+    }
+
+    /** The tab shown again: the core posts the newest text unmarked if it sent one while hidden. */
+    showPage(): void {
+        this.pageHidden = false;
+        if (!this.displayedWhileHidden) return;
+        this.displayedWhileHidden = false;
+        this.display();
+    }
+
     /** A history key or command the host got while the page could not see the key. */
     takeHistoryStep(step: EditorHistoryStep): void {
         this.sendToWebview(new EditorHistoryStepQuery(step));
@@ -261,13 +279,14 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
 
     private display(): void {
         const { text, revision } = this.document;
+        if (this.pageHidden) this.displayedWhileHidden = true;
         this.sendToWebview(
             new BpmnFileQuery(
                 text,
                 detectEngineWithNamespaceFallback(text),
                 "modeler",
                 revision,
-                this.fileOffer,
+                this.pageHidden ? { ...this.fileOffer, hidden: true } : this.fileOffer,
             ),
         );
     }

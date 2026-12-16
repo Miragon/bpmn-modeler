@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { HostImportThrottle, IMPORT_THROTTLE_MIN_MS } from "./importThrottle";
+import {
+    HIDDEN_IMPORT_FLOOR_MS,
+    HostImportThrottle,
+    IMPORT_THROTTLE_MIN_MS,
+    importCadence,
+    importsOnShow,
+    importWindowMs,
+    showsAgain,
+} from "./importThrottle";
 
 /** Imports `item` from `start` to `end` through the throttle, as the scheduler does. */
 function importFor<T>(
@@ -49,6 +57,7 @@ describe("HostImportThrottle", () => {
 
         expect(throttle.isPending).toBe(true);
         expect(throttle.release()).toBe(true);
+        expect(throttle.offer("c", 305)).toEqual({ kind: "held" });
         expect(throttle.start(310)).toEqual({ item: "c" });
     });
 
@@ -120,6 +129,7 @@ describe("HostImportThrottle", () => {
 
         expect(throttle.offer("a", 5)).toEqual({ kind: "held" });
         expect(throttle.ended(20)).toEqual({ kind: "importNow" });
+        expect(throttle.offer("a", 20)).toEqual({ kind: "held" });
         expect(throttle.start(20)).toEqual({ item: "a" });
     });
 
@@ -179,4 +189,286 @@ describe("HostImportThrottle", () => {
         expect(throttle.start(5)).toBeUndefined();
         expect(throttle.offer("b", 6)).toEqual({ kind: "importNow" });
     });
+
+    it("opens a hidden page's window at max(4 s, 6 x its last import)", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+
+        expect(throttle.offer("b", 300, "hidden")).toEqual({ kind: "waitUntil", at: 4200 });
+    });
+
+    it("widens a hidden page's window to six times an import that took longer than its floor", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        throttle.start(0);
+        throttle.offer("b", 100, "hidden");
+
+        expect(throttle.ended(1000)).toEqual({ kind: "waitUntil", at: 7000 });
+    });
+
+    it("imports the first hidden push of a quiet period at once", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+
+        expect(throttle.offer("b", 200 + HIDDEN_IMPORT_FLOOR_MS, "hidden")).toEqual({
+            kind: "importNow",
+        });
+    });
+
+    it("imports at once on show what waits for a hidden window", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+        throttle.offer("b", 300, "hidden");
+
+        expect(throttle.offer("b", 400, "shown")).toEqual({ kind: "importNow" });
+        expect(throttle.start(400)).toEqual({ item: "b" });
+    });
+
+    it("imports the text that waits on show right after the import that runs then", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        throttle.start(0);
+
+        expect(throttle.offer("b", 100, "shown")).toEqual({ kind: "held" });
+        expect(throttle.ended(1000)).toEqual({ kind: "importNow" });
+    });
+
+    it("counts a push that names no cadence as one to a shown page", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+
+        expect(throttle.offer("b", 300)).toEqual({ kind: "importNow" });
+    });
+
+    it("goes back to the shown window once the show's import ran", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 200);
+        throttle.offer("b", 300, "shown");
+        importFor(throttle, 300, 310);
+
+        expect(throttle.offer("c", 320, "shown")).toEqual({
+            kind: "waitUntil",
+            at: 310 + IMPORT_THROTTLE_MIN_MS,
+        });
+    });
+
+    it("waits the shown window for the next push after a show that imported nothing", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 100);
+
+        expect(throttle.shows("shown")).toBe(true);
+        throttle.skipped("shown");
+
+        expect(throttle.shows("shown")).toBe(false);
+        expect(throttle.offer("b", 150, "shown")).toEqual({
+            kind: "waitUntil",
+            at: 100 + IMPORT_THROTTLE_MIN_MS,
+        });
+    });
+
+    it("waits the hidden window for a push that comes once the page is hidden again", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "shown");
+        importFor(throttle, 0, 10);
+
+        expect(throttle.offer("b", 20, "hidden")).toEqual({
+            kind: "waitUntil",
+            at: 10 + HIDDEN_IMPORT_FLOOR_MS,
+        });
+    });
+});
+
+describe("HostImportThrottle on a hidden page edited since its import", () => {
+    /** A hidden page whose 1 s import of `a` ended at 1000, as a large diagram's does. */
+    function afterHiddenImport(): HostImportThrottle<string> {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        importFor(throttle, 0, 1000);
+        return throttle;
+    }
+
+    it.each([
+        { edited: false, expected: { kind: "waitUntil", at: 7000 } },
+        { edited: true, expected: { kind: "waitUntil", at: 2000 } },
+    ] as const)(
+        "answers a hidden push to a page edited: $edited with $expected.kind $expected.at",
+        ({ edited, expected }) => {
+            const throttle = afterHiddenImport();
+            if (edited) throttle.pageEdited(1050);
+
+            expect(throttle.offer("b", 1100, "hidden")).toEqual(expected);
+        },
+    );
+
+    // The edit's sync goes out first and crosses the waiting text; the host's merge of the two may
+    // replace that text within the window.
+    it.each([
+        { editedAt: 1200, expected: { kind: "waitUntil", at: 2200 } },
+        { editedAt: 2000, expected: { kind: "waitUntil", at: 3000 } },
+    ] as const)(
+        "moves a text that waits for the hidden window to a shown window after an edit at $editedAt",
+        ({ editedAt, expected }) => {
+            const throttle = afterHiddenImport();
+            throttle.offer("b", 1100, "hidden");
+
+            expect(throttle.pageEdited(editedAt)).toEqual(expected);
+        },
+    );
+
+    it("queues nothing on an edit, so the text waits for a release or the next push", () => {
+        const throttle = afterHiddenImport();
+        throttle.offer("b", 1100, "hidden");
+        throttle.pageEdited(2500);
+
+        expect(throttle.offer("c", 2501, "hidden")).toEqual({ kind: "importNow" });
+        expect(throttle.start(2501)).toEqual({ item: "c" });
+    });
+
+    it.each([
+        { state: "nothing waits", setUp: () => afterHiddenImport() },
+        {
+            state: "an import is queued",
+            setUp: () => {
+                const throttle = new HostImportThrottle<string>();
+                throttle.offer("a", 0, "hidden");
+                return throttle;
+            },
+        },
+        {
+            state: "an import runs",
+            setUp: () => {
+                const throttle = new HostImportThrottle<string>();
+                throttle.offer("a", 0, "hidden");
+                throttle.start(0);
+                throttle.offer("b", 100, "hidden");
+                return throttle;
+            },
+        },
+    ])("decides nothing on an edit when $state", ({ setUp }) => {
+        expect(setUp().pageEdited(5000)).toBeUndefined();
+    });
+
+    it("counts an edit made while nothing waits toward the next push's window", () => {
+        const throttle = afterHiddenImport();
+        throttle.pageEdited(1050);
+
+        expect(throttle.offer("b", 1100, "hidden")).toEqual({ kind: "waitUntil", at: 2000 });
+    });
+
+    it("counts an edit made during an import toward the window after it", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0, "hidden");
+        throttle.start(0);
+        throttle.pageEdited(500);
+        throttle.offer("b", 600, "hidden");
+
+        expect(throttle.ended(1000)).toEqual({ kind: "waitUntil", at: 2000 });
+    });
+
+    // The import after an edit may have crossed the edit's sync; the host's merge comes after it.
+    it.each([
+        { editedBefore: "the import", expected: { kind: "waitUntil", at: 2100 + 300 } },
+        { editedBefore: "neither import", expected: { kind: "waitUntil", at: 2100 + 4000 } },
+    ] as const)(
+        "waits $expected.at for the push after an import when the page was edited before $editedBefore",
+        ({ editedBefore, expected }) => {
+            const throttle = afterHiddenImport();
+            if (editedBefore === "the import") throttle.pageEdited(1050);
+            throttle.offer("b", 1100, "hidden");
+            throttle.release();
+            importFor(throttle, 2000, 2100);
+
+            expect(throttle.offer("c", 2200, "hidden")).toEqual(expected);
+        },
+    );
+
+    it("goes back to the hidden window once an import that no edit preceded ran", () => {
+        const throttle = afterHiddenImport();
+        throttle.pageEdited(1050);
+        throttle.offer("b", 1100, "hidden");
+        throttle.release();
+        importFor(throttle, 2000, 2100);
+        throttle.offer("c", 2200, "hidden");
+        throttle.release();
+        importFor(throttle, 2400, 2500);
+
+        expect(throttle.offer("d", 2600, "hidden")).toEqual({
+            kind: "waitUntil",
+            at: 2500 + HIDDEN_IMPORT_FLOOR_MS,
+        });
+    });
+
+    it("imports at once on show what waits while the page is edited", () => {
+        const throttle = afterHiddenImport();
+        throttle.pageEdited(1050);
+        throttle.offer("b", 1100, "hidden");
+        throttle.release();
+        importFor(throttle, 2000, 2100);
+        throttle.pageEdited(2150);
+        throttle.offer("c", 2200, "hidden");
+
+        expect(throttle.offer("c", 2300, "shown")).toEqual({ kind: "importNow" });
+    });
+});
+
+describe("importWindowMs", () => {
+    it.each([
+        { cadence: "shown", lastImportMs: 100, expected: 300 },
+        { cadence: "shown", lastImportMs: 900, expected: 900 },
+        { cadence: "hidden", lastImportMs: 100, expected: 4000 },
+        { cadence: "hidden", lastImportMs: 666, expected: 4000 },
+        { cadence: "hidden", lastImportMs: 1000, expected: 6000 },
+    ] as const)(
+        "waits $expected ms after a $lastImportMs ms import of a $cadence page",
+        ({ cadence, lastImportMs, expected }) => {
+            expect(importWindowMs(cadence, lastImportMs)).toBe(expected);
+        },
+    );
+});
+
+describe("importsOnShow", () => {
+    it.each([
+        { revision: 3, representedRevision: 3, pending: false, expected: false },
+        { revision: 4, representedRevision: 3, pending: false, expected: true },
+        { revision: 3, representedRevision: 3, pending: true, expected: true },
+    ])(
+        "imports $expected on a show at revision $revision when the page holds $representedRevision, pending $pending",
+        ({ expected, ...page }) => {
+            expect(importsOnShow(page)).toBe(expected);
+        },
+    );
+});
+
+describe("showsAgain", () => {
+    it.each([
+        { previous: "hidden", next: "shown", shows: true },
+        { previous: "hidden", next: "hidden", shows: false },
+        { previous: "shown", next: "shown", shows: false },
+        { previous: "shown", next: "hidden", shows: false },
+    ] as const)(
+        "says a $next push after a $previous one shows the page: $shows",
+        ({ previous, next, shows }) => {
+            expect(showsAgain(previous, next)).toBe(shows);
+        },
+    );
+});
+
+describe("importCadence", () => {
+    it.each([
+        { marked: "shown", mergeMayCome: false, cadence: "shown" },
+        { marked: "shown", mergeMayCome: true, cadence: "shown" },
+        { marked: "hidden", mergeMayCome: false, cadence: "hidden" },
+        { marked: "hidden", mergeMayCome: true, cadence: "shown" },
+    ] as const)(
+        "imports a push marked $marked at the $cadence cadence when its merge may come: $mergeMayCome",
+        ({ marked, mergeMayCome, cadence }) => {
+            expect(importCadence(marked, mergeMayCome)).toBe(cadence);
+        },
+    );
 });

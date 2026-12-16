@@ -1,32 +1,51 @@
-import {
-    UpdateOpenScriptEditorsQuery,
-    UpdateScriptContentQuery,
-} from "@miragon/bpmn-modeler-shared";
+import { UpdateOpenScriptEditorsQuery } from "@miragon/bpmn-modeler-shared";
 
+import {
+    scriptEditLogLine,
+    UnwrittenScriptEdit,
+} from "../../editorSession/domain/droppedEditNotice";
+import {
+    CurrentTextWriter,
+    UnwrittenScriptReport,
+} from "../../editorSession/port/CurrentTextWriter";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
+import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { InlineScript, ScriptSourceChange } from "../domain/inlineScript";
 import { OpenScriptTab, OpenScriptTabs } from "../domain/OpenScriptTabs";
 import { ScriptMaterialization } from "../domain/scriptBatchSummary";
+import { ScriptAgreement } from "../domain/scriptAgreement";
 import { matchScriptFile } from "../domain/scriptFileMatching";
 import { ScriptEditorPort, ScriptTabListener, ScriptTabTarget } from "../port/ScriptEditorPort";
 import { ScriptContentStream } from "./ScriptContentStream";
 import { ScriptFileStore } from "./ScriptFileStore";
 import { ScriptTargetResolver } from "./ScriptTargetResolver";
+import { ScriptXmlService } from "./ScriptXmlService";
 
 /**
  * Keeps the host's inline-script tabs in step with the model: which scripts
  * have a tab, the open-script list the webview locks, the edits each tab
- * streams into the model, a model change or removal reaching the tab, and the
- * edits a webview torn down while hidden missed, replayed on its reload. The host only writes
+ * streams into the model, and a model change or removal reaching the tab. An
+ * edit no page takes, its page torn down or reloading, is written into the
+ * document by the core, over the script the tab last agreed on with the
+ * document; a script changed outside since is kept and shown in the tab. An
+ * edit that neither reached a page nor was written is reported, kept, and
+ * tried again when the page loads and before a flush. The host only writes
  * files and shows tabs, behind {@link ScriptEditorPort}.
  */
 export class ScriptTabService {
     private readonly tabs = new OpenScriptTabs();
     private readonly contentStream: ScriptContentStream;
+    private readonly scriptXml = new ScriptXmlService();
 
-    /** Editors whose torn-down webview missed an edit; their reload replays every tab. */
-    private readonly missedEdits = new Set<string>();
+    /** Per tab path: the script its tab and the document last agreed on. */
+    private readonly agreements = new Map<string, ScriptAgreement>();
+
+    /** Per tab path: the edit that neither reached a page nor was written. */
+    private readonly unwritten = new Map<string, string>();
+
+    private report: UnwrittenScriptReport | undefined;
+    private writer: CurrentTextWriter | undefined;
 
     /** Tabs the host is still opening; a second open of the script reveals only once the tab is there. */
     private readonly pendingOpens = new Map<string, Promise<void>>();
@@ -38,9 +57,10 @@ export class ScriptTabService {
         private readonly scriptFiles: ScriptFileStore,
         private readonly logger: LoggerPort,
     ) {
-        this.contentStream = new ScriptContentStream(store, logger, (editorId) =>
-            this.missedEdits.add(editorId),
-        );
+        this.contentStream = new ScriptContentStream(store, logger, {
+            taken: (tabPath, content) => this.agree(tabPath, (agreed) => agreed.posted(content)),
+            notTaken: (tabPath, tab, content) => this.writeEdit(tabPath, tab, content),
+        });
         scriptEditor.listen(this.tabEvents());
     }
 
@@ -79,6 +99,7 @@ export class ScriptTabService {
         const { elementId, kind, listenerIndex } = script;
         // Tracked before the host shows the tab, so the host's report of that tab is no user open.
         this.tabs.track(target.tabPath, { editorId, elementId, kind, listenerIndex });
+        this.agreements.set(target.tabPath, ScriptAgreement.on(script.content));
         try {
             await this.scriptEditor.openTab(target, script);
         } catch (error) {
@@ -115,14 +136,37 @@ export class ScriptTabService {
             await this.scriptEditor.closeTab(tabPath);
             return;
         }
-        this.contentStream.cancel(tabPath);
+        this.showDocumentScript(tabPath, change.content);
         await this.scriptEditor.updateTabContent(tabPath, change.content);
     }
 
-    /** The editor's webview (re)loaded: replays the edits it missed and locks its open scripts again. */
-    async resync(editorId: string): Promise<void> {
-        await this.replayMissedEdits(editorId);
+    /** The editor's webview (re)loaded: locks its open scripts again and streams its tabs' unwritten edits. */
+    resync(editorId: string): Promise<void> {
         this.broadcastOpenScripts(editorId);
+        this.retryUnwritten(editorId);
+        return Promise.resolve();
+    }
+
+    /**
+     * The writer comes only where the core counts the document's revisions,
+     * so a page that synced on an older revision has its edit merged, not
+     * written over.
+     */
+    serveDocument(report: UnwrittenScriptReport, writer?: CurrentTextWriter): void {
+        this.report = report;
+        this.writer = writer;
+    }
+
+    /** Has every edit waiting in the editor's tabs, or left unwritten, reach its page or the document now. */
+    async drain(editorId: string): Promise<void> {
+        const tabPaths = this.tabs.ofEditor(editorId).map(([tabPath]) => tabPath);
+        if (tabPaths.length === 0) return;
+        const started = Date.now();
+        this.retryUnwritten(editorId);
+        await Promise.all(tabPaths.map((tabPath) => this.contentStream.flush(tabPath)));
+        this.logger.logDebug(
+            `${uriDisplayName(editorId)}: drained the script tabs in ${Date.now() - started} ms`,
+        );
     }
 
     variablesChanged(editorId: string): void {
@@ -140,7 +184,6 @@ export class ScriptTabService {
         for (const [tabPath] of closing) {
             this.forget(tabPath);
         }
-        this.missedEdits.delete(editorId);
         this.scriptEditor.closeEditorTabs(editorId, closing);
     }
 
@@ -160,6 +203,7 @@ export class ScriptTabService {
     private streamEdit(tabPath: string, content: string): void {
         const tab = this.tabs.get(tabPath);
         if (tab) {
+            this.unwritten.delete(tabPath);
             this.contentStream.push(tabPath, tab, content);
         }
     }
@@ -170,10 +214,6 @@ export class ScriptTabService {
             return;
         }
         await this.contentStream.flush(tabPath);
-        // The flush may have found the webview torn down; the reload replays the tab, then forgets it.
-        if (this.missedEdits.has(tab.editorId)) {
-            return;
-        }
         this.release(tabPath);
     }
 
@@ -198,6 +238,7 @@ export class ScriptTabService {
         }
         const { editorId, elementId, kind, listenerIndex } = match;
         this.tabs.track(tabPath, { editorId, elementId, kind, listenerIndex });
+        this.agreements.set(tabPath, ScriptAgreement.unknown());
         try {
             await this.scriptEditor.adoptTab(tabPath, match, filePath);
         } catch (error) {
@@ -220,48 +261,93 @@ export class ScriptTabService {
         return { tabPath, editorId, uri: resolved.uri, language: resolved.language };
     }
 
-    private async replayMissedEdits(editorId: string): Promise<void> {
-        if (!this.missedEdits.delete(editorId)) {
+    /** Writes an edit no page took into the document, over the script the tab last agreed on. */
+    private async writeEdit(tabPath: string, tab: OpenScriptTab, content: string): Promise<void> {
+        if (!this.agreements.has(tabPath)) return;
+        if (!this.writer) {
+            this.keepUnwritten(tabPath, tab, content, "unserved");
             return;
         }
-        const closedMeanwhile: string[] = [];
-        for (const [tabPath, tab] of this.tabs.ofEditor(editorId)) {
-            // Each pass awaits, so a later tab may have closed meanwhile.
-            if (this.tabs.get(tabPath) !== tab) {
-                continue;
+        try {
+            const { write, result } = await this.writer.rewriteCurrentText(tab.editorId, (text) =>
+                this.scriptXml.rewriteScript(text, { ...tab, content }, (inDocument) =>
+                    (this.agreements.get(tabPath) ?? ScriptAgreement.unknown()).decide(
+                        inDocument,
+                        content,
+                    ),
+                ),
+            );
+            if (!result || write === "closed") return;
+            const { decision, elementName } = result;
+            if (decision.kind === "refused") {
+                this.showDocumentScript(tabPath, decision.documentScript);
+                await this.scriptEditor.updateTabContent(tabPath, decision.documentScript);
+                this.report?.reportUnwrittenScript(
+                    tab.editorId,
+                    { elementId: tab.elementId, elementName },
+                    "scriptRefused",
+                );
+                this.logUnwritten(tab, "refused");
+            } else if (decision.kind === "gone") {
+                this.release(tabPath);
+                await this.scriptEditor.closeTab(tabPath);
+                this.logUnwritten(tab, "gone");
+            } else if (write === "refused") {
+                this.keepUnwritten(tabPath, tab, content, "writeRefused", elementName);
+            } else {
+                this.agree(tabPath, (agreed) => agreed.agreedOn(content));
             }
-            if ((await this.replay(tabPath, tab)) && !this.scriptEditor.isTabShown(tabPath)) {
-                closedMeanwhile.push(tabPath);
-            }
-        }
-        for (const tabPath of closedMeanwhile) {
-            this.release(tabPath);
+        } catch (error) {
+            this.logger.logError(error instanceof Error ? error : new Error(String(error)));
+            this.keepUnwritten(tabPath, tab, content, "failed");
         }
     }
 
-    /** Whether the webview took what the tab holds now. */
-    private async replay(tabPath: string, tab: OpenScriptTab): Promise<boolean> {
-        const content = await this.scriptEditor.readTabContent(tabPath);
-        if (content === undefined) {
-            return false;
-        }
-        const { editorId, elementId, kind, listenerIndex } = tab;
-        try {
-            const outcome = await this.store.postUnlessUnloaded(
-                editorId,
-                new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),
-            );
-            if (outcome === "unloaded") {
-                this.missedEdits.add(editorId);
-                return false;
+    /** Tells the user, and keeps the edit for its tab's next try unless the tab is gone. */
+    private keepUnwritten(
+        tabPath: string,
+        tab: OpenScriptTab,
+        content: string,
+        reason: "writeRefused" | "failed" | "unserved",
+        elementName?: string,
+    ): void {
+        if (this.agreements.has(tabPath)) this.unwritten.set(tabPath, content);
+        this.logUnwritten(tab, reason);
+        this.report?.reportUnwrittenScript(
+            tab.editorId,
+            { elementId: tab.elementId, ...(elementName !== undefined && { elementName }) },
+            "scriptUnwritten",
+        );
+    }
+
+    /** A newer edit on its way carries the whole tab, so the unwritten one waits for its outcome. */
+    private retryUnwritten(editorId: string): void {
+        for (const [tabPath, tab] of this.tabs.ofEditor(editorId)) {
+            const content = this.unwritten.get(tabPath);
+            if (content !== undefined && !this.contentStream.pending(tabPath)) {
+                this.contentStream.push(tabPath, tab, content);
             }
-            // The replay carried the whole tab, so its waiting edit would only repeat it.
-            this.contentStream.cancel(tabPath);
-            return true;
-        } catch (error) {
-            this.logger.logError(error as Error);
-            return false;
         }
+    }
+
+    /** The tab shows the document's script now: what it agreed on, with any waiting edit dropped. */
+    private showDocumentScript(tabPath: string, script: string): void {
+        this.contentStream.cancel(tabPath);
+        this.agree(tabPath, (agreed) => agreed.agreedOn(script));
+    }
+
+    /** Settles the tab's unwritten edit too: it reached a page or the document, or the document's script replaced it. */
+    private agree(tabPath: string, next: (agreed: ScriptAgreement) => ScriptAgreement): void {
+        this.unwritten.delete(tabPath);
+        const agreed = this.agreements.get(tabPath);
+        if (agreed) this.agreements.set(tabPath, next(agreed));
+    }
+
+    private logUnwritten(
+        { editorId, elementId }: OpenScriptTab,
+        reason: UnwrittenScriptEdit,
+    ): void {
+        this.logger.logWarning(scriptEditLogLine(uriDisplayName(editorId), elementId, reason));
     }
 
     private release(tabPath: string): void {
@@ -274,6 +360,8 @@ export class ScriptTabService {
     /** Untracks the tab and drops its waiting edit; returns the editor it belonged to. */
     private forget(tabPath: string): string | undefined {
         this.contentStream.stop(tabPath);
+        this.agreements.delete(tabPath);
+        this.unwritten.delete(tabPath);
         return this.tabs.untrack(tabPath)?.editorId;
     }
 

@@ -29,6 +29,7 @@ import {
     LogWarningCommand,
     SetLintingEnabledCommand,
     SyncDocumentCommand,
+    UpdateOpenScriptEditorsQuery,
     UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
 import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
@@ -143,6 +144,7 @@ const BARE_HOST_ROUTES: Record<BpmnEditorCommandType, MessageRoute> = {
 function recordingContributions(
     calls: string[],
     onScriptResync: () => void,
+    scriptWriters: string[] = [],
 ): BpmnEditorContributions {
     const participant = (name: string): EditorSessionParticipant => ({
         onResolve: () => {
@@ -178,6 +180,12 @@ function recordingContributions(
                 },
             },
             participant: participant("scriptEditor"),
+            document: {
+                serve: (_report, writer) => {
+                    if (writer) scriptWriters.push("served");
+                },
+                drain: async () => undefined,
+            },
         },
         codeLink: {
             commandHandlers: {
@@ -200,18 +208,26 @@ function createFeature(
         keepsSwitches = false,
         undoHintAfterReopen,
         scriptEditorOf,
+        flushesDocument = false,
     }: {
         servesPlugins?: boolean;
         keepsSwitches?: boolean;
         undoHintAfterReopen?: boolean;
         scriptEditorOf?: (host: TestHost) => BpmnEditorContributions["scriptEditor"];
+        /** A real flush of the page's pending edits, instead of one that records what it serves. */
+        flushesDocument?: boolean;
     } = {},
 ) {
     const host = createTestHost({ folders: ["/work"] });
     const calls: string[] = [];
     const servedExtensions: string[] = [];
+    const scriptWriters: string[] = [];
+    const flushes = new DocumentFlushService(host.store, host.notifier);
+    const pendingEdits = flushesDocument
+        ? new PendingEditsFlush(host.store, flushes, host.notifier, host.droppedEdits)
+        : undefined;
     const contributions: BpmnEditorContributions = {
-        ...recordingContributions(calls, onScriptResync),
+        ...recordingContributions(calls, onScriptResync, scriptWriters),
         ...(scriptEditorOf && { scriptEditor: scriptEditorOf(host) }),
         ...(servesPlugins
             ? {
@@ -231,8 +247,13 @@ function createFeature(
             ? {
                   rendering,
                   documentSync: {
-                      flushes: new DocumentFlushService(host.store, host.notifier),
-                      pendingEdits: { serve: (extension) => servedExtensions.push(extension) },
+                      flushes,
+                      pendingEdits: pendingEdits ?? {
+                          serve: (extension, _modeler, heldEdits) =>
+                              servedExtensions.push(
+                                  heldEdits ? `${extension} after its held edits` : extension,
+                              ),
+                      },
                       droppedEdits: host.droppedEdits,
                   },
                   lintingPreference: host.lintingPreference,
@@ -256,7 +277,7 @@ function createFeature(
         extensions,
         contributions,
     );
-    return { host, feature, calls, contributions, servedExtensions };
+    return { host, feature, calls, contributions, servedExtensions, scriptWriters, pendingEdits };
 }
 
 async function settle(): Promise<void> {
@@ -676,14 +697,31 @@ describe("BpmnEditorFeature", () => {
     );
 
     it.each<{ capabilities: HostCapabilities; served: string[] }>([
-        { capabilities: "full", served: [".bpmn"] },
+        { capabilities: "full", served: [".bpmn after its held edits"] },
         { capabilities: "bare", served: [] },
     ])(
-        "serves pending-edit flushes only when it syncs the document ($capabilities)",
+        "serves pending-edit flushes, which drain the script tabs first, only when it syncs the document ($capabilities)",
         ({ capabilities, served }) => {
             const { servedExtensions } = createFeature(capabilities);
 
             expect(servedExtensions).toEqual(served);
+        },
+    );
+
+    it.each<{
+        capabilities: HostCapabilities;
+        rendering: BpmnEditorHostExtensions["rendering"];
+        served: string[];
+    }>([
+        { capabilities: "full", rendering: "on-host-document-change", served: ["served"] },
+        { capabilities: "full", rendering: "host-driven", served: [] },
+        { capabilities: "bare", rendering: "on-host-document-change", served: [] },
+    ])(
+        "hands the script tabs its writer only where the core counts the revisions ($capabilities, $rendering)",
+        ({ capabilities, rendering, served }) => {
+            const { scriptWriters } = createFeature(capabilities, rendering);
+
+            expect(scriptWriters).toEqual(served);
         },
     );
 
@@ -1542,7 +1580,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         }
     });
 
-    // The page is owed the outside change until it is shown, so it shows nothing new yet.
+    // The page imports the outside change at the hidden cadence, so it may not show it yet.
     it("does not say the editor shows the file's content when its page is kept hidden", async () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
         try {
@@ -1565,7 +1603,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
         }
     });
 
-    describe("with a script tab typed into while the page is kept hidden", () => {
+    describe("with a script tab typed into while its page is hidden", () => {
         const SHIP_TASK = '<bpmn:task id="Task_Ship" name="Ship order" />';
         const scripted = (script: string) =>
             ORDER.replace(
@@ -1639,10 +1677,13 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             };
         }
 
-        async function openWithScriptTab() {
+        async function openWithScriptTab({
+            rendering = "on-host-document-change",
+        }: { rendering?: BpmnEditorHostExtensions["rendering"] } = {}) {
             let scripts:
                 { feature: ScriptEditorFeature; editor: RecordingScriptEditor } | undefined;
-            const { host, feature } = createFeature("full", "on-host-document-change", undefined, {
+            const { host, feature, pendingEdits } = createFeature("full", rendering, undefined, {
+                flushesDocument: true,
                 scriptEditorOf: (testHost) => {
                     const scriptFiles = new ScriptFileStore(
                         testHost.store,
@@ -1682,7 +1723,15 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 content: "edit 0",
             });
             const tabPath = `${SCRIPT_DIR}/${ScriptUri.hashEditorId(editor.id)}/Task_Ship/script-task/Task_Ship.groovy`;
-            return { host, feature, editor, page, scriptEditor: scripts!.editor, tabPath };
+            return {
+                host,
+                feature,
+                editor,
+                page,
+                scriptEditor: scripts!.editor,
+                tabPath,
+                pendingEdits: pendingEdits!,
+            };
         }
 
         async function pageSettled({
@@ -1984,6 +2033,202 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 );
                 expect(await noticesAfter(opened)).toEqual([]);
                 expect(host.notifier.logged("warning")).toEqual([]);
+            });
+        });
+
+        describe("where no page takes the edit", () => {
+            type OpenedWithTab = Awaited<ReturnType<typeof openWithScriptTab>>;
+            const scriptOf = (xml: string) => /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(xml)?.[1];
+            const nameOf = (xml: string, id: string) =>
+                new RegExp(`id="${id}" name="([^"]*)"`).exec(xml)?.[1];
+
+            async function typeInTab(opened: OpenedWithTab, script: string): Promise<void> {
+                opened.scriptEditor.typeByUser(opened.tabPath, script);
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await opened.host.store.waitForEditorQueue(opened.editor.id);
+            }
+
+            /** The page boots again and asks for its document and settings, as it does when shown. */
+            async function pageBoots(opened: OpenedWithTab) {
+                const { editor } = opened;
+                editor.showPage();
+                const page = pageOf(editor, { bootedAt: editor.posted.length });
+                editor.receive(new GetBpmnFileCommand());
+                editor.receive(new GetBpmnModelerSettingCommand());
+                await pageSettled({ ...opened, page });
+                return page;
+            }
+
+            it("writes the edit into the document and advances its revision when the page was torn down", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                editor.hidePage({ keep: false });
+
+                await typeInTab(opened, "edit 1");
+
+                expect(scriptOf(editor.content)).toBe("edit 1");
+                expect(nameOf(editor.content, "Task_Check")).toBe("Check order");
+                expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+                expect(await noticesAfter(opened)).toEqual([]);
+                expect(
+                    host.notifier.logged("warning").filter((line) => line.includes("script tab")),
+                ).toEqual([]);
+            });
+
+            it("shows the written script to the page once it boots, which syncs on it without a merge", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                editor.hidePage({ keep: false });
+                await typeInTab(opened, "edit 1");
+
+                const page = await pageBoots(opened);
+                const shown = editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)!;
+                page.sync(renamed(shown.content!, "Pack order", "Wrap order"));
+                await pageSettled({ ...opened, page });
+
+                expect(shown.documentRevision).toBe(1);
+                expect(scriptOf(shown.content!)).toBe("edit 1");
+                expect(scriptOf(editor.content)).toBe("edit 1");
+                expect(nameOf(editor.content, "Task_Pack")).toBe("Wrap order");
+                expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+                expect(await noticesAfter(opened)).toEqual([]);
+            });
+
+            it("keeps an outside change to the same script, shows it in the tab and says so", async () => {
+                const opened = await openWithScriptTab();
+                const { editor, scriptEditor, tabPath } = opened;
+                editor.hidePage({ keep: false });
+                await outsideChange(opened, scripted("theirs"));
+
+                await typeInTab(opened, "mine");
+
+                expect(scriptOf(editor.content)).toBe("theirs");
+                expect(scriptEditor.contentUpdates.at(-1)).toEqual({ tabPath, content: "theirs" });
+                expect(await noticesAfter(opened)).toEqual([
+                    `Your edit of the script of "Ship order" in order.bpmn was not written: the file's script changed at the same time, and the script tab now shows the file's script.`,
+                ]);
+                await typeInTab(opened, "theirs and mine");
+                expect(scriptOf(editor.content)).toBe("theirs and mine");
+            });
+
+            it("writes the edit across an outside change to another element", async () => {
+                const opened = await openWithScriptTab();
+                const { editor } = opened;
+                editor.hidePage({ keep: false });
+                await outsideChange(
+                    opened,
+                    renamed(scripted("edit 0"), "Check order", "Verify order"),
+                );
+
+                await typeInTab(opened, "edit 1");
+
+                expect(scriptOf(editor.content)).toBe("edit 1");
+                expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
+                expect(await noticesAfter(opened)).toEqual([]);
+            });
+
+            it("writes an edit made while the page reloads, and shows it to the reloaded page", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+
+                host.store.reload(editor.id);
+                await typeInTab(opened, "edit 1");
+                await pageBoots(opened);
+
+                expect(scriptOf(editor.content)).toBe("edit 1");
+                expect(
+                    scriptOf(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)!.content!),
+                ).toBe("edit 1");
+                expect(editor.postedOfType("UpdateScriptContentQuery")).toEqual([]);
+            });
+
+            it("tells the user of an edit it could not write, and has it written once the page boots on a readable file", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor } = opened;
+                host.store.reload(editor.id);
+                await outsideChange(opened, scripted("edit 0").replace("</bpmn:scriptTask>", ""));
+
+                await typeInTab(opened, "edit 1");
+                const notices = await noticesAfter(opened);
+                await outsideChange(opened, scripted("edit 0"));
+                const page = await pageBoots(opened);
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await pageSettled({ ...opened, page });
+
+                expect(notices).toEqual([
+                    "Your edit of the script of Task_Ship in order.bpmn could not be written to the file: the script tab still shows it.",
+                ]);
+                expect(scriptOf(editor.content)).toBe("edit 1");
+            });
+
+            it("writes the last edit of a closed tab, then unlocks its field", async () => {
+                const opened = await openWithScriptTab();
+                const { editor, scriptEditor, tabPath } = opened;
+                editor.hidePage({ keep: false });
+                scriptEditor.typeByUser(tabPath, "last");
+
+                await scriptEditor.closeTabByUser(tabPath);
+                await pageBoots(opened);
+
+                expect(scriptOf(editor.content)).toBe("last");
+                expect(
+                    editor
+                        .postedOfType<UpdateOpenScriptEditorsQuery>("UpdateOpenScriptEditorsQuery")
+                        .at(-1)?.openScripts,
+                ).toEqual([]);
+            });
+
+            it("writes nothing where the host counts the revisions, and tells the user", async () => {
+                const opened = await openWithScriptTab({ rendering: "host-driven" });
+                const { host, editor } = opened;
+                const before = editor.content;
+                editor.hidePage({ keep: false });
+
+                await typeInTab(opened, "edit 1");
+
+                expect(editor.content).toBe(before);
+                expect(host.notifier.logged("warning")).toEqual([
+                    "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document; it is tried again when the page loads and before a save or deploy.",
+                ]);
+                expect(await noticesAfter(opened)).toEqual([
+                    "Your edit of the script of Task_Ship in order.bpmn could not be written to the file: the script tab still shows it.",
+                ]);
+            });
+
+            describe("saved within the pause after the last keystroke", () => {
+                it("has the keystroke in the document before the flush returns where the page was torn down", async () => {
+                    const opened = await openWithScriptTab();
+                    const { editor, scriptEditor, tabPath, pendingEdits } = opened;
+                    editor.hidePage({ keep: false });
+                    scriptEditor.typeByUser(tabPath, "last keystroke");
+
+                    await pendingEdits.flushIntoDocument(editor.id);
+
+                    expect(scriptOf(editor.content)).toBe("last keystroke");
+                });
+
+                it("posts the keystroke to a shown page before it asks the page to flush", async () => {
+                    const opened = await openWithScriptTab();
+                    const { host, editor, page, scriptEditor, tabPath, pendingEdits } = opened;
+                    const postedBefore = editor.posted.length;
+                    scriptEditor.typeByUser(tabPath, "last keystroke");
+
+                    const flushing = pendingEdits.flushIntoDocument(editor.id);
+                    await settled();
+                    page.takePosts();
+                    const { token } = editor
+                        .postedOfType<FlushDocumentQuery>("FlushDocumentQuery")
+                        .at(-1)!;
+                    editor.receive(new DocumentFlushedCommand(token, undefined, "clean", 0));
+
+                    expect(await flushing).toEqual({ status: "safe", session: editor });
+                    expect(editor.posted.slice(postedBefore).map(({ type }) => type)).toEqual([
+                        "UpdateScriptContentQuery",
+                        "FlushDocumentQuery",
+                    ]);
+                    expect(scriptOf(editor.content)).toBe("last keystroke");
+                    expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+                });
             });
         });
     });

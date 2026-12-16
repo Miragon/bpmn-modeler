@@ -862,6 +862,159 @@ describe("BpmnModelerService.changeEngineVersion where the core counts the revis
     });
 });
 
+describe("BpmnModelerService rewriting the current text where the core counts the revisions", () => {
+    const START = '<bpmn:startEvent id="StartEvent_1" />';
+    const RECEIVED = '<bpmn:startEvent id="StartEvent_1" name="Order received" />';
+    const PEER = C8_DOC.replace("8.8.0", "8.7.0");
+    const merging: BpmnModelerServiceOptions = {
+        crossingEdits: new BpmnCrossingEditRules(new ModdleBpmnTextParser()),
+    };
+
+    async function openRendered() {
+        const opened = createService(C8_DOC, {}, merging);
+        await opened.service.display(opened.editor.id);
+        return opened;
+    }
+
+    /** Names the start event of each text it is given, and records the texts. */
+    function namingStart() {
+        const seen: string[] = [];
+        const rewrite = async (text: string) => {
+            seen.push(text);
+            return { text: text.replace(START, RECEIVED), result: "named" };
+        };
+        return { seen, rewrite };
+    }
+
+    function renderedRevisions(editor: ReturnType<typeof createService>["editor"]) {
+        return editor
+            .postedOfType<BpmnFileQuery>("BpmnFileQuery")
+            .map((query) => query.documentRevision);
+    }
+
+    it("writes at the snapshot's revision, advances it and renders the result", async () => {
+        const { service, host, editor } = await openRendered();
+        const { seen, rewrite } = namingStart();
+
+        const rewritten = await service.rewriteCurrentText(editor.id, rewrite);
+
+        expect(rewritten).toEqual({ write: "written", result: "named" });
+        expect(seen).toEqual([C8_DOC]);
+        expect(editor.content).toBe(C8_DOC.replace(START, RECEIVED));
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(renderedRevisions(editor)).toEqual([0, 1]);
+        expect(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)?.content).toBe(
+            editor.content,
+        );
+    });
+
+    it("leaves the document and its revision alone when the rewrite gives no text", async () => {
+        const { service, host, editor } = await openRendered();
+
+        const rewritten = await service.rewriteCurrentText(editor.id, async () => ({
+            result: "kept",
+        }));
+
+        expect(rewritten).toEqual({ write: "unchanged", result: "kept" });
+        expect(editor.content).toBe(C8_DOC);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+        expect(renderedRevisions(editor)).toEqual([0]);
+    });
+
+    it("advances the revision of a torn-down page, which reads the text when it boots", async () => {
+        const { service, host, editor } = await openRendered();
+        editor.hidePage({ keep: false });
+
+        const rewritten = await service.rewriteCurrentText(editor.id, namingStart().rewrite);
+
+        expect(rewritten.write).toBe("written");
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1);
+        expect(renderedRevisions(editor)).toEqual([0]);
+    });
+
+    it("runs the rewrite again on the newer text when an outside change lands during the write", async () => {
+        const { service, host, editor } = await openRendered();
+        const { seen, rewrite } = namingStart();
+        vi.spyOn(host.documents, "write").mockImplementationOnce(async () => {
+            editor.content = PEER;
+            host.store.markHostDocumentUpdated(editor.id);
+            return "stale" as const;
+        });
+
+        const rewritten = await service.rewriteCurrentText(editor.id, rewrite);
+
+        expect(rewritten).toEqual({ write: "written", result: "named" });
+        expect(seen).toEqual([C8_DOC, PEER]);
+        expect(editor.content).toBe(PEER.replace(START, RECEIVED));
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(2);
+    });
+
+    it("runs the rewrite again when an outside change replaced its write", async () => {
+        const { service, host, editor } = await openRendered();
+        const { seen, rewrite } = namingStart();
+        vi.spyOn(host.documents, "write").mockImplementationOnce(async () => {
+            editor.content = PEER;
+            return "applied" as const;
+        });
+
+        await service.rewriteCurrentText(editor.id, rewrite);
+
+        expect(seen).toEqual([C8_DOC, PEER]);
+        expect(editor.content).toBe(PEER.replace(START, RECEIVED));
+    });
+
+    it("gives up after three writes the document moved past", async () => {
+        const { service, host, editor } = await openRendered();
+        const { seen, rewrite } = namingStart();
+        vi.spyOn(host.documents, "write").mockImplementation(async () => {
+            host.store.markHostDocumentUpdated(editor.id);
+            return "stale" as const;
+        });
+
+        const rewritten = await service.rewriteCurrentText(editor.id, rewrite);
+
+        expect(rewritten).toEqual({ write: "refused", result: "named" });
+        expect(seen).toHaveLength(3);
+    });
+
+    it("answers refused and keeps the revision when the host refuses the write", async () => {
+        const { service, host, editor } = await openRendered();
+        editor.refusesWrites = true;
+
+        const rewritten = await service.rewriteCurrentText(editor.id, namingStart().rewrite);
+
+        expect(rewritten).toEqual({ write: "refused", result: "named" });
+        expect(editor.content).toBe(C8_DOC);
+        expect(host.store.currentHostDocumentRevision(editor.id)).toBe(0);
+    });
+
+    it("waits for the work queued before it in the editor queue", async () => {
+        const { service, host, editor } = await openRendered();
+        const { seen, rewrite } = namingStart();
+        let finishSync: () => void = () => undefined;
+        void host.store.runInEditorQueue(
+            editor.id,
+            () => new Promise<void>((resolve) => (finishSync = resolve)),
+        );
+
+        const rewriting = service.rewriteCurrentText(editor.id, rewrite);
+        await Promise.resolve();
+        expect(seen).toEqual([]);
+        finishSync();
+
+        expect((await rewriting).write).toBe("written");
+    });
+
+    it("answers closed and rewrites nothing for an editor that closed", async () => {
+        const { service, host, editor } = await openRendered();
+        const { seen, rewrite } = namingStart();
+        host.store.unregister(editor.id, editor);
+
+        expect(await service.rewriteCurrentText(editor.id, rewrite)).toEqual({ write: "closed" });
+        expect(seen).toEqual([]);
+    });
+});
+
 describe("BpmnModelerService session lifecycle", () => {
     it("does not skip rendering for a disposed session", async () => {
         const { service, editor } = createService(C8_DOC);
@@ -897,69 +1050,75 @@ describe("BpmnModelerService with a page kept alive behind another tab", () => {
     function renders(editor: { postedOfType: (type: "BpmnFileQuery") => BpmnFileQuery[] }) {
         return editor
             .postedOfType("BpmnFileQuery")
-            .map(({ content, documentRevision }) => ({ bpmn: content, documentRevision }));
+            .map(({ content, documentRevision, hidden }) => ({
+                bpmn: content,
+                documentRevision,
+                hidden,
+            }));
     }
 
-    it("advances the revision of an outside change but imports it only once the page is shown", async () => {
+    it("posts an outside change to the hidden page marked hidden, and once more unmarked on show", async () => {
         const { host, editor } = await openHiddenEditor();
+        const received = C8_DOC.replace(START, RECEIVED);
 
-        editor.changeDocument(C8_DOC.replace(START, RECEIVED));
-        await vi.waitFor(() => expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1));
-        const whileHidden = [...editor.posted];
+        editor.changeDocument(received);
+        await vi.waitFor(() => expect(renders(editor)).toHaveLength(1));
         editor.showPage();
 
-        expect(whileHidden).toEqual([]);
         await vi.waitFor(() =>
             expect(renders(editor)).toEqual([
-                { bpmn: C8_DOC.replace(START, RECEIVED), documentRevision: 1 },
+                { bpmn: received, documentRevision: 1, hidden: true },
+                { bpmn: received, documentRevision: 1, hidden: undefined },
             ]),
         );
         expect(host.notifier.errors).toEqual([]);
     });
 
-    it("imports only the newest of several outside changes made while hidden", async () => {
+    it("posts every outside change made while hidden, marked, and only the newest unmarked on show", async () => {
         const { editor } = await openHiddenEditor();
 
         editor.changeDocument(C8_DOC.replace(START, RECEIVED));
         editor.changeDocument(C8_DOC.replace(START, PLACED));
-        await Promise.resolve();
+        await vi.waitFor(() => expect(renders(editor)).toHaveLength(2));
         editor.showPage();
 
         await vi.waitFor(() =>
             expect(renders(editor)).toEqual([
-                { bpmn: C8_DOC.replace(START, PLACED), documentRevision: 2 },
+                { bpmn: C8_DOC.replace(START, RECEIVED), documentRevision: 1, hidden: true },
+                { bpmn: C8_DOC.replace(START, PLACED), documentRevision: 2, hidden: true },
+                { bpmn: C8_DOC.replace(START, PLACED), documentRevision: 2, hidden: undefined },
             ]),
         );
     });
 
-    it("answers a page that asks for its document while hidden once it is shown", async () => {
+    it("answers a page that asks for its document while hidden at once, and again unmarked on show", async () => {
         const { service, editor } = await openHiddenEditor();
 
         await service.display(editor.id);
         editor.showPage();
 
         await vi.waitFor(() =>
-            expect(renders(editor)).toEqual([{ bpmn: C8_DOC, documentRevision: 0 }]),
+            expect(renders(editor)).toEqual([
+                { bpmn: C8_DOC, documentRevision: 0, hidden: true },
+                { bpmn: C8_DOC, documentRevision: 0, hidden: undefined },
+            ]),
         );
     });
 
-    it("merges a page edit that crossed an outside change made while hidden, and shows the merge once the page is shown", async () => {
+    it("merges a page edit that crossed an outside change made while hidden, and posts the merge marked hidden", async () => {
         const { host, service, editor } = await openHiddenEditor(merging);
         const PEER_PROCESS = '<bpmn:process id="Process_0vf1lkj" isExecutable="true" name="Peer">';
         editor.changeDocument(C8_DOC.replace(/<bpmn:process [^>]*>/, PEER_PROCESS));
         await vi.waitFor(() => expect(host.store.currentHostDocumentRevision(editor.id)).toBe(1));
 
         const outcome = await service.sync(editor.id, C8_DOC.replace(START, RECEIVED), 0, C8_DOC);
-        const whileHidden = [...editor.posted];
-        editor.showPage();
 
         expect(outcome).toBe("merged");
-        expect(whileHidden).toEqual([]);
-        await vi.waitFor(() => expect(renders(editor)).toHaveLength(1));
-        const [merged] = renders(editor);
-        expect(merged.bpmn).toContain(RECEIVED);
-        expect(merged.bpmn).toContain(PEER_PROCESS);
-        expect(merged.documentRevision).toBe(host.store.currentHostDocumentRevision(editor.id));
+        const merged = renders(editor).at(-1);
+        expect(merged?.bpmn).toContain(RECEIVED);
+        expect(merged?.bpmn).toContain(PEER_PROCESS);
+        expect(merged?.hidden).toBe(true);
+        expect(merged?.documentRevision).toBe(host.store.currentHostDocumentRevision(editor.id));
     });
 
     it("imports nothing on a show when nothing changed while hidden", async () => {

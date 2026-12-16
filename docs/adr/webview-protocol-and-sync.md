@@ -101,7 +101,9 @@ edit to it (85 % of the losses measured on
 [#2008](https://github.com/Miragon/bpmn-modeler/issues/2008#issuecomment-7539087390)), so:
 
 - **An edit is sent with its change.** The export runs in a microtask of the task whose change
-  triggered it, so a push, which arrives in a task of its own, never finds an edit waiting.
+  triggered it, so a push, which arrives in a task of its own, never finds an edit waiting. Nor
+  does an import an edit makes due: it waits for a timer task, never the edit's own (a hidden
+  page's waiting text, [BPMN editor undo](bpmn-editor-undo.md)).
   Changes of one task share an export, but a burst of key presses exports once per press
   ([#1677](https://github.com/Miragon/bpmn-modeler/issues/1677) has the cost); the DMN webview
   exports once per edit, and the template editor sends its text once per keystroke.
@@ -111,7 +113,11 @@ edit to it (85 % of the losses measured on
   ended, with the newest text. 300 ms folds a typing peer's pushes, about 200 ms apart, and stays
   under designIQ's own 350 ms import debounce plus import; the duration term leaves a large model's
   page at least as long without an import as the last one took (work after an import, such as a
-  lint pass, is not counted). The first document opens no window.
+  lint pass, is not counted). The first document opens no window. A page kept hidden reads from
+  the post itself (`BpmnFileQuery.hidden`) that it waits `max(4 s, 6 × the last import)` instead;
+  the post that shows it again imports what waits at once, and nothing when the page already holds
+  that revision ([BPMN editor undo](bpmn-editor-undo.md)). The core sends only hidden or shown,
+  never a window, so the numbers live in one place (`importWindowMs`, `libs/editor-chrome`).
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
   the standalone app the core merges a BPMN one by line in the editor queue, against the text the
@@ -119,7 +125,8 @@ edit to it (85 % of the losses measured on
   IntelliJ, DMN and Form drop them as stale, the import replaces the edit on the canvas, and the
   user gets the notice of [Telling the user about a lost edit](lost-edit-notices.md).
   While a peer types, most local edits cross a waiting text. A save during a stream that never
-  pauses keeps the host's document (`host-updated`).
+  pauses keeps the host's document (`host-updated`); on a hidden page it does so while a text waits
+  for the hidden window, up to that window plus one import.
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
   imported with its first sync after the import and every save flush before it, which such an
   export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
@@ -127,7 +134,9 @@ edit to it (85 % of the losses measured on
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through
 the modeler service for the file type. VS Code runs it on every save and both deploys of the open
-diagram run it on both hosts. Input waiting in an editor's debounce counts, so BPMN/DMN panels and
+diagram run it on both hosts. It first drains the BPMN editor's script tabs, so an edit in a
+tab's pause reaches the page or the document before the page is asked
+([BPMN editor undo](bpmn-editor-undo.md)). Input waiting in an editor's debounce counts, so BPMN/DMN panels and
 form-js inputs use the flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a
 BPMN mode switch that rebuilds the surface applies it before export, and so does the BPMN language
 refresh, which re-imports the page's own export: an import drops BPMN panel input instead ([Input

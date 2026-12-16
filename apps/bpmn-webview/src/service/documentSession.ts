@@ -144,7 +144,11 @@ export class BpmnDocumentSession {
             }
         }
         try {
-            await this.document.importOnArrival(query.content, documentRevision);
+            await this.document.importOnArrival(
+                query.content,
+                documentRevision,
+                query.hidden ? "hidden" : "shown",
+            );
         } finally {
             // A drain forces the waiting imports, so only an action that waits for them may start one.
             if (this.initialized && this.hasPendingAction()) {

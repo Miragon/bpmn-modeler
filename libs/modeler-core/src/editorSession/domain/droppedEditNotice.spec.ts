@@ -9,7 +9,9 @@ import {
     droppedEditLogLine,
     droppedEditNotice,
     refusedForOutsideChangeLogLine,
+    scriptEditLogLine,
     SHOW_LOG_LABEL,
+    UnwrittenScriptEdit,
 } from "./droppedEditNotice";
 
 const drop = (cause: HostLossCause): DroppedEdit => ({ cause });
@@ -341,6 +343,73 @@ describe("droppedEditNotice", () => {
         );
     });
 
+    it.each<[string, DroppedEdit[], string]>([
+        [
+            "names the script and says the tab shows the file's script",
+            [
+                {
+                    cause: "scriptRefused",
+                    elements: [{ elementId: "Task_Ship", elementName: "Ship" }],
+                },
+            ],
+            `Your edit of the script of "Ship" in order.bpmn was not written: the file's script changed at the same time, and the script tab now shows the file's script.`,
+        ],
+        [
+            "names the script of an element without a name by its id",
+            [{ cause: "scriptRefused", elements: [{ elementId: "Task_Ship" }] }],
+            "Your edit of the script of Task_Ship in order.bpmn was not written: the file's script changed at the same time, and the script tab now shows the file's script.",
+        ],
+        [
+            "speaks of a script where it knows no element",
+            [{ cause: "scriptRefused" }],
+            "Your edit of a script in order.bpmn was not written: the file's script changed at the same time, and the script tab now shows the file's script.",
+        ],
+        [
+            "names the scripts of several refused edits",
+            [
+                {
+                    cause: "scriptRefused",
+                    elements: [{ elementId: "Task_Ship", elementName: "Ship" }],
+                },
+                { cause: "scriptRefused", elements: [{ elementId: "Task_Pack" }] },
+            ],
+            `Some of your recent edits in order.bpmn (on "Ship" and Task_Pack) were not written: the file's scripts changed at the same time, and their tabs now show the file's scripts.`,
+        ],
+        [
+            "names the script of an edit the core could not write and says the tab still shows it",
+            [
+                {
+                    cause: "scriptUnwritten",
+                    elements: [{ elementId: "Task_Ship", elementName: "Ship" }],
+                },
+            ],
+            `Your edit of the script of "Ship" in order.bpmn could not be written to the file: the script tab still shows it.`,
+        ],
+        [
+            "names the scripts of several edits the core could not write",
+            [
+                {
+                    cause: "scriptUnwritten",
+                    elements: [{ elementId: "Task_Ship", elementName: "Ship" }],
+                },
+                { cause: "scriptUnwritten", elements: [{ elementId: "Task_Pack" }] },
+            ],
+            `Some of your recent edits in order.bpmn (on "Ship" and Task_Pack) could not be written to the file: their script tabs still show them.`,
+        ],
+        [
+            "points to the log beside a stale sync",
+            [
+                { cause: "scriptRefused", elements: [{ elementId: "Task_Ship" }] },
+                { cause: "staleRevision" },
+            ],
+            "Some of your recent edits in order.bpmn did not reach the file. The log lists them.",
+        ],
+    ])("%s for a script tab's edit", (_case, drops, message) => {
+        expect(
+            droppedEditNotice("order.bpmn", drops as [DroppedEdit, ...DroppedEdit[]]).message,
+        ).toBe(message);
+    });
+
     it("is a warning with one Show Log action", () => {
         const notice = droppedEditNotice("order.bpmn", [drop("writeRefused")]);
 
@@ -428,6 +497,33 @@ describe("droppedEditLogLine", () => {
         ).toBe(
             "order.bpmn: an edit from the save flush was not written: it was made against revision 0, and the document is at revision 1.",
         );
+    });
+});
+
+describe("scriptEditLogLine", () => {
+    it.each<[UnwrittenScriptEdit, string]>([
+        [
+            "refused",
+            "order.bpmn: an edit from a script tab was not written: the document's script of Task_Ship changed since the tab last matched it; the tab now shows the document's script.",
+        ],
+        [
+            "gone",
+            "order.bpmn: an edit from a script tab was not written: the document has no script of Task_Ship any more; its tab was closed.",
+        ],
+        [
+            "writeRefused",
+            "order.bpmn: an edit from a script tab was not written: the document did not take the write; it is tried again when the page loads and before a save or deploy.",
+        ],
+        [
+            "failed",
+            "order.bpmn: an edit from a script tab was not written: the write failed; it is tried again when the page loads and before a save or deploy.",
+        ],
+        [
+            "unserved",
+            "order.bpmn: an edit from a script tab was not written: no editor page took it, and the core writes no script into this document; it is tried again when the page loads and before a save or deploy.",
+        ],
+    ])("says why a %s script edit was not written", (reason, line) => {
+        expect(scriptEditLogLine("order.bpmn", "Task_Ship", reason)).toBe(line);
     });
 });
 

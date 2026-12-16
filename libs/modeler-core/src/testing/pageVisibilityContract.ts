@@ -13,7 +13,7 @@ export interface PageVisibilityContractFixture {
 }
 
 /**
- * The rules the core relies on to owe a page kept hidden its imports: a hide
+ * The rules the core relies on to owe a page kept hidden its posts: a hide
  * and a show are each reported, with the value `current()` reads then.
  */
 export function describePageVisibilityContract(

@@ -276,8 +276,9 @@ history), so its page survives a hide and `getState`/`setState` matters only
 across a restart. The DMN and Form editors do not: their webviews are torn down
 when hidden and recreated when shown, so `getState`/`setState` is the _only_
 thing that survives a hide (`VsCodeEditorHandle.postMessage` throws for such a
-hidden panel because the webview is gone). A hidden BPMN page takes posts but
-is owed its document render until shown (`EditorSessionStore.postDocumentRender`).
+hidden panel because the webview is gone). A hidden BPMN page takes posts; its
+document render goes out marked `hidden`, so the page imports at the slower
+hidden cadence, and once more unmarked on show (`EditorSessionStore.postDocumentRender`).
 The two side bar views set `retainContextWhenHidden: true` too
 (`DeploymentController.ts`, `AddOnsViewProvider.ts`); they use
 `registerWebviewViewProvider`, and the core posts nothing to a hidden one.

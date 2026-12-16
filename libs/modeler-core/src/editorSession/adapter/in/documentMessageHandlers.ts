@@ -9,15 +9,22 @@ import {
 import { LoggerPort } from "../../../kernel/port/hostPorts";
 import { DroppedEditNotices } from "../../service/DroppedEditNotices";
 import { ModelerDocumentService, RenderedDocumentService } from "../../service/EditorDocumentSync";
+import { EditorSessionStore } from "../../service/EditorSessionStore";
 import { MessageHandler } from "../../service/WebviewMessageRouter";
 
-/** `GetBpmnFileCommand` / `GetDmnFileCommand` / `GetFormFileCommand` / `GetElementTemplateFileCommand` → render the document. */
+/**
+ * `GetBpmnFileCommand` / `GetDmnFileCommand` / `GetFormFileCommand` /
+ * `GetElementTemplateFileCommand` → render the document. The page asks once
+ * it booted, so a page that reloaded takes posts again from here on.
+ */
 export function displayDocumentHandler(
     service: RenderedDocumentService,
     logger: LoggerPort,
     readyMessage: string,
+    store: Pick<EditorSessionStore, "pageAskedForDocument">,
 ): MessageHandler {
     return async (_message: Command, editorId: string) => {
+        store.pageAskedForDocument(editorId);
         if (await service.display(editorId)) {
             logger.logDebug(readyMessage);
         }
