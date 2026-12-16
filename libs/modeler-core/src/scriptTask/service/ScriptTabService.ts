@@ -290,20 +290,22 @@ export class ScriptTabService {
     /**
      * Judges a page's report once what reached the core before it is done:
      * the page's syncs ahead of it in the editor queue, whose edit may hold
-     * the tab's script at a newer revision, and the tab's edit on its way.
+     * the tab's script at a newer revision, and the tab's edit on its way. A
+     * tab edit the page takes meanwhile outdates the report.
      */
     private takeReport(
         tabPath: string,
         tab: OpenScriptTab,
         reportOf: (agreement: ScriptAgreement) => ScriptReport | undefined,
     ): Promise<void> {
+        const editsTakenOnArrival = this.agreements.get(tabPath)?.editsTaken;
         const ahead = Promise.all([
             this.store.waitForEditorQueue(tab.editorId),
             this.contentStream.sent(tabPath),
         ]);
         return this.inReportOrder(tabPath, async () => {
             await ahead;
-            await this.applyReport(tabPath, tab, reportOf);
+            await this.applyReport(tabPath, tab, reportOf, editsTakenOnArrival);
         });
     }
 
@@ -311,11 +313,15 @@ export class ScriptTabService {
         tabPath: string,
         tab: OpenScriptTab,
         reportOf: (agreement: ScriptAgreement) => ScriptReport | undefined,
+        editsTakenOnArrival: number | undefined,
     ): Promise<void> {
         const agreement = this.agreements.get(tabPath);
         const report = agreement && reportOf(agreement);
         if (!report || this.tabs.get(tabPath) !== tab) return;
-        const { verdict, next } = agreement.report(report, this.store.pageEditsFrom(tab.editorId));
+        const { verdict, next } = agreement.report(report, {
+            pageEditsFrom: this.store.pageEditsFrom(tab.editorId),
+            editsTakenOnArrival,
+        });
         this.agreements.set(tabPath, next);
         if (verdict !== "change") return;
         if (report.content === undefined) {

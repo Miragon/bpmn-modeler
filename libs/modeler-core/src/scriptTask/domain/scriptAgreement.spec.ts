@@ -294,7 +294,7 @@ describe("ScriptAgreement", () => {
             ],
         ],
     )("%s", (_case, agreement, report, pageEditsFrom, verdict) => {
-        expect(agreement().report(report, pageEditsFrom).verdict).toBe(verdict);
+        expect(agreement().report(report, { pageEditsFrom }).verdict).toBe(verdict);
     });
 
     it.each<[string, () => ScriptAgreement, ScriptReport | undefined]>([
@@ -364,6 +364,98 @@ describe("ScriptAgreement", () => {
         ],
     ])("%s", (_case, agreement, report, verdict) => {
         expect(agreement().report(report).verdict).toBe(verdict);
+    });
+
+    describe("with a report judged after what reached the core before it", () => {
+        const took = (agreement: ScriptAgreement) => agreement.posted("p");
+
+        it.each<
+            [
+                string,
+                () => ScriptAgreement,
+                (onArrival: ScriptAgreement) => ScriptAgreement,
+                ScriptReport,
+                ScriptReportVerdict,
+            ]
+        >([
+            [
+                "ignores a change the page reported before it took the tab's edit",
+                openedOnA,
+                took,
+                at(1, "x"),
+                "stale",
+            ],
+            [
+                "ignores a change from a page that says no revision before it took the tab's edit",
+                openedOnA,
+                took,
+                at(undefined, "x"),
+                "stale",
+            ],
+            [
+                "ignores a removal the page reported before it took the tab's edit",
+                openedOnA,
+                took,
+                at(1, undefined),
+                "stale",
+            ],
+            [
+                "takes a change the page reported after it took the tab's edit",
+                () => openedOnA().posted("p"),
+                (agreement) => agreement,
+                at(1, "x"),
+                "change",
+            ],
+            [
+                "takes a change reported while the core wrote the tab's edit",
+                openedOnA,
+                (agreement) => agreement.agreedOn("c", 5),
+                at(6, "x"),
+                "change",
+            ],
+            [
+                "counts the edits a page took past the core's write",
+                () => openedOnA().posted("p").agreedOn("p", 3),
+                (agreement) => agreement.posted("q"),
+                at(4, "x"),
+                "stale",
+            ],
+            [
+                "counts the edits a page took past a change it reported",
+                () => openedOnA().posted("p").report(at(1, "y")).next,
+                (agreement) => agreement.posted("q"),
+                at(2, "x"),
+                "stale",
+            ],
+            [
+                "counts the edits a page took past its reload",
+                () => openedOnA().posted("p").pageReloaded(),
+                (agreement) => agreement.posted("q"),
+                at(2, "x"),
+                "stale",
+            ],
+        ])("%s", (_case, arrived, meanwhile, report, verdict) => {
+            const onArrival = arrived();
+
+            const judged = meanwhile(onArrival).report(report, {
+                editsTakenOnArrival: onArrival.editsTaken,
+            });
+
+            expect(judged.verdict).toBe(verdict);
+        });
+
+        it("keeps the edit the page took over the report it outdated", () => {
+            const onArrival = openedOnA();
+
+            const { next } = took(onArrival).report(at(1, "x"), {
+                editsTakenOnArrival: onArrival.editsTaken,
+            });
+
+            expect([next.importedAt(7), next.decide("p", "b")]).toEqual([
+                at(7, "p"),
+                { kind: "write" },
+            ]);
+        });
     });
 
     it.each<[string, () => ScriptAgreement, string, ScriptWriteDecision]>([

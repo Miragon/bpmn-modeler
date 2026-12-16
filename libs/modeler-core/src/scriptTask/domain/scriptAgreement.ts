@@ -35,6 +35,14 @@ interface PageScript {
     readonly script: string | undefined;
 }
 
+/** When a page's report is judged: what the core knew of the page as the report reached it. */
+export interface ReportContext {
+    /** The revision the newest page edit the document holds left it at. */
+    readonly pageEditsFrom?: number;
+    /** {@link ScriptAgreement.editsTaken} as the report reached the core. */
+    readonly editsTakenOnArrival?: number;
+}
+
 function newer(a: number | undefined, b: number | undefined): number | undefined {
     if (a === undefined) return b;
     return b === undefined ? a : Math.max(a, b);
@@ -46,8 +54,9 @@ function newer(a: number | undefined, b: number | undefined): number | undefined
  * script in the document, and one that synced leaves the edit there, so the
  * document may hold either without an outside change. It also keeps the
  * newest revision known to hold the tab's newest script, against which a
- * page's report is judged, and the script the page last held, which a page
- * import that reported no change of it still holds.
+ * page's report is judged, the script the page last held, which a page
+ * import that reported no change of it still holds, and how many edits a
+ * page took, each one after any report that reached the core before it.
  */
 export class ScriptAgreement {
     private constructor(
@@ -55,16 +64,17 @@ export class ScriptAgreement {
         private readonly postedScripts: readonly string[],
         private readonly heldFrom: number | undefined,
         private readonly onPage: PageScript | undefined,
+        private readonly taken: number,
     ) {}
 
     /** A tab whose script the core never read, such as a file the user opened: any script is written over. */
     static unknown(): ScriptAgreement {
-        return new ScriptAgreement(undefined, [], undefined, undefined);
+        return new ScriptAgreement(undefined, [], undefined, undefined, 0);
     }
 
     /** A tab the page opened on `script`. */
     static on(script: string): ScriptAgreement {
-        return new ScriptAgreement(script, [], undefined, { script });
+        return new ScriptAgreement(script, [], undefined, { script }, 0);
     }
 
     /**
@@ -72,7 +82,13 @@ export class ScriptAgreement {
      * edit or found it there, or set the tab to the document's script.
      */
     agreedOn(script: string, revision?: number): ScriptAgreement {
-        return new ScriptAgreement(script, [], newer(this.heldFrom, revision), this.onPage);
+        return new ScriptAgreement(
+            script,
+            [],
+            newer(this.heldFrom, revision),
+            this.onPage,
+            this.taken,
+        );
     }
 
     /** A page took `script` and syncs it into the document itself. */
@@ -82,20 +98,30 @@ export class ScriptAgreement {
             [...this.postedScripts, script].slice(-MAX_POSTED_SCRIPTS),
             this.heldFrom,
             { script },
+            this.taken + 1,
         );
     }
 
+    /** How many tab edits a page took so far. */
+    get editsTaken(): number {
+        return this.taken;
+    }
+
     /**
-     * Judges a page's report. `pageEditsFrom` is the revision the newest page
-     * edit the document holds left it at: that edit holds whatever the page
-     * held of the tab's script, so a report made on an older text is stale too.
-     * A report without a revision is taken as a change, as a page that counts
-     * none needs.
+     * Judges a page's report. A tab edit the page took after the report
+     * reached the core replaced the reported script in the page, which syncs
+     * the edit, so the report is stale. The newest page edit the document
+     * holds holds whatever the page held of the tab's script, so a report
+     * made on an older text is stale too. A report without a revision is
+     * otherwise taken as a change, as a page that counts none needs.
      */
     report(
         report: ScriptReport,
-        pageEditsFrom?: number,
+        { pageEditsFrom, editsTakenOnArrival }: ReportContext = {},
     ): { readonly verdict: ScriptReportVerdict; readonly next: ScriptAgreement } {
+        if (editsTakenOnArrival !== undefined && this.taken > editsTakenOnArrival) {
+            return { verdict: "stale", next: this };
+        }
         const verdict = this.judge(report, pageEditsFrom);
         const onPage = { script: report.content };
         const next =
@@ -105,8 +131,15 @@ export class ScriptAgreement {
                       [],
                       newer(this.heldFrom, report.revision),
                       onPage,
+                      this.taken,
                   )
-                : new ScriptAgreement(this.agreed, this.postedScripts, this.heldFrom, onPage);
+                : new ScriptAgreement(
+                      this.agreed,
+                      this.postedScripts,
+                      this.heldFrom,
+                      onPage,
+                      this.taken,
+                  );
         return { verdict, next };
     }
 
@@ -120,7 +153,13 @@ export class ScriptAgreement {
 
     /** A page that loaded again holds a script it has not reported. */
     pageReloaded(): ScriptAgreement {
-        return new ScriptAgreement(this.agreed, this.postedScripts, this.heldFrom, undefined);
+        return new ScriptAgreement(
+            this.agreed,
+            this.postedScripts,
+            this.heldFrom,
+            undefined,
+            this.taken,
+        );
     }
 
     /** `inDocument` is the document's script, or `undefined` where it has none. */
