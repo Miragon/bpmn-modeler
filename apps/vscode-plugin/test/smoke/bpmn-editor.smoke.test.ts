@@ -338,8 +338,9 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         await search.waitFor({ state: "visible" });
         const before = await search.inputValue();
         await vscode().page.keyboard.press("End");
-        await vscode().page.keyboard.type("order");
-        await expect.poll(() => search.inputValue()).toBe(`${before}order`);
+        // One character: the Search textarea's undo takes back one typed character per step.
+        await vscode().page.keyboard.type("o");
+        await expect.poll(() => search.inputValue()).toBe(`${before}o`);
 
         await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
 
@@ -356,6 +357,8 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         const lines = vscode().page.locator(
             ".editor-group-container.active .monaco-editor .view-lines",
         );
+        // The reset before the test can leave a change record of its own.
+        await vscode().takeDocumentChanges(file);
         await lines.click();
         await vscode().page.keyboard.press(`${COMMAND_KEY}+End`);
         await vscode().page.keyboard.press("Enter");

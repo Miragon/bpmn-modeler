@@ -642,20 +642,20 @@ export class VsCodeSession {
      * just opened can still take the focus, which closes the palette at any
      * point. So the title goes into the palette's input and a click on the row
      * runs the command, which fails on a palette that closed; that one starts over.
-     * `exact` takes only the row titled `title`, not one that contains it, as
-     * VS Code's "Undo" beside "Undo in Diagram".
+     * `exact` takes the row titled `title` wherever it stands, not the best
+     * match: the palette ranks recently used commands, then "Category: Title"
+     * by name, so "Miragon BPMN Modeler: Undo in Diagram" comes before "Undo".
      */
     async runCommand(title: string, { exact = false } = {}): Promise<void> {
         const palette = this.page.locator(".quick-input-widget");
         const input = palette.locator(".quick-input-box input");
-        // The best match; until the list has filtered, that row holds another command.
-        const row = palette
-            .locator(".monaco-list-row.focused")
-            .filter(
-                exact
-                    ? { has: this.page.locator(".label-name", { hasText: exactText(title) }) }
-                    : { hasText: title },
-            );
+        const row = exact
+            ? palette
+                  .locator(".monaco-list-row")
+                  .filter({ has: this.page.locator(".label-name", { hasText: exactText(title) }) })
+                  .first()
+            : // The best match; until the list has filtered, that row holds another command.
+              palette.locator(".monaco-list-row.focused").filter({ hasText: title });
         for (let attempt = 1; ; attempt++) {
             await this.executeCommand("workbench.action.showCommands");
             try {
