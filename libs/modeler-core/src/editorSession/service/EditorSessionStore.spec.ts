@@ -1155,6 +1155,29 @@ describe("EditorSessionStore", () => {
             expect(store.owesDocument(A_ID)).toBe(false);
         });
 
+        // The flush answered before the show, and a command acts on a shown page.
+        it("parks nothing when the page was shown and hidden again while its park flushed", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+            handle.showPage();
+            handle.hidePage({ keep: true });
+
+            expect(store.completePark(A_ID, session)).toBe(false);
+            expect(handle.parkCount).toBe(0);
+            await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+        });
+
+        it("parks a page shown and hidden before its park began", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            handle.showPage();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+
+            expect(store.completePark(A_ID, session)).toBe(true);
+        });
+
         it("begins one park of a session at a time, and none of a replaced session", async () => {
             const { store, handle, session } = await openImported();
             handle.hidePage({ keep: true });
