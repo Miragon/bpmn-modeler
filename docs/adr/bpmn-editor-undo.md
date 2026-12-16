@@ -131,8 +131,9 @@ made it, so a co-writer's change came undone for everyone
   or a picked script language, which only the page can make, waits for the park to end and for a
   kept page behind the core (next rule) to import the core's text, then is posted to it. A page the
   park blanked, or one that reloads, boots again or closes meanwhile, takes neither: the rename
-  asks the user to show the diagram, and the picked language is not written, only logged. Only where the core counts the revisions and the host can blank a page (VS Code, the
-  desktop app); IntelliJ and Orca keep importing. The blank page answers Theia's own flush clean,
+  asks the user to show the diagram, and the picked language is not written, only logged. Only
+  where the core counts the revisions and the host can blank a page (VS Code, the desktop app);
+  IntelliJ and Orca keep importing. The blank page answers Theia's own flush clean,
   since it holds no edit. A collapsed Theia bottom panel is reported visible and is never parked.
   Costs: the undo history ends at the park (the booted page says it was closed or reloaded), a
   parked page pays one import on show, and a script language picked while a park blanks the page
@@ -148,12 +149,14 @@ made it, so a co-writer's change came undone for everyone
   tab. A file the user opened from the script folder agrees on nothing and writes over any
   script. A flush drains the tabs' waiting edits first, so save and deploy carry the last
   keystroke; closing the diagram writes nothing back. Once the core handled an edit, whatever
-  became of it (written, overtaken by an outside change, already held, refused, failed), the page
-  takes edits again only once it reported importing the revision the document was left at, or
-  booted and asked for its document: a page behind it, such as one a park kept, applies an edit to
-  its older text and syncs it at that revision, so the crossing merge would drop the user's newest
-  keystrokes as a conflict with their own edit or the script the tab was set to. The rule reads
-  the document, not the write's outcome, so no outcome slips past it.
+  became of it (written, overtaken by an outside change, already held, refused, failed), or merged
+  a page's sync into a change that crossed it, the page takes edits again only once it reported
+  importing the revision the document was left at, or booted and asked for its document: a page
+  behind it, such as one a park kept or a shown one that imported a peer's text before the merge
+  of its own keystroke, applies an edit to its older text and syncs it at that revision, so the
+  crossing merge would drop the user's newest keystrokes as a conflict with their own edit or the
+  script the tab was set to. The rule reads the document, not the write's outcome, so no outcome
+  slips past it.
   Until then the core keeps writing them. Only where the core counts the revisions
   (VS Code, the desktop app); IntelliJ drains before its flush, and its old page takes posts until
   Kotlin flushed it. An edit neither a page took nor the core wrote (the write threw, the host
@@ -187,13 +190,18 @@ made it, so a co-writer's change came undone for everyone
   and keeping any script the tab once had, was rejected: an outside revert to such a script was
   lost and the next edit wrote over it. The rule lives in `ScriptAgreement.report`; a report waits
   for the syncs ahead of it in the editor queue and the tab's edit on its way, so it is judged
-  against the edits that reached the core before it. A report without a revision (an older page)
-  counts as a change, as before; IntelliJ counts no page edits and the core writes no tab edit
-  there, so its reports are told apart by their script alone. Costs: a page that boots after a
-  park or a tear-down reports nothing of the scripts it boots on, so an outside revert made
-  meanwhile to a script the tab once had stays out of the tab and the next keystroke writes over
-  it, as before; a tab edit posted while the page imports an outside change of the same script is
-  reported back as that change and replaced in the tab, though the page syncs it.
+  against the edits that reached the core before it. A tab edit the page takes while the report
+  waits reaches the page after the change it reported, and the page syncs it over that change, so
+  the report is stale too. A report without a revision (an older page) counts as a change, as
+  before. IntelliJ's page reports Kotlin's revision, but the core counts no page edits and writes
+  no tab edit there, so only the changes the tab showed raise the revision its reports are judged
+  against. Costs: a page that boots after a park or a tear-down reports nothing of the scripts it
+  boots on, so an outside revert made meanwhile to a script the tab once had stays out of the tab
+  and the next keystroke writes over it, as before; a tab edit posted while the page imports an
+  outside change of the same script is reported back as that change and replaced in the tab,
+  though the page syncs it; a keystroke posted to a shown page between its import of a peer's
+  text and the core's merge of its earlier sync still syncs on the peer's text and is discarded
+  with a notice, a window of the sync's latency plus the merge.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking
