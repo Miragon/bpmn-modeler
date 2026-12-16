@@ -15,6 +15,7 @@ import type { ElementIdReviewPort } from "../port/bpmnPorts";
 import { ElementIdReviewService } from "./ElementIdReviewService";
 
 const SWITCH_MODE = "Switch to Design or Implement mode to generate IDs from names.";
+const SHOW_ORDER = "Show order.bpmn to change its IDs.";
 
 function createService() {
     const host = createTestHost();
@@ -328,11 +329,11 @@ describe("ElementIdReviewService with the host's own review panel", () => {
             await applying;
 
             expect({
-                message: panel.last?.message,
+                messages: panel.shown.map(({ message }) => message),
                 postedBeforeImport,
                 posted: editor.posted,
             }).toEqual({
-                message: undefined,
+                messages: expect.not.arrayContaining([SHOW_ORDER]),
                 postedBeforeImport: [],
                 posted: [new ApplyElementIdsQuery(["Process_1"])],
             });

@@ -107,7 +107,7 @@ export class ElementIdReviewService {
                     this.editorStore.postEdit(
                         action.editorId,
                         new ApplyElementIdsQuery(action.unchecked),
-                        { waitsForPark: true },
+                        { waitsForPage: true },
                     ),
                 );
             case "reveal":

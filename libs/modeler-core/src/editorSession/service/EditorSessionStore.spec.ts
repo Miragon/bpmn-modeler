@@ -1098,7 +1098,7 @@ describe("EditorSessionStore", () => {
                 handle.hidePage({ keep: true });
                 store.beginPark(A_ID, session);
 
-                const edit = store.postEdit(A_ID, anotherCommand, { waitsForPark: true });
+                const edit = store.postEdit(A_ID, anotherCommand, { waitsForPage: true });
                 await Promise.resolve();
                 const postedDuringPark = handle.posted.length;
                 ends(store, session);
@@ -1114,7 +1114,7 @@ describe("EditorSessionStore", () => {
             handle.hidePage({ keep: true });
 
             await expect(
-                store.postEdit(A_ID, anotherCommand, { waitsForPark: true }),
+                store.postEdit(A_ID, anotherCommand, { waitsForPage: true }),
             ).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand, anotherCommand]);
         });
@@ -1263,14 +1263,38 @@ describe("EditorSessionStore", () => {
                 expect(handle.posted).toEqual([aCommand, aHiddenRender, anotherCommand]);
             });
 
-            it("answers unloaded to an edit that waits for the park while the kept page is behind the core", async () => {
+            it("posts an edit that waits for the page once the kept page imported the core's write", async () => {
                 const { store, handle } = await behindTheCore();
 
-                await expect(
-                    store.postEdit(A_ID, anotherCommand, { waitsForPark: true }),
-                ).resolves.toBe("unloaded");
-                expect(handle.posted).toEqual([aCommand]);
+                const edit = store.postEdit(A_ID, anotherCommand, { waitsForPage: true });
+                store.pageImported(A_ID, 1, 1200);
+                await Promise.resolve();
+                const postedAfterAnOlderImport = [...handle.posted];
+                store.pageImported(A_ID, 2, 1200);
+
+                await expect(edit).resolves.toBe("sent");
+                expect(postedAfterAnOlderImport).toEqual([aCommand]);
+                expect(handle.posted).toEqual([aCommand, anotherCommand]);
             });
+
+            it.each<[string, (opened: Awaited<ReturnType<typeof behindTheCore>>) => void]>([
+                ["booted", ({ store }) => store.pageAskedForDocument(A_ID)],
+                ["is reloading", ({ store }) => store.reload(A_ID)],
+                ["closed", ({ store, session }) => store.unregister(A_ID, session)],
+            ])(
+                "answers unloaded to an edit that waits for a page behind the core that %s meanwhile",
+                async (_case, meanwhile) => {
+                    const opened = await behindTheCore();
+
+                    const edit = opened.store.postEdit(A_ID, anotherCommand, {
+                        waitsForPage: true,
+                    });
+                    meanwhile(opened);
+
+                    await expect(edit).resolves.toBe("unloaded");
+                    expect(opened.handle.posted).toEqual([aCommand]);
+                },
+            );
 
             it("posts anything but an edit to the page behind the core", async () => {
                 const { store, handle } = await behindTheCore();

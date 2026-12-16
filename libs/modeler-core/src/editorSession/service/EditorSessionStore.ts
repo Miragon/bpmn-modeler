@@ -56,6 +56,26 @@ class ParkRun {
     }
 }
 
+/** Wakes what waits for the page to change: an import, a boot, a reload, a park or the session's end. */
+class PageWake {
+    private wake = (): void => undefined;
+    private next = this.renew();
+
+    get woken(): Promise<void> {
+        return this.next;
+    }
+
+    notify(): void {
+        const wake = this.wake;
+        this.next = this.renew();
+        wake();
+    }
+
+    private renew(): Promise<void> {
+        return new Promise<void>((resolve) => (this.wake = resolve));
+    }
+}
+
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
 interface SessionState {
     /** Keeps ordering-sensitive work scoped to the editor session that caused it. */
@@ -71,6 +91,9 @@ interface SessionState {
     /** A park flushes the page's edits: the page takes posts until the host blanks it, but no render or edit. */
     park?: ParkRun;
     imports: PageImports;
+    readonly pageWake: PageWake;
+    /** How often a page asked for its document; an edit that waited for another page is not posted to this one. */
+    boots: number;
     /** The revision the newest page edit the document holds left it at. */
     pageEditsFrom?: number;
 }
@@ -82,6 +105,8 @@ function newSessionState(): SessionState {
         owedPosts: new OwedPosts(),
         payers: new Map(),
         imports: PageImports.none(),
+        pageWake: new PageWake(),
+        boots: 0,
     };
 }
 
@@ -485,34 +510,33 @@ export class EditorSessionStore {
 
     /**
      * Posts a message that edits the page's diagram as
-     * {@link postUnlessUnloaded} does, to a page that takes edits. While a
-     * park flushes the page, an edit it took would go with it once the host
-     * blanks it; a page that has not imported the text the core left when it
-     * handled an edit would sync the edit over that text. The edit answers `unloaded` then,
-     * and the caller writes it into the document itself. `waitsForPark`
-     * waits for the park to end first: it is posted to the page the park
-     * kept, if that page takes edits, and answers `unloaded` otherwise.
+     * {@link postUnlessUnloaded} does, to a page that takes edits, and answers
+     * `unloaded` otherwise: the caller writes the edit into the document
+     * itself, or asks the user to show the diagram. While a park flushes the
+     * page, an edit it took would go with it once the host blanks it; a page
+     * that has not imported the text the core left when it handled an edit
+     * would sync the edit over that text. `waitsForPage` waits for the park
+     * to end and for a live page to import that text, then posts to it; a
+     * page blanked, reloaded or closed meanwhile answers `unloaded`.
      *
      * @throws If the post fails for any other reason.
      */
     async postEdit(
         editorId: string,
         message: Command | Query,
-        { waitsForPark = false }: { waitsForPark?: boolean } = {},
+        { waitsForPage = false }: { waitsForPage?: boolean } = {},
     ): Promise<PostOutcome> {
         const handle = this.requireHandle(editorId);
-        for (
-            let park = this.sessions.get(handle)?.park;
-            park;
-            park = this.sessions.get(handle)?.park
-        ) {
-            if (!waitsForPark) return "unloaded";
-            await park.settled;
+        const boots = this.sessions.get(handle)?.boots;
+        for (;;) {
+            const state = this.stateOf(editorId, handle);
+            if (!state || state.boots !== boots || state.reloading) return "unloaded";
+            if (!state.park && state.imports.takesEdits) {
+                return this.postUnlessUnloaded(editorId, message);
+            }
+            if (!waitsForPage) return "unloaded";
+            await (state.park?.settled ?? state.pageWake.woken);
         }
-        if (this.editors.get(editorId) !== handle || !this.pageTakesEdits(editorId)) {
-            return "unloaded";
-        }
-        return this.postUnlessUnloaded(editorId, message);
     }
 
     /**
@@ -602,6 +626,7 @@ export class EditorSessionStore {
         handle.reload();
         const state = this.sessions.get(handle);
         if (state && !handle.reloadsAfterFlush) state.reloading = true;
+        state?.pageWake.notify();
     }
 
     /**
@@ -613,6 +638,7 @@ export class EditorSessionStore {
         const state = this.stateOf(editorId, session);
         if (!state || state.park) return false;
         state.park = new ParkRun(this.editors.get(editorId)?.pageVisibility);
+        state.pageWake.notify();
         return true;
     }
 
@@ -642,7 +668,9 @@ export class EditorSessionStore {
     pageImported(editorId: string, documentRevision: number, importMs: number): void {
         const handle = this.editors.get(editorId);
         const state = handle && this.sessions.get(handle);
-        if (state) state.imports = state.imports.imported(documentRevision, importMs);
+        if (!state) return;
+        state.imports = state.imports.imported(documentRevision, importMs);
+        state.pageWake.notify();
     }
 
     /** The core handled an edit its page did not take, and left the document at its current revision. */
@@ -658,6 +686,8 @@ export class EditorSessionStore {
         if (!state) return;
         state.reloading = false;
         state.imports = state.imports.booted();
+        state.boots++;
+        state.pageWake.notify();
     }
 
     requireHandle(editorId: string): EditorHandle {
@@ -707,7 +737,7 @@ export class EditorSessionStore {
         return this.sessions.get(handle)?.owedPosts.post("language", page) === "owe";
     }
 
-    // Wakes an edit waiting for the session's park; it posts nowhere then.
+    // Wakes an edit waiting for the session's park or page; it posts nowhere then.
     private forgetSession(handle: EditorHandle): void {
         const state = this.sessions.get(handle);
         if (state) this.endPark(state);
@@ -717,6 +747,7 @@ export class EditorSessionStore {
     private endPark(state: SessionState): void {
         state.park?.end();
         state.park = undefined;
+        state.pageWake.notify();
     }
 
     private stateOf(editorId: string, session: object): SessionState | undefined {

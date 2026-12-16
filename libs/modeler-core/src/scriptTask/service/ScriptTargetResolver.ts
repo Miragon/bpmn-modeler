@@ -69,7 +69,7 @@ export class ScriptTargetResolver {
             const outcome = await this.store.postEdit(
                 editorId,
                 new UpdateScriptFormatQuery(elementId, kind, listenerIndex, scriptFormat),
-                { waitsForPark: true },
+                { waitsForPage: true },
             );
             if (outcome === "unloaded") {
                 this.logger.logWarning(
