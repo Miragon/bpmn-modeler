@@ -1,0 +1,18 @@
+== small ourHostAnchored different-element properties: {'same': 696}
+== small ourHostAnchored different-element misplaced (strategy, today): {('placed', 'placed'): 696}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 0
+== lanes ourHostAnchored different-element properties: {'same': 696}
+== lanes ourHostAnchored different-element misplaced (strategy, today): {('placed', 'placed'): 694, ('placed', 'misplaced'): 2}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 2
+== gateway ourHostAnchored different-element properties: {'same': 1972}
+== gateway ourHostAnchored different-element misplaced (strategy, today): {('placed', 'placed'): 1945, ('placed', 'misplaced'): 27}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 27
+== small ourHostAnchoredGate different-element properties: {'same': 696}
+== small ourHostAnchoredGate different-element misplaced (strategy, today): {('placed', 'placed'): 696}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 0
+== lanes ourHostAnchoredGate different-element properties: {'same': 696}
+== lanes ourHostAnchoredGate different-element misplaced (strategy, today): {('placed', 'placed'): 694, ('placed', 'misplaced'): 2}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 2
+== gateway ourHostAnchoredGate different-element properties: {'same': 1972}
+== gateway ourHostAnchoredGate different-element misplaced (strategy, today): {('placed', 'placed'): 1945, ('placed', 'misplaced'): 27}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 27

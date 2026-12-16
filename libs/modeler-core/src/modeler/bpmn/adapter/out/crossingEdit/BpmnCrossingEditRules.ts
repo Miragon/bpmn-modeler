@@ -1,6 +1,7 @@
 import {
     type CrossingEditSides,
     elementsMisplacedByMerge,
+    type LineAlignment,
     flowsDetachedByMerge,
     mixedBpmnProperties,
 } from "@miragon/bpmn-modeler-shared";
@@ -26,7 +27,17 @@ import { BpmnTextParserPort } from "../../../port/bpmnPorts";
  * text is not clean, and the elements are read only in a text that parses.
  */
 export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
-    constructor(private readonly parser: BpmnTextParserPort) {}
+    readonly mergeAlignment: LineAlignment;
+    private readonly gateAlignment: LineAlignment;
+
+    /** Spike #3037 E1: `alignment` sets how the merge and the gate's element reading align the texts. */
+    constructor(
+        private readonly parser: BpmnTextParserPort,
+        alignment: { readonly merge?: LineAlignment; readonly gate?: LineAlignment } = {},
+    ) {
+        this.mergeAlignment = alignment.merge ?? "myers";
+        this.gateAlignment = alignment.gate ?? "myers";
+    }
 
     async admitMerged(
         merged: string,
@@ -34,7 +45,9 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
     ): Promise<MergedTextVerdict> {
         const verdict = await this.parsedVerdict(merged, sides);
         if (verdict !== "admitted") return verdict;
-        return elementsMisplacedByMerge(merged, sides).length > 0 ? "invalidMerge" : "admitted";
+        return elementsMisplacedByMerge(merged, sides, this.gateAlignment).length > 0
+            ? "invalidMerge"
+            : "admitted";
     }
 
     private async parsedVerdict(
@@ -56,6 +69,6 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
     }
 
     elementsEditedBetween(base: string, edited: string): EditedElement[] {
-        return bpmnElementsEditedBetween(base, edited);
+        return bpmnElementsEditedBetween(base, edited, this.gateAlignment);
     }
 }

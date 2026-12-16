@@ -29,6 +29,7 @@ export {
     closingLineBreakHunks,
     diffHunks,
     type Hunk,
+    type LineAlignment,
     lineChanges,
     MAX_LINE_EDITS,
     mergeTextsByLine,

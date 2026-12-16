@@ -1,4 +1,4 @@
-import { bpmnElementIdsChangedBetween } from "@miragon/bpmn-modeler-shared";
+import { bpmnElementIdsChangedBetween, type LineAlignment } from "@miragon/bpmn-modeler-shared";
 import { decodeXmlEntities } from "@miragon/bpmn-modeler-types/domain";
 
 import { EditedElement } from "../../../editorSession/domain/documentWrite";
@@ -23,8 +23,12 @@ function nameOf(elementId: string, texts: readonly (readonly string[])[]): strin
  * editing: as `base` names it, else, for an element the edit added, as
  * `edited` does. Nothing past the line diff's bound.
  */
-export function bpmnElementsEditedBetween(base: string, edited: string): EditedElement[] {
-    const edits = bpmnElementIdsChangedBetween(base, edited) ?? [];
+export function bpmnElementsEditedBetween(
+    base: string,
+    edited: string,
+    alignment: LineAlignment = "myers",
+): EditedElement[] {
+    const edits = bpmnElementIdsChangedBetween(base, edited, alignment) ?? [];
     if (edits.length === 0) return [];
     const texts = [base.split(/\r?\n/), edited.split(/\r?\n/)];
     return edits.map((elementId) => {

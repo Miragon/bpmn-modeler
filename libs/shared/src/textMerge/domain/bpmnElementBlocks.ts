@@ -1,6 +1,6 @@
 import { bpmnNodeOwnerId, renamedBpmnIds } from "./bpmnNodeOwner";
 import type { CrossingEditSides } from "./crossingEdit";
-import { lineChanges } from "./lineMerge";
+import { type LineAlignment, lineChanges } from "./lineMerge";
 import { xmlAttribute } from "./xmlTags";
 
 type LineShape = "open" | "close" | "whole" | "other";
@@ -114,8 +114,9 @@ function elementsOnChangedLines(
     before: string,
     after: string,
     ownershipOf: (text: string) => LineOwnership = lineOwnership,
+    alignment: LineAlignment = "myers",
 ): ChangedLines | undefined {
-    const changes = lineChanges(before, after);
+    const changes = lineChanges(before, after, alignment);
     if (!changes) return undefined;
     const beforeOwnership = ownershipOf(before);
     const afterOwnership = ownershipOf(after);
@@ -139,8 +140,12 @@ function elementsOnChangedLines(
  * shows a moved block as changed lines, so an element counts only where its
  * own blocks differ, in whatever order they stand.
  */
-export function bpmnElementIdsChangedBetween(base: string, edited: string): string[] | undefined {
-    const changed = elementsOnChangedLines(base, edited);
+export function bpmnElementIdsChangedBetween(
+    base: string,
+    edited: string,
+    alignment: LineAlignment = "myers",
+): string[] | undefined {
+    const changed = elementsOnChangedLines(base, edited, lineOwnership, alignment);
     if (!changed) return undefined;
     const baseBlocks = blocksOf(changed.before, changed.ids);
     const editedBlocks = blocksOf(changed.after, changed.ids);
@@ -168,6 +173,7 @@ const reversed = (renames: ReadonlyMap<string, string>) =>
 export function elementsMisplacedByMerge(
     merged: string,
     { base, ours, theirs }: CrossingEditSides,
+    alignment: LineAlignment = "myers",
 ): string[] {
     const read = new Map<string, LineOwnership>();
     const ownershipOf = (text: string) => {
@@ -175,9 +181,9 @@ export function elementsMisplacedByMerge(
         read.set(text, ownership);
         return ownership;
     };
-    const byEdit = elementsOnChangedLines(base, ours, ownershipOf);
-    const byChange = elementsOnChangedLines(base, theirs, ownershipOf);
-    const byMerge = elementsOnChangedLines(theirs, merged, ownershipOf);
+    const byEdit = elementsOnChangedLines(base, ours, ownershipOf, alignment);
+    const byChange = elementsOnChangedLines(base, theirs, ownershipOf, alignment);
+    const byMerge = elementsOnChangedLines(theirs, merged, ownershipOf, alignment);
     if (!byEdit || !byChange || !byMerge) return [];
     const [oursRenames, theirsRenames, mergedRenames] = renamedBpmnIds(byEdit.before.drawn, [
         byEdit.after.drawn,

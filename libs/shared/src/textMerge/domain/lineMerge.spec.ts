@@ -333,3 +333,90 @@ describe("patchText", () => {
         ).toBe("A\nb\nC");
     });
 });
+
+// Spike #3037 E1: three tasks alike but for id and name, as row 38 of the gate's case table has them.
+const twin = (id: string, name: string, channel = "mail", type = "serviceTask") =>
+    [
+        `<bpmn:${type} id="${id}" name="${name}" camunda:type="external" camunda:topic="send-mail">`,
+        "  <bpmn:extensionElements>",
+        "    <camunda:properties>",
+        `      <camunda:property name="channel" value="${channel}" />`,
+        "    </camunda:properties>",
+        "  </bpmn:extensionElements>",
+        `</bpmn:${type}>`,
+    ].join("\n");
+
+const twins = (...blocks: string[]) => ["<bpmn:process id=\"P\">", ...blocks, "</bpmn:process>"].join("\n");
+
+const A = twin("A", "Send offer");
+const B = twin("B", "Send reminder");
+const C = twin("C", "Send invoice");
+
+describe("the anchored alignment (spike #3037 E1)", () => {
+    const anchored = { sameOnce: true, slideDown: true, sameStartClash: true, alignment: "anchored" } as const;
+    const myers = { sameOnce: true, slideDown: true, sameStartClash: true } as const;
+
+    it("keeps a change of a twin in that twin where the peer moved another twin past it", () => {
+        const base = twins(A, B, C);
+        const peer = twins(A, C, B);
+        const local = twins(A, B, twin("C", "Send invoice", "sms"));
+
+        expect(merged(base, peer, local, anchored)).toBe(twins(A, twin("C", "Send invoice", "sms"), B));
+    });
+
+    it("puts that change into the moved twin with Myers, as the default still does", () => {
+        const base = twins(A, B, C);
+        const peer = twins(A, C, B);
+        const local = twins(A, B, twin("C", "Send invoice", "sms"));
+
+        expect(merged(base, peer, local, myers)).toBe(twins(A, C, twin("B", "Send reminder", "sms")));
+    });
+
+    it("pairs only id lines that occur once in each text, and diffs the rest as Myers does", () => {
+        const base = "<a id=\"x\">\nsame\n<b id=\"y\">\nsame\n<a id=\"x\">";
+        const next = "<a id=\"x\">\nsame\n<b id=\"y\">\nother\n<a id=\"x\">";
+
+        expect(lineChanges(base, next, "anchored")).toEqual(lineChanges(base, next));
+    });
+
+    it("rebuilds the other text from its changes, whatever order the anchors stand in", () => {
+        const texts = [
+            twins(A, B, C),
+            twins(C, B, A),
+            twins(B, twin("A", "Send offer", "fax"), C),
+            twins(A, twin("B", "Send reminder", "sms", "sendTask"), C),
+            twins(C),
+            twins(A, C, B, twin("D", "Send letter")),
+        ];
+        for (const from of texts) {
+            for (const to of texts) {
+                expect(merged(from, from, to, anchored)).toBe(to);
+                expect(merged(from, to, from, anchored)).toBe(to);
+            }
+        }
+    });
+
+    it("reads a block the peer moved as deleted and inserted, in lineChanges too", () => {
+        expect(lineChanges(twins(A, B, C), twins(A, C, B), "anchored")).toEqual([
+            { line: 9, removed: B.split("\n"), added: [] },
+            { line: 23, removed: [], added: B.split("\n") },
+        ]);
+    });
+
+    it("refuses past the line bound summed over the gaps between anchors", () => {
+        const base = numberedLines(2000, (index) =>
+            index % 100 === 0 ? `<x id="anchor${index}">` : `line ${index}`,
+        );
+        const changedFrom = (count: number) =>
+            numberedLines(2000, (index) =>
+                index % 100 === 0
+                    ? `<x id="anchor${index}">`
+                    : index < 1 + count + Math.floor(count / 99)
+                      ? `local line ${index}`
+                      : `line ${index}`,
+            );
+
+        expect(lineMergeOf(base, base, changedFrom(495), anchored).kind).toBe("merged");
+        expect(lineMergeOf(base, base, changedFrom(520), anchored)).toEqual({ kind: "lineBound" });
+    });
+});

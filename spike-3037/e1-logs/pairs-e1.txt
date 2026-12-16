@@ -1,0 +1,30 @@
+== small
+   ourHostAnchored vs ourHost: 841 rows, 0 differ
+   ourHostAnchoredGate vs ourHost: 841 rows, 0 differ
+   ourHostAnchoredUngated vs ourHostUngated: 841 rows, 0 differ
+   Myers merge, gateWhyMyers: 789 merged rows, {'admitted': 777, 'invalidMerge': 5, 'sameProperty': 7}
+   Myers merge, gateWhyAnchored: 789 merged rows, {'admitted': 777, 'invalidMerge': 5, 'sameProperty': 7}
+      readings disagree on 0 rows []
+   anchored merge, gateWhyMyers: 789 merged rows, {'admitted': 777, 'invalidMerge': 5, 'sameProperty': 7}
+   anchored merge, gateWhyAnchored: 789 merged rows, {'admitted': 777, 'invalidMerge': 5, 'sameProperty': 7}
+      readings disagree on 0 rows []
+== lanes
+   ourHostAnchored vs ourHost: 841 rows, 0 differ
+   ourHostAnchoredGate vs ourHost: 841 rows, 0 differ
+   ourHostAnchoredUngated vs ourHostUngated: 841 rows, 0 differ
+   Myers merge, gateWhyMyers: 787 merged rows, {'admitted': 775, 'invalidMerge': 5, 'sameProperty': 7}
+   Myers merge, gateWhyAnchored: 787 merged rows, {'admitted': 775, 'invalidMerge': 5, 'sameProperty': 7}
+      readings disagree on 0 rows []
+   anchored merge, gateWhyMyers: 787 merged rows, {'admitted': 775, 'invalidMerge': 5, 'sameProperty': 7}
+   anchored merge, gateWhyAnchored: 787 merged rows, {'admitted': 775, 'invalidMerge': 5, 'sameProperty': 7}
+      readings disagree on 0 rows []
+== gateway
+   ourHostAnchored vs ourHost: 2209 rows, 0 differ
+   ourHostAnchoredGate vs ourHost: 2209 rows, 0 differ
+   ourHostAnchoredUngated vs ourHostUngated: 2209 rows, 0 differ
+   Myers merge, gateWhyMyers: 2047 merged rows, {'admitted': 2031, 'invalidMerge': 7, 'sameProperty': 9}
+   Myers merge, gateWhyAnchored: 2047 merged rows, {'admitted': 2031, 'invalidMerge': 7, 'sameProperty': 9}
+      readings disagree on 0 rows []
+   anchored merge, gateWhyMyers: 2047 merged rows, {'admitted': 2031, 'invalidMerge': 7, 'sameProperty': 9}
+   anchored merge, gateWhyAnchored: 2047 merged rows, {'admitted': 2031, 'invalidMerge': 7, 'sameProperty': 9}
+      readings disagree on 0 rows []

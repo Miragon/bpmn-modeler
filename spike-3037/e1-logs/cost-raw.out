@@ -1,0 +1,58 @@
+run 1 19:48:32 load 1.95, 2.06, 1.48
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":85,"cleanMedianMs":37,"cleanMaxMs":56,"warningMedianMs":74,"warningMaxMs":79,"routeMedianMs":42,"routeMaxMs":50}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":55,"cleanMedianMs":38,"cleanMaxMs":46,"warningMedianMs":75,"warningMaxMs":91,"routeMedianMs":41,"routeMaxMs":48}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":48,"cleanMedianMs":39,"cleanMaxMs":44,"warningMedianMs":71,"warningMaxMs":79,"routeMedianMs":41,"routeMaxMs":52}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":175,"cleanMedianMs":134,"cleanMaxMs":156,"warningMedianMs":270,"warningMaxMs":284,"routeMedianMs":165,"routeMaxMs":175}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":143,"cleanMedianMs":140,"cleanMaxMs":151,"warningMedianMs":274,"warningMaxMs":296,"routeMedianMs":167,"routeMaxMs":184}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":158,"cleanMedianMs":145,"cleanMaxMs":170,"warningMedianMs":276,"warningMaxMs":304,"routeMedianMs":172,"routeMaxMs":189}
+run 2 19:48:55 load 1.84, 2.02, 1.48
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":92,"cleanMedianMs":33,"cleanMaxMs":56,"warningMedianMs":62,"warningMaxMs":70,"routeMedianMs":40,"routeMaxMs":41}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":57,"cleanMedianMs":34,"cleanMaxMs":42,"warningMedianMs":64,"warningMaxMs":79,"routeMedianMs":40,"routeMaxMs":51}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":47,"cleanMedianMs":35,"cleanMaxMs":39,"warningMedianMs":69,"warningMaxMs":90,"routeMedianMs":40,"routeMaxMs":55}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":141,"cleanMedianMs":138,"cleanMaxMs":148,"warningMedianMs":273,"warningMaxMs":289,"routeMedianMs":165,"routeMaxMs":174}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":148,"cleanMedianMs":143,"cleanMaxMs":153,"warningMedianMs":269,"warningMaxMs":298,"routeMedianMs":168,"routeMaxMs":189}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":148,"cleanMedianMs":148,"cleanMaxMs":164,"warningMedianMs":277,"warningMaxMs":296,"routeMedianMs":179,"routeMaxMs":184}
+run 3 19:49:17 load 1.60, 1.95, 1.47
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":84,"cleanMedianMs":36,"cleanMaxMs":51,"warningMedianMs":67,"warningMaxMs":79,"routeMedianMs":41,"routeMaxMs":43}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":49,"cleanMedianMs":35,"cleanMaxMs":38,"warningMedianMs":67,"warningMaxMs":89,"routeMedianMs":42,"routeMaxMs":45}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":42,"cleanMedianMs":38,"cleanMaxMs":44,"warningMedianMs":68,"warningMaxMs":78,"routeMedianMs":43,"routeMaxMs":55}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":143,"cleanMedianMs":141,"cleanMaxMs":151,"warningMedianMs":269,"warningMaxMs":274,"routeMedianMs":167,"routeMaxMs":175}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":140,"cleanMedianMs":143,"cleanMaxMs":168,"warningMedianMs":272,"warningMaxMs":290,"routeMedianMs":168,"routeMaxMs":187}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":150,"cleanMedianMs":149,"cleanMaxMs":169,"warningMedianMs":288,"warningMaxMs":295,"routeMedianMs":173,"routeMaxMs":198}
+done 19:49:39 load 1.56, 1.92, 1.47
+run 4 19:54:28 load 1.19, 2.10, 1.72
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":87,"cleanMedianMs":44,"cleanMaxMs":57,"warningMedianMs":66,"warningMaxMs":91,"routeMedianMs":45,"routeMaxMs":55,"diffMedianMs":8}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":65,"cleanMedianMs":42,"cleanMaxMs":57,"warningMedianMs":69,"warningMaxMs":94,"routeMedianMs":42,"routeMaxMs":49,"diffMedianMs":9}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":48,"cleanMedianMs":38,"cleanMaxMs":41,"warningMedianMs":70,"warningMaxMs":101,"routeMedianMs":46,"routeMaxMs":62,"diffMedianMs":9}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":146,"cleanMedianMs":147,"cleanMaxMs":171,"warningMedianMs":311,"warningMaxMs":429,"routeMedianMs":227,"routeMaxMs":248,"diffMedianMs":33}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":159,"cleanMedianMs":149,"cleanMaxMs":197,"warningMedianMs":313,"warningMaxMs":468,"routeMedianMs":227,"routeMaxMs":251,"diffMedianMs":36}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":167,"cleanMedianMs":169,"cleanMaxMs":202,"warningMedianMs":342,"warningMaxMs":427,"routeMedianMs":251,"routeMaxMs":330,"diffMedianMs":41}
+run 5 19:54:55 load 1.58, 2.11, 1.74
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":85,"cleanMedianMs":37,"cleanMaxMs":49,"warningMedianMs":68,"warningMaxMs":94,"routeMedianMs":42,"routeMaxMs":45,"diffMedianMs":8}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":52,"cleanMedianMs":38,"cleanMaxMs":45,"warningMedianMs":72,"warningMaxMs":80,"routeMedianMs":44,"routeMaxMs":58,"diffMedianMs":9}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":71,"cleanMedianMs":36,"cleanMaxMs":68,"warningMedianMs":73,"warningMaxMs":127,"routeMedianMs":45,"routeMaxMs":61,"diffMedianMs":9}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":149,"cleanMedianMs":142,"cleanMaxMs":152,"warningMedianMs":323,"warningMaxMs":423,"routeMedianMs":188,"routeMaxMs":221,"diffMedianMs":38}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":179,"cleanMedianMs":147,"cleanMaxMs":163,"warningMedianMs":378,"warningMaxMs":433,"routeMedianMs":196,"routeMaxMs":238,"diffMedianMs":41}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":165,"cleanMedianMs":154,"cleanMaxMs":176,"warningMedianMs":337,"warningMaxMs":467,"routeMedianMs":203,"routeMaxMs":256,"diffMedianMs":46}
+run 6 19:55:22 load 2.03, 2.18, 1.77
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":103,"cleanMedianMs":37,"cleanMaxMs":71,"warningMedianMs":77,"warningMaxMs":93,"routeMedianMs":42,"routeMaxMs":55,"diffMedianMs":7}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":73,"cleanMedianMs":39,"cleanMaxMs":55,"warningMedianMs":73,"warningMaxMs":99,"routeMedianMs":41,"routeMaxMs":44,"diffMedianMs":8}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":55,"cleanMedianMs":40,"cleanMaxMs":64,"warningMedianMs":73,"warningMaxMs":92,"routeMedianMs":42,"routeMaxMs":45,"diffMedianMs":9}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":163,"cleanMedianMs":168,"cleanMaxMs":214,"warningMedianMs":325,"warningMaxMs":469,"routeMedianMs":188,"routeMaxMs":220,"diffMedianMs":34}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":157,"cleanMedianMs":152,"cleanMaxMs":177,"warningMedianMs":323,"warningMaxMs":358,"routeMedianMs":186,"routeMaxMs":246,"diffMedianMs":37}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":163,"cleanMedianMs":173,"cleanMaxMs":186,"warningMedianMs":331,"warningMaxMs":398,"routeMedianMs":183,"routeMaxMs":230,"diffMedianMs":41}
+run 7 19:55:49 load 2.23, 2.21, 1.79
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":92,"cleanMedianMs":36,"cleanMaxMs":58,"warningMedianMs":67,"warningMaxMs":72,"routeMedianMs":40,"routeMaxMs":42,"diffMedianMs":7}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":55,"cleanMedianMs":39,"cleanMaxMs":52,"warningMedianMs":67,"warningMaxMs":72,"routeMedianMs":41,"routeMaxMs":42,"diffMedianMs":8}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":48,"cleanMedianMs":39,"cleanMaxMs":55,"warningMedianMs":70,"warningMaxMs":93,"routeMedianMs":43,"routeMaxMs":56,"diffMedianMs":9}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":140,"cleanMedianMs":148,"cleanMaxMs":199,"warningMedianMs":301,"warningMaxMs":334,"routeMedianMs":171,"routeMaxMs":209,"diffMedianMs":34}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":152,"cleanMedianMs":152,"cleanMaxMs":173,"warningMedianMs":294,"warningMaxMs":340,"routeMedianMs":188,"routeMaxMs":228,"diffMedianMs":37}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":157,"cleanMedianMs":163,"cleanMaxMs":235,"warningMedianMs":296,"warningMaxMs":339,"routeMedianMs":178,"routeMaxMs":208,"diffMedianMs":42}
+run 8 19:56:14 load 2.17, 2.20, 1.80
+MERGE_COST {"nodes":500,"variant":"myers","characters":281011,"firstMs":124,"cleanMedianMs":59,"cleanMaxMs":85,"warningMedianMs":70,"warningMaxMs":106,"routeMedianMs":40,"routeMaxMs":44,"diffMedianMs":8}
+MERGE_COST {"nodes":500,"variant":"anchoredMerge","characters":281011,"firstMs":78,"cleanMedianMs":60,"cleanMaxMs":68,"warningMedianMs":71,"warningMaxMs":113,"routeMedianMs":41,"routeMaxMs":55,"diffMedianMs":8}
+MERGE_COST {"nodes":500,"variant":"anchoredMergeAndGate","characters":281011,"firstMs":54,"cleanMedianMs":63,"cleanMaxMs":65,"warningMedianMs":73,"warningMaxMs":149,"routeMedianMs":42,"routeMaxMs":55,"diffMedianMs":10}
+MERGE_COST {"nodes":2000,"variant":"myers","characters":1142161,"firstMs":146,"cleanMedianMs":143,"cleanMaxMs":163,"warningMedianMs":292,"warningMaxMs":308,"routeMedianMs":175,"routeMaxMs":196,"diffMedianMs":36}
+MERGE_COST {"nodes":2000,"variant":"anchoredMerge","characters":1142161,"firstMs":143,"cleanMedianMs":150,"cleanMaxMs":179,"warningMedianMs":299,"warningMaxMs":326,"routeMedianMs":184,"routeMaxMs":188,"diffMedianMs":36}
+MERGE_COST {"nodes":2000,"variant":"anchoredMergeAndGate","characters":1142161,"firstMs":154,"cleanMedianMs":155,"cleanMaxMs":172,"warningMedianMs":298,"warningMaxMs":310,"routeMedianMs":180,"routeMaxMs":204,"diffMedianMs":40}
+done 19:56:39 load 2.07, 2.18, 1.81

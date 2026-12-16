@@ -46,7 +46,17 @@ export interface MergeLinesOptions {
      * as two blocks appended after one closing line would otherwise start alike.
      */
     readonly sameStartClash?: boolean;
+    /** How the diffs align the texts; `myers` unless set. */
+    readonly alignment?: LineAlignment;
 }
+
+/**
+ * Spike #3037 E1. `myers`: designIQ's diff. `anchored`: lines carrying an
+ * `id="…"` that occur once in each text are paired first, in an order both
+ * texts keep, and Myers diffs the gaps between them, so a block that moved
+ * past its twins is read as moved rather than as its twins changed.
+ */
+export type LineAlignment = "myers" | "anchored";
 
 // designIQ's bound: a larger diff gives up rather than stall the caller.
 export const MAX_LINE_EDITS = 1000;
@@ -130,24 +140,34 @@ function linesOf(text: string): string[] {
     return lines;
 }
 
-function lineIds(): (lines: readonly string[]) => number[] {
+interface LineIds {
+    (lines: readonly string[]): number[];
+    /** The line an id stands for. */
+    readonly lineOf: (id: number) => string;
+}
+
+function lineIds(): LineIds {
     const ids = new Map<string, number>();
-    return (lines) =>
-        lines.map((line) => {
+    const lines: string[] = [];
+    const idsOf = (text: readonly string[]) =>
+        text.map((line) => {
             let id = ids.get(line);
             if (id === undefined) {
                 id = ids.size;
                 ids.set(line, id);
+                lines.push(line);
             }
             return id;
         });
+    return Object.assign(idsOf, { lineOf: (id: number) => lines[id] });
 }
 
-/** Myers' O(ND) line diff after trimming the common ends; undefined past MAX_LINE_EDITS. */
-function lineHunks(
+/** Myers' O(ND) line diff after trimming the common ends; undefined past `maxEdits`. */
+function myersLineHunks(
     from: readonly number[],
     to: readonly number[],
     toLines: readonly string[],
+    maxEdits = MAX_LINE_EDITS,
 ): LineHunk[] | undefined {
     let head = 0;
     while (head < from.length && head < to.length && from[head] === to[head]) head++;
@@ -161,7 +181,7 @@ function lineHunks(
     }
     const a = from.slice(head, from.length - tail);
     const b = to.slice(head, to.length - tail);
-    const limit = Math.min(a.length + b.length, MAX_LINE_EDITS);
+    const limit = Math.min(a.length + b.length, maxEdits);
     const furthestXOnDiagonal = new Int32Array(2 * limit + 3).fill(-1);
     const center = limit + 1;
     furthestXOnDiagonal[center + 1] = 0;
@@ -235,12 +255,108 @@ function lineHunks(
     return hunks;
 }
 
+const ID_LINE = /\sid="[^"]*"/;
+
+const editsOf = (hunks: readonly LineHunk[]): number =>
+    hunks.reduce((sum, hunk) => sum + hunk.end - hunk.start + hunk.lines.length, 0);
+
+/** Each line's index in `lines` where it is the only one of its kind there. */
+function onlyOnce(lines: readonly number[]): Map<number, number> {
+    const at = new Map<number, number>();
+    const repeated = new Set<number>();
+    lines.forEach((line, index) => {
+        if (at.has(line)) repeated.add(line);
+        at.set(line, index);
+    });
+    for (const line of repeated) at.delete(line);
+    return at;
+}
+
+/** The longest run of pairs whose second indices rise too, the pairs in order of their first. */
+function longestRising(pairs: ReadonlyArray<readonly [number, number]>): Array<readonly [number, number]> {
+    const tails: number[] = [];
+    const previous: number[] = [];
+    pairs.forEach(([, toIndex], index) => {
+        let low = 0;
+        let high = tails.length;
+        while (low < high) {
+            const middle = (low + high) >> 1;
+            if (pairs[tails[middle]][1] < toIndex) low = middle + 1;
+            else high = middle;
+        }
+        previous[index] = low > 0 ? tails[low - 1] : -1;
+        tails[low] = index;
+    });
+    const rising: Array<readonly [number, number]> = [];
+    for (let index = tails[tails.length - 1] ?? -1; index >= 0; index = previous[index]) {
+        rising.push(pairs[index]);
+    }
+    return rising.reverse();
+}
+
+/**
+ * The anchored alignment: id lines once in each text paired, longest rising
+ * run first, Myers in each gap; undefined past MAX_LINE_EDITS over all gaps.
+ */
+function anchoredLineHunks(
+    from: readonly number[],
+    to: readonly number[],
+    toLines: readonly string[],
+    isIdLine: (line: number) => boolean,
+): LineHunk[] | undefined {
+    const onceInTo = onlyOnce(to);
+    const candidates: Array<readonly [number, number]> = [];
+    for (const [line, fromIndex] of onlyOnce(from)) {
+        const toIndex = onceInTo.get(line);
+        if (toIndex !== undefined && isIdLine(line)) candidates.push([fromIndex, toIndex]);
+    }
+    candidates.sort((left, right) => left[0] - right[0]);
+    const anchors = [...longestRising(candidates), [from.length, to.length] as const];
+    const hunks: LineHunk[] = [];
+    let fromStart = 0;
+    let toStart = 0;
+    let budget = MAX_LINE_EDITS;
+    for (const [fromIndex, toIndex] of anchors) {
+        if (fromIndex > fromStart || toIndex > toStart) {
+            const gap = myersLineHunks(
+                from.slice(fromStart, fromIndex),
+                to.slice(toStart, toIndex),
+                toLines.slice(toStart, toIndex),
+                budget,
+            );
+            if (!gap) return undefined;
+            budget -= editsOf(gap);
+            for (const hunk of gap) {
+                hunks.push({ ...hunk, start: hunk.start + fromStart, end: hunk.end + fromStart });
+            }
+        }
+        fromStart = fromIndex + 1;
+        toStart = toIndex + 1;
+    }
+    return hunks;
+}
+
+function lineHunks(
+    from: readonly number[],
+    to: readonly number[],
+    toLines: readonly string[],
+    alignment: LineAlignment,
+    lineOf: (id: number) => string,
+): LineHunk[] | undefined {
+    if (alignment === "myers") return myersLineHunks(from, to, toLines);
+    return anchoredLineHunks(from, to, toLines, (line) => ID_LINE.test(lineOf(line)));
+}
+
 /** Each changed run of lines from `prev` to `next`; undefined past the diff's bound. */
-export function lineChanges(prev: string, next: string): LineChange[] | undefined {
+export function lineChanges(
+    prev: string,
+    next: string,
+    alignment: LineAlignment = "myers",
+): LineChange[] | undefined {
     const before = prev.split(/\r?\n/);
     const after = next.split(/\r?\n/);
     const idsOf = lineIds();
-    const hunks = lineHunks(idsOf(before), idsOf(after), after);
+    const hunks = lineHunks(idsOf(before), idsOf(after), after, alignment, idsOf.lineOf);
     return hunks?.map((hunk) => ({
         line: hunk.start + 1,
         removed: before.slice(hunk.start, hunk.end),
@@ -310,8 +426,9 @@ function mergeLines(
     const nextLines = linesOf(next);
     const baseLines = linesOf(base);
     const baseIds = idsOf(baseLines);
-    const arrivedAsFound = lineHunks(baseIds, idsOf(currentLines), currentLines);
-    const localAsFound = lineHunks(baseIds, idsOf(nextLines), nextLines);
+    const alignment = options.alignment ?? "myers";
+    const arrivedAsFound = lineHunks(baseIds, idsOf(currentLines), currentLines, alignment, idsOf.lineOf);
+    const localAsFound = lineHunks(baseIds, idsOf(nextLines), nextLines, alignment, idsOf.lineOf);
     if (!arrivedAsFound || !localAsFound) return { kind: "lineBound" };
     const placed = (hunks: LineHunk[]): LineHunk[] =>
         options.slideDown || options.sameStartClash ? slidDown(hunks, baseLines) : hunks;

@@ -1,3 +1,4 @@
+import { elementsMisplacedByMerge, mergeCrossingEdit } from "@miragon/bpmn-modeler-shared";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -18,7 +19,20 @@ import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
  *
  *   MERGE_COST=1 corepack yarn vitest run --project modeler-core --silent=false \
  *     libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules.cost.spec.ts
+ *
+ * Spike #3037 E1: MERGE_COST_VARIANTS=myers,anchoredMerge,anchoredMergeAndGate
+ * measures each alignment of the merge and the gate, run by run in turn.
  */
+
+const VARIANTS = {
+    myers: { merge: "myers", gate: "myers" },
+    anchoredMerge: { merge: "anchored", gate: "myers" },
+    anchoredMergeAndGate: { merge: "anchored", gate: "anchored" },
+} as const;
+
+const variantNames = (process.env.MERGE_COST_VARIANTS ?? "myers").split(
+    ",",
+) as (keyof typeof VARIANTS)[];
 
 const WARM_RUNS = 9;
 // In every side, so the merged text warns and the gate parses both sides too.
@@ -92,40 +106,73 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of merging a crossing 
             .flatMap((line, index) => (/<bpmn:\w+ id="[^"]+" name="/.test(line) ? [index] : []));
         const lines = [namedLines[10], namedLines[namedLines.length - 10]] as const;
         const withWarning = xml.replace(/(<bpmn:process [^>]*>\n)/, `$1${DANGLING_FLOW}\n`);
-        const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
+        const parser = new ModdleBpmnTextParser();
+        const rulesOf = Object.fromEntries(
+            variantNames.map((name) => [name, new BpmnCrossingEditRules(parser, VARIANTS[name])]),
+        );
 
         const renames = (base: string, [theirsLine, oursLine]: readonly [number, number]) =>
             [renamedLine(base, theirsLine, "peer"), renamedLine(base, oursLine, "ours")] as const;
         const bent = withBentFlow(xml);
         expect(bent).not.toBe(xml);
 
-        const firstMs = await mergeMs(rules, xml, ...renames(xml, lines));
-        const cleanMs: number[] = [];
-        for (let run = 0; run < WARM_RUNS; run++) {
-            cleanMs.push(await mergeMs(rules, xml, ...renames(xml, lines)));
+        const firstMs: Record<string, number> = {};
+        for (const name of variantNames) {
+            firstMs[name] = await mergeMs(rulesOf[name], xml, ...renames(xml, lines));
         }
-        const warningMs: number[] = [];
+        const timesOf = () => Object.fromEntries(variantNames.map((name) => [name, [] as number[]]));
+        const cleanMs = timesOf();
+        const warningMs = timesOf();
+        const routeMs = timesOf();
+        const shifted = [lines[0] + 1, lines[1] + 1] as const;
         for (let run = 0; run < WARM_RUNS; run++) {
-            const shifted = [lines[0] + 1, lines[1] + 1] as const;
-            warningMs.push(await mergeMs(rules, withWarning, ...renames(withWarning, shifted)));
+            for (const name of variantNames) {
+                cleanMs[name].push(await mergeMs(rulesOf[name], xml, ...renames(xml, lines)));
+            }
         }
-        const routeMs: number[] = [];
         for (let run = 0; run < WARM_RUNS; run++) {
-            routeMs.push(await mergeMs(rules, bent, movedSource(bent), movedBend(bent)));
+            for (const name of variantNames) {
+                warningMs[name].push(
+                    await mergeMs(rulesOf[name], withWarning, ...renames(withWarning, shifted)),
+                );
+            }
+        }
+        for (let run = 0; run < WARM_RUNS; run++) {
+            for (const name of variantNames) {
+                routeMs[name].push(await mergeMs(rulesOf[name], bent, movedSource(bent), movedBend(bent)));
+            }
         }
 
-        console.log(
-            `MERGE_COST ${JSON.stringify({
-                nodes,
-                characters: xml.length,
-                firstMs: Math.round(firstMs),
-                cleanMedianMs: Math.round(median(cleanMs)),
-                cleanMaxMs: Math.round(Math.max(...cleanMs)),
-                warningMedianMs: Math.round(median(warningMs)),
-                warningMaxMs: Math.round(Math.max(...warningMs)),
-                routeMedianMs: Math.round(median(routeMs)),
-                routeMaxMs: Math.round(Math.max(...routeMs)),
-            })}`,
-        );
+        // The line diffs alone: the merge's two and the element rule's three, without parse and write.
+        const diffMs = timesOf();
+        const [theirsText, oursText] = renames(xml, lines);
+        const sides = { base: xml, ours: oursText, theirs: theirsText };
+        for (let run = 0; run < WARM_RUNS; run++) {
+            for (const name of variantNames) {
+                const startedAt = performance.now();
+                const merge = mergeCrossingEdit(sides, { alignment: VARIANTS[name].merge });
+                if (merge.kind !== "merged") throw new Error(merge.kind);
+                elementsMisplacedByMerge(merge.text, sides, VARIANTS[name].gate);
+                diffMs[name].push(performance.now() - startedAt);
+            }
+        }
+
+        for (const name of variantNames) {
+            console.log(
+                `MERGE_COST ${JSON.stringify({
+                    nodes,
+                    ...(process.env.MERGE_COST_VARIANTS ? { variant: name } : {}),
+                    characters: xml.length,
+                    firstMs: Math.round(firstMs[name]),
+                    cleanMedianMs: Math.round(median(cleanMs[name])),
+                    cleanMaxMs: Math.round(Math.max(...cleanMs[name])),
+                    warningMedianMs: Math.round(median(warningMs[name])),
+                    warningMaxMs: Math.round(Math.max(...warningMs[name])),
+                    routeMedianMs: Math.round(median(routeMs[name])),
+                    routeMaxMs: Math.round(Math.max(...routeMs[name])),
+                    diffMedianMs: Math.round(median(diffMs[name])),
+                })}`,
+            );
+        }
     });
 });

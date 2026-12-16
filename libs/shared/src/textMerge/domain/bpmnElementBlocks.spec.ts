@@ -242,3 +242,39 @@ describe("elementsMisplacedByMerge", () => {
         expect(misplaced(merge.text, { base, theirs, ours })).toEqual([]);
     });
 });
+
+describe("the anchored alignment (spike #3037 E1)", () => {
+    const anchoredMerge = (theirs: string, ours: string): string => {
+        const merge = mergeCrossingEdit({ base: BASE, theirs, ours }, { alignment: "anchored" });
+        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+        return merge.text;
+    };
+
+    it("keeps the edit's change in its twin where the document moved another twin", () => {
+        const theirs = documentOf(task("A"), task("C"), task("B"));
+        const ours = documentOf(task("A"), task("B"), task("C", "sms"));
+        const merged = anchoredMerge(theirs, ours);
+
+        expect(merged).toBe(documentOf(task("A"), task("C", "sms"), task("B")));
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual([]);
+        expect(elementsMisplacedByMerge(merged, { base: BASE, theirs, ours }, "anchored")).toEqual(
+            [],
+        );
+    });
+
+    it("names both twins on the anchored reading too where a merge moved a change", () => {
+        const theirs = documentOf(task("A"), task("C"), task("B"));
+        const ours = documentOf(task("A"), task("B"), task("C", "sms"));
+        const merged = documentOf(task("A"), task("C"), task("B", "sms"));
+
+        expect(
+            elementsMisplacedByMerge(merged, { base: BASE, theirs, ours }, "anchored").sort(),
+        ).toEqual(["B", "C"]);
+    });
+
+    it("names the element whose own lines changed on the anchored reading", () => {
+        const edited = documentOf(task("A"), task("C"), task("B", "sms"));
+
+        expect(bpmnElementIdsChangedBetween(BASE, edited, "anchored")).toEqual(["B"]);
+    });
+});

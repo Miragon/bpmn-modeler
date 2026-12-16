@@ -1,0 +1,26 @@
+== 500 nodes (8 runs)
+   cleanMedianMs    myers                  37/33/36/44/37/37/36/59                  median   37.0
+   cleanMedianMs    anchoredMerge          38/34/35/42/38/39/39/60                  median   38.5  delta per run +1/+1/-1/-2/+1/+2/+3/+1, median +1.0
+   cleanMedianMs    anchoredMergeAndGate   39/35/38/38/36/40/39/63                  median   38.5  delta per run +2/+2/+2/-6/-1/+3/+3/+4, median +2.0
+   warningMedianMs  myers                  74/62/67/66/68/77/67/70                  median   67.5
+   warningMedianMs  anchoredMerge          75/64/67/69/72/73/67/71                  median   70.0  delta per run +1/+2/+0/+3/+4/-4/+0/+1, median +1.0
+   warningMedianMs  anchoredMergeAndGate   71/69/68/70/73/73/70/73                  median   70.5  delta per run -3/+7/+1/+4/+5/-4/+3/+3, median +3.0
+   routeMedianMs    myers                  42/40/41/45/42/42/40/40                  median   41.5
+   routeMedianMs    anchoredMerge          41/40/42/42/44/41/41/41                  median   41.0  delta per run -1/+0/+1/-3/+2/-1/+1/+1, median +0.5
+   routeMedianMs    anchoredMergeAndGate   41/40/43/46/45/42/43/42                  median   42.5  delta per run -1/+0/+2/+1/+3/+0/+3/+2, median +1.5
+   diffMedianMs     myers                  8/8/7/7/8                                median    8.0
+   diffMedianMs     anchoredMerge          9/9/8/8/8                                median    8.0  delta per run +1/+1/+1/+1/+0, median +1.0
+   diffMedianMs     anchoredMergeAndGate   9/9/9/9/10                               median    9.0  delta per run +1/+1/+2/+2/+2, median +2.0
+== 2000 nodes (8 runs)
+   cleanMedianMs    myers                  134/138/141/147/142/168/148/143          median  142.5
+   cleanMedianMs    anchoredMerge          140/143/143/149/147/152/152/150          median  148.0  delta per run +6/+5/+2/+2/+5/-16/+4/+7, median +4.5
+   cleanMedianMs    anchoredMergeAndGate   145/148/149/169/154/173/163/155          median  154.5  delta per run +11/+10/+8/+22/+12/+5/+15/+12, median +11.5
+   warningMedianMs  myers                  270/273/269/311/323/325/301/292          median  296.5
+   warningMedianMs  anchoredMerge          274/269/272/313/378/323/294/299          median  296.5  delta per run +4/-4/+3/+2/+55/-2/-7/+7, median +2.5
+   warningMedianMs  anchoredMergeAndGate   276/277/288/342/337/331/296/298          median  297.0  delta per run +6/+4/+19/+31/+14/+6/-5/+6, median +6.0
+   routeMedianMs    myers                  165/165/167/227/188/188/171/175          median  173.0
+   routeMedianMs    anchoredMerge          167/168/168/227/196/186/188/184          median  185.0  delta per run +2/+3/+1/+0/+8/-2/+17/+9, median +2.5
+   routeMedianMs    anchoredMergeAndGate   172/179/173/251/203/183/178/180          median  179.5  delta per run +7/+14/+6/+24/+15/-5/+7/+5, median +7.0
+   diffMedianMs     myers                  33/38/34/34/36                           median   34.0
+   diffMedianMs     anchoredMerge          36/41/37/37/36                           median   37.0  delta per run +3/+3/+3/+3/+0, median +3.0
+   diffMedianMs     anchoredMergeAndGate   41/46/41/42/40                           median   41.0  delta per run +8/+8/+7/+8/+4, median +8.0

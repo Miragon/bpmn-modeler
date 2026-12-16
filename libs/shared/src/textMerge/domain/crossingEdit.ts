@@ -1,6 +1,6 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
-import { lineMergeOf, patchText } from "./lineMerge";
+import { type LineAlignment, lineMergeOf, patchText } from "./lineMerge";
 
 /** The three texts of a page edit that crossed a change of the document on its way. */
 export interface CrossingEditSides {
@@ -32,7 +32,10 @@ export type CrossingEditMerge =
  * the end lands as in the middle, and two insertions at one point that start
  * alike clash: two first children of one element would leave one of them out.
  */
-export function mergeCrossingEdit(sides: CrossingEditSides): CrossingEditMerge {
+export function mergeCrossingEdit(
+    sides: CrossingEditSides,
+    { alignment = "myers" }: { readonly alignment?: LineAlignment } = {},
+): CrossingEditMerge {
     const base = normalizeLineEndings(sides.base);
     const ours = normalizeLineEndings(sides.ours);
     const theirs = normalizeLineEndings(sides.theirs);
@@ -40,6 +43,7 @@ export function mergeCrossingEdit(sides: CrossingEditSides): CrossingEditMerge {
         sameOnce: true,
         slideDown: true,
         sameStartClash: true,
+        alignment,
     });
     if (outcome.kind !== "merged") return outcome;
     const text = patchText(theirs, outcome.hunks);

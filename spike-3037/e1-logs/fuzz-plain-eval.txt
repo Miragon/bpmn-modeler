@@ -1,0 +1,9 @@
+== merge myers: WRONG 667, WRONG gateAnchored refused as invalidMerge 666, WRONG gateAnchored refused as sameProperty 1, WRONG gateAnchored=refused 667, WRONG gateMyers refused as invalidMerge 666, WRONG gateMyers refused as sameProperty 1, WRONG gateMyers=refused 667, conflict 901, conflict:sameLines 901, ok 1432, ok gateAnchored refused as sameProperty 25, ok gateAnchored=admitted 1407, ok gateAnchored=refused 25, ok gateMyers refused as sameProperty 25, ok gateMyers=admitted 1407, ok gateMyers=refused 25
+== merge anchored: WRONG 91, WRONG gateAnchored refused as invalidMerge 91, WRONG gateAnchored=refused 91, WRONG gateMyers refused as invalidMerge 91, WRONG gateMyers=refused 91, conflict 710, conflict:sameLines 710, ok 2199, ok gateAnchored refused as invalidMerge 16, ok gateAnchored refused as sameProperty 32, ok gateAnchored=admitted 2151, ok gateAnchored=refused 48, ok gateMyers refused as invalidMerge 16, ok gateMyers refused as sameProperty 32, ok gateMyers=admitted 2151, ok gateMyers=refused 48
+== myers -> anchored per seed: {('WRONG', 'WRONG'): 26, ('WRONG', 'conflict'): 258, ('WRONG', 'ok'): 383, ('conflict', 'WRONG'): 63, ('conflict', 'conflict'): 428, ('conflict', 'ok'): 410, ('ok', 'WRONG'): 2, ('ok', 'conflict'): 24, ('ok', 'ok'): 1406}
+== WRONG under anchored where Myers was not: 65 seeds [0, 30, 49, 54, 135, 154, 187, 203, 328, 428, 509, 548, 574, 587, 621, 680, 690, 698, 743, 878]
+   of those admitted by gateMyers: 0 []
+   of those admitted by gateAnchored: 0 []
+== anchored WRONG admitted by gateMyers: 0 []
+== anchored WRONG admitted by gateAnchored: 0 []
+== Myers WRONG admitted by gateMyers (today): 0 []

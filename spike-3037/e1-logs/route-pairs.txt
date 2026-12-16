@@ -1,0 +1,54 @@
+== small ourHost: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+== lanes ourHost: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+== gateway ourHost: 30 route pairs at the two ends of one flow
+   move/move      {'refused:?': 6, 'silentMix': 4}
+   move/waypoint  {'refused:?': 5, 'silentMix': 5}
+   waypoint/move  {'refused:?': 5, 'silentMix': 5}
+   other merged rows with a mixed value (any relation): 0
+   total {'refused:?': 16, 'silentMix': 14}
+== small ourHostAnchored: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+== lanes ourHostAnchored: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+== gateway ourHostAnchored: 30 route pairs at the two ends of one flow
+   move/move      {'refused:?': 6, 'silentMix': 4}
+   move/waypoint  {'refused:?': 5, 'silentMix': 5}
+   waypoint/move  {'refused:?': 5, 'silentMix': 5}
+   other merged rows with a mixed value (any relation): 0
+   total {'refused:?': 16, 'silentMix': 14}
+== small ourHostAnchoredGate: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+== lanes ourHostAnchoredGate: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+== gateway ourHostAnchoredGate: 30 route pairs at the two ends of one flow
+   move/move      {'refused:?': 6, 'silentMix': 4}
+   move/waypoint  {'refused:?': 5, 'silentMix': 5}
+   waypoint/move  {'refused:?': 5, 'silentMix': 5}
+   other merged rows with a mixed value (any relation): 0
+   total {'refused:?': 16, 'silentMix': 14}

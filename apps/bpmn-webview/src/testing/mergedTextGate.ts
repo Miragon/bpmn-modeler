@@ -3,6 +3,7 @@ import {
     type CrossingEditVerdict,
     elementsMisplacedByMerge,
     flowsDetachedByMerge,
+    type LineAlignment,
     mixedBpmnProperties,
 } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
@@ -39,10 +40,26 @@ const REFERENCE_ELEMENTS = new Set([
  * bpmn-moddle warns for a duplicate id and an unresolved reference; this
  * checks the references above, as attributes and as element text, and no other.
  */
-export function admitMergedBpmn(merged: string, sides: CrossingEditSides): CrossingEditVerdict {
+export function admitMergedBpmn(
+    merged: string,
+    sides: CrossingEditSides,
+    alignment: LineAlignment = "myers",
+): CrossingEditVerdict {
     const verdict = parsedVerdict(merged, sides);
     if (verdict !== "admitted") return verdict;
-    return elementsMisplacedByMerge(merged, sides).length > 0 ? "invalidMerge" : "admitted";
+    return elementsMisplacedByMerge(merged, sides, alignment).length > 0 ? "invalidMerge" : "admitted";
+}
+
+/** Spike #3037 E1: the gate's verdict, `misplaced:<ids>` where the element rule refuses. */
+export function mergedBpmnGateReason(
+    merged: string,
+    sides: CrossingEditSides,
+    alignment: LineAlignment,
+): string {
+    const verdict = parsedVerdict(merged, sides);
+    if (verdict !== "admitted") return verdict;
+    const misplaced = elementsMisplacedByMerge(merged, sides, alignment);
+    return misplaced.length > 0 ? `misplaced:${misplaced.join("+")}` : "admitted";
 }
 
 function parsedVerdict(merged: string, sides: CrossingEditSides): CrossingEditVerdict {

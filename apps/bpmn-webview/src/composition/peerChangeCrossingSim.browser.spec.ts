@@ -199,9 +199,30 @@ async function loadSimulation() {
                     : { kind: "sameLines" };
             }),
             // Spike #3037: ourHost before #3147 and #3148, the line merge without its gate
-            ourHostUngated: crossingStrategy(shared.mergeCrossingEdit),
+            ourHostUngated: crossingStrategy((sides) => shared.mergeCrossingEdit(sides)),
+            // Spike #3037 E1 (a): the anchored line merge, the gate reading Myers as today
+            ourHostAnchored: crossingStrategy((sides) => {
+                const merge = shared.mergeCrossingEdit(sides, { alignment: "anchored" });
+                if (merge.kind !== "merged") return merge;
+                return gate.admitMergedBpmn(merge.text, sides) === "admitted"
+                    ? merge
+                    : { kind: "sameLines" };
+            }),
+            // Spike #3037 E1 (b): the anchored line merge, the gate reading the same alignment
+            ourHostAnchoredGate: crossingStrategy((sides) => {
+                const merge = shared.mergeCrossingEdit(sides, { alignment: "anchored" });
+                if (merge.kind !== "merged") return merge;
+                return gate.admitMergedBpmn(merge.text, sides, "anchored") === "admitted"
+                    ? merge
+                    : { kind: "sameLines" };
+            }),
+            // Spike #3037 E1: the anchored line merge without its gate
+            ourHostAnchoredUngated: crossingStrategy((sides) =>
+                shared.mergeCrossingEdit(sides, { alignment: "anchored" }),
+            ),
         } satisfies Record<string, MergeStrategy>,
         admitMerged: gate.admitMergedBpmn,
+        gateReason: gate.mergedBpmnGateReason,
         coreCrossingEditMergeOf: coreMerge.coreCrossingEditMergeOf,
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         pairModels: {
@@ -2164,6 +2185,23 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                     warnings: check?.warnings ?? 0,
                                     gate,
                                 });
+                                // Spike #3037 E1: why each gate reading refuses an ungated merge
+                                if (strategyName.endsWith("Ungated")) {
+                                    const sides = { base: opened, ours: local.text, theirs: peer.text };
+                                    Object.assign(checks, {
+                                        gateWhyMyers: sim.gateReason(merged, sides, "myers"),
+                                        gateWhyAnchored: sim.gateReason(merged, sides, "anchored"),
+                                    });
+                                }
+                                if (strategyName === "ourHostAnchoredUngated") {
+                                    const myersHunks = await sim.mergeStrategies.ourHostUngated(
+                                        opened,
+                                        peer.text,
+                                        local.text,
+                                    );
+                                    const myersText = myersHunks && sim.patchText(peer.text, myersHunks);
+                                    Object.assign(checks, { sameTextAsMyers: myersText === merged });
+                                }
                                 if (kindTally) {
                                     if (misplaced.length > 0) kindTally.misplaced++;
                                     if (!check?.drawn) kindTally.notDrawn++;
