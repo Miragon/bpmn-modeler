@@ -9,7 +9,7 @@ import {
 } from "../editorSession/domain/EditorSession";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
 import { SettingKey } from "../kernel/domain/modelerSettings";
-import { canReceivePosts, PageVisibility } from "../kernel/domain/pageVisibility";
+import { canReceivePosts, PageVisibility, takesCommands } from "../kernel/domain/pageVisibility";
 import { PageVisibilityReport } from "../kernel/port/pageVisibilityReport";
 
 class Listeners<T> {
@@ -161,7 +161,7 @@ export class FakeEditorHandle implements EditorHandle {
     get park(): (() => boolean) | undefined {
         if (this.parksNoPage) return undefined;
         return () => {
-            if (this.page === "shown") return false;
+            if (takesCommands(this.page)) return false;
             this.parkCount++;
             this.page = "unloaded";
             this.pageVisibilityChanges.emit(this.page);
