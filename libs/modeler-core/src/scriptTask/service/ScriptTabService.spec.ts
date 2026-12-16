@@ -759,13 +759,16 @@ describe("ScriptTabService", () => {
         const scriptOf = (xml: string) => /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(xml)?.[1];
 
         /** A service whose writes advance the revision and hold the page's edits back, as the BPMN editor's own writer does. */
-        function createCountingService() {
+        function createCountingService({
+            beforeWrite = () => Promise.resolve(),
+        }: { beforeWrite?: () => Promise<void> } = {}) {
             const setup = createService();
             const { host, diagram, scriptTabs } = setup;
             diagram.content = scripted("x = 1");
             const writer: CurrentTextWriter = {
                 rewriteCurrentText: async (editorId, rewrite) => {
                     const session = host.store.captureEditorSession(editorId)!;
+                    await beforeWrite();
                     try {
                         const { text, result } = await rewrite(diagram.content);
                         if (text === undefined) return { write: "unchanged", result };
@@ -859,6 +862,24 @@ describe("ScriptTabService", () => {
 
             expect(scriptEditor.contentUpdates).toEqual([]);
             expect(streamedContents(diagram)).toEqual(["written, more"]);
+        });
+
+        it("judges a report that arrives while the core writes the tab's edit once the write is done", async () => {
+            let release = (): void => undefined;
+            const gate = new Promise<void>((resolve) => (release = resolve));
+            const setup = createCountingService({ beforeWrite: () => gate });
+            const { diagram, scriptEditor, scriptTabs } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            diagram.page = "unloaded";
+            scriptEditor.typeByUser(setup.taskFile, "written");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+
+            const judged = scriptTabs.applyModelChange(diagram.id, reported("y = 2", 0));
+            release();
+            await judged;
+
+            expect(scriptOf(diagram.content)).toBe("written");
+            expect(scriptEditor.contentUpdates).toEqual([]);
         });
 
         it("closes no tab for a removal reported on a text older than the core's write", async () => {
