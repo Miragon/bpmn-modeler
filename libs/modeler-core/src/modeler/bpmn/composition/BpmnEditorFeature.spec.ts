@@ -1962,6 +1962,33 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             });
         });
 
+        describe("on a shown page whose report of an outside change waits for the editor queue", () => {
+            const scriptIn = (xml: string) => /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(xml)?.[1];
+
+            // The page takes the keystroke after it reported the outside change, and syncs it over that change.
+            it("keeps the tab and the document on a keystroke the page took meanwhile", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page, scriptEditor, tabPath } = opened;
+                let release = (): void => undefined;
+                const blocker = new Promise<void>((resolve) => (release = resolve));
+                void host.store.runInEditorQueue(editor.id, () => blocker);
+                scriptEditor.typeByUser(tabPath, "mine");
+                await outsideChange(opened, scripted("theirs"));
+                page.takePosts();
+                await settled();
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                page.takePosts();
+                await settled();
+                release();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+                await pageSettled(opened);
+
+                expect(scriptEditor.contentUpdates).toEqual([]);
+                expect(scriptIn(editor.content)).toBe("mine");
+            });
+        });
+
         describe("at a revision the page imported but never synced at", () => {
             const posted = renamed(scripted("edit 0"), "Ship order", "Post order");
             const verified = (text: string, change: number) =>
