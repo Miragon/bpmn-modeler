@@ -104,10 +104,12 @@ These still undo the file's last change, whoever made it, so they can take back 
   settings, count as the same part, so your edit is dropped with the warning.
 - An event or a gateway has its label outside the shape. A rename of it and a move, a setting or the documentation of
   it count as the same part, and so do a move of it and a move of its label. Your edit is dropped with the warning.
-- Combining checks that the result is still a valid diagram, that no connection ends away from its shapes, and that
-  it does not keep two people's documentation of one element or their route of one connection side by side. So when
-  you move an element while a co-writer connects a new element to it, or the other way round, or when you both edit
-  one element's documentation or bend one connection, your edit is dropped. Two edits that each make sense can still be joined into one that does not: a message and a timer definition
+- Combining checks that the result is still a valid diagram, that no connection ends away from its shapes, that
+  it does not keep two people's documentation of one element or their route of one connection side by side, and that
+  each change stays in the element it was made in. So when you move an element while a co-writer connects a new
+  element to it, or the other way round, or when you both edit one element's documentation or bend one connection,
+  your edit is dropped. The same happens when you change one of several elements that read alike, such as service
+  tasks of one job type, while a co-writer changes the type of another one or deletes and restores it. Two edits that each make sense can still be joined into one that does not: a message and a timer definition
   added to one start event in the same moment give a start event with both.
 - When you and a co-writer move the elements at a connection's two ends, or one of you moves an end while the other
   bends it, the connection can take a route neither of you drew, without a warning.
