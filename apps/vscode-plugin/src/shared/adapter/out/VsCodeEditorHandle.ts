@@ -20,7 +20,7 @@ import {
     PageVisibilityReport,
     SettingChange,
 } from "@miragon/bpmn-modeler-core";
-import { bootstrapWebview } from "./bootstrapWebview";
+import { bootstrapWebview, parkWebview } from "./bootstrapWebview";
 import { toUri } from "./uriPath";
 import { onDidChangeModelerSetting } from "./modelerConfiguration";
 import { canonicalPath } from "../../domain/canonicalPath";
@@ -41,6 +41,9 @@ import { webviewPanelVisibility } from "./webviewPanelVisibility";
 export class VsCodeEditorHandle implements EditorHandle {
     private readonly subscriptions: Disposable[] = [];
     private disposed = false;
+    /** Set while the page is parked: boots it once its tab is shown. */
+    private bootOnShow: Disposable | undefined;
+    private readonly parkListeners = new Set<() => void>();
 
     private constructor(
         readonly id: string,
@@ -52,7 +55,13 @@ export class VsCodeEditorHandle implements EditorHandle {
         private readonly viewType: string,
         private readonly initialPanelVisible: boolean,
     ) {
-        this.pageVisibility = webviewPanelVisibility(panel);
+        this.pageVisibility = webviewPanelVisibility(panel, {
+            isParked: () => this.bootOnShow !== undefined,
+            onDidPark: (listener) => {
+                this.parkListeners.add(listener);
+                return { dispose: () => this.parkListeners.delete(listener) };
+            },
+        });
     }
 
     readonly pageVisibility: PageVisibilityReport;
@@ -164,16 +173,27 @@ export class VsCodeEditorHandle implements EditorHandle {
      * so the restarted app re-runs its startup handshake — re-requesting the
      * document (its dirty `TextDocument` text survives), element templates, and
      * settings. Equivalent to switching away from and back to a tab that is not retained.
+     * A parked page is left blank: it boots once shown.
      */
     reload(): void {
-        bootstrapWebview(this.panel, {
-            viewType: this.viewType,
-            initialPanelVisible: this.initialPanelVisible,
-        });
+        if (this.bootOnShow) return;
+        this.bootstrap();
     }
 
+    /** Blanks the hidden page until its tab is shown; `false` while the panel is visible. */
     park(): boolean {
-        return false;
+        if (this.panel.visible || this.disposed) return false;
+        if (this.bootOnShow) return true;
+        const bootOnShow = this.panel.onDidChangeViewState(() => {
+            if (!this.panel.visible || this.bootOnShow !== bootOnShow) return;
+            bootOnShow.dispose();
+            this.bootOnShow = undefined;
+            this.bootstrap();
+        });
+        this.bootOnShow = bootOnShow;
+        parkWebview(this.panel);
+        this.parkListeners.forEach((listener) => listener());
+        return true;
     }
 
     /** Loads only below the webview's `localResourceRoots`, which hold the plugin cache. */
@@ -196,6 +216,8 @@ export class VsCodeEditorHandle implements EditorHandle {
     dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
+        this.bootOnShow?.dispose();
+        this.parkListeners.clear();
         this.panel.dispose();
         this.subscriptions.forEach((s) => s.dispose());
         this.subscriptions.length = 0;
@@ -240,6 +262,13 @@ export class VsCodeEditorHandle implements EditorHandle {
      * answers for every registered provider. `undefined` means no provider is
      * known for the scheme (e.g. `untitled:`) — refused, as before.
      */
+    private bootstrap(): void {
+        bootstrapWebview(this.panel, {
+            viewType: this.viewType,
+            initialPanelVisible: this.initialPanelVisible,
+        });
+    }
+
     private assertWritableFileSystem(verb: string, adjective: string): void {
         const scheme = this.document.uri.scheme;
         if (scheme !== "file" && workspace.fs.isWritableFileSystem(scheme) !== true) {
