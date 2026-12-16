@@ -73,7 +73,12 @@ export class DmnEditorFeature {
 
         const commands: CommandTable<DmnEditorCommand> = {
             GetDmnFileCommand: [
-                displayDocumentHandler(this.dmnService, ports.notifier, "Dmn modeler is ready"),
+                displayDocumentHandler(
+                    this.dmnService,
+                    ports.notifier,
+                    "Dmn modeler is ready",
+                    ports.store,
+                ),
             ],
             SyncDocumentCommand: [
                 syncDocumentHandler(this.dmnService, extensions.documentSync.droppedEdits),

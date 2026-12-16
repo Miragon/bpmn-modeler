@@ -181,10 +181,14 @@ failing session hooks); the price is indirection.
   `EditorSessionParticipant` in isolation, so one failing participant skips neither the
   others nor their teardown. Participants never see a host panel. A hidden editor is no
   failure: `postUnlessUnloaded` holds back what a torn-down webview asks for and reports
-  `"unloaded"` for what must be replayed. A page kept alive while hidden takes posts: its
-  document render goes out at once, marked hidden, and its language and an unmarked re-post
-  of the newest document are owed until shown (`OwedPosts`), as
-  [BPMN editor undo](bpmn-editor-undo.md) records.
+  `"unloaded"` for what must be replayed. A page that `EditorSessionStore.reload` restarts
+  counts as torn down too, for every post, until the new page asks for its document: VS
+  Code's new page drops what it is posted before it listens. The IntelliJ bridge's handle
+  is exempt (`reloadsAfterFlush`), because Kotlin flushes the old page into the Document
+  before it loads the new one, so the old page takes posts meanwhile. A page kept alive
+  while hidden takes posts: its document render goes out at once, marked hidden, and its
+  language and an unmarked re-post of the newest document are owed until shown
+  (`OwedPosts`), as [BPMN editor undo](bpmn-editor-undo.md) records.
 - A `*Feature` module builds a context's services, one router from a `CommandTable` with
   an entry for every type of the surface's command list, and its participants in one order.
   Features that contribute to the editor (navigation, definition search, code-link, script
@@ -208,8 +212,10 @@ failing session hooks); the price is indirection.
 - Only tab handling is host API for inline scripts, so the host's `ScriptEditorPort` holds
   tab operations and host events and nothing else. Which scripts have a tab, which file a
   script gets, streaming a tab's edits into the model and what the webview's script
-  commands mean are the core's on both hosts; an edit still waiting to stream when its
-  editor closes is dropped on both. `ScriptFileStore` keeps scripts below the workspace
+  commands mean are the core's on both hosts, and so is writing an edit no page took into
+  the document ([BPMN editor undo](bpmn-editor-undo.md)): no host reads a tab back or
+  writes a script into the diagram. An edit still waiting to stream when its editor closes
+  is dropped on both. `ScriptFileStore` keeps scripts below the workspace
   root's config folder (the OS temp folder for a diagram that is not a file); a failed
   workspace lookup rejects instead of moving scripts somewhere the user did not configure.
 - The element ID review ([IDs from names](bpmn-modeler-features.md#ids-from-names)) is drawn

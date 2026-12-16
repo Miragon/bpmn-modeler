@@ -69,7 +69,13 @@ awaits the notice and never throws: it runs inside the editor's sync queue.
   counts from when the kernel decides the loss: a panel loss settles up to about 1 s after its
   import, once the panel drew the field again.
 
-Costs: a host drop names elements only for a refused merge. IntelliJ forwards a page sync made
+A script-tab edit the core did not write ([BPMN editor undo](bpmn-editor-undo.md)) is a drop
+that names its element, of one of two causes: `scriptRefused` over a script changed outside, whose
+notice says the tab now shows the file's script, and `scriptUnwritten` for a write that failed or
+had no page and no writer, whose notice says the tab still shows the edit. The tab's writer logs
+why.
+
+Costs: a host drop names elements only for a refused merge or a script edit. IntelliJ forwards a page sync made
 before an outside change instead of dropping it in Kotlin, so it shows the same notice
 ([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
 a sync without a revision, which no shipped page sends, is still dropped silently, and so is a page

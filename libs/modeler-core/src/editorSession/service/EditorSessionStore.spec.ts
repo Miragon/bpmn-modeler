@@ -797,6 +797,58 @@ describe("EditorSessionStore", () => {
 
             await expect(store.postUnlessUnloaded(A_ID, aCommand)).rejects.toBe(failure);
         });
+
+        it("keeps a message back from a page that reloads until the new page asks for its document", async () => {
+            const { store, handle } = open();
+
+            store.reload(A_ID);
+            const whileReloading = await store.postUnlessUnloaded(A_ID, aCommand);
+            const render = await store.postDocumentRender(A_ID, aCommand);
+            store.pageAskedForDocument(A_ID);
+            const afterwards = await store.postUnlessUnloaded(A_ID, aCommand);
+
+            expect([whileReloading, render, afterwards]).toEqual(["unloaded", "unloaded", "sent"]);
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("keeps posting to a page its host flushes before it reloads it", async () => {
+            const { store, handle } = open();
+            handle.reloadsAfterFlush = true;
+
+            store.reload(A_ID);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("reloads one editor's page only", async () => {
+            const { store } = open();
+            const other = new FakeEditorHandle("/repo/b.bpmn");
+            store.register(other);
+
+            store.reload(A_ID);
+
+            await expect(store.postUnlessUnloaded(other.id, aCommand)).resolves.toBe("sent");
+        });
+
+        it("starts a session that replaced a reloading one with its page loaded", async () => {
+            const { store } = open();
+            store.reload(A_ID);
+
+            const reopened = new FakeEditorHandle(A_PATH);
+            store.register(reopened);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+            expect(reopened.posted).toEqual([aCommand]);
+        });
+
+        it("keeps a page loaded that asks for its document without a reload", async () => {
+            const { store } = open();
+
+            store.pageAskedForDocument(A_ID);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+        });
     });
 
     describe("rendering the document of a page that may be hidden", () => {

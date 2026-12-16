@@ -134,7 +134,9 @@ edit to it (85 % of the losses measured on
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through
 the modeler service for the file type. VS Code runs it on every save and both deploys of the open
-diagram run it on both hosts. Input waiting in an editor's debounce counts, so BPMN/DMN panels and
+diagram run it on both hosts. It first drains the BPMN editor's script tabs, so an edit in a
+tab's pause reaches the page or the document before the page is asked
+([BPMN editor undo](bpmn-editor-undo.md)). Input waiting in an editor's debounce counts, so BPMN/DMN panels and
 form-js inputs use the flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a
 BPMN mode switch that rebuilds the surface applies it before export, and so does the BPMN language
 refresh, which re-imports the page's own export: an import drops BPMN panel input instead ([Input

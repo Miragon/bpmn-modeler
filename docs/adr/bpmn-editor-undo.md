@@ -114,6 +114,29 @@ made it, so a co-writer's change came undone for everyone
   page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at once
   ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until the page
   is shown was rejected: saves, deploys and closing the hidden diagram missed them.
+- **A script-tab edit no page takes is written by the core.** Where the post finds the page torn
+  down, reloading ([Architecture and hosts](architecture-and-hosts.md)) or unreachable, the core rewrites the
+  script in the current text through bpmn-moddle, writes it at that text's revision and advances
+  the revision, so a page that synced on the older text has its edit merged, not written over
+  ([#3143](https://github.com/Miragon/bpmn-modeler/issues/3143)). The edit goes over the script
+  the tab last agreed on with the document, or one it posted to a page since; a script changed
+  outside is kept, shown in the tab and named in the lost-edit notice
+  ([Lost-edit notices](lost-edit-notices.md)), and a script gone from the document closes its
+  tab. A file the user opened from the script folder agrees on nothing and writes over any
+  script. A flush drains the tabs' waiting edits first, so save and deploy carry the last
+  keystroke; closing the diagram writes nothing back. Only where the core counts the revisions
+  (VS Code, the desktop app); IntelliJ drains before its flush, and its old page takes posts until
+  Kotlin flushed it. An edit neither a page took nor the core wrote (the write threw, the host
+  refused it, or IntelliJ's page was unreachable) is named in the lost-edit notice and kept: the
+  tab sends it again when the page loads and before a flush, unless a newer edit of the tab is on
+  its way. Rejected: only logging it, which left the tab showing text the file lacked, with Save
+  reporting success.
+  Costs: an edit still in its 300 ms pause when the diagram closes is lost, and so is a kept
+  unwritten one; a notice can name an edit a later try writes after all; a save drains through
+  one moddle round-trip per waiting tab (logged at debug level); an edit a page took but dropped
+  before syncing can make the next one read as an outside change and be refused; a page that
+  restarts for an engine-version change is not marked reloading, so an edit in that window is
+  posted and lost.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the

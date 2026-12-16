@@ -6,6 +6,10 @@ import {
 } from "../../../editorSession/domain/documentWrite";
 import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
 import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
+import {
+    CurrentTextRewrite,
+    CurrentTextWriteResult,
+} from "../../../editorSession/port/CurrentTextWriter";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import {
@@ -21,6 +25,7 @@ import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumen
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
 import { BpmnEngineVersionChange } from "./BpmnEngineVersionChange";
+import { CoreTextWrite } from "./CoreTextWrite";
 
 export interface BpmnModelerServiceOptions {
     readonly hostElementIdReview?: boolean;
@@ -47,6 +52,7 @@ export interface BpmnModelerServiceOptions {
  */
 export class BpmnModelerService {
     private readonly documents: EditorDocumentSync;
+    private readonly coreWrite: CoreTextWrite;
     private readonly engineVersion: BpmnEngineVersionChange;
 
     constructor(
@@ -64,9 +70,13 @@ export class BpmnModelerService {
             options.crossingEdits,
             options.closedHistories,
         );
+        this.coreWrite = new CoreTextWrite(editorStore, this.documents, (editorId) =>
+            this.display(editorId),
+        );
         this.engineVersion = new BpmnEngineVersionChange(
             editorStore,
             this.documents,
+            this.coreWrite,
             picker,
             notifier,
             {
@@ -171,6 +181,14 @@ export class BpmnModelerService {
         } catch (error) {
             return this.handleSyncError(error as Error);
         }
+    }
+
+    /** Only where the core counts the revisions: the write advances them. */
+    rewriteCurrentText<T>(
+        editorId: string,
+        rewrite: (text: string) => Promise<CurrentTextRewrite<T>>,
+    ): Promise<CurrentTextWriteResult<T>> {
+        return this.coreWrite.rewrite(editorId, rewrite);
     }
 
     changeEngineVersion(editorId: string): Promise<boolean> {
