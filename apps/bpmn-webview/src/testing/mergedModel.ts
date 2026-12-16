@@ -84,7 +84,8 @@ type Occurrence = OwnContent | "absent" | "twice";
  * element, `peer`'s where only the peer did, `base`'s where neither did. Where
  * both did, either side's, or both changes combined: the tag and each
  * attribute from the side that changed it, each child as either side added or
- * removed it, each side's child order kept, and no second child that holds
+ * removed it, each pair of children in the order the side that reordered them
+ * gave them, and no second child that holds
  * elements of a kind every side holds at most once. A child without an id
  * that each text holds at most once is compared by the same rule, so two
  * sides' additions may meet inside it. An id missing or held twice is flagged
@@ -175,8 +176,7 @@ function combinesBoth(
         if (!allowed.includes(m)) return false;
     }
     return (
-        keepsOrderOf(local, merged) &&
-        keepsOrderOf(peer, merged) &&
+        keepsChangedOrder(base, local, peer, merged) &&
         !doublesASingleContainer([base, local, peer], merged)
     );
 }
@@ -203,17 +203,58 @@ function onlyChildOf(own: OwnContent, kind: string): Occurrence {
     return own.children.find((child) => child.content?.tag === kind)?.content ?? "absent";
 }
 
-// The side's children that the merge kept stand in the side's order.
-function keepsOrderOf(side: OwnContent, merged: OwnContent): boolean {
-    const mergedTokens = merged.children.map((child) => child.token);
-    const present = new Set(mergedTokens);
-    let at = 0;
-    for (const child of side.children.filter((candidate) => present.has(candidate.token))) {
-        at = mergedTokens.indexOf(child.token, at);
-        if (at < 0) return false;
-        at++;
+/**
+ * Each pair of the merge's children stands in the order of the side that
+ * changed that pair's order against the base, either side's where both did,
+ * the base's where neither did; a pair the base lacks in a side's order where
+ * a side holds both. Requiring each side's whole order instead flagged a block
+ * one side moved next to a child the other added.
+ */
+function keepsChangedOrder(
+    base: OwnContent,
+    local: OwnContent,
+    peer: OwnContent,
+    merged: OwnContent,
+): boolean {
+    const [basePlaces, localPlaces, peerPlaces] = [base, local, peer].map(firstPlaces);
+    const mergedTokens = [...firstPlaces(merged).keys()];
+    for (let i = 0; i < mergedTokens.length; i++) {
+        for (let j = i + 1; j < mergedTokens.length; j++) {
+            const [a, b] = [mergedTokens[i], mergedTokens[j]];
+            const [inBase, inLocal, inPeer] = [basePlaces, localPlaces, peerPlaces].map((places) =>
+                orderOf(places, a, b),
+            );
+            const changedBy = [inLocal, inPeer].filter(
+                (order) => order !== undefined && order !== inBase,
+            );
+            const allowed =
+                inBase === undefined
+                    ? [inLocal, inPeer].filter((order) => order !== undefined)
+                    : changedBy.length > 0
+                      ? changedBy
+                      : [inBase];
+            if (allowed.length > 0 && !allowed.includes("before")) return false;
+        }
     }
     return true;
+}
+
+function firstPlaces(own: OwnContent): Map<string, number> {
+    const places = new Map<string, number>();
+    own.children.forEach((child, at) => {
+        if (!places.has(child.token)) places.set(child.token, at);
+    });
+    return places;
+}
+
+function orderOf(
+    places: ReadonlyMap<string, number>,
+    a: string,
+    b: string,
+): "before" | "after" | undefined {
+    const [at, bt] = [places.get(a), places.get(b)];
+    if (at === undefined || bt === undefined) return undefined;
+    return at < bt ? "before" : "after";
 }
 
 // A second extensionElements or label, say; a list item, a reference or a waypoint may repeat.

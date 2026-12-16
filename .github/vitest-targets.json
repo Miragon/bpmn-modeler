@@ -97,6 +97,7 @@
                 "libs/bpmn-layout/**",
                 "libs/element-ids/**",
                 "libs/modeler-core/src/modeler/bpmn/domain/crossingBpmnEdit.cases.json",
+                "libs/modeler-core/src/editorSession/domain/droppedEditFold.cases.json",
                 "yarn.lock"
             ],
             "typecheck": "typecheck",

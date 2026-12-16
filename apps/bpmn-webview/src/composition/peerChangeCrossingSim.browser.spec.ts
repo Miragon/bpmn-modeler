@@ -3,6 +3,7 @@ import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { exponentialTimes, mulberry32, parseSeeds, pick } from "../testing/crossingSchedule";
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
 import { edgesTouchTheirShapes, isWellFormed, misplacedElements } from "../testing/mergedModel";
 import type { WebviewUnderTest } from "../testing/webviewUnderTest";
@@ -27,8 +28,8 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  *   rename, append, flow label, bend point or first extension element on
  *   each element it applies to, merged with every other by each strategy;
  *   it took 19 s.
- * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default; each one run per
- *   configuration.
+ * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default, a range as `0-30`;
+ *   each one run per configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
  *   local edit comes every 3 s on average.
  * - VITE_PEER_SIM_MERGE: `0` has the host drop a write made against a replaced
@@ -57,9 +58,7 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
 
 const SIM_ENABLED = import.meta.env.VITE_PEER_SIM === "1";
 const DURATION_MS = Number(import.meta.env.VITE_PEER_SIM_DURATION_MS ?? 60_000);
-const SEEDS = String(import.meta.env.VITE_PEER_SIM_SEEDS ?? "1,2,3,4,5")
-    .split(",")
-    .map(Number);
+const SEEDS = parseSeeds(String(import.meta.env.VITE_PEER_SIM_SEEDS ?? "1,2,3,4,5"));
 const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
 const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
 
@@ -243,31 +242,6 @@ interface MergeCase {
     readonly theirsNonMarkerLines: number;
     readonly attempts: Record<MergeStrategyName, MergeAttempt>;
     readonly note?: string;
-}
-
-function mulberry32(seed: number): () => number {
-    let state = seed >>> 0;
-    return () => {
-        state = (state + 0x6d2b79f5) >>> 0;
-        let t = state;
-        t = Math.imul(t ^ (t >>> 15), t | 1);
-        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-}
-
-function exponentialTimes(random: () => number, meanMs: number, durationMs: number): number[] {
-    const times: number[] = [];
-    let t = 0;
-    for (;;) {
-        t += -meanMs * Math.log(1 - random());
-        if (t >= durationMs) return times;
-        times.push(t);
-    }
-}
-
-function pick<T>(random: () => number, items: readonly T[]): T {
-    return items[Math.floor(random() * items.length)];
 }
 
 function markersIn(text: string, prefix: "L" | "P"): string[] {
