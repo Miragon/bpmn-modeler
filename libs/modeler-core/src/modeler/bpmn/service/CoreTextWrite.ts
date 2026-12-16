@@ -75,6 +75,7 @@ export class CoreTextWrite {
             if (rewritten.text === undefined) return { write: "unchanged", result };
             const written = await this.writeOver(editorId, snapshot, rewritten.text);
             if (written === "written") {
+                this.store.coreWroteEdit(editorId, session);
                 await this.display(editorId);
                 return { write: "written", result };
             }

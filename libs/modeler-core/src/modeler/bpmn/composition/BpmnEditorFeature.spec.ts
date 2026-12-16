@@ -2334,6 +2334,45 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                     },
                 );
 
+                describe("once the park gave up after the core wrote a tab edit", () => {
+                    async function behindTheCore() {
+                        const opened = await openSlowPage();
+                        const { host, editor } = opened;
+                        editor.hidePage({ keep: true });
+                        await outsideChange(
+                            opened,
+                            renamed(scripted("edit 0"), "Check order", "Verify order"),
+                        );
+                        await typeInTab(opened, "edit 1");
+                        await vi.advanceTimersByTimeAsync(PARK_FLUSH_TIMEOUT_MS);
+                        await host.store.waitForEditorQueue(editor.id);
+                        return opened;
+                    }
+
+                    const editsToPage = ({ editor }: OpenedWithTab) =>
+                        editor
+                            .postedOfType<UpdateScriptContentQuery>("UpdateScriptContentQuery")
+                            .map(({ content }) => content);
+
+                    it("posts the tab's edits to the page again once it reported importing the core's writes", async () => {
+                        const opened = await behindTheCore();
+                        const { editor } = opened;
+                        await typeInTab(opened, "edit 2");
+                        const whileBehind = editsToPage(opened);
+
+                        await pageSettled(opened);
+                        await typeInTab(opened, "edit 3");
+                        await pageSettled(opened);
+
+                        expect(whileBehind).toEqual([]);
+                        expect(editsToPage(opened)).toEqual(["edit 3"]);
+                        expect(scriptOf(editor.content)).toBe("edit 3");
+                        expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
+                        expect(editor.parkCount).toBe(0);
+                        expect(await noticesAfter(opened)).toEqual([]);
+                    });
+                });
+
                 it("unlocks the field of a tab closed while the park flushes on the page the park kept since its tab was shown", async () => {
                     const opened = await openSlowPage();
                     const { editor, scriptEditor, tabPath } = opened;

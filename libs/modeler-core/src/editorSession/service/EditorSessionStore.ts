@@ -469,10 +469,13 @@ export class EditorSessionStore {
 
     /**
      * Posts a message that edits the page's diagram as
-     * {@link postUnlessUnloaded} does. While a park flushes the page, an edit
-     * it took would go with it once the host blanks it: the edit answers
-     * `unloaded` then, and the caller writes it into the document itself, or,
-     * `waitsForPark`, it is posted once the park kept or blanked the page.
+     * {@link postUnlessUnloaded} does, to a page that takes edits. While a
+     * park flushes the page, an edit it took would go with it once the host
+     * blanks it; a page that has not imported the core's last write of its
+     * edits would sync the edit over it. The edit answers `unloaded` then,
+     * and the caller writes it into the document itself. `waitsForPark`
+     * waits for the park to end first: it is posted to the page the park
+     * kept, if that page takes edits, and answers `unloaded` otherwise.
      *
      * @throws If the post fails for any other reason.
      */
@@ -490,8 +493,19 @@ export class EditorSessionStore {
             if (!waitsForPark) return "unloaded";
             await park.settled;
         }
-        if (this.editors.get(editorId) !== handle) return "unloaded";
+        if (this.editors.get(editorId) !== handle || !this.pageTakesEdits(editorId)) {
+            return "unloaded";
+        }
         return this.postUnlessUnloaded(editorId, message);
+    }
+
+    /**
+     * Whether the page imported the core's last write of its edits, if any:
+     * one that did not still holds, and reports, an older text.
+     */
+    pageTakesEdits(editorId: string): boolean {
+        const handle = this.editors.get(editorId);
+        return (handle && this.sessions.get(handle)?.imports.takesEdits) ?? true;
     }
 
     /**
@@ -612,6 +626,12 @@ export class EditorSessionStore {
         const handle = this.editors.get(editorId);
         const state = handle && this.sessions.get(handle);
         if (state) state.imports = state.imports.imported(documentRevision, importMs);
+    }
+
+    /** The core wrote an edit its page did not take at the document's current revision. */
+    coreWroteEdit(editorId: string, session: object): void {
+        const state = this.stateOf(editorId, session);
+        if (state) state.imports = state.imports.coreWroteEdit(state.hostDocumentRevision);
     }
 
     /** The editor's page booted: a page that reloaded or was parked takes posts again. */

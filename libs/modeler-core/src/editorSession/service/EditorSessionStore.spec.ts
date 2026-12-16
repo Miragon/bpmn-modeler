@@ -1230,6 +1230,85 @@ describe("EditorSessionStore", () => {
             await expect(store.postUnlessUnloaded(A_ID, anotherCommand)).resolves.toBe("unloaded");
         });
 
+        describe("after the core wrote an edit the page did not take", () => {
+            /** The core wrote an edit at revision 2 while a park flushed the page, and the park gave up. */
+            async function behindTheCore() {
+                const opened = await openImported();
+                const { store, handle, session } = opened;
+                handle.hidePage({ keep: true });
+                store.beginPark(A_ID, session);
+                store.markHostDocumentUpdated(A_ID);
+                store.markHostDocumentUpdated(A_ID);
+                store.coreWroteEdit(A_ID, session);
+                store.abortPark(A_ID, session);
+                return opened;
+            }
+
+            // It would apply the edit to its older text and sync it over the core's write.
+            it("answers unloaded to an edit until the page reported importing the core's write", async () => {
+                const { store, handle } = await behindTheCore();
+                await store.postDocumentRender(A_ID, aRender, { revision: 2 });
+
+                const sentBehind = await store.postEdit(A_ID, anotherCommand);
+                store.pageImported(A_ID, 1, 1200);
+                const afterAnOlderImport = await store.postEdit(A_ID, anotherCommand);
+                store.pageImported(A_ID, 2, 1200);
+                const afterItsImport = await store.postEdit(A_ID, anotherCommand);
+
+                expect([sentBehind, afterAnOlderImport, afterItsImport]).toEqual([
+                    "unloaded",
+                    "unloaded",
+                    "sent",
+                ]);
+                expect(handle.posted).toEqual([aCommand, aHiddenRender, anotherCommand]);
+            });
+
+            it("answers unloaded to an edit that waits for the park while the kept page is behind the core", async () => {
+                const { store, handle } = await behindTheCore();
+
+                await expect(
+                    store.postEdit(A_ID, anotherCommand, { waitsForPark: true }),
+                ).resolves.toBe("unloaded");
+                expect(handle.posted).toEqual([aCommand]);
+            });
+
+            it("posts anything but an edit to the page behind the core", async () => {
+                const { store, handle } = await behindTheCore();
+
+                await expect(store.postUnlessUnloaded(A_ID, anotherCommand)).resolves.toBe("sent");
+                expect(handle.posted).toEqual([aCommand, anotherCommand]);
+            });
+
+            // It is rendered the current text, the core's writes included.
+            it("posts an edit to a page that booted since", async () => {
+                const { store } = await behindTheCore();
+
+                store.pageAskedForDocument(A_ID);
+
+                await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+            });
+
+            it("holds an edit back from a page that booted before the core's next write", async () => {
+                const { store, session } = await behindTheCore();
+                store.pageAskedForDocument(A_ID);
+                store.markHostDocumentUpdated(A_ID);
+
+                store.coreWroteEdit(A_ID, session);
+
+                await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("unloaded");
+            });
+
+            it("leaves the edits of a session that replaced the writing one alone", async () => {
+                const { store, session } = await openImported();
+                const replacement = new FakeEditorHandle(A_PATH);
+                store.register(replacement);
+
+                store.coreWroteEdit(A_ID, session);
+
+                await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+            });
+        });
+
         // The booted page imports as slowly, but it has imported nothing it was sent yet.
         it("parks a booted page again only once it imported the text it was sent", async () => {
             const { store, handle, session } = await openImported();

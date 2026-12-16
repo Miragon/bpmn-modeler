@@ -104,6 +104,74 @@ describe("PageImports", () => {
         expect(imports(PageImports.none()).caughtUp).toBe(caughtUp);
     });
 
+    it.each<{ case: string; imports: (imports: PageImports) => PageImports; takesEdits: boolean }>([
+        // A host whose page reports no imports, where the core writes no edit.
+        {
+            case: "a page the core wrote no edit for",
+            imports: (imports) => imports,
+            takesEdits: true,
+        },
+        {
+            case: "a page that imported texts while the core wrote no edit",
+            imports: (imports) => imports.posted(3).imported(2, 100),
+            takesEdits: true,
+        },
+        {
+            case: "a page the core wrote an edit for",
+            imports: (imports) => imports.posted(3).imported(3, 100).coreWroteEdit(4),
+            takesEdits: false,
+        },
+        {
+            case: "a page sent the core's write, whose import it has not reported",
+            imports: (imports) => imports.coreWroteEdit(4).posted(4),
+            takesEdits: false,
+        },
+        {
+            case: "a page that imported an older text than the core's write",
+            imports: (imports) => imports.coreWroteEdit(4).posted(4).imported(3, 100),
+            takesEdits: false,
+        },
+        {
+            case: "a page that imported the core's write",
+            imports: (imports) => imports.coreWroteEdit(4).posted(4).imported(4, 100),
+            takesEdits: true,
+        },
+        {
+            case: "a page that imported a newer text than the core's write",
+            imports: (imports) => imports.coreWroteEdit(4).posted(5).imported(5, 100),
+            takesEdits: true,
+        },
+        {
+            case: "a page that imported the core's first write but not its second",
+            imports: (imports) =>
+                imports.coreWroteEdit(4).coreWroteEdit(5).posted(4).imported(4, 100),
+            takesEdits: false,
+        },
+        {
+            case: "a page whose import report of an older text came late",
+            imports: (imports) =>
+                imports.coreWroteEdit(4).posted(4).imported(4, 100).imported(3, 100),
+            takesEdits: true,
+        },
+        {
+            case: "a page the core wrote an edit for after its import of a newer text",
+            imports: (imports) => imports.posted(6).imported(6, 100).coreWroteEdit(5),
+            takesEdits: true,
+        },
+        {
+            case: "a page that booted after the core's write",
+            imports: (imports) => imports.coreWroteEdit(4).booted(),
+            takesEdits: true,
+        },
+        {
+            case: "a booted page the core wrote an edit for",
+            imports: (imports) => imports.coreWroteEdit(4).booted().coreWroteEdit(5),
+            takesEdits: false,
+        },
+    ])("lets $case take edits: $takesEdits", ({ imports, takesEdits }) => {
+        expect(imports(PageImports.none()).takesEdits).toBe(takesEdits);
+    });
+
     // A booted page imports as slowly as the page before it.
     it("keeps a page heavy when it boots", () => {
         expect(afterImports(1200).booted().heavy).toBe(true);
@@ -112,7 +180,8 @@ describe("PageImports", () => {
     it("leaves the value it was made from as it was", () => {
         const before = afterImports(1200);
         before.posted(9).imported(9, 100).booted();
+        before.coreWroteEdit(10);
 
-        expect([before.heavy, before.caughtUp]).toEqual([true, true]);
+        expect([before.heavy, before.caughtUp, before.takesEdits]).toEqual([true, true, true]);
     });
 });
