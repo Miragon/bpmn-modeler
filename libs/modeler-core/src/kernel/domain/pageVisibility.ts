@@ -7,6 +7,7 @@ export type PageVisibility = "shown" | "keptHidden" | "unloaded";
 export function pageVisibility(page: {
     visible: boolean;
     keptWhenHidden: boolean;
+    parked?: boolean;
 }): PageVisibility {
     if (page.visible) return "shown";
     return page.keptWhenHidden ? "keptHidden" : "unloaded";
@@ -30,14 +31,25 @@ export function postsNow(page: PageVisibility | undefined): boolean {
 }
 
 /** How a document render reaches a page: imported at the shown cadence, or at the hidden one. */
-export type DocumentDelivery = ImportCadence;
+export type DocumentDelivery = ImportCadence | "park";
+
+export interface HiddenPageCost {
+    readonly hostParks: boolean;
+    readonly heavy: boolean;
+    readonly caughtUp: boolean;
+}
+
+const NOT_PARKABLE: HiddenPageCost = { hostParks: false, heavy: false, caughtUp: false };
 
 /**
  * A page kept hidden still imports the document, at a slower cadence: script
  * tabs edit through it, and it must not report data from an older text.
  * `undefined`: the host reports no visibility, so its page counts as shown.
  */
-export function documentDelivery(page: PageVisibility | undefined): DocumentDelivery {
+export function documentDelivery(
+    page: PageVisibility | undefined,
+    _hidden: HiddenPageCost = NOT_PARKABLE,
+): DocumentDelivery {
     return page === "keptHidden" ? "hidden" : "shown";
 }
 

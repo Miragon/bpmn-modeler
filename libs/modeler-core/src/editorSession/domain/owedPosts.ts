@@ -1,6 +1,7 @@
 import {
     DocumentDelivery,
     documentDelivery,
+    HiddenPageCost,
     OwedOrPosted,
     PageVisibility,
     postsNow,
@@ -38,8 +39,8 @@ export class OwedPosts {
         return "owe";
     }
 
-    postDocument(page: PageVisibility | undefined): DocumentDelivery {
-        if (!this.payable.has("document") || documentDelivery(page) === "shown") {
+    postDocument(page: PageVisibility | undefined, hidden?: HiddenPageCost): DocumentDelivery {
+        if (!this.payable.has("document") || documentDelivery(page, hidden) === "shown") {
             this.owed.delete("document");
             return "shown";
         }
