@@ -49,9 +49,16 @@ aliases and conventions.
   harness and is skipped unless `VITE_PEER_SIM=1`: it runs in real time, about a
   minute per run and hours for a baseline, and needs an idle machine. A spec
   rather than a script reuses the harness and the Vite module graph; it loads
-  its modules only once it runs, so a skipped file loads no webview. The cost:
-  nothing runs it between measurements, so a harness change can break it
-  unnoticed until the next one.
+  its modules only once it runs, so a skipped file loads no webview. Two
+  deterministic parts run in every `test` and so in each PR's browser leg:
+  `peerChangeCrossingSteps` plays 28 seeded steps, each local edit crossing a
+  peer's write in a way forced by holding messages rather than by timing, and
+  judges the result against the epic's Stage A criteria;
+  `crossingMergeEdits` merges random pairs of real editor edits and checks
+  that each element stays as the side that changed it made it. They cost
+  about 30 s and 40 s of the leg on a loaded machine, and the kit they share
+  with the simulation is exercised in every PR. The timed simulation still
+  runs only for a measurement.
 - Every workspace config resolves `@miragon/*` through the aliases
   [`vitest.shared.ts`](../../vitest.shared.ts) generates from `tsconfig.base.json`
   paths, so test resolution cannot drift from the build's. They are anchored

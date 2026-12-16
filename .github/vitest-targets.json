@@ -98,6 +98,7 @@
                 "libs/element-ids/**",
                 "libs/modeler-core/src/modeler/bpmn/domain/crossingBpmnEdit.cases.json",
                 "libs/modeler-core/src/editorSession/domain/droppedEditFold.cases.json",
+                "resources/example-process/c8/restaurant-miranum-c8.bpmn",
                 "yarn.lock"
             ],
             "typecheck": "typecheck",
