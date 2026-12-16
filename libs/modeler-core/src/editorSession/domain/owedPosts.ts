@@ -39,13 +39,12 @@ export class OwedPosts {
         return "owe";
     }
 
+    /** A parked page is owed nothing: it boots with the newest text once shown. */
     postDocument(page: PageVisibility | undefined, hidden?: HiddenPageCost): DocumentDelivery {
-        if (!this.payable.has("document") || documentDelivery(page, hidden) === "shown") {
-            this.owed.delete("document");
-            return "shown";
-        }
-        this.owed.add("document");
-        return "hidden";
+        const delivery = this.payable.has("document") ? documentDelivery(page, hidden) : "shown";
+        if (delivery === "hidden") this.owed.add("document");
+        else this.owed.delete("document");
+        return delivery;
     }
 
     isOwed(kind: OwedPost): boolean {
