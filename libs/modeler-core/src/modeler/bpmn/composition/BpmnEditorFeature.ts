@@ -203,6 +203,8 @@ export class BpmnEditorFeature {
     private readonly panel: PropertiesPanelService;
     private readonly rulePackages: RulePackageLinting;
     private readonly rendering: DocumentRendering;
+    /** Where the core counts the revisions, it writes the script-tab edits no page takes. */
+    private readonly coreWritesUntakenEdits: boolean;
     private readonly switchSubscription?: { dispose(): void };
 
     constructor(
@@ -211,6 +213,7 @@ export class BpmnEditorFeature {
         contributions: BpmnEditorContributions,
     ) {
         this.rendering = extensions.rendering;
+        this.coreWritesUntakenEdits = coreCountsRevisions(extensions.rendering);
         this.bpmnService = new BpmnModelerService(
             ports.store,
             ports.documents,
@@ -228,10 +231,8 @@ export class BpmnEditorFeature {
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
                     : undefined,
-                // Only there the core writes a parked page's script-tab edits.
-                hiddenPages: coreCountsRevisions(extensions.rendering)
-                    ? extensions.documentSync
-                    : undefined,
+                // Parks only where the core writes them: a parked page takes no script-tab edit.
+                hiddenPages: this.coreWritesUntakenEdits ? extensions.documentSync : undefined,
             },
         );
         const loadedTemplateDirs = new LoadedTemplateDirs();
@@ -424,7 +425,7 @@ export class BpmnEditorFeature {
         }
         scriptEdits.serve(
             documentSync.droppedEdits,
-            coreCountsRevisions(this.rendering) ? this.bpmnService : undefined,
+            this.coreWritesUntakenEdits ? this.bpmnService : undefined,
         );
         documentSync.pendingEdits.serve(".bpmn", this.bpmnService, scriptEdits);
         return {
