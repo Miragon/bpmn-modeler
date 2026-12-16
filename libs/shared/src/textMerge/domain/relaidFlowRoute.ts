@@ -5,6 +5,7 @@ import {
     getRoundRectPath,
 } from "bpmn-js/lib/draw/BpmnRenderUtil";
 import BpmnLayouter from "bpmn-js/lib/features/modeling/BpmnLayouter";
+import ImportDockingFix from "bpmn-js/lib/features/modeling/behavior/ImportDockingFix";
 import DefaultRenderer from "diagram-js/lib/draw/DefaultRenderer";
 import {
     getMovedSourceAnchor,
@@ -12,10 +13,18 @@ import {
 } from "diagram-js/lib/features/modeling/cmd/helper/AnchorsHelper";
 import CroppingConnectionDocking from "diagram-js/lib/layout/CroppingConnectionDocking";
 import { getIntersections } from "diagram-js/lib/layout/LayoutUtil";
+import { getNewAttachPoint } from "diagram-js/lib/util/AttachUtil";
 
 export interface RoutePoint {
     readonly x: number;
     readonly y: number;
+}
+
+export interface RouteBox {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
 }
 
 /** A flow's end as the merged text draws it. */
@@ -36,6 +45,12 @@ export interface FlowRouteInput {
     readonly flowType: string;
     /** The route to re-lay, as the other side left it. */
     readonly route: readonly RoutePoint[];
+    /**
+     * The docking point behind each end of `route` as one modeler holds it
+     * (`original`, which a text does not keep: `importedDockings` and
+     * `movedDocking`); the ends themselves without.
+     */
+    readonly dockings?: { readonly source: RoutePoint; readonly target: RoutePoint };
     readonly source: RouteEnd;
     readonly target: RouteEnd;
     /** The direction of the pool the flow lies in; a process without a pool is horizontal. */
@@ -114,6 +129,7 @@ const connectionPath = (connection: unknown): string =>
 export function relaidFlowRoute({
     flowType,
     route,
+    dockings,
     source,
     target,
     horizontal,
@@ -141,8 +157,12 @@ export function relaidFlowRoute({
         ...standInOf(flowType),
         source: sourceShape,
         target: targetShape,
-        waypoints: route.map(({ x, y }) => ({ x, y })),
+        waypoints: route.map(({ x, y }): RoutePoint & { original?: RoutePoint } => ({ x, y })),
     };
+    if (dockings) {
+        connection.waypoints[0].original = { ...dockings.source };
+        connection.waypoints[connection.waypoints.length - 1].original = { ...dockings.target };
+    }
     const connectionStart = source.delta && getMovedSourceAnchor(connection, sourceShape, source.delta);
     const connectionEnd = target.delta && getMovedTargetAnchor(connection, targetShape, target.delta);
     // The registry only answers a pool's direction, which the parent above already gives.
@@ -166,4 +186,38 @@ export function relaidFlowRoute({
     if (!docks(sourceShape, true) || !docks(targetShape, false)) return undefined;
     const cropped = docking.getCroppedWaypoints(connection, sourceShape, targetShape) as RoutePoint[];
     return cropped.map(({ x, y }) => ({ x, y }));
+}
+
+/**
+ * The docking points bpmn-js gives a route's ends on import (ImportDockingFix:
+ * where the end segment's line crosses the centre cross of its shape), which a
+ * move then shifts.
+ */
+export function importedDockings(
+    route: readonly RoutePoint[],
+    source: RouteBox,
+    target: RouteBox,
+): { source: RoutePoint; target: RoutePoint } {
+    let fix: ((event: { element: unknown }) => void) | undefined;
+    new ImportDockingFix({
+        on: (_event: string, listener: typeof fix) => {
+            fix = listener;
+        },
+    } as never);
+    const connection = {
+        source,
+        target,
+        waypoints: route.map(({ x, y }): RoutePoint & { original?: RoutePoint } => ({ x, y })),
+    };
+    fix?.({ element: connection });
+    const [first, last] = [connection.waypoints[0], connection.waypoints[route.length - 1]];
+    return {
+        source: first.original ? { ...first.original } : { x: first.x, y: first.y },
+        target: last.original ? { ...last.original } : { x: last.x, y: last.y },
+    };
+}
+
+/** A docking point after its shape moved from `before` to `after`, as MoveHelper's anchors place it. */
+export function movedDocking(docking: RoutePoint, before: RouteBox, after: RouteBox): RoutePoint {
+    return getNewAttachPoint(docking, before, after);
 }

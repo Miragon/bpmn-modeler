@@ -129,7 +129,8 @@ describe("crossingFlowRoutes", () => {
         expect(crossingFlowRoutes({ base, ours: oursMovedSource, theirs: theirsBent })).toEqual([
             {
                 flowId: "Flow_1",
-                route: [point([200, 220]), point([250, 110]), point([300, 140])],
+                // Cropped from the import's dockings, the shapes' centres: the bend is diagonal.
+                route: [point([186, 180]), point([250, 110]), point([300, 125])],
             },
         ]);
     });
@@ -147,7 +148,7 @@ describe("crossingFlowRoutes", () => {
         expect(crossingFlowRoutes({ base, ours: oursBent, theirs: theirsWithRoute })).toEqual([
             {
                 flowId: "Flow_1",
-                route: [point([200, 140]), point([250, 170]), point([300, 220])],
+                route: [point([200, 155]), point([250, 170]), point([300, 195])],
             },
         ]);
     });

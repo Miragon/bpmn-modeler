@@ -1,5 +1,11 @@
 import type { CrossingEditSides } from "./crossingEdit";
-import { relaidFlowRoute, type RouteEnd, type RoutePoint } from "./relaidFlowRoute";
+import {
+    importedDockings,
+    movedDocking,
+    relaidFlowRoute,
+    type RouteEnd,
+    type RoutePoint,
+} from "./relaidFlowRoute";
 import { xmlAttribute, xmlTags } from "./xmlTags";
 
 interface Box {
@@ -173,6 +179,7 @@ export function crossingFlowRoutes({ base, ours, theirs }: CrossingEditSides): C
         const ends = baseDrawing.flows.get(flowId);
         if (!ends) continue;
         const route = derivedRoute(flowId, ends, baseDrawing, oursDrawing, theirsDrawing, {
+            base: baseEdge.points,
             ours: oursEdge.points,
             theirs: theirsEdge.points,
         });
@@ -187,7 +194,11 @@ function derivedRoute(
     base: RouteDrawing,
     ours: RouteDrawing,
     theirs: RouteDrawing,
-    routes: { readonly ours: RoutePoint[]; readonly theirs: RoutePoint[] },
+    routes: {
+        readonly base: RoutePoint[];
+        readonly ours: RoutePoint[];
+        readonly theirs: RoutePoint[];
+    },
 ): RoutePoint[] | undefined | "unrelated" {
     const endIds = [ends.source, ends.target];
     const reconnected = [ours, theirs].some((side) => {
@@ -226,9 +237,18 @@ function derivedRoute(
             delta: relaidMoved[index] ? { x: box.x - baseBox.x, y: box.y - baseBox.y } : undefined,
         };
     };
+    // One modeler keeps each end's docking from the import through a bend, and shifts it on a move.
+    const baseDockings = importedDockings(routes.base, baseBoxes[0]!, baseBoxes[1]!);
+    const [sourceDocking, targetDocking] = [baseDockings.source, baseDockings.target].map(
+        (docking, index) =>
+            relaidBy === "ours" && theirsMoved[index]
+                ? movedDocking(docking, baseBoxes[index]!, theirsBoxes[index]!)
+                : docking,
+    );
     return relaidFlowRoute({
         flowType: ends.type,
         route: relaidBy === "ours" ? routes.theirs : routes.ours,
+        dockings: { source: sourceDocking, target: targetDocking },
         source: endOf(0),
         target: endOf(1),
         horizontal: horizontalOf(base, ends.source),
