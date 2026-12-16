@@ -42,6 +42,12 @@ describe("PageImports", () => {
             lengths: [700, 900, 900],
             heavy: false,
         },
+        { case: "a slow import between quick ones", lengths: [100, 5000, 100], heavy: false },
+        {
+            case: "two slow imports around two quick ones",
+            lengths: [5000, 100, 100, 5000],
+            heavy: true,
+        },
         {
             case: "a page whose slow imports fell out of the samples",
             lengths: [5000, 5000, ...Array<number>(IMPORT_SAMPLES - 1).fill(100)],
@@ -59,6 +65,11 @@ describe("PageImports", () => {
     it.each<{ case: string; imports: (imports: PageImports) => PageImports; caughtUp: boolean }>([
         { case: "a page sent nothing yet", imports: (imports) => imports, caughtUp: false },
         { case: "a page sent a text", imports: (imports) => imports.posted(3), caughtUp: false },
+        {
+            case: "a page that reports an import it was not sent",
+            imports: (imports) => imports.imported(3, 100),
+            caughtUp: false,
+        },
         {
             case: "a page that imported an older text than it was sent",
             imports: (imports) => imports.posted(3).imported(2, 100),

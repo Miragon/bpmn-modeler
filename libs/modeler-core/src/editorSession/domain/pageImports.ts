@@ -50,10 +50,6 @@ export class PageImports {
     }
 
     get caughtUp(): boolean {
-        return (
-            this.postedRevision !== undefined &&
-            this.importedRevision !== undefined &&
-            this.importedRevision >= this.postedRevision
-        );
+        return (this.importedRevision ?? -Infinity) >= (this.postedRevision ?? Infinity);
     }
 }
