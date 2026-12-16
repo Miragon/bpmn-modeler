@@ -31,6 +31,9 @@ interface ServedModeler {
     readonly heldEdits?: HeldEdits;
 }
 
+/** A destructive flush keeps the page locked until it is released. */
+export type DocumentFlusher = Pick<PendingEditsFlush, "flushIntoDocument" | "release">;
+
 /**
  * Brings the host document up to date with the webview before it is persisted
  * or reloaded: panel input in its debounce or a sync still on its way leaves

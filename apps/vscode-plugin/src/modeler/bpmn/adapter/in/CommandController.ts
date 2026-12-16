@@ -25,7 +25,7 @@ import { ModelerPreferences } from "../../../../shared/port/ModelerPreferences";
 import { promptNewFileTarget } from "../../../../shared/adapter/in/newFileTarget";
 import { VsCodeTextEditor } from "../../../../shared/adapter/in/VsCodeTextEditor";
 import { BpmnLayoutService, ElementIdReviewService } from "@miragon/bpmn-modeler-core";
-import { NotifierPort, PendingEditsFlush, PickerPort } from "@miragon/bpmn-modeler-core";
+import { DocumentFlusher, NotifierPort, PickerPort } from "@miragon/bpmn-modeler-core";
 import { BpmnMigrationService } from "@miragon/bpmn-modeler-core";
 
 export const TOGGLE_CMD = "bpmn-modeler.toggleTextEditor";
@@ -53,8 +53,6 @@ export const GENERATE_ELEMENT_IDS_CMD = "bpmn-modeler.generateElementIds";
  * tab beside a hidden diagram the command would refuse, and the key stays VS Code's own.
  */
 export const BPMN_DIAGRAM_ACTIVE_WHEN = `activeCustomEditorId == '${BPMN_VIEW_TYPE}'`;
-
-export type DocumentFlusher = Pick<PendingEditsFlush, "flushIntoDocument" | "release">;
 
 /**
  * Registers and handles all VS Code command contributions for the modeler.

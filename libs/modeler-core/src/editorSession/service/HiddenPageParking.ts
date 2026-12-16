@@ -2,7 +2,7 @@ import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { DocumentFlushService } from "./DocumentFlushService";
 import { EditorSessionStore } from "./EditorSessionStore";
-import { PendingEditsFlush } from "./PendingEditsFlush";
+import { DocumentFlusher } from "./PendingEditsFlush";
 
 /** The renderer the page shares with the shown tabs may be busy importing one of them. */
 export const PARK_FLUSH_TIMEOUT_MS = 3_000;
@@ -22,7 +22,7 @@ export const PARK_FLUSH_TIMEOUT_MS = 3_000;
 export class HiddenPageParking {
     constructor(
         private readonly store: EditorSessionStore,
-        private readonly pendingEdits: Pick<PendingEditsFlush, "flushIntoDocument" | "release">,
+        private readonly pendingEdits: DocumentFlusher,
         private readonly flushes: Pick<DocumentFlushService, "settled">,
         private readonly render: (editorId: string) => Promise<unknown>,
         private readonly logger: LoggerPort,
