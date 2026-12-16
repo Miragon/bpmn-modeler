@@ -106,8 +106,118 @@ export function planSteps({
     });
 }
 
+/** How often a timed run's person picks each kind, relative to the others. */
+export type OpMix = Readonly<Partial<Record<OpKind, number>>>;
+
+export const TIMED_MIX: Readonly<Record<OpKind, number>> = {
+    rename: 3,
+    move: 2,
+    append: 1.5,
+    documentation: 1,
+    waypoint: 1,
+    replace: 0.5,
+    remove: 0.5,
+};
+
+/**
+ * `uniform` picks any element of the op's kind; `clustered` works near a
+ * home of each person's, close to the others' homes half the time, and
+ * follows the others' recent edits, as a team on one area of a model does.
+ */
+export type TargetFocus = "uniform" | "clustered";
+
+const CLUSTER = {
+    /** The share of ops within {@link CLUSTER.radius} of the person's home. */
+    home: 0.6,
+    /** The share of ops next to one of the others' last {@link CLUSTER.recent} ops. */
+    follow: 0.25,
+    radius: 2,
+    recent: 5,
+    /** The share of peers whose home lies within {@link CLUSTER.sharedRadius} of the previous person's. */
+    sharedHome: 0.5,
+    sharedRadius: 3,
+};
+
+export interface TimedOp extends PlannedOp {
+    /** Milliseconds from the run's start. */
+    readonly at: number;
+}
+
+export interface RunPlanInput {
+    readonly seed: number;
+    readonly graph: ModelGraph;
+    /** The local person and the peers. */
+    readonly people: number;
+    readonly durationMs: number;
+    readonly localMeanMs: number;
+    readonly peerMeanMs: number;
+    readonly focus?: TargetFocus;
+    readonly mix?: OpMix;
+}
+
+/**
+ * Every person's ops of a timed run, in time order. Each person's arrival
+ * times are drawn first from their own seeded sequence, as the rename-only
+ * runs drew them; kind and target follow from the same sequence.
+ */
+export function planRun({
+    seed,
+    graph,
+    people,
+    durationMs,
+    localMeanMs,
+    peerMeanMs,
+    focus = "uniform",
+    mix = TIMED_MIX,
+}: RunPlanInput): TimedOp[] {
+    const randoms = Array.from({ length: people }, (_, actor) =>
+        mulberry32(seed * 7919 + 1 + actor),
+    );
+    const arrivals = randoms
+        .flatMap((random, actor) =>
+            exponentialTimes(random, actor === 0 ? localMeanMs : peerMeanMs, durationMs).map(
+                (at) => ({ at, actor }),
+            ),
+        )
+        .sort((a, b) => a.at - b.at || a.actor - b.actor);
+    const targets = targetsOf(graph);
+    const homes = focus === "clustered" ? homesOf(mulberry32(seed * 7919), graph, people) : [];
+    const appended = new Map<number, string[]>();
+    const made = new Map<number, number>();
+    const planned: TimedOp[] = [];
+    for (const { at, actor } of arrivals) {
+        const random = randoms[actor];
+        const n = (made.get(actor) ?? 0) + 1;
+        made.set(actor, n);
+        const own = appended.get(actor) ?? [];
+        appended.set(actor, own);
+        const kinds = (Object.keys(mix) as OpKind[]).filter((kind) =>
+            kind === "remove" ? own.length > 0 : targets[kind].length > 0,
+        );
+        if (kinds.length === 0) continue;
+        const kind = weightedPick(random, kinds, mix);
+        const tag = actor === 0 ? `L${n}` : `P${actor}_${n}`;
+        const target =
+            kind === "remove"
+                ? (own.shift() ?? "")
+                : focus === "clustered"
+                  ? clusteredTarget(random, graph, targets[kind], {
+                        home: homes[actor],
+                        recent: planned
+                            .filter((op) => op.actor !== actor)
+                            .slice(-CLUSTER.recent)
+                            .map((op) => op.target),
+                    })
+                  : pick(random, targets[kind]);
+        if (kind === "append") own.push(appendedTaskId(tag));
+        const dy = (actor === 0 ? 1 : -1) * (40 + 20 * Math.floor(random() * 3));
+        planned.push({ tag, actor, kind, target, dy, at });
+    }
+    return planned;
+}
+
 /** A short hash of a plan, logged with each result so two runs can be told apart. */
-export function scheduleDigest(steps: readonly PlannedStep[]): string {
+export function scheduleDigest(steps: readonly unknown[]): string {
     let hash = 0x811c9dc5;
     for (const char of JSON.stringify(steps)) {
         hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193) >>> 0;
@@ -179,6 +289,58 @@ function appendsFirst(pairs: Array<{ readonly kind: OpKind }>): void {
         [pairs[i], pairs[next]] = [pairs[next], pairs[i]];
         i--;
     }
+}
+
+function weightedPick(random: () => number, kinds: readonly OpKind[], mix: OpMix): OpKind {
+    const total = kinds.reduce((sum, kind) => sum + (mix[kind] ?? 0), 0);
+    let left = random() * total;
+    for (const kind of kinds) {
+        left -= mix[kind] ?? 0;
+        if (left < 0) return kind;
+    }
+    return kinds[kinds.length - 1];
+}
+
+/** The elements `hops` neighbour steps from `from` or closer, `from` included. */
+function nearby(graph: ModelGraph, from: string, hops: number): Set<string> {
+    const reached = new Set([from]);
+    let edge = [from];
+    for (let hop = 0; hop < hops && edge.length > 0; hop++) {
+        edge = edge.flatMap((id) => [...graph.neighbours(id)].filter((next) => !reached.has(next)));
+        for (const id of edge) reached.add(id);
+    }
+    return reached;
+}
+
+function homesOf(random: () => number, graph: ModelGraph, people: number): string[] {
+    const nodes = graph.nodes.map((node) => node.id);
+    const homes: string[] = [];
+    for (let actor = 0; actor < people; actor++) {
+        const previous = homes.at(-1);
+        const shared = previous !== undefined && random() < CLUSTER.sharedHome;
+        const pool = shared
+            ? nodes.filter((id) => nearby(graph, previous, CLUSTER.sharedRadius).has(id))
+            : nodes;
+        homes.push(pick(random, pool));
+    }
+    return homes;
+}
+
+function clusteredTarget(
+    random: () => number,
+    graph: ModelGraph,
+    pool: readonly string[],
+    near: { readonly home: string; readonly recent: readonly string[] },
+): string {
+    const draw = random();
+    const area =
+        draw < CLUSTER.home
+            ? nearby(graph, near.home, CLUSTER.radius)
+            : draw < CLUSTER.home + CLUSTER.follow && near.recent.length > 0
+              ? nearby(graph, pick(random, near.recent), 1)
+              : undefined;
+    const inArea = area ? pool.filter((id) => area.has(id)) : [];
+    return pick(random, inArea.length > 0 ? inArea : pool);
 }
 
 function targetsOf(graph: ModelGraph): Record<Exclude<OpKind, "remove">, string[]> {

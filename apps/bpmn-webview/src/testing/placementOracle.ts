@@ -1,5 +1,5 @@
 import { type Expectation, type FactWrite, holds, type OpEffect } from "./crossingOps";
-import type { DroppedWebviewWrite } from "./emulatedExtensionHost";
+import type { DroppedWebviewWrite, HostNotice } from "./emulatedExtensionHost";
 import { type ChangedFact, changedFacts, elementFacts, type ElementFacts } from "./modelFacts";
 import type { ModelGraph } from "./modelGraph";
 
@@ -108,13 +108,15 @@ export function relationOf(a: OpEffect, b: OpEffect, graph: ModelGraph): Relatio
 export type Visibility = "named" | "covered" | "silent";
 
 /**
- * How the user learnt of a lost edit: `named` where a write that carried it,
- * against a base without it, was dropped into a notice's window, `covered`
- * where only into an open notice, which names it in the log alone.
+ * How the user learnt of a lost edit: `named` where a shown notice holds a
+ * dropped write that carried it against a base without it, or the page's
+ * report of a loss on its element; `covered` where such a write was dropped
+ * into an open notice only, which names it in the log alone.
  */
 export function visibilityOf(
     effect: OpEffect,
     dropped: readonly DroppedWebviewWrite[],
+    notices: readonly HostNotice[],
 ): Visibility {
     const holdsAll = (text: string) => {
         const facts = elementFacts(text);
@@ -122,17 +124,17 @@ export function visibilityOf(
             facts !== undefined && effect.expects.every((expectation) => holds(facts, expectation))
         );
     };
-    const carried = dropped.filter(
-        (write) => holdsAll(write.content) && !holdsAll(write.base ?? write.hostText),
-    );
-    if (
-        carried.some(
-            (write) => write.admission === "openWindow" || write.admission === "joinWindow",
-        )
-    ) {
-        return "named";
-    }
-    return carried.some((write) => write.admission === "coveredByOpenNotice")
+    const carries = (write: DroppedWebviewWrite) =>
+        holdsAll(write.content) && !holdsAll(write.base ?? write.hostText);
+    const named = notices
+        .flatMap((notice) => notice.losses)
+        .some((loss) =>
+            loss.via === "hostDrop"
+                ? carries(loss.write)
+                : loss.loss.elementId === effect.edit.target,
+        );
+    if (named) return "named";
+    return dropped.some((write) => write.admission === "coveredByOpenNotice" && carries(write))
         ? "covered"
         : "silent";
 }

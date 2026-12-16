@@ -8,6 +8,8 @@ export interface ImportRecord {
     readonly revision: number;
     /** The page's undoable edits when the import began, which the import clears. */
     readonly undoDepth: number;
+    /** `performance.now()` when the import began. */
+    readonly startedAt: number;
     doneAt?: number;
     error?: string;
 }
@@ -22,16 +24,19 @@ export class ImportLog {
     private represented = 0;
     private readonly waiting: Array<{ readonly text: string; readonly resolve: () => void }> = [];
     private importing: string | undefined;
+    private readonly commandStack: CommandStackInternals;
 
     constructor(surface: SurfaceServices, host: EmulatedExtensionHost) {
         const eventBus = surface.get<EventBus>("eventBus");
         const commandStack = surface.get<CommandStackInternals>("commandStack");
+        this.commandStack = commandStack;
         eventBus.on("import.parse.start", 10_000, (event: { xml: string }) => {
             this.importing = event.xml;
             this.records.push({
                 revision:
                     host.history.findLast((version) => version.text === event.xml)?.revision ?? -1,
                 undoDepth: commandStack._stackIdx + 1,
+                startedAt: performance.now(),
             });
         });
         eventBus.on("import.done", (event: { error?: unknown }) => {
@@ -51,6 +56,11 @@ export class ImportLog {
     /** The revision of the host text the page imported last. */
     get representedRevision(): number {
         return this.represented;
+    }
+
+    /** The edits the page can undo now. */
+    get undoDepth(): number {
+        return this.commandStack._stackIdx + 1;
     }
 
     /** Imports that cleared edits the page could still undo. */

@@ -97,6 +97,14 @@ interface Bo {
     readonly id: string;
     readonly name?: string;
     readonly $type: string;
+    readonly $attrs?: Readonly<Record<string, unknown>>;
+    readonly $descriptor?: {
+        readonly properties: ReadonlyArray<{
+            readonly name: string;
+            readonly isAttr?: boolean;
+            readonly ns: { readonly prefix: string; readonly localName: string };
+        }>;
+    };
     readonly extensionElements?: { readonly values?: Bo[] };
     readonly values?: Bo[];
     $instanceOf(type: string): boolean;
@@ -158,18 +166,25 @@ export function applyLocalEdit(
     const modeling = surface.get<Modeling>("modeling");
     const moddle = surface.get<Moddle>("moddle");
     const marker = markerOf(edit.tag);
+    const flowOf = (connection: Connection): GraphFlow => ({
+        id: connection.id,
+        source: connection.source.id,
+        target: connection.target.id,
+    });
     const flowsAt = (shape: Shape): GraphFlow[] =>
-        [...(shape.incoming ?? []), ...(shape.outgoing ?? [])].map((connection) => ({
-            id: connection.id,
-            source: connection.source.id,
-            target: connection.target.id,
-        }));
+        "waypoints" in shape
+            ? [flowOf(shape as Connection)]
+            : [...(shape.incoming ?? []), ...(shape.outgoing ?? [])].map(flowOf);
     // Read before the edit: a delete takes the element's flows with it.
     const flows = flowsAt(element);
-    const effect = (expects: Expectation[], created: string[] = []): OpEffect => ({
+    const effect = (
+        expects: Expectation[],
+        created: string[] = [],
+        changed: FactWrite[] = [],
+    ): OpEffect => ({
         edit,
         expects,
-        writes: writesOf(edit, flows, created),
+        writes: [...writesOf(edit, flows, created), ...changed],
     });
     try {
         return withSeededRandom(random, () => {
@@ -214,14 +229,16 @@ export function applyLocalEdit(
                 case "replace": {
                     const kind = replacementOf(kindOf(element.type));
                     if (!kind) return { skipped: `${element.type} has no replacement` };
-                    surface
+                    const replaced = surface
                         .get<{ replaceElement(element: Shape, target: { type: string }): Shape }>(
                             "bpmnReplace",
                         )
                         .replaceElement(element, { type: typeOf(kind) });
-                    return effect([
-                        { id: edit.target, fact: "tag", equals: `{${MODEL_NS}}${kind}` },
-                    ]);
+                    return effect(
+                        [{ id: edit.target, fact: "tag", equals: `{${MODEL_NS}}${kind}` }],
+                        [],
+                        attributesChanged(element.businessObject, replaced.businessObject),
+                    );
                 }
                 case "append": {
                     const id = appendedTaskId(edit.tag);
@@ -315,9 +332,11 @@ export function applyPeerEdit(
     const node = graph.nodes.find((candidate) => candidate.id === edit.target);
     const flow = graph.flows.find((candidate) => candidate.id === edit.target);
     if (!node && !flow) return { skipped: `${edit.target} is not in the text` };
-    const flowsAt = graph.flows.filter(
-        (candidate) => candidate.source === edit.target || candidate.target === edit.target,
-    );
+    const flowsAt = flow
+        ? [flow]
+        : graph.flows.filter(
+              (candidate) => candidate.source === edit.target || candidate.target === edit.target,
+          );
     const marker = markerOf(edit.tag);
     const done = (next: string, expects: Expectation[], created: string[] = []) => ({
         text: next,
@@ -399,16 +418,25 @@ function writesOf(
     return [{ id: edit.target, fact: "di.label" }, ...ownWritesOf(edit, flowsAt, created)];
 }
 
+// `flowsAt` holds a flow target itself, or a node target's flows.
 function ownWritesOf(
     edit: Edit,
     flowsAt: readonly GraphFlow[],
     created: readonly string[],
 ): FactWrite[] {
     const target = edit.target;
-    const flowGeometry = flowsAt.flatMap((flow) => [
-        { id: flow.id, fact: "di.waypoints" },
-        { id: flow.id, fact: "di.label" },
+    // bpmn-js moves the external label of a laid-out flow's end off the flow.
+    const endLabels = flowsAt.flatMap((flow) => [
+        { id: flow.source, fact: "di.label" },
+        { id: flow.target, fact: "di.label" },
     ]);
+    const flowGeometry = [
+        ...flowsAt.flatMap((flow) => [
+            { id: flow.id, fact: "di.waypoints" },
+            { id: flow.id, fact: "di.label" },
+        ]),
+        ...endLabels,
+    ];
     switch (edit.kind) {
         case "rename":
             return [{ id: target, fact: "attr:name" }];
@@ -417,9 +445,8 @@ function ownWritesOf(
         case "documentation":
             return [{ id: target, fact: "child:documentation" }];
         case "waypoint":
-            return [{ id: target, fact: "di.waypoints" }];
-        // The small model's tasks carry no attribute their replacement drops
-        // (peerEditFidelity); bpmn-js docks the flows at the new shape again.
+            return [{ id: target, fact: "di.waypoints" }, ...endLabels];
+        // bpmn-js docks the flows at the new shape again.
         case "replace":
             return [{ id: target, fact: "tag" }, { id: target, fact: "di.id" }, ...flowGeometry];
         case "removeAndUndo":
@@ -437,11 +464,33 @@ function ownWritesOf(
                     { id: flow.source, fact: "child:outgoing" },
                     { id: flow.target, fact: "child:incoming" },
                 ]),
+                ...endLabels,
             ];
         case "header":
         case "retries":
             return [{ id: target, fact: "child:extensionElements" }];
     }
+}
+
+// An attribute the new kind does not define, such as a user task's assignee, does not carry over.
+function attributesChanged(before: Bo, after: Bo): FactWrite[] {
+    const [was, is] = [attributesOf(before), attributesOf(after)];
+    return [...new Set([...was.keys(), ...is.keys()])]
+        .filter((name) => was.get(name) !== is.get(name))
+        .map((name) => ({ id: before.id, fact: `attr:${name}` }));
+}
+
+function attributesOf(bo: Bo): Map<string, unknown> {
+    const attributes = new Map<string, unknown>(Object.entries(bo.$attrs ?? {}));
+    for (const property of bo.$descriptor?.properties ?? []) {
+        if (!property.isAttr || !Object.hasOwn(bo, property.name)) continue;
+        const { prefix, localName } = property.ns;
+        attributes.set(
+            prefix === "bpmn" ? localName : `${prefix}:${localName}`,
+            (bo as unknown as Record<string, unknown>)[property.name],
+        );
+    }
+    return attributes;
 }
 
 function bendOf(first: Point, last: Point, dy: number): Point {
