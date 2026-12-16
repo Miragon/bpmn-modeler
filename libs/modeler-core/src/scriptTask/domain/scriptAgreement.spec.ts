@@ -391,6 +391,12 @@ describe("ScriptAgreement", () => {
             "a",
             { kind: "write" },
         ],
+        [
+            "keeps what it agreed on over a removal the page reported",
+            () => openedOnA().report(at(1, undefined)).next,
+            "x",
+            { kind: "refused", documentScript: "x" },
+        ],
     ])("%s", (_case, agreement, inDocument, decision) => {
         expect(agreement().decide(inDocument, "b")).toEqual(decision);
     });
