@@ -2250,7 +2250,8 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                     expect(host.notifier.logged("warning")).toEqual([]);
                 });
 
-                it("keeps an edit typed while the park flushes", async () => {
+                // The page would take it after it answered the flush, and go blank before it syncs it.
+                it("writes an edit typed while the park flushes into the document, not into the page", async () => {
                     const opened = await openSlowPage();
                     const { editor } = opened;
                     editor.hidePage({ keep: true });
@@ -2263,10 +2264,13 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         .at(-1)?.destructive;
 
                     await typeInTab(opened, "edit 1");
+                    const writtenDuringFlush = scriptOf(editor.content);
                     await pageSettled(opened);
                     await pageBoots(opened);
 
                     expect(flushPending).toBe(true);
+                    expect(writtenDuringFlush).toBe("edit 1");
+                    expect(editor.postedOfType("UpdateScriptContentQuery")).toEqual([]);
                     expect(editor.parkCount).toBe(1);
                     expect(scriptOf(editor.content)).toBe("edit 1");
                     expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
@@ -2274,6 +2278,29 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)?.content,
                     ).toBe(editor.content);
                     expect(await noticesAfter(opened)).toEqual([]);
+                });
+
+                it("unlocks the field of a tab closed while the park flushes on the page the park kept since its tab was shown", async () => {
+                    const opened = await openSlowPage();
+                    const { editor, scriptEditor, tabPath } = opened;
+                    editor.hidePage({ keep: true });
+                    await outsideChange(
+                        opened,
+                        renamed(scripted("edit 0"), "Check order", "Verify order"),
+                    );
+
+                    await scriptEditor.closeTabByUser(tabPath);
+                    editor.showPage();
+                    await pageSettled(opened);
+
+                    expect(editor.parkCount).toBe(0);
+                    expect(
+                        editor
+                            .postedOfType<UpdateOpenScriptEditorsQuery>(
+                                "UpdateOpenScriptEditorsQuery",
+                            )
+                            .at(-1)?.openScripts,
+                    ).toEqual([]);
                 });
 
                 it("keeps importing at the hidden cadence a page whose imports are quick", async () => {

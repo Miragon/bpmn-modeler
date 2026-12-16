@@ -268,6 +268,42 @@ describe("ElementIdReviewService with the host's own review panel", () => {
         expect(editor.posted).toEqual([new ElementIdProposalsQuery(["Process_1", "Activity_1"])]);
     });
 
+    // A park blanks the page once it flushed its edits; a rename it took meanwhile would go with it.
+    describe("renaming on a hidden page whose park flushes", () => {
+        async function parkingReview() {
+            const opened = await openReview();
+            opened.editor.hidePage({ keep: true });
+            const session = opened.host.store.captureEditorSession(opened.editor.id)!;
+            opened.host.store.beginPark(opened.editor.id, session);
+            return { ...opened, session };
+        }
+
+        it("renames on the page once the park gave up and kept it", async () => {
+            const { service, host, editor, session } = await parkingReview();
+
+            const applying = service.apply();
+            await Promise.resolve();
+            const postedDuringFlush = [...editor.posted];
+            host.store.abortPark(editor.id, session);
+            await applying;
+
+            expect(postedDuringFlush).toEqual([]);
+            expect(editor.posted).toEqual([new ApplyElementIdsQuery(["Process_1"])]);
+        });
+
+        it("asks the user to show the diagram once the park blanked its page", async () => {
+            const { service, host, editor, panel, session } = await parkingReview();
+
+            const applying = service.apply();
+            await Promise.resolve();
+            host.store.completePark(editor.id, session);
+            await applying;
+
+            expect(editor.posted).toEqual([]);
+            expect(panel.last?.message).toBe("Show order.bpmn to change its IDs.");
+        });
+    });
+
     it("asks a restarted page for the rows again, and no page without a review", async () => {
         const { service, host, editor } = await openReview();
         const other = host.openEditor("/work/other.bpmn");

@@ -4,6 +4,8 @@ import {
     DocumentFlushedCommand,
     DocumentFlushStatus,
     FlushDocumentQuery,
+    LanguageQuery,
+    UpdateOpenScriptEditorsQuery,
     UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
 
@@ -126,6 +128,56 @@ describe("HiddenPageParking", () => {
                 new UpdateScriptContentQuery("Task_Ship", "script-task", undefined, "edit"),
             ),
         ).resolves.toBe("sent");
+    });
+
+    // The page lives until the host blanks it, and nothing posts again to a page a park kept.
+    it.each<{ case: string; giveUp: () => void }>([
+        {
+            case: "its tab was shown",
+            giveUp: () => {
+                editor.showPage();
+                pageAnswers("clean");
+            },
+        },
+        { case: "it could not flush", giveUp: () => pageAnswers("unavailable") },
+    ])(
+        "posts to the page while it flushes, and the page keeps what a park kept since $case",
+        async ({ giveUp }) => {
+            const parked = parking.park(editor.id);
+            await settled();
+
+            const whileFlushing = await host.store.postUnlessUnloaded(
+                editor.id,
+                new UpdateOpenScriptEditorsQuery([]),
+            );
+            giveUp();
+            await parked;
+
+            expect(whileFlushing).toBe("sent");
+            expect(editor.parkCount).toBe(0);
+            expect(editor.postedOfType("UpdateOpenScriptEditorsQuery")).toHaveLength(1);
+        },
+    );
+
+    it("pays a language owed while hidden to the page a park kept since its tab was shown", async () => {
+        let locale = "en";
+        host.store.subscribeToOwedPostEvent(editor.id, "language", () =>
+            host.store.pushLanguage(editor.id, locale, host.notifier),
+        );
+        locale = "de";
+        host.store.pushLanguage(editor.id, locale, host.notifier);
+        const parked = parking.park(editor.id);
+        await settled();
+
+        editor.showPage();
+        await settled();
+        pageAnswers("clean");
+        await parked;
+
+        expect(editor.parkCount).toBe(0);
+        expect(
+            editor.postedOfType<LanguageQuery>("LanguageQuery").map((query) => query.locale),
+        ).toEqual(["de"]);
     });
 
     it.each<{ case: string; answer: () => void }>([

@@ -1046,6 +1046,16 @@ describe("EditorSessionStore", () => {
             expect(handle.posted).toEqual([aCommand]);
         });
 
+        // It lives until the host blanks it; one the park keeps would miss what was held back.
+        it("posts to a page while its park flushes", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+
+            await expect(store.postUnlessUnloaded(A_ID, anotherCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand, anotherCommand]);
+        });
+
         // A script tab's edit goes to the core's writer then, not into a page about to go blank.
         it("keeps what a reload would hold back while a park runs, and says the page owes its document", async () => {
             const { store, handle, session } = await openImported();
