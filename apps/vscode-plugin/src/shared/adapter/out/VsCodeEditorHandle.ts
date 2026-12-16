@@ -153,9 +153,9 @@ export class VsCodeEditorHandle implements EditorHandle {
 
     /**
      * @throws If the page is torn down while hidden, or if
-     *   `webview.postMessage` returns `false`. Only a page that is not retained
-     *   (DMN, Form) is torn down; callers detect this exact message to know the
-     *   page asks again once shown.
+     *   `webview.postMessage` returns `false`. A page that is not retained
+     *   (DMN, Form) is torn down while hidden, a parked BPMN page too; callers
+     *   detect this exact message to know the page asks again once shown.
      */
     async postMessage(message: Command | Query): Promise<boolean> {
         if (!canReceivePosts(this.pageVisibility.current())) {
