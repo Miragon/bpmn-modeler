@@ -2355,6 +2355,96 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                     },
                 );
 
+                const withScript = (xml: string, script: string) =>
+                    xml.replace(
+                        /<bpmn:script>[^<]*<\/bpmn:script>/,
+                        `<bpmn:script>${script}</bpmn:script>`,
+                    );
+                const onceDuringWrite =
+                    (peer: (content: string) => string) =>
+                    ({ editor }: OpenedWithTab) => {
+                        editor.changeDuringWrite = (content) => {
+                            editor.changeDuringWrite = undefined;
+                            return peer(content);
+                        };
+                    };
+                const onceAfterWrite =
+                    (peer: (content: string) => string) =>
+                    ({ editor }: OpenedWithTab) => {
+                        const write = editor.writeContent.bind(editor);
+                        vi.spyOn(editor, "writeContent").mockImplementationOnce(async (content) => {
+                            const outcome = await write(content);
+                            editor.changeDocument(peer(content));
+                            return outcome;
+                        });
+                    };
+                const wrapped = (content: string) => renamed(content, "Pack order", "Wrap order");
+
+                // The document then holds a text the hidden page never imported, whatever became of the write.
+                it.each<{
+                    peer: string;
+                    lands: (opened: OpenedWithTab) => void;
+                    written: { script: string; pack: string };
+                    next: string;
+                    notices: string[];
+                }>([
+                    {
+                        peer: "of another element lands during the core's write",
+                        lands: onceDuringWrite(wrapped),
+                        written: { script: "edit 1", pack: "Wrap order" },
+                        next: "edit 2",
+                        notices: [],
+                    },
+                    {
+                        peer: "of another element lands right after the core's write",
+                        lands: onceAfterWrite(wrapped),
+                        written: { script: "edit 1", pack: "Wrap order" },
+                        next: "edit 2",
+                        notices: [],
+                    },
+                    {
+                        peer: "of the script lands during the core's write",
+                        lands: onceDuringWrite((content) => withScript(content, "theirs")),
+                        written: { script: "theirs", pack: "Pack order" },
+                        next: "theirs and mine",
+                        notices: [
+                            `Your edit of the script of "Ship order" in order.bpmn was not written: the file's script changed at the same time, and the script tab now shows the file's script.`,
+                        ],
+                    },
+                ])(
+                    "writes the next tab edit into the document once the park gave up after a peer's edit $peer",
+                    async ({ lands, written, next, notices }) => {
+                        const opened = await openSlowPage();
+                        const { host, editor, page } = opened;
+                        editor.hidePage({ keep: true });
+                        await outsideChange(
+                            opened,
+                            renamed(scripted("edit 0"), "Check order", "Verify order"),
+                        );
+                        lands(opened);
+                        await typeInTab(opened, "edit 1");
+                        const afterWrite = editor.content;
+                        await vi.advanceTimersByTimeAsync(PARK_FLUSH_TIMEOUT_MS);
+                        await host.store.waitForEditorQueue(editor.id);
+                        const takesEdits = host.store.pageTakesEdits(editor.id);
+
+                        await typeInTab(opened, next);
+                        page.takeEditsAhead();
+                        await settled();
+                        await host.store.waitForEditorQueue(editor.id);
+
+                        expect({
+                            script: scriptOf(afterWrite),
+                            pack: nameOf(afterWrite, "Task_Pack"),
+                        }).toEqual(written);
+                        expect(takesEdits).toBe(false);
+                        expect(scriptOf(editor.content)).toBe(next);
+                        expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
+                        expect(nameOf(editor.content, "Task_Pack")).toBe(written.pack);
+                        expect(await noticesAfter(opened)).toEqual(notices);
+                    },
+                );
+
                 describe("once the park gave up after the core wrote a tab edit", () => {
                     async function behindTheCore() {
                         const opened = await openSlowPage();
