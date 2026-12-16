@@ -15,9 +15,9 @@ function median(values: readonly number[]): number {
  * What a session knows of its page's imports, from the page's reports: how
  * long they take, whether the page imported the last text it was sent, and
  * whether it holds the text the core left when it handled an edit for it.
- * Every BPMN page shares
- * one renderer, so a heavy page's import freezes the shown ones; a page that
- * imported all it was sent holds no text or edit that waits for an import.
+ * Every BPMN page shares one renderer, so a heavy page's import freezes the
+ * shown ones; a page that imported all it was sent holds no text or edit that
+ * waits for an import.
  */
 export class PageImports {
     private constructor(

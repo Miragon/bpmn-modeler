@@ -1097,17 +1097,22 @@ describe("BpmnModelerService rewriting the current text where the core counts th
             const takesEdits = () => host.store.pageTakesEdits(editor.id);
 
             await run(opened).catch(() => undefined);
-            const behind = takesEdits();
+            const beforeImport = takesEdits();
             host.store.pageImported(editor.id, revision - 1, 100);
-            const olderImported = takesEdits();
+            const afterOlderImport = takesEdits();
             host.store.pageImported(editor.id, revision, 100);
 
             expect({
                 revision: host.store.currentHostDocumentRevision(editor.id),
-                behind,
-                olderImported,
-                imported: takesEdits(),
-            }).toEqual({ revision, behind: false, olderImported: false, imported: true });
+                beforeImport,
+                afterOlderImport,
+                afterImport: takesEdits(),
+            }).toEqual({
+                revision,
+                beforeImport: false,
+                afterOlderImport: false,
+                afterImport: true,
+            });
         },
     );
 });
