@@ -30,9 +30,11 @@ import {
 } from "./modeler/bpmn/adapter/in/CommandController";
 import {
     DIAGRAM_HISTORY_KEY_WHEN,
+    DOCUMENT_HISTORY_KEY_WHEN,
     REDO_IN_DIAGRAM_CMD,
     UNDO_IN_DIAGRAM_CMD,
 } from "./modeler/bpmn/adapter/in/EditorHistoryController";
+import { DOCUMENT_HISTORY_COMMANDS } from "./modeler/bpmn/domain/editorHistoryRoute";
 import { BPMN_COMPARE, DMN_COMPARE } from "./diff/adapter/in/CompareController";
 import { bpmnDiffFormat, dmnDiffFormat } from "./composition/diffFeature";
 import { ELEMENT_XML_SCHEME } from "./diff/adapter/out/VsCodeElementXmlDiffView";
@@ -355,6 +357,45 @@ describe("package.json ↔ code contract", () => {
         }
     });
 
+    // While a BPMN tab is active the extension holds the built-in `undo` and `redo`, which the keys would reach.
+    it("binds the undo keys of a text input and the Explorer beside a BPMN tab to VS Code's own undo", () => {
+        const documentKeys = manifest.contributes.keybindings.filter(({ command }) =>
+            Object.values(DOCUMENT_HISTORY_COMMANDS).includes(command),
+        );
+        expect(documentKeys).toEqual([
+            {
+                command: DOCUMENT_HISTORY_COMMANDS.undo,
+                key: "ctrl+z",
+                mac: "cmd+z",
+                when: DOCUMENT_HISTORY_KEY_WHEN,
+            },
+            {
+                command: DOCUMENT_HISTORY_COMMANDS.redo,
+                key: "ctrl+shift+z",
+                mac: "cmd+shift+z",
+                when: DOCUMENT_HISTORY_KEY_WHEN,
+            },
+            {
+                command: DOCUMENT_HISTORY_COMMANDS.redo,
+                key: "ctrl+y",
+                mac: "cmd+y",
+                when: DOCUMENT_HISTORY_KEY_WHEN,
+            },
+        ]);
+        expect(DOCUMENT_HISTORY_KEY_WHEN).toBe(
+            `${BPMN_DIAGRAM_ACTIVE_WHEN} && inputFocus && !terminalFocus || ${BPMN_DIAGRAM_ACTIVE_WHEN} && filesExplorerFocus && config.explorer.enableUndo`,
+        );
+        // A contributed `undo` would show a second "Undo" in the palette.
+        for (const builtIn of ["undo", "redo"]) {
+            expect(
+                manifest.contributes.keybindings.filter(({ command }) => command === builtIn),
+            ).toEqual([]);
+            expect(
+                manifest.contributes.commands.filter(({ command }) => command === builtIn),
+            ).toEqual([]);
+        }
+    });
+
     // A tab beside Problems and Output, there only while a review is open.
     it("shows the element ID review in its own Panel tab while a review is open", () => {
         expect(manifest.contributes.viewsContainers.panel).toEqual([
@@ -561,8 +602,11 @@ describe("package.json ↔ code contract", () => {
         expect(new Set(declared)).toEqual(new Set(CODE_COMMAND_IDS));
     });
 
-    it("references only declared commands from menus and keybindings", () => {
-        const declared = new Set(manifest.contributes.commands.map((c) => c.command));
+    it("references only declared commands and VS Code's own undo from menus and keybindings", () => {
+        const declared = new Set([
+            ...manifest.contributes.commands.map((c) => c.command),
+            ...Object.values(DOCUMENT_HISTORY_COMMANDS),
+        ]);
 
         const referenced = [
             ...manifest.contributes.keybindings.map((k) => k.command),

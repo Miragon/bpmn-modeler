@@ -644,6 +644,24 @@
                 "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !filesExplorerFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && !inputFocus && !terminalFocus && !config.explorer.enableUndo"
             },
             {
+                "command": "default:undo",
+                "key": "ctrl+z",
+                "mac": "cmd+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && inputFocus && !terminalFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && filesExplorerFocus && config.explorer.enableUndo"
+            },
+            {
+                "command": "default:redo",
+                "key": "ctrl+shift+z",
+                "mac": "cmd+shift+z",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && inputFocus && !terminalFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && filesExplorerFocus && config.explorer.enableUndo"
+            },
+            {
+                "command": "default:redo",
+                "key": "ctrl+y",
+                "mac": "cmd+y",
+                "when": "activeCustomEditorId == 'bpmn-modeler.bpmn' && inputFocus && !terminalFocus || activeCustomEditorId == 'bpmn-modeler.bpmn' && filesExplorerFocus && config.explorer.enableUndo"
+            },
+            {
                 "command": "bpmn-modeler.toggleTextEditor",
                 "key": "ctrl+shift+e",
                 "when": "bpmn-modeler.openCustomEditors > 0"

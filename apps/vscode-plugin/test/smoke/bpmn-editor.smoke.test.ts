@@ -73,6 +73,18 @@ async function renameTask(webview: FrameLocator, file: string, name: string): Pr
     await expect.poll(async () => nameInText(await documentText(file), TASK_ID)).toBe(name);
 }
 
+/** A WorkspaceEdit of another extension, as designIQ applies a peer's change. */
+async function renameEndEventLikeAPeer(webview: FrameLocator): Promise<void> {
+    await vscode().replaceInDocuments("file", 'name="Order checked"', 'name="Order verified"');
+    await expect
+        .poll(() =>
+            webview
+                .locator(`.djs-element[data-element-id="${END_EVENT_ID}_label"] text`)
+                .textContent(),
+        )
+        .toContain("Order verified");
+}
+
 async function documentText(file: string): Promise<string | undefined> {
     return (await vscode().documentTexts("file")).find((document) => document.path === file)?.text;
 }
@@ -189,15 +201,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         const file = suite.file(BPMN_FILE);
         const webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
-        // A WorkspaceEdit of another extension, as designIQ applies a peer's change.
-        await vscode().replaceInDocuments("file", 'name="Order checked"', 'name="Order verified"');
-        await expect
-            .poll(() =>
-                webview
-                    .locator(`.djs-element[data-element-id="${END_EVENT_ID}_label"] text`)
-                    .textContent(),
-            )
-            .toContain("Order verified");
+        await renameEndEventLikeAPeer(webview);
         await vscode().takeDocumentChanges(file);
         await clickEmptyCanvas(webview);
 
@@ -216,14 +220,7 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
         const file = suite.file(BPMN_FILE);
         const webview = await suite.open(BPMN_FILE, diagramRendered);
         await renameTask(webview, file, RENAMED_TASK_NAME);
-        await vscode().replaceInDocuments("file", 'name="Order checked"', 'name="Order verified"');
-        await expect
-            .poll(() =>
-                webview
-                    .locator(`.djs-element[data-element-id="${END_EVENT_ID}_label"] text`)
-                    .textContent(),
-            )
-            .toContain("Order verified");
+        await renameEndEventLikeAPeer(webview);
         await vscode().takeDocumentChanges(file);
         await vscode().executeCommand("workbench.panel.markers.view.focus");
         await expect.poll(panelFocused).toBe(true);
@@ -274,6 +271,102 @@ describe("the BPMN editor of the packaged extension in a real VS Code", () => {
             .poll(async () => nameInText(await documentText(file), TASK_ID))
             .toBe(ORIGINAL_TASK_NAME);
         expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+    });
+
+    // VS Code's built-in undo and redo, which Ctrl+Z's binding does not reach.
+    it.each([
+        [
+            "Edit > Undo and Redo in the menu bar",
+            () => vscode().runMenuBarItem("Edit", "Undo"),
+            () => vscode().runMenuBarItem("Edit", "Redo"),
+        ],
+        [
+            "the palette's built-in Undo and Redo",
+            () => vscode().runCommand("Undo", { exact: true }),
+            () => vscode().runCommand("Redo", { exact: true }),
+        ],
+    ])(
+        "takes back nothing by %s after a peer-like outside change, and says once why",
+        async (_, undo, redo) => {
+            const file = suite.file(BPMN_FILE);
+            const webview = await suite.open(BPMN_FILE, diagramRendered);
+            await renameTask(webview, file, RENAMED_TASK_NAME);
+            await renameEndEventLikeAPeer(webview);
+            await vscode().takeDocumentChanges(file);
+
+            await undo();
+
+            await undoHistoryHint(webview, OUTSIDE_CHANGE_HINT).waitFor({ state: "visible" });
+            await redo();
+            await settle(webview);
+            const text = await documentText(file);
+            expect(nameInText(text, TASK_ID)).toBe(RENAMED_TASK_NAME);
+            expect(nameInText(text, END_EVENT_ID)).toBe("Order verified");
+            expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+        },
+    );
+
+    it("undoes an own edit by Edit > Undo, on the editor's own history, and redoes it by Edit > Redo", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await vscode().takeDocumentChanges(file);
+
+        await vscode().runMenuBarItem("Edit", "Undo");
+
+        await expect.poll(() => taskLabel(webview)).toBe(ORIGINAL_TASK_NAME);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(ORIGINAL_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+
+        await vscode().runMenuBarItem("Edit", "Redo");
+
+        await expect.poll(() => taskLabel(webview)).toBe(RENAMED_TASK_NAME);
+        await settle(webview);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+    });
+
+    it("undoes the typing in the Search input by Ctrl+Z, not the diagram, while the BPMN tab is active", async () => {
+        const file = suite.file(BPMN_FILE);
+        const webview = await suite.open(BPMN_FILE, diagramRendered);
+        await renameTask(webview, file, RENAMED_TASK_NAME);
+        await vscode().takeDocumentChanges(file);
+        await vscode().executeCommand("workbench.action.findInFiles");
+        const search = vscode()
+            .page.locator(".search-view .search-widget .search-container .monaco-inputbox .input")
+            .first();
+        await search.waitFor({ state: "visible" });
+        const before = await search.inputValue();
+        await vscode().page.keyboard.press("End");
+        // One character: the Search textarea's undo takes back one typed character per step.
+        await vscode().page.keyboard.type("o");
+        await expect.poll(() => search.inputValue()).toBe(`${before}o`);
+
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+z`);
+
+        await expect.poll(() => search.inputValue()).toBe(before);
+        await settle(webview);
+        expect(nameInText(await documentText(file), TASK_ID)).toBe(RENAMED_TASK_NAME);
+        expect(await vscode().takeDocumentChanges(file)).toEqual([]);
+    });
+
+    it("leaves Edit > Undo in the file's text tab VS Code's undo of the document", async () => {
+        const file = suite.file(BPMN_FILE);
+        await suite.open(BPMN_FILE, diagramRendered);
+        await vscode().openFileWith(file, "default");
+        const lines = vscode().page.locator(
+            ".editor-group-container.active .monaco-editor .view-lines",
+        );
+        // The reset before the test can leave a change record of its own.
+        await vscode().takeDocumentChanges(file);
+        await lines.click();
+        await vscode().page.keyboard.press(`${COMMAND_KEY}+End`);
+        await vscode().page.keyboard.press("Enter");
+        await expect.poll(() => vscode().takeDocumentChanges(file)).toEqual([{ reason: "edit" }]);
+
+        await vscode().runMenuBarItem("Edit", "Undo");
+
+        await expect.poll(() => vscode().takeDocumentChanges(file)).toEqual([{ reason: "undo" }]);
     });
 
     it("undoes and redoes an own edit after a tab switch, on the editor's own history", async () => {

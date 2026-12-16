@@ -12,8 +12,9 @@ host exchange documents is in [Webview protocol and sync](webview-protocol-and-s
 
 ## Decision
 
-Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor run the editor's own command stack, and its
-result is written as a normal edit, merged like any other ([Crossing edits](crossing-edits.md)).
+Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor, and Edit > Undo and Redo, run the editor's own
+command stack, and its result is written as a normal edit, merged like any other
+([Crossing edits](crossing-edits.md)).
 Rejected: VS Code's undo of the shared document. Its `custom-editor` handler takes every `undo`
 while a custom editor is active, checks no focus, and undoes the document's last change, whoever
 made it, so a co-writer's change came undone for everyone
@@ -39,15 +40,34 @@ made it, so a co-writer's change came undone for everyone
   and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
   active tab, since the palette can leave the panel inactive; a pane without a session gets VS
   Code's own undo.
-- **Not routed:** a click on Edit > Undo or Redo and the palette's built-in Undo stay the
-  document undo, so they can still take back a co-writer's change. No contribution point reaches
-  that menu, and the handler checks no focus. Nor does the key in the Explorer: VS Code undoes a
-  file operation there and, with none left, the document; no context key says whether one is
-  left. The user guide says both. Cost: a text field in another extension's webview view gets the
-  diagram's undo while a BPMN tab is active, since the workbench sees the frame, not the field, so
-  `inputFocus` is false. The extension's own Deploy and Add-ons views keep the chord in a text field
-  for its text undo (`installTextUndoKeyGuard`, the text half of the editor's guard)
-  ([#3127](https://github.com/Miragon/bpmn-modeler/issues/3127)).
+- **The menu's undo is the diagram's too** ([#3071](https://github.com/Miragon/bpmn-modeler/issues/3071)).
+  VS Code's Edit > Undo and Redo, the palette's Undo and Redo and a code editor's context-menu Undo run
+  the built-in `undo` and `redo`, which no contribution point reaches. An extension may register a
+  command under a built-in id, and the last registration wins; so while the active tab is a BPMN
+  editor with a session, the extension holds `undo` and `redo` and takes the keys' step. Any other
+  case, and a code editor's context-menu undo, which names its text (`editorHistoryRoute`), goes on to
+  `default:undo` and `default:redo`, VS Code's own; so does Undo in Diagram without a diagram, which
+  would otherwise call itself. Held only while a BPMN tab is active, so a text editor's undo takes no
+  extension host round trip. The keys the diagram binding leaves out would now reach the held `undo`,
+  so a text input (not the terminal) and the Explorer, unless `explorer.enableUndo` is off, bind them
+  to `default:undo` and `default:redo`. The desktop app's Edit menu runs Theia's `core.undo`, which a
+  plugin's `undo` never reaches: there an undo handler between Theia's custom-editor handler (190) and
+  a DOM input's (1000) sends a BPMN tab's step to Undo in Diagram. Rejected: writing the old text back
+  after VS Code reports an undo (every listener and designIQ already saw the revert, the write-back is
+  a second broadcast, and the next Edit > Undo reverts it again), and a non-text custom editor with its
+  own undo edits (the sync rests on the shared text document, which designIQ edits). Costs: it rests
+  on two undocumented VS Code behaviours, the last registration winning and the `default:` ids, both
+  present from 1.60 to 1.152 and held by the smoke suite; another extension holding `undo` in the same
+  extension host refuses the takeover (logged once; the keys still route); with the focus in a text
+  input or the Explorer, Edit > Undo and the palette's Undo undo the diagram, as the extension host
+  cannot read the focus; and the `default:undo` bindings outrank a more specific built-in binding of
+  the keys in an input while a BPMN tab is active.
+- **Not routed:** the key in the Explorer: VS Code undoes a file operation there and, with none left,
+  the document; no context key says whether one is left. The user guide says so. Cost: a text field
+  in another extension's webview view gets the diagram's undo while a BPMN tab is active, since the
+  workbench sees the frame, not the field, so `inputFocus` is false. The extension's own Deploy and
+  Add-ons views keep the chord in a text field for its text undo (`installTextUndoKeyGuard`, the text
+  half of the editor's guard) ([#3127](https://github.com/Miragon/bpmn-modeler/issues/3127)).
 - **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
@@ -219,8 +239,10 @@ last outside change or rebuild, and an undo to the saved text leaves the tab dir
 
 Undo is held by `undoHistoryReset.spec.ts`, `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`,
 `textUndoKeyGuard.spec.ts`, the two views' `textUndo.browser.spec.ts`,
-`undoAfterOutsideChange.browser.spec.ts`, `EditorHistoryController.spec.ts`, the manifest contract
-and the `bpmn-editor` VS Code smoke suite. The hidden cadence is held by `importThrottle.spec.ts`,
+`undoAfterOutsideChange.browser.spec.ts`, `editorHistoryRoute.spec.ts`,
+`EditorHistoryController.spec.ts`, the manifest contract, the desktop app's
+`bpmn-undo-redo-handler.spec.ts` and the `bpmn-editor` VS Code smoke suite, which runs Edit > Undo
+and the palette's Undo. The hidden cadence is held by `importThrottle.spec.ts`,
 `pageVisibility.spec.ts`, `owedPosts.spec.ts` and the hidden-page cases of
 `peerChangeStream.browser.spec.ts` and `peerChangeScript.browser.spec.ts`; the parking by
 `pageImports.spec.ts`, `HiddenPageParking.spec.ts`, the store's and `VsCodeEditorHandle`'s specs,

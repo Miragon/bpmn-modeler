@@ -72,6 +72,7 @@ The other hosts do not combine edits yet:
 
 <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> undoes only what you did in this editor, never a co-writer's change.
 <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Y</kbd> redoes it.
+**Edit > Undo** and **Edit > Redo** in the menu bar and the Command Palette's own **Undo** and **Redo** do the same.
 [Canvas and shortcuts](/vscode/features/canvas#undo) has the details.
 
 - A change from outside clears the history. The first undo or redo that then finds nothing says _Undo history was
@@ -82,8 +83,6 @@ The other hosts do not combine edits yet:
 
 These still undo the file's last change, whoever made it, so they can take back a co-writer's change:
 
-- **Edit > Undo** in the menu bar and the Command Palette's own **Undo**. Use the keys or **Undo in Diagram** instead
-  ([#3071](https://github.com/Miragon/bpmn-modeler/issues/3071)).
 - The keys in the VS Code Explorer. There they undo a file operation and, with none left, the file's last change. With
   `explorer.enableUndo` turned off, they act on the diagram there too.
 - The keys in the DMN and form editors ([#3073](https://github.com/Miragon/bpmn-modeler/issues/3073)).
