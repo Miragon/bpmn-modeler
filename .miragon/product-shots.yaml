@@ -72,7 +72,6 @@ products:
         selector: body
   - id: bpmn-orca
     target: orca
-    badge: Experimental
     title: BPMN
     claim: Processes and decisions from plain .bpmn and .dmn files, edited by you
       and your agents.
