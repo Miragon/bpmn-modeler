@@ -54,7 +54,7 @@ Every command starts with **Miragon BPMN Modeler:**, and the [configuration page
 - **Documentation:** every feature, setting and limit is explained at [miragon.github.io/bpmn-modeler](https://miragon.github.io/bpmn-modeler/).
 - **Bugs and ideas:** [open an issue](https://github.com/Miragon/bpmn-modeler/issues). Set the log level of the **bpmn.modeler** output channel to **Debug** (**Developer: Set Log Level…**), reproduce the problem and paste the channel; credentials are never logged.
 - **Changes:** see the [changelog](https://github.com/Miragon/bpmn-modeler/blob/main/apps/vscode-plugin/CHANGELOG.md).
-- **Other editors:** the same modeler runs in [IntelliJ](https://plugins.jetbrains.com/plugin/32634-miragon-bpmn-modeler), as a [desktop app](https://miragon.github.io/bpmn-modeler/download) and, experimental, in [Orca](https://miragon.github.io/bpmn-modeler/orca/getting-started).
+- **Other editors:** the same modeler runs in [IntelliJ](https://plugins.jetbrains.com/plugin/32634-miragon-bpmn-modeler), as a [desktop app](https://miragon.github.io/bpmn-modeler/download) and, as an early version, in [Orca](https://miragon.github.io/bpmn-modeler/orca/getting-started).
 
 ## Contributing
 

@@ -41,10 +41,13 @@ export {
     type CrossingEditVerdict,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";
-export { bpmnNodeOwnerId } from "./textMerge/domain/bpmnNodeOwner";
 export {
     type MixableBpmnProperty,
     type MixedBpmnProperty,
     mixedBpmnProperties,
 } from "./textMerge/domain/mixedBpmnProperties";
 export { flowsDetachedByMerge } from "./textMerge/domain/flowAttachment";
+export {
+    bpmnElementIdsChangedBetween,
+    elementsMisplacedByMerge,
+} from "./textMerge/domain/bpmnElementBlocks";

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.1](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.10.0...orca-v0.10.1) (2026-12-16)
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the lint issue list readable in dark mode ([#3158](https://github.com/Miragon/bpmn-modeler/issues/3158)) [sync 5c0c81c] ([efa61ca](https://github.com/Miragon/bpmn-modeler/commit/efa61ca7f073f1402561fbc35814e7859e8f7049))
+* **orca-plugin:** drop experimental from the plugin name ([#3166](https://github.com/Miragon/bpmn-modeler/issues/3166)) [sync d09e08c] ([aa69cdb](https://github.com/Miragon/bpmn-modeler/commit/aa69cdb8e8ac27fd3d318a8f7873b3c227d56f5b))
+
 ## [0.10.0](https://github.com/Miragon/bpmn-modeler/compare/orca-v0.9.0...orca-v0.10.0) (2026-12-14)
 
 

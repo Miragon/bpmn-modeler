@@ -466,7 +466,7 @@ describe("droppedEditLogLine", () => {
         ["lineBound", "one of the changes takes more than 1000 line edits"],
         [
             "invalidMerge",
-            "merged, it would not be a valid BPMN diagram, would change its engine or would draw a connection off its shapes",
+            "merged, it would not be a valid BPMN diagram, would change its engine, would draw a connection off its shapes or would move a change into another element",
         ],
         [
             "sameProperty",
