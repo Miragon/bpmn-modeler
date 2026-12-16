@@ -142,7 +142,9 @@ function setUp(
                       typeof options.review === "function" ? options.review(host) : options.review,
               }),
     });
+    // A booted page asks for its document before its plugins, so a reloaded page takes posts again.
     const requestPlugins = async (editor: FakeEditorHandle) => {
+        host.store.pageAskedForDocument(editor.id);
         await feature.editorContribution.commandHandlers.GetBpmnPluginsCommand(
             new GetBpmnPluginsCommand(),
             editor.id,

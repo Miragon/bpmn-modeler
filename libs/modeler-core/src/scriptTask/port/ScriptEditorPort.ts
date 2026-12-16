@@ -49,8 +49,4 @@ export interface ScriptEditorPort {
     updateTabVariables(editorId: string, tabPaths: readonly string[]): void;
     /** The editor closed: closes its tabs and deletes its script files. */
     closeEditorTabs(editorId: string, tabs: ReadonlyArray<readonly [string, OpenScriptTab]>): void;
-    /** What the tab holds now, or its file once the tab closed; `undefined` when neither reads. */
-    readTabContent(tabPath: string): Promise<string | undefined>;
-    /** Whether a tab still shows `tabPath`. */
-    isTabShown(tabPath: string): boolean;
 }

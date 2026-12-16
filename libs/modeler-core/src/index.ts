@@ -333,7 +333,6 @@ export * from "./scriptTask/service/ScriptContentStream";
 export * from "./scriptTask/service/ScriptFileStore";
 export * from "./scriptTask/service/ScriptTabService";
 export * from "./scriptTask/service/ScriptTargetResolver";
-export * from "./scriptTask/service/ScriptXmlService";
 export * from "./scriptTask/service/scriptBatch";
 export * from "./scriptTask/composition/ScriptEditorFeature";
 

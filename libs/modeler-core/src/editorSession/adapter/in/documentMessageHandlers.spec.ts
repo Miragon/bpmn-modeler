@@ -23,12 +23,21 @@ function createService(rendered = true) {
     };
 }
 
+function recordingStore(steps: string[] = []) {
+    return { pageAskedForDocument: (editorId: string) => steps.push(`asked ${editorId}`) };
+}
+
 describe("displayDocumentHandler", () => {
     it("logs readiness only when the document actually rendered", async () => {
         const service = createService();
         const notifier = new RecordingNotifier();
 
-        await displayDocumentHandler(service, notifier, "Dmn modeler is ready")(GET_FILE, EDITOR);
+        await displayDocumentHandler(
+            service,
+            notifier,
+            "Dmn modeler is ready",
+            recordingStore(),
+        )(GET_FILE, EDITOR);
 
         expect(service.display).toHaveBeenCalledWith(EDITOR);
         expect(notifier.logged("debug")).toEqual(["Dmn modeler is ready"]);
@@ -37,9 +46,32 @@ describe("displayDocumentHandler", () => {
     it("does not log when rendering was skipped", async () => {
         const notifier = new RecordingNotifier();
 
-        await displayDocumentHandler(createService(false), notifier, "ready")(GET_FILE, EDITOR);
+        await displayDocumentHandler(
+            createService(false),
+            notifier,
+            "ready",
+            recordingStore(),
+        )(GET_FILE, EDITOR);
 
         expect(notifier.logs).toEqual([]);
+    });
+
+    it("tells the store the page asked for its document before it renders it", async () => {
+        const steps: string[] = [];
+        const service = createService();
+        service.display.mockImplementation(async (editorId: string) => {
+            steps.push(`rendered ${editorId}`);
+            return true;
+        });
+
+        await displayDocumentHandler(
+            service,
+            new RecordingNotifier(),
+            "ready",
+            recordingStore(steps),
+        )(GET_FILE, EDITOR);
+
+        expect(steps).toEqual([`asked ${EDITOR}`, `rendered ${EDITOR}`]);
     });
 });
 

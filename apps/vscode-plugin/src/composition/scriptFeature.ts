@@ -7,7 +7,6 @@ import {
     ScriptEditorFeature,
     ScriptFileStore,
     ScriptVariableStore,
-    ScriptXmlService,
 } from "@miragon/bpmn-modeler-core";
 import { canonicalPath } from "../shared/domain/canonicalPath";
 import { ScriptCompletionProvider } from "../scriptTask/adapter/in/ScriptCompletionProvider";
@@ -39,12 +38,7 @@ export function register(
         (path) => Uri.file(path).fsPath,
     );
 
-    const vsCodeScriptEditor = new VsCodeScriptEditor(
-        scriptFiles,
-        deps.vsSettings,
-        deps.notifier,
-        new ScriptXmlService(),
-    );
+    const vsCodeScriptEditor = new VsCodeScriptEditor(scriptFiles, deps.vsSettings, deps.notifier);
     vsCodeScriptEditor.register(context);
 
     // The "Generate Script Files for Script Tasks" palette command only posts the query;

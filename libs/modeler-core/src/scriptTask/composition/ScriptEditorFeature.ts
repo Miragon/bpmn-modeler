@@ -7,6 +7,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 
 import { NotifierPort, PickerPort } from "../../kernel/port/hostPorts";
+import { CoreWrittenEdits } from "../../editorSession/port/CurrentTextWriter";
 import { EditorContribution } from "../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
 import { ScriptEditorPort } from "../port/ScriptEditorPort";
@@ -49,7 +50,10 @@ export class ScriptEditorFeature {
         | UpdateScriptSourceCommand
         | UpdateScriptVariablesCommand
         | GetBpmnModelerSettingCommand
-    >;
+    > & {
+        /** The script tabs' edits no page takes, written by the BPMN editor that owns the document. */
+        readonly document: CoreWrittenEdits;
+    };
 
     constructor({
         store,
@@ -81,6 +85,10 @@ export class ScriptEditorFeature {
                 GetBpmnModelerSettingCommand: resyncScriptEditorsHandler(scriptTabs),
             },
             participant: new ScriptEditorParticipant(scriptTabs, variables),
+            document: {
+                serve: (report, writer) => scriptTabs.serveDocument(report, writer),
+                drain: (editorId) => scriptTabs.drain(editorId),
+            },
         };
     }
 }
