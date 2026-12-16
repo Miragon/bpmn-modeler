@@ -59,6 +59,8 @@ export function bootstrapWebview(webviewPanel: WebviewPanel, page: WebviewPage):
     return webviewPanel;
 }
 
+export function parkWebview(_webviewPanel: WebviewPanel): void {}
+
 function editorHtml(page: EditorPage, webview: Webview, extensionUri: Uri): string {
     switch (page.viewType) {
         case BPMN_VIEW_TYPE:

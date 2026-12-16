@@ -110,6 +110,10 @@ export function dmnModelerHtml(webview: Webview, extensionUri: Uri, page: DmnPag
         `;
 }
 
+export function parkedEditorHtml(_webview: Webview): string {
+    return "";
+}
+
 /** The empty root the webview mounts its page into. */
 function editorRoot(initialPanelVisible: boolean): string {
     const collapsed = initialPanelVisible ? "" : ` ${INITIALLY_COLLAPSED_PANEL_ATTRIBUTE}=""`;

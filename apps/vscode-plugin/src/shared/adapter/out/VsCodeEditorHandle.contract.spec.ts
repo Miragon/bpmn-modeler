@@ -4,6 +4,7 @@ import { EndOfLine, type TextDocument, type WebviewPanel } from "vscode";
 import { ModelerSettingsSnapshot, settingKeyOf } from "@miragon/bpmn-modeler-core";
 import {
     describeEditorHandleContract,
+    describePageVisibilityContract,
     EditorHandleContractDocument,
     EditorHandleContractFixture,
 } from "@miragon/bpmn-modeler-core/testing";
@@ -51,6 +52,7 @@ vi.mock("vscode", () => ({
 // `create` keeps the panel the bootstrap returns, which is the one VS Code handed over.
 vi.mock("./bootstrapWebview", () => ({
     bootstrapWebview: (panel: unknown) => panel,
+    parkWebview: () => undefined,
 }));
 
 interface FakeRange {
@@ -244,3 +246,30 @@ describeEditorHandleContract(
     "VsCodeEditorHandle retained when hidden",
     vsCodeEditorFixture(true),
 );
+
+for (const retainContextWhenHidden of [true, false]) {
+    describePageVisibilityContract(
+        `VsCodeEditorHandle's page, retained ${retainContextWhenHidden}`,
+        () => {
+            const panel = new FakeWebviewPanel(retainContextWhenHidden);
+            const document = new FakeTextDocument(
+                Uri.file("/work/order.bpmn"),
+                "",
+                new Emitter<unknown>(),
+            );
+            const handle = VsCodeEditorHandle.create(
+                "bpmn",
+                document.uri.toString(),
+                panel as unknown as WebviewPanel,
+                document as unknown as TextDocument,
+            );
+            return {
+                report: handle.pageVisibility,
+                keepsPageWhenHidden: retainContextWhenHidden,
+                hideTab: () => panel.show({ active: false, visible: false }),
+                showTab: () => panel.show({ active: true, visible: true }),
+                ...(retainContextWhenHidden && { parkTab: () => void handle.park() }),
+            };
+        },
+    );
+}

@@ -172,6 +172,10 @@ export class VsCodeEditorHandle implements EditorHandle {
         });
     }
 
+    park(): boolean {
+        return false;
+    }
+
     /** Loads only below the webview's `localResourceRoots`, which hold the plugin cache. */
     webviewUrlOf(path: string): string {
         return this.panel.webview.asWebviewUri(toUri(path)).toString();
