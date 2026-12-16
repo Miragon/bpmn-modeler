@@ -247,8 +247,10 @@ replay the same way; each logs one result line.
   `peerEditFidelity.browser.spec.ts` pins that the two change the same facts.
   `judgePlacement` (`placementOracle.ts`) reads the facts each edit must leave
   (`modelFacts.ts`), and the spec fails on `criteriaViolations`
-  (`crossingCriteria.ts`). It also logs how many imports cleared the undo
-  history. `VITE_PEER_STEPS_SEEDS=1-20` runs more seeds.
+  (`crossingCriteria.ts`). Every step ends in an import, so
+  `importsClearingUndo` equals the steps; one closing local edit, held from
+  the document, gives the undo-all of the C9 check something to undo
+  (`undone` 1). `VITE_PEER_STEPS_SEEDS=1-20` runs more seeds.
 - `crossingMergeEdits.browser.spec.ts` (`CROSSING_MERGE_RESULT`): random
   pairs of real edits on separate halves of a twin-task chain and the C8
   example, merged by `mergeCrossingEdit` and the emulated gate; every admitted

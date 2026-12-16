@@ -53,7 +53,12 @@ aliases and conventions.
   deterministic parts run in every `test` and so in each PR's browser leg:
   `peerChangeCrossingSteps` plays 28 seeded steps, each local edit crossing a
   peer's write in a way forced by holding messages rather than by timing, and
-  judges the result against the epic's Stage A criteria;
+  judges the result against the epic's Stage A criteria. Its C9 check (undo
+  never reverts a peer's change) is narrow: every step ends in an import,
+  which clears the undo history, so its count of imports that cleared undo is
+  one per step by construction and undo can only take back one closing local
+  edit made after the last import. How often undo is lost in real use, which
+  only the timed simulation could count, is not measured yet.
   `crossingMergeEdits` merges random pairs of real editor edits and checks
   that each element stays as the side that changed it made it. They cost
   about 30 s and 40 s of the leg on a loaded machine, and the kit they share

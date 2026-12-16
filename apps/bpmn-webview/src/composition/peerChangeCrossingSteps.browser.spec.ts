@@ -171,14 +171,30 @@ async function playSteps(seed: number, opened: string, steps: readonly PlannedSt
     restorePost();
 
     const canvas = await exportOf(webview);
+    // A step's peer write ends in an import, which clears the undo history:
+    // this edit gives the undo-all below something to undo. The document never gets it.
+    host.holdPageWrites();
+    const closing = local(
+        {
+            tag: "L_undo",
+            actor: 0,
+            kind: "rename",
+            target: modelGraph(canvas).nodes[0]?.id ?? "",
+            dy: 0,
+        },
+        steps.length + 1,
+    );
+    const beforeUndo = await exportOf(webview);
     const commandStack = surface.get<CommandStack>("commandStack");
     let undone = 0;
     for (; commandStack.canUndo() && undone < 100; undone++) commandStack.undo();
     const afterUndo = await exportOf(webview);
     const imported = imports.records.length;
-    const sinceLastImport = localLandings.filter((landing) => landing.importsBefore === imported);
+    const sinceLastImport = [...localLandings, ...(closing ? [closing] : [])].filter(
+        (landing) => landing.importsBefore === imported,
+    );
     const undoReverts = unexplained(
-        changedFacts(elementFacts(canvas) ?? new Map(), elementFacts(afterUndo) ?? new Map()),
+        changedFacts(elementFacts(beforeUndo) ?? new Map(), elementFacts(afterUndo) ?? new Map()),
         sinceLastImport.map((landing) => landing.effect),
     );
     webview.dispose();
@@ -286,6 +302,7 @@ describe("peer writes crossing local edits, step by step", () => {
             console.log(`PEER_STEPS_RESULT ${JSON.stringify(summary)}`);
 
             expect(criteriaViolations(counts)).toEqual([]);
+            expect(run.undone).toBeGreaterThan(0);
             expect(run.unsettled).toEqual([]);
             expect(counts.crossings).toBeGreaterThanOrEqual(8);
         },
