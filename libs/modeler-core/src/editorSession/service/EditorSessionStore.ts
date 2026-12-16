@@ -515,10 +515,16 @@ export class EditorSessionStore {
         if (state && !handle.reloadsAfterFlush) state.reloading = true;
     }
 
-    /** A park of this exact session starts: only its flush reaches the page from here on. */
-    beginPark(editorId: string, session: object): void {
+    /**
+     * A park of this exact session starts: no document render or post that
+     * {@link postUnlessUnloaded} holds back reaches the page from here on.
+     * `false`, and nothing starts, while another park of it runs.
+     */
+    beginPark(editorId: string, session: object): boolean {
         const state = this.stateOf(editorId, session);
-        if (state) state.parking = true;
+        if (!state || state.parking) return false;
+        state.parking = true;
+        return true;
     }
 
     /**

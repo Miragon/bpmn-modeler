@@ -10,8 +10,9 @@ export const PARK_FLUSH_TIMEOUT_MS = 3_000;
 /**
  * Parks a heavy page kept hidden: has the host blank it until shown, when it
  * boots with the newest text. Nothing the page holds may be lost, so the park
- * keeps every post back from the page, waits for a save's flush on its way,
- * and flushes the page's edits into the document destructively first. A park
+ * keeps the document renders and the script-tab edits back from the page,
+ * waits for a save's flush on its way, and flushes the page's edits into the
+ * document destructively first. A park
  * that cannot be sure of the page, or finds the tab shown, gives up and renders
  * the newest text instead.
  *
@@ -19,8 +20,6 @@ export const PARK_FLUSH_TIMEOUT_MS = 3_000;
  * its own write, and a render that asks for a park may run inside the queue.
  */
 export class HiddenPageParking {
-    private readonly parking = new Set<string>();
-
     constructor(
         private readonly store: EditorSessionStore,
         private readonly pendingEdits: Pick<PendingEditsFlush, "flushIntoDocument" | "release">,
@@ -29,20 +28,14 @@ export class HiddenPageParking {
         private readonly logger: LoggerPort,
     ) {}
 
-    /** A second park for the editor while one runs is ignored: renders meanwhile answer `parked`. */
+    /**
+     * A second park while one flushes is ignored: that park ends rendering the
+     * newest text, or the page boots with it. One asked for once that park gave
+     * up runs, since the render that asked for it posted nothing.
+     */
     async park(editorId: string): Promise<void> {
         const session = this.store.captureEditorSession(editorId);
-        if (!session || this.parking.has(editorId)) return;
-        this.parking.add(editorId);
-        try {
-            await this.parkSession(editorId, session);
-        } finally {
-            this.parking.delete(editorId);
-        }
-    }
-
-    private async parkSession(editorId: string, session: object): Promise<void> {
-        this.store.beginPark(editorId, session);
+        if (!session || !this.store.beginPark(editorId, session)) return;
         // A destructive flush would cancel the save's as unavailable, and the save would miss the edit.
         await this.flushes.settled(editorId);
         const flushed = await this.pendingEdits.flushIntoDocument(editorId, {

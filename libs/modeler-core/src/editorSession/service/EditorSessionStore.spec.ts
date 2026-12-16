@@ -1093,6 +1093,21 @@ describe("EditorSessionStore", () => {
             expect(store.owesDocument(A_ID)).toBe(false);
         });
 
+        it("begins one park of a session at a time, and none of a replaced session", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+
+            const first = store.beginPark(A_ID, session);
+            const whileRunning = store.beginPark(A_ID, session);
+            store.abortPark(A_ID, session);
+            const afterAbort = store.beginPark(A_ID, session);
+            store.abortPark(A_ID, session);
+            store.register(new FakeEditorHandle(A_PATH));
+            const replaced = store.beginPark(A_ID, session);
+
+            expect([first, whileRunning, afterAbort, replaced]).toEqual([true, false, true, false]);
+        });
+
         it("takes posts again once a park is abandoned", async () => {
             const { store, handle, session } = await openImported();
             handle.hidePage({ keep: true });
