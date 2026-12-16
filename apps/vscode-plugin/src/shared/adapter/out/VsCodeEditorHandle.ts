@@ -255,13 +255,6 @@ export class VsCodeEditorHandle implements EditorHandle {
         return onDidChangeModelerSetting(callback);
     }
 
-    /**
-     * The gate is the file system's writability, not the `file:` scheme: a
-     * document served by a custom, writable FileSystemProvider (a collaborative
-     * `bpm-live:` model, `memfs:`, …) is as editable as one on disk, and VS Code
-     * answers for every registered provider. `undefined` means no provider is
-     * known for the scheme (e.g. `untitled:`) — refused, as before.
-     */
     private bootstrap(): void {
         bootstrapWebview(this.panel, {
             viewType: this.viewType,
@@ -269,6 +262,13 @@ export class VsCodeEditorHandle implements EditorHandle {
         });
     }
 
+    /**
+     * The gate is the file system's writability, not the `file:` scheme: a
+     * document served by a custom, writable FileSystemProvider (a collaborative
+     * `bpm-live:` model, `memfs:`, …) is as editable as one on disk, and VS Code
+     * answers for every registered provider. `undefined` means no provider is
+     * known for the scheme (e.g. `untitled:`) — refused, as before.
+     */
     private assertWritableFileSystem(verb: string, adjective: string): void {
         const scheme = this.document.uri.scheme;
         if (scheme !== "file" && workspace.fs.isWritableFileSystem(scheme) !== true) {
