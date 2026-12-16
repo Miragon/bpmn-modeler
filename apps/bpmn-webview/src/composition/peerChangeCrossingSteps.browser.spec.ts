@@ -16,6 +16,7 @@ import { ImportLog } from "../testing/importLog";
 import { interceptMethod } from "../testing/interceptMethod";
 import { changedFacts, elementFacts } from "../testing/modelFacts";
 import { modelGraph } from "../testing/modelGraph";
+import { NOTICE_DELAY_MS } from "../testing/noticeFold";
 import {
     driftBetween,
     judgePlacement,
@@ -24,7 +25,7 @@ import {
     unexplained,
     visibilityOf,
 } from "../testing/placementOracle";
-import { IMPORT_TIMEOUT_MS, untilQuiescent } from "../testing/syncTiming";
+import { IMPORT_TIMEOUT_MS, pause, untilQuiescent } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -206,6 +207,8 @@ async function playSteps(seed: number, opened: string, steps: readonly PlannedSt
         changedFacts(elementFacts(beforeUndo) ?? new Map(), elementFacts(afterUndo) ?? new Map()),
         sinceLastImport.map((landing) => landing.effect),
     );
+    // A drop of the last step opens its notice only after the fold's delay.
+    await pause(NOTICE_DELAY_MS);
     webview.dispose();
     return {
         host,
@@ -254,7 +257,7 @@ describe("peer writes crossing local edits, step by step", () => {
                         tag: op.effect.edit.tag,
                         kind: op.effect.edit.kind,
                         relation: crossedBy ? relationOf(op.effect, crossedBy, graph) : "different",
-                        visibility: visibilityOf(op.effect, host.droppedWrites),
+                        visibility: visibilityOf(op.effect, host.droppedWrites, host.notices),
                         crossedBy: crossedBy && `${crossedBy.edit.kind} ${crossedBy.edit.target}`,
                     };
                 });

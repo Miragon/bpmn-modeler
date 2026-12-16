@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { generateLargeC7Model } from "../../../../scripts/perf/largeBpmnModel.mjs";
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import {
     applyLocalEdit,
@@ -129,6 +130,40 @@ describe("a peer's text edits against the same edits in the editor", () => {
                 changedBy(appended, await inEditor(appended, edit)),
             );
             expect(changedBy(peerText, await readBack(peerText))).toEqual([]);
+        }
+    });
+
+    it("replace in the editor names the attributes the new kind does not carry", async () => {
+        const assigned = opened.replace(
+            'id="Task_CheckOrder"',
+            'id="Task_CheckOrder" camunda:assignee="demo"',
+        );
+        const edit: Edit = {
+            tag: "L1",
+            actor: 0,
+            kind: "replace",
+            target: "Task_CheckOrder",
+            dy: 0,
+        };
+        const { text, effect } = await editedInEditor(assigned, edit);
+
+        expect(changedBy(assigned, text)).toContain("Task_CheckOrder attr:camunda:assignee");
+        expect(unexplainedBy(assigned, text, effect)).toEqual([]);
+    });
+
+    it("an edit next to a gateway changes only the facts its writes name, its label included", async () => {
+        const row = await readBack(generateLargeC7Model({ rows: 1, perRow: 12 }).xml);
+        const graph = modelGraph(row);
+        const nearGateways = graph.nodes
+            .filter((node) => node.kind === "exclusiveGateway")
+            .flatMap((node) => [node.id, ...graph.neighbours(node.id)]);
+        for (const kind of ["move", "waypoint", "append", "replace", "documentation"] as const) {
+            for (const target of targetsOf(kind, row).filter((id) => nearGateways.includes(id))) {
+                const edit: Edit = { tag: "L1", actor: 0, kind, target, dy: 60 };
+                const { text, effect } = await editedInEditor(row, edit);
+
+                expect(unexplainedBy(row, text, effect), `${kind} ${target}`).toEqual([]);
+            }
         }
     });
 

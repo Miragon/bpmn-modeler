@@ -203,30 +203,49 @@ host text) and `editorGestures.ts` (page-coordinate pointer steps, label and
 panel typing).
 
 `peerChangeCrossingSim.browser.spec.ts` is the crossing simulation: simulated
-live-sync peers write while a person edits, in real time, and each run logs one
-`PEER_SIM_RESULT {json}` line with the share of local edits lost, their causes
-and what designIQ's line merges (`mergeTextsByLine` in `libs/shared`, the
-others in `src/testing/lineMerge.ts`) and ours (`ourHost`: `mergeCrossingEdit`
-in `libs/shared`, before the host's gate) would have kept. Its `misplaced` counts
-kept edits that are not in the element they were made on, and `mergedWrites`
-checks each text the host merged with `misplacedElements`
-(`src/testing/mergedModel.ts`); the pairs' `placed=` and `totals` do the same
-per merge. It is skipped unless `VITE_PEER_SIM=1`, so `test` and CI never run
-it. Run it from the repository
+live-sync peers write while a person edits, in real time. Every person draws
+edits from `TIMED_MIX` (`planRun` in `src/testing/crossingSchedule.ts`): the
+local one through bpmn-js, the peers as text (`crossingOps.ts`). Each run is
+judged by `judgePlacement` and fails on `criteriaViolations`, as the stepped
+spec below; a loss counts as visible only where a notice the emulated host
+showed (`host.notices`) names it. It logs one `PEER_SIM_RESULT {json}` line:
+the counts, each loss with its relation, visibility and cause, the undo
+figures (`importsPerMinute`, `undoClearsPerMinute`, `undoDepthAtEdit`, and the
+undo-all check's `undone` and `reverts`), and what designIQ's line merges
+(`mergeTextsByLine` in `libs/shared`, the others in `src/testing/lineMerge.ts`)
+and ours (`ourHost`: `mergeCrossingEdit` before the host's gate) make of each
+write the host dropped. `mergedWrites` checks each text the host merged with
+`misplacedElements` (`src/testing/mergedModel.ts`). It is skipped unless
+`VITE_PEER_SIM=1`, so `test` never runs it; the nightly workflow
+`.github/workflows/crossing-sim.yml` does (below). Run it from the repository
 root on an otherwise idle machine, since a busy one delays its timers and
 changes the crossings:
 
 ```bash
-VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours$' VITE_PEER_SIM_SEEDS=1 \
+VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours-clustered$' VITE_PEER_SIM_SEEDS=1 \
   corepack yarn vitest run --project bpmn-webview-browser --silent=false \
   apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts
 ```
 
+`corepack yarn workspace @miragon/bpmn-modeler-webview test:crossing` runs the
+same file, with the same variables.
+
 | Variable | Default | Sets |
 | --- | --- | --- |
-| `VITE_PEER_SIM_ONLY` | every configuration | a regex on `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`; the baseline is `^(small\|medium500\|large2000)-n[24]-P(3\|10)s-ours$`, `^pairs$` runs the timing-free pairs of edits |
-| `VITE_PEER_SIM_SEEDS` | `1,2,3,4,5` | the seeds, one run each per configuration |
+| `VITE_PEER_SIM_ONLY` | every configuration | a regex on `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`, plus `-clustered` where the people work near each other; the baseline is `^(small\|medium500\|large2000)-n[24]-P(3\|10)s-ours$` (uniform targets), `^pairs$` runs the timing-free pairs of edits |
+| `VITE_PEER_SIM_SEEDS` | `1,2,3,4,5` | the seeds, a list or a range as `0-30`, one run each per configuration |
 | `VITE_PEER_SIM_DURATION_MS` | `60000` | how long each run edits; a local edit comes every 3 s on average |
+| `VITE_PEER_SIM_KINDS` | `TIMED_MIX` | the edit kinds, comma-separated; `rename` replays the rename-only runs measured before |
+| `VITE_PEER_SIM_MERGE` | merge | `0` has the host drop a crossing write, as IntelliJ does |
+| `VITE_PEER_SIM_OUT` | none | a folder, relative to `apps/bpmn-webview`, that gets each run's result as `<config>-seed<seed>.json` |
+
+`crossing-sim.yml` is not a required check. Each night it runs
+`^(small|medium500)-n4-P3s-ours-clustered$` on seeds 1-3, each Monday the
+uniform baseline of the three sizes on seeds 0-30, one runner per
+configuration; `workflow_dispatch` takes `only`, `seeds` and `duration-ms`.
+`.github/scripts/crossing-sim-summary.mjs` writes the job summary from the
+result files, which the run also uploads. A red run names its seed: replay it
+locally with the command above.
 
 Each result's `usedJSHeapSizeMB` is Chromium's `performance.memory`, which is
 stale and bucketed in a plain run like the one above: do not read a flat figure
@@ -260,11 +279,10 @@ replay the same way; each logs one result line.
 A failing seed replays alone: its log line names the edits. To read why an
 edit was judged lost, log `judgePlacement`'s `ops` with their `failed` facts.
 
-A run takes its duration plus the boots and an import check per merged text:
-one 60 s run on the small model took 66 s, a 20 s run on the 2000-node model
-29 s (measured on a loaded machine). 600 local edits per configuration, about
-30 runs of 60 s, take about 33 minutes each; the 12 baseline configurations take
-hours, so run them alone.
+A timed run takes its duration plus the boots, the settle and the judging:
+one 60 s run on the small or the 500-node model took 66 to 70 s (measured on a
+loaded machine). 600 local edits per configuration, about 30 runs of 60 s, take
+about 35 minutes each; the 21 configurations take hours, so run them alone.
 
 While a webview is live its own error listener takes every uncaught page
 error, so Vitest fails no test on one: assert on `host.loggedErrors`, or on

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { applyPeerEdit, type Edit, isSkipped, type OpEffect } from "./crossingOps";
-import type { DroppedWebviewWrite } from "./emulatedExtensionHost";
+import type { DroppedWebviewWrite, HostNotice } from "./emulatedExtensionHost";
 import { modelGraph } from "./modelGraph";
 import { renameElement } from "./peerEdits";
 import { driftBetween, judgePlacement, relationOf, visibilityOf } from "./placementOracle";
@@ -122,6 +122,8 @@ describe("relationOf", () => {
         ["adjacent", "documentation", "Task_CheckOrder", "rename", "Task_CheckOrder"],
         ["adjacent", "move", "EndEvent_OrderShipped", "rename", "EndEvent_OrderShipped"],
         ["different", "rename", "StartEvent_OrderReceived", "rename", "EndEvent_OrderShipped"],
+        ["different", "rename", "StartEvent_OrderReceived", "move", "Task_ShipOrder"],
+        ["different", "move", "Task_ShipOrder", "rename", "StartEvent_OrderReceived"],
     ] as const)("%s: %s %s against %s %s", (relation, kindA, targetA, kindB, targetB) => {
         expect(
             relationOf(
@@ -149,15 +151,61 @@ describe("visibilityOf", () => {
         admission,
     });
 
+    const shown = (...writes: DroppedWebviewWrite[]): HostNotice[] => [
+        { at: 0, losses: writes.map((write) => ({ via: "hostDrop", write })) },
+    ];
+
+    it("names a loss a shown notice holds", () => {
+        const opened = drop(rename.text, "openWindow");
+        const joined = drop(rename.text, "joinWindow");
+
+        expect(visibilityOf(rename.effect, [opened], shown(opened))).toBe("named");
+        expect(
+            visibilityOf(
+                rename.effect,
+                [drop(rename.text, "coveredByOpenNotice"), joined],
+                shown(drop(OPENED, "openWindow"), joined),
+            ),
+        ).toBe("named");
+    });
+
+    it("names a loss the page reported on the edit's element", () => {
+        const notices: HostNotice[] = [
+            {
+                at: 0,
+                losses: [
+                    {
+                        via: "pageLoss",
+                        loss: {
+                            edit: "gesture",
+                            reason: "outsideChange",
+                            elementId: "Task_CheckOrder",
+                        },
+                    },
+                ],
+            },
+        ];
+
+        expect(visibilityOf(rename.effect, [], notices)).toBe("named");
+    });
+
+    it("reads a drop into a window whose notice never showed as silent", () => {
+        expect(visibilityOf(rename.effect, [drop(rename.text, "openWindow")], [])).toBe("silent");
+    });
+
     it.each([
-        ["named", [drop(rename.text, "openWindow")]],
-        ["named", [drop(rename.text, "coveredByOpenNotice"), drop(rename.text, "joinWindow")]],
         ["covered", [drop(rename.text, "coveredByOpenNotice")]],
-        ["silent", [drop(OPENED, "openWindow")]],
-        ["silent", [{ ...drop(rename.text, "openWindow"), base: rename.text }]],
+        ["silent", [drop(OPENED, "coveredByOpenNotice")]],
+        ["silent", [{ ...drop(rename.text, "coveredByOpenNotice"), base: rename.text }]],
         ["silent", []],
     ] as const)("%s", (visibility, dropped) => {
-        expect(visibilityOf(rename.effect, dropped)).toBe(visibility);
+        expect(visibilityOf(rename.effect, dropped, [])).toBe(visibility);
+    });
+
+    it("reads a shown drop of a write without the edit as silent", () => {
+        const other = drop(OPENED, "openWindow");
+
+        expect(visibilityOf(rename.effect, [other], shown(other))).toBe("silent");
     });
 });
 

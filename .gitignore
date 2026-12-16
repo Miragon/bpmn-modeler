@@ -90,3 +90,4 @@ docs/.vitepress/cache
 # The built Orca plugin (`build` in apps/orca-plugin) and its test screenshots.
 apps/orca-plugin/plugin/
 apps/orca-plugin/test-results/
+apps/bpmn-webview/crossing-sim-results/
