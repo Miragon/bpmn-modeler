@@ -167,6 +167,51 @@ describe("PageImports", () => {
             imports: (imports) => imports.coreHandled(4).booted().coreHandled(5),
             takesEdits: false,
         },
+        {
+            case: "a page whose sync the core merged into a change that crossed it",
+            imports: (imports) => imports.posted(3).imported(3, 100).synced("merged", 4),
+            takesEdits: false,
+        },
+        {
+            case: "a page that imported the merge of its sync",
+            imports: (imports) => imports.synced("merged", 4).posted(4).imported(4, 100),
+            takesEdits: true,
+        },
+        {
+            case: "a page that imported the text before the merge of its sync",
+            imports: (imports) => imports.posted(3).synced("merged", 4).imported(3, 100),
+            takesEdits: false,
+        },
+        {
+            case: "a page whose merged sync came after the core handled an edit",
+            imports: (imports) =>
+                imports.coreHandled(4).synced("merged", 5).posted(4).imported(4, 100),
+            takesEdits: false,
+        },
+        {
+            case: "a page whose sync the core wrote",
+            imports: (imports) => imports.posted(3).imported(3, 100).synced("applied", 4),
+            takesEdits: true,
+        },
+        {
+            case: "a page whose sync the document already held merged",
+            imports: (imports) => imports.posted(3).imported(3, 100).synced("alreadyMerged", 4),
+            takesEdits: true,
+        },
+        {
+            case: "a page whose sync the core refused to merge",
+            imports: (imports) =>
+                imports
+                    .posted(3)
+                    .imported(3, 100)
+                    .synced({ refusedMerge: "sameLines", editedElements: [] }, 4),
+            takesEdits: true,
+        },
+        {
+            case: "a page that booted after the core merged its sync",
+            imports: (imports) => imports.synced("merged", 4).booted(),
+            takesEdits: true,
+        },
     ])("lets $case take edits: $takesEdits", ({ imports, takesEdits }) => {
         expect(imports(PageImports.none()).takesEdits).toBe(takesEdits);
     });
@@ -180,6 +225,7 @@ describe("PageImports", () => {
         const before = afterImports(1200);
         before.posted(9).imported(9, 100).booted();
         before.coreHandled(10);
+        before.synced("merged", 11);
 
         expect([before.heavy, before.caughtUp, before.takesEdits]).toEqual([true, true, true]);
     });

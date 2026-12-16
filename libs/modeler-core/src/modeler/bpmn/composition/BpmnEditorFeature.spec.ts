@@ -2189,6 +2189,8 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 await pageSettled(opened);
                 await typeInTab(opened, "edit 1");
 
+                // The page holds its edit on another text than the merge, so the core writes
+                // the keystroke; its writer drops the camunda namespace no element uses.
                 expect(editor.content).toBe(
                     movedShip(
                         verified(
@@ -2199,7 +2201,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                             ),
                             20,
                         ),
-                    ),
+                    ).replace(' xmlns:camunda="http://camunda.org/schema/1.0/bpmn"', ""),
                 );
                 expect(await noticesAfter(opened)).toEqual([]);
                 expect(host.notifier.logged("warning")).toEqual([]);

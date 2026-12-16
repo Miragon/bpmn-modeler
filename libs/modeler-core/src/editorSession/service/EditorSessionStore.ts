@@ -269,6 +269,7 @@ export class EditorSessionStore {
         const state = this.stateOf(editorId, session);
         if (!state) return;
         state.pageSyncBase.processed(edit, outcome);
+        state.imports = state.imports.synced(outcome, state.hostDocumentRevision);
         if (documentHoldsSync(outcome)) state.pageEditsFrom = state.hostDocumentRevision;
     }
 
@@ -514,10 +515,11 @@ export class EditorSessionStore {
      * `unloaded` otherwise: the caller writes the edit into the document
      * itself, or asks the user to show the diagram. While a park flushes the
      * page, an edit it took would go with it once the host blanks it; a page
-     * that has not imported the text the core left when it handled an edit
-     * would sync the edit over that text. `waitsForPage` waits for the park
-     * to end and for a live page to import that text, then posts to it; a
-     * page blanked, reloaded or closed meanwhile answers `unloaded`.
+     * that has not imported the text the core left when it handled an edit,
+     * or merged the page's sync into, would sync the edit over that text.
+     * `waitsForPage` waits for the park to end and for a live page to import
+     * that text, then posts to it; a page blanked, reloaded or closed
+     * meanwhile answers `unloaded`.
      *
      * @throws If the post fails for any other reason.
      */

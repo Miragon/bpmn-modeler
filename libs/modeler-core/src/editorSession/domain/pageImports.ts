@@ -1,3 +1,5 @@
+import { DocumentSyncOutcome, mergedIntoDocument } from "./documentWrite";
+
 /** A page whose recent imports take longer than this, by their median, is heavy. */
 export const PARK_ABOVE_MS = 1_000;
 /** A heavy page is light again once that median falls below this, so a page near the threshold does not flap. */
@@ -14,7 +16,8 @@ function median(values: readonly number[]): number {
 /**
  * What a session knows of its page's imports, from the page's reports: how
  * long they take, whether the page imported the last text it was sent, and
- * whether it holds the text the core left when it handled an edit for it.
+ * whether it holds every revision the core wrote with an edit of it the page
+ * does not hold as its text.
  * Every BPMN page shares one renderer, so a heavy page's import freezes the
  * shown ones; a page that imported all it was sent holds no text or edit that
  * waits for an import.
@@ -25,7 +28,7 @@ export class PageImports {
         readonly heavy: boolean,
         private readonly postedRevision: number | undefined,
         private readonly importedRevision: number | undefined,
-        private readonly coreHandledRevision: number | undefined,
+        private readonly unheldEditRevision: number | undefined,
     ) {}
 
     static none(): PageImports {
@@ -39,7 +42,7 @@ export class PageImports {
             this.heavy,
             revision,
             this.importedRevision,
-            this.coreHandledRevision,
+            this.unheldEditRevision,
         );
     }
 
@@ -54,19 +57,22 @@ export class PageImports {
             heavy,
             this.postedRevision,
             importedRevision,
-            this.coreHandledRevision,
+            this.unheldEditRevision,
         );
     }
 
     /** The core handled an edit the page did not take, and left the document at `revision`. */
     coreHandled(revision: number): PageImports {
-        return new PageImports(
-            this.samples,
-            this.heavy,
-            this.postedRevision,
-            this.importedRevision,
-            Math.max(this.coreHandledRevision ?? revision, revision),
-        );
+        return this.withUnheldEdit(revision);
+    }
+
+    /**
+     * The core processed the page's sync, which left the document at
+     * `revision`: a sync it merged into a change that crossed it is an edit
+     * the page holds on another text than the merge.
+     */
+    synced(outcome: DocumentSyncOutcome, revision: number): PageImports {
+        return mergedIntoDocument(outcome) ? this.withUnheldEdit(revision) : this;
     }
 
     /**
@@ -81,17 +87,28 @@ export class PageImports {
     /**
      * Whether an edit may go to the page: it would apply the edit to the text
      * it holds and sync it at that text's revision, so a page that has not
-     * imported the text the core left would sync over the edit the core
-     * wrote or set the tab to, and the core keeps handling them.
+     * imported every revision the core wrote with an edit of it, handled for
+     * it or merged from its sync, would sync over that edit or set the tab
+     * back, and the core keeps handling its edits.
      */
     get takesEdits(): boolean {
         return (
-            this.coreHandledRevision === undefined ||
-            (this.importedRevision ?? -Infinity) >= this.coreHandledRevision
+            this.unheldEditRevision === undefined ||
+            (this.importedRevision ?? -Infinity) >= this.unheldEditRevision
         );
     }
 
     get caughtUp(): boolean {
         return (this.importedRevision ?? -Infinity) >= (this.postedRevision ?? Infinity);
+    }
+
+    private withUnheldEdit(revision: number): PageImports {
+        return new PageImports(
+            this.samples,
+            this.heavy,
+            this.postedRevision,
+            this.importedRevision,
+            Math.max(this.unheldEditRevision ?? revision, revision),
+        );
     }
 }
