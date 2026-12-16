@@ -78,6 +78,15 @@ export function parseFlushReply(message: {
         : { status, content, ...revision };
 }
 
+/**
+ * Whether the page drained every edit it held into its reply: not when it
+ * could not flush, nor when a host text waited or imported, since the page
+ * then keeps the host's text and holds an edit made meanwhile back with it.
+ */
+export function drainedEveryEdit(reply: FlushReply): boolean {
+    return reply.status === "flushed" || reply.status === "clean";
+}
+
 /** What a host writes into its document for a flush reply. */
 export function decideFlushWrite(
     reply: FlushReply,

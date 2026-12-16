@@ -10,6 +10,7 @@ import {
     DiffReadyCommand,
     DiffSelectionChangedCommand,
     DocumentFlushedCommand,
+    DocumentImportedCommand,
     ElementIdProposalsCommand,
     ElementIdsAppliedCommand,
     OpenElementIdReviewCommand,
@@ -85,6 +86,7 @@ type Reply = { type: string } & Record<string, unknown>;
 const BPMN_EDITOR_COMMANDS: { [Type in BpmnEditorCommandType]: MessageOfType<Type> } = {
     SyncDocumentCommand: new SyncDocumentCommand("<edited />", 1),
     DocumentFlushedCommand: new DocumentFlushedCommand(1),
+    DocumentImportedCommand: new DocumentImportedCommand(1, 1200),
     LogDebugCommand: new LogDebugCommand("debug"),
     LogInfoCommand: new LogInfoCommand("info"),
     LogWarningCommand: new LogWarningCommand("warning"),

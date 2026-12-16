@@ -10,13 +10,19 @@ import {
     stylesheetsOf,
     tagsOf,
 } from "../../../__fixtures__/webviewShell";
-import { INITIALLY_COLLAPSED_PANEL_ATTRIBUTE } from "@miragon/bpmn-modeler-shared";
+import {
+    DocumentFlushedCommand,
+    FlushDocumentQuery,
+    INITIALLY_COLLAPSED_PANEL_ATTRIBUTE,
+    parseFlushReply,
+} from "@miragon/bpmn-modeler-shared";
 
 import {
     bpmnEditorUi,
     dmnModelerHtml,
     elementTemplateEditorHtml,
     formEditorHtml,
+    parkedEditorHtml,
 } from "./WebviewHtml";
 
 type ShellBuilder = (initialPanelVisible?: boolean) => string;
@@ -44,6 +50,52 @@ describe("bpmnEditorUi", () => {
                 src: "https://webview.test/extension/bpmn-webview/index.js",
             },
         ]);
+    });
+});
+
+describe("parkedEditorHtml", () => {
+    const render = () => parkedEditorHtml(shellWebview);
+
+    describeShellPolicy("bpmn", render);
+
+    /** Runs the page's inline script against a window that records its listeners and posts. */
+    function runParkedPage() {
+        const html = render();
+        const script = /<script nonce="[^"]+">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "";
+        const listeners: ((event: { data: unknown }) => void)[] = [];
+        const posted: unknown[] = [];
+        const fakeWindow = {
+            addEventListener: (type: string, listener: (event: { data: unknown }) => void) => {
+                if (type === "message") listeners.push(listener);
+            },
+        };
+        new Function("window", "acquireVsCodeApi", script)(fakeWindow, () => ({
+            postMessage: (message: unknown) => posted.push(message),
+        }));
+        const receive = (data: unknown) => listeners.forEach((listener) => listener({ data }));
+        return { html, posted, receive };
+    }
+
+    // Theia's frontend flushes the iframe itself before a shutdown or a window move.
+    it("runs only its nonced inline script, which answers a flush as clean", () => {
+        const { html, posted, receive } = runParkedPage();
+
+        receive({ ...new FlushDocumentQuery(-3, true) });
+
+        expect(tagsOf(html, "script")).toEqual([{ nonce: scriptNonceOf(html) }]);
+        expect(stylesheetsOf(html)).toEqual([]);
+        expect(tagsOf(html, "div")).toEqual([{ id: "app" }]);
+        expect(posted).toEqual([{ ...new DocumentFlushedCommand(-3) }]);
+        expect(parseFlushReply(posted[0] as DocumentFlushedCommand)).toEqual({ status: "clean" });
+    });
+
+    it("answers nothing else", () => {
+        const { posted, receive } = runParkedPage();
+
+        receive({ type: "BpmnFileQuery", content: "<xml/>" });
+        receive(undefined);
+
+        expect(posted).toEqual([]);
     });
 });
 

@@ -80,10 +80,13 @@ function createDefinitionSearchRequests(host: HostChannel): {
  *
  * `scripting` is always populated even though its DI cluster is C7-only;
  * The modeler preset gates the registration, so the surplus port on C8 is inert.
+ * `modelRevision` is the document revision the page's model stands on; a
+ * script change reported without it is taken as a change of the model.
  */
 export function createProtocolCapabilities(
     host: HostChannel,
     getSurface: () => SurfaceHandle,
+    modelRevision?: () => number,
 ): ProtocolCapabilities {
     const formReferences = new FormReferenceAvailability();
     let formPreviewAutomatic = DEFAULT_FORM_PREVIEW_AUTOMATIC;
@@ -152,6 +155,7 @@ export function createProtocolCapabilities(
                         ),
                     );
                 },
+                // Read as the watcher reports, so an import's change carries the revision it brings.
                 scriptSourceChanged: (event) =>
                     host.postMessage(
                         new UpdateScriptSourceCommand(
@@ -159,6 +163,7 @@ export function createProtocolCapabilities(
                             event.kind,
                             event.listenerIndex,
                             event.content,
+                            modelRevision?.(),
                         ),
                     ),
             },

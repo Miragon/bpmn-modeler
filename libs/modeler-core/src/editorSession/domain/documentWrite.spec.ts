@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DocumentWriteOutcome, hostWriteOutcome } from "./documentWrite";
+import {
+    DocumentSyncOutcome,
+    DocumentWriteOutcome,
+    documentHoldsSync,
+    hostWriteOutcome,
+} from "./documentWrite";
 
 describe("hostWriteOutcome", () => {
     it.each<[DocumentWriteOutcome, boolean, DocumentWriteOutcome]>([
@@ -18,4 +23,19 @@ describe("hostWriteOutcome", () => {
             expect(hostWriteOutcome(answer, moved)).toBe(expected);
         },
     );
+});
+
+describe("documentHoldsSync", () => {
+    it.each<[DocumentSyncOutcome, boolean]>([
+        ["applied", true],
+        ["unchanged", true],
+        ["merged", true],
+        ["alreadyMerged", true],
+        ["refused", false],
+        ["stale", false],
+        ["failed", false],
+        [{ refusedMerge: "sameLines", editedElements: [] }, false],
+    ])("says whether the document holds a sync answered %j: %s", (outcome, holds) => {
+        expect(documentHoldsSync(outcome)).toBe(holds);
+    });
 });

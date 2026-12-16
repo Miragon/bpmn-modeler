@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PageVisibility } from "../../kernel/domain/pageVisibility";
+import { HiddenPageCost, PageVisibility } from "../../kernel/domain/pageVisibility";
 import { OwedPost, OwedPosts } from "./owedPosts";
 
 type Post = readonly [OwedPost, PageVisibility | undefined];
@@ -145,4 +145,22 @@ describe("OwedPosts", () => {
             expect([owed.pageChanged(page), owed.pageChanged("shown")]).toEqual([[], ["document"]]);
         },
     );
+
+    // The parked page boots with the newest text once shown, so nothing is due then.
+    it("owes a parked page no document", () => {
+        const parkable: HiddenPageCost = { hostParks: true, heavy: true, caughtUp: true };
+        const { owed } = afterPosts(["document", "keptHidden"]);
+
+        expect(owed.postDocument("keptHidden", parkable)).toBe("park");
+        expect(owed.isOwed("document")).toBe(false);
+        expect(owed.pageChanged("shown")).toEqual([]);
+    });
+
+    it("parks no page kept hidden when nothing pays it on show", () => {
+        const owed = new OwedPosts();
+
+        expect(
+            owed.postDocument("keptHidden", { hostParks: true, heavy: true, caughtUp: true }),
+        ).toBe("shown");
+    });
 });

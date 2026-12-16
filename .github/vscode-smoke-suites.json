@@ -13,7 +13,8 @@
         "add-ons": { "seconds": 22 },
         "allowance-playground": { "seconds": 150 },
         "merge-view": { "seconds": 70 },
-        "merge-xml": { "seconds": 60 }
+        "merge-xml": { "seconds": 60 },
+        "hidden-diagram": { "seconds": 25 }
     },
     "baseline": ["bpmn-editor"],
     "ignore": ["**/*.md", "**/*.spec.ts", "**/*.spec.tsx", "**/__fixtures__/**"],
@@ -129,7 +130,8 @@
                 "linked-form-preview",
                 "add-ons",
                 "merge-view",
-                "merge-xml"
+                "merge-xml",
+                "hidden-diagram"
             ]
         }
     ]

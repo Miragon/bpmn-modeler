@@ -9,7 +9,7 @@ import {
 } from "../editorSession/domain/EditorSession";
 import { EditorHandle } from "../editorSession/port/EditorHandle";
 import { SettingKey } from "../kernel/domain/modelerSettings";
-import { canReceivePosts, PageVisibility } from "../kernel/domain/pageVisibility";
+import { canReceivePosts, PageVisibility, takesCommands } from "../kernel/domain/pageVisibility";
 import { PageVisibilityReport } from "../kernel/port/pageVisibilityReport";
 
 class Listeners<T> {
@@ -71,6 +71,9 @@ export class FakeEditorHandle implements EditorHandle {
     refusesSaves = false;
     saveCount = 0;
     reloadCount = 0;
+    parkCount = 0;
+    /** Like the IntelliJ bridge, the host cannot blank a hidden page. */
+    parksNoPage = false;
     /** Like the IntelliJ bridge, the old page takes posts until the host flushed and reloaded it. */
     reloadsAfterFlush = false;
     disposed = false;
@@ -152,6 +155,18 @@ export class FakeEditorHandle implements EditorHandle {
 
     reload(): void {
         this.reloadCount++;
+    }
+
+    /** Blanks a hidden page as a host does, reported `unloaded` until {@link showPage}. */
+    get park(): (() => boolean) | undefined {
+        if (this.parksNoPage) return undefined;
+        return () => {
+            if (takesCommands(this.page)) return false;
+            this.parkCount++;
+            this.page = "unloaded";
+            this.pageVisibilityChanges.emit(this.page);
+            return true;
+        };
     }
 
     get webviewUrlOf(): ((path: string) => string) | undefined {

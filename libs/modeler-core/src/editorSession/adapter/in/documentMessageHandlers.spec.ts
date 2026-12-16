@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { Command, LogErrorCommand, SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    Command,
+    DocumentImportedCommand,
+    LogErrorCommand,
+    SyncDocumentCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { RecordingNotifier } from "../../../testing";
 import { DocumentSyncOutcome } from "../../domain/documentWrite";
 import { WatchedWrite } from "../../service/DroppedEditNotices";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
     failedExportHandler,
     syncDocumentHandler,
 } from "./documentMessageHandlers";
@@ -150,5 +156,18 @@ describe("failedExportHandler", () => {
         failedExportHandler(droppedEdits)(new LogErrorCommand("Something else"), EDITOR);
 
         expect(droppedEdits.failedExports).toEqual([]);
+    });
+});
+
+describe("documentImportedHandler", () => {
+    it("tells the store which revision the page imported, and how long it took", async () => {
+        const reports: [string, number, number][] = [];
+
+        await documentImportedHandler({
+            pageImported: (editorId, documentRevision, importMs) =>
+                reports.push([editorId, documentRevision, importMs]),
+        })(new DocumentImportedCommand(4, 1200), EDITOR);
+
+        expect(reports).toEqual([[EDITOR, 4, 1200]]);
     });
 });

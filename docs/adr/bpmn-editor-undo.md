@@ -1,7 +1,7 @@
 # BPMN editor undo
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -12,8 +12,9 @@ host exchange documents is in [Webview protocol and sync](webview-protocol-and-s
 
 ## Decision
 
-Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor run the editor's own command stack, and its
-result is written as a normal edit, merged like any other ([Crossing edits](crossing-edits.md)).
+Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y in the BPMN editor, and Edit > Undo and Redo, run the editor's own
+command stack, and its result is written as a normal edit, merged like any other
+([Crossing edits](crossing-edits.md)).
 Rejected: VS Code's undo of the shared document. Its `custom-editor` handler takes every `undo`
 while a custom editor is active, checks no focus, and undoes the document's last change, whoever
 made it, so a co-writer's change came undone for everyone
@@ -39,15 +40,34 @@ made it, so a co-writer's change came undone for everyone
   and the palette's Undo and Redo in Diagram ask the focused editor, else the BPMN editor of the
   active tab, since the palette can leave the panel inactive; a pane without a session gets VS
   Code's own undo.
-- **Not routed:** a click on Edit > Undo or Redo and the palette's built-in Undo stay the
-  document undo, so they can still take back a co-writer's change. No contribution point reaches
-  that menu, and the handler checks no focus. Nor does the key in the Explorer: VS Code undoes a
-  file operation there and, with none left, the document; no context key says whether one is
-  left. The user guide says both. Cost: a text field in another extension's webview view gets the
-  diagram's undo while a BPMN tab is active, since the workbench sees the frame, not the field, so
-  `inputFocus` is false. The extension's own Deploy and Add-ons views keep the chord in a text field
-  for its text undo (`installTextUndoKeyGuard`, the text half of the editor's guard)
-  ([#3127](https://github.com/Miragon/bpmn-modeler/issues/3127)).
+- **The menu's undo is the diagram's too** ([#3071](https://github.com/Miragon/bpmn-modeler/issues/3071)).
+  VS Code's Edit > Undo and Redo, the palette's Undo and Redo and a code editor's context-menu Undo run
+  the built-in `undo` and `redo`, which no contribution point reaches. An extension may register a
+  command under a built-in id, and the last registration wins; so while the active tab is a BPMN
+  editor with a session, the extension holds `undo` and `redo` and takes the keys' step. Any other
+  case, and a code editor's context-menu undo, which names its text (`editorHistoryRoute`), goes on to
+  `default:undo` and `default:redo`, VS Code's own; so does Undo in Diagram without a diagram, which
+  would otherwise call itself. Held only while a BPMN tab is active, so a text editor's undo takes no
+  extension host round trip. The keys the diagram binding leaves out would now reach the held `undo`,
+  so a text input (not the terminal) and the Explorer, unless `explorer.enableUndo` is off, bind them
+  to `default:undo` and `default:redo`. The desktop app's Edit menu runs Theia's `core.undo`, which a
+  plugin's `undo` never reaches: there an undo handler between Theia's custom-editor handler (190) and
+  a DOM input's (1000) sends a BPMN tab's step to Undo in Diagram. Rejected: writing the old text back
+  after VS Code reports an undo (every listener and designIQ already saw the revert, the write-back is
+  a second broadcast, and the next Edit > Undo reverts it again), and a non-text custom editor with its
+  own undo edits (the sync rests on the shared text document, which designIQ edits). Costs: it rests
+  on two undocumented VS Code behaviours, the last registration winning and the `default:` ids, both
+  present from 1.60 to 1.152 and held by the smoke suite; another extension holding `undo` in the same
+  extension host refuses the takeover (logged once; the keys still route); with the focus in a text
+  input or the Explorer, Edit > Undo and the palette's Undo undo the diagram, as the extension host
+  cannot read the focus; and the `default:undo` bindings outrank a more specific built-in binding of
+  the keys in an input while a BPMN tab is active.
+- **Not routed:** the key in the Explorer: VS Code undoes a file operation there and, with none left,
+  the document; no context key says whether one is left. The user guide says so. Cost: a text field
+  in another extension's webview view gets the diagram's undo while a BPMN tab is active, since the
+  workbench sees the frame, not the field, so `inputFocus` is false. The extension's own Deploy and
+  Add-ons views keep the chord in a text field for its text undo (`installTextUndoKeyGuard`, the text
+  half of the editor's guard) ([#3127](https://github.com/Miragon/bpmn-modeler/issues/3127)).
 - **IntelliJ keeps the text undo in a panel field.** Its `$Undo` reaches the page through
   `installHostEditorActions`, which the page does not tell about the panel, so a field keeps the
   browser's text undo there, as before; in VS Code the panel's own handler undoes the diagram.
@@ -107,13 +127,37 @@ made it, so a co-writer's change came undone for everyone
   is shown, then go out once with the newest value, after the document: their re-import clears the
   history silently, and a stale label language or pane costs nothing while hidden. Templates, lint
   and settings reach the live page without a re-import (a template change may redraw shapes there:
-  accepted); a plugin change rebuilds every BPMN page it affects, hidden ones too. A page torn down
-  while hidden (DMN, Form) is posted to as before; IntelliJ and Orca report no visibility, so their
-  page counts as shown. Script-tab edits reach the page, which syncs each at the revision it last
-  imported: the page sends the text it imported with its first sync, however many follow ([Base of a
-  page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at once
+  accepted); a plugin change rebuilds every BPMN page it affects, hidden ones too, but a parked one
+  boots with it once shown (next rule). A page torn down while hidden (DMN, Form) is posted to as
+  before; IntelliJ and Orca report no visibility, so their page counts as shown. Script-tab edits
+  reach the page, which syncs each at the revision it last imported: the page sends the text it
+  imported with its first sync, however many follow ([Base of a page
+  edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at once
   ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until the page
   is shown was rejected: saves, deploys and closing the hidden diagram missed them.
+- **A heavy hidden page is parked.** A page kept hidden whose imports take longer than 1 s, by the
+  median of its last five with hysteresis (heavy above 1 s, light again below 750 ms), and which
+  imported every text it was sent, is parked by the next render instead: the core waits for a save's
+  flush on its way, flushes the page's edits destructively, and has the host blank the page and
+  report it `unloaded`; it boots with the newest text once shown. Why: the cadence sets how often
+  the shared renderer freezes, not how long, and each freeze lasts one import (1.3 s at 2000 nodes,
+  [#3144](https://github.com/Miragon/bpmn-modeler/issues/3144)); parking also frees the page's heap.
+  Parking never risks an edit the page holds: a page that has not imported its last text, a flush
+  answer that did not drain every edit (unavailable, a host text waiting, a timeout) or a tab shown
+  at any time meanwhile, since a command may have edited it, gives the park up and renders as
+  before. While the park flushes, the page still takes posts: a park that gives up keeps it, and
+  nothing would post again what was kept from it. Only the render and what edits the page wait: a
+  script-tab edit is written by the core (next rule), as on a parked page, and an element-ID rename
+  or a picked script language, which only the page can make, waits for the park to end and for a
+  kept page behind the core (next rule) to import the core's text, then is posted to it. A page the
+  park blanked, or one that reloads, boots again or closes meanwhile, takes neither: the rename
+  asks the user to show the diagram, and the picked language is not written, only logged. Only
+  where the core counts the revisions and the host can blank a page (VS Code, the desktop app);
+  IntelliJ and Orca keep importing. The blank page answers Theia's own flush clean,
+  since it holds no edit. A collapsed Theia bottom panel is reported visible and is never parked.
+  Costs: the undo history ends at the park (the booted page says it was closed or reloaded), a
+  parked page pays one import on show, and a script language picked while a park blanks the page
+  is lost; the next open asks again.
 - **A script-tab edit no page takes is written by the core.** Where the post finds the page torn
   down, reloading ([Architecture and hosts](architecture-and-hosts.md)) or unreachable, the core rewrites the
   script in the current text through bpmn-moddle, writes it at that text's revision and advances
@@ -124,7 +168,16 @@ made it, so a co-writer's change came undone for everyone
   ([Lost-edit notices](lost-edit-notices.md)), and a script gone from the document closes its
   tab. A file the user opened from the script folder agrees on nothing and writes over any
   script. A flush drains the tabs' waiting edits first, so save and deploy carry the last
-  keystroke; closing the diagram writes nothing back. Only where the core counts the revisions
+  keystroke; closing the diagram writes nothing back. Once the core handled an edit, whatever
+  became of it (written, overtaken by an outside change, already held, refused, failed), or merged
+  a page's sync into a change that crossed it, the page takes edits again only once it reported
+  importing the revision the document was left at, or booted and asked for its document: a page
+  behind it, such as one a park kept or a shown one that imported a peer's text before the merge
+  of its own keystroke, applies an edit to its older text and syncs it at that revision, so the
+  crossing merge would drop the user's newest keystrokes as a conflict with their own edit or the
+  script the tab was set to. The rule reads the document, not the write's outcome, so no outcome
+  slips past it.
+  Until then the core keeps writing them. Only where the core counts the revisions
   (VS Code, the desktop app); IntelliJ drains before its flush, and its old page takes posts until
   Kotlin flushed it. An edit neither a page took nor the core wrote (the write threw, the host
   refused it, or IntelliJ's page was unreachable) is named in the lost-edit notice and kept: the
@@ -136,11 +189,45 @@ made it, so a co-writer's change came undone for everyone
   one moddle round-trip per waiting tab (logged at debug level); an edit a page took but dropped
   before syncing can make the next one read as an outside change and be refused; a page that
   restarts for an engine-version change is not marked reloading, so an edit in that window is
-  posted and lost.
+  posted and lost; a page kept hidden behind the core has every edit written by the core, each a
+  moddle round-trip and a render, until its next import at the hidden cadence, and an element-ID
+  rename on it waits for that import.
+- **A page's report of a script is judged by its revision.** The page reports a script an import
+  or a canvas change touched, at the revision its model stood on
+  ([Webview protocol and sync](webview-protocol-and-sync.md)). Per tab, the core keeps the newest
+  revision known to hold the tab's script: its own write of a tab edit, a report it showed, and
+  the newest page edit the document holds, written or merged. A report made on an older text is
+  stale and ignored; one of the tab's newest script is an echo; any other is a change of the model,
+  which the tab shows (a removal closes it) and drops its waiting keystroke for. A page reports
+  only a script that differs from what its model held, so an import that reported none of a tab's
+  script counts as a report of the script the page last held, which the core keeps per tab from
+  the page's reports and the edits it took; a page that boots holds a script the core does not
+  know until it reports one. Why: without the revision, an import of a text older than the core's
+  write read as an outside change and set the tab back; a page behind the core imports exactly
+  such texts, and a shown page whose sync of a keystroke crosses a peer's change imports the
+  peer's text before the merge, which set the tab back and lost the keystrokes typed meanwhile
+  ([#3099](https://github.com/Miragon/bpmn-modeler/issues/3099)). Reading the document instead,
+  and keeping any script the tab once had, was rejected: an outside revert to such a script was
+  lost and the next edit wrote over it. The rule lives in `ScriptAgreement.report`; a report waits
+  for the syncs ahead of it in the editor queue and the tab's edit on its way, so it is judged
+  against the edits that reached the core before it. A tab edit the page takes while the report
+  waits reaches the page after the change it reported, and the page syncs it over that change, so
+  the report is stale too; a removal is not, since the page drops an edit of a script it no longer
+  has. A report without a revision (an older page) counts as a change, as
+  before. IntelliJ's page reports Kotlin's revision, but the core counts no page edits and writes
+  no tab edit there, so only the changes the tab showed raise the revision its reports are judged
+  against. Costs: a page that boots after a park or a tear-down reports nothing of the scripts it
+  boots on, so an outside revert made meanwhile to a script the tab once had stays out of the tab
+  and the next keystroke writes over it, as before; a tab edit posted while the page imports an
+  outside change of the same script is reported back as that change and replaced in the tab,
+  though the page syncs it; a keystroke posted to a shown page between its import of a peer's
+  text and the core's merge of its earlier sync still syncs on the peer's text and is discarded
+  with a notice, a window of the sync's latency plus the merge.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
-  reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the
-  least recent hidden pages is held in reserve should the memory cost bite.
+  reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking
+  every hidden page, or the least recent ones: parking follows import cost, since a small page's
+  import costs little and keeping it keeps its history.
 
 DMN and Form keep the document undo and are not retained for now, though DMN is in the collaboration
 scope; deferred under [#3100](https://github.com/Miragon/bpmn-modeler/issues/3100), since dmn-js
@@ -152,9 +239,15 @@ last outside change or rebuild, and an undo to the saved text leaves the tab dir
 
 Undo is held by `undoHistoryReset.spec.ts`, `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`,
 `textUndoKeyGuard.spec.ts`, the two views' `textUndo.browser.spec.ts`,
-`undoAfterOutsideChange.browser.spec.ts`, `EditorHistoryController.spec.ts`, the manifest contract
-and the `bpmn-editor` VS Code smoke suite. The hidden cadence is held by `importThrottle.spec.ts`,
+`undoAfterOutsideChange.browser.spec.ts`, `editorHistoryRoute.spec.ts`,
+`EditorHistoryController.spec.ts`, the manifest contract, the desktop app's
+`bpmn-undo-redo-handler.spec.ts` and the `bpmn-editor` VS Code smoke suite, which runs Edit > Undo
+and the palette's Undo. The hidden cadence is held by `importThrottle.spec.ts`,
 `pageVisibility.spec.ts`, `owedPosts.spec.ts` and the hidden-page cases of
-`peerChangeStream.browser.spec.ts` and `peerChangeScript.browser.spec.ts`; the owed posts by their
-domain specs, the store's, the services' and the contract specs, and the composition specs that pin
-which editors retain.
+`peerChangeStream.browser.spec.ts` and `peerChangeScript.browser.spec.ts`; the parking by
+`pageImports.spec.ts`, `HiddenPageParking.spec.ts`, the store's and `VsCodeEditorHandle`'s specs,
+the edits it holds back by `ElementIdReviewService`'s and `ScriptTargetResolver`'s specs, a page
+behind the core by `scriptAgreement.spec.ts`, the rewrite outcomes of `BpmnModelerService.spec.ts`
+and the parked-page cases of `BpmnEditorFeature.spec.ts`, and the `hidden-diagram` VS Code smoke
+suite; the owed posts by their domain specs, the store's, the services' and the contract specs, and
+the composition specs that pin which editors retain.

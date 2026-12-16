@@ -11,7 +11,10 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 
 import { NotifierPort } from "../../../kernel/port/hostPorts";
-import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
+import {
+    EditorSessionStore,
+    type PostOutcome,
+} from "../../../editorSession/service/EditorSessionStore";
 import {
     CLOSED_ELEMENT_ID_REVIEW,
     type ElementIdReview,
@@ -99,7 +102,14 @@ export class ElementIdReviewService {
             case "askForRows":
                 return this.post(action.editorId, new ElementIdProposalsQuery(action.unchecked));
             case "rename":
-                return this.post(action.editorId, new ApplyElementIdsQuery(action.unchecked));
+                return this.whenUnloaded(
+                    action.editorId,
+                    this.editorStore.postEdit(
+                        action.editorId,
+                        new ApplyElementIdsQuery(action.unchecked),
+                        { waitsForPage: true },
+                    ),
+                );
             case "reveal":
                 return this.post(action.editorId, new FocusElementQuery(action.elementId));
             case "stopListing":
@@ -119,8 +129,12 @@ export class ElementIdReviewService {
         }
     }
 
-    private async post(editorId: string, message: Command | Query): Promise<void> {
-        if ((await this.editorStore.postUnlessUnloaded(editorId, message)) === "unloaded") {
+    private post(editorId: string, message: Command | Query): Promise<void> {
+        return this.whenUnloaded(editorId, this.editorStore.postUnlessUnloaded(editorId, message));
+    }
+
+    private async whenUnloaded(editorId: string, posting: Promise<PostOutcome>): Promise<void> {
+        if ((await posting) === "unloaded") {
             await this.dispatch({ type: "editorUnloaded", editorId });
         }
     }

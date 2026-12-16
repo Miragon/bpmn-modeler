@@ -1,6 +1,7 @@
 import {
     DocumentDelivery,
     documentDelivery,
+    HiddenPageCost,
     OwedOrPosted,
     PageVisibility,
     postsNow,
@@ -38,13 +39,12 @@ export class OwedPosts {
         return "owe";
     }
 
-    postDocument(page: PageVisibility | undefined): DocumentDelivery {
-        if (!this.payable.has("document") || documentDelivery(page) === "shown") {
-            this.owed.delete("document");
-            return "shown";
-        }
-        this.owed.add("document");
-        return "hidden";
+    /** A parked page is owed nothing: it boots with the newest text once shown. */
+    postDocument(page: PageVisibility | undefined, hidden?: HiddenPageCost): DocumentDelivery {
+        const delivery = this.payable.has("document") ? documentDelivery(page, hidden) : "shown";
+        if (delivery === "hidden") this.owed.add("document");
+        else this.owed.delete("document");
+        return delivery;
     }
 
     isOwed(kind: OwedPost): boolean {

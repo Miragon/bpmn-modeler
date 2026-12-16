@@ -1,19 +1,80 @@
 import { Command, LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 
 import { isUnloadedPageError } from "../../kernel/domain/errors";
+import { takesCommands } from "../../kernel/domain/pageVisibility";
+import { PageVisibilityReport } from "../../kernel/port/pageVisibilityReport";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandReach, commandReach } from "../domain/commandReach";
 import { CommandTarget } from "../domain/CommandTarget";
-import { DocumentSyncOutcome, sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
+import {
+    DocumentSyncOutcome,
+    documentHoldsSync,
+    sameDocumentText,
+    writeBaseRevision,
+} from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { OwedPost, OwedPosts } from "../domain/owedPosts";
+import { PageImports } from "../domain/pageImports";
 import { PageEdit, PageEditAt, PageSyncBase } from "../domain/pageSyncBase";
 import { StatusSlotOwnership, StatusSlotRelease } from "../domain/StatusSlotOwnership";
 import { EditorHandle } from "../port/EditorHandle";
 
 /** What became of a message: delivered, kept back from a page torn down while hidden, or dropped by the host. */
 export type PostOutcome = "sent" | "unloaded" | "undelivered";
+
+/** What became of a document render: posted as a message is, or nothing posted since the page is to be parked. */
+export type RenderOutcome = PostOutcome | "parked";
+
+/** The render's revision, and whether it may park the page instead. */
+export interface DocumentRenderPost {
+    readonly revision?: number;
+    readonly parks?: boolean;
+}
+
+/** A park that flushes the page's edits; it settles once the park blanked or kept the page. */
+class ParkRun {
+    /** A command acts on a shown page, and may have edited it after it answered the flush. */
+    private shown = false;
+    private settle = (): void => undefined;
+    readonly settled = new Promise<void>((resolve) => (this.settle = resolve));
+    private readonly watch: EditorSubscription | undefined;
+
+    constructor(page: PageVisibilityReport | undefined) {
+        this.watch = page?.onDidChange((visibility) => {
+            if (takesCommands(visibility)) this.shown = true;
+        });
+    }
+
+    get blanksPage(): boolean {
+        return !this.shown;
+    }
+
+    end(): void {
+        this.watch?.dispose();
+        this.settle();
+    }
+}
+
+/** Wakes what waits for the page to change: an import, a boot, a reload, a park or the session's end. */
+class PageWake {
+    private wake = (): void => undefined;
+    private next = this.renew();
+
+    get woken(): Promise<void> {
+        return this.next;
+    }
+
+    notify(): void {
+        const wake = this.wake;
+        this.next = this.renew();
+        wake();
+    }
+
+    private renew(): Promise<void> {
+        return new Promise<void>((resolve) => (this.wake = resolve));
+    }
+}
 
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
 interface SessionState {
@@ -25,8 +86,16 @@ interface SessionState {
     readonly owedPosts: OwedPosts;
     /** Pays a post kept from the page while hidden, once it is shown. */
     readonly payers: Map<OwedPost, () => void>;
-    /** The page restarts and drops what it is posted until the new page asks for its document. */
+    /** The page restarts, or was parked, and drops what it is posted until the new page asks for its document. */
     reloading?: boolean;
+    /** A park flushes the page's edits: the page takes posts until the host blanks it, but no render or edit. */
+    park?: ParkRun;
+    imports: PageImports;
+    readonly pageWake: PageWake;
+    /** How often a page asked for its document; an edit that waited for another page is not posted to this one. */
+    boots: number;
+    /** The revision the newest page edit the document holds left it at. */
+    pageEditsFrom?: number;
 }
 
 function newSessionState(): SessionState {
@@ -35,6 +104,9 @@ function newSessionState(): SessionState {
         pageSyncBase: new PageSyncBase(),
         owedPosts: new OwedPosts(),
         payers: new Map(),
+        imports: PageImports.none(),
+        pageWake: new PageWake(),
+        boots: 0,
     };
 }
 
@@ -83,7 +155,7 @@ export class EditorSessionStore {
         // current and leaves the open count and the command target alone.
         this.editors.set(handle.id, handle);
         if (replaced && replaced !== handle) {
-            this.sessions.delete(replaced);
+            this.forgetSession(replaced);
             // Retire the exact old session before the replacement's participants
             // register URI-keyed services and subscriptions.
             replaced.dispose();
@@ -194,7 +266,17 @@ export class EditorSessionStore {
         edit: PageEdit,
         outcome: DocumentSyncOutcome,
     ): void {
-        this.pageSyncBaseOf(editorId, session)?.processed(edit, outcome);
+        const state = this.stateOf(editorId, session);
+        if (!state) return;
+        state.pageSyncBase.processed(edit, outcome);
+        state.imports = state.imports.synced(outcome, state.hostDocumentRevision);
+        if (documentHoldsSync(outcome)) state.pageEditsFrom = state.hostDocumentRevision;
+    }
+
+    /** The revision the newest page edit the document holds left it at; `undefined` before one. */
+    pageEditsFrom(editorId: string): number | undefined {
+        const handle = this.editors.get(editorId);
+        return handle && this.sessions.get(handle)?.pageEditsFrom;
     }
 
     /** EOL-insensitive content verification scoped to an exact editor session. */
@@ -409,8 +491,9 @@ export class EditorSessionStore {
     /**
      * Posts something a webview asks for again once it is shown: a page torn
      * down while hidden is no failure, it restarts and catches up by itself.
-     * A page kept alive while hidden takes the post; a page that reloads does
-     * not, until it asks for its document.
+     * A page kept alive while hidden takes the post, also while a park flushes
+     * it, since it lives until the host blanks it; a page that reloads or was
+     * parked does not, until it asks for its document.
      *
      * @throws If the post fails for any other reason.
      */
@@ -427,31 +510,85 @@ export class EditorSessionStore {
     }
 
     /**
+     * Posts a message that edits the page's diagram as
+     * {@link postUnlessUnloaded} does, to a page that takes edits, and answers
+     * `unloaded` otherwise: the caller writes the edit into the document
+     * itself, or asks the user to show the diagram. While a park flushes the
+     * page, an edit it took would go with it once the host blanks it; a page
+     * that has not imported the text the core left when it handled an edit,
+     * or merged the page's sync into, would sync the edit over that text.
+     * `waitsForPage` waits for the park to end and for a live page to import
+     * that text, then posts to it; a page blanked, reloaded or closed
+     * meanwhile answers `unloaded`.
+     *
+     * @throws If the post fails for any other reason.
+     */
+    async postEdit(
+        editorId: string,
+        message: Command | Query,
+        { waitsForPage = false }: { waitsForPage?: boolean } = {},
+    ): Promise<PostOutcome> {
+        const handle = this.requireHandle(editorId);
+        const boots = this.sessions.get(handle)?.boots;
+        for (;;) {
+            const state = this.stateOf(editorId, handle);
+            if (!state || state.boots !== boots || state.reloading) return "unloaded";
+            if (!state.park && state.imports.takesEdits) {
+                return this.postUnlessUnloaded(editorId, message);
+            }
+            if (!waitsForPage) return "unloaded";
+            await (state.park?.settled ?? state.pageWake.woken);
+        }
+    }
+
+    /**
      * Posts the document's render, marked hidden for a page kept hidden, which
      * imports it at the hidden cadence: the store reports
      * {@link subscribeToOwedPostEvent} once the page is shown, and the caller
-     * renders the newest text unmarked then.
+     * renders the newest text unmarked then. A render that `parks` posts
+     * nothing to a heavy page kept hidden that imported all it was sent, nor
+     * while a park runs, and answers `parked`: the caller parks the page.
      *
      * @throws If the post fails for any other reason than a page torn down while hidden.
      */
-    postDocumentRender(
+    async postDocumentRender(
         editorId: string,
         render: (delivery: { hidden: boolean }) => Command | Query,
-    ): Promise<PostOutcome> {
+        { revision, parks = false }: DocumentRenderPost = {},
+    ): Promise<RenderOutcome> {
         const handle = this.requireHandle(editorId);
-        const delivery = this.sessions
-            .get(handle)
-            ?.owedPosts.postDocument(handle.pageVisibility?.current());
-        return this.postUnlessUnloaded(editorId, render({ hidden: delivery === "hidden" }));
+        const state = this.sessions.get(handle);
+        if (state?.park) return "parked";
+        const delivery = state?.owedPosts.postDocument(handle.pageVisibility?.current(), {
+            hostParks: parks && handle.park !== undefined,
+            heavy: state.imports.heavy,
+            caughtUp: state.imports.caughtUp,
+        });
+        if (delivery === "park") return "parked";
+        const outcome = await this.postUnlessUnloaded(
+            editorId,
+            render({ hidden: delivery === "hidden" }),
+        );
+        if (outcome === "sent" && revision !== undefined && state) {
+            state.imports = state.imports.posted(revision);
+        }
+        return outcome;
     }
 
     /**
      * Whether the page is kept hidden and was sent its document marked hidden,
-     * so it may still show an older text than the document's.
+     * so it may still show an older text than the document's, or shows none
+     * since it is parked or restarts.
      */
     owesDocument(editorId: string): boolean {
         const handle = this.editors.get(editorId);
-        return (handle && this.sessions.get(handle)?.owedPosts.isOwed("document")) ?? false;
+        const state = handle && this.sessions.get(handle);
+        if (!state) return false;
+        return (
+            state.reloading === true ||
+            state.park !== undefined ||
+            state.owedPosts.isOwed("document")
+        );
     }
 
     /**
@@ -481,13 +618,68 @@ export class EditorSessionStore {
         handle.reload();
         const state = this.sessions.get(handle);
         if (state && !handle.reloadsAfterFlush) state.reloading = true;
+        state?.pageWake.notify();
     }
 
-    /** The editor's page booted: a page that reloaded takes posts again. */
+    /**
+     * A park of this exact session starts: no document render or
+     * {@link postEdit} reaches the page from here on. `false`, and nothing
+     * starts, while another park of it runs.
+     */
+    beginPark(editorId: string, session: object): boolean {
+        const state = this.stateOf(editorId, session);
+        if (!state || state.park) return false;
+        state.park = new ParkRun(this.editors.get(editorId)?.pageVisibility);
+        state.pageWake.notify();
+        return true;
+    }
+
+    /**
+     * Has the host blank the page of this exact session, which then takes no
+     * posts until the booted page asks for its document. `false`, and renders
+     * and edits reach the page again, when the host kept it since its tab is
+     * shown, or the page was shown while the park flushed it.
+     */
+    completePark(editorId: string, session: object): boolean {
+        const handle = this.editors.get(editorId);
+        const state = handle === session ? this.sessions.get(handle) : undefined;
+        if (!handle || !state?.park) return false;
+        const parked = state.park.blanksPage && (handle.park?.() ?? false);
+        if (parked) state.reloading = true;
+        this.endPark(state);
+        return parked;
+    }
+
+    /** The park of this exact session is given up: renders and edits reach the page again. */
+    abortPark(editorId: string, session: object): void {
+        const state = this.stateOf(editorId, session);
+        if (state) this.endPark(state);
+    }
+
+    /** The editor's page reported importing `documentRevision` in `importMs`. */
+    pageImported(editorId: string, documentRevision: number, importMs: number): void {
+        const handle = this.editors.get(editorId);
+        const state = handle && this.sessions.get(handle);
+        if (!state) return;
+        state.imports = state.imports.imported(documentRevision, importMs);
+        state.pageWake.notify();
+    }
+
+    /** The core handled an edit its page did not take, and left the document at its current revision. */
+    coreHandledEdit(editorId: string, session: object): void {
+        const state = this.stateOf(editorId, session);
+        if (state) state.imports = state.imports.coreHandled(state.hostDocumentRevision);
+    }
+
+    /** The editor's page booted: a page that reloaded or was parked takes posts again. */
     pageAskedForDocument(editorId: string): void {
         const handle = this.editors.get(editorId);
         const state = handle && this.sessions.get(handle);
-        if (state) state.reloading = false;
+        if (!state) return;
+        state.reloading = false;
+        state.imports = state.imports.booted();
+        state.boots++;
+        state.pageWake.notify();
     }
 
     requireHandle(editorId: string): EditorHandle {
@@ -507,6 +699,7 @@ export class EditorSessionStore {
 
     dispose(): void {
         this.activeEditorListeners.clear();
+        this.sessions.forEach((state) => this.endPark(state));
         this.sessions.clear();
     }
 
@@ -515,7 +708,7 @@ export class EditorSessionStore {
         if (!handle || (expected && handle !== expected)) return false;
         handle.dispose();
         this.editors.delete(editorId);
-        this.sessions.delete(handle);
+        this.forgetSession(handle);
 
         this.onOpenCountChanged(this.editors.size);
 
@@ -534,6 +727,24 @@ export class EditorSessionStore {
     private owesLanguage(handle: EditorHandle): boolean {
         const page = handle.pageVisibility?.current();
         return this.sessions.get(handle)?.owedPosts.post("language", page) === "owe";
+    }
+
+    // Wakes an edit waiting for the session's park or page; it posts nowhere then.
+    private forgetSession(handle: EditorHandle): void {
+        const state = this.sessions.get(handle);
+        if (state) this.endPark(state);
+        this.sessions.delete(handle);
+    }
+
+    private endPark(state: SessionState): void {
+        state.park?.end();
+        state.park = undefined;
+        state.pageWake.notify();
+    }
+
+    private stateOf(editorId: string, session: object): SessionState | undefined {
+        const handle = this.editors.get(editorId);
+        return handle === session ? this.sessions.get(handle) : undefined;
     }
 
     // Never creates one: a late record after dispose() would keep a text that nothing frees.

@@ -72,6 +72,14 @@ export interface EditorHandle {
     readonly reloadsAfterFlush?: boolean;
 
     /**
+     * Tears the page down while hidden, until its tab is shown again, when it
+     * boots and asks for its document: its visibility reads `unloaded` till
+     * then. `false` when the page is shown. Optional: a host that cannot blank
+     * a page omits it, and its hidden page keeps importing.
+     */
+    park?(): boolean;
+
+    /**
      * The URL under which this editor's webview loads the file at `path`, a
      * file below the host's plugin cache: a webview resource URI on VS Code,
      * a route of the loopback webview server on IntelliJ. Optional so a host

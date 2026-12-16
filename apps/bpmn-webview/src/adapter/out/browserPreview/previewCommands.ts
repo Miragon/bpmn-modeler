@@ -60,6 +60,7 @@ export const PREVIEW_COMMANDS: PreviewCommandTable<BpmnWebviewCommand, PreviewSe
     SetTextClipboardCommand: { ignored: "the preview's text clipboard stays empty" },
     SyncDocumentCommand: { ignored: PREVIEW_NO_FILE_TO_WRITE_EDIT_TO },
     DocumentFlushedCommand: { ignored: PREVIEW_NO_FILE_TO_SAVE },
+    DocumentImportedCommand: { ignored: "a preview parks no page" },
     LogDebugCommand: logPreviewDebug,
     LogInfoCommand: logPreviewInfo,
     LogWarningCommand: logPreviewWarning,

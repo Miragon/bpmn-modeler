@@ -1,6 +1,7 @@
 import {
     BpmnEditorCommand,
     BpmnEditorCommandType,
+    DocumentImportedCommand,
     GetBpmnModelerSettingCommand,
     GetBpmnPluginsCommand,
     GetFormPreviewCommand,
@@ -33,6 +34,7 @@ import { ClosedEditorHistories } from "../../../editorSession/domain/closedEdito
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
     failedExportHandler,
     pageEditLossHandler,
     syncDocumentHandler,
@@ -165,8 +167,10 @@ export interface BpmnEditorContributions {
     readonly deploymentStatus: EditorSessionParticipant;
     /**
      * Its `GetBpmnModelerSettingCommand` handler runs after the settings
-     * broadcast; its `document` takes the editor's writer where the core
-     * counts the revisions, and is drained before every flush.
+     * broadcast and `pageBooted` before it; its `DocumentImportedCommand`
+     * handler after the store counted the import; its `document` takes the
+     * editor's writer where the core counts the revisions, and is drained
+     * before every flush.
      */
     readonly scriptEditor: EditorContribution<
         | OpenScriptEditorCommand
@@ -174,7 +178,11 @@ export interface BpmnEditorContributions {
         | UpdateScriptSourceCommand
         | UpdateScriptVariablesCommand
         | GetBpmnModelerSettingCommand
-    > & { readonly document: CoreWrittenEdits };
+        | DocumentImportedCommand
+    > & {
+        readonly document: CoreWrittenEdits;
+        readonly pageBooted: MessageHandler<GetBpmnModelerSettingCommand>;
+    };
     readonly codeLink: EditorContribution<NavigateToImplementationCommand | SyncActivitiesCommand>;
     /** Absent: the host serves no plugins, and the editor is told so at once. */
     readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
@@ -202,6 +210,8 @@ export class BpmnEditorFeature {
     private readonly panel: PropertiesPanelService;
     private readonly rulePackages: RulePackageLinting;
     private readonly rendering: DocumentRendering;
+    /** Where the core counts the revisions, it writes the script-tab edits no page takes. */
+    private readonly coreWritesUntakenEdits: boolean;
     private readonly switchSubscription?: { dispose(): void };
 
     constructor(
@@ -210,6 +220,7 @@ export class BpmnEditorFeature {
         contributions: BpmnEditorContributions,
     ) {
         this.rendering = extensions.rendering;
+        this.coreWritesUntakenEdits = coreCountsRevisions(extensions.rendering);
         this.bpmnService = new BpmnModelerService(
             ports.store,
             ports.documents,
@@ -227,6 +238,8 @@ export class BpmnEditorFeature {
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
                     : undefined,
+                // Parks only where the core writes them: a parked page takes no script-tab edit.
+                hiddenPages: this.coreWritesUntakenEdits ? extensions.documentSync : undefined,
             },
         );
         const loadedTemplateDirs = new LoadedTemplateDirs();
@@ -287,6 +300,10 @@ export class BpmnEditorFeature {
 
         const commands: CommandTable<BpmnEditorCommand> = {
             ...this.documentSyncRoutes(extensions.documentSync, scriptEditor.document),
+            DocumentImportedCommand: [
+                documentImportedHandler(ports.store),
+                scriptEditor.commandHandlers.DocumentImportedCommand,
+            ],
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],
@@ -313,6 +330,7 @@ export class BpmnEditorFeature {
                   ]
                 : { ignored: "the host has no linting switch" },
             GetBpmnModelerSettingCommand: [
+                scriptEditor.pageBooted,
                 getBpmnModelerSettingHandler(settingsBroadcaster),
                 scriptEditor.commandHandlers.GetBpmnModelerSettingCommand,
             ],
@@ -418,7 +436,7 @@ export class BpmnEditorFeature {
         }
         scriptEdits.serve(
             documentSync.droppedEdits,
-            coreCountsRevisions(this.rendering) ? this.bpmnService : undefined,
+            this.coreWritesUntakenEdits ? this.bpmnService : undefined,
         );
         documentSync.pendingEdits.serve(".bpmn", this.bpmnService, scriptEdits);
         return {

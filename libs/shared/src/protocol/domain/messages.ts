@@ -102,6 +102,22 @@ export const DOCUMENT_FLUSH_STATUSES = ["clean", "flushed", "host-updated", "una
 export type DocumentFlushStatus = (typeof DOCUMENT_FLUSH_STATUSES)[number];
 
 /**
+ * The page imported the host's text at `documentRevision`, taking `importMs`:
+ * the host parks a hidden page whose imports are slow, once it imported all it
+ * was sent.
+ */
+export class DocumentImportedCommand extends Command<"DocumentImportedCommand"> {
+    public readonly documentRevision: number;
+    public readonly importMs: number;
+
+    constructor(documentRevision: number, importMs: number) {
+        super("DocumentImportedCommand");
+        this.documentRevision = documentRevision;
+        this.importMs = importMs;
+    }
+}
+
+/**
  * Webview → host reply to a {@link FlushDocumentQuery}. `status` distinguishes a
  * confirmed-clean host buffer, freshly exported `content`, an authoritative host
  * update, and a modeler that could not flush. `token` lets the host drop replies

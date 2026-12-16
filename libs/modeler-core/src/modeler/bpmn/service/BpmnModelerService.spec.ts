@@ -1013,6 +1013,107 @@ describe("BpmnModelerService rewriting the current text where the core counts th
         expect(await service.rewriteCurrentText(editor.id, rewrite)).toEqual({ write: "closed" });
         expect(seen).toEqual([]);
     });
+
+    type Rendered = Awaited<ReturnType<typeof openRendered>>;
+    const overtakenBy = ({ host, editor }: Rendered, peer: string) =>
+        vi.spyOn(host.documents, "write").mockImplementationOnce(async () => {
+            editor.content = peer;
+            host.store.markHostDocumentUpdated(editor.id);
+            return "stale" as const;
+        });
+
+    // The core decided a page's edit on that text: a page that did not import it would sync the next one over it.
+    it.each<{ rewrite: string; run: (opened: Rendered) => Promise<unknown>; revision: number }>([
+        {
+            rewrite: "written",
+            run: ({ service, editor }) =>
+                service.rewriteCurrentText(editor.id, namingStart().rewrite),
+            revision: 1,
+        },
+        {
+            rewrite: "that gives no text",
+            run: ({ service, editor }) =>
+                service.rewriteCurrentText(editor.id, async () => ({ result: "kept" })),
+            revision: 0,
+        },
+        {
+            rewrite: "written on the text of an outside change that overtook it",
+            run: (opened) => {
+                overtakenBy(opened, PEER);
+                return opened.service.rewriteCurrentText(opened.editor.id, namingStart().rewrite);
+            },
+            revision: 2,
+        },
+        {
+            rewrite: "that gives no text after an outside change overtook it",
+            run: (opened) => {
+                overtakenBy(opened, PEER.replace(START, RECEIVED));
+                return opened.service.rewriteCurrentText(opened.editor.id, async (text) =>
+                    text.includes(RECEIVED) ? { result: "held" } : namingStart().rewrite(text),
+                );
+            },
+            revision: 1,
+        },
+        {
+            rewrite: "the host refused",
+            run: (opened) => {
+                opened.editor.refusesWrites = true;
+                return opened.service.rewriteCurrentText(opened.editor.id, namingStart().rewrite);
+            },
+            revision: 0,
+        },
+        {
+            rewrite: "given up after three outside changes overtook it",
+            run: (opened) => {
+                vi.spyOn(opened.host.documents, "write").mockImplementation(async () => {
+                    opened.host.store.markHostDocumentUpdated(opened.editor.id);
+                    return "stale" as const;
+                });
+                return opened.service.rewriteCurrentText(opened.editor.id, namingStart().rewrite);
+            },
+            revision: 3,
+        },
+        {
+            rewrite: "that threw",
+            run: ({ service, editor }) =>
+                service.rewriteCurrentText(editor.id, () =>
+                    Promise.reject(new Error("unparsable")),
+                ),
+            revision: 0,
+        },
+        {
+            rewrite: "whose write threw",
+            run: (opened) => {
+                vi.spyOn(opened.host.documents, "write").mockRejectedValueOnce(new Error("disk"));
+                return opened.service.rewriteCurrentText(opened.editor.id, namingStart().rewrite);
+            },
+            revision: 0,
+        },
+    ])(
+        "has the page take edits only once it imported the text a rewrite $rewrite left",
+        async ({ run, revision }) => {
+            const opened = await openRendered();
+            const { host, editor } = opened;
+
+            await run(opened).catch(() => undefined);
+            const beforeImport = await host.pageTakesEdit(editor.id);
+            host.store.pageImported(editor.id, revision - 1, 100);
+            const afterOlderImport = await host.pageTakesEdit(editor.id);
+            host.store.pageImported(editor.id, revision, 100);
+
+            expect({
+                revision: host.store.currentHostDocumentRevision(editor.id),
+                beforeImport,
+                afterOlderImport,
+                afterImport: await host.pageTakesEdit(editor.id),
+            }).toEqual({
+                revision,
+                beforeImport: false,
+                afterOlderImport: false,
+                afterImport: true,
+            });
+        },
+    );
 });
 
 describe("BpmnModelerService session lifecycle", () => {

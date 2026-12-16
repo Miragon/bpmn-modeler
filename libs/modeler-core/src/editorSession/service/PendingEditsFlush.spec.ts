@@ -184,6 +184,38 @@ describe("PendingEditsFlush", () => {
         finishQueuedSync();
     });
 
+    // A page about to go blank must hand over every edit, and one whose host text waits drains none.
+    it("reports a page that kept the host's text unavailable where every edit must be drained", async () => {
+        const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+
+        const flushing = pendingEdits.flushIntoDocument(editor.id, {
+            destructive: true,
+            drainsEveryEdit: true,
+        });
+        webviewReplies(editor, "host-updated", undefined, 0);
+
+        await expect(flushing).resolves.toEqual({ status: "unavailable" });
+        expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toHaveLength(1);
+        expect(allSyncs()).toEqual([]);
+    });
+
+    it("gives the page as long to answer as asked", async () => {
+        vi.useFakeTimers();
+        try {
+            const editor = host.openEditor("/work/diagram.bpmn", "<v1/>");
+
+            const flushing = track(pendingEdits.flushIntoDocument(editor.id, { timeoutMs: 2000 }));
+            await vi.advanceTimersByTimeAsync(1999);
+            const beforeTimeout = flushing.outcome();
+            await vi.advanceTimersByTimeAsync(1);
+
+            expect(beforeTimeout).toBeUndefined();
+            expect(flushing.outcome()).toEqual({ status: "unavailable" });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("waits for a sync already queued when the webview reports nothing pending", async () => {
         const editor = host.openEditor("/work/form.form");
         const finishQueuedSync = holdEditorQueue(editor);

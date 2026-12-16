@@ -13,6 +13,8 @@
  *   - Override Theia's default-editor resolution for the modeler's source toggle.
  *   - Flush pending modeler changes before a secondary window is re-docked,
  *     and keep modeler tabs from being dragged between windows.
+ *   - Run Edit > Undo and Redo on a BPMN tab on the diagram's own history,
+ *     not on the shared document.
  *   - Rebind `PluginViewRegistry` so a restored plugin view container shows
  *     the title and icon its plugin contributes now, not a stored one.
  *   - Load the brand stylesheet (`./styles/miragon.css`) for small UI
@@ -29,12 +31,14 @@ import "./styles/miragon.css";
 
 import { ContainerModule } from "@theia/core/shared/inversify";
 import { FrontendApplicationContribution } from "@theia/core/lib/browser";
+import { UndoRedoHandler } from "@theia/core/lib/browser/undo-redo-handler";
 import { CommandContribution } from "@theia/core/lib/common";
 import { SecondaryWindowHandler } from "@theia/core/lib/browser/secondary-window-handler";
 import { NativeTabDragService } from "@theia/core/lib/browser/shell/native-tab-drag-service";
 import { SecondaryWindowService } from "@theia/core/lib/browser/window/secondary-window-service";
 import { WindowService } from "@theia/core/lib/browser/window/window-service";
 import { PluginViewRegistry } from "@theia/plugin-ext/lib/main/browser/view/plugin-view-registry";
+import { BpmnUndoRedoHandler } from "./adapter/in/bpmn-undo-redo-handler";
 import { CurrentTitlePluginViewRegistry } from "./adapter/in/current-title-plugin-view-registry";
 import { HideBuiltinViewsContribution } from "./adapter/in/hide-builtin-views-contribution";
 import { MiragonThemeContribution } from "./adapter/in/miragon-theme-contribution";
@@ -50,6 +54,9 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(ModelerCustomEditorContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(ModelerCustomEditorContribution);
     bind(CommandContribution).toService(ModelerCustomEditorContribution);
+
+    bind(BpmnUndoRedoHandler).toSelf().inSingletonScope();
+    bind(UndoRedoHandler).toService(BpmnUndoRedoHandler);
 
     bind(ModelerSecondaryWindowHandler).toSelf().inSingletonScope();
     rebind(SecondaryWindowHandler).toService(ModelerSecondaryWindowHandler);

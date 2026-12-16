@@ -14,7 +14,7 @@ import { LoggerPort } from "../../kernel/port/hostPorts";
 import { InlineScript, ScriptSourceChange } from "../domain/inlineScript";
 import { OpenScriptTab, OpenScriptTabs } from "../domain/OpenScriptTabs";
 import { ScriptMaterialization } from "../domain/scriptBatchSummary";
-import { ScriptAgreement } from "../domain/scriptAgreement";
+import { ScriptAgreement, ScriptReport } from "../domain/scriptAgreement";
 import { matchScriptFile } from "../domain/scriptFileMatching";
 import { ScriptEditorPort, ScriptTabListener, ScriptTabTarget } from "../port/ScriptEditorPort";
 import { ScriptContentStream } from "./ScriptContentStream";
@@ -46,6 +46,9 @@ export class ScriptTabService {
 
     private report: UnwrittenScriptReport | undefined;
     private writer: CurrentTextWriter | undefined;
+
+    /** Per tab path: the page's report of its script judged last, which the next one waits for. */
+    private readonly reportOrder = new Map<string, Promise<void>>();
 
     /** Tabs the host is still opening; a second open of the script reveals only once the tab is there. */
     private readonly pendingOpens = new Map<string, Promise<void>>();
@@ -123,21 +126,44 @@ export class ScriptTabService {
         return { kind: "written" };
     }
 
-    /** The model side wins: a changed script replaces what its tab holds, a removed one closes it. */
-    async applyModelChange(editorId: string, change: ScriptSourceChange): Promise<void> {
+    /**
+     * The model side wins: a changed script replaces what its tab holds, a
+     * removed one closes it. A report made on a text older than the newest one
+     * holding the tab's script, or of that script, leaves the tab as it is
+     * (see {@link ScriptAgreement.report}).
+     */
+    applyModelChange(editorId: string, change: ScriptSourceChange): Promise<void> {
         const found = this.tabs.find(editorId, change);
-        if (!found) {
-            return;
+        if (!found) return Promise.resolve();
+        const [tabPath, tab] = found;
+        const report = { revision: change.documentRevision, content: change.content };
+        return this.takeReport(tabPath, tab, () => report);
+    }
+
+    /**
+     * The page imported `revision`. It reports only a script that changed
+     * against what its model held, so each other tab's script is what the
+     * page held before, which may differ from the tab's where the core wrote
+     * the tab's edits.
+     */
+    async pageImported(editorId: string, revision: number): Promise<void> {
+        await Promise.all(
+            this.tabs
+                .ofEditor(editorId)
+                .map(([tabPath, tab]) =>
+                    this.takeReport(tabPath, tab, (agreement) => agreement.importedAt(revision)),
+                ),
+        );
+    }
+
+    /** The editor's page booted: what it holds of each script is unknown until it reports one. */
+    pageBooted(editorId: string): void {
+        for (const [tabPath] of this.tabs.ofEditor(editorId)) {
+            void this.inReportOrder(tabPath, () => {
+                const agreed = this.agreements.get(tabPath);
+                if (agreed) this.agreements.set(tabPath, agreed.pageReloaded());
+            });
         }
-        const [tabPath] = found;
-        if (change.content === undefined) {
-            this.forget(tabPath);
-            this.broadcastOpenScripts(editorId);
-            await this.scriptEditor.closeTab(tabPath);
-            return;
-        }
-        this.showDocumentScript(tabPath, change.content);
-        await this.scriptEditor.updateTabContent(tabPath, change.content);
     }
 
     /** The editor's webview (re)loaded: locks its open scripts again and streams its tabs' unwritten edits. */
@@ -261,6 +287,65 @@ export class ScriptTabService {
         return { tabPath, editorId, uri: resolved.uri, language: resolved.language };
     }
 
+    /**
+     * Judges a page's report once what reached the core before it is done:
+     * the page's syncs ahead of it in the editor queue, whose edit may hold
+     * the tab's script at a newer revision, and the tab's edit on its way. A
+     * tab edit the page takes meanwhile outdates the report.
+     */
+    private takeReport(
+        tabPath: string,
+        tab: OpenScriptTab,
+        reportOf: (agreement: ScriptAgreement) => ScriptReport | undefined,
+    ): Promise<void> {
+        const editsTakenOnArrival = this.agreements.get(tabPath)?.editsTaken;
+        const ahead = Promise.all([
+            this.store.waitForEditorQueue(tab.editorId),
+            this.contentStream.sent(tabPath),
+        ]);
+        return this.inReportOrder(tabPath, async () => {
+            await ahead;
+            await this.applyReport(tabPath, tab, reportOf, editsTakenOnArrival);
+        });
+    }
+
+    private async applyReport(
+        tabPath: string,
+        tab: OpenScriptTab,
+        reportOf: (agreement: ScriptAgreement) => ScriptReport | undefined,
+        editsTakenOnArrival: number | undefined,
+    ): Promise<void> {
+        const agreement = this.agreements.get(tabPath);
+        const report = agreement && reportOf(agreement);
+        if (!report || this.tabs.get(tabPath) !== tab) return;
+        const { verdict, next } = agreement.report(report, {
+            pageEditsFrom: this.store.pageEditsFrom(tab.editorId),
+            editsTakenOnArrival,
+        });
+        this.agreements.set(tabPath, next);
+        if (verdict !== "change") return;
+        if (report.content === undefined) {
+            this.forget(tabPath);
+            this.broadcastOpenScripts(tab.editorId);
+            await this.scriptEditor.closeTab(tabPath);
+            return;
+        }
+        this.contentStream.cancel(tabPath);
+        this.unwritten.delete(tabPath);
+        await this.scriptEditor.updateTabContent(tabPath, report.content);
+    }
+
+    /** Runs a tab's report work one after the other, so each sees what the one before agreed. */
+    private inReportOrder(tabPath: string, work: () => void | Promise<void>): Promise<void> {
+        const run = (this.reportOrder.get(tabPath) ?? Promise.resolve()).then(work);
+        const tail = run.catch(() => undefined);
+        this.reportOrder.set(tabPath, tail);
+        void tail.then(() => {
+            if (this.reportOrder.get(tabPath) === tail) this.reportOrder.delete(tabPath);
+        });
+        return run;
+    }
+
     /** Writes an edit no page took into the document, over the script the tab last agreed on. */
     private async writeEdit(tabPath: string, tab: OpenScriptTab, content: string): Promise<void> {
         if (!this.agreements.has(tabPath)) return;
@@ -279,8 +364,11 @@ export class ScriptTabService {
             );
             if (!result || write === "closed") return;
             const { decision, elementName } = result;
+            const revision = this.store.hasEditor(tab.editorId)
+                ? this.store.currentHostDocumentRevision(tab.editorId)
+                : undefined;
             if (decision.kind === "refused") {
-                this.showDocumentScript(tabPath, decision.documentScript);
+                this.showDocumentScript(tabPath, decision.documentScript, revision);
                 await this.scriptEditor.updateTabContent(tabPath, decision.documentScript);
                 this.report?.reportUnwrittenScript(
                     tab.editorId,
@@ -295,7 +383,7 @@ export class ScriptTabService {
             } else if (write === "refused") {
                 this.keepUnwritten(tabPath, tab, content, "writeRefused", elementName);
             } else {
-                this.agree(tabPath, (agreed) => agreed.agreedOn(content));
+                this.agree(tabPath, (agreed) => agreed.agreedOn(content, revision));
             }
         } catch (error) {
             this.logger.logError(error instanceof Error ? error : new Error(String(error)));
@@ -331,9 +419,9 @@ export class ScriptTabService {
     }
 
     /** The tab shows the document's script now: what it agreed on, with any waiting edit dropped. */
-    private showDocumentScript(tabPath: string, script: string): void {
+    private showDocumentScript(tabPath: string, script: string, revision?: number): void {
         this.contentStream.cancel(tabPath);
-        this.agree(tabPath, (agreed) => agreed.agreedOn(script));
+        this.agree(tabPath, (agreed) => agreed.agreedOn(script, revision));
     }
 
     /** Settles the tab's unwritten edit too: it reached a page or the document, or the document's script replaced it. */
@@ -360,6 +448,7 @@ export class ScriptTabService {
     /** Untracks the tab and drops its waiting edit; returns the editor it belonged to. */
     private forget(tabPath: string): string | undefined {
         this.contentStream.stop(tabPath);
+        this.reportOrder.delete(tabPath);
         this.agreements.delete(tabPath);
         this.unwritten.delete(tabPath);
         return this.tabs.untrack(tabPath)?.editorId;

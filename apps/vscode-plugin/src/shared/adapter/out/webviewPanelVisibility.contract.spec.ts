@@ -22,16 +22,38 @@ class FakeWebviewPanel {
     }
 }
 
+/** The editor's hand on its page: it blanks the page while hidden. */
+class FakePageParking {
+    private parked = false;
+    private readonly listeners = new Set<() => void>();
+
+    isParked(): boolean {
+        return this.parked;
+    }
+
+    onDidPark(listener: () => void) {
+        this.listeners.add(listener);
+        return { dispose: () => this.listeners.delete(listener) };
+    }
+
+    park(): void {
+        this.parked = true;
+        this.listeners.forEach((listener) => listener());
+    }
+}
+
 for (const retainContextWhenHidden of [true, false]) {
     describePageVisibilityContract(
         `webviewPanelVisibility of a panel retained ${retainContextWhenHidden}`,
         () => {
             const panel = new FakeWebviewPanel({ retainContextWhenHidden });
+            const parking = new FakePageParking();
             return {
-                report: webviewPanelVisibility(panel as unknown as WebviewPanel),
+                report: webviewPanelVisibility(panel as unknown as WebviewPanel, parking),
                 keepsPageWhenHidden: retainContextWhenHidden,
                 hideTab: () => panel.show(false),
                 showTab: () => panel.show(true),
+                ...(retainContextWhenHidden && { parkTab: () => parking.park() }),
             };
         },
     );

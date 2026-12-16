@@ -38,7 +38,8 @@ desktop app and Orca they zoom the diagram, not the window. IntelliJ keeps them 
 In the BPMN editor, <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd> undoes only what you changed in this editor, and
 <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Y</kbd> redoes it. A
 change from outside the editor, such as another person in a live session, a text editor beside it or Git, never comes
-undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Palette do the same.
+undone this way. **Edit > Undo** and **Edit > Redo** in the menu bar, the Command Palette's own **Undo** and **Redo**,
+and **Undo in Diagram** and **Redo in Diagram** do the same.
 
 - A change from outside clears the undo history. The first undo or redo that then finds nothing says so once, at the
   bottom of the canvas.
@@ -51,8 +52,8 @@ undone this way. **Undo in Diagram** and **Redo in Diagram** in the Command Pale
 - In a text field, the key undoes your typing in that field, also in the **Deploy** and **Add-ons** views. In the
   properties panel it undoes the diagram, and in VS Code so it does in a field of another extension's view in the side
   bar or panel.
-- **Edit > Undo** in the menu bar and the Command Palette's own **Undo** undo the file's last change, whoever made it.
-  Use the keys or **Undo in Diagram** instead.
+- In VS Code, **Edit > Undo** and the Command Palette's **Undo** act on the diagram even with the focus in a text field
+  outside the editor, such as the Search box, or in the Explorer. Use the keys there for their own undo.
 - In VS Code, the keys act on the diagram also with the focus elsewhere, such as the Problems view or the Outline; in
   the desktop app they do nothing there. Only in the VS Code Explorer do they undo a file operation and, with none
   left, the file's last change, whoever made it. With `explorer.enableUndo` turned off, they act on the diagram there

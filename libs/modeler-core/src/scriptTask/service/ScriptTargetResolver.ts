@@ -1,6 +1,7 @@
 import { UpdateScriptFormatQuery } from "@miragon/bpmn-modeler-shared";
 
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
+import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { LoggerPort, PickerPort } from "../../kernel/port/hostPorts";
 import { InlineScript } from "../domain/inlineScript";
 import { ScriptLanguage, scriptLanguagePrompt } from "../domain/scriptLanguage";
@@ -65,10 +66,16 @@ export class ScriptTargetResolver {
         scriptFormat: string,
     ): Promise<void> {
         try {
-            await this.store.postMessage(
+            const outcome = await this.store.postEdit(
                 editorId,
                 new UpdateScriptFormatQuery(elementId, kind, listenerIndex, scriptFormat),
+                { waitsForPage: true },
             );
+            if (outcome === "unloaded") {
+                this.logger.logWarning(
+                    `${uriDisplayName(editorId)}: the script language ${scriptFormat} picked for ${elementId} was not written: no editor page took it.`,
+                );
+            }
         } catch (error) {
             this.logger.logError(error as Error);
         }

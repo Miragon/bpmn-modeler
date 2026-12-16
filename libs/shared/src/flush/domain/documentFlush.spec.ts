@@ -1,6 +1,12 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { FLUSH_QUERY_TYPES, type FlushQuery, isFlushQuery } from "./documentFlush";
+import {
+    drainedEveryEdit,
+    FLUSH_QUERY_TYPES,
+    type FlushQuery,
+    type FlushReply,
+    isFlushQuery,
+} from "./documentFlush";
 import {
     DocumentFlushedCommand,
     FlushDocumentQuery,
@@ -32,4 +38,19 @@ describe("isFlushQuery", () => {
     it("lists every query the flush responder answers", () => {
         expectTypeOf<(typeof FLUSH_QUERY_TYPES)[number]>().toEqualTypeOf<FlushQuery["type"]>();
     });
+});
+
+describe("drainedEveryEdit", () => {
+    // A page whose host text waits or imports keeps the host's text, and an edit it holds back with it.
+    it.each<{ reply: FlushReply; drained: boolean }>([
+        { reply: { status: "flushed", content: "<x/>", documentRevision: 2 }, drained: true },
+        { reply: { status: "clean", documentRevision: 2 }, drained: true },
+        { reply: { status: "host-updated", documentRevision: 2 }, drained: false },
+        { reply: { status: "unavailable" }, drained: false },
+    ])(
+        "says a $reply.status reply drained every edit of the page: $drained",
+        ({ reply, drained }) => {
+            expect(drainedEveryEdit(reply)).toBe(drained);
+        },
+    );
 });

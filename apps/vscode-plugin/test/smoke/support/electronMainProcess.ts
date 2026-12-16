@@ -50,6 +50,32 @@ export class ElectronMainProcess {
         );
     }
 
+    /**
+     * Clicks an item of the native application menu, as a user does on macOS.
+     * Not repeated: a second run would take a second step. False when the menu
+     * has no such item.
+     */
+    clickApplicationMenuItem(menu: string, item: string): Promise<boolean> {
+        return this.app.evaluate(
+            ({ BrowserWindow, Menu }, labels) => {
+                const named = (label: string) => (entry: { label: string }) =>
+                    entry.label.replaceAll("&&", "") === label;
+                const entry = Menu.getApplicationMenu()
+                    ?.items.find(named(labels.menu))
+                    ?.submenu?.items.find(named(labels.item));
+                const window = BrowserWindow.getAllWindows()[0];
+                if (!entry || !window) return false;
+                entry.click(
+                    { triggeredByAccelerator: false } as Electron.KeyboardEvent,
+                    window,
+                    window.webContents,
+                );
+                return true;
+            },
+            { menu, item },
+        );
+    }
+
     clipboardText(): Promise<string> {
         return repeatWhileInspectorCollectsPromise(() =>
             this.app.evaluate(({ clipboard }) => clipboard.readText()),

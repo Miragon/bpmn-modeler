@@ -176,7 +176,9 @@ export function bootstrap(host: BpmnWebviewHost, opts: BootstrapOptions = {}): v
         applyPageThemeScope("data-bpmn-theme", kind);
         modeController.setTheme(kind);
     });
-    const protocolCapabilities = createProtocolCapabilities(editorHost, getSurface);
+    const protocolCapabilities = createProtocolCapabilities(editorHost, getSurface, () =>
+        session.modelRevision(),
+    );
     window.addEventListener("pagehide", () => protocolCapabilities.dispose(), { once: true });
     const stopFollowingContrast = followHostContrast((contrast) => {
         applyPageContrastScope("data-bpmn-contrast", contrast);

@@ -1,4 +1,4 @@
-import { decideFlushWrite } from "@miragon/bpmn-modeler-shared";
+import { decideFlushWrite, drainedEveryEdit } from "@miragon/bpmn-modeler-shared";
 
 import { documentHoldsMergedEdit } from "../domain/documentWrite";
 
@@ -15,6 +15,13 @@ export type PendingEditsFlushResult =
 
 export interface PendingEditsFlushOptions {
     destructive?: boolean;
+    /** How long the page may take to answer; the flush's default otherwise. */
+    timeoutMs?: number;
+    /**
+     * Only a reply that drained every edit of the page is safe, as for a page
+     * about to go blank; one that kept the host's text is unavailable then.
+     */
+    drainsEveryEdit?: boolean;
 }
 
 type DocumentSyncer = Pick<ModelerDocumentService, "sync">;
@@ -23,6 +30,9 @@ interface ServedModeler {
     readonly modeler: DocumentSyncer;
     readonly heldEdits?: HeldEdits;
 }
+
+/** A destructive flush keeps the page locked until it is released. */
+export type DocumentFlusher = Pick<PendingEditsFlush, "flushIntoDocument" | "release">;
 
 /**
  * Brings the host document up to date with the webview before it is persisted
@@ -54,7 +64,7 @@ export class PendingEditsFlush {
     /** Never crosses into a replacement editor session for the same document. */
     async flushIntoDocument(
         editorId: string,
-        { destructive = false }: PendingEditsFlushOptions = {},
+        { destructive = false, timeoutMs, drainsEveryEdit = false }: PendingEditsFlushOptions = {},
     ): Promise<PendingEditsFlushResult> {
         const session = this.editorStore.captureEditorSession(editorId);
         if (!session) return { status: "closed" };
@@ -70,14 +80,18 @@ export class PendingEditsFlush {
                     return { status: "closed" };
                 }
             }
-            const result = await this.flushes.requestFlush(editorId, { destructive });
+            const result = await this.flushes.requestFlush(editorId, { destructive, timeoutMs });
             if (!this.editorStore.isCurrentEditorSession(editorId, session)) {
                 if (destructive) this.flushes.releaseFlush(editorId, session);
                 return { status: "closed" };
             }
             // Every sync the page sends reaches the document through the core's own sync path.
             const decision = decideFlushWrite(result, undefined, destructive);
-            if (decision.kind === "unavailable" || decision.kind === "syncFailed") {
+            if (
+                decision.kind === "unavailable" ||
+                decision.kind === "syncFailed" ||
+                (drainsEveryEdit && !drainedEveryEdit(result))
+            ) {
                 await this.editorStore.waitForEditorQueue(editorId);
                 if (destructive) this.flushes.releaseFlush(editorId, session);
                 return { status: "unavailable" };

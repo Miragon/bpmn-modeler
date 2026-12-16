@@ -2,9 +2,9 @@ export type HostDocumentReceipt = "stale" | "initial" | "update";
 
 /**
  * A webview session's view of the host document: which revision the host last
- * pushed, which one the modeler actually represents, whether the user edited it
- * since, and two counters that let work in flight tell whether a host push
- * arrived (`version`) or an import replaced the diagram (`importedSince`)
+ * pushed, which one the modeler represents or is importing, whether the user
+ * edited it since, and two counters that let work in flight tell whether a host
+ * push arrived (`version`) or an import replaced the diagram (`importedSince`)
  * meanwhile.
  */
 export class HostDocumentRevisions {
@@ -13,6 +13,7 @@ export class HostDocumentRevisions {
     private acceptedDocuments = 0;
     private imports = 0;
     private editedSinceImport = false;
+    private importingRevision: number | undefined;
 
     receive(revision: number): HostDocumentReceipt {
         if (revision < this.latestRevision) return "stale";
@@ -33,8 +34,23 @@ export class HostDocumentRevisions {
         this.editedSinceImport = true;
     }
 
+    /** A modeler reports what an import changed from inside the import, before it ends. */
+    startImport(revision: number): void {
+        this.importingRevision = revision;
+    }
+
+    importFailed(): void {
+        this.importingRevision = undefined;
+    }
+
+    /** The revision the modeler's model stands on: the one an import brings while it runs. */
+    get modelRevision(): number {
+        return this.importingRevision ?? this.importedRevision;
+    }
+
     // An import a newer push overtook shows its own revision, not that push's.
     markImported(revision: number): void {
+        this.importingRevision = undefined;
         this.editedSinceImport = false;
         this.imports++;
         this.importedRevision = Math.max(this.importedRevision, revision);
