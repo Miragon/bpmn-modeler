@@ -122,18 +122,21 @@ made it, so a co-writer's change came undone for everyone
   report it `unloaded`; it boots with the newest text once shown. Why: the cadence sets how often
   the shared renderer freezes, not how long, and each freeze lasts one import (1.3 s at 2000 nodes,
   [#3144](https://github.com/Miragon/bpmn-modeler/issues/3144)); parking also frees the page's heap.
-  Parking never risks an edit: a page that has not imported its last text, a flush answer that did
-  not drain every edit (unavailable, a host text waiting, a timeout) or a tab shown at any time
-  meanwhile, since a command may have edited it, gives the park up and renders as before. While the
-  park flushes, the page still takes posts: a park that gives up keeps it, and nothing would post
-  again what was kept from it. Only the render and what edits the page wait: a script-tab edit is
-  written by the core (next rule), as on a parked page, and an element-ID rename or a picked script
-  language, which only the page can make, is posted once the park kept or blanked the page. Only
-  where the core counts the revisions and the host can blank a page (VS Code, the desktop app);
-  IntelliJ and Orca keep importing. The blank page answers Theia's own flush clean, since it holds
-  no edit. A collapsed Theia bottom panel is reported visible and is never parked. Costs: the undo
-  history ends at the park (the booted page says it was closed or reloaded), and a parked page pays
-  one import on show.
+  Parking never risks an edit the page holds: a page that has not imported its last text, a flush
+  answer that did not drain every edit (unavailable, a host text waiting, a timeout) or a tab shown
+  at any time meanwhile, since a command may have edited it, gives the park up and renders as
+  before. While the park flushes, the page still takes posts: a park that gives up keeps it, and
+  nothing would post again what was kept from it. Only the render and what edits the page wait: a
+  script-tab edit is written by the core (next rule), as on a parked page, and an element-ID rename
+  or a picked script language, which only the page can make, waits for the park to end and is
+  posted to the page it kept. A page it blanked, or a kept one that has not imported the core's
+  writes (next rule), takes neither: the rename asks the user to show the diagram, and the picked
+  language is not written, only logged. Only where the core counts the revisions and the host can
+  blank a page (VS Code, the desktop app); IntelliJ and Orca keep importing. The blank page answers
+  Theia's own flush clean, since it holds no edit. A collapsed Theia bottom panel is reported
+  visible and is never parked. Costs: the undo history ends at the park (the booted page says it
+  was closed or reloaded), a parked page pays one import on show, and a script language picked
+  while a park ends without a page holding the core's writes is lost; the next open asks again.
 - **A script-tab edit no page takes is written by the core.** Where the post finds the page torn
   down, reloading ([Architecture and hosts](architecture-and-hosts.md)) or unreachable, the core rewrites the
   script in the current text through bpmn-moddle, writes it at that text's revision and advances
@@ -144,7 +147,13 @@ made it, so a co-writer's change came undone for everyone
   ([Lost-edit notices](lost-edit-notices.md)), and a script gone from the document closes its
   tab. A file the user opened from the script folder agrees on nothing and writes over any
   script. A flush drains the tabs' waiting edits first, so save and deploy carry the last
-  keystroke; closing the diagram writes nothing back. Only where the core counts the revisions
+  keystroke; closing the diagram writes nothing back. The page takes edits again only once it
+  reported importing the core's last write, or booted and asked for its document: a page behind
+  it, such as one a park kept, applies an edit to its older text and syncs it at that revision, so
+  the crossing merge would drop the user's newest keystrokes as a conflict with their own write.
+  Until then the core keeps writing them, and a script the page reports from an import is read
+  from the document instead: one the tab agreed on or produced leaves the tab, and a keystroke in
+  its pause, as they are. Only where the core counts the revisions
   (VS Code, the desktop app); IntelliJ drains before its flush, and its old page takes posts until
   Kotlin flushed it. An edit neither a page took nor the core wrote (the write threw, the host
   refused it, or IntelliJ's page was unreachable) is named in the lost-edit notice and kept: the
@@ -156,7 +165,9 @@ made it, so a co-writer's change came undone for everyone
   one moddle round-trip per waiting tab (logged at debug level); an edit a page took but dropped
   before syncing can make the next one read as an outside change and be refused; a page that
   restarts for an engine-version change is not marked reloading, so an edit in that window is
-  posted and lost.
+  posted and lost; a page kept hidden behind the core's writes has every edit written by the core,
+  each a moddle round-trip and a render, until its next import at the hidden cadence, and an
+  element-ID rename on it asks the user to show the diagram.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking
@@ -178,7 +189,8 @@ and the `bpmn-editor` VS Code smoke suite. The hidden cadence is held by `import
 `pageVisibility.spec.ts`, `owedPosts.spec.ts` and the hidden-page cases of
 `peerChangeStream.browser.spec.ts` and `peerChangeScript.browser.spec.ts`; the parking by
 `pageImports.spec.ts`, `HiddenPageParking.spec.ts`, the store's and `VsCodeEditorHandle`'s specs,
-the edits it holds back by `ElementIdReviewService`'s and `ScriptTargetResolver`'s specs, and the
-`hidden-diagram` VS Code smoke suite; the owed posts by their
+the edits it holds back by `ElementIdReviewService`'s and `ScriptTargetResolver`'s specs, a page
+behind the core's writes by `scriptAgreement.spec.ts` and the parked-page cases of
+`BpmnEditorFeature.spec.ts`, and the `hidden-diagram` VS Code smoke suite; the owed posts by their
 domain specs, the store's, the services' and the contract specs, and the composition specs that pin
 which editors retain.
