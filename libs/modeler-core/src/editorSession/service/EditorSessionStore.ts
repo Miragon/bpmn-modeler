@@ -1,6 +1,8 @@
 import { Command, LanguageQuery, Query } from "@miragon/bpmn-modeler-shared";
 
 import { isUnloadedPageError } from "../../kernel/domain/errors";
+import { takesCommands } from "../../kernel/domain/pageVisibility";
+import { PageVisibilityReport } from "../../kernel/port/pageVisibilityReport";
 import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandReach, commandReach } from "../domain/commandReach";
@@ -26,15 +28,27 @@ export interface DocumentRenderPost {
 }
 
 /** A park that flushes the page's edits; it settles once the park blanked or kept the page. */
-interface ParkRun {
-    readonly settled: Promise<void>;
-    readonly settle: () => void;
-}
+class ParkRun {
+    /** A command acts on a shown page, and may have edited it after it answered the flush. */
+    private shown = false;
+    private settle = (): void => undefined;
+    readonly settled = new Promise<void>((resolve) => (this.settle = resolve));
+    private readonly watch: EditorSubscription | undefined;
 
-function parkRun(): ParkRun {
-    let settle = (): void => undefined;
-    const settled = new Promise<void>((resolve) => (settle = resolve));
-    return { settled, settle };
+    constructor(page: PageVisibilityReport | undefined) {
+        this.watch = page?.onDidChange((visibility) => {
+            if (takesCommands(visibility)) this.shown = true;
+        });
+    }
+
+    get blanksPage(): boolean {
+        return !this.shown;
+    }
+
+    end(): void {
+        this.watch?.dispose();
+        this.settle();
+    }
 }
 
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
@@ -567,7 +581,7 @@ export class EditorSessionStore {
     beginPark(editorId: string, session: object): boolean {
         const state = this.stateOf(editorId, session);
         if (!state || state.park) return false;
-        state.park = parkRun();
+        state.park = new ParkRun(this.editors.get(editorId)?.pageVisibility);
         return true;
     }
 
@@ -575,13 +589,13 @@ export class EditorSessionStore {
      * Has the host blank the page of this exact session, which then takes no
      * posts until the booted page asks for its document. `false`, and renders
      * and edits reach the page again, when the host kept it since its tab is
-     * shown.
+     * shown, or the page was shown while the park flushed it.
      */
     completePark(editorId: string, session: object): boolean {
         const handle = this.editors.get(editorId);
         const state = handle === session ? this.sessions.get(handle) : undefined;
         if (!handle || !state?.park) return false;
-        const parked = handle.park?.() ?? false;
+        const parked = state.park.blanksPage && (handle.park?.() ?? false);
         if (parked) state.reloading = true;
         this.endPark(state);
         return parked;
@@ -664,7 +678,7 @@ export class EditorSessionStore {
     }
 
     private endPark(state: SessionState): void {
-        state.park?.settle();
+        state.park?.end();
         state.park = undefined;
     }
 
