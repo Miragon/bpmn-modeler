@@ -8,7 +8,7 @@ import {
 } from "@miragon/bpmn-modeler-shared";
 
 import { emptyDocument, type ReadabilityChange } from "../domain/documentReadability";
-import { IMPORT_THROTTLE_MIN_MS } from "../domain/importThrottle";
+import { HIDDEN_IMPORT_FLOOR_MS, IMPORT_THROTTLE_MIN_MS } from "../domain/importThrottle";
 import type { DocumentSyncSurface } from "../port/documentSyncSurface";
 import { WebviewDocumentSync } from "./webviewDocumentSync";
 
@@ -625,6 +625,259 @@ describe("WebviewDocumentSync", () => {
             expect(settled).toEqual(["a", "b", "c"]);
             expect(sync.documentRevision()).toBe(3);
             expect(sync.hasPendingHostUpdate()).toBe(false);
+        });
+
+        it("imports a stream to a hidden page at the hidden window", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+            expect(imported).toEqual(["<a/>"]);
+            await vi.advanceTimersByTimeAsync(HIDDEN_IMPORT_FLOOR_MS - IMPORT_THROTTLE_MIN_MS);
+
+            expect(imported).toEqual(["<a/>", "<b/>"]);
+            expect(sync.documentRevision()).toBe(2);
+        });
+
+        it("waits the shown window, not none, for a hidden push to a page edited since its last import", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.scheduleSync();
+            await endOfTask();
+
+            await vi.advanceTimersByTimeAsync(100);
+            sync.receive(2);
+            void sync.importOnArrival("<merged/>", 2, "hidden");
+            await endOfTask();
+            expect(imported).toEqual(["<a/>"]);
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+            expect(imported).toEqual(["<a/>", "<merged/>"]);
+        });
+
+        it("imports on show at once a text that waits while the hidden page is edited", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.scheduleSync();
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+            sync.scheduleSync();
+            await endOfTask();
+            sync.receive(3);
+            void sync.importOnArrival("<c/>", 3, "hidden");
+            await endOfTask();
+
+            sync.receive(3);
+            void sync.importOnArrival("<c/>", 3, "shown");
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>", "<b/>", "<c/>"]);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        /** A model the page imports into and edits; its posts and imports share one log. */
+        function createModelSync() {
+            let model = "";
+            let importGate: Promise<void> | undefined;
+            const log: string[] = [];
+            const sync = new WebviewDocumentSync(
+                {
+                    postMessage: (message) => {
+                        if (message instanceof SyncDocumentCommand) {
+                            log.push(`sync ${message.content}@${message.documentRevision}`);
+                        }
+                    },
+                },
+                {
+                    surface: {
+                        importDocument: async (content) => {
+                            log.push(`import ${content}`);
+                            model = content ?? "";
+                            await importGate;
+                        },
+                        exportDocument: async () => model,
+                    },
+                    flushLock: { acquire: vi.fn(), release: vi.fn() },
+                    isReady: () => true,
+                },
+            );
+            const edit = (to: string): void => {
+                model = to;
+                sync.scheduleSync();
+            };
+            /** Holds every import from now on until the returned release. */
+            const holdImports = (): (() => void) => {
+                const gate = deferred<void>();
+                importGate = gate.promise;
+                return () => {
+                    importGate = undefined;
+                    gate.resolve();
+                };
+            };
+            return { sync, log, edit, holdImports };
+        }
+
+        /** A hidden page that imported `<a/>` at 0 ms and holds `<b/>` for the hidden window. */
+        async function withHiddenTextWaiting() {
+            const context = createModelSync();
+            context.sync.receive(1);
+            void context.sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            context.sync.receive(2);
+            void context.sync.importOnArrival("<b/>", 2, "hidden");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(400);
+            return context;
+        }
+
+        it("posts an edit before the text it moves imports, a shown window after the edit", async () => {
+            const { log, edit } = await withHiddenTextWaiting();
+
+            edit("<a+K/>");
+            await endOfTask();
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1"]);
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 1);
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1"]);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "import <b/>"]);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("imports the host's merge of an edit in place of the text the edit crossed", async () => {
+            const { sync, log, edit } = await withHiddenTextWaiting();
+            edit("<a+K/>");
+            await endOfTask();
+
+            await vi.advanceTimersByTimeAsync(10);
+            sync.receive(3);
+            void sync.importOnArrival("<b+K/>", 3, "hidden");
+            await vi.runAllTimersAsync();
+
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "import <b+K/>"]);
+        });
+
+        it("keeps the window the first edit opened while the page is edited on", async () => {
+            const { log, edit } = await withHiddenTextWaiting();
+            edit("<a+K/>");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            edit("<a+KL/>");
+            await endOfTask();
+
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "sync <a+KL/>@1", "import <b/>"]);
+        });
+
+        it("posts an edit made during an import before the import a show queued behind it", async () => {
+            const { sync, log, edit, holdImports } = createModelSync();
+            const release = holdImports();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            edit("<a+K/>");
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "shown");
+            await endOfTask();
+
+            release();
+            await endOfTask();
+
+            expect(log).toEqual(["import <a/>", "sync <a+K/>@1", "import <b/>"]);
+        });
+
+        it("imports at the shown window the merge of an edit that the import before it crossed", async () => {
+            const { sync, log, edit } = createModelSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            edit("<a+E/>");
+            await endOfTask();
+            await vi.advanceTimersByTimeAsync(100);
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS - 100);
+            expect(log).toEqual(["import <a/>", "sync <a+E/>@1", "import <b/>"]);
+
+            await vi.advanceTimersByTimeAsync(10);
+            sync.receive(3);
+            void sync.importOnArrival("<b+E/>", 3, "hidden");
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+
+            expect(log).toEqual(["import <a/>", "sync <a+E/>@1", "import <b/>", "import <b+E/>"]);
+        });
+
+        it("imports on show the text that waits for the hidden window at once, and keeps no timer", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "hidden");
+            await endOfTask();
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "hidden");
+
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "shown");
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>", "<b/>"]);
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("imports nothing on show at the revision the page imported while hidden", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1, "hidden");
+
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1, "shown");
+            await vi.runAllTimersAsync();
+
+            expect(imported).toEqual(["<a/>"]);
+            expect(sync.hasPendingHostUpdate()).toBe(false);
+        });
+
+        it("waits the shown window for the next push after a show that imported nothing", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1, "hidden");
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1, "shown");
+
+            sync.receive(2);
+            void sync.importOnArrival("<b/>", 2, "shown");
+            await endOfTask();
+
+            expect(imported).toEqual(["<a/>"]);
+            await vi.runAllTimersAsync();
+            expect(imported).toEqual(["<a/>", "<b/>"]);
+        });
+
+        it("imports a post at the revision it holds again when the page was not hidden", async () => {
+            const { sync, imported } = createRecordingSync();
+            sync.receive(1);
+            await sync.importOnArrival("<a/>", 1);
+
+            sync.receive(1);
+            void sync.importOnArrival("<a/>", 1);
+            await vi.runAllTimersAsync();
+
+            expect(imported).toEqual(["<a/>", "<a/>"]);
         });
 
         it("drains a throttled import on demand", async () => {

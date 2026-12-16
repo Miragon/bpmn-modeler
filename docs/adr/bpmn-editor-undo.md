@@ -78,20 +78,42 @@ made it, so a co-writer's change came undone for everyone
   window session and up to 512 files (`ClosedEditorHistories`) on a file whose editor closed after
   a held page edit. A first open shows no hint, nor does a file closed before a Reload Window; an
   outside change keeps the mark. Cost: Ctrl+Z after a reopen no longer takes back the last edit.
-- **A hidden page imports nothing.** What makes a page kept hidden re-import (an editor's document
-  and language, a diff or merge pane's file) waits until it is shown, then goes out once with the
-  newest value; the document first, since the language's re-import clears the history silently
-  and the document's must still owe the outside-change hint. Theia hides a widget with
-  `display: none`, where an import may lay the diagram out wrong (not observed), and a hidden tab
-  should cost no CPU. Templates, lint and settings reach the live page without a re-import (a
-  template change may redraw shapes there: accepted); a plugin change rebuilds every BPMN page it
-  affects, hidden ones too. A page torn down while hidden (DMN, Form) is posted to as before;
-  IntelliJ keeps its JCEF page and reports no visibility. Script-tab edits still reach the page,
-  which syncs each at the revision it last imported: every merge leaves that revision further
-  behind, so the page sends the text it imported with its first sync, however many follow
-  ([Base of a page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at
-  once ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until
-  the page is shown was rejected: saves, deploys and closing the hidden diagram missed them.
+- **A hidden page keeps importing, at a slower cadence.** A page kept hidden gets every render of
+  its document, marked hidden (`BpmnFileQuery.hidden`), and imports a stream no sooner than `max(4
+  s, 6 × its last import)` after the last import, where a shown page waits `max(300 ms, its last
+  import)`. Script tabs edit through the page, so a stale page reported data from an old text (a
+  script gone, which closes its tab). Once shown, the page gets the newest text again unmarked and
+  imports it at once, right after a running import, or nothing when it already holds that revision,
+  so its history stays. A page whose edit may still come back merged (a script tab typed into over
+  it) waits only the shown window, from the edit up to the import after the first one that started
+  after it, since that one may have crossed the edit's sync: an import of a text that crossed an
+  edit drops it from the page, and every later edit clashed with the merged one and was dropped
+  until the page imported the merge, seconds later. An edit moves a text that already waits for
+  the hidden window to a shown window after the edit, not sooner: the edit's sync goes out first,
+  and the host's merge of the two comes within that window and imports in place of the text (an
+  import queued in the edit's own task ran ahead of its sync and lost the edit). Only the post's
+  mark tells a show; an edit shortens the window and skips none. The
+  core decides only hidden or shown (`documentDelivery`); the page owns the windows
+  (`importWindowMs`, `importCadence`). Why the slower cadence: all BPMN pages share one
+  renderer (VS Code gives a view type one origin), so a hidden import freezes every visible BPMN tab
+  for its length; with a peer typing into a hidden 2000-node diagram a visible tab was stuck 35 s a
+  minute at the shown cadence and 10–12 s at the hidden one
+  ([#3144](https://github.com/Miragon/bpmn-modeler/issues/3144)). Theia hides a tab with
+  `visibility: hidden`, so a hidden import lays the diagram out right; a collapsed bottom panel is
+  reported visible and keeps the shown cadence
+  ([#3150](https://github.com/Miragon/bpmn-modeler/issues/3150)). Costs: a hidden page lags the
+  document by up to its window plus one import, and an outside change imported while hidden ends the
+  history as on a shown page. The language and a diff or merge pane's file still wait until the page
+  is shown, then go out once with the newest value, after the document: their re-import clears the
+  history silently, and a stale label language or pane costs nothing while hidden. Templates, lint
+  and settings reach the live page without a re-import (a template change may redraw shapes there:
+  accepted); a plugin change rebuilds every BPMN page it affects, hidden ones too. A page torn down
+  while hidden (DMN, Form) is posted to as before; IntelliJ and Orca report no visibility, so their
+  page counts as shown. Script-tab edits reach the page, which syncs each at the revision it last
+  imported: the page sends the text it imported with its first sync, however many follow ([Base of a
+  page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at once
+  ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until the page
+  is shown was rejected: saves, deploys and closing the hidden diagram missed them.
 - **A script-tab edit no page takes is written by the core.** Where the post finds the page torn
   down, reloading ([Architecture and hosts](architecture-and-hosts.md)) or unreachable, the core rewrites the
   script in the current text through bpmn-moddle, writes it at that text's revision and advances
@@ -131,6 +153,8 @@ last outside change or rebuild, and an undo to the saved text leaves the tab dir
 Undo is held by `undoHistoryReset.spec.ts`, `closedEditorHistories.spec.ts`, `undoKeyGuard.spec.ts`,
 `textUndoKeyGuard.spec.ts`, the two views' `textUndo.browser.spec.ts`,
 `undoAfterOutsideChange.browser.spec.ts`, `EditorHistoryController.spec.ts`, the manifest contract
-and the `bpmn-editor` VS Code smoke suite. The owed posts are held by their domain specs, the
-store's, the services' and the contract specs, and the composition specs that pin which editors
-retain.
+and the `bpmn-editor` VS Code smoke suite. The hidden cadence is held by `importThrottle.spec.ts`,
+`pageVisibility.spec.ts`, `owedPosts.spec.ts` and the hidden-page cases of
+`peerChangeStream.browser.spec.ts` and `peerChangeScript.browser.spec.ts`; the owed posts by their
+domain specs, the store's, the services' and the contract specs, and the composition specs that pin
+which editors retain.

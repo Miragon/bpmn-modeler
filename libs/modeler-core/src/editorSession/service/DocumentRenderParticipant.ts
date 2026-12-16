@@ -6,8 +6,8 @@ import { RenderedDocumentService } from "./EditorDocumentSync";
 /**
  * Owns a modeler editor's render lifecycle: registers the document session,
  * re-renders on a host change to this editor's document and when a page kept
- * hidden is shown after a render was kept from it, and tears the session down
- * on close.
+ * hidden is shown after a render was sent to it marked hidden, and tears the
+ * session down on close.
  */
 export class DocumentRenderParticipant implements EditorSessionParticipant {
     /** @param fileExtension The editor's document type, e.g. `.bpmn`. */
@@ -33,7 +33,7 @@ export class DocumentRenderParticipant implements EditorSessionParticipant {
             }
         });
 
-        // The revision already moved when the render was kept back.
+        // The revision already moved with the hidden render; the newest text goes out unmarked.
         session.onOwedPostDue("document", () => void this.service.display(session.editorId));
 
         session.onDispose(() => this.service.disposeSession(session.editorId));

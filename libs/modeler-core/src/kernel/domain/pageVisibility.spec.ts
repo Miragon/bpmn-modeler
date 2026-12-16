@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     canReceivePosts,
+    documentDelivery,
     PageVisibility,
     pageVisibility,
     postsNow,
@@ -42,6 +43,17 @@ describe("postsNow", () => {
         { page: undefined, posts: true },
     ])("says a post to a $page page goes out now: $posts", ({ page, posts }) => {
         expect(postsNow(page)).toBe(posts);
+    });
+});
+
+describe("documentDelivery", () => {
+    it.each<{ page: PageVisibility | undefined; delivery: string }>([
+        { page: "shown", delivery: "shown" },
+        { page: "keptHidden", delivery: "hidden" },
+        { page: "unloaded", delivery: "shown" },
+        { page: undefined, delivery: "shown" },
+    ])("imports the document of a $page page at the $delivery cadence", ({ page, delivery }) => {
+        expect(documentDelivery(page)).toBe(delivery);
     });
 });
 

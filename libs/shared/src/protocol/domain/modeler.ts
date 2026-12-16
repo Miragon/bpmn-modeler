@@ -147,6 +147,12 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
      */
     public readonly reopenedWithoutHistory?: boolean;
 
+    /**
+     * The page is kept hidden behind another tab: it imports at the hidden
+     * cadence until a post without this mark.
+     */
+    public readonly hidden?: boolean;
+
     constructor(
         content: string,
         engine: DetectedEngine,
@@ -159,6 +165,7 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
             | "hostElementIdReview"
             | "modeSwitch"
             | "reopenedWithoutHistory"
+            | "hidden"
         > = {},
     ) {
         super("BpmnFileQuery");
@@ -171,6 +178,7 @@ export class BpmnFileQuery extends Query<"BpmnFileQuery"> {
         this.hostElementIdReview = hostOffer.hostElementIdReview;
         this.modeSwitch = hostOffer.modeSwitch;
         this.reopenedWithoutHistory = hostOffer.reopenedWithoutHistory;
+        this.hidden = hostOffer.hidden;
     }
 }
 

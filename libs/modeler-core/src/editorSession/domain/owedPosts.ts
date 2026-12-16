@@ -1,4 +1,6 @@
 import {
+    DocumentDelivery,
+    documentDelivery,
     OwedOrPosted,
     PageVisibility,
     postsNow,
@@ -13,25 +15,36 @@ export type OwedPost = "language" | "document";
 const CATCH_UP_ORDER: readonly OwedPost[] = ["document", "language"];
 
 /**
- * The posts kept from a page while it is kept hidden ({@link postsNow}), owed
- * to it once it is shown: each kind once, with the newest value then.
+ * The posts a page kept hidden is owed once it is shown, each kind once with
+ * the newest value then: the language kept from it ({@link postsNow}), and the
+ * document sent to it marked hidden, which it imports at the shown cadence only
+ * once it gets it unmarked ({@link documentDelivery}).
  */
 export class OwedPosts {
     private readonly payable = new Set<OwedPost>();
     private readonly owed = new Set<OwedPost>();
 
-    /** Something posts `kind` again once the page is shown; until then a kind is posted even to a hidden page. */
+    /** Something posts `kind` again once the page is shown; until then a kind is posted to a hidden page as to a shown one. */
     paidOnShow(kind: OwedPost): void {
         this.payable.add(kind);
     }
 
-    post(kind: OwedPost, page: PageVisibility | undefined): OwedOrPosted {
+    post(kind: "language", page: PageVisibility | undefined): OwedOrPosted {
         if (!this.payable.has(kind) || postsNow(page)) {
             this.owed.delete(kind);
             return "post";
         }
         this.owed.add(kind);
         return "owe";
+    }
+
+    postDocument(page: PageVisibility | undefined): DocumentDelivery {
+        if (!this.payable.has("document") || documentDelivery(page) === "shown") {
+            this.owed.delete("document");
+            return "shown";
+        }
+        this.owed.add("document");
+        return "hidden";
     }
 
     isOwed(kind: OwedPost): boolean {
