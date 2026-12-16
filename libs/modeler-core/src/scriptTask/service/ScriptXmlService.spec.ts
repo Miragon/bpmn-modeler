@@ -58,45 +58,37 @@ async function rewrite(xml: string, edit: ScriptContentUpdate, decision = WRITE)
     return { ...rewritten, asked };
 }
 
-const READS: Array<[string, ScriptContentUpdate, string | undefined]> = [
-    ["a script task's body", update("Task_1", "script-task", undefined, "y"), "x = 1"],
-    ["an unset script as empty", update("Task_Empty", "script-task", undefined, "y"), ""],
-    [
-        "the filtered index of interleaved task listeners",
-        update("User_1", "task-listener", 1, "y"),
-        "tl1",
-    ],
-    [
-        "an execution listener by its own filtered index",
-        update("User_1", "execution-listener", 0, "y"),
-        "el0",
-    ],
-    [
-        "no script of an element that is gone",
-        update("Missing", "script-task", undefined, "y"),
-        undefined,
-    ],
-    [
-        "no script of an element that is no script task any more",
-        update("User_1", "script-task", undefined, "y"),
-        undefined,
-    ],
-    ["no script past the last listener", update("User_1", "task-listener", 5, "y"), undefined],
-    [
-        "no script of a listener without an inline script",
-        update("User_2", "task-listener", 0, "y"),
-        undefined,
-    ],
-];
-
-describe("ScriptXmlService.readScript", () => {
-    it.each(READS)("reads %s", async (_case, script, inDocument) => {
-        await expect(new ScriptXmlService().readScript(FIXTURE, script)).resolves.toBe(inDocument);
-    });
-});
-
 describe("ScriptXmlService.rewriteScript", () => {
-    it.each(READS)("asks the decision about %s", async (_case, edit, inDocument) => {
+    it.each<[string, ScriptContentUpdate, string | undefined]>([
+        ["a script task's body", update("Task_1", "script-task", undefined, "y"), "x = 1"],
+        ["an unset script as empty", update("Task_Empty", "script-task", undefined, "y"), ""],
+        [
+            "the filtered index of interleaved task listeners",
+            update("User_1", "task-listener", 1, "y"),
+            "tl1",
+        ],
+        [
+            "an execution listener by its own filtered index",
+            update("User_1", "execution-listener", 0, "y"),
+            "el0",
+        ],
+        [
+            "no script of an element that is gone",
+            update("Missing", "script-task", undefined, "y"),
+            undefined,
+        ],
+        [
+            "no script of an element that is no script task any more",
+            update("User_1", "script-task", undefined, "y"),
+            undefined,
+        ],
+        ["no script past the last listener", update("User_1", "task-listener", 5, "y"), undefined],
+        [
+            "no script of a listener without an inline script",
+            update("User_2", "task-listener", 0, "y"),
+            undefined,
+        ],
+    ])("asks the decision about %s", async (_case, edit, inDocument) => {
         const { asked } = await rewrite(FIXTURE, edit);
 
         expect(asked).toEqual([inDocument]);

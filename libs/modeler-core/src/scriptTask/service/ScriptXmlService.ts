@@ -1,11 +1,5 @@
 import { loadBpmnModdle, moddleDescriptor } from "@miragon/bpmn-modeler-diff";
-import {
-    resolveScriptWriteTarget,
-    type ScriptKind,
-    type ScriptWriteTarget,
-} from "@miragon/bpmn-modeler-types";
-
-import { ScriptIdentity } from "@miragon/bpmn-modeler-types/domain";
+import { resolveScriptWriteTarget, type ScriptKind } from "@miragon/bpmn-modeler-types";
 
 import { ScriptWriteDecision } from "../domain/scriptAgreement";
 
@@ -50,10 +44,6 @@ interface ModdleInstance {
     toXML(element: unknown, options?: { format?: boolean }): Promise<{ xml: string }>;
 }
 
-function scriptOf(target: ScriptWriteTarget<ScriptProperties> | undefined): string | undefined {
-    return target ? (target.moddleElement[target.propertyName] ?? "") : undefined;
-}
-
 /**
  * Writes a script tab's content into BPMN XML without a live modeler, for an
  * edit no page took. It reads the script through the same addressing the
@@ -76,8 +66,15 @@ export class ScriptXmlService {
         update: ScriptContentUpdate,
         decide: (inDocument: string | undefined) => ScriptWriteDecision,
     ): Promise<{ text?: string; result: ScriptRewrite }> {
-        const { moddle, rootElement, element, target } = await this.locate(xml, update);
-        const decision = decide(scriptOf(target));
+        const moddle = await this.getModdle();
+        const { rootElement, elementsById } = await moddle.fromXML(xml);
+        const element = elementsById[update.elementId];
+        const target =
+            element &&
+            resolveScriptWriteTarget(element, update.kind, update.listenerIndex, "content");
+        const decision = decide(
+            target ? (target.moddleElement[target.propertyName] ?? "") : undefined,
+        );
         const result: ScriptRewrite = {
             decision,
             ...(element?.name !== undefined && { elementName: element.name }),
@@ -86,19 +83,6 @@ export class ScriptXmlService {
         target.moddleElement[target.propertyName] = update.content;
         const { xml: text } = await moddle.toXML(rootElement, { format: true });
         return { text, result };
-    }
-
-    /** The document's script of `script`, as {@link rewriteScript} reads it. */
-    async readScript(xml: string, script: ScriptIdentity): Promise<string | undefined> {
-        return scriptOf((await this.locate(xml, script)).target);
-    }
-
-    private async locate(xml: string, { elementId, kind, listenerIndex }: ScriptIdentity) {
-        const moddle = await this.getModdle();
-        const { rootElement, elementsById } = await moddle.fromXML(xml);
-        const element = elementsById[elementId];
-        const target = element && resolveScriptWriteTarget(element, kind, listenerIndex, "content");
-        return { moddle, rootElement, element, target };
     }
 
     private getModdle(): Promise<ModdleInstance> {

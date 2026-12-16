@@ -182,7 +182,9 @@ function recordingContributions(
                     calls.push("resync scripts");
                     onScriptResync();
                 },
+                DocumentImportedCommand: handler("script page imported"),
             },
+            pageBooted: handler("script page booted"),
             participant: participant("scriptEditor"),
             document: {
                 serve: (_report, writer) => {
@@ -626,7 +628,7 @@ describe("BpmnEditorFeature", () => {
         ]);
     });
 
-    it("broadcasts the settings before the script editor resyncs", async () => {
+    it("tells the script editor of a booted page first, and broadcasts the settings before it resyncs", async () => {
         const opened: FakeEditorHandle[] = [];
         const settingsQueriesAtResync: number[] = [];
         const { host, feature, calls } = createFeature("full", "host-driven", () => {
@@ -637,8 +639,21 @@ describe("BpmnEditorFeature", () => {
 
         await feature.router.dispatch(new GetBpmnModelerSettingCommand(), editor.id);
 
-        expect(calls).toEqual(["resync scripts"]);
+        expect(calls).toEqual(["script page booted", "resync scripts"]);
         expect(settingsQueriesAtResync).toEqual([1]);
+    });
+
+    it("tells the store and the script editor of an import", async () => {
+        const { host, feature, calls } = createFeature("full");
+        const editor = host.openEditor(DIAGRAM, C7_XML);
+        const session = host.store.captureEditorSession(editor.id)!;
+        host.store.markHostDocumentUpdated(editor.id);
+        host.store.coreHandledEdit(editor.id, session);
+
+        await feature.router.dispatch(new DocumentImportedCommand(1, 1200), editor.id);
+
+        expect(calls).toEqual(["script page imported"]);
+        expect(host.store.pageTakesEdits(editor.id)).toBe(true);
     });
 
     it("stores a changed linting choice without pushing the lint state again", async () => {
@@ -1657,11 +1672,12 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             const take = (message: FakeEditorHandle["posted"][number]): void => {
                 if (takenAhead.has(message)) return;
                 if (message instanceof BpmnFileQuery) {
-                    const before = scriptIn(xml);
+                    // A page's first import is its watcher's baseline.
+                    const before = xml === "" ? undefined : { script: scriptIn(xml) };
                     xml = message.content ?? "";
                     revision = message.documentRevision ?? 0;
                     base = xml;
-                    if (watched && scriptIn(xml) !== before) {
+                    if (watched && before && scriptIn(xml) !== before.script) {
                         editor.receive(
                             new UpdateScriptSourceCommand(
                                 "Task_Ship",

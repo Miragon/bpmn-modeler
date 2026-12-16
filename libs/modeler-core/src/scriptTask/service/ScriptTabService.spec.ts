@@ -854,6 +854,7 @@ describe("ScriptTabService", () => {
 
             await scriptTabs.applyModelChange(diagram.id, reported("x = 1", 0));
             await scriptTabs.applyModelChange(diagram.id, reported("written", 1));
+            setup.host.store.pageImported(diagram.id, 1, 1200);
             await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
 
             expect(scriptEditor.contentUpdates).toEqual([]);

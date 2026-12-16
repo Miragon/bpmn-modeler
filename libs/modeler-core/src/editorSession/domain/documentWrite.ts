@@ -50,6 +50,21 @@ export function documentHoldsMergedEdit(outcome: DocumentSyncOutcome): boolean {
     return outcome === "merged" || outcome === "alreadyMerged";
 }
 
+const HOLDS_SYNC: Record<Exclude<DocumentSyncOutcome, RefusedMerge>, boolean> = {
+    applied: true,
+    unchanged: true,
+    merged: true,
+    alreadyMerged: true,
+    refused: false,
+    stale: false,
+    failed: false,
+};
+
+/** Whether the document holds a page's sync afterwards: written, already there, or merged into a change that crossed it. */
+export function documentHoldsSync(outcome: DocumentSyncOutcome): boolean {
+    return !isRefusedMerge(outcome) && HOLDS_SYNC[outcome];
+}
+
 /** Whether the core wrote the sync's edit merged into the document, which then needs the page to show it. */
 export function mergedIntoDocument(outcome: DocumentSyncOutcome): boolean {
     return outcome === "merged";

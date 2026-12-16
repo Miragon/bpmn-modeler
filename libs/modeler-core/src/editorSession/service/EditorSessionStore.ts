@@ -7,7 +7,12 @@ import { LoggerPort } from "../../kernel/port/hostPorts";
 import { StatusSlot } from "../../kernel/domain/statusView";
 import { CommandReach, commandReach } from "../domain/commandReach";
 import { CommandTarget } from "../domain/CommandTarget";
-import { DocumentSyncOutcome, sameDocumentText, writeBaseRevision } from "../domain/documentWrite";
+import {
+    DocumentSyncOutcome,
+    documentHoldsSync,
+    sameDocumentText,
+    writeBaseRevision,
+} from "../domain/documentWrite";
 import { DocumentChangeEvent, EditorSubscription, SettingChange } from "../domain/EditorSession";
 import { OwedPost, OwedPosts } from "../domain/owedPosts";
 import { PageImports } from "../domain/pageImports";
@@ -66,6 +71,8 @@ interface SessionState {
     /** A park flushes the page's edits: the page takes posts until the host blanks it, but no render or edit. */
     park?: ParkRun;
     imports: PageImports;
+    /** The revision the newest page edit the document holds left it at. */
+    pageEditsFrom?: number;
 }
 
 function newSessionState(): SessionState {
@@ -234,7 +241,16 @@ export class EditorSessionStore {
         edit: PageEdit,
         outcome: DocumentSyncOutcome,
     ): void {
-        this.pageSyncBaseOf(editorId, session)?.processed(edit, outcome);
+        const state = this.stateOf(editorId, session);
+        if (!state) return;
+        state.pageSyncBase.processed(edit, outcome);
+        if (documentHoldsSync(outcome)) state.pageEditsFrom = state.hostDocumentRevision;
+    }
+
+    /** The revision the newest page edit the document holds left it at; `undefined` before one. */
+    pageEditsFrom(editorId: string): number | undefined {
+        const handle = this.editors.get(editorId);
+        return handle && this.sessions.get(handle)?.pageEditsFrom;
     }
 
     /** EOL-insensitive content verification scoped to an exact editor session. */

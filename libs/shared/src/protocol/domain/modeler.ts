@@ -1155,6 +1155,13 @@ export class OpenScriptEditorsCommand extends Command<"OpenScriptEditorsCommand"
  * The webview only posts on a real difference against the last content it
  * applied or received for that script, so keystrokes the tab itself streamed
  * in via {@link UpdateScriptContentQuery} never echo back.
+ *
+ * `documentRevision` is the host document revision the page's model stood on
+ * when it saw the change: the one an import brings, or the imported one for a
+ * change made in the page. The host ignores a report made on a text older
+ * than the newest one it knows holds the tab's script, and one of that
+ * script. A page that counts no revisions sends none, and the report counts
+ * as a change.
  */
 export class UpdateScriptSourceCommand extends Command<"UpdateScriptSourceCommand"> {
     public readonly elementId: string;

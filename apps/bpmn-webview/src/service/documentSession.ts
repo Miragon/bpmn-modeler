@@ -113,6 +113,11 @@ export class BpmnDocumentSession {
         return this.document.lastDocument();
     }
 
+    /** The document revision the live model stands on, the one it imports while an import runs. */
+    modelRevision(): number {
+        return this.document.modelRevision();
+    }
+
     get isReloadingForEngine(): boolean {
         return this.engineReloadPending;
     }

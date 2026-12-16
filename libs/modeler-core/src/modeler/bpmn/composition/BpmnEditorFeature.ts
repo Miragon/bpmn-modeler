@@ -1,6 +1,7 @@
 import {
     BpmnEditorCommand,
     BpmnEditorCommandType,
+    DocumentImportedCommand,
     GetBpmnModelerSettingCommand,
     GetBpmnPluginsCommand,
     GetFormPreviewCommand,
@@ -166,8 +167,10 @@ export interface BpmnEditorContributions {
     readonly deploymentStatus: EditorSessionParticipant;
     /**
      * Its `GetBpmnModelerSettingCommand` handler runs after the settings
-     * broadcast; its `document` takes the editor's writer where the core
-     * counts the revisions, and is drained before every flush.
+     * broadcast and `pageBooted` before it; its `DocumentImportedCommand`
+     * handler after the store counted the import; its `document` takes the
+     * editor's writer where the core counts the revisions, and is drained
+     * before every flush.
      */
     readonly scriptEditor: EditorContribution<
         | OpenScriptEditorCommand
@@ -175,7 +178,11 @@ export interface BpmnEditorContributions {
         | UpdateScriptSourceCommand
         | UpdateScriptVariablesCommand
         | GetBpmnModelerSettingCommand
-    > & { readonly document: CoreWrittenEdits };
+        | DocumentImportedCommand
+    > & {
+        readonly document: CoreWrittenEdits;
+        readonly pageBooted: MessageHandler<GetBpmnModelerSettingCommand>;
+    };
     readonly codeLink: EditorContribution<NavigateToImplementationCommand | SyncActivitiesCommand>;
     /** Absent: the host serves no plugins, and the editor is told so at once. */
     readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
@@ -293,7 +300,10 @@ export class BpmnEditorFeature {
 
         const commands: CommandTable<BpmnEditorCommand> = {
             ...this.documentSyncRoutes(extensions.documentSync, scriptEditor.document),
-            DocumentImportedCommand: [documentImportedHandler(ports.store)],
+            DocumentImportedCommand: [
+                documentImportedHandler(ports.store),
+                scriptEditor.commandHandlers.DocumentImportedCommand,
+            ],
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],
@@ -320,6 +330,7 @@ export class BpmnEditorFeature {
                   ]
                 : { ignored: "the host has no linting switch" },
             GetBpmnModelerSettingCommand: [
+                scriptEditor.pageBooted,
                 getBpmnModelerSettingHandler(settingsBroadcaster),
                 scriptEditor.commandHandlers.GetBpmnModelerSettingCommand,
             ],

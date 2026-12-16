@@ -357,8 +357,8 @@ describe("ScriptAgreement", () => {
             "stale",
         ],
         [
-            "writes over a change it took",
-            () => writtenAt5().report(at(6, "x")).next.posted("p").report(at(7, "x")).next,
+            "echoes an edit a page took after a change it took",
+            () => writtenAt5().report(at(6, "x")).next.posted("p"),
             at(7, "p"),
             "echo",
         ],

@@ -200,8 +200,9 @@ export class WebviewDocumentSync implements FlushSource {
         return this.revisions.representedRevision;
     }
 
+    /** The revision the modeler's model stands on, the one it imports while an import runs. */
     modelRevision(): number {
-        return this.revisions.representedRevision;
+        return this.revisions.modelRevision;
     }
 
     beginDestructiveFlush(): void {
@@ -242,6 +243,7 @@ export class WebviewDocumentSync implements FlushSource {
         this.runningImport = new Promise<void>((resolve) => {
             ended = resolve;
         });
+        this.revisions.startImport(documentRevision);
         try {
             await this.surface.importDocument(content);
             this.latestDocument = { content };
@@ -249,6 +251,7 @@ export class WebviewDocumentSync implements FlushSource {
             this.revisions.markImported(documentRevision);
             this.followReadability(this.readability?.textImported());
         } catch (error) {
+            this.revisions.importFailed();
             const cause = unreadableCauseOf(error);
             if (cause) this.followReadability(this.readability?.textRejected(cause));
             throw error;
