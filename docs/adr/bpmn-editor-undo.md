@@ -107,18 +107,19 @@ made it, so a co-writer's change came undone for everyone
   is shown, then go out once with the newest value, after the document: their re-import clears the
   history silently, and a stale label language or pane costs nothing while hidden. Templates, lint
   and settings reach the live page without a re-import (a template change may redraw shapes there:
-  accepted); a plugin change rebuilds every BPMN page it affects, hidden ones too. A page torn down
-  while hidden (DMN, Form) is posted to as before; IntelliJ and Orca report no visibility, so their
-  page counts as shown. Script-tab edits reach the page, which syncs each at the revision it last
+  accepted); a plugin change rebuilds every BPMN page it affects, hidden ones too, but a parked one
+  boots with it once shown (next rule). A page torn down while hidden (DMN, Form) is posted to as
+  before; IntelliJ and Orca report no visibility, so their page counts as shown. Script-tab edits reach the page, which syncs each at the revision it last
   imported: the page sends the text it imported with its first sync, however many follow ([Base of a
   page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at once
   ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until the page
   is shown was rejected: saves, deploys and closing the hidden diagram missed them.
 - **A heavy hidden page is parked.** A page kept hidden whose imports take longer than 1 s, by the
   median of its last five with hysteresis (heavy above 1 s, light again below 750 ms), and which
-  imported every text it was sent, is parked by the next render instead: the core keeps every post
-  back, waits for a save's flush on its way, flushes the page's edits destructively, and has the
-  host blank the page and report it `unloaded`; it boots with the newest text once shown. Why:
+  imported every text it was sent, is parked by the next render instead: the core keeps its renders
+  and script-tab edits back, waits for a save's flush on its way, flushes the page's edits
+  destructively, and has the host blank the page and report it `unloaded`; it boots with the
+  newest text once shown. Why:
   the cadence sets how often the shared renderer freezes, not how long, and each freeze lasts one
   import (1.3 s at 2000 nodes, [#3144](https://github.com/Miragon/bpmn-modeler/issues/3144));
   parking also frees the page's heap. Parking never risks an edit: a page that has not imported
@@ -128,8 +129,7 @@ made it, so a co-writer's change came undone for everyone
   and the host can blank a page (VS Code, the desktop app); IntelliJ and Orca keep importing. The
   blank page answers Theia's own flush clean, since it holds no edit. A collapsed Theia bottom
   panel is reported visible and is never parked. Costs: the undo history ends at the park (the
-  booted page says it was closed or reloaded), a parked page pays one import on show, and Reload
-  Modeler leaves it blank until shown.
+  booted page says it was closed or reloaded), and a parked page pays one import on show.
 - **A script-tab edit no page takes is written by the core.** Where the post finds the page torn
   down, reloading ([Architecture and hosts](architecture-and-hosts.md)) or unreachable, the core rewrites the
   script in the current text through bpmn-moddle, writes it at that text's revision and advances

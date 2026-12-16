@@ -37,7 +37,7 @@ interface SessionState {
     readonly payers: Map<OwedPost, () => void>;
     /** The page restarts, or was parked, and drops what it is posted until the new page asks for its document. */
     reloading?: boolean;
-    /** A park flushes the page's edits; nothing but the flush reaches the page until it is done. */
+    /** A park flushes the page's edits; renders and what `postUnlessUnloaded` holds back wait until it is done. */
     parking?: boolean;
     imports: PageImports;
 }

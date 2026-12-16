@@ -35,11 +35,13 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   or a query; a protocol command on no surface fails a spec (an unposted command is
   deleted, not kept routed). The
   [webview command scan](../../tools/repo-checks/src/webviewCommands.spec.ts) type-checks
-  every workspace program that constructs `HostApiImpl` (the one class that calls
+  every workspace program that constructs `HostApiImpl` (the one webview class that calls
   `acquireVsCodeApi()`), so a webview counts whatever its directory is called, and fails on
   a `Command` construction whose type is not a literal or is on no surface. It misses a
   message posted without a construction and a webview that never constructs `HostApiImpl`;
   such a webview drops out without a sign, and the spec fails only when no webview is left.
+  VS Code's blank parked BPMN page is one: its inline script posts only a flush reply, built
+  from `DocumentFlushedCommand` and `FlushDocumentQuery` so the compiler checks it instead.
 - A diff pane posts through its own list. The BPMN pane's is the handshake plus
   `BPMN_DIFF_PANE_COMMAND_TYPES`: the pane list and the element XML diff's two commands, where an empty element id, `NO_DIFF_SELECTION` beside `SHOW_ALL_CURSOR`, means no single selection
   ([element XML diff](element-xml-diff.md)). The DMN pane's list spreads the commands every diff pane posts and adds its own, and
@@ -123,10 +125,10 @@ edit to it (85 % of the losses measured on
   it imported all it was sent ([BPMN editor undo](bpmn-editor-undo.md)). A park flushes the page
   destructively and takes only an answer that drained every edit (`drainedEveryEdit`): a page
   whose host text waits keeps that text and an edit made meanwhile with it. The host then swaps
-  the page for a blank one, which runs one nonce'd script: it answers a `FlushDocumentQuery`
-  `clean`, because Theia's frontend flushes the iframe itself before a shutdown or a window move
-  and waits for the answer. The core counts the blanked page as torn down until the page booted
-  on show asks for its document. Hosts without a park (IntelliJ, Orca) ignore the report.
+  the page for a blank one, whose one nonce'd script answers a `FlushDocumentQuery` `clean`:
+  Theia's frontend flushes the iframe itself before a shutdown or a window move and waits. The
+  core counts the blanked page as torn down until the page booted on show asks for its document.
+  Hosts without a park (IntelliJ, Orca) ignore the report.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
   the standalone app the core merges a BPMN one by line in the editor queue, against the text the

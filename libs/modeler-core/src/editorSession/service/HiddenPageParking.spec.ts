@@ -94,7 +94,7 @@ describe("HiddenPageParking", () => {
         expect(rendered).toEqual([]);
     });
 
-    it("keeps every post back from the page while it flushes", async () => {
+    it("keeps script-tab edits back from the page while it flushes", async () => {
         const parked = parking.park(editor.id);
         await settled();
 

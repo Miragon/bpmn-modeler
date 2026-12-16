@@ -186,11 +186,12 @@ failing session hooks); the price is indirection.
   Code's new page drops what it is posted before it listens. The IntelliJ bridge's handle
   is exempt (`reloadsAfterFlush`), because Kotlin flushes the old page into the Document
   before it loads the new one, so the old page takes posts meanwhile. A page the host parked
-  (`EditorHandle.park`) counts as torn down the same way until it asks for its document, and
-  while a park flushes it nothing but that flush reaches it. A page kept alive
-  while hidden takes posts: its document render goes out at once, marked hidden, and its
-  language and an unmarked re-post of the newest document are owed until shown
-  (`OwedPosts`), as [BPMN editor undo](bpmn-editor-undo.md) records.
+  (`EditorHandle.park`) counts as torn down the same way until it asks for its document;
+  while a park flushes it, its render and what `postUnlessUnloaded` holds back wait too, but a
+  direct `postMessage` (settings, lint results) still reaches it. A page kept alive while
+  hidden takes posts: its document render goes out at once, marked hidden, and its language
+  and an unmarked re-post of the newest document are owed until shown (`OwedPosts`), as
+  [BPMN editor undo](bpmn-editor-undo.md) records.
 - A `*Feature` module builds a context's services, one router from a `CommandTable` with
   an entry for every type of the surface's command list, and its participants in one order.
   Features that contribute to the editor (navigation, definition search, code-link, script

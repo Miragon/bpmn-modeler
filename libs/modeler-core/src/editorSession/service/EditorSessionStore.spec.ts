@@ -1047,7 +1047,7 @@ describe("EditorSessionStore", () => {
         });
 
         // A script tab's edit goes to the core's writer then, not into a page about to go blank.
-        it("keeps every other post back while a park runs, and says the page owes its document", async () => {
+        it("keeps what a reload would hold back while a park runs, and says the page owes its document", async () => {
             const { store, handle, session } = await openImported();
             handle.hidePage({ keep: true });
             store.beginPark(A_ID, session);
