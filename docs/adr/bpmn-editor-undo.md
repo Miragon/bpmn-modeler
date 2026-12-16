@@ -1,7 +1,7 @@
 # BPMN editor undo
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -114,6 +114,22 @@ made it, so a co-writer's change came undone for everyone
   page edit](crossing-edits.md#base-of-a-page-edit)), and each edit is in the `.bpmn` at once
   ([#3117](https://github.com/Miragon/bpmn-modeler/issues/3117)). Holding the edits until the page
   is shown was rejected: saves, deploys and closing the hidden diagram missed them.
+- **A heavy hidden page is parked.** A page kept hidden whose imports take longer than 1 s, by the
+  median of its last five with hysteresis (heavy above 1 s, light again below 750 ms), and which
+  imported every text it was sent, is parked by the next render instead: the core keeps every post
+  back, waits for a save's flush on its way, flushes the page's edits destructively, and has the
+  host blank the page and report it `unloaded`; it boots with the newest text once shown. Why:
+  the cadence sets how often the shared renderer freezes, not how long, and each freeze lasts one
+  import (1.3 s at 2000 nodes, [#3144](https://github.com/Miragon/bpmn-modeler/issues/3144));
+  parking also frees the page's heap. Parking never risks an edit: a page that has not imported
+  its last text, a flush answer that did not drain every edit (unavailable, a host text waiting,
+  a timeout) or a tab shown meanwhile gives the park up and renders as before. Script-tab edits
+  to a parked page are written by the core (next rule). Only where the core counts the revisions
+  and the host can blank a page (VS Code, the desktop app); IntelliJ and Orca keep importing. The
+  blank page answers Theia's own flush clean, since it holds no edit. A collapsed Theia bottom
+  panel is reported visible and is never parked. Costs: the undo history ends at the park (the
+  booted page says it was closed or reloaded), a parked page pays one import on show, and Reload
+  Modeler leaves it blank until shown.
 - **A script-tab edit no page takes is written by the core.** Where the post finds the page torn
   down, reloading ([Architecture and hosts](architecture-and-hosts.md)) or unreachable, the core rewrites the
   script in the current text through bpmn-moddle, writes it at that text's revision and advances
@@ -139,8 +155,9 @@ made it, so a co-writer's change came undone for everyone
   posted and lost.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
-  reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking the
-  least recent hidden pages is held in reserve should the memory cost bite.
+  reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking
+  every hidden page, or the least recent ones: parking follows import cost, since a small page's
+  import costs little and keeping it keeps its history.
 
 DMN and Form keep the document undo and are not retained for now, though DMN is in the collaboration
 scope; deferred under [#3100](https://github.com/Miragon/bpmn-modeler/issues/3100), since dmn-js
@@ -155,6 +172,8 @@ Undo is held by `undoHistoryReset.spec.ts`, `closedEditorHistories.spec.ts`, `un
 `undoAfterOutsideChange.browser.spec.ts`, `EditorHistoryController.spec.ts`, the manifest contract
 and the `bpmn-editor` VS Code smoke suite. The hidden cadence is held by `importThrottle.spec.ts`,
 `pageVisibility.spec.ts`, `owedPosts.spec.ts` and the hidden-page cases of
-`peerChangeStream.browser.spec.ts` and `peerChangeScript.browser.spec.ts`; the owed posts by their
+`peerChangeStream.browser.spec.ts` and `peerChangeScript.browser.spec.ts`; the parking by
+`pageImports.spec.ts`, `HiddenPageParking.spec.ts`, the store's and `VsCodeEditorHandle`'s specs and
+the `hidden-diagram` VS Code smoke suite; the owed posts by their
 domain specs, the store's, the services' and the contract specs, and the composition specs that pin
 which editors retain.

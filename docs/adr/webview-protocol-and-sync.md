@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -118,6 +118,15 @@ edit to it (85 % of the losses measured on
   the post that shows it again imports what waits at once, and nothing when the page already holds
   that revision ([BPMN editor undo](bpmn-editor-undo.md)). The core sends only hidden or shown,
   never a window, so the numbers live in one place (`importWindowMs`, `libs/editor-chrome`).
+- **A BPMN page reports each import** (`DocumentImportedCommand`: the revision and how long it
+  took, the first document's too), so the core can park a hidden page whose imports are slow once
+  it imported all it was sent ([BPMN editor undo](bpmn-editor-undo.md)). A park flushes the page
+  destructively and takes only an answer that drained every edit (`drainedEveryEdit`): a page
+  whose host text waits keeps that text and an edit made meanwhile with it. The host then swaps
+  the page for a blank one, which runs one nonce'd script: it answers a `FlushDocumentQuery`
+  `clean`, because Theia's frontend flushes the iframe itself before a shutdown or a window move
+  and waits for the answer. The core counts the blanked page as torn down until the page booted
+  on show asks for its document. Hosts without a park (IntelliJ, Orca) ignore the report.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
   the standalone app the core merges a BPMN one by line in the editor queue, against the text the

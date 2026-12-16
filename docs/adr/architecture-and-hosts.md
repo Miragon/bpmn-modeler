@@ -1,7 +1,7 @@
 # Architecture and hosts
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -185,7 +185,9 @@ failing session hooks); the price is indirection.
   counts as torn down too, for every post, until the new page asks for its document: VS
   Code's new page drops what it is posted before it listens. The IntelliJ bridge's handle
   is exempt (`reloadsAfterFlush`), because Kotlin flushes the old page into the Document
-  before it loads the new one, so the old page takes posts meanwhile. A page kept alive
+  before it loads the new one, so the old page takes posts meanwhile. A page the host parked
+  (`EditorHandle.park`) counts as torn down the same way until it asks for its document, and
+  while a park flushes it nothing but that flush reaches it. A page kept alive
   while hidden takes posts: its document render goes out at once, marked hidden, and its
   language and an unmarked re-post of the newest document are owed until shown
   (`OwedPosts`), as [BPMN editor undo](bpmn-editor-undo.md) records.
