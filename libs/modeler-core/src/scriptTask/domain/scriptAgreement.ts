@@ -110,7 +110,8 @@ export class ScriptAgreement {
     /**
      * Judges a page's report. A tab edit the page took after the report
      * reached the core replaced the reported script in the page, which syncs
-     * the edit, so the report is stale. The newest page edit the document
+     * the edit, so the report is stale; not a removal, as the page drops an
+     * edit of a script it no longer has. The newest page edit the document
      * holds holds whatever the page held of the tab's script, so a report
      * made on an older text is stale too. A report without a revision is
      * otherwise taken as a change, as a page that counts none needs.
@@ -119,7 +120,11 @@ export class ScriptAgreement {
         report: ScriptReport,
         { pageEditsFrom, editsTakenOnArrival }: ReportContext = {},
     ): { readonly verdict: ScriptReportVerdict; readonly next: ScriptAgreement } {
-        if (editsTakenOnArrival !== undefined && this.taken > editsTakenOnArrival) {
+        if (
+            report.content !== undefined &&
+            editsTakenOnArrival !== undefined &&
+            this.taken > editsTakenOnArrival
+        ) {
             return { verdict: "stale", next: this };
         }
         const verdict = this.judge(report, pageEditsFrom);

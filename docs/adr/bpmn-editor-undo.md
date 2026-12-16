@@ -192,7 +192,8 @@ made it, so a co-writer's change came undone for everyone
   for the syncs ahead of it in the editor queue and the tab's edit on its way, so it is judged
   against the edits that reached the core before it. A tab edit the page takes while the report
   waits reaches the page after the change it reported, and the page syncs it over that change, so
-  the report is stale too. A report without a revision (an older page) counts as a change, as
+  the report is stale too; a removal is not, since the page drops an edit of a script it no longer
+  has. A report without a revision (an older page) counts as a change, as
   before. IntelliJ's page reports Kotlin's revision, but the core counts no page edits and writes
   no tab edit there, so only the changes the tab showed raise the revision its reports are judged
   against. Costs: a page that boots after a park or a tear-down reports nothing of the scripts it
