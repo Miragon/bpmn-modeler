@@ -191,11 +191,10 @@ failing session hooks); the price is indirection.
   and nothing would post them again; only its render and an edit (`postEdit`) are held
   back: one the core can write answers `"unloaded"`, one only the page can make waits for
   the park and reaches only a page it kept, and a page shown meanwhile is kept. A page
-  takes an edit only once it imported the core's last write of one (`PageImports`). A page
-  kept alive while hidden takes posts: its document render goes out at once, marked hidden,
-  and its language and an unmarked re-post of the newest document are owed until shown
-  (`OwedPosts`), as
-  [BPMN editor undo](bpmn-editor-undo.md) records.
+  takes an edit only once it imported the text the core left when it last handled one
+  (`PageImports`). A page kept alive while hidden takes posts: its document render goes out
+  at once, marked hidden, and its language and an unmarked re-post of the newest document
+  are owed until shown (`OwedPosts`), as [BPMN editor undo](bpmn-editor-undo.md) records.
 - A `*Feature` module builds a context's services, one router from a `CommandTable` with
   an entry for every type of the surface's command list, and its participants in one order.
   Features that contribute to the editor (navigation, definition search, code-link, script
