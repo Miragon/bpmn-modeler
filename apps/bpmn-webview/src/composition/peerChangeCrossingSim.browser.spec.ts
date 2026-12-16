@@ -4,6 +4,7 @@ import type EventBus from "diagram-js/lib/core/EventBus";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
+import type { HostDocument } from "../testing/hostDocument";
 import {
     edgesTouchTheirShapes,
     isWellFormed,
@@ -155,6 +156,8 @@ function readyTimeoutFor(model: ModelName): number | undefined {
     return model === "small" ? undefined : 60_000;
 }
 
+const DERIVE_ROUTES = { deriveRoutes: true } as const;
+
 // Loaded only once a simulation runs, so a skipped file loads no webview and no generator.
 async function loadSimulation() {
     const [
@@ -200,9 +203,19 @@ async function loadSimulation() {
             }),
             // Spike #3037: ourHost before #3147 and #3148, the line merge without its gate
             ourHostUngated: crossingStrategy(shared.mergeCrossingEdit),
+            // Spike #3037 E3c: ourHost with the route of a flow both sides re-drew after a move derived
+            ourHostDerivedRoute: crossingStrategy((sides) => {
+                const merge = shared.mergeCrossingEdit(sides, DERIVE_ROUTES);
+                if (merge.kind !== "merged") return merge;
+                return gate.admitMergedBpmn(merge.text, sides, DERIVE_ROUTES) === "admitted"
+                    ? merge
+                    : { kind: "sameLines" };
+            }),
         } satisfies Record<string, MergeStrategy>,
         admitMerged: gate.admitMergedBpmn,
         coreCrossingEditMergeOf: coreMerge.coreCrossingEditMergeOf,
+        coreCrossingEditMergeDerivedRouteOf: (document: HostDocument) =>
+            coreMerge.coreCrossingEditMergeOf(document, DERIVE_ROUTES),
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         pairModels: {
             small: fixture.C7_ORDER_PROCESS_XML,
@@ -1514,7 +1527,7 @@ async function undoProbe(
 
 interface CrossingOnThePage {
     /** What the host does with the page's sync that crossed the peer's text. */
-    readonly host: "drop" | "coreMerge";
+    readonly host: "drop" | "coreMerge" | "coreMergeDerivedRoute";
     /**
      * When the kernel replays the local edit: at every import (the kernel as
      * built), only after the host refused the crossed sync ({@link replayOnRefusal},
@@ -1568,7 +1581,11 @@ function crossingOnThePage({ host: hostMode, replay }: CrossingOnThePage): PageS
         const { host, surface } = page.webview;
         host.setCrossingEdits(hostMode === "drop" ? "drop" : "merge");
         host.useCoreCrossingEditMerge(
-            hostMode === "coreMerge" ? sim.coreCrossingEditMergeOf : undefined,
+            hostMode === "coreMerge"
+                ? sim.coreCrossingEditMergeOf
+                : hostMode === "coreMergeDerivedRoute"
+                  ? sim.coreCrossingEditMergeDerivedRouteOf
+                  : undefined,
         );
         const baseRevision = await page.openThroughHost(opened);
         const openedDiffers = (await page.exportXML()) !== opened;
@@ -1663,6 +1680,8 @@ const ALL_PAGE_STRATEGIES: Record<string, PageStrategy> = {
     }),
     // The harness check: with the replay off, the page must end where ourHost does.
     pageLineMergeOnly: crossingOnThePage({ host: "coreMerge", replay: "off" }),
+    // Spike #3037 E3c: the core's merge and gate with derived routes, through the page.
+    pageDerivedRoute: crossingOnThePage({ host: "coreMergeDerivedRoute", replay: "off" }),
     // Upper bound of a replay: the local edit's intent made again on the peer's text,
     // so a rename appends its marker to the peer's name.
     pageRecipe: async ({ local, peer }, page) => {

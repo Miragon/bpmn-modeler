@@ -1,0 +1,220 @@
+import { describe, expect, it } from "vitest";
+
+import { mergeCrossingEdit } from "./crossingEdit";
+import { crossingFlowRoutes, routesNotDerived } from "./crossingFlowRoutes";
+
+type Xy = readonly [number, number];
+
+interface Drawing {
+    readonly source?: Xy;
+    readonly target?: Xy;
+    readonly other?: Xy;
+    readonly route?: readonly Xy[];
+    readonly otherRoute?: readonly Xy[];
+    readonly targetType?: string;
+}
+
+const BASE_ROUTE: readonly Xy[] = [
+    [200, 140],
+    [300, 140],
+];
+
+const OTHER_ROUTE: readonly Xy[] = [
+    [400, 140],
+    [500, 140],
+];
+
+/** Two tasks joined by Flow_1 and a third task after the second, as bpmn-js writes them. */
+function bpmn({
+    source = [100, 100],
+    target = [300, 100],
+    other = [500, 100],
+    route = BASE_ROUTE,
+    otherRoute = OTHER_ROUTE,
+    targetType = "task",
+}: Drawing = {}): string {
+    const waypoints = (points: readonly Xy[]) =>
+        points.map(([x, y]) => `        <di:waypoint x="${x}" y="${y}" />`).join("\n");
+    const shape = (id: string, [x, y]: Xy) => `      <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}">
+        <dc:Bounds x="${x}" y="${y}" width="100" height="80" />
+      </bpmndi:BPMNShape>`;
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_1">
+  <bpmn:process id="Process_1">
+    <bpmn:task id="Task_A" />
+    <bpmn:${targetType} id="Task_B" />
+    <bpmn:task id="Task_C" />
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_B" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_B" targetRef="Task_C" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_1">
+${shape("Task_A", source)}
+${shape("Task_B", target)}
+${shape("Task_C", other)}
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+${waypoints(route)}
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+${waypoints(otherRoute)}
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+`;
+}
+
+const base = bpmn();
+// The peer moved Task_B up 80; bpmn-js laid Flow_1 h:h and Flow_2 from its new start.
+const theirsMovedTarget = bpmn({
+    target: [300, 20],
+    route: [
+        [200, 140],
+        [250, 140],
+        [250, 60],
+        [300, 60],
+    ],
+    otherRoute: [
+        [400, 60],
+        [450, 60],
+        [450, 140],
+        [500, 140],
+    ],
+});
+// The page moved Task_A down 80; bpmn-js laid Flow_1 from its new start.
+const oursMovedSource = bpmn({
+    source: [100, 180],
+    route: [
+        [200, 220],
+        [250, 220],
+        [250, 140],
+        [300, 140],
+    ],
+});
+const theirsBent = bpmn({
+    route: [
+        [200, 140],
+        [250, 110],
+        [300, 140],
+    ],
+});
+const oursBent = bpmn({
+    route: [
+        [200, 140],
+        [250, 170],
+        [300, 140],
+    ],
+});
+
+const point = ([x, y]: Xy) => ({ x, y });
+
+describe("crossingFlowRoutes", () => {
+    it("re-lays the end the page moved on the route the peer's move left", () => {
+        expect(
+            crossingFlowRoutes({ base, ours: oursMovedSource, theirs: theirsMovedTarget }),
+        ).toEqual([
+            {
+                flowId: "Flow_1",
+                route: [
+                    [200, 220],
+                    [250, 220],
+                    [250, 60],
+                    [300, 60],
+                ].map((xy) => point(xy as unknown as Xy)),
+            },
+        ]);
+    });
+
+    it("re-lays the end the page moved on the route the peer bent", () => {
+        expect(crossingFlowRoutes({ base, ours: oursMovedSource, theirs: theirsBent })).toEqual([
+            {
+                flowId: "Flow_1",
+                route: [point([200, 220]), point([250, 110]), point([300, 140])],
+            },
+        ]);
+    });
+
+    it("re-lays the end the peer moved on the route the page bent", () => {
+        const theirs = bpmn({ target: [300, 180] });
+        const theirsWithRoute = theirs.replace(
+            /(<bpmndi:BPMNEdge id="Flow_1_di"[^>]*>\s*)<di:waypoint x="200" y="140" \/>\s*<di:waypoint x="300" y="140" \/>/,
+            `$1<di:waypoint x="200" y="140" />
+        <di:waypoint x="250" y="140" />
+        <di:waypoint x="250" y="220" />
+        <di:waypoint x="300" y="220" />`,
+        );
+
+        expect(crossingFlowRoutes({ base, ours: oursBent, theirs: theirsWithRoute })).toEqual([
+            {
+                flowId: "Flow_1",
+                route: [point([200, 140]), point([250, 170]), point([300, 220])],
+            },
+        ]);
+    });
+
+    it("leaves two bends of one flow to the other rules", () => {
+        expect(crossingFlowRoutes({ base, ours: oursBent, theirs: theirsBent })).toEqual([]);
+    });
+
+    it("leaves a route only one side changed", () => {
+        expect(crossingFlowRoutes({ base, ours: oursMovedSource, theirs: base })).toEqual([]);
+    });
+
+    it("has no route where an end changed its size or where one side moved both ends", () => {
+        const resized = oursMovedSource.replace(
+            'x="100" y="180" width="100"',
+            'x="100" y="180" width="120"',
+        );
+        const bothMoved = bpmn({
+            source: [100, 180],
+            target: [300, 180],
+            route: [
+                [200, 220],
+                [300, 220],
+            ],
+        });
+
+        expect(crossingFlowRoutes({ base, ours: resized, theirs: theirsBent })).toEqual([
+            { flowId: "Flow_1", route: undefined },
+        ]);
+        expect(crossingFlowRoutes({ base, ours: bothMoved, theirs: theirsBent })).toEqual([
+            { flowId: "Flow_1", route: undefined },
+        ]);
+    });
+});
+
+describe("mergeCrossingEdit with derived routes", () => {
+    it("writes the derived route of a flow whose two ends the sides moved", () => {
+        const sides = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
+        const merge = mergeCrossingEdit(sides, { deriveRoutes: true });
+
+        expect(merge.kind).toBe("merged");
+        const text = merge.kind === "merged" ? merge.text : "";
+        expect(text).toContain(`<bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="200" y="220" />
+        <di:waypoint x="250" y="220" />
+        <di:waypoint x="250" y="60" />
+        <di:waypoint x="300" y="60" />
+      </bpmndi:BPMNEdge>`);
+        expect(text).toContain('<dc:Bounds x="100" y="180" width="100" height="80" />');
+        expect(text).toContain('<dc:Bounds x="300" y="20" width="100" height="80" />');
+        expect(routesNotDerived(text, sides)).toEqual([]);
+    });
+
+    it("leaves the line merge's mixed route to the gate without the option", () => {
+        const sides = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
+        const merge = mergeCrossingEdit(sides);
+
+        expect(merge.kind === "merged" && routesNotDerived(merge.text, sides)).toEqual(["Flow_1"]);
+    });
+
+    it("names a flow whose route cannot be derived", () => {
+        const resized = oursMovedSource.replace(
+            'x="100" y="180" width="100"',
+            'x="100" y="180" width="120"',
+        );
+        const sides = { base, ours: resized, theirs: theirsBent };
+
+        expect(routesNotDerived(theirsBent, sides)).toEqual(["Flow_1"]);
+    });
+});

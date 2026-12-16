@@ -1,8 +1,10 @@
 import {
+    type CrossingEditMergeOptions,
     type CrossingEditSides,
     elementsMisplacedByMerge,
     flowsDetachedByMerge,
     mixedBpmnProperties,
+    routesNotDerived,
 } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
@@ -26,7 +28,10 @@ import { BpmnTextParserPort } from "../../../port/bpmnPorts";
  * text is not clean, and the elements are read only in a text that parses.
  */
 export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
-    constructor(private readonly parser: BpmnTextParserPort) {}
+    constructor(
+        private readonly parser: BpmnTextParserPort,
+        readonly mergeOptions: CrossingEditMergeOptions = {},
+    ) {}
 
     async admitMerged(
         merged: string,
@@ -45,6 +50,9 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
         if (!mergeKeepsEngine(merged, theirs)) return "invalidMerge";
         if (mixedBpmnProperties(merged, sides).length > 0) return "sameProperty";
         if (flowsDetachedByMerge(merged, sides).length > 0) return "invalidMerge";
+        if (this.mergeOptions.deriveRoutes && routesNotDerived(merged, sides).length > 0) {
+            return "invalidMerge";
+        }
         const engine = detectEngineWithNamespaceFallback(theirs);
         const mergedParse = await this.parser.parse(merged, engine);
         if (parsedCleanly(mergedParse)) return "admitted";

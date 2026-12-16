@@ -1,9 +1,11 @@
 import {
+    type CrossingEditMergeOptions,
     type CrossingEditSides,
     type CrossingEditVerdict,
     elementsMisplacedByMerge,
     flowsDetachedByMerge,
     mixedBpmnProperties,
+    routesNotDerived,
 } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
@@ -39,19 +41,28 @@ const REFERENCE_ELEMENTS = new Set([
  * bpmn-moddle warns for a duplicate id and an unresolved reference; this
  * checks the references above, as attributes and as element text, and no other.
  */
-export function admitMergedBpmn(merged: string, sides: CrossingEditSides): CrossingEditVerdict {
-    const verdict = parsedVerdict(merged, sides);
+export function admitMergedBpmn(
+    merged: string,
+    sides: CrossingEditSides,
+    options: CrossingEditMergeOptions = {},
+): CrossingEditVerdict {
+    const verdict = parsedVerdict(merged, sides, options);
     if (verdict !== "admitted") return verdict;
     return elementsMisplacedByMerge(merged, sides).length > 0 ? "invalidMerge" : "admitted";
 }
 
-function parsedVerdict(merged: string, sides: CrossingEditSides): CrossingEditVerdict {
+function parsedVerdict(
+    merged: string,
+    sides: CrossingEditSides,
+    options: CrossingEditMergeOptions,
+): CrossingEditVerdict {
     const { ours, theirs } = sides;
     if (detectEngineWithNamespaceFallback(merged) !== detectEngineWithNamespaceFallback(theirs)) {
         return "invalidMerge";
     }
     if (mixedBpmnProperties(merged, sides).length > 0) return "sameProperty";
     if (flowsDetachedByMerge(merged, sides).length > 0) return "invalidMerge";
+    if (options.deriveRoutes && routesNotDerived(merged, sides).length > 0) return "invalidMerge";
     const mergedFaults = faultsOf(merged);
     if (mergedFaults?.length === 0) return "admitted";
     const theirsFaults = faultsOf(theirs);

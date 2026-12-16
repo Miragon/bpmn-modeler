@@ -1,6 +1,8 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
+import { crossingFlowRoutes, flowRoutesIn, withFlowRoutes } from "./crossingFlowRoutes";
 import { lineMergeOf, patchText } from "./lineMerge";
+import type { RoutePoint } from "./relaidFlowRoute";
 
 /** The three texts of a page edit that crossed a change of the document on its way. */
 export interface CrossingEditSides {
@@ -32,16 +34,36 @@ export type CrossingEditMerge =
  * the end lands as in the middle, and two insertions at one point that start
  * alike clash: two first children of one element would leave one of them out.
  */
-export function mergeCrossingEdit(sides: CrossingEditSides): CrossingEditMerge {
+export function mergeCrossingEdit(
+    sides: CrossingEditSides,
+    options: CrossingEditMergeOptions = {},
+): CrossingEditMerge {
     const base = normalizeLineEndings(sides.base);
     const ours = normalizeLineEndings(sides.ours);
     const theirs = normalizeLineEndings(sides.theirs);
-    const outcome = lineMergeOf(base, theirs, ours, {
-        sameOnce: true,
-        slideDown: true,
-        sameStartClash: true,
-    });
+    const derived = new Map<string, RoutePoint[]>();
+    if (options.deriveRoutes) {
+        for (const { flowId, route } of crossingFlowRoutes({ base, ours, theirs })) {
+            if (route) derived.set(flowId, route);
+        }
+    }
+    // Both sides hold the peer's route while the lines merge, so the derived one replaces it alone.
+    const theirsRoutes = flowRoutesIn(theirs, derived.keys());
+    const outcome = lineMergeOf(
+        withFlowRoutes(base, theirsRoutes),
+        theirs,
+        withFlowRoutes(ours, theirsRoutes),
+        { sameOnce: true, slideDown: true, sameStartClash: true },
+    );
     if (outcome.kind !== "merged") return outcome;
-    const text = patchText(theirs, outcome.hunks);
+    const text = withFlowRoutes(patchText(theirs, outcome.hunks), derived);
     return text === theirs ? { kind: "alreadyMerged" } : { kind: "merged", text };
+}
+
+export interface CrossingEditMergeOptions {
+    /**
+     * Re-derive the route of a flow both sides re-drew after a move of an
+     * end (`crossingFlowRoutes`) instead of merging its waypoints by line.
+     */
+    readonly deriveRoutes?: boolean;
 }

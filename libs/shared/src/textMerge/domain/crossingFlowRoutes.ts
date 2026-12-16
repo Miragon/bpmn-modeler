@@ -1,0 +1,298 @@
+import type { CrossingEditSides } from "./crossingEdit";
+import { relaidFlowRoute, type RouteEnd, type RoutePoint } from "./relaidFlowRoute";
+import { xmlAttribute, xmlTags } from "./xmlTags";
+
+interface Box {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+interface ShapeDrawing {
+    readonly bounds: Box;
+    readonly expanded: boolean;
+    /** `isHorizontal`, which only a pool or lane sets. */
+    readonly horizontal: boolean;
+}
+
+interface EdgeDrawing {
+    readonly points: RoutePoint[];
+    /** The first waypoint tag's start and the last one's end. */
+    readonly start: number;
+    readonly end: number;
+    readonly firstTag: string;
+    /** What stands between two waypoint tags: a line break and the indent. */
+    readonly separator: string;
+}
+
+interface FlowEnds {
+    readonly type: string;
+    readonly source: string;
+    readonly target: string;
+}
+
+interface RouteDrawing {
+    readonly types: Map<string, string>;
+    readonly flows: Map<string, FlowEnds>;
+    readonly shapes: Map<string, ShapeDrawing>;
+    readonly edges: Map<string, EdgeDrawing>;
+    /** The process each element lies in. */
+    readonly processOf: Map<string, string>;
+    /** The pool drawing each process. */
+    readonly poolOf: Map<string, string>;
+}
+
+const DI_TAGS = new Set([
+    "BPMNDiagram",
+    "BPMNPlane",
+    "BPMNShape",
+    "BPMNEdge",
+    "BPMNLabel",
+    "BPMNLabelStyle",
+    "Bounds",
+    "Font",
+    "waypoint",
+]);
+
+const numberIn = (attributes: string, name: string) => Number(xmlAttribute(attributes, name));
+
+/** One pass over `text`: its elements, flows, shapes and routes, by the ids it gives them. */
+function routeDrawing(text: string): RouteDrawing {
+    const drawing: RouteDrawing = {
+        types: new Map(),
+        flows: new Map(),
+        shapes: new Map(),
+        edges: new Map(),
+        processOf: new Map(),
+        poolOf: new Map(),
+    };
+    const processes: string[] = [];
+    let shape: { id: string; expanded: boolean; horizontal: boolean } | undefined;
+    let edge: { id: string; points: RoutePoint[]; tags: { start: number; end: number }[] } | undefined;
+    for (const tag of xmlTags(text)) {
+        const { localName, attributes } = tag;
+        if (tag.closing) {
+            if (localName === "process") processes.pop();
+            if (localName === "BPMNShape") shape = undefined;
+            if (localName === "BPMNEdge" && edge) {
+                const [first, second] = edge.tags;
+                const last = edge.tags[edge.tags.length - 1];
+                if (first) {
+                    drawing.edges.set(edge.id, {
+                        points: edge.points,
+                        start: first.start,
+                        end: last.end,
+                        firstTag: text.slice(first.start, first.end),
+                        separator: second ? text.slice(first.end, second.start) : "\n",
+                    });
+                }
+                edge = undefined;
+            }
+            continue;
+        }
+        if (localName === "BPMNShape") {
+            const id = xmlAttribute(attributes, "bpmnElement");
+            shape = id === undefined || tag.selfClosing ? undefined : {
+                id,
+                expanded: xmlAttribute(attributes, "isExpanded") === "true",
+                horizontal: xmlAttribute(attributes, "isHorizontal") !== "false",
+            };
+        } else if (localName === "Bounds" && shape) {
+            drawing.shapes.set(shape.id, {
+                bounds: {
+                    x: numberIn(attributes, "x"),
+                    y: numberIn(attributes, "y"),
+                    width: numberIn(attributes, "width"),
+                    height: numberIn(attributes, "height"),
+                },
+                expanded: shape.expanded,
+                horizontal: shape.horizontal,
+            });
+            // The label's bounds come after the shape's own.
+            shape = undefined;
+        } else if (localName === "BPMNEdge") {
+            const id = xmlAttribute(attributes, "bpmnElement");
+            edge = id === undefined || tag.selfClosing ? undefined : { id, points: [], tags: [] };
+        } else if (localName === "waypoint" && edge) {
+            edge.points.push({ x: numberIn(attributes, "x"), y: numberIn(attributes, "y") });
+            edge.tags.push({ start: tag.start, end: tag.end });
+        } else if (!DI_TAGS.has(localName)) {
+            const id = xmlAttribute(attributes, "id");
+            if (id === undefined) continue;
+            drawing.types.set(id, localName);
+            const process = processes[processes.length - 1];
+            if (process !== undefined) drawing.processOf.set(id, process);
+            if (localName === "process" && !tag.selfClosing) processes.push(id);
+            const processRef = xmlAttribute(attributes, "processRef");
+            if (localName === "participant" && processRef !== undefined) {
+                drawing.poolOf.set(processRef, id);
+            }
+            const source = xmlAttribute(attributes, "sourceRef");
+            const target = xmlAttribute(attributes, "targetRef");
+            if (source !== undefined && target !== undefined) {
+                drawing.flows.set(id, { type: localName, source, target });
+            }
+        }
+    }
+    return drawing;
+}
+
+const samePoints = (a: readonly RoutePoint[], b: readonly RoutePoint[]) =>
+    a.length === b.length && a.every((p, index) => p.x === b[index].x && p.y === b[index].y);
+
+const sameBox = (a: Box, b: Box) =>
+    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
+export interface CrossingFlowRoute {
+    readonly flowId: string;
+    /** `undefined` where the route cannot be derived: the merge is refused. */
+    readonly route: RoutePoint[] | undefined;
+}
+
+/**
+ * The route of each flow both sides re-drew where at least one side moved one
+ * of its ends, as one modeler would draw it had the sides edited one after
+ * the other: the peer's route with the end the page moved re-laid, or, where
+ * the page bent the route and the peer moved an end, the page's route with
+ * that end re-laid (`relaidFlowRoute`). A route bpmn-js re-laid on a move is
+ * no edit of the flow, so the two edits are of different elements. Two bends
+ * and a move of one end by both sides are left to the other rules; a resized
+ * end, a side that moved both ends and a reconnected flow get no route.
+ */
+export function crossingFlowRoutes({ base, ours, theirs }: CrossingEditSides): CrossingFlowRoute[] {
+    const [baseDrawing, oursDrawing, theirsDrawing] = [base, ours, theirs].map(routeDrawing);
+    const routes: CrossingFlowRoute[] = [];
+    for (const [flowId, baseEdge] of baseDrawing.edges) {
+        const oursEdge = oursDrawing.edges.get(flowId);
+        const theirsEdge = theirsDrawing.edges.get(flowId);
+        if (!oursEdge || !theirsEdge) continue;
+        if (samePoints(oursEdge.points, baseEdge.points)) continue;
+        if (samePoints(theirsEdge.points, baseEdge.points)) continue;
+        if (samePoints(oursEdge.points, theirsEdge.points)) continue;
+        const ends = baseDrawing.flows.get(flowId);
+        if (!ends) continue;
+        const route = derivedRoute(flowId, ends, baseDrawing, oursDrawing, theirsDrawing, {
+            ours: oursEdge.points,
+            theirs: theirsEdge.points,
+        });
+        if (route !== "unrelated") routes.push({ flowId, route });
+    }
+    return routes;
+}
+
+function derivedRoute(
+    flowId: string,
+    ends: FlowEnds,
+    base: RouteDrawing,
+    ours: RouteDrawing,
+    theirs: RouteDrawing,
+    routes: { readonly ours: RoutePoint[]; readonly theirs: RoutePoint[] },
+): RoutePoint[] | undefined | "unrelated" {
+    const endIds = [ends.source, ends.target];
+    const reconnected = [ours, theirs].some((side) => {
+        const sideEnds = side.flows.get(flowId);
+        return sideEnds?.source !== ends.source || sideEnds.target !== ends.target;
+    });
+    const baseBoxes = endIds.map((id) => base.shapes.get(id)?.bounds);
+    const sideBoxes = (side: RouteDrawing) => endIds.map((id) => side.shapes.get(id)?.bounds);
+    const [oursBoxes, theirsBoxes] = [sideBoxes(ours), sideBoxes(theirs)];
+    const moved = (boxes: (Box | undefined)[]) =>
+        boxes.map((box, index) => {
+            const baseBox = baseBoxes[index];
+            return box !== undefined && baseBox !== undefined && !sameBox(box, baseBox);
+        });
+    const [oursMoved, theirsMoved] = [moved(oursBoxes), moved(theirsBoxes)];
+    if (!oursMoved.some(Boolean) && !theirsMoved.some(Boolean)) return "unrelated";
+    if (oursMoved.some((end, index) => end && theirsMoved[index])) return "unrelated";
+    if (reconnected || baseBoxes.includes(undefined)) return undefined;
+    const relaidBy = oursMoved.some(Boolean) ? "ours" : "theirs";
+    const relaidMoved = relaidBy === "ours" ? oursMoved : theirsMoved;
+    if (relaidMoved.every(Boolean)) return undefined;
+    const merged = endIds.map((_id, index) => {
+        if (oursMoved[index]) return oursBoxes[index];
+        if (theirsMoved[index]) return theirsBoxes[index];
+        return baseBoxes[index];
+    });
+    if (merged.some((box, index) => box!.width !== baseBoxes[index]!.width)) return undefined;
+    if (merged.some((box, index) => box!.height !== baseBoxes[index]!.height)) return undefined;
+    const endOf = (index: number): RouteEnd => {
+        const box = merged[index]!;
+        const baseBox = baseBoxes[index]!;
+        return {
+            type: base.types.get(endIds[index]) ?? "",
+            ...box,
+            expanded: base.shapes.get(endIds[index])?.expanded,
+            delta: relaidMoved[index] ? { x: box.x - baseBox.x, y: box.y - baseBox.y } : undefined,
+        };
+    };
+    return relaidFlowRoute({
+        flowType: ends.type,
+        route: relaidBy === "ours" ? routes.theirs : routes.ours,
+        source: endOf(0),
+        target: endOf(1),
+        horizontal: horizontalOf(base, ends.source),
+    });
+}
+
+function horizontalOf(drawing: RouteDrawing, elementId: string): boolean {
+    const process = drawing.processOf.get(elementId);
+    const pool = process === undefined ? undefined : drawing.poolOf.get(process);
+    return pool === undefined ? true : (drawing.shapes.get(pool)?.horizontal ?? true);
+}
+
+/** `text` with each flow's waypoints replaced by `routes`, in the format of its first waypoint. */
+export function withFlowRoutes(
+    text: string,
+    routes: ReadonlyMap<string, readonly RoutePoint[]>,
+): string {
+    if (routes.size === 0) return text;
+    const edges = [...routeDrawing(text).edges]
+        .filter(([flowId]) => routes.has(flowId))
+        .sort(([, a], [, b]) => b.start - a.start);
+    let written = text;
+    for (const [flowId, edge] of edges) {
+        const waypoints = routes
+            .get(flowId)!
+            .map(({ x, y }) =>
+                edge.firstTag.replace(/(\sx\s*=\s*")[^"]*"/, `$1${x}"`).replace(/(\sy\s*=\s*")[^"]*"/, `$1${y}"`),
+            )
+            .join(edge.separator);
+        written = written.slice(0, edge.start) + waypoints + written.slice(edge.end);
+    }
+    return written;
+}
+
+/** Each flow's waypoints as `text` draws them, for the flows in `flowIds`. */
+export function flowRoutesIn(
+    text: string,
+    flowIds: Iterable<string>,
+): Map<string, RoutePoint[]> {
+    const edges = routeDrawing(text).edges;
+    const routes = new Map<string, RoutePoint[]>();
+    for (const flowId of flowIds) {
+        const edge = edges.get(flowId);
+        if (edge) routes.set(flowId, edge.points);
+    }
+    return routes;
+}
+
+/**
+ * The flows of `crossingFlowRoutes` that a merged text does not draw on their
+ * derived route, or whose route cannot be derived: a route both sides
+ * re-drew is either the one bpmn-js would lay or refused.
+ */
+export function routesNotDerived(merged: string, sides: CrossingEditSides): string[] {
+    const routes = crossingFlowRoutes(sides);
+    if (routes.length === 0) return [];
+    const drawn = flowRoutesIn(
+        merged,
+        routes.map(({ flowId }) => flowId),
+    );
+    return routes
+        .filter(({ flowId, route }) => {
+            const points = drawn.get(flowId);
+            return route === undefined || points === undefined || !samePoints(points, route);
+        })
+        .map(({ flowId }) => flowId);
+}

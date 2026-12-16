@@ -1,4 +1,5 @@
 import {
+    type CrossingEditMergeOptions,
     type CrossingEditSides,
     type CrossingEditVerdict,
     mergeCrossingEdit,
@@ -47,7 +48,13 @@ export interface PageWrite {
 
 export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
-    readonly admitMerged?: (merged: string, sides: CrossingEditSides) => CrossingEditVerdict;
+    readonly admitMerged?: (
+        merged: string,
+        sides: CrossingEditSides,
+        options: CrossingEditMergeOptions,
+    ) => CrossingEditVerdict;
+    /** Spike #3037 E3c: the stand-in merge's options, which its gate is handed as well. */
+    readonly mergeOptions?: CrossingEditMergeOptions;
 }
 
 /**
@@ -73,12 +80,14 @@ export class HostDocument {
         | undefined;
     private crossingEditsMode: CrossingEdits;
     private readonly admitMerged: NonNullable<HostDocumentOptions["admitMerged"]>;
+    mergeOptions: CrossingEditMergeOptions;
 
     constructor(text: string, options: HostDocumentOptions = {}) {
         this.currentText = text;
         this.versions = [{ revision: 0, text, cause: "opened" }];
         this.crossingEditsMode = options.crossingEdits ?? "merge";
         this.admitMerged = options.admitMerged ?? admitMergedBpmn;
+        this.mergeOptions = options.mergeOptions ?? {};
     }
 
     get text(): string {
@@ -226,10 +235,10 @@ export class HostDocument {
 
     private merge(base: string, ours: string): WebviewWriteResult {
         const theirs = this.currentText;
-        const merge = mergeCrossingEdit({ base, ours, theirs });
+        const merge = mergeCrossingEdit({ base, ours, theirs }, this.mergeOptions);
         if (merge.kind === "alreadyMerged") return { outcome: "alreadyMerged" };
         if (merge.kind !== "merged") return { outcome: "dropped", reason: merge.kind, base };
-        const verdict = this.admitMerged(merge.text, { base, ours, theirs });
+        const verdict = this.admitMerged(merge.text, { base, ours, theirs }, this.mergeOptions);
         if (verdict !== "admitted") return { outcome: "dropped", reason: verdict, base };
         this.currentRevision += 1;
         this.change(merge.text, "mergedWrite", { base, ours, theirs });

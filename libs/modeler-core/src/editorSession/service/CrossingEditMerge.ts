@@ -63,7 +63,7 @@ export class CrossingEditMerge {
         for (let attempt = 0; attempt < MAX_MERGE_ATTEMPTS; attempt++) {
             const revision = this.store.currentHostDocumentRevision(editorId);
             const theirs = this.documents.getContent(editorId);
-            const merge = mergeCrossingEdit({ base, ours, theirs });
+            const merge = mergeCrossingEdit({ base, ours, theirs }, this.rules.mergeOptions);
             if (merge.kind === "alreadyMerged") return "alreadyMerged";
             if (merge.kind !== "merged") return refused(merge.kind);
             const verdict = await this.rules.admitMerged(merge.text, { base, ours, theirs });

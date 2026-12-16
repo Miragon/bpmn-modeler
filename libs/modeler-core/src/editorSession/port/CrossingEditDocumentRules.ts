@@ -1,4 +1,8 @@
-import type { CrossingEditSides, CrossingEditVerdict } from "@miragon/bpmn-modeler-shared";
+import type {
+    CrossingEditMergeOptions,
+    CrossingEditSides,
+    CrossingEditVerdict,
+} from "@miragon/bpmn-modeler-shared";
 
 import { EditedElement } from "../domain/documentWrite";
 
@@ -11,6 +15,8 @@ export type MergedTextVerdict = CrossingEditVerdict;
  * changed, for the notice when it is not merged.
  */
 export interface CrossingEditDocumentRules {
+    /** How the text merge runs before the gate; the gate checks what the options promise. */
+    readonly mergeOptions?: CrossingEditMergeOptions;
     admitMerged(merged: string, sides: CrossingEditSides): Promise<MergedTextVerdict>;
     elementsEditedBetween(base: string, edited: string): readonly EditedElement[];
 }

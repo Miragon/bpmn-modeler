@@ -5,6 +5,8 @@ import type { EditorSessionDocuments } from "../../../../libs/modeler-core/src/e
 import type { EditorSessionStore } from "../../../../libs/modeler-core/src/editorSession/service/EditorSessionStore";
 import { BpmnCrossingEditRules } from "../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules";
 import { ModdleBpmnTextParser } from "../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/moddle/ModdleBpmnTextParser";
+import type { CrossingEditMergeOptions } from "@miragon/bpmn-modeler-shared";
+
 import type { HostDocument } from "./hostDocument";
 
 const EDITOR_ID = "emulated";
@@ -23,7 +25,10 @@ export type CoreCrossingEditMerge = (
  * Only the store and the document are stand-ins; the merge, the gate and the
  * write sequence are the product's.
  */
-export function coreCrossingEditMergeOf(document: HostDocument): CoreCrossingEditMerge {
+export function coreCrossingEditMergeOf(
+    document: HostDocument,
+    options: CrossingEditMergeOptions = {},
+): CoreCrossingEditMerge {
     const session = {};
     const store = {
         captureEditorSession: () => session,
@@ -34,7 +39,7 @@ export function coreCrossingEditMergeOf(document: HostDocument): CoreCrossingEdi
         markHostDocumentUpdated: () => document.advanceRevision(),
     };
     const documents = { getContent: () => document.text };
-    const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
+    const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser(), options);
     return async (ours, documentRevision, baseContent) => {
         const revision = writeBaseRevision(documentRevision);
         const base = document.baseOf(revision, baseContent);
