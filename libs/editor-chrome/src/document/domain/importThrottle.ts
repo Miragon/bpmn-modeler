@@ -138,19 +138,18 @@ export class HostImportThrottle<T> {
     /**
      * An import that no push offered, such as the first document, starts. It
      * opens no window: a push right after the first document is the first of
-     * a quiet period.
+     * a quiet period. Its length still counts as the last import's.
      */
-    startForced(_now: number): void {
+    startForced(now: number): void {
         this.running = true;
         this.runningForced = true;
+        this.startedAt = now;
     }
 
     /** The running import ended; what becomes of a text that waits, if one waits and none is queued. */
     ended(now: number): ImportThrottleDecision | undefined {
-        if (!this.runningForced) {
-            this.lastEndedAt = now;
-            this.lastImportLength = now - this.startedAt;
-        }
+        if (!this.runningForced) this.lastEndedAt = now;
+        this.lastImportLength = now - this.startedAt;
         this.running = false;
         this.runningForced = false;
         if (!this.waiting || this.queued) return undefined;
@@ -161,8 +160,9 @@ export class HostImportThrottle<T> {
         this.waiting = undefined;
     }
 
+    /** How long the last import took, a forced one too. */
     get lastImportMs(): number {
-        return 0;
+        return this.lastImportLength;
     }
 
     /** Whether a text waits for its import or is being imported. */

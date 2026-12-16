@@ -19,6 +19,8 @@ export interface HostImportSchedulerPorts {
     readonly runExclusive: (operation: () => Promise<void>) => Promise<void>;
     /** Imports a host text into the modeler. */
     readonly importText: (content: string | undefined, documentRevision: number) => Promise<void>;
+    /** Hears each import that succeeded, with the revision imported and how long it took. */
+    readonly imported?: (documentRevision: number, importMs: number) => void;
 }
 
 /**
@@ -80,6 +82,7 @@ export class HostImportScheduler {
             } finally {
                 this.importEnded();
             }
+            this.ports.imported?.(documentRevision, this.throttle.lastImportMs);
         });
         const tracked = run.then(
             () => undefined,
@@ -140,6 +143,7 @@ export class HostImportScheduler {
                 this.importedThroughOffer = taken.item.offer;
                 this.importEnded();
             }
+            this.ports.imported?.(taken.item.documentRevision, this.throttle.lastImportMs);
         });
         this.throttledRun = run;
         run.then(

@@ -63,6 +63,7 @@ export class WebviewDocumentSync implements FlushSource {
     private runningImport: Promise<void> | undefined;
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
+    private readonly onTextImported: WebviewDocumentSyncOptions["onTextImported"];
 
     private readonly serializedOperation = serializeAsync(
         async (operation: () => Promise<void>): Promise<void> => operation(),
@@ -70,6 +71,9 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly hostImports = new HostImportScheduler({
         runExclusive: (operation) => this.serializedOperation(operation),
         importText: (content, documentRevision) => this.importText(content, documentRevision),
+        imported: (documentRevision, importMs) => {
+            if (!this.disposed) this.onTextImported?.(documentRevision, importMs);
+        },
     });
     private readonly outbound = new OutboundSync({
         send: () => this.sendChanges(),
@@ -89,8 +93,10 @@ export class WebviewDocumentSync implements FlushSource {
             isReady,
             onReadabilityChanged,
             sendsEditBase = false,
+            onTextImported,
         }: WebviewDocumentSyncOptions,
     ) {
+        this.onTextImported = onTextImported;
         this.surface = surface;
         this.sendsEditBase = sendsEditBase;
         this.flushLock = flushLock;
