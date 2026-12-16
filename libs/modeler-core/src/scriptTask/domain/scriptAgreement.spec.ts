@@ -393,11 +393,11 @@ describe("ScriptAgreement", () => {
                 "stale",
             ],
             [
-                "ignores a removal the page reported before it took the tab's edit",
+                "takes a removal the page reported before it took the tab's edit, which it drops",
                 openedOnA,
                 took,
                 at(1, undefined),
-                "stale",
+                "change",
             ],
             [
                 "takes a change the page reported after it took the tab's edit",

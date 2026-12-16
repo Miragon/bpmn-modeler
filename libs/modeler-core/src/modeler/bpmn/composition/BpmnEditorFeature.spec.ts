@@ -2021,6 +2021,27 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 expect(scriptEditor.contentUpdates).toEqual([]);
                 expect(scriptIn(editor.content)).toBe("mine");
             });
+
+            it("closes the tab on a removal the page reported before it took a keystroke", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page, scriptEditor, tabPath } = opened;
+                let release = (): void => undefined;
+                const blocker = new Promise<void>((resolve) => (release = resolve));
+                void host.store.runInEditorQueue(editor.id, () => blocker);
+                scriptEditor.typeByUser(tabPath, "mine");
+                await outsideChange(opened, ORDER);
+                page.takePosts();
+                await settled();
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                page.takePosts();
+                await settled();
+                release();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+                await pageSettled(opened);
+
+                expect(scriptEditor.closedTabs).toEqual([tabPath]);
+            });
         });
 
         describe("at a revision the page imported but never synced at", () => {
