@@ -29,6 +29,7 @@ describe("HiddenPageParking", () => {
     let flushes: DocumentFlushService;
     let pendingEdits: PendingEditsFlush;
     let rendered: string[];
+    let renderHolds: Promise<void> | undefined;
     let parking: HiddenPageParking;
     let editor: FakeEditorHandle;
 
@@ -39,12 +40,14 @@ describe("HiddenPageParking", () => {
         pendingEdits = new PendingEditsFlush(host.store, flushes, host.notifier, host.droppedEdits);
         pendingEdits.serve(".bpmn", new WritingModeler(host));
         rendered = [];
+        renderHolds = undefined;
         parking = new HiddenPageParking(
             host.store,
             pendingEdits,
             flushes,
             async (editorId) => {
                 rendered.push(editorId);
+                await renderHolds;
             },
             host.notifier,
         );
@@ -197,6 +200,39 @@ describe("HiddenPageParking", () => {
         expect(flushQueries()).toHaveLength(1);
         expect(editor.parkCount).toBe(1);
     });
+
+    // The render that asks for it already dropped the owed document: nothing else would post it.
+    it.each<{ case: string; giveUp: () => void }>([
+        { case: "the page could not flush", giveUp: () => pageAnswers("unavailable") },
+        {
+            case: "the tab was shown",
+            giveUp: () => {
+                editor.showPage();
+                pageAnswers("clean");
+            },
+        },
+    ])(
+        "starts a park asked for while a park given up since $case still renders",
+        async ({ giveUp }) => {
+            let releaseRender = (): void => undefined;
+            renderHolds = new Promise((resolve) => (releaseRender = resolve));
+            const givenUp = parking.park(editor.id);
+            await settled();
+            giveUp();
+            await settled();
+            editor.hidePage({ keep: true });
+
+            const asked = parking.park(editor.id);
+            await settled();
+            releaseRender();
+            pageAnswers("clean");
+            await Promise.all([givenUp, asked]);
+
+            expect(rendered).toEqual([editor.id]);
+            expect(flushQueries()).toHaveLength(2);
+            expect(editor.parkCount).toBe(1);
+        },
+    );
 
     it("parks again on a later render once a park is done", async () => {
         await parkAfterAnswer("unavailable");
