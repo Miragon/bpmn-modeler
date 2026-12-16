@@ -68,13 +68,19 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   the box, not the outline `bpmn-merge` repairs against (3 px, a circle or a diamond): a refusal
   drops the user's edit, so only an end in empty space counts, and an end inside the shape or at an
   event's box corner is admitted. The list rule runs first because a route both changed may also be detached, and
-  `sameProperty` names the cause. Last, once the merged text parses, `elementsChangedBeyondEdit`
-  refuses as `invalidMerge` a merge that changes, against the document, an element the edit did not
-  change against its base (each read by its base id): a line diff aligns lines, not elements, so
-  where a side moved a block whose inner lines its neighbours repeat, such as service tasks of one
-  job type that a type change or a delete and undo put at the process's end, the other side's
-  change landed in a twin, the element it was made in lost it, and every earlier rule admitted it
-  (1 of 1,106 random pairs of real editor edits on six twin tasks; none on the C8 example).
+  `sameProperty` names the cause. Last, once the merged text parses, `elementsMisplacedByMerge`
+  refuses as `invalidMerge` a merge that holds an element only one side changed otherwise than that
+  side made it, or one neither changed otherwise than the document has it (each read by its base
+  id, which a shape, an edge or a plane keeps; an element the base lacks counts only where a DI node
+  of its own draws it, since without one it may be renamed). A line diff aligns lines, not
+  elements, so where a side moved a block whose inner lines its neighbours repeat, such as service
+  tasks of one job type that a type change or a delete and undo put at the process's end, the other
+  side's change landed in a twin, the element it was made in lost it, and every earlier rule
+  admitted it (1 of 1,106 random pairs of real editor edits on six twin tasks; none on the C8
+  example). Each element is compared whole because a check of only the elements the merge changed
+  missed a twin the edit also touched, a swap and an element the edit added: on 150,000 random
+  pairs on three or four twins it admitted 456 misplaced merges, this rule none, and neither refused
+  a correct one. An element both sides changed is left to the earlier rules.
 - **Write.** At the current revision, through the guarded write. The core re-checks revision and
   content after the gate and after the write (three tries; a merged write refused after another
   change counts as one), then advances the revision, so a page
@@ -108,11 +114,11 @@ edit as a same-lines clash, and the notice reads as a clash with the file. The g
 per merge in the editor queue, three times when the merged text warns: a merge takes 29 ms at
 500 nodes and 103 ms at 2000 (50 and 210 ms with a warning, 31 and 126 ms where a route both
 changed needs its ends read; `BpmnCrossingEditRules.cost.spec.ts`, 2026-12-15), and later syncs
-wait that long. The element rule diffs two more pairs of texts: about 7 ms more at 500 nodes and
-25 ms more at 2000 (medians of three runs on a loaded x64 VM, 2026-12-16; 34 and 119 ms there
-without it). At 2000 nodes the list rule takes 34 ms of that and the flow rule 8 ms, 24 ms where
+wait that long. Of the 103 ms at 2000 nodes, the list rule takes 34 ms and the flow rule 8 ms, 24 ms where
 the merged text draws a flow detached and both sides are read. Both read each text through one tag
-reader that stops a tag at the next `<`, so a crafted text costs linear time. A move at one end of a flow crossing a move at
+reader that stops a tag at the next `<`, so a crafted text costs linear time. The element rule
+diffs three pairs of texts and reads each text once: about 5 ms more at 500 nodes and 24 ms more
+at 2000 (medians of three runs on a loaded x64 VM, 2026-12-16; 34 and 115 ms there without it). A move at one end of a flow crossing a move at
 its other end or a bend edit of the flow still merges into a route neither drew while its ends
 touch their shapes, as these are edits of different elements. A rename that also gives the DI
 node a new id, which no bpmn-js edit does, makes the list that side's alone, so two changes of it

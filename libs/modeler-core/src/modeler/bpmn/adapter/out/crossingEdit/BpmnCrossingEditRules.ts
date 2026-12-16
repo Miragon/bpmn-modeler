@@ -1,6 +1,6 @@
 import {
     type CrossingEditSides,
-    elementsChangedBeyondEdit,
+    elementsMisplacedByMerge,
     flowsDetachedByMerge,
     mixedBpmnProperties,
 } from "@miragon/bpmn-modeler-shared";
@@ -19,8 +19,8 @@ import { BpmnTextParserPort } from "../../../port/bpmnPorts";
  * A merged BPMN text must keep the diagram's engine, hold each element's
  * documentation and each flow's bend points as one side wrote them, leave no
  * flow detached from the shapes both sides drew it on, parse with the
- * engine's moddle without a warning neither side had, and change against the
- * document only elements the edit changed. The list check comes before the
+ * engine's moddle without a warning neither side had, and hold each element
+ * one side changed as that side made it. The list check comes before the
  * flow check: a route both sides changed may also be detached, and
  * `sameProperty` names its cause. The sides are parsed only when the merged
  * text is not clean, and the elements are read only in a text that parses.
@@ -34,7 +34,7 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
     ): Promise<MergedTextVerdict> {
         const verdict = await this.parsedVerdict(merged, sides);
         if (verdict !== "admitted") return verdict;
-        return elementsChangedBeyondEdit(merged, sides).length > 0 ? "invalidMerge" : "admitted";
+        return elementsMisplacedByMerge(merged, sides).length > 0 ? "invalidMerge" : "admitted";
     }
 
     private async parsedVerdict(

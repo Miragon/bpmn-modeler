@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { bpmnElementIdsChangedBetween, elementsChangedBeyondEdit } from "./bpmnElementBlocks";
+import { bpmnElementIdsChangedBetween, elementsMisplacedByMerge } from "./bpmnElementBlocks";
 import { mergeCrossingEdit } from "./crossingEdit";
 import { MAX_LINE_EDITS } from "./lineMerge";
 
@@ -59,23 +59,26 @@ describe("bpmnElementIdsChangedBetween", () => {
     });
 });
 
-describe("elementsChangedBeyondEdit", () => {
-    it("names the element whose change the merge moved into a twin the document moved", () => {
+const misplaced = (merged: string, sides: { base: string; theirs: string; ours: string }) =>
+    elementsMisplacedByMerge(merged, sides).sort();
+
+describe("elementsMisplacedByMerge", () => {
+    it("names both twins where the merge moved the edit's change into the one the document moved", () => {
         const theirs = documentOf(task("A"), task("C"), task("B"));
         const ours = documentOf(task("A"), task("B"), task("C", "sms"));
         const merged = mergedText(theirs, ours);
         // The line merge puts our change into B, the twin the document moved over C.
         expect(merged).toBe(documentOf(task("A"), task("C"), task("B", "sms")));
 
-        expect(elementsChangedBeyondEdit(merged, { base: BASE, theirs, ours })).toEqual(["B"]);
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual(["B", "C"]);
     });
 
-    it("names the element whose change the document made and the merge moved into a twin the edit moved", () => {
+    it("names both twins where the merge moved the document's change into the one the edit moved", () => {
         const theirs = documentOf(task("A"), task("B"), task("C", "sms"));
         const ours = documentOf(task("A"), task("C"), task("B", "mail", "sendTask"));
         const merged = mergedText(theirs, ours);
 
-        expect(elementsChangedBeyondEdit(merged, { base: BASE, theirs, ours })).toEqual(["C"]);
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual(["B", "C"]);
     });
 
     it("names nothing where each side's change stays in its element", () => {
@@ -83,7 +86,7 @@ describe("elementsChangedBeyondEdit", () => {
         const ours = documentOf(task("A"), task("B"), task("C", "sms"));
         const merged = mergedText(theirs, ours);
 
-        expect(elementsChangedBeyondEdit(merged, { base: BASE, theirs, ours })).toEqual([]);
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual([]);
     });
 
     it("names both twins where the edit swapped them and the document changed one", () => {
@@ -93,7 +96,7 @@ describe("elementsChangedBeyondEdit", () => {
         // The document's change of A lands in B, which now stands where A stood.
         expect(merged).toBe(documentOf(task("B", "fax"), task("A"), task("C")));
 
-        expect(elementsChangedBeyondEdit(merged, { base: BASE, theirs, ours })).toEqual(["A", "B"]);
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual(["A", "B"]);
     });
 
     it("names nothing where the edit only moved blocks the document's change is not in", () => {
@@ -101,7 +104,7 @@ describe("elementsChangedBeyondEdit", () => {
         const ours = documentOf(task("B"), task("A"), task("C"));
         const merged = mergedText(theirs, ours);
 
-        expect(elementsChangedBeyondEdit(merged, { base: BASE, theirs, ours })).toEqual([]);
+        expect(misplaced(merged, { base: BASE, theirs, ours })).toEqual([]);
     });
 
     it("reads a renamed element by its base id, which its DI node keeps", () => {
@@ -131,6 +134,111 @@ describe("elementsChangedBeyondEdit", () => {
         const merge = mergeCrossingEdit({ base, theirs, ours });
         if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
 
-        expect(elementsChangedBeyondEdit(merge.text, { base, theirs, ours })).toEqual([]);
+        expect(misplaced(merge.text, { base, theirs, ours })).toEqual([]);
+    });
+
+    it("names both twins where the edit also changed the one that takes its change", () => {
+        const shapes = (bx: number) =>
+            [
+                '<bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">',
+                ...[
+                    ["A", 0],
+                    ["B", bx],
+                    ["C", 400],
+                ].map(
+                    ([id, x]) =>
+                        `<bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}"><dc:Bounds x="${x}" y="0" width="100" height="80" /></bpmndi:BPMNShape>`,
+                ),
+                "</bpmndi:BPMNPlane>",
+            ].join("\n");
+        const drawn = (text: string, bx: number) =>
+            text.replace("</bpmn:definitions>", `${shapes(bx)}\n</bpmn:definitions>`);
+        const base = drawn(BASE, 200);
+        // The document moves B's block; our one edit sets C's channel and moves B's shape.
+        const theirs = drawn(documentOf(task("A"), task("C"), task("B")), 200);
+        const ours = drawn(documentOf(task("A"), task("B"), task("C", "sms")), 250);
+        const merge = mergeCrossingEdit({ base, theirs, ours });
+        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+        expect(merge.text).toContain(task("B", "sms").join("\n"));
+
+        expect(misplaced(merge.text, { base, theirs, ours })).toEqual(["B", "C"]);
+    });
+
+    it("names an element the edit added where the merge moves the document's change into it", () => {
+        const shapeOf = (id: string) => [
+            `      <bpmndi:BPMNShape id="Shape_${id}" bpmnElement="${id}">`,
+            `        <dc:Bounds x="${"ABCN".indexOf(id) * 200}" y="0" width="100" height="80" />`,
+            "      </bpmndi:BPMNShape>",
+        ];
+        const drawn = (...ids: [string, string][]) =>
+            documentOf(...ids.map(([id, channel]) => task(id, channel))).replace(
+                "</bpmn:definitions>",
+                [
+                    '    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">',
+                    ...ids.flatMap(([id]) => shapeOf(id)),
+                    "    </bpmndi:BPMNPlane>",
+                    "</bpmn:definitions>",
+                ].join("\n"),
+            );
+        const base = drawn(["A", "mail"], ["B", "mail"], ["C", "mail"]);
+        const theirs = drawn(["A", "fax"], ["B", "mail"]);
+        const ours = drawn(["N", "mail"], ["A", "fax"], ["B", "mail"], ["C", "mail"]);
+        const merge = mergeCrossingEdit({ base, theirs, ours });
+        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+
+        expect(misplaced(merge.text, { base, theirs, ours })).toEqual(["N"]);
+    });
+
+    it("names nothing where the edit changed one of several scripts that run over lines", () => {
+        const script = (id: string, ...body: string[]) => [
+            `    <bpmn:scriptTask id="${id}" scriptFormat="groovy">`,
+            `      <bpmn:script>${body.join("\n")}</bpmn:script>`,
+            "    </bpmn:scriptTask>",
+        ];
+        const scripts = (first: string, third?: string[]) =>
+            documentOf(
+                script("S1", "def a = 1", first, "return a + b"),
+                script("S2", "def x = 1", "println x"),
+                ...(third ? [script("S3", ...third)] : []),
+            );
+        const base = scripts("def b = 2", ["def y = 1", "println y"]);
+        const ours = scripts("def b = 3", ["def y = 1", "println y"]);
+        for (const theirs of [scripts("def b = 2", ["println 1"]), scripts("def b = 2")]) {
+            const merge = mergeCrossingEdit({ base, theirs, ours });
+            if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+
+            expect(misplaced(merge.text, { base, theirs, ours })).toEqual([]);
+        }
+    });
+
+    it("reads a renamed process by its base id, which its plane keeps", () => {
+        const processOf = (id: string, tier: string) =>
+            [
+                '<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_1">',
+                `  <bpmn:process id="${id}">`,
+                "    <bpmn:extensionElements>",
+                "      <camunda:properties>",
+                '        <camunda:property name="owner" value="sales" />',
+                `        <camunda:property name="tier" value="${tier}" />`,
+                "      </camunda:properties>",
+                "    </bpmn:extensionElements>",
+                '    <bpmn:task id="A" />',
+                "  </bpmn:process>",
+                '  <bpmndi:BPMNDiagram id="Diagram_1">',
+                `    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="${id}">`,
+                '    <bpmndi:BPMNShape id="A_di" bpmnElement="A"><dc:Bounds x="0" y="0" width="100" height="80" /></bpmndi:BPMNShape>',
+                "    </bpmndi:BPMNPlane>",
+                "  </bpmndi:BPMNDiagram>",
+                "</bpmn:definitions>",
+                "",
+            ].join("\n");
+        const base = processOf("Process_1", "gold");
+        const theirs = processOf("Process_Order", "gold");
+        const ours = processOf("Process_1", "silver");
+        const merge = mergeCrossingEdit({ base, theirs, ours });
+        if (merge.kind !== "merged") throw new Error(`not merged: ${merge.kind}`);
+        expect(merge.text).toBe(processOf("Process_Order", "silver"));
+
+        expect(misplaced(merge.text, { base, theirs, ours })).toEqual([]);
     });
 });
