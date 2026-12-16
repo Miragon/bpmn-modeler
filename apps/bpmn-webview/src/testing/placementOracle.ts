@@ -101,8 +101,8 @@ export function relationOf(a: OpEffect, b: OpEffect, graph: ModelGraph): Relatio
     ) {
         return "same";
     }
-    const near = new Set(a.writes.flatMap((write) => [write.id, ...graph.neighbours(write.id)]));
-    return b.writes.some((write) => near.has(write.id)) ? "adjacent" : "different";
+    const near = new Set(changed(a).flatMap((write) => [write.id, ...graph.neighbours(write.id)]));
+    return changed(b).some((write) => near.has(write.id)) ? "adjacent" : "different";
 }
 
 export type Visibility = "named" | "covered" | "silent";

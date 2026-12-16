@@ -122,6 +122,8 @@ describe("relationOf", () => {
         ["adjacent", "documentation", "Task_CheckOrder", "rename", "Task_CheckOrder"],
         ["adjacent", "move", "EndEvent_OrderShipped", "rename", "EndEvent_OrderShipped"],
         ["different", "rename", "StartEvent_OrderReceived", "rename", "EndEvent_OrderShipped"],
+        ["different", "rename", "StartEvent_OrderReceived", "move", "Task_ShipOrder"],
+        ["different", "move", "Task_ShipOrder", "rename", "StartEvent_OrderReceived"],
     ] as const)("%s: %s %s against %s %s", (relation, kindA, targetA, kindB, targetB) => {
         expect(
             relationOf(

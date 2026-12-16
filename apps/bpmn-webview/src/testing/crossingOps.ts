@@ -184,7 +184,7 @@ export function applyLocalEdit(
     ): OpEffect => ({
         edit,
         expects,
-        writes: [...writesOf(edit, flows, created), ...changed],
+        writes: writesOf(edit, flows, created, changed),
     });
     try {
         return withSeededRandom(random, () => {
@@ -414,8 +414,18 @@ function writesOf(
     edit: Edit,
     flowsAt: readonly GraphFlow[],
     created: readonly string[],
+    changed: readonly FactWrite[] = [],
 ): FactWrite[] {
-    return [{ id: edit.target, fact: "di.label" }, ...ownWritesOf(edit, flowsAt, created)];
+    const writes: FactWrite[] = [
+        { id: edit.target, fact: "di.label" },
+        ...ownWritesOf(edit, flowsAt, created),
+        ...changed,
+    ];
+    return writes.filter(
+        (write, index) =>
+            writes.findIndex((other) => other.id === write.id && other.fact === write.fact) ===
+            index,
+    );
 }
 
 // `flowsAt` holds a flow target itself, or a node target's flows.
