@@ -128,15 +128,15 @@ made it, so a co-writer's change came undone for everyone
   before. While the park flushes, the page still takes posts: a park that gives up keeps it, and
   nothing would post again what was kept from it. Only the render and what edits the page wait: a
   script-tab edit is written by the core (next rule), as on a parked page, and an element-ID rename
-  or a picked script language, which only the page can make, waits for the park to end and is
-  posted to the page it kept. A page it blanked, or a kept one behind the core (next rule), takes
-  neither: the rename asks the user to show the diagram, and the picked language is not written,
-  only logged. Only where the core counts the revisions and the host can blank a page (VS Code, the
+  or a picked script language, which only the page can make, waits for the park to end and for a
+  kept page behind the core (next rule) to import the core's text, then is posted to it. A page the
+  park blanked, or one that reloads, boots again or closes meanwhile, takes neither: the rename
+  asks the user to show the diagram, and the picked language is not written, only logged. Only where the core counts the revisions and the host can blank a page (VS Code, the
   desktop app); IntelliJ and Orca keep importing. The blank page answers Theia's own flush clean,
   since it holds no edit. A collapsed Theia bottom panel is reported visible and is never parked.
   Costs: the undo history ends at the park (the booted page says it was closed or reloaded), a
-  parked page pays one import on show, and a script language picked while a park ends without a
-  page holding the core's text is lost; the next open asks again.
+  parked page pays one import on show, and a script language picked while a park blanks the page
+  is lost; the next open asks again.
 - **A script-tab edit no page takes is written by the core.** Where the post finds the page torn
   down, reloading ([Architecture and hosts](architecture-and-hosts.md)) or unreachable, the core rewrites the
   script in the current text through bpmn-moddle, writes it at that text's revision and advances
@@ -154,9 +154,7 @@ made it, so a co-writer's change came undone for everyone
   its older text and syncs it at that revision, so the crossing merge would drop the user's newest
   keystrokes as a conflict with their own edit or the script the tab was set to. The rule reads
   the document, not the write's outcome, so no outcome slips past it.
-  Until then the core keeps writing them, and a script the page reports from an import is read
-  from the document instead: one the tab agreed on or produced leaves the tab, and a keystroke in
-  its pause, as they are. Only where the core counts the revisions
+  Until then the core keeps writing them. Only where the core counts the revisions
   (VS Code, the desktop app); IntelliJ drains before its flush, and its old page takes posts until
   Kotlin flushed it. An edit neither a page took nor the core wrote (the write threw, the host
   refused it, or IntelliJ's page was unreachable) is named in the lost-edit notice and kept: the
@@ -170,7 +168,32 @@ made it, so a co-writer's change came undone for everyone
   restarts for an engine-version change is not marked reloading, so an edit in that window is
   posted and lost; a page kept hidden behind the core has every edit written by the core, each a
   moddle round-trip and a render, until its next import at the hidden cadence, and an element-ID
-  rename on it asks the user to show the diagram.
+  rename on it waits for that import.
+- **A page's report of a script is judged by its revision.** The page reports a script an import
+  or a canvas change touched, at the revision its model stood on
+  ([Webview protocol and sync](webview-protocol-and-sync.md)). Per tab, the core keeps the newest
+  revision known to hold the tab's script: its own write of a tab edit, a report it showed, and
+  the newest page edit the document holds, written or merged. A report made on an older text is
+  stale and ignored; one of the tab's newest script is an echo; any other is a change of the model,
+  which the tab shows (a removal closes it) and drops its waiting keystroke for. A page reports
+  only a script that differs from what its model held, so an import that reported none of a tab's
+  script counts as a report of the script the page last held, which the core keeps per tab from
+  the page's reports and the edits it took; a page that boots holds a script the core does not
+  know until it reports one. Why: without the revision, an import of a text older than the core's
+  write read as an outside change and set the tab back; a page behind the core imports exactly
+  such texts, and a shown page whose sync of a keystroke crosses a peer's change imports the
+  peer's text before the merge, which set the tab back and lost the keystrokes typed meanwhile
+  ([#3099](https://github.com/Miragon/bpmn-modeler/issues/3099)). Reading the document instead,
+  and keeping any script the tab once had, was rejected: an outside revert to such a script was
+  lost and the next edit wrote over it. The rule lives in `ScriptAgreement.report`; a report waits
+  for the syncs ahead of it in the editor queue and the tab's edit on its way, so it is judged
+  against the edits that reached the core before it. A report without a revision (an older page)
+  counts as a change, as before; IntelliJ counts no page edits and the core writes no tab edit
+  there, so its reports are told apart by their script alone. Costs: a page that boots after a
+  park or a tear-down reports nothing of the scripts it boots on, so an outside revert made
+  meanwhile to a script the tab once had stays out of the tab and the next keystroke writes over
+  it, as before; a tab edit posted while the page imports an outside change of the same script is
+  reported back as that change and replaced in the tab, though the page syncs it.
 - **Rejected:** falling back to the document undo when the own stack is empty (the core cannot
   tell for sure whose change is on top), and a history kept in the core, also to restore it on a
   reopen (#3089, #3090: about 2,500 lines of timing-sensitive code for a rare path). Parking

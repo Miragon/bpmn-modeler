@@ -128,7 +128,8 @@ edit to it (85 % of the losses measured on
   the page for a blank one, whose one nonce'd script answers a `FlushDocumentQuery` `clean`:
   Theia's frontend flushes the iframe itself before a shutdown or a window move and waits. The
   core counts the blanked page as torn down until the page booted on show asks for its document.
-  Hosts without a park (IntelliJ, Orca) ignore the report.
+  The script tabs read it too (a script report, below); hosts without a park or script tabs
+  (Orca) ignore it.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
   the standalone app the core merges a BPMN one by line in the editor queue, against the text the
@@ -141,6 +142,14 @@ edit to it (85 % of the losses measured on
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
   imported with its first sync after the import and every save flush before it, which such an
   export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
+- **A script report carries its revision.** `UpdateScriptSourceCommand` carries the revision the
+  page's model stood on when it saw the change: the one an import brings, read from inside that
+  import, or the one it last imported for a canvas undo. The core ignores a report made on a text
+  older than the newest one it knows holds the tab's script ([BPMN editor
+  undo](bpmn-editor-undo.md)). The field is optional: a page that counts no revisions sends none,
+  and its report counts as a change. Why a field rather than ordering: the page's sync of an edit
+  and its report of an import made before it cross on the way, so only the revision tells which
+  text the report describes. The browser preview answers it with no script editor.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through
