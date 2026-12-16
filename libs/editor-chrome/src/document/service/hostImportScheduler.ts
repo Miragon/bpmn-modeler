@@ -1,4 +1,6 @@
-import { HostImportThrottle } from "../domain/importThrottle";
+import type { ImportCadence } from "@miragon/bpmn-modeler-types/domain";
+
+import { HostImportThrottle, type ImportThrottleDecision } from "../domain/importThrottle";
 
 interface HostText {
     readonly content: string | undefined;
@@ -17,18 +19,21 @@ export interface HostImportSchedulerPorts {
     readonly runExclusive: (operation: () => Promise<void>) => Promise<void>;
     /** Imports a host text into the modeler. */
     readonly importText: (content: string | undefined, documentRevision: number) => Promise<void>;
+    /** Hears each import that succeeded, with the revision imported and how long it took. */
+    readonly imported?: (documentRevision: number, importMs: number) => void;
 }
 
 /**
  * Imports host texts as the {@link HostImportThrottle} allows: a push of a
  * quiet period in the task it arrives in, a stream of pushes at most once a
- * window, always the newest text. A caller whose text a newer one replaced
+ * window of its cadence, always the newest text. A caller whose text a newer one replaced
  * settles with the import that carries the newer text.
  */
 export class HostImportScheduler {
     private readonly throttle = new HostImportThrottle<HostText>();
     private waitingCallers: ImportCaller[] = [];
     private windowTimer: ReturnType<typeof setTimeout> | undefined;
+    private windowTimerAt = Number.POSITIVE_INFINITY;
     private throttledRun: Promise<void> | undefined;
     private forcedRun: Promise<void> | undefined;
     private offers = 0;
@@ -36,31 +41,48 @@ export class HostImportScheduler {
 
     constructor(private readonly ports: HostImportSchedulerPorts) {}
 
-    offer(content: string | undefined, documentRevision: number): Promise<void> {
+    offer(
+        content: string | undefined,
+        documentRevision: number,
+        cadence: ImportCadence,
+    ): Promise<void> {
         const settled = new Promise<void>((resolve, reject) => {
             this.waitingCallers.push({ resolve, reject });
         });
         const decision = this.throttle.offer(
             { content, documentRevision, offer: ++this.offers },
             Date.now(),
+            cadence,
         );
-        if (decision.kind === "importNow") {
-            this.queueThrottledImport();
-        } else if (decision.kind === "waitUntil") {
-            this.armWindowTimer(decision.at);
-        }
+        this.follow(decision);
         return settled;
+    }
+
+    /** Whether a push marked `cadence` shows the page again. */
+    shows(cadence: ImportCadence): boolean {
+        return this.throttle.shows(cadence);
+    }
+
+    /** A post marked `cadence` imports nothing: the page holds its text and nothing waits. */
+    skipped(cadence: ImportCadence): void {
+        this.throttle.skipped(cadence);
+    }
+
+    /** The page was edited; a text that waits may import sooner. */
+    pageEdited(): void {
+        this.follow(this.throttle.pageEdited(Date.now()));
     }
 
     /** Imports `content` now, behind the queue, as the first document must be. */
     importForced(content: string | undefined, documentRevision: number): Promise<void> {
         const run = this.ports.runExclusive(async () => {
-            this.throttle.startForced();
+            this.throttle.startForced(Date.now());
             try {
                 await this.ports.importText(content, documentRevision);
             } finally {
                 this.importEnded();
             }
+            this.ports.imported?.(documentRevision, this.throttle.lastImportMs);
         });
         const tracked = run.then(
             () => undefined,
@@ -121,6 +143,7 @@ export class HostImportScheduler {
                 this.importedThroughOffer = taken.item.offer;
                 this.importEnded();
             }
+            this.ports.imported?.(taken.item.documentRevision, this.throttle.lastImportMs);
         });
         this.throttledRun = run;
         run.then(
@@ -134,7 +157,10 @@ export class HostImportScheduler {
     }
 
     private importEnded(): void {
-        const decision = this.throttle.ended(Date.now());
+        this.follow(this.throttle.ended(Date.now()));
+    }
+
+    private follow(decision: ImportThrottleDecision | undefined): void {
         if (decision?.kind === "importNow") {
             this.queueThrottledImport();
         } else if (decision?.kind === "waitUntil") {
@@ -142,11 +168,14 @@ export class HostImportScheduler {
         }
     }
 
+    /** Keeps the earliest deadline, so a later edit or push never puts the import off. */
     private armWindowTimer(at: number): void {
-        if (this.windowTimer !== undefined) return;
+        if (at >= this.windowTimerAt) return;
+        this.clearWindowTimer();
+        this.windowTimerAt = at;
         this.windowTimer = setTimeout(
             () => {
-                this.windowTimer = undefined;
+                this.clearWindowTimer();
                 if (this.throttle.release()) this.queueThrottledImport();
             },
             Math.max(0, at - Date.now()),
@@ -156,5 +185,6 @@ export class HostImportScheduler {
     private clearWindowTimer(): void {
         clearTimeout(this.windowTimer);
         this.windowTimer = undefined;
+        this.windowTimerAt = Number.POSITIVE_INFINITY;
     }
 }

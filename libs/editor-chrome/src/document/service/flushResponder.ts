@@ -31,7 +31,13 @@ export interface FlushSource {
     beginDestructiveFlush(): void;
     /** Restores interaction when the host declines the destructive action. */
     endDestructiveFlush(): void;
-    /** Exports the full document, with the waiting input the source tracks applied. */
+    /** The text the page imported, while no sync carried it to the host as the base of its edit. */
+    editBase?(): string | undefined;
+    /**
+     * Exports the full document, with the waiting input the source tracks
+     * applied, once a sync exported before it was posted: the host merges each
+     * export on the one it took before.
+     */
     exportContent(): Promise<string>;
 }
 
@@ -115,6 +121,7 @@ export function createFlushResponder(
                     return;
                 }
             }
+            const base = source.editBase?.();
             const content = await source.exportContent();
             if (hostUpdated()) {
                 postWithoutExport("host-updated");
@@ -126,6 +133,7 @@ export function createFlushResponder(
                     content,
                     "flushed",
                     source.documentRevision(),
+                    base,
                 ),
             );
         } catch {

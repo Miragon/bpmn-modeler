@@ -3,11 +3,11 @@
 [![Orca](https://img.shields.io/badge/Orca-install-335DE5)](https://onorca.dev/plugins/miragon.bpmn-modeler?catalog=https://github.com/miragon/orca-plugins.git)
 [![License: Apache 2.0](https://img.shields.io/github/license/Miragon/bpmn-modeler)](../../LICENSE)
 
-![Miragon Modeler for BPMN, experimental: processes and decisions from plain .bpmn and .dmn files, edited by you and your agents](images/cover.webp)
+![Miragon Modeler for BPMN: processes and decisions from plain .bpmn and .dmn files, edited by you and your agents](images/cover.webp)
 
 **See the BPMN processes and DMN decisions your agent writes, and edit them right next to it.**
 
-In [Orca](https://www.onorca.dev), a `.bpmn` or `.dmn` file opens as a diagram instead of XML, while your agent keeps reading and writing the plain file. It is experimental: it views, simulates and lightly models, has no deployment, code links, forms, diff or element templates yet, and may change between releases.
+In [Orca](https://www.onorca.dev), a `.bpmn` or `.dmn` file opens as a diagram instead of XML, while your agent keeps reading and writing the plain file. It is an early version: it views, simulates and lightly models, has no deployment, code links, forms, diff or element templates yet, and may change between releases.
 
 ## What you get
 

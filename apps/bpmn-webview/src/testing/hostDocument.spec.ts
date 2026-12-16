@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { HostDocument, type HostDocumentOptions } from "./hostDocument";
+import { HostDocument, type HostDocumentOptions, type PageWrite } from "./hostDocument";
 
 const LINES = "<a>\n  <b/>\n  <c/>\n  <d/>\n</a>\n";
 const PEER = LINES.replace("<b/>", '<b name="peer"/>');
 const OURS = LINES.replace("<d/>", '<d name="ours"/>');
 const BOTH = PEER.replace("<d/>", '<d name="ours"/>');
 const admitsAll: HostDocumentOptions = { admitMerged: () => "admitted" };
+/** The page's first sync after it imported the opened text. */
+const FIRST: PageWrite = { via: "sync", baseContent: LINES };
 
 describe("the emulated host document", () => {
     it("accepts a webview sync made against the current revision without advancing it", () => {
@@ -59,7 +61,7 @@ describe("the emulated host document", () => {
         expect(document.isDirty).toBe(true);
     });
 
-    it("keeps every text it held and, as each revision's base, the last text written or tried at it, merged or not", () => {
+    it("keeps every text it held and, as the base of the page's next sync, the last one written or tried, merged or not", () => {
         const document = new HostDocument("opened");
 
         document.applyWebviewSync("edited", 0);
@@ -74,20 +76,21 @@ describe("the emulated host document", () => {
             { revision: 1, text: "peer", cause: "outsideChange" },
             { revision: 1, text: "edited after peer", cause: "webviewWrite" },
         ]);
-        expect(document.textAt(0)).toBe("stale");
-        expect(document.textAt(1)).toBe("edited after peer");
-        expect(document.textAt(2)).toBeUndefined();
+        expect([0, 1, 2].map((revision) => document.baseOf(revision))).toEqual([
+            undefined,
+            "edited after peer",
+            undefined,
+        ]);
     });
 
     it("merges a sync made before an outside change of other lines and advances the revision", () => {
         const document = new HostDocument(LINES, admitsAll);
         document.applyOutsideChange(PEER);
 
-        expect(document.receiveWebviewWrite(OURS, 0)).toEqual({ outcome: "merged" });
+        expect(document.receiveWebviewWrite(OURS, 0, FIRST)).toEqual({ outcome: "merged" });
 
         expect(document.text).toBe(BOTH);
         expect(document.revision).toBe(2);
-        expect(document.textAt(2)).toBe(BOTH);
         expect(document.history.at(-1)).toEqual({
             revision: 2,
             text: BOTH,
@@ -99,9 +102,9 @@ describe("the emulated host document", () => {
     it("takes the merged sync as the base of its revision, so the next one there adds only itself", () => {
         const document = new HostDocument(LINES, admitsAll);
         document.applyOutsideChange(PEER);
-        document.receiveWebviewWrite(OURS, 0);
+        document.receiveWebviewWrite(OURS, 0, FIRST);
 
-        expect(document.textAt(0)).toBe(OURS);
+        expect(document.baseOf(0)).toBe(OURS);
         expect(document.receiveWebviewWrite(OURS.replace("<c/>", '<c name="next"/>'), 0)).toEqual({
             outcome: "merged",
         });
@@ -112,7 +115,9 @@ describe("the emulated host document", () => {
         const document = new HostDocument(LINES, admitsAll);
         document.applyOutsideChange(PEER);
 
-        expect(document.receiveWebviewWrite(LINES.replace("<b/>", '<b name="ours"/>'), 0)).toEqual({
+        expect(
+            document.receiveWebviewWrite(LINES.replace("<b/>", '<b name="ours"/>'), 0, FIRST),
+        ).toEqual({
             outcome: "dropped",
             reason: "sameLines",
             base: LINES,
@@ -124,28 +129,37 @@ describe("the emulated host document", () => {
         const document = new HostDocument(LINES, { admitMerged: () => "invalidMerge" });
         document.applyOutsideChange(PEER);
 
-        expect(document.receiveWebviewWrite(OURS, 0)).toMatchObject({
+        expect(document.receiveWebviewWrite(OURS, 0, FIRST)).toMatchObject({
             outcome: "dropped",
             reason: "invalidMerge",
         });
         expect(document.revision).toBe(1);
     });
 
-    it("merges a sync without a revision against the opened text", () => {
+    it("merges a sync without a revision as one made at the opened revision", () => {
         const document = new HostDocument(LINES, admitsAll);
         document.applyOutsideChange(PEER);
+        document.receiveWebviewWrite(OURS, 0, FIRST);
 
-        expect(document.receiveWebviewWrite(OURS, undefined)).toEqual({ outcome: "merged" });
+        expect(
+            document.receiveWebviewWrite(OURS.replace("<c/>", '<c name="next"/>'), undefined),
+        ).toEqual({ outcome: "merged" });
     });
 
-    it("forgets the text of a revision sixteen outside changes ago, as the core does", () => {
+    it("merges a sync that carries its base however many outside changes followed, as the core does", () => {
         const document = new HostDocument(LINES, admitsAll);
-        for (let change = 1; change <= 16; change++) {
+        for (let change = 1; change <= 20; change++) {
             document.applyOutsideChange(PEER.replace("peer", `peer ${change}`));
         }
 
-        expect(document.textAt(0)).toBeUndefined();
-        expect(document.textAt(1)).toBeDefined();
+        expect(document.receiveWebviewWrite(OURS, 0, FIRST)).toEqual({ outcome: "merged" });
+        expect(document.text).toBe(BOTH.replace("peer", "peer 20"));
+    });
+
+    it("drops a sync whose base it does not know", () => {
+        const document = new HostDocument(LINES, admitsAll);
+        document.applyOutsideChange(PEER);
+
         expect(document.receiveWebviewWrite(OURS, 0)).toEqual({
             outcome: "dropped",
             reason: "noBase",
@@ -153,11 +167,31 @@ describe("the emulated host document", () => {
         });
     });
 
+    it.each([
+        { case: "carries none", baseContent: undefined },
+        { case: "carries the import the flush carried", baseContent: LINES },
+    ])(
+        "merges the page's next sync on a save's write at its revision, when that sync $case",
+        ({ baseContent }) => {
+            const document = new HostDocument(LINES, admitsAll);
+            document.receiveWebviewWrite(OURS, 0, { via: "flush", baseContent: LINES });
+            document.applyOutsideChange(OURS.replace("<b/>", '<b name="peer"/>'));
+
+            expect(
+                document.receiveWebviewWrite(OURS.replace("<c/>", '<c name="next"/>'), 0, {
+                    via: "sync",
+                    baseContent,
+                }),
+            ).toEqual({ outcome: "merged" });
+            expect(document.text).toBe(BOTH.replace("<c/>", '<c name="next"/>'));
+        },
+    );
+
     it("drops every sync made before an outside change where it is told not to merge", () => {
         const document = new HostDocument(LINES, { ...admitsAll, crossingEdits: "drop" });
         document.applyOutsideChange(PEER);
 
-        expect(document.receiveWebviewWrite(OURS, 0)).toEqual({
+        expect(document.receiveWebviewWrite(OURS, 0, FIRST)).toEqual({
             outcome: "dropped",
             reason: "stale",
             base: undefined,

@@ -38,8 +38,8 @@ export interface EditorSessionContext {
 
     /**
      * Fires when the page is shown again after a post of `kind` was kept from
-     * it while hidden. A kind no participant pays is posted even to a page
-     * kept hidden.
+     * it, or the document was sent to it marked hidden, while hidden. A kind no
+     * participant pays is posted to a page kept hidden as to a shown one.
      */
     onOwedPostDue(kind: OwedPost, callback: () => void): void;
 

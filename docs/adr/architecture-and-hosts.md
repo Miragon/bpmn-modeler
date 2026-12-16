@@ -1,7 +1,7 @@
 # Architecture and hosts
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -181,9 +181,21 @@ failing session hooks); the price is indirection.
   `EditorSessionParticipant` in isolation, so one failing participant skips neither the
   others nor their teardown. Participants never see a host panel. A hidden editor is no
   failure: `postUnlessUnloaded` holds back what a torn-down webview asks for and reports
-  `"unloaded"` for what must be replayed. A page kept alive while hidden takes posts, but
-  its document render and language are owed until shown (`OwedPosts`), as
-  [editing across a re-import](editing-across-reimport.md) records.
+  `"unloaded"` for what must be replayed. A page that `EditorSessionStore.reload` restarts
+  counts as torn down too, for every post, until the new page asks for its document: VS
+  Code's new page drops what it is posted before it listens. The IntelliJ bridge's handle
+  is exempt (`reloadsAfterFlush`), because Kotlin flushes the old page into the Document
+  before it loads the new one, so the old page takes posts meanwhile. A page the host
+  parked (`EditorHandle.park`) counts as torn down the same way until it asks for its
+  document. While a park flushes it, the page still takes posts, since a park that gives
+  up keeps it and nothing would post them again; only its render and an edit (`postEdit`)
+  are held back: one the core can write answers `"unloaded"`, one only the page can make
+  waits for the park and reaches only a page it kept, and a page shown meanwhile is kept.
+  A page takes an edit only once it imported the text the core left when it last handled
+  one, or merged one of the page's syncs into (`PageImports`). A page kept alive while
+  hidden takes posts: its document render goes out at once, marked hidden, and its
+  language and an unmarked re-post of the newest document are owed until shown
+  (`OwedPosts`), as [BPMN editor undo](bpmn-editor-undo.md) records.
 - A `*Feature` module builds a context's services, one router from a `CommandTable` with
   an entry for every type of the surface's command list, and its participants in one order.
   Features that contribute to the editor (navigation, definition search, code-link, script
@@ -207,8 +219,10 @@ failing session hooks); the price is indirection.
 - Only tab handling is host API for inline scripts, so the host's `ScriptEditorPort` holds
   tab operations and host events and nothing else. Which scripts have a tab, which file a
   script gets, streaming a tab's edits into the model and what the webview's script
-  commands mean are the core's on both hosts; an edit still waiting to stream when its
-  editor closes is dropped on both. `ScriptFileStore` keeps scripts below the workspace
+  commands mean are the core's on both hosts, and so is writing an edit no page took into
+  the document ([BPMN editor undo](bpmn-editor-undo.md)): no host reads a tab back or
+  writes a script into the diagram. An edit still waiting to stream when its editor closes
+  is dropped on both. `ScriptFileStore` keeps scripts below the workspace
   root's config folder (the OS temp folder for a diagram that is not a file); a failed
   workspace lookup rejects instead of moving scripts somewhere the user did not configure.
 - The element ID review ([IDs from names](bpmn-modeler-features.md#ids-from-names)) is drawn
@@ -294,6 +308,13 @@ whose end the page does not signal; #3144), and retargeting to the only visible 
 which in a split acts on the other one silently. Costs: one more click, and Theia restores
 hidden tabs as active and visible, so after a restart a hidden diagram can keep the target
 and count as shown until a diagram is focused (`VsCodeEditorHandle.spec.ts`, #1972).
+
+So that the palette lists no command that would refuse, VS Code and Theia offer the BPMN
+ones only while a BPMN diagram is the active custom editor (`BPMN_DIAGRAM_ACTIVE_WHEN`);
+the refusal stays for keys, IntelliJ actions and direct calls. Reload keeps any open modeler
+tab: it serves DMN and Form too and follows a template edit, often in a text tab beside the
+diagram. Cost: while a text tab beside a shown diagram has focus, or in Theia a sidebar
+(it clears `activeCustomEditorId`), the palette drops them until the diagram is focused.
 
 ### Shared host caches
 

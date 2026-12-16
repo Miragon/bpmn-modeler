@@ -13,12 +13,13 @@ const EDITOR_ID = "emulated";
 export type CoreCrossingEditMerge = (
     ours: string,
     documentRevision: number | undefined,
+    baseContent: string | undefined,
 ) => Promise<DocumentSyncOutcome>;
 
 /**
  * Spike #3037: the core's own `CrossingEditMerge` with its BPMN gate
- * (`BpmnCrossingEditRules` on bpmn-moddle), its three attempts and its
- * revision texts, run over the emulated document instead of a VS Code one.
+ * (`BpmnCrossingEditRules` on bpmn-moddle), its three attempts and the base
+ * `PageSyncBase` answers, run over the emulated document instead of a VS Code one.
  * Only the store and the document are stand-ins; the merge, the gate and the
  * write sequence are the product's.
  */
@@ -27,10 +28,6 @@ export function coreCrossingEditMergeOf(document: HostDocument): CoreCrossingEdi
     const store = {
         captureEditorSession: () => session,
         isCurrentEditorSession: () => true,
-        textAtRevision: (_editorId: string, _session: object, revision: number) =>
-            document.textAt(revision),
-        recordRevisionText: (_editorId: string, _session: object, revision: number, text: string) =>
-            document.recordRevisionText(revision, text),
         currentHostDocumentRevision: () => document.revision,
         isHostDocumentRevisionCurrent: (_editorId: string, revision?: number) =>
             writeBaseRevision(revision) === document.revision,
@@ -38,15 +35,25 @@ export function coreCrossingEditMergeOf(document: HostDocument): CoreCrossingEdi
     };
     const documents = { getContent: () => document.text };
     const rules = new BpmnCrossingEditRules(new ModdleBpmnTextParser());
-    return (ours, documentRevision) => {
-        const base = document.textAt(writeBaseRevision(documentRevision)) ?? "";
+    return async (ours, documentRevision, baseContent) => {
+        const revision = writeBaseRevision(documentRevision);
+        const base = document.baseOf(revision, baseContent);
         const merge = new CrossingEditMerge(
             store as unknown as EditorSessionStore,
             documents as unknown as EditorSessionDocuments,
             rules,
-            async (_editorId, content, revision) =>
-                document.writeMergedAt(content, revision, { base, ours, theirs: document.text }),
+            async (_editorId, content, atRevision) =>
+                document.writeMergedAt(content, atRevision, {
+                    base: base ?? "",
+                    ours,
+                    theirs: document.text,
+                }),
         );
-        return merge.merge(EDITOR_ID, ours, documentRevision);
+        try {
+            return await merge.merge(EDITOR_ID, ours, base);
+        } finally {
+            // EditorDocumentSync.sync records every processed page edit; none here is `refused` or `failed`.
+            document.recordPageWrite(revision, ours, baseContent);
+        }
     };
 }

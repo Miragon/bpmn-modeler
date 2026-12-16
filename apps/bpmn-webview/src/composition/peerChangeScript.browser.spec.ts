@@ -2,6 +2,7 @@ import {
     UpdateOpenScriptEditorsQuery,
     UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
+import type CommandStack from "diagram-js/lib/command/CommandStack";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -9,7 +10,8 @@ import { userEvent } from "vitest/browser";
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
 import { requireElement, selectElement, typeIntoPropertiesField } from "../testing/editorGestures";
 import { peerRenames, peerWrites } from "../testing/peerChange";
-import { PANEL_SYNC_WAIT, settle, untilSyncsSettle } from "../testing/syncTiming";
+import { renameElement } from "../testing/peerEdits";
+import { PANEL_SYNC_WAIT, pause, settle, untilSyncsSettle } from "../testing/syncTiming";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -39,6 +41,16 @@ function fromHost(query: object): void {
 function scriptSourcesSentToTab(webview: WebviewUnderTest): Array<string | undefined> {
     return webview.host.receivedCommands.flatMap((command) =>
         command.type === "UpdateScriptSourceCommand" ? [command.content] : [],
+    );
+}
+
+function scriptReportsSentToTab(
+    webview: WebviewUnderTest,
+): Array<{ content: string | undefined; documentRevision: number | undefined }> {
+    return webview.host.receivedCommands.flatMap((command) =>
+        command.type === "UpdateScriptSourceCommand"
+            ? [{ content: command.content, documentRevision: command.documentRevision }]
+            : [],
     );
 }
 
@@ -186,6 +198,109 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
 
             expect(opened.host.text).toContain('print("tab")');
             expect(scriptSourcesSentToTab(opened)).toEqual([]);
+        });
+
+        // A text the page imports while its own keystroke is on its way lacks that keystroke, so the
+        // page's next ones clash with it in the merge until the page imports the merge.
+        it("keeps what the tab types into a hidden diagram while a peer edits it", async () => {
+            const opened = await openScriptTab();
+            opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
+            opened.host.hidePage();
+            let script = 'print("ship")';
+            for (let keystroke = 0; keystroke < 20; keystroke++) {
+                script += "x";
+                typeInScriptTab(script);
+                if (keystroke % 2 === 0) {
+                    opened.host.peerWrite(
+                        renameElement(opened.host.text, "Task_CheckOrder", `Check ${keystroke}`),
+                    );
+                }
+                await pause(100);
+            }
+            await untilSyncsSettle(opened);
+
+            script += "!";
+            typeInScriptTab(script);
+            await untilSyncsSettle(opened);
+
+            expect(opened.host.text).toContain(`<bpmn:script>${script}</bpmn:script>`);
+            expect(opened.host.text).toContain('name="Check 18"');
+        });
+
+        // The import of the peer's text drops "a" from the page and the tab; the merge that holds it
+        // imports at the shown window, as on a shown page, and the keystrokes typed before it clash
+        // with it and are dropped (#3099): about three, one window's worth, at most six here.
+        it("keeps typing in the tab after one peer change crossed its keystroke on a hidden diagram", async () => {
+            const opened = await openScriptTab();
+            opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
+            opened.host.hidePage();
+            let tab = 'print("ship")';
+            let sourcesSeen = 0;
+            const followTab = (): void => {
+                const sources = scriptSourcesSentToTab(opened);
+                for (; sourcesSeen < sources.length; sourcesSeen++) {
+                    tab = sources[sourcesSeen] ?? tab;
+                }
+            };
+            const typeKey = (key: string): void => {
+                followTab();
+                tab += key;
+                typeInScriptTab(tab);
+            };
+
+            typeKey("a");
+            opened.host.peerWrite(renameElement(opened.host.text, "Task_CheckOrder", "Check once"));
+            for (let keystroke = 0; keystroke < 30; keystroke++) {
+                await pause(100);
+                typeKey("b");
+            }
+            await untilSyncsSettle(opened);
+            followTab();
+
+            const script = /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(opened.host.text)?.[1];
+            expect(script).toBe(tab);
+            expect(script).toMatch(/^print\("ship"\)ab{24,30}$/);
+            expect(opened.host.text).toContain('name="Check once"');
+        });
+
+        // The keystroke must leave before any import, and the host's merge of it with the waiting
+        // text must import in place of that text, which would drop it from the page and the tab.
+        it("sends a keystroke the tab types while a peer's text waits for the hidden window", async () => {
+            const opened = await openScriptTab();
+            opened.host.setLatency({ hostToWebviewMs: 5, webviewToHostMs: 5 });
+            opened.host.hidePage();
+            opened.host.peerWrite(renameElement(opened.host.text, "Task_CheckOrder", "Check 1"));
+            await pause(100);
+            opened.host.peerWrite(renameElement(opened.host.text, "Task_CheckOrder", "Check 2"));
+            await pause(600);
+            const sourcesBefore = scriptSourcesSentToTab(opened).length;
+
+            typeInScriptTab('print("ship")K');
+            await untilSyncsSettle(opened);
+
+            expect(opened.host.text).toContain('<bpmn:script>print("ship")K</bpmn:script>');
+            expect(opened.host.text).toContain('name="Check 2"');
+            expect(scriptSourcesSentToTab(opened).slice(sourcesBefore)).toEqual([]);
+            expect(opened.host.lostEdits).toEqual([]);
+        });
+
+        // The core tells a report made on an older text from a change of the script by it.
+        it("reports a script an import changed at the revision it imports, and one a canvas undo changed at the revision the page holds", async () => {
+            const opened = await openScriptTab();
+            await peerWrites(opened, opened.host.text.replace('print("ship")', 'print("peer")'));
+            await untilSyncsSettle(opened);
+            const peerRevision = opened.host.revision;
+            typeInScriptTab('print("tab")');
+            await untilSyncsSettle(opened);
+
+            opened.surface.get<CommandStack>("commandStack").undo();
+            await untilSyncsSettle(opened);
+
+            expect(peerRevision).toBeGreaterThan(0);
+            expect(scriptReportsSentToTab(opened)).toEqual([
+                { content: 'print("peer")', documentRevision: peerRevision },
+                { content: 'print("peer")', documentRevision: peerRevision },
+            ]);
         });
 
         it("writes a keystroke the tab sends after the change into the re-imported task", async () => {

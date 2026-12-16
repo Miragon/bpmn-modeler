@@ -1,7 +1,7 @@
 # IntelliJ bridge
 
 - Status: accepted
-- Last reviewed: 2026-12-11
+- Last reviewed: 2026-12-15
 
 ## Context
 
@@ -195,7 +195,7 @@ mutation.
   the revision so a restart cannot reset the protection.
 - Kotlin forwards a page sync made at a revision below the Document's instead of
   dropping it, so the core shows the
-  [lost-edit notice](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+  [lost-edit notice](lost-edit-notices.md).
   The forward runs off the EDT and is no guard: the core answers `stale` when it
   knows the newer revision, and otherwise writes at the sync's revision, which the
   write check on the EDT refuses because the listener advances the revision before
@@ -212,21 +212,19 @@ mutation.
   syncs are best-effort frames: while the bridge is down, one waits only behind
   a reliable frame retried at the queue head, and then only the latest per
   editor; otherwise, or when the queue is full, it is dropped with no notice.
-- The core's revision text history
-  ([webview protocol](webview-protocol-and-sync.md#document-sync-and-flush)) is fed at Kotlin's
-  revisions but not read here: the core merges a
-  [crossing edit](crossing-edits.md) only where it counts the revisions
-  itself, because here the history is only approximate: a page flush the host writes itself
-  bypasses it, a reseed sets a revision without a read, Migrate All's render at the unchanged
-  revision records the migrated text as that revision's base, and the core's revision trails
+- The core neither keeps nor reads the base a page sends with its sync
+  ([Crossing edits](crossing-edits.md#base-of-a-page-edit)) and does not merge here: it merges a
+  [crossing edit](crossing-edits.md) only where it counts the revisions itself, because here they
+  are only approximate: a page flush the host writes itself
+  bypasses the core, a reseed sets a revision without a read, and the core's revision trails
   Kotlin's during the 150 ms debounce. A merge here needs those closed first. Until then a page
   sync that crossed an outside change is dropped with the notice, and the engine version write
-  migrates the text from before the version pick and closes its revision, so a page edit synced
+  migrates the text from before the version pick, so a page edit synced
   during the pick is overwritten ([#3051](https://github.com/Miragon/bpmn-modeler/issues/3051)).
 - When the Document fails an edit the host answers the write with an error;
   `RpcEditorHandle.writeContent` then answers `refused` as on VS Code and the mirror keeps
   its text, and a page sync shows the
-  [lost-edit notice](webview-protocol-and-sync.md#telling-the-user-about-a-lost-edit).
+  [lost-edit notice](lost-edit-notices.md).
   Accepted cost: Change Engine Version blames a failed edit on a change made while the
   user picked a version.
 - The read-only canvas of a document the page cannot read needs nothing in Kotlin: the page

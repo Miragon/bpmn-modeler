@@ -6,6 +6,10 @@ import {
 } from "../../../editorSession/domain/documentWrite";
 import { ClosedEditorHistories } from "../../../editorSession/domain/closedEditorHistories";
 import { CrossingEditDocumentRules } from "../../../editorSession/port/CrossingEditDocumentRules";
+import {
+    CurrentTextRewrite,
+    CurrentTextWriteResult,
+} from "../../../editorSession/port/CurrentTextWriter";
 import { UserCancelledError } from "../../../kernel/domain/errors";
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import {
@@ -19,8 +23,11 @@ import { newModelEnginePrompt } from "../../../kernel/domain/newModelEngine";
 import { updateStatusSlot } from "../../../kernel/service/updateStatusSlot";
 import { EditorDocumentSync } from "../../../editorSession/service/EditorDocumentSync";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
+import { HiddenPageParking } from "../../../editorSession/service/HiddenPageParking";
+import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
 import { engineVersionStatusView } from "../domain/engineVersionStatusView";
 import { BpmnEngineVersionChange } from "./BpmnEngineVersionChange";
+import { CoreTextWrite } from "./CoreTextWrite";
 
 export interface BpmnModelerServiceOptions {
     readonly hostElementIdReview?: boolean;
@@ -29,8 +36,7 @@ export interface BpmnModelerServiceOptions {
     /**
      * Given where the core counts the document's revisions: a page edit that
      * crossed an outside change is merged, and the engine version write
-     * advances the revision. Absent: the edit is dropped, and the version
-     * write leaves no base at its revision.
+     * advances the revision. Absent: the edit is dropped.
      */
     readonly crossingEdits?: CrossingEditDocumentRules;
     /**
@@ -39,6 +45,11 @@ export interface BpmnModelerServiceOptions {
      * which says so when an undo then finds nothing.
      */
     readonly closedHistories?: ClosedEditorHistories;
+    /**
+     * Given where the core writes a script-tab edit no page takes: a heavy page
+     * kept hidden is parked instead of importing. Absent: it keeps importing.
+     */
+    readonly hiddenPages?: Pick<ModelerDocumentSync, "flushes" | "pendingEdits">;
 }
 
 /**
@@ -48,7 +59,9 @@ export interface BpmnModelerServiceOptions {
  */
 export class BpmnModelerService {
     private readonly documents: EditorDocumentSync;
+    private readonly coreWrite: CoreTextWrite;
     private readonly engineVersion: BpmnEngineVersionChange;
+    private readonly parking?: HiddenPageParking;
 
     constructor(
         private readonly editorStore: EditorSessionStore,
@@ -65,9 +78,13 @@ export class BpmnModelerService {
             options.crossingEdits,
             options.closedHistories,
         );
+        this.coreWrite = new CoreTextWrite(editorStore, this.documents, (editorId) =>
+            this.display(editorId),
+        );
         this.engineVersion = new BpmnEngineVersionChange(
             editorStore,
             this.documents,
+            this.coreWrite,
             picker,
             notifier,
             {
@@ -76,6 +93,15 @@ export class BpmnModelerService {
             },
             options.crossingEdits ? "currentText" : "behindPage",
         );
+        if (options.hiddenPages) {
+            this.parking = new HiddenPageParking(
+                editorStore,
+                options.hiddenPages.pendingEdits,
+                options.hiddenPages.flushes,
+                (editorId) => this.render(editorId, false, { parks: false }),
+                notifier,
+            );
+        }
     }
 
     registerSession(editorId: string): void {
@@ -86,7 +112,15 @@ export class BpmnModelerService {
         this.documents.dispose(editorId);
     }
 
-    async display(editorId: string, hostUpdated = false): Promise<boolean> {
+    display(editorId: string, hostUpdated = false): Promise<boolean> {
+        return this.render(editorId, hostUpdated, { parks: this.parking !== undefined });
+    }
+
+    private async render(
+        editorId: string,
+        hostUpdated: boolean,
+        { parks }: { parks: boolean },
+    ): Promise<boolean> {
         const session = this.editorStore.captureEditorSession(editorId);
         try {
             const snapshot = this.documents.read(editorId, hostUpdated);
@@ -113,15 +147,22 @@ export class BpmnModelerService {
                 const engine = doc.detectEngine();
                 const outcome = await this.editorStore.postDocumentRender(
                     editorId,
-                    new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
-                        defaultMode: this.settings.getDefaultMode(),
-                        locale: this.settings.getLanguage(),
-                        hostElementIdReview: this.options.hostElementIdReview ?? false,
-                        modeSwitch: this.options.modeSwitch ?? true,
-                        reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
-                    }),
+                    ({ hidden }) =>
+                        new BpmnFileQuery(doc.xml, engine, "modeler", snapshot.revision, {
+                            defaultMode: this.settings.getDefaultMode(),
+                            locale: this.settings.getLanguage(),
+                            hostElementIdReview: this.options.hostElementIdReview ?? false,
+                            modeSwitch: this.options.modeSwitch ?? true,
+                            reopenedWithoutHistory: this.documents.reopenedWithoutHistory(editorId),
+                            hidden: hidden || undefined,
+                        }),
+                    { revision: snapshot.revision, parks },
                 );
-                if (outcome === "unloaded" || outcome === "owed") {
+                if (outcome === "parked") {
+                    void this.parking?.park(editorId);
+                    return false;
+                }
+                if (outcome === "unloaded") {
                     return false;
                 }
 
@@ -155,15 +196,29 @@ export class BpmnModelerService {
         editorId: string,
         content: string,
         documentRevision?: number,
+        baseContent?: string,
     ): Promise<DocumentSyncOutcome> {
         try {
-            const outcome = await this.documents.sync(editorId, content, documentRevision);
+            const outcome = await this.documents.sync(
+                editorId,
+                content,
+                documentRevision,
+                baseContent,
+            );
             // The core's own write is an echo it does not render, so it pushes the merged text.
             if (mergedIntoDocument(outcome)) await this.display(editorId);
             return outcome;
         } catch (error) {
             return this.handleSyncError(error as Error);
         }
+    }
+
+    /** Only where the core counts the revisions: the write advances them. */
+    rewriteCurrentText<T>(
+        editorId: string,
+        rewrite: (text: string) => Promise<CurrentTextRewrite<T>>,
+    ): Promise<CurrentTextWriteResult<T>> {
+        return this.coreWrite.rewrite(editorId, rewrite);
     }
 
     changeEngineVersion(editorId: string): Promise<boolean> {

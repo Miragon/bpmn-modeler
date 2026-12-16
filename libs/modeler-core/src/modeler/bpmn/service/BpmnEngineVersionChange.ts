@@ -1,6 +1,6 @@
 import type { Engine } from "@miragon/bpmn-modeler-types/domain";
 
-import { documentHoldsWrite, sameDocumentText } from "../../../editorSession/domain/documentWrite";
+import { documentHoldsWrite } from "../../../editorSession/domain/documentWrite";
 import {
     DocumentSnapshot,
     EditorDocumentSync,
@@ -9,6 +9,7 @@ import { EditorSessionStore } from "../../../editorSession/service/EditorSession
 import { BpmnDocument } from "../../../kernel/domain/BpmnDocument";
 import { engineVersionPrompt } from "../../../kernel/domain/engineVersions";
 import { NotifierPort, PickerPort } from "../../../kernel/port/hostPorts";
+import { CoreTextWrite } from "./CoreTextWrite";
 
 const VERSION_NOT_CHANGED =
     "The diagram changed while you picked a version, so its engine version was not changed. Try again.";
@@ -27,6 +28,7 @@ export class BpmnEngineVersionChange {
     constructor(
         private readonly editorStore: EditorSessionStore,
         private readonly documents: EditorDocumentSync,
+        private readonly coreWrite: CoreTextWrite,
         private readonly picker: PickerPort,
         private readonly notifier: NotifierPort,
         private readonly host: EngineVersionChangeHost,
@@ -82,19 +84,13 @@ export class BpmnEngineVersionChange {
         }
         const migration = doc.migratedTo(platform, newVersion);
         if (migration.kind === "unchanged") return false;
-        const xml = migration.document.xml;
-        if (!documentHoldsWrite(await this.documents.write(editorId, xml, current.revision))) {
+        const written = await this.coreWrite.writeOver(editorId, current, migration.document.xml);
+        if (written === "refused") {
             this.reportVersionNotChanged(editorId);
             return false;
         }
         // An outside change during the write advanced the revision and re-renders.
-        if (
-            !current.isCurrent() ||
-            !sameDocumentText(this.documents.snapshot(editorId).content, xml)
-        ) {
-            return false;
-        }
-        this.editorStore.markHostDocumentUpdated(editorId);
+        if (written === "overtaken") return false;
         return this.host.display(editorId);
     }
 
@@ -112,11 +108,9 @@ export class BpmnEngineVersionChange {
         const migration = doc.migratedTo(platform, newVersion);
         if (migration.kind === "unchanged") return false;
         if (
-            !(await this.documents.writeBehindPage(
-                editorId,
-                migration.document.xml,
-                snapshot.revision,
-            ))
+            !documentHoldsWrite(
+                await this.documents.write(editorId, migration.document.xml, snapshot.revision),
+            )
         ) {
             this.reportVersionNotChanged(editorId);
             return false;

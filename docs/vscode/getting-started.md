@@ -78,7 +78,7 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and search for "Mirago
 | Refresh Add-ons | | Read the [Add-ons view](/vscode/features/add-ons) again, installed packages included |
 | Display Logging Information | | Open the modeler log |
 
-The diagram commands work on the diagram you last focused, as long as you can see it. If its tab is behind another one, they ask you to focus it and change nothing.
+The Command Palette offers Format Diagram, Clean Up Diagram, Generate IDs from Names, Copy and Save Diagram as SVG and Generate Script Files for Script Tasks only while a BPMN diagram tab is the active editor. With the XML or a template open beside the diagram, click the diagram first. Reload Modeler works on the diagram you last focused, as long as you can see it. If its tab is behind another one, it asks you to focus it and changes nothing.
 
 ## Next steps
 

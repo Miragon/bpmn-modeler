@@ -400,7 +400,7 @@ function usedHeapMB(): number | undefined {
 
 /**
  * The last text the document held at `revision`, from its whole history: the
- * host's own `textAt` forgets as the core does, which the analysis must not.
+ * host keeps only the page's last write, as `PageSyncBase` does.
  */
 function lastHeldText(host: EmulatedExtensionHost, revision: number): string | undefined {
     return host.history.findLast((version) => version.revision === revision)?.text;

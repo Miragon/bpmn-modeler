@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.31.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.30.0...vscode-v1.31.0) (2026-12-16)
+
+
+### 🎉 New Features
+
+* **modeler-core:** keep a hidden bpmn page importing at a slower cadence ([#3164](https://github.com/Miragon/bpmn-modeler/issues/3164)) [sync f492746] ([537c85d](https://github.com/Miragon/bpmn-modeler/commit/537c85d98355219f942f6a3a7fdbd8df3d272263))
+* **vscode-plugin:** open a diagram of a multi diff in the diagram diff ([#3131](https://github.com/Miragon/bpmn-modeler/issues/3131)) [sync 00950a9] ([be9c204](https://github.com/Miragon/bpmn-modeler/commit/be9c2040e69cecb6fbe4b63372abf3c18fd0d0e3))
+
+
+### 🐞 Bug Fixes
+
+* **bpmn-modeler:** keep the lint issue list readable in dark mode ([#3158](https://github.com/Miragon/bpmn-modeler/issues/3158)) [sync 5c0c81c] ([efa61ca](https://github.com/Miragon/bpmn-modeler/commit/efa61ca7f073f1402561fbc35814e7859e8f7049))
+* **editor-chrome:** undo the typing in a Deploy or Add-ons view field ([#3137](https://github.com/Miragon/bpmn-modeler/issues/3137)) [sync 42a3a8b] ([2b972d8](https://github.com/Miragon/bpmn-modeler/commit/2b972d8629d46bc1b075ee7e5b6a3540eb47c3bd))
+* **modeler-core:** act only on a shown bpmn diagram in diagram commands ([#3149](https://github.com/Miragon/bpmn-modeler/issues/3149)) [sync b44026e] ([36a399d](https://github.com/Miragon/bpmn-modeler/commit/36a399de5dd69a2ac1f09035a56481d6845315da))
+* **modeler-core:** merge a bpmn page's edit on the text it imported ([#3133](https://github.com/Miragon/bpmn-modeler/issues/3133)) [sync 0651572] ([a29a042](https://github.com/Miragon/bpmn-modeler/commit/a29a0425056a89a69a344d4f911713625925db4f))
+* **modeler-core:** refuse a crossing merge that detaches a flow from its shapes ([#3152](https://github.com/Miragon/bpmn-modeler/issues/3152)) [sync df959ba] ([557e71b](https://github.com/Miragon/bpmn-modeler/commit/557e71b45638e1a6822955d0b44d7083a5fdf83d))
+* **modeler-core:** refuse a crossing merge that keeps two documentations or two routes of one element ([#3156](https://github.com/Miragon/bpmn-modeler/issues/3156)) [sync 9e483cf] ([9d8db89](https://github.com/Miragon/bpmn-modeler/commit/9d8db89bec4dcb507ee35e5ec571896988de4c9f))
+* **modeler-core:** refuse a crossing merge that moves a change into another element ([#3168](https://github.com/Miragon/bpmn-modeler/issues/3168)) [sync e7b95d3] ([563b2d7](https://github.com/Miragon/bpmn-modeler/commit/563b2d7130766250fb109b2675a5d42e13bbde8a))
+* **modeler-core:** write a script tab's edit when no page takes it ([#3163](https://github.com/Miragon/bpmn-modeler/issues/3163)) [sync e782424] ([72cb6a8](https://github.com/Miragon/bpmn-modeler/commit/72cb6a8294837e5b5602c855ab588bc4a29e454f))
+* **vscode-plugin:** offer diagram commands only on an active bpmn tab ([#3162](https://github.com/Miragon/bpmn-modeler/issues/3162)) [sync b14a3c4] ([ebfa728](https://github.com/Miragon/bpmn-modeler/commit/ebfa728f3d3a0ef84cab24122ba1d0d47371f8a6))
+* **vscode-plugin:** open a file as an editor beside a commit or restored diff ([#3140](https://github.com/Miragon/bpmn-modeler/issues/3140)) [sync efdf2e9] ([c0e2cb3](https://github.com/Miragon/bpmn-modeler/commit/c0e2cb3aa5e537dcee0a907a6781ad4c1854781a))
+* **vscode-plugin:** replace only the changed range of a crlf document ([#3132](https://github.com/Miragon/bpmn-modeler/issues/3132)) [sync fe85208] ([4642a67](https://github.com/Miragon/bpmn-modeler/commit/4642a67a984269b145cca9afe2490d0f96bd4c04))
+* **vscode-plugin:** show a diff of a file with an upper-case extension ([#3155](https://github.com/Miragon/bpmn-modeler/issues/3155)) [sync 8caa15b] ([0199da1](https://github.com/Miragon/bpmn-modeler/commit/0199da1269944ea836ada78fe8a1db1da5d817da))
+
 ## [1.30.0](https://github.com/Miragon/bpmn-modeler/compare/vscode-v1.29.0...vscode-v1.30.0) (2026-12-14)
 
 

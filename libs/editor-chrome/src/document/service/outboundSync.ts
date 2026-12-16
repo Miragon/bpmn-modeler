@@ -47,6 +47,11 @@ export class OutboundSync {
         return this.inFlight ?? Promise.resolve();
     }
 
+    /** Settles once the sync exported now, if any, was posted, without waiting for a later one. */
+    posted(): Promise<void> {
+        return this.inFlight ?? Promise.resolve();
+    }
+
     /**
      * Sends everything still owed, waiting for a running import that holds an
      * edit back. A queued import is never waited for: the caller may be the

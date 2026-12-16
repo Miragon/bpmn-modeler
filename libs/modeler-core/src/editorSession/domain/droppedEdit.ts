@@ -14,8 +14,14 @@ export type WriteLossCause = "staleRevision" | "writeRefused";
 /** Why the page lost an edit before it could send it. */
 type PageLossCause = "staleRevision" | "importFailed" | "commandFailed" | "documentUnreadable";
 
-/** Why an edit the page sent, or failed to export, did not reach the document. */
-export type HostLossCause = WriteLossCause | "exportFailed";
+/**
+ * Why the core did not write a script tab's edit no page took: the script
+ * changed outside (`scriptRefused`), or the write failed (`scriptUnwritten`).
+ */
+export type ScriptLossCause = "scriptRefused" | "scriptUnwritten";
+
+/** Why an edit the page sent, or failed to export, or a script tab's edit did not reach the document. */
+export type HostLossCause = WriteLossCause | "exportFailed" | ScriptLossCause;
 
 export type DroppedEditCause = HostLossCause | PageLossCause;
 
@@ -28,12 +34,16 @@ export interface HostDroppedEdit {
     readonly lost?: undefined;
     readonly refusedMerge?: MergeRefusal;
     readonly elements?: readonly EditedElement[];
+    /** The page does not show the file's content: it is kept hidden and owed it, or cannot read it. */
+    readonly fileNotShown?: true;
 }
 
 /** An edit the page lost and reported with what it knows of it. */
 export interface PageDroppedEdit {
     readonly cause: PageLossCause;
     readonly lost: Omit<PageEditLoss, "reason">;
+    /** The page reports only what it lost after it imported the file. */
+    readonly fileNotShown?: undefined;
 }
 
 /** A window's drops: a notice always reports at least one. */
@@ -60,15 +70,35 @@ export function lostEditCause(outcome: DocumentSyncOutcome): WriteLossCause | un
     return isRefusedMerge(outcome) ? "staleRevision" : LOST_EDIT_CAUSE[outcome];
 }
 
-/** The drop for a sync's outcome, with a refused merge's reason and the elements it changed; `undefined` when it was not lost. */
+/** What the core knows of the page when it reports a sync's outcome. */
+export interface PageAtReport {
+    /** The page is kept hidden and was sent the document marked hidden, so it may still show an older text. */
+    readonly owesDocument: boolean;
+}
+
+/**
+ * The drop for a sync's outcome, with a refused merge's reason and the
+ * elements it changed, and whether its page shows the file's content now;
+ * `undefined` when it was not lost.
+ */
 export function droppedSyncEdit(
     outcome: DocumentSyncOutcome,
+    page: PageAtReport = { owesDocument: false },
 ): (HostDroppedEdit & { readonly cause: WriteLossCause }) | undefined {
     const cause = lostEditCause(outcome);
     if (!cause) return undefined;
-    return isRefusedMerge(outcome)
-        ? { cause, refusedMerge: outcome.refusedMerge, elements: outcome.editedElements }
-        : { cause };
+    const notShown =
+        cause === "staleRevision" &&
+        (page.owesDocument ||
+            (isRefusedMerge(outcome) && outcome.refusedMerge === "unreadableDocument"));
+    return {
+        cause,
+        ...(isRefusedMerge(outcome) && {
+            refusedMerge: outcome.refusedMerge,
+            elements: outcome.editedElements,
+        }),
+        ...(notShown && { fileNotShown: true }),
+    };
 }
 
 // An outside change replaced the edit, as it replaces a sync made against an older
@@ -83,4 +113,9 @@ const PAGE_LOSS_CAUSE: Record<PageEditLoss["reason"], PageLossCause> = {
 /** The drop for an edit the page reported lost. */
 export function droppedPageEdit({ reason, ...lost }: PageEditLoss): PageDroppedEdit {
     return { cause: PAGE_LOSS_CAUSE[reason], lost };
+}
+
+/** The drop for a script tab's edit the core did not write, naming the element of the script. */
+export function droppedScriptEdit(element: EditedElement, cause: ScriptLossCause): HostDroppedEdit {
+    return { cause, elements: [element] };
 }

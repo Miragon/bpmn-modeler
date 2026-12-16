@@ -39,12 +39,20 @@ function same(text: string): ForOneAndSeveral {
 const DISCARDED: ForOneAndSeveral = { one: "was discarded", several: "were discarded" };
 
 interface CauseWording {
+    /** The one edit, by the element it changed where known. */
+    readonly oneEdit?: (named: string | undefined) => string;
     /** What became of the edits. */
     readonly outcome: ForOneAndSeveral;
     /** Why, where the outcome does not say it. */
     readonly reason?: ForOneAndSeveral;
     /** Not "your": the editor and add-ons run commands through the same stack. */
     readonly notOnlyTheUsers?: true;
+    /** Said after the reason where the editor imported the file's content. */
+    readonly whenFileShown?: string;
+}
+
+function scriptEdit(named: string | undefined): string {
+    return `Your edit of ${named ? `the script of ${named}` : "a script"}`;
 }
 
 // A stale revision never says who changed the file: the user's own text
@@ -52,11 +60,27 @@ interface CauseWording {
 const WORDING: Record<DroppedEditCause, CauseWording> = {
     staleRevision: {
         outcome: DISCARDED,
-        reason: same(
-            "the file changed at the same time, and the editor now shows the file's content",
-        ),
+        reason: same("the file changed at the same time"),
+        whenFileShown: "the editor now shows the file's content",
     },
     writeRefused: { outcome: same("could not be written to the file") },
+    scriptRefused: {
+        oneEdit: scriptEdit,
+        outcome: { one: "was not written", several: "were not written" },
+        reason: {
+            one: "the file's script changed at the same time, and the script tab now shows the file's script",
+            several:
+                "the file's scripts changed at the same time, and their tabs now show the file's scripts",
+        },
+    },
+    scriptUnwritten: {
+        oneEdit: scriptEdit,
+        outcome: same("could not be written to the file"),
+        reason: {
+            one: "the script tab still shows it",
+            several: "their script tabs still show them",
+        },
+    },
     exportFailed: {
         outcome: same("could not be written to the file"),
         reason: same("the editor could not export it"),
@@ -87,20 +111,33 @@ function sentence(subject: string, outcome: string, reason: string | undefined):
     return `${subject} ${outcome}${reason ? `: ${reason}` : ""}.`;
 }
 
-function oneEdit(fileName: string, { cause, elements = [] }: HostDroppedEdit): string {
-    const { outcome, reason } = WORDING[cause];
+/** The cause's reason, and what the editor shows now where every drop's page imported the file. */
+function reasonFor(
+    cause: DroppedEditCause,
+    count: keyof ForOneAndSeveral,
+    drops: readonly DroppedEdit[],
+): string | undefined {
+    const { reason, whenFileShown } = WORDING[cause];
+    const shownFile = whenFileShown && drops.every((drop) => !drop.fileNotShown);
+    return shownFile ? `${reason?.[count]}, and ${whenFileShown}` : reason?.[count];
+}
+
+function oneEdit(fileName: string, drop: HostDroppedEdit): string {
+    const { cause, elements = [] } = drop;
     const named = elementList(labelsOf(elements));
+    const edit = WORDING[cause].oneEdit?.(named) ?? `Your last edit${named ? ` of ${named}` : ""}`;
     return sentence(
-        `Your last edit${named ? ` of ${named}` : ""} in ${fileName}`,
-        outcome.one,
-        reason?.one,
+        `${edit} in ${fileName}`,
+        WORDING[cause].outcome.one,
+        reasonFor(cause, "one", [drop]),
     );
 }
 
-function severalEdits(file: string, cause: DroppedEditCause): string {
-    const { outcome, reason, notOnlyTheUsers } = WORDING[cause];
+function severalEdits(file: string, drops: DroppedEdits): string {
+    const { cause } = drops[0];
+    const { outcome, notOnlyTheUsers } = WORDING[cause];
     const edits = notOnlyTheUsers ? "Some edits" : "Some of your recent edits";
-    return sentence(`${edits} in ${file}`, outcome.several, reason?.several);
+    return sentence(`${edits} in ${file}`, outcome.several, reasonFor(cause, "several", drops));
 }
 
 // A notice is read at a glance, so a name or a text is cut far shorter than in the log.
@@ -165,12 +202,13 @@ const LOST_EDIT_OUTCOME: Record<PageDroppedEdit["lost"]["edit"], string> = {
     refusedEdit: WORDING.documentUnreadable.outcome.one,
 };
 
-function lostEditSentence(fileName: string, { cause, lost }: PageDroppedEdit): string {
+function lostEditSentence(fileName: string, drop: PageDroppedEdit): string {
+    const { cause, lost } = drop;
     const subject = LOST_EDIT_SUBJECT[lost.edit](shown(lost.text), elementLabel(lost));
     return sentence(
         `${subject} in ${fileName}`,
         LOST_EDIT_OUTCOME[lost.edit],
-        WORDING[cause].reason?.one,
+        reasonFor(cause, "one", [drop]),
     );
 }
 
@@ -200,7 +238,7 @@ export function droppedEditNotice(
     } else if (drops.length === 1) {
         message = first.lost ? lostEditSentence(fileName, first) : oneEdit(fileName, first);
     } else {
-        message = severalEdits(fileWithElements(fileName, drops), cause);
+        message = severalEdits(fileWithElements(fileName, drops), drops);
     }
     return {
         id: DROPPED_EDIT_NOTICE_ID,
@@ -216,12 +254,12 @@ const SOURCE_TEXT: Record<UnwrittenEditSource, string> = {
 };
 
 const MERGE_REFUSAL_LOG: Record<MergeRefusal, string> = {
-    noBase: "no text of that revision is kept to merge it with",
+    noBase: "the text it was made on is not known",
     sameLines:
         "it and the document's change touch the same lines, and the document's change was kept",
     lineBound: `one of the changes takes more than ${MAX_LINE_EDITS} line edits`,
     invalidMerge:
-        "merged, it would not be a valid BPMN diagram, would change its engine or would draw a connection off its shapes",
+        "merged, it would not be a valid BPMN diagram, would change its engine, would draw a connection off its shapes or would move a change into another element",
     sameProperty:
         "it and the document's change both changed the same property of one element, and the document's change was kept",
     unreadableDocument: "the document's current content is not a valid BPMN diagram",
@@ -266,4 +304,32 @@ export function refusedForOutsideChangeLogLine(
     documentRevision: number,
 ): string {
     return `${fileName}: the editor refused a write made against revision ${writeRevision}: the file changed to revision ${documentRevision} while it was written.`;
+}
+
+/**
+ * Why the core did not write a script tab's edit: the script changed outside,
+ * it is gone, the host refused the write, the write failed, or no page took
+ * the edit where the core writes no document. The last three are tried again.
+ */
+export type UnwrittenScriptEdit = "refused" | "gone" | "writeRefused" | "failed" | "unserved";
+
+const TRIED_AGAIN = "it is tried again when the page loads and before a save or deploy";
+
+const SCRIPT_EDIT_LOG_REASON: Record<UnwrittenScriptEdit, (elementId: string) => string> = {
+    refused: (elementId) =>
+        `the document's script of ${elementId} changed since the tab last matched it; the tab now shows the document's script`,
+    gone: (elementId) => `the document has no script of ${elementId} any more; its tab was closed`,
+    writeRefused: () => `the document did not take the write; ${TRIED_AGAIN}`,
+    failed: () => `the write failed; ${TRIED_AGAIN}`,
+    unserved: () =>
+        `no editor page took it, and the core writes no script into this document; ${TRIED_AGAIN}`,
+};
+
+/** The output-channel line for a script tab's edit the core did not write. */
+export function scriptEditLogLine(
+    fileName: string,
+    elementId: string,
+    reason: UnwrittenScriptEdit,
+): string {
+    return `${fileName}: an edit from a script tab was not written: ${SCRIPT_EDIT_LOG_REASON[reason](elementId)}.`;
 }

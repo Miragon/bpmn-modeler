@@ -77,6 +77,29 @@ describe("createFlushResponder", () => {
         expect(post).toHaveBeenCalledWith(new DocumentFlushedCommand(3, "<xml/>", "flushed", 0));
     });
 
+    it.each([
+        { flush: "save's", destructive: false, base: "<imported/>" },
+        { flush: "destructive", destructive: true, base: undefined },
+    ])(
+        "posts with a $flush export the edit base the source holds once its own sync went out",
+        async ({ destructive, base }) => {
+            let held: string | undefined = "<imported/>";
+            const source = makeSource({
+                editBase: () => held,
+                flushPendingSync: vi.fn(async () => {
+                    held = undefined;
+                }),
+            });
+            const post = vi.fn();
+
+            await createFlushResponder(source, post)(new FlushDocumentQuery(3, destructive));
+
+            expect(post).toHaveBeenCalledWith(
+                new DocumentFlushedCommand(3, "<xml/>", "flushed", 0, base),
+            );
+        },
+    );
+
     it("preserves host authority while an inbound update is still importing", async () => {
         const source = makeSource({ hasPendingHostUpdate: () => true });
         const post = vi.fn();

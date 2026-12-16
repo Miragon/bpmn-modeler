@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-14
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -15,7 +15,6 @@ core/host seam (ports, core-built text, features built once) is in
 
 - [Protocol](#protocol)
 - [Document sync and flush](#document-sync-and-flush)
-- [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit)
 - [Bundle and CSP](#bundle-and-csp)
 
 ## Decision
@@ -36,11 +35,13 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   or a query; a protocol command on no surface fails a spec (an unposted command is
   deleted, not kept routed). The
   [webview command scan](../../tools/repo-checks/src/webviewCommands.spec.ts) type-checks
-  every workspace program that constructs `HostApiImpl` (the one class that calls
+  every workspace program that constructs `HostApiImpl` (the one webview class that calls
   `acquireVsCodeApi()`), so a webview counts whatever its directory is called, and fails on
   a `Command` construction whose type is not a literal or is on no surface. It misses a
   message posted without a construction and a webview that never constructs `HostApiImpl`;
   such a webview drops out without a sign, and the spec fails only when no webview is left.
+  VS Code's blank parked BPMN page is one: its inline script posts only a flush reply, built
+  from `DocumentFlushedCommand` and `FlushDocumentQuery` so the compiler checks it instead.
 - A diff pane posts through its own list. The BPMN pane's is the handshake plus
   `BPMN_DIFF_PANE_COMMAND_TYPES`: the pane list and the element XML diff's two commands, where an empty element id, `NO_DIFF_SELECTION` beside `SHOW_ALL_CURSOR`, means no single selection
   ([element XML diff](element-xml-diff.md)). The DMN pane's list spreads the commands every diff pane posts and adds its own, and
@@ -102,7 +103,9 @@ edit to it (85 % of the losses measured on
 [#2008](https://github.com/Miragon/bpmn-modeler/issues/2008#issuecomment-7539087390)), so:
 
 - **An edit is sent with its change.** The export runs in a microtask of the task whose change
-  triggered it, so a push, which arrives in a task of its own, never finds an edit waiting.
+  triggered it, so a push, which arrives in a task of its own, never finds an edit waiting. Nor
+  does an import an edit makes due: it waits for a timer task, never the edit's own (a hidden
+  page's waiting text, [BPMN editor undo](bpmn-editor-undo.md)).
   Changes of one task share an export, but a burst of key presses exports once per press
   ([#1677](https://github.com/Miragon/bpmn-modeler/issues/1677) has the cost); the DMN webview
   exports once per edit, and the template editor sends its text once per keystroke.
@@ -112,38 +115,54 @@ edit to it (85 % of the losses measured on
   ended, with the newest text. 300 ms folds a typing peer's pushes, about 200 ms apart, and stays
   under designIQ's own 350 ms import debounce plus import; the duration term leaves a large model's
   page at least as long without an import as the last one took (work after an import, such as a
-  lint pass, is not counted). The first document opens no window.
-- **Cost.** An edit made while a throttled import waits is sent at the revision the page shows,
-  and an export a push overtook at the revision it was made against: both cross the push. On VS
-  Code and the standalone app the core merges a BPMN one by line in the editor queue, against the
-  last text of its revision, and the document's change wins a clash
-  ([Crossing edits](crossing-edits.md)). IntelliJ, DMN and Form drop
-  them as stale, the import replaces the edit on the canvas, and the user gets the notice of
-  [Telling the user about a lost edit](#telling-the-user-about-a-lost-edit). While a peer types, a
-  text waits most of each ~310 ms cycle (about two thirds at a push every 200 ms), and most local
-  edits made then cross it. A save during a stream that never pauses keeps the host's document
-  (`host-updated`).
-- **Revision text history.** The core keeps, per editor session, the last text of each of its last
-  16 revisions (at most 8 Mi characters, the newest always kept), so the merge finds the text a
-  stale edit was made on: the core's read, then each page sync, save flush or empty-file
-  initialization the document holds at that revision, and the text of each merge attempt. Echoes,
-  writes answered `stale` or `refused` and `latestDocumentSync` (it holds refused syncs too) never
-  enter. A core write while the page may still show the text before it (IntelliJ's BPMN engine
-  version write, the Form engine write) closes the revision, as an edit there may be made on the
-  older text. Where the core counts the revisions, the BPMN engine version write instead migrates
-  the current text in the editor queue and advances the revision after it, so an edit made on
-  either text is merged. Cost: one entry while editing alone, about 4.3 MiB (500 nodes) or 7.6 MiB
-  (2000) per editor after outside changes.
+  lint pass, is not counted). The first document opens no window. A page kept hidden reads from
+  the post itself (`BpmnFileQuery.hidden`) that it waits `max(4 s, 6 × the last import)` instead;
+  the post that shows it again imports what waits at once, and nothing when the page already holds
+  that revision ([BPMN editor undo](bpmn-editor-undo.md)). The core sends only hidden or shown,
+  never a window, so the numbers live in one place (`importWindowMs`, `libs/editor-chrome`).
+- **A BPMN page reports each import** (`DocumentImportedCommand`: the revision and how long it
+  took, the first document's too), so the core can park a hidden page whose imports are slow once
+  it imported all it was sent ([BPMN editor undo](bpmn-editor-undo.md)). A park flushes the page
+  destructively and takes only an answer that drained every edit (`drainedEveryEdit`): a page
+  whose host text waits keeps that text and an edit made meanwhile with it. The host then swaps
+  the page for a blank one, whose one nonce'd script answers a `FlushDocumentQuery` `clean`:
+  Theia's frontend flushes the iframe itself before a shutdown or a window move and waits. The
+  core counts the blanked page as torn down until the page booted on show asks for its document.
+  The script tabs read it too (a script report, below); hosts without a park or script tabs
+  (Orca) ignore it.
+- **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
+  an export a push overtook at the revision it was made against: both cross the push. On VS Code and
+  the standalone app the core merges a BPMN one by line in the editor queue, against the text the
+  page made it on, and the document's change wins a clash ([Crossing edits](crossing-edits.md)).
+  IntelliJ, DMN and Form drop them as stale, the import replaces the edit on the canvas, and the
+  user gets the notice of [Telling the user about a lost edit](lost-edit-notices.md).
+  While a peer types, most local edits cross a waiting text. A save during a stream that never
+  pauses keeps the host's document (`host-updated`); on a hidden page it does so while a text waits
+  for the hidden window, up to that window plus one import.
+- **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
+  imported with its first sync after the import and every save flush before it, which such an
+  export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
+- **A script report carries its revision.** `UpdateScriptSourceCommand` carries the revision the
+  page's model stood on when it saw the change: the one an import brings, read from inside that
+  import, or the one it last imported for a canvas undo. The core ignores a report made on a text
+  older than the newest one it knows holds the tab's script ([BPMN editor
+  undo](bpmn-editor-undo.md)). The field is optional: a page that counts no revisions sends none,
+  and its report counts as a change. Why a field rather than ordering: the page's sync of an edit
+  and its report of an import made before it cross on the way, so only the revision tells which
+  text the report describes. The browser preview answers it with no script editor.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through
 the modeler service for the file type. VS Code runs it on every save and both deploys of the open
-diagram run it on both hosts. Input waiting in an editor's debounce counts, so BPMN/DMN panels and
+diagram run it on both hosts. It first drains the BPMN editor's script tabs, so an edit in a
+tab's pause reaches the page or the document before the page is asked
+([BPMN editor undo](bpmn-editor-undo.md)). Input waiting in an editor's debounce counts, so BPMN/DMN panels and
 form-js inputs use the flushable debounce from `modeler-types` (`createFlushableDebounceInput`); a
 BPMN mode switch that rebuilds the surface applies it before export, and so does the BPMN language
 refresh, which re-imports the page's own export: an import drops BPMN panel input instead ([Input
-across a re-import](editing-across-reimport.md#input-across-a-re-import)). Where the platform owns
-the save, the host flushes itself.
+across a re-import](editing-across-reimport.md#input-across-a-re-import)). The page posts a
+flush's export only after a sync whose export started before it, so the host takes its exports in
+the order they were made. Where the platform owns the save, the host flushes itself.
 
 Every host reads a page's flush reply, and decides what to write from it, with one table:
 `parseFlushReply` and `decideFlushWrite` in `libs/shared` (`documentFlush.ts`), whose rows are
@@ -234,81 +253,6 @@ widen every `PageEditLoss` reader; so the lost-edit notice says the content cann
   new model; the user reopens the editor. A new session on an emptied document (a reopened editor,
   an IntelliJ bridge restart, an Orca tab opened mid-replace) or one emptied before its first
   display counts as a new file, and the first pick or edit writes a model into the room.
-
-### Telling the user about a lost edit
-
-The write port answers `applied`, `unchanged`, `refused` or `stale`, and `unchanged` only when the
-document holds the written text afterwards: the bridge reads IntelliJ's "accepted, not changed"
-as `refused` unless its mirror holds the text, because IntelliJ answers so for a disposed project
-too. `stale` comes from the core when it knows a newer revision before the write or by the time the host refuses it, and from IntelliJ, which
-counts an outside change before its debounce tells the core (the reply's `staleRevision`), so one
-loss reads the same on both hosts. A modeler service's sync adds `failed` (the write threw, and the
-service showed its error). The core no longer drops a stale sync before
-its handler; the handler answers it, so one place sees every outcome.
-
-`DroppedEditNotices` (`modeler-core`, `editorSession`) is the one channel. A stale or refused sync,
-a stale or refused save-flush write and an export the page marks `documentSyncFailed` each log a
-line and report a drop. Nothing is reported for an `applied` or `unchanged` write, a write whose
-text the document holds anyway (line endings aside), a `failed` one, or an outcome that lands after
-its session closed or was replaced (the close or reload flush owns that edit). Reporting never
-awaits the notice and never throws: it runs inside the editor's sync queue.
-
-- **One warning per editor and window.** The first drop opens a fixed 1 s window; every drop in it
-  joins one `ActionNotice` with a Show Log action, so each notice shows within 1 s of its first
-  drop. A quiet-gap window was rejected: drops 250 ms apart never close a 250 ms gap, and drops
-  just under it split a burst in two.
-- **An open notice covers later drops for 30 s.** No window folds every burst within a second
-  (a burst may straddle two windows), and on a host that does not merge a typing peer drops most
-  local edits, which would raise a notice about every second. Drops it covers are logged, and
-  Show Log lists them. The 30 s cap
-  keeps a warning left in VS Code's notification centre, whose promise stays pending, from hiding
-  later drops for good. The value is a judgment, not measured. IntelliJ caps it the same way: it
-  answers only when the user picks the action or clears the notice from the Notifications tool
-  window, where a hidden balloon stays, so identical warnings can gather there, one per 30 s of drops.
-- **Surface.** A warning notification, per the UX table: the user cannot ignore an edit that
-  vanished, the status bar auto-hides and is not for acknowledgement, and nothing blocks the
-  workflow, so not an error. The text is built in the core and names the file and the reason, but
-  no count, because one edit can be dropped twice (its sync and its save flush); a stale revision
-  never names a peer, because the user's own text editor, an undo, format-on-save or Git cause one
-  as often. IntelliJ's Show Log opens `idea.log` at its end, where the bridge's log lines go.
-- **The page's own losses.** The BPMN page reports a label being typed, panel input or a held drag
-  that an import of an outside change replaced or a failed re-import ended, and a command the
-  kernel stopped because it threw, on its `LogWarningCommand` with a `lostEdit` field (kind,
-  reason, element id and name, dropped text), as a failed export marks its `LogErrorCommand`. One
-  message carries both, so the line is logged once, by the page, and no host reads log text; a new
-  command was rejected because it is two messages for one event and a route in every host's table.
-  The loss has one home that the kernel's report extends and the protocol carries (`PageEditLoss`
-  in `@miragon/bpmn-modeler-types`); it pairs a stopped command only with `commandFailed` and an
-  edit the read-only canvas refused (`refusedEdit`) only with `documentUnreadable`, so the core's
-  reader refuses a pair whose notice would contradict itself.
-  The kernel names the element as the user saw it, before the import, else after it. The core maps
-  an outside change to `staleRevision`, so a page loss and a host stale drop in one window read as
-  one cause, and adds `importFailed` and `commandFailed`. One drop names its element (its name,
-  else its id) and the text, clipped to 40 characters; several name up to three elements. A
-  stopped command reads "An edit", not "your": the page's own alignment, add-ons and templates run
-  commands through the same stack. A surface build's lost edits are held with its warnings until
-  the build is kept, so a plugin build the page discards raises no notice
-  ([add-ons](bpmn-plugins.md#ownership)). Only `BpmnEditorFeature` routes the field; a DMN or template
-  page that starts setting it needs its feature to route `pageEditLossHandler` too. "Within 1 s"
-  counts from when the kernel decides the loss: a panel loss settles up to about 1 s after its
-  import, once the panel drew the field again.
-
-Costs: a host drop names elements only for a refused merge. IntelliJ forwards a page sync made
-before an outside change instead of dropping it in Kotlin, so it shows the same notice
-([IntelliJ bridge](intellij-bridge.md#document-causation-and-session-identity));
-a sync without a revision, which no shipped page sends, is still dropped silently, and so is a page
-sync while the bridge is down, unless a reliable frame waits ahead of it in Kotlin's outbound queue,
-or when that queue is full.
-Orca's documents have no
-revisions and its host plumbing owns the document, so it shows none, and none for the page's
-losses either, though its BPMN canvas re-imports through the same carry and watching an agent write
-is where a loss while typing is most likely: it would need an in-frame notice widget, a fold of its
-own or a dependency on the core's pure entry, and its own silent export drops would belong in the
-same notice ([#3035](https://github.com/Miragon/bpmn-modeler/issues/3035)). Its read-only canvas
-says why in the banner alone: an edit it refuses is not reported. A drop seen by
-both the page and the host folds into one notice only within one window. A page loss that an open
-notice covers is named only in the log. No host text goes through `newDiagram` any more: an emptied
-document locks the canvas, which ends held input and reports it as `importFailed`.
 
 ### Bundle and CSP
 

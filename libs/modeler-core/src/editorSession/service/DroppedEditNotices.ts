@@ -2,8 +2,14 @@ import type { PageEditLoss } from "@miragon/bpmn-modeler-types/domain";
 
 import { uriDisplayName } from "../../kernel/domain/workspacePath";
 import { ActionNotifierPort, NotifierPort } from "../../kernel/port/hostPorts";
-import { DocumentSyncOutcome } from "../domain/documentWrite";
-import { DroppedEdit, droppedPageEdit, droppedSyncEdit } from "../domain/droppedEdit";
+import { DocumentSyncOutcome, EditedElement } from "../domain/documentWrite";
+import {
+    DroppedEdit,
+    droppedPageEdit,
+    droppedScriptEdit,
+    droppedSyncEdit,
+    ScriptLossCause,
+} from "../domain/droppedEdit";
 import { DroppedEditFold, OpenedNotice } from "../domain/droppedEditFold";
 import {
     droppedEditLogLine,
@@ -49,7 +55,9 @@ export class DroppedEditNotices {
         const session = this.store.captureEditorSession(editorId);
         return (outcome) => {
             try {
-                const drop = droppedSyncEdit(outcome);
+                const drop = droppedSyncEdit(outcome, {
+                    owesDocument: this.store.owesDocument(editorId),
+                });
                 if (!drop || !session || !this.store.isCurrentEditorSession(editorId, session)) {
                     return;
                 }
@@ -77,6 +85,11 @@ export class DroppedEditNotices {
     /** The page lost an edit before it reached the host; the page's own log line already says why. */
     reportPageLoss(editorId: string, loss: PageEditLoss): void {
         this.add(editorId, droppedPageEdit(loss));
+    }
+
+    /** The core did not write a script tab's edit; its writer already logged why. */
+    reportUnwrittenScript(editorId: string, element: EditedElement, cause: ScriptLossCause): void {
+        this.add(editorId, droppedScriptEdit(element, cause));
     }
 
     dispose(): void {

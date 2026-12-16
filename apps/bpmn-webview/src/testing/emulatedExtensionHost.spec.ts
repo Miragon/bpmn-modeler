@@ -25,9 +25,14 @@ describe("the emulated host's applied-through sequence", () => {
         window.removeEventListener("message", recordPush);
     });
 
-    async function sync(content: string, documentRevision: number): Promise<void> {
+    /** `baseContent`: the page sends the text it imported with its first sync after that import. */
+    async function sync(
+        content: string,
+        documentRevision: number,
+        baseContent?: string,
+    ): Promise<void> {
         const handled = host?.syncs.length ?? 0;
-        host?.postMessage(new SyncDocumentCommand(content, documentRevision));
+        host?.postMessage(new SyncDocumentCommand(content, documentRevision, baseContent));
         await vi.waitFor(() => expect(host?.syncs).toHaveLength(handled + 1));
     }
 
@@ -35,7 +40,7 @@ describe("the emulated host's applied-through sequence", () => {
         host = new EmulatedExtensionHost(C7_ORDER_PROCESS_XML, { crossingEdits: "drop" });
         window.addEventListener("message", recordPush);
 
-        await sync(OURS, 0);
+        await sync(OURS, 0, C7_ORDER_PROCESS_XML);
         host.peerWrite(THEIRS);
         await sync(OURS_AGAIN, 0);
         host.peerWrite(renamed(THEIRS, "Order received", "Order received [P]"));
@@ -52,7 +57,7 @@ describe("the emulated host's applied-through sequence", () => {
         host = new EmulatedExtensionHost(C7_ORDER_PROCESS_XML);
 
         host.peerWrite(THEIRS);
-        await sync(OURS, 0);
+        await sync(OURS, 0, C7_ORDER_PROCESS_XML);
 
         expect(host.syncs.map(({ outcome }) => outcome)).toEqual(["merged"]);
         expect(
@@ -80,7 +85,7 @@ describe("the emulated host's applied-through sequence", () => {
             host.answerSyncsBeforePushing(true);
             window.addEventListener("message", recordText);
 
-            host.postMessage(new SyncDocumentCommand(OURS, 0));
+            host.postMessage(new SyncDocumentCommand(OURS, 0, C7_ORDER_PROCESS_XML));
             host.peerWrite(THEIRS);
             expect(host.hasMessagesInFlight()).toBe(true);
             await vi.waitFor(() => expect(host?.hasMessagesInFlight()).toBe(false));
@@ -97,7 +102,7 @@ describe("the emulated host's applied-through sequence", () => {
             host.answerSyncsBeforePushing(true);
             window.addEventListener("message", recordText);
 
-            host.postMessage(new SyncDocumentCommand(OURS, 0));
+            host.postMessage(new SyncDocumentCommand(OURS, 0, C7_ORDER_PROCESS_XML));
             host.peerWrite(THEIRS);
             await vi.waitFor(() => expect(host?.hasMessagesInFlight()).toBe(false));
 

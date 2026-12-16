@@ -43,10 +43,18 @@ export class SyncDocumentCommand extends Command<"SyncDocumentCommand"> {
     public readonly content: string;
     public readonly documentRevision: number;
 
-    constructor(content: string, documentRevision = 0) {
+    /**
+     * The text the page imported at `documentRevision` and made this edit on,
+     * sent with its first sync after that import only: a later sync there is
+     * made on the content of the one before, which the host already has.
+     */
+    public readonly baseContent?: string;
+
+    constructor(content: string, documentRevision = 0, baseContent?: string) {
         super("SyncDocumentCommand");
         this.content = content;
         this.documentRevision = documentRevision;
+        this.baseContent = baseContent;
     }
 }
 
@@ -94,6 +102,22 @@ export const DOCUMENT_FLUSH_STATUSES = ["clean", "flushed", "host-updated", "una
 export type DocumentFlushStatus = (typeof DOCUMENT_FLUSH_STATUSES)[number];
 
 /**
+ * The page imported the host's text at `documentRevision`, taking `importMs`:
+ * the host parks a hidden page whose imports are slow, once it imported all it
+ * was sent.
+ */
+export class DocumentImportedCommand extends Command<"DocumentImportedCommand"> {
+    public readonly documentRevision: number;
+    public readonly importMs: number;
+
+    constructor(documentRevision: number, importMs: number) {
+        super("DocumentImportedCommand");
+        this.documentRevision = documentRevision;
+        this.importMs = importMs;
+    }
+}
+
+/**
  * Webview → host reply to a {@link FlushDocumentQuery}. `status` distinguishes a
  * confirmed-clean host buffer, freshly exported `content`, an authoritative host
  * update, and a modeler that could not flush. `token` lets the host drop replies
@@ -108,17 +132,22 @@ export class DocumentFlushedCommand extends Command<"DocumentFlushedCommand"> {
     public readonly status: DocumentFlushStatus;
     public readonly documentRevision?: number;
 
+    /** As {@link SyncDocumentCommand.baseContent}, while no sync carried it yet. */
+    public readonly baseContent?: string;
+
     constructor(
         token: number,
         content?: string,
         status: DocumentFlushStatus = content === undefined ? "clean" : "flushed",
         documentRevision?: number,
+        baseContent?: string,
     ) {
         super("DocumentFlushedCommand");
         this.token = token;
         this.content = content;
         this.status = status;
         this.documentRevision = documentRevision;
+        this.baseContent = baseContent;
     }
 }
 

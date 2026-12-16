@@ -5,13 +5,15 @@ import { type Command, LanguageQuery } from "@miragon/bpmn-modeler-shared";
 import type { LoggerPort } from "../../kernel/port/hostPorts";
 import { FakeEditorHandle } from "../../testing";
 import type { DocumentChangeEvent, SettingChange } from "../domain/EditorSession";
-import { EditorSessionStore } from "./EditorSessionStore";
+import { EditorSessionStore, type PostOutcome } from "./EditorSessionStore";
 
 const A_PATH = "/repo/a.bpmn";
 const A_ID = "file:///repo/a.bpmn";
 
 const aCommand = { type: "command" } as unknown as Command;
 const anotherCommand = { type: "another-command" } as unknown as Command;
+const aHiddenRender = { type: "command", hidden: true } as unknown as Command;
+const aRender = ({ hidden }: { hidden: boolean }): Command => (hidden ? aHiddenRender : aCommand);
 
 describe("EditorSessionStore", () => {
     // ─── register ──────────────────────────────────────────────────────────
@@ -66,7 +68,7 @@ describe("EditorSessionStore", () => {
         expect(store.currentHostDocumentRevision(handle.id)).toBe(4);
     });
 
-    describe("the text of recent revisions", () => {
+    describe("the base of the page's next sync", () => {
         function open() {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
@@ -75,80 +77,74 @@ describe("EditorSessionStore", () => {
             return { store, handle, session };
         }
 
-        it("remembers a revision's text for the exact session only", () => {
+        const synced = (revision: number, content: string) => ({ revision, content });
+
+        it("keeps the page's last edit for the exact session only", () => {
             const { store, session } = open();
             const otherSession = new FakeEditorHandle(A_PATH);
 
-            store.recordRevisionText(A_ID, session, 0, "loaded");
-            store.recordRevisionText(A_ID, otherSession, 1, "not this session's");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
+            store.recordPageEdit(A_ID, otherSession, synced(0, "not this session's"), "applied");
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
-            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
-            expect(store.textAtRevision(A_ID, otherSession, 0)).toBeUndefined();
-            expect(store.textAtRevision("file:///repo/unknown.bpmn", session, 0)).toBeUndefined();
+            expect([
+                store.pageEditBase(A_ID, session, { revision: 0 }),
+                store.pageEditBase(A_ID, otherSession, { revision: 0 }),
+                store.pageEditBase("file:///repo/unknown.bpmn", session, { revision: 0 }),
+            ]).toEqual(["synced", undefined, undefined]);
         });
 
-        it("closes a revision for the exact session only", () => {
-            const { store, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
-
-            store.closeRevisionText(A_ID, new FakeEditorHandle(A_PATH), 0);
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
-
-            store.closeRevisionText(A_ID, session, 0);
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
-        });
-
-        it("keeps a session's texts when the same session registers again", () => {
+        it("keeps a session's base when the same session registers again", () => {
             const { store, handle, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
 
             store.register(handle);
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBe("loaded");
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBe("synced");
         });
 
-        it("starts a same-id replacement with no texts and ignores a record from the replaced session", () => {
+        it("starts a same-id replacement with no base and ignores a record from the replaced session", () => {
             const { store, session: replaced } = open();
-            store.recordRevisionText(A_ID, replaced, 0, "replaced session's text");
+            store.recordPageEdit(A_ID, replaced, synced(0, "replaced session's sync"), "applied");
             const replacement = new FakeEditorHandle(A_PATH);
             store.register(replacement);
 
-            store.recordRevisionText(A_ID, replaced, 1, "late write of the replaced session");
+            store.recordPageEdit(
+                A_ID,
+                replaced,
+                synced(1, "late sync of the replaced session"),
+                "applied",
+            );
 
-            expect(store.textAtRevision(A_ID, replacement, 0)).toBeUndefined();
-            expect(store.textAtRevision(A_ID, replacement, 1)).toBeUndefined();
+            expect([
+                store.pageEditBase(A_ID, replacement, { revision: 0 }),
+                store.pageEditBase(A_ID, replacement, { revision: 1 }),
+            ]).toEqual([undefined, undefined]);
         });
 
-        it("forgets a replaced session's texts", () => {
-            const { store, handle: replaced, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "replaced session's text");
-            store.register(new FakeEditorHandle(A_PATH));
-
-            store.register(replaced);
-
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
-        });
-
-        it("forgets a session's texts when it is unregistered", () => {
+        it("forgets a session's base when it is unregistered", () => {
             const { store, handle, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
 
             store.unregister(A_ID, session);
             store.register(handle);
 
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBeUndefined();
         });
 
-        it("forgets every session's texts when the store is disposed, and keeps none recorded after", () => {
+        it("forgets every session's base when the store is disposed, and keeps none recorded after", () => {
             const { store, session } = open();
-            store.recordRevisionText(A_ID, session, 0, "loaded");
+            store.recordPageEdit(A_ID, session, synced(0, "synced"), "applied");
 
             store.dispose();
-            expect(store.textAtRevision(A_ID, session, 0)).toBeUndefined();
+            expect(store.pageEditBase(A_ID, session, { revision: 0 })).toBeUndefined();
 
-            store.recordRevisionText(A_ID, session, 1, "after the store was disposed");
-            expect(store.textAtRevision(A_ID, session, 1)).toBeUndefined();
+            store.recordPageEdit(
+                A_ID,
+                session,
+                synced(1, "after the store was disposed"),
+                "applied",
+            );
+            expect(store.pageEditBase(A_ID, session, { revision: 1 })).toBeUndefined();
         });
     });
 
@@ -738,12 +734,12 @@ describe("EditorSessionStore", () => {
             expect(store.reachCommandTarget()).toEqual({ kind: "act", editorId: A_ID });
         });
 
-        // Its page still shows the text from before the outside change.
+        // Its page may still show the text from before the outside change.
         it("refuses a hidden target that is owed an outside change", async () => {
             const { store, handle } = open();
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aRender);
 
             expect(store.reachCommandTarget()).toEqual({ kind: "refuse" });
         });
@@ -801,6 +797,58 @@ describe("EditorSessionStore", () => {
 
             await expect(store.postUnlessUnloaded(A_ID, aCommand)).rejects.toBe(failure);
         });
+
+        it("keeps a message back from a page that reloads until the new page asks for its document", async () => {
+            const { store, handle } = open();
+
+            store.reload(A_ID);
+            const whileReloading = await store.postUnlessUnloaded(A_ID, aCommand);
+            const render = await store.postDocumentRender(A_ID, () => aCommand);
+            store.pageAskedForDocument(A_ID);
+            const afterwards = await store.postUnlessUnloaded(A_ID, aCommand);
+
+            expect([whileReloading, render, afterwards]).toEqual(["unloaded", "unloaded", "sent"]);
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("keeps posting to a page its host flushes before it reloads it", async () => {
+            const { store, handle } = open();
+            handle.reloadsAfterFlush = true;
+
+            store.reload(A_ID);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("reloads one editor's page only", async () => {
+            const { store } = open();
+            const other = new FakeEditorHandle("/repo/b.bpmn");
+            store.register(other);
+
+            store.reload(A_ID);
+
+            await expect(store.postUnlessUnloaded(other.id, aCommand)).resolves.toBe("sent");
+        });
+
+        it("starts a session that replaced a reloading one with its page loaded", async () => {
+            const { store } = open();
+            store.reload(A_ID);
+
+            const reopened = new FakeEditorHandle(A_PATH);
+            store.register(reopened);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+            expect(reopened.posted).toEqual([aCommand]);
+        });
+
+        it("keeps a page loaded that asks for its document without a reload", async () => {
+            const { store } = open();
+
+            store.pageAskedForDocument(A_ID);
+
+            await expect(store.postUnlessUnloaded(A_ID, aCommand)).resolves.toBe("sent");
+        });
     });
 
     describe("rendering the document of a page that may be hidden", () => {
@@ -816,20 +864,20 @@ describe("EditorSessionStore", () => {
         it("posts the render to a shown page", async () => {
             const { store, handle } = open();
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
-        it("keeps the render from a page kept hidden and asks for it once when the page is shown", async () => {
+        it("posts the render to a page kept hidden marked hidden, and asks once on show for it unmarked", async () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("owed");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
             handle.showPage();
             handle.showPage();
 
             expect({ posted: handle.posted, paid }).toEqual({
-                posted: [],
+                posted: [aHiddenRender],
                 paid: ["document"],
             });
         });
@@ -848,7 +896,7 @@ describe("EditorSessionStore", () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: false });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("unloaded");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("unloaded");
             handle.showPage();
 
             expect(paid).toEqual([]);
@@ -861,29 +909,45 @@ describe("EditorSessionStore", () => {
             store.register(handle);
             store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
         });
 
-        // Nothing would pay the debt, so the page would keep its old text.
-        it("posts to a page kept hidden when nothing renders it once shown", async () => {
+        // Nothing would post it unmarked on show, so the page would keep the hidden cadence.
+        it("posts unmarked to a page kept hidden when nothing renders it once shown", async () => {
             const store = new EditorSessionStore(vi.fn());
             const handle = new FakeEditorHandle(A_PATH);
             store.register(handle);
             handle.hidePage({ keep: true });
 
-            await expect(store.postDocumentRender(A_ID, aCommand)).resolves.toBe("sent");
+            await expect(store.postDocumentRender(A_ID, aRender)).resolves.toBe("sent");
             expect(handle.posted).toEqual([aCommand]);
         });
 
         it("asks a replaced session for nothing", async () => {
             const { store, handle, paid } = open();
             handle.hidePage({ keep: true });
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aRender);
 
             store.register(new FakeEditorHandle(A_PATH));
             handle.showPage();
 
             expect(paid).toEqual([]);
+        });
+
+        it.each([
+            { page: "shown", hidden: undefined, owesDocument: false },
+            { page: "keptHidden", hidden: { keep: true }, owesDocument: true },
+            { page: "unloaded", hidden: { keep: false }, owesDocument: false },
+        ])("says whether a $page page owes its document", async ({ hidden, owesDocument }) => {
+            const { store, handle } = open();
+            if (hidden) handle.hidePage(hidden);
+
+            await store.postDocumentRender(A_ID, aRender);
+
+            expect([
+                store.owesDocument(A_ID),
+                store.owesDocument("file:///elsewhere.bpmn"),
+            ]).toEqual([owesDocument, false]);
         });
 
         it("asks for the document before the language when both were kept from the page", async () => {
@@ -892,13 +956,405 @@ describe("EditorSessionStore", () => {
             handle.hidePage({ keep: true });
 
             store.pushLanguage(A_ID, "de", { logError: vi.fn() } as unknown as LoggerPort);
-            await store.postDocumentRender(A_ID, aCommand);
+            await store.postDocumentRender(A_ID, aRender);
             handle.showPage();
 
             expect({ posted: handle.posted, paid }).toEqual({
-                posted: [],
+                posted: [aHiddenRender],
                 paid: ["document", "language"],
             });
+        });
+    });
+
+    describe("parking a heavy page kept hidden", () => {
+        const PARKS = { parks: true };
+
+        /** A page sent revision 1, which it reported importing in `importMs`. */
+        async function openImported({ importMs = 1200 }: { importMs?: number } = {}) {
+            const store = new EditorSessionStore(vi.fn());
+            const handle = new FakeEditorHandle(A_PATH);
+            store.register(handle);
+            store.subscribeToOwedPostEvent(A_ID, "document", () => undefined);
+            await store.postDocumentRender(A_ID, aRender, { revision: 1, ...PARKS });
+            store.pageImported(A_ID, 1, importMs);
+            return { store, handle, session: store.captureEditorSession(A_ID)! };
+        }
+
+        it("parks a heavy caught-up page kept hidden instead of posting its render", async () => {
+            const { store, handle } = await openImported();
+            handle.hidePage({ keep: true });
+
+            await expect(
+                store.postDocumentRender(A_ID, aRender, { revision: 2, ...PARKS }),
+            ).resolves.toBe("parked");
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it("posts the render marked hidden to a light page", async () => {
+            const { store, handle } = await openImported({ importMs: 200 });
+            handle.hidePage({ keep: true });
+
+            await expect(
+                store.postDocumentRender(A_ID, aRender, { revision: 2, ...PARKS }),
+            ).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand, aHiddenRender]);
+        });
+
+        // It may still import that render, or hold an edit made during its import.
+        it("posts the render marked hidden while the page has not imported the last one it was sent", async () => {
+            const { store, handle } = await openImported();
+            await store.postDocumentRender(A_ID, aRender, { revision: 2, ...PARKS });
+            handle.hidePage({ keep: true });
+
+            await expect(
+                store.postDocumentRender(A_ID, aRender, { revision: 3, ...PARKS }),
+            ).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand, aCommand, aHiddenRender]);
+        });
+
+        it("posts to a page that cannot be parked as before", async () => {
+            const { store, handle } = await openImported();
+            handle.parksNoPage = true;
+            handle.hidePage({ keep: true });
+
+            await expect(
+                store.postDocumentRender(A_ID, aRender, { revision: 2, ...PARKS }),
+            ).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand, aHiddenRender]);
+        });
+
+        it("posts a render that may not park the page marked hidden", async () => {
+            const { store, handle } = await openImported();
+            handle.hidePage({ keep: true });
+
+            await expect(store.postDocumentRender(A_ID, aRender, { revision: 2 })).resolves.toBe(
+                "sent",
+            );
+            expect(handle.posted).toEqual([aCommand, aHiddenRender]);
+        });
+
+        it("answers parked to every render while a park runs, shown or not", async () => {
+            const { store, handle, session } = await openImported();
+            store.beginPark(A_ID, session);
+
+            await expect(
+                store.postDocumentRender(A_ID, aRender, { revision: 2, ...PARKS }),
+            ).resolves.toBe("parked");
+            await expect(store.postDocumentRender(A_ID, aRender, { revision: 2 })).resolves.toBe(
+                "parked",
+            );
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        // It lives until the host blanks it; one the park keeps would miss what was held back.
+        it("posts to a page while its park flushes", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+
+            await expect(store.postUnlessUnloaded(A_ID, anotherCommand)).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand, anotherCommand]);
+        });
+
+        // A script tab's edit goes to the core's writer then, not into a page about to go blank.
+        it("answers unloaded to an edit while a park runs, and says the page owes its document", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+
+            await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("unloaded");
+            expect(store.owesDocument(A_ID)).toBe(true);
+            expect(handle.posted).toEqual([aCommand]);
+        });
+
+        it.each<{
+            case: string;
+            ends: (store: EditorSessionStore, session: object) => void;
+            outcome: PostOutcome;
+            posted: number;
+        }>([
+            {
+                case: "kept the page",
+                ends: (store, session) => store.abortPark(A_ID, session),
+                outcome: "sent",
+                posted: 1,
+            },
+            {
+                case: "blanked the page",
+                ends: (store, session) => store.completePark(A_ID, session),
+                outcome: "unloaded",
+                posted: 0,
+            },
+            {
+                case: "ended with its editor",
+                ends: (store, session) => store.unregister(A_ID, session),
+                outcome: "unloaded",
+                posted: 0,
+            },
+        ])(
+            "posts an edit that waits for the park once the park $case",
+            async ({ ends, outcome, posted }) => {
+                const { store, handle, session } = await openImported();
+                handle.hidePage({ keep: true });
+                store.beginPark(A_ID, session);
+
+                const edit = store.postEdit(A_ID, anotherCommand, { waitsForPage: true });
+                await Promise.resolve();
+                const postedDuringPark = handle.posted.length;
+                ends(store, session);
+
+                await expect(edit).resolves.toBe(outcome);
+                expect(postedDuringPark).toBe(1);
+                expect(handle.posted).toHaveLength(1 + posted);
+            },
+        );
+
+        it("posts an edit that waits for the park to a page no park flushes at once", async () => {
+            const { store, handle } = await openImported();
+            handle.hidePage({ keep: true });
+
+            await expect(
+                store.postEdit(A_ID, anotherCommand, { waitsForPage: true }),
+            ).resolves.toBe("sent");
+            expect(handle.posted).toEqual([aCommand, anotherCommand]);
+        });
+
+        it("keeps every post back from a parked page until the booted page asks for its document", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+
+            expect(store.completePark(A_ID, session)).toBe(true);
+            const whileParked = await store.postUnlessUnloaded(A_ID, anotherCommand);
+            handle.showPage();
+            const whileBooting = await store.postUnlessUnloaded(A_ID, anotherCommand);
+            const owedWhileBooting = store.owesDocument(A_ID);
+            store.pageAskedForDocument(A_ID);
+            const booted = await store.postUnlessUnloaded(A_ID, anotherCommand);
+
+            expect(handle.parkCount).toBe(1);
+            expect([whileParked, whileBooting, owedWhileBooting, booted]).toEqual([
+                "unloaded",
+                "unloaded",
+                true,
+                "sent",
+            ]);
+        });
+
+        it("parks nothing and takes posts again when the page was shown before the park completed", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+            handle.showPage();
+
+            expect(store.completePark(A_ID, session)).toBe(false);
+            await expect(store.postDocumentRender(A_ID, aRender, { revision: 2 })).resolves.toBe(
+                "sent",
+            );
+            expect(handle.parkCount).toBe(0);
+            expect(store.owesDocument(A_ID)).toBe(false);
+        });
+
+        // The flush answered before the show, and a command acts on a shown page.
+        it("parks nothing when the page was shown and hidden again while its park flushed", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+            handle.showPage();
+            handle.hidePage({ keep: true });
+
+            expect(store.completePark(A_ID, session)).toBe(false);
+            expect(handle.parkCount).toBe(0);
+            await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+        });
+
+        it("parks a page shown and hidden before its park began", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            handle.showPage();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+
+            expect(store.completePark(A_ID, session)).toBe(true);
+        });
+
+        it("begins one park of a session at a time, and none of a replaced session", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+
+            const first = store.beginPark(A_ID, session);
+            const whileRunning = store.beginPark(A_ID, session);
+            store.abortPark(A_ID, session);
+            const afterAbort = store.beginPark(A_ID, session);
+            store.abortPark(A_ID, session);
+            store.register(new FakeEditorHandle(A_PATH));
+            const replaced = store.beginPark(A_ID, session);
+
+            expect([first, whileRunning, afterAbort, replaced]).toEqual([true, false, true, false]);
+        });
+
+        it("takes edits again once a park is abandoned", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+
+            store.abortPark(A_ID, session);
+
+            await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+            expect(handle.parkCount).toBe(0);
+        });
+
+        it("leaves a session that replaced the one parking alone", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            const replacement = new FakeEditorHandle(A_PATH);
+            store.register(replacement);
+            replacement.hidePage({ keep: true });
+
+            store.beginPark(A_ID, session);
+            const completed = store.completePark(A_ID, session);
+
+            expect(completed).toBe(false);
+            expect(replacement.parkCount).toBe(0);
+            await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+        });
+
+        it("keeps a reload's gate when a park is abandoned", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+            store.reload(A_ID);
+
+            store.abortPark(A_ID, session);
+
+            await expect(store.postUnlessUnloaded(A_ID, anotherCommand)).resolves.toBe("unloaded");
+        });
+
+        describe("after the core handled an edit the page did not take", () => {
+            /** The core wrote an edit at revision 2 while a park flushed the page, and the park gave up. */
+            async function behindTheCore() {
+                const opened = await openImported();
+                const { store, handle, session } = opened;
+                handle.hidePage({ keep: true });
+                store.beginPark(A_ID, session);
+                store.markHostDocumentUpdated(A_ID);
+                store.markHostDocumentUpdated(A_ID);
+                store.coreHandledEdit(A_ID, session);
+                store.abortPark(A_ID, session);
+                return opened;
+            }
+
+            // It would apply the edit to its older text and sync it over the core's write.
+            it("answers unloaded to an edit until the page reported importing the core's write", async () => {
+                const { store, handle } = await behindTheCore();
+                await store.postDocumentRender(A_ID, aRender, { revision: 2 });
+
+                const sentBehind = await store.postEdit(A_ID, anotherCommand);
+                store.pageImported(A_ID, 1, 1200);
+                const afterAnOlderImport = await store.postEdit(A_ID, anotherCommand);
+                store.pageImported(A_ID, 2, 1200);
+                const afterItsImport = await store.postEdit(A_ID, anotherCommand);
+
+                expect([sentBehind, afterAnOlderImport, afterItsImport]).toEqual([
+                    "unloaded",
+                    "unloaded",
+                    "sent",
+                ]);
+                expect(handle.posted).toEqual([aCommand, aHiddenRender, anotherCommand]);
+            });
+
+            it("posts an edit that waits for the page once the kept page imported the core's write", async () => {
+                const { store, handle } = await behindTheCore();
+
+                const edit = store.postEdit(A_ID, anotherCommand, { waitsForPage: true });
+                store.pageImported(A_ID, 1, 1200);
+                await Promise.resolve();
+                const postedAfterAnOlderImport = [...handle.posted];
+                store.pageImported(A_ID, 2, 1200);
+
+                await expect(edit).resolves.toBe("sent");
+                expect(postedAfterAnOlderImport).toEqual([aCommand]);
+                expect(handle.posted).toEqual([aCommand, anotherCommand]);
+            });
+
+            it.each<[string, (opened: Awaited<ReturnType<typeof behindTheCore>>) => void]>([
+                ["booted", ({ store }) => store.pageAskedForDocument(A_ID)],
+                ["is reloading", ({ store }) => store.reload(A_ID)],
+                ["closed", ({ store, session }) => store.unregister(A_ID, session)],
+            ])(
+                "answers unloaded to an edit that waits for a page behind the core that %s meanwhile",
+                async (_case, meanwhile) => {
+                    const opened = await behindTheCore();
+
+                    const edit = opened.store.postEdit(A_ID, anotherCommand, {
+                        waitsForPage: true,
+                    });
+                    meanwhile(opened);
+
+                    await expect(edit).resolves.toBe("unloaded");
+                    expect(opened.handle.posted).toEqual([aCommand]);
+                },
+            );
+
+            it("posts anything but an edit to the page behind the core", async () => {
+                const { store, handle } = await behindTheCore();
+
+                await expect(store.postUnlessUnloaded(A_ID, anotherCommand)).resolves.toBe("sent");
+                expect(handle.posted).toEqual([aCommand, anotherCommand]);
+            });
+
+            // It is rendered the current text, the core's writes included.
+            it("posts an edit to a page that booted since", async () => {
+                const { store } = await behindTheCore();
+
+                store.pageAskedForDocument(A_ID);
+
+                await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+            });
+
+            it("holds an edit back from a page that booted before the core's next write", async () => {
+                const { store, session } = await behindTheCore();
+                store.pageAskedForDocument(A_ID);
+                store.markHostDocumentUpdated(A_ID);
+
+                store.coreHandledEdit(A_ID, session);
+
+                await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("unloaded");
+            });
+
+            it("leaves the edits of a session that replaced the writing one alone", async () => {
+                const { store, session } = await openImported();
+                const replacement = new FakeEditorHandle(A_PATH);
+                store.register(replacement);
+
+                store.coreHandledEdit(A_ID, session);
+
+                await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
+            });
+        });
+
+        // The booted page imports as slowly, but it has imported nothing it was sent yet.
+        it("parks a booted page again only once it imported the text it was sent", async () => {
+            const { store, handle, session } = await openImported();
+            handle.hidePage({ keep: true });
+            store.beginPark(A_ID, session);
+            store.completePark(A_ID, session);
+            handle.showPage();
+            store.pageAskedForDocument(A_ID);
+            await store.postDocumentRender(A_ID, aRender, { revision: 2, ...PARKS });
+            handle.hidePage({ keep: true });
+
+            const beforeReport = await store.postDocumentRender(A_ID, aRender, {
+                revision: 3,
+                ...PARKS,
+            });
+            store.pageImported(A_ID, 3, 1100);
+            const afterReport = await store.postDocumentRender(A_ID, aRender, {
+                revision: 4,
+                ...PARKS,
+            });
+
+            expect([beforeReport, afterReport]).toEqual(["sent", "parked"]);
         });
     });
 

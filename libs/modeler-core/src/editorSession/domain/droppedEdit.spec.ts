@@ -14,6 +14,7 @@ import {
     DroppedEdit,
     DroppedEditCause,
     droppedPageEdit,
+    droppedScriptEdit,
     droppedSyncEdit,
     lostEditCause,
 } from "./droppedEdit";
@@ -58,8 +59,39 @@ describe("droppedSyncEdit", () => {
                 elements: [{ elementId: "Task_1", elementName: "Ship order" }],
             },
         ],
+        [
+            "says the page cannot show a document the merge could not read",
+            { refusedMerge: "unreadableDocument", editedElements: [] },
+            {
+                cause: "staleRevision",
+                refusedMerge: "unreadableDocument",
+                elements: [],
+                fileNotShown: true,
+            },
+        ],
     ])("%s", (_case, outcome, dropped) => {
         expect(droppedSyncEdit(outcome)).toEqual(dropped);
+    });
+
+    it.each<[string, DocumentSyncOutcome, DroppedEdit | undefined]>([
+        ["a stale sync", "stale", { cause: "staleRevision", fileNotShown: true }],
+        [
+            "a sync the merge refused",
+            { refusedMerge: "noBase", editedElements: [] },
+            {
+                cause: "staleRevision",
+                refusedMerge: "noBase",
+                elements: [],
+                fileNotShown: true,
+            },
+        ],
+        [
+            "a refused write, whose notice names no file content",
+            "refused",
+            { cause: "writeRefused" },
+        ],
+    ])("says a page owed its document does not show the file for %s", (_case, outcome, dropped) => {
+        expect(droppedSyncEdit(outcome, { owesDocument: true })).toEqual(dropped);
     });
 });
 
@@ -101,6 +133,34 @@ describe("droppedPageEdit", () => {
         ],
     ])("%s", (_case, loss, dropped) => {
         expect(droppedPageEdit(loss)).toEqual(dropped);
+    });
+});
+
+describe("droppedScriptEdit", () => {
+    it.each<[string, Parameters<typeof droppedScriptEdit>, DroppedEdit]>([
+        [
+            "names the element whose script changed outside",
+            [{ elementId: "Task_Ship", elementName: "Ship order" }, "scriptRefused"],
+            {
+                cause: "scriptRefused",
+                elements: [{ elementId: "Task_Ship", elementName: "Ship order" }],
+            },
+        ],
+        [
+            "names an element without a name by its id",
+            [{ elementId: "Task_Ship" }, "scriptRefused"],
+            { cause: "scriptRefused", elements: [{ elementId: "Task_Ship" }] },
+        ],
+        [
+            "names the element of a script edit the core could not write",
+            [{ elementId: "Task_Ship", elementName: "Ship order" }, "scriptUnwritten"],
+            {
+                cause: "scriptUnwritten",
+                elements: [{ elementId: "Task_Ship", elementName: "Ship order" }],
+            },
+        ],
+    ])("%s", (_case, [element, cause], dropped) => {
+        expect(droppedScriptEdit(element, cause)).toEqual(dropped);
     });
 });
 

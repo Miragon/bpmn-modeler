@@ -36,16 +36,18 @@ export {
     withoutClosingLineBreaks,
 } from "./textMerge/domain/lineMerge";
 export {
-    CROSSING_EDIT_BASE_LIMITS,
     type CrossingEditMerge,
     type CrossingEditSides,
     type CrossingEditVerdict,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";
-export { bpmnNodeOwnerId } from "./textMerge/domain/bpmnNodeOwner";
 export {
     type MixableBpmnProperty,
     type MixedBpmnProperty,
     mixedBpmnProperties,
 } from "./textMerge/domain/mixedBpmnProperties";
 export { flowsDetachedByMerge } from "./textMerge/domain/flowAttachment";
+export {
+    bpmnElementIdsChangedBetween,
+    elementsMisplacedByMerge,
+} from "./textMerge/domain/bpmnElementBlocks";

@@ -83,8 +83,31 @@ describe("ScriptTargetResolver", () => {
         const target = await resolver.resolve(diagram.id, { ...startListener, scriptFormat: "" });
 
         expect(target?.language).toEqual(new ScriptLanguage("ruby"));
-        expect(host.notifier.loggedErrors.map((error) => error.message)).toEqual([
-            "The active editor is hidden.",
+        expect(host.notifier.logged("warning")).toEqual([
+            "order.bpmn: the script language ruby picked for Task_1 was not written: no editor page took it.",
         ]);
     });
+
+    // A park blanks the page once it flushed its edits; a pick it took meanwhile would go with it.
+    it.each<{ case: string; ends: "abortPark" | "completePark"; posted: number }>([
+        { case: "kept", ends: "abortPark", posted: 1 },
+        { case: "blanked", ends: "completePark", posted: 0 },
+    ])(
+        "writes the pick into a hidden page whose park flushes once the park $case it",
+        async ({ ends, posted }) => {
+            const { host, diagram, resolver } = createResolver("python");
+            diagram.hidePage({ keep: true });
+            host.store.beginPark(diagram.id, diagram);
+
+            const resolving = resolver.resolve(diagram.id, { ...startListener, scriptFormat: "" });
+            await Promise.resolve();
+            await Promise.resolve();
+            const postedDuringPark = diagram.posted.length;
+            host.store[ends](diagram.id, diagram);
+            await resolving;
+
+            expect(postedDuringPark).toBe(0);
+            expect(diagram.postedOfType("UpdateScriptFormatQuery")).toHaveLength(posted);
+        },
+    );
 });

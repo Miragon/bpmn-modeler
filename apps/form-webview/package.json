@@ -15,7 +15,7 @@
         "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json"
     },
     "dependencies": {
-        "@bpmn-io/cm-theme": "0.2.2",
+        "@bpmn-io/cm-theme": "0.2.3",
         "@bpmn-io/form-js-editor": "2.2.2",
         "@bpmn-io/form-js-viewer": "2.2.1",
         "@codemirror/state": "6.7.6",

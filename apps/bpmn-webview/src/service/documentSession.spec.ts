@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
-import { createInertLockGroup, IMPORT_THROTTLE_MIN_MS } from "@miragon/bpmn-modeler-editor-chrome";
+import {
+    createInertLockGroup,
+    HIDDEN_IMPORT_FLOOR_MS,
+    IMPORT_THROTTLE_MIN_MS,
+} from "@miragon/bpmn-modeler-editor-chrome";
 import {
     BpmnFileQuery,
     type Command,
+    DocumentImportedCommand,
     FlushDocumentQuery,
     FocusElementQuery,
     isMessageOfType,
@@ -90,6 +95,9 @@ function holdPanelInput(context: ReturnType<typeof setup>, typed: string): void 
 
 const hostFile = (content: string, revision: number, engine: "c7" | "c8" | undefined = "c7") =>
     new BpmnFileQuery(content, engine, "modeler", revision);
+
+const hiddenHostFile = (content: string, revision: number) =>
+    new BpmnFileQuery(content, "c7", "modeler", revision, { hidden: true });
 
 /** Opens the initial document but leaves the session short of initialized, as mid-boot. */
 async function importInitialFile(setupResult: ReturnType<typeof setup>, revision = 1) {
@@ -348,6 +356,32 @@ describe("BpmnDocumentSession", () => {
         });
     });
 
+    describe("import reports", () => {
+        it("reports its imports to the host as DocumentImportedCommand", async () => {
+            const context = setup({
+                importDocument: vi.fn(
+                    () => new Promise<void>((resolve) => setTimeout(resolve, 1200)),
+                ),
+            });
+            void context.session.receiveHostFile(hostFile("<initial />", 4));
+            const opened = context.session.openInitialDocument(
+                await context.session.waitForInitialHostFile(),
+            );
+            await vi.advanceTimersByTimeAsync(1200);
+            await opened;
+            context.session.markInitialized();
+
+            const pushed = context.session.receiveHostFile(hiddenHostFile("<hidden />", 5));
+            await vi.advanceTimersByTimeAsync(1200);
+            await pushed;
+
+            expect(postedOfType(context.posted, "DocumentImportedCommand")).toEqual([
+                new DocumentImportedCommand(4, 1200),
+                new DocumentImportedCommand(5, 1200),
+            ]);
+        });
+    });
+
     describe("host pushes", () => {
         it("ignores a host file older than the latest one", async () => {
             const context = setup();
@@ -426,6 +460,36 @@ describe("BpmnDocumentSession", () => {
 
             expect(context.surface.importDocument).not.toHaveBeenCalled();
             expect(context.session.latestHostFile?.content).toBe("<held />");
+        });
+
+        it("imports the pushes to a page the host keeps hidden at the hidden cadence", async () => {
+            const context = setup();
+            await openSession(context);
+
+            void context.session.receiveHostFile(hiddenHostFile("<first />", 2));
+            await vi.advanceTimersByTimeAsync(0);
+            void context.session.receiveHostFile(hiddenHostFile("<second />", 3));
+            await vi.advanceTimersByTimeAsync(IMPORT_THROTTLE_MIN_MS);
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<first />");
+
+            await vi.advanceTimersByTimeAsync(HIDDEN_IMPORT_FLOOR_MS);
+
+            expect(context.surface.importDocument).toHaveBeenLastCalledWith("<second />");
+            expect(context.session.document.documentRevision()).toBe(3);
+        });
+
+        it("keeps the undo history when shown at the revision it imported while hidden", async () => {
+            const context = setup();
+            await openSession(context);
+            await pushHostFile(context.session, hiddenHostFile("<pushed />", 2));
+
+            await pushHostFile(context.session, hostFile("<pushed />", 2));
+            await vi.runAllTimersAsync();
+
+            expect(context.surface.importDocument.mock.calls).toEqual([
+                ["<initial />"],
+                ["<pushed />"],
+            ]);
         });
 
         it("throttles a stream of pushes and drains it only for an action that waits", async () => {

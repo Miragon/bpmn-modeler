@@ -33,6 +33,7 @@ const VSCODE_SURFACES: HostSurfaceCoverage = {
     bpmnEditor: {
         SyncDocumentCommand: HANDLED,
         DocumentFlushedCommand: HANDLED,
+        DocumentImportedCommand: HANDLED,
         LogDebugCommand: HANDLED,
         LogInfoCommand: HANDLED,
         LogWarningCommand: HANDLED,

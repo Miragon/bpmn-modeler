@@ -244,20 +244,6 @@ export class BridgeScriptEditor implements ScriptEditorPort, ScriptTabEvents {
         }
     }
 
-    /** The file is the only copy the bridge can read; IntelliJ's buffer stays in IntelliJ. */
-    async readTabContent(scriptId: string): Promise<string | undefined> {
-        const filePath = this.filePathByScript.get(scriptId);
-        if (filePath === undefined) {
-            return undefined;
-        }
-        return this.scriptFiles.readFile(filePath).catch(() => undefined);
-    }
-
-    /** IntelliJ reports every closed tab, so a tracked script still has one. */
-    isTabShown(): boolean {
-        return true;
-    }
-
     /** Host reported an edit in the script editor. */
     didChange(scriptId: string, content: string): void {
         this.listener?.didChange(scriptId, content);

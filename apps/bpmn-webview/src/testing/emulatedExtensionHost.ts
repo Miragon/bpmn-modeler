@@ -25,6 +25,7 @@ import {
     type DocumentSyncOutcome,
     type DropReason,
     HostDocument,
+    type WebviewWriteVia,
     type HostTextVersion,
 } from "./hostDocument";
 import { type DocumentFlushRecord, HostSaveFlush } from "./hostSaveFlush";
@@ -42,7 +43,7 @@ export interface DocumentSyncRecord {
 
 /** A sync or a save's flush the host dropped, and the document it was dropped against. */
 export interface DroppedWebviewWrite {
-    readonly via: "sync" | "flush";
+    readonly via: WebviewWriteVia;
     readonly documentRevision: number | undefined;
     readonly content: string;
     readonly hostText: string;
@@ -140,6 +141,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     private postedSyncs = 0;
     private verdictFirst = false;
     private pushHeld = false;
+    private pageHidden = false;
+    private displayedWhileHidden = false;
 
     constructor(initialText: string, options: EmulatedExtensionHostOptions = {}) {
         this.webviewState = options.webviewState;
@@ -152,8 +155,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.toHost = new OrderedDelivery(options.latency?.webviewToHostMs);
         this.saves = new HostSaveFlush(
             this.document,
-            (content, documentRevision) =>
-                this.writeFromWebview(content, documentRevision, "flush"),
+            (content, documentRevision, baseContent) =>
+                this.writeFromWebview(content, documentRevision, "flush", baseContent),
             this.flushRoundTrip,
         );
         this.designIq = options.designIqSaves
@@ -208,9 +211,9 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         return this.document.history;
     }
 
-    /** The last text the core keeps for `revision`, which a page write made at it is merged against. */
-    textAt(revision: number): string | undefined {
-        return this.document.textAt(revision);
+    /** The text a page write at `revision` is merged against when it carries none. */
+    baseOf(revision: number): string | undefined {
+        return this.document.baseOf(revision);
     }
 
     /** Applies to messages sent from now on; those on their way keep their delay. */
@@ -264,6 +267,22 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         if (!this.document.applyOutsideChange(text)) return;
         this.display();
         this.designIq?.documentChanged();
+    }
+
+    /**
+     * VS Code hiding the tab of a page it keeps alive: the core posts each
+     * render marked hidden until {@link showPage}.
+     */
+    hidePage(): void {
+        this.pageHidden = true;
+    }
+
+    /** The tab shown again: the core posts the newest text unmarked if it sent one while hidden. */
+    showPage(): void {
+        this.pageHidden = false;
+        if (!this.displayedWhileHidden) return;
+        this.displayedWhileHidden = false;
+        this.display();
     }
 
     /** A history key or command the host got while the page could not see the key. */
@@ -353,8 +372,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         const previouslyApplied = this.appliedThroughSync;
         this.appliedThroughSync = sequence;
         const textBefore = this.document.text;
-        const base = this.document.textAt(sync.documentRevision ?? 0);
-        const result = await coreMerge(sync.content, sync.documentRevision);
+        const base = this.document.baseOf(sync.documentRevision ?? 0, sync.baseContent);
+        const result = await coreMerge(sync.content, sync.documentRevision, sync.baseContent);
         const outcome: DocumentSyncOutcome =
             result === "merged" || result === "alreadyMerged" ? result : "dropped";
         if (outcome === "dropped") {
@@ -398,12 +417,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
             return;
         }
         const { text, revision } = this.document;
+        if (this.pageHidden) this.displayedWhileHidden = true;
         const push = new BpmnFileQuery(
             text,
             detectEngineWithNamespaceFallback(text),
             "modeler",
             revision,
-            this.fileOffer,
+            this.pageHidden ? { ...this.fileOffer, hidden: true } : this.fileOffer,
         );
         this.pushes.push({
             revision,
@@ -420,7 +440,12 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         // Set before the write: a merged write pushes its text from inside it.
         const previouslyApplied = this.appliedThroughSync;
         this.appliedThroughSync = sequence;
-        const outcome = this.writeFromWebview(sync.content, sync.documentRevision, "sync");
+        const outcome = this.writeFromWebview(
+            sync.content,
+            sync.documentRevision,
+            "sync",
+            sync.baseContent,
+        );
         if (outcome === "dropped") this.appliedThroughSync = previouslyApplied;
         this.syncs.push({
             sequence,
@@ -436,9 +461,13 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         content: string,
         documentRevision: number | undefined,
         via: DroppedWebviewWrite["via"],
+        baseContent: string | undefined,
     ): DocumentSyncOutcome {
         const textBefore = this.document.text;
-        const written = this.document.receiveWebviewWrite(content, documentRevision);
+        const written = this.document.receiveWebviewWrite(content, documentRevision, {
+            via,
+            baseContent,
+        });
         if (written.outcome === "dropped") {
             this.droppedWrites.push({
                 via,

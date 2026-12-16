@@ -51,7 +51,7 @@ function createFeature({
     settings?: TestHostOptions["settings"];
 } = {}) {
     const host = createTestHost({ settings });
-    const pendingEdits = { serve: vi.fn() };
+    const pendingEdits = { serve: vi.fn(), flushIntoDocument: vi.fn(), release: vi.fn() };
     const feature = new DmnEditorFeature(
         {
             store: host.store,

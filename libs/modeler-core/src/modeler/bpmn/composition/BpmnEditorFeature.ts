@@ -1,6 +1,7 @@
 import {
     BpmnEditorCommand,
     BpmnEditorCommandType,
+    DocumentImportedCommand,
     GetBpmnModelerSettingCommand,
     GetBpmnPluginsCommand,
     GetFormPreviewCommand,
@@ -33,6 +34,7 @@ import { ClosedEditorHistories } from "../../../editorSession/domain/closedEdito
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
     failedExportHandler,
     pageEditLossHandler,
     syncDocumentHandler,
@@ -43,6 +45,7 @@ import { webviewLogHandler } from "../../../editorSession/adapter/in/webviewLogM
 import { logSourceOf } from "../../../editorSession/service/webviewLog";
 import { showInfoHandler } from "../../../editorSession/adapter/in/webviewNotificationMessageHandlers";
 import { documentFlushedHandler } from "../../../editorSession/service/DocumentFlushService";
+import { CoreWrittenEdits } from "../../../editorSession/port/CurrentTextWriter";
 import { EditorContribution } from "../../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../../editorSession/service/EditorSessionStore";
 import { ModelerDocumentSync } from "../../../editorSession/service/ModelerDocumentSync";
@@ -162,14 +165,24 @@ export interface BpmnEditorContributions {
     >;
     readonly definitionSearch: EditorContribution<SearchWorkspaceDefinitionsCommand>;
     readonly deploymentStatus: EditorSessionParticipant;
-    /** Its `GetBpmnModelerSettingCommand` handler runs after the settings broadcast. */
+    /**
+     * Its `GetBpmnModelerSettingCommand` handler runs after the settings
+     * broadcast and `pageBooted` before it; its `DocumentImportedCommand`
+     * handler after the store counted the import; its `document` takes the
+     * editor's writer where the core counts the revisions, and is drained
+     * before every flush.
+     */
     readonly scriptEditor: EditorContribution<
         | OpenScriptEditorCommand
         | OpenScriptEditorsCommand
         | UpdateScriptSourceCommand
         | UpdateScriptVariablesCommand
         | GetBpmnModelerSettingCommand
-    >;
+        | DocumentImportedCommand
+    > & {
+        readonly document: CoreWrittenEdits;
+        readonly pageBooted: MessageHandler<GetBpmnModelerSettingCommand>;
+    };
     readonly codeLink: EditorContribution<NavigateToImplementationCommand | SyncActivitiesCommand>;
     /** Absent: the host serves no plugins, and the editor is told so at once. */
     readonly plugins?: EditorContribution<GetBpmnPluginsCommand>;
@@ -197,6 +210,8 @@ export class BpmnEditorFeature {
     private readonly panel: PropertiesPanelService;
     private readonly rulePackages: RulePackageLinting;
     private readonly rendering: DocumentRendering;
+    /** Where the core counts the revisions, it writes the script-tab edits no page takes. */
+    private readonly coreWritesUntakenEdits: boolean;
     private readonly switchSubscription?: { dispose(): void };
 
     constructor(
@@ -205,6 +220,7 @@ export class BpmnEditorFeature {
         contributions: BpmnEditorContributions,
     ) {
         this.rendering = extensions.rendering;
+        this.coreWritesUntakenEdits = coreCountsRevisions(extensions.rendering);
         this.bpmnService = new BpmnModelerService(
             ports.store,
             ports.documents,
@@ -218,10 +234,12 @@ export class BpmnEditorFeature {
                 closedHistories: extensions.undoHintAfterReopen
                     ? new ClosedEditorHistories()
                     : undefined,
-                // A host that owns the revision keeps no exact text of each one to merge with.
+                // A host that owns the revision tells the core only approximate revisions.
                 crossingEdits: coreCountsRevisions(extensions.rendering)
                     ? new BpmnCrossingEditRules(new ModdleBpmnTextParser())
                     : undefined,
+                // Parks only where the core writes them: a parked page takes no script-tab edit.
+                hiddenPages: this.coreWritesUntakenEdits ? extensions.documentSync : undefined,
             },
         );
         const loadedTemplateDirs = new LoadedTemplateDirs();
@@ -281,7 +299,11 @@ export class BpmnEditorFeature {
         const { navigation, definitionSearch, scriptEditor, codeLink } = contributions;
 
         const commands: CommandTable<BpmnEditorCommand> = {
-            ...this.documentSyncRoutes(extensions.documentSync),
+            ...this.documentSyncRoutes(extensions.documentSync, scriptEditor.document),
+            DocumentImportedCommand: [
+                documentImportedHandler(ports.store),
+                scriptEditor.commandHandlers.DocumentImportedCommand,
+            ],
             LogDebugCommand: [logToHost],
             LogInfoCommand: [logToHost],
             LogWarningCommand: [logToHost, ...this.pageEditLossHandlers(extensions.documentSync)],
@@ -308,6 +330,7 @@ export class BpmnEditorFeature {
                   ]
                 : { ignored: "the host has no linting switch" },
             GetBpmnModelerSettingCommand: [
+                scriptEditor.pageBooted,
                 getBpmnModelerSettingHandler(settingsBroadcaster),
                 scriptEditor.commandHandlers.GetBpmnModelerSettingCommand,
             ],
@@ -401,6 +424,7 @@ export class BpmnEditorFeature {
 
     private documentSyncRoutes(
         documentSync: ModelerDocumentSync | undefined,
+        scriptEdits: CoreWrittenEdits,
     ): CommandTable<DocumentSyncCommand> {
         if (!documentSync) {
             const ownPlumbing = { ignored: "the host's own plumbing owns the document" };
@@ -410,13 +434,18 @@ export class BpmnEditorFeature {
                 DocumentFlushedCommand: ownPlumbing,
             };
         }
-        documentSync.pendingEdits.serve(".bpmn", this.bpmnService);
+        scriptEdits.serve(
+            documentSync.droppedEdits,
+            this.coreWritesUntakenEdits ? this.bpmnService : undefined,
+        );
+        documentSync.pendingEdits.serve(".bpmn", this.bpmnService, scriptEdits);
         return {
             GetBpmnFileCommand: [
                 displayDocumentHandler(
                     this.bpmnService,
                     this.ports.notifier,
                     "Bpmn modeler is ready",
+                    this.ports.store,
                 ),
                 resumeElementIdReviewHandler(this.elementIdReview),
             ],

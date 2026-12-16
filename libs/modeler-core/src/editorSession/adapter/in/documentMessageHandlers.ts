@@ -1,5 +1,6 @@
 import {
     Command,
+    DocumentImportedCommand,
     LogErrorCommand,
     LogWarningCommand,
     readPageEditLoss,
@@ -9,15 +10,22 @@ import {
 import { LoggerPort } from "../../../kernel/port/hostPorts";
 import { DroppedEditNotices } from "../../service/DroppedEditNotices";
 import { ModelerDocumentService, RenderedDocumentService } from "../../service/EditorDocumentSync";
+import { EditorSessionStore } from "../../service/EditorSessionStore";
 import { MessageHandler } from "../../service/WebviewMessageRouter";
 
-/** `GetBpmnFileCommand` / `GetDmnFileCommand` / `GetFormFileCommand` / `GetElementTemplateFileCommand` → render the document. */
+/**
+ * `GetBpmnFileCommand` / `GetDmnFileCommand` / `GetFormFileCommand` /
+ * `GetElementTemplateFileCommand` → render the document. The page asks once
+ * it booted, so a page that reloaded takes posts again from here on.
+ */
 export function displayDocumentHandler(
     service: RenderedDocumentService,
     logger: LoggerPort,
     readyMessage: string,
+    store: Pick<EditorSessionStore, "pageAskedForDocument">,
 ): MessageHandler {
     return async (_message: Command, editorId: string) => {
+        store.pageAskedForDocument(editorId);
         if (await service.display(editorId)) {
             logger.logDebug(readyMessage);
         }
@@ -38,7 +46,7 @@ export function syncDocumentHandler(
             documentRevision: sync.documentRevision,
             via: "sync",
         });
-        report(await service.sync(editorId, sync.content, sync.documentRevision));
+        report(await service.sync(editorId, sync.content, sync.documentRevision, sync.baseContent));
     };
 }
 
@@ -58,5 +66,14 @@ export function pageEditLossHandler(
     return (message, editorId) => {
         const loss = readPageEditLoss(message.lostEdit);
         if (loss) droppedEdits.reportPageLoss(editorId, loss);
+    };
+}
+
+/** `DocumentImportedCommand` → the store learns how far, and how fast, the page imports. */
+export function documentImportedHandler(
+    store: Pick<EditorSessionStore, "pageImported">,
+): MessageHandler<DocumentImportedCommand> {
+    return (report, editorId) => {
+        store.pageImported(editorId, report.documentRevision, report.importMs);
     };
 }

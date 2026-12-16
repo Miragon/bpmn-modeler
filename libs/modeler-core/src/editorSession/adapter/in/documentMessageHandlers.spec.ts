@@ -1,12 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { Command, LogErrorCommand, SyncDocumentCommand } from "@miragon/bpmn-modeler-shared";
+import {
+    Command,
+    DocumentImportedCommand,
+    LogErrorCommand,
+    SyncDocumentCommand,
+} from "@miragon/bpmn-modeler-shared";
 
 import { RecordingNotifier } from "../../../testing";
 import { DocumentSyncOutcome } from "../../domain/documentWrite";
 import { WatchedWrite } from "../../service/DroppedEditNotices";
 import {
     displayDocumentHandler,
+    documentImportedHandler,
     failedExportHandler,
     syncDocumentHandler,
 } from "./documentMessageHandlers";
@@ -23,12 +29,21 @@ function createService(rendered = true) {
     };
 }
 
+function recordingStore(steps: string[] = []) {
+    return { pageAskedForDocument: (editorId: string) => steps.push(`asked ${editorId}`) };
+}
+
 describe("displayDocumentHandler", () => {
     it("logs readiness only when the document actually rendered", async () => {
         const service = createService();
         const notifier = new RecordingNotifier();
 
-        await displayDocumentHandler(service, notifier, "Dmn modeler is ready")(GET_FILE, EDITOR);
+        await displayDocumentHandler(
+            service,
+            notifier,
+            "Dmn modeler is ready",
+            recordingStore(),
+        )(GET_FILE, EDITOR);
 
         expect(service.display).toHaveBeenCalledWith(EDITOR);
         expect(notifier.logged("debug")).toEqual(["Dmn modeler is ready"]);
@@ -37,9 +52,32 @@ describe("displayDocumentHandler", () => {
     it("does not log when rendering was skipped", async () => {
         const notifier = new RecordingNotifier();
 
-        await displayDocumentHandler(createService(false), notifier, "ready")(GET_FILE, EDITOR);
+        await displayDocumentHandler(
+            createService(false),
+            notifier,
+            "ready",
+            recordingStore(),
+        )(GET_FILE, EDITOR);
 
         expect(notifier.logs).toEqual([]);
+    });
+
+    it("tells the store the page asked for its document before it renders it", async () => {
+        const steps: string[] = [];
+        const service = createService();
+        service.display.mockImplementation(async (editorId: string) => {
+            steps.push(`rendered ${editorId}`);
+            return true;
+        });
+
+        await displayDocumentHandler(
+            service,
+            new RecordingNotifier(),
+            "ready",
+            recordingStore(steps),
+        )(GET_FILE, EDITOR);
+
+        expect(steps).toEqual([`asked ${EDITOR}`, `rendered ${EDITOR}`]);
     });
 });
 
@@ -63,16 +101,19 @@ class RecordingDroppedEdits {
 }
 
 describe("syncDocumentHandler", () => {
-    it("forwards the editor id, content and document revision to sync", async () => {
-        const service = createService();
+    it.each([{ base: undefined }, { base: "<imported/>" }])(
+        "forwards the editor id, content, document revision and base $base to sync",
+        async ({ base }) => {
+            const service = createService();
 
-        await syncDocumentHandler(service, new RecordingDroppedEdits())(
-            new SyncDocumentCommand("<dmn/>", 3),
-            EDITOR,
-        );
+            await syncDocumentHandler(service, new RecordingDroppedEdits())(
+                new SyncDocumentCommand("<dmn/>", 3, base),
+                EDITOR,
+            );
 
-        expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3);
-    });
+            expect(service.sync).toHaveBeenCalledWith(EDITOR, "<dmn/>", 3, base);
+        },
+    );
 
     it.each<DocumentSyncOutcome>(["stale", "refused", "applied"])(
         "reports the %s outcome of the sync with the write it answers",
@@ -115,5 +156,18 @@ describe("failedExportHandler", () => {
         failedExportHandler(droppedEdits)(new LogErrorCommand("Something else"), EDITOR);
 
         expect(droppedEdits.failedExports).toEqual([]);
+    });
+});
+
+describe("documentImportedHandler", () => {
+    it("tells the store which revision the page imported, and how long it took", async () => {
+        const reports: [string, number, number][] = [];
+
+        await documentImportedHandler({
+            pageImported: (editorId, documentRevision, importMs) =>
+                reports.push([editorId, documentRevision, importMs]),
+        })(new DocumentImportedCommand(4, 1200), EDITOR);
+
+        expect(reports).toEqual([[EDITOR, 4, 1200]]);
     });
 });
