@@ -15,7 +15,13 @@ import { WebviewDocumentSync } from "./webviewDocumentSync";
 function createSync(
     surface: Partial<DocumentSyncSurface> = {},
     onReadabilityChanged?: (change: ReadabilityChange) => void,
-    { sendsEditBase = false }: { sendsEditBase?: boolean } = {},
+    {
+        sendsEditBase = false,
+        onTextImported,
+    }: {
+        sendsEditBase?: boolean;
+        onTextImported?: (documentRevision: number, importMs: number) => void;
+    } = {},
 ) {
     const posted: unknown[] = [];
     const flushLock = { acquire: vi.fn(), release: vi.fn() };
@@ -32,6 +38,7 @@ function createSync(
             isReady: () => ready,
             onReadabilityChanged,
             sendsEditBase,
+            onTextImported,
         },
     );
     return {
@@ -1248,6 +1255,77 @@ describe("WebviewDocumentSync's readability", () => {
         await sync.importNow("<broken/>", 1).catch(() => undefined);
 
         expect(sync.hasPendingHostUpdate()).toBe(false);
+    });
+});
+
+describe("WebviewDocumentSync's import reports", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    /** A surface whose imports take the given lengths in turn; one given as `"fails"` rejects. */
+    function importsTaking(...lengths: (number | "fails")[]) {
+        const reports: [number, number][] = [];
+        const context = createSync(
+            {
+                importDocument: () =>
+                    new Promise<void>((resolve, reject) => {
+                        const length = lengths.shift() ?? 0;
+                        if (length === "fails") reject(new Error("unreadable"));
+                        else setTimeout(resolve, length);
+                    }),
+            },
+            undefined,
+            { onTextImported: (revision, importMs) => reports.push([revision, importMs]) },
+        );
+        return { ...context, reports };
+    }
+
+    it("reports each import's revision and length, the first document's too", async () => {
+        const { sync, reports } = importsTaking(1200, 250, 400);
+        sync.receive(1);
+        const first = sync.importNow("<a/>", 1);
+        await vi.advanceTimersByTimeAsync(1200);
+        await first;
+
+        sync.receive(2);
+        void sync.importOnArrival("<b/>", 2, "hidden");
+        await vi.advanceTimersByTimeAsync(250);
+        sync.receive(3);
+        void sync.importOnArrival("<c/>", 3, "hidden");
+        await vi.advanceTimersByTimeAsync(HIDDEN_IMPORT_FLOOR_MS + 400);
+
+        expect(reports).toEqual([
+            [1, 1200],
+            [2, 250],
+            [3, 400],
+        ]);
+    });
+
+    // The host then never takes the page for caught up, and never parks it.
+    it("reports no import that failed", async () => {
+        const { sync, reports } = importsTaking("fails", "fails");
+        sync.receive(1);
+        await expect(sync.importNow("<a/>", 1)).rejects.toThrow("unreadable");
+        sync.receive(2);
+        await expect(sync.importOnArrival("<b/>", 2)).rejects.toThrow("unreadable");
+
+        expect(reports).toEqual([]);
+    });
+
+    it("reports nothing once disposed", async () => {
+        const { sync, reports } = importsTaking(100);
+        sync.receive(1);
+        const first = sync.importNow("<a/>", 1);
+        sync.dispose();
+        await vi.advanceTimersByTimeAsync(100);
+        await first;
+
+        expect(reports).toEqual([]);
     });
 });
 

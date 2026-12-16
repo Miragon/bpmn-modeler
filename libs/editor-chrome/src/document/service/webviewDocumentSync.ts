@@ -36,6 +36,8 @@ export interface WebviewDocumentSyncOptions {
      * for a host that merges an edit made against a replaced revision.
      */
     readonly sendsEditBase?: boolean;
+    /** Hears the revision and length of each import that succeeded, the first document's too. */
+    readonly onTextImported?: (documentRevision: number, importMs: number) => void;
 }
 
 type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand;

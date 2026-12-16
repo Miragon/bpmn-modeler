@@ -74,7 +74,7 @@ export class HostImportThrottle<T> {
     private runningForced = false;
     private startedAt = 0;
     private lastEndedAt = Number.NEGATIVE_INFINITY;
-    private lastImportMs = 0;
+    private lastImportLength = 0;
     private cadence: ImportCadence = "shown";
     private shownAgain = false;
     private editedSinceStart = false;
@@ -110,7 +110,7 @@ export class HostImportThrottle<T> {
         if (this.isBusy || !this.waiting) return undefined;
         // Never in the edit's own task: its sync goes out in a microtask of that task, and an
         // import queued there would run first and replace the edit before it was sent.
-        return { kind: "waitUntil", at: now + importWindowMs("shown", this.lastImportMs) };
+        return { kind: "waitUntil", at: now + importWindowMs("shown", this.lastImportLength) };
     }
 
     /** Whether the waiting text should be queued for import now, at the window's end or on a drain. */
@@ -140,7 +140,7 @@ export class HostImportThrottle<T> {
      * opens no window: a push right after the first document is the first of
      * a quiet period.
      */
-    startForced(): void {
+    startForced(_now: number): void {
         this.running = true;
         this.runningForced = true;
     }
@@ -149,7 +149,7 @@ export class HostImportThrottle<T> {
     ended(now: number): ImportThrottleDecision | undefined {
         if (!this.runningForced) {
             this.lastEndedAt = now;
-            this.lastImportMs = now - this.startedAt;
+            this.lastImportLength = now - this.startedAt;
         }
         this.running = false;
         this.runningForced = false;
@@ -159,6 +159,10 @@ export class HostImportThrottle<T> {
 
     clear(): void {
         this.waiting = undefined;
+    }
+
+    get lastImportMs(): number {
+        return 0;
     }
 
     /** Whether a text waits for its import or is being imported. */
@@ -171,7 +175,7 @@ export class HostImportThrottle<T> {
         const at = this.shownAgain
             ? Number.NEGATIVE_INFINITY
             : this.lastEndedAt +
-              importWindowMs(importCadence(this.cadence, mergeMayCome), this.lastImportMs);
+              importWindowMs(importCadence(this.cadence, mergeMayCome), this.lastImportLength);
         if (now >= at) {
             this.queued = true;
             return { kind: "importNow" };

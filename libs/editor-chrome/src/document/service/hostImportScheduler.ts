@@ -74,7 +74,7 @@ export class HostImportScheduler {
     /** Imports `content` now, behind the queue, as the first document must be. */
     importForced(content: string | undefined, documentRevision: number): Promise<void> {
         const run = this.ports.runExclusive(async () => {
-            this.throttle.startForced();
+            this.throttle.startForced(Date.now());
             try {
                 await this.ports.importText(content, documentRevision);
             } finally {

@@ -125,7 +125,7 @@ describe("HostImportThrottle", () => {
 
     it("imports a push held behind the first document at once when that import ends", () => {
         const throttle = new HostImportThrottle<string>();
-        throttle.startForced();
+        throttle.startForced(0);
 
         expect(throttle.offer("a", 5)).toEqual({ kind: "held" });
         expect(throttle.ended(20)).toEqual({ kind: "importNow" });
@@ -135,17 +135,47 @@ describe("HostImportThrottle", () => {
 
     it("opens no window after the first document", () => {
         const throttle = new HostImportThrottle<string>();
-        throttle.startForced();
+        throttle.startForced(0);
         throttle.ended(20);
 
         expect(throttle.offer("a", 21)).toEqual({ kind: "importNow" });
+    });
+
+    // The host reads the length to tell a page too slow to import while hidden.
+    it("times the first document without opening a window", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.startForced(0);
+        throttle.ended(1200);
+
+        expect(throttle.lastImportMs).toBe(1200);
+        expect(throttle.offer("b", 1300, "hidden")).toEqual({ kind: "importNow" });
+    });
+
+    it("times each import a push offered", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0);
+        importFor(throttle, 100, 350);
+
+        expect(throttle.lastImportMs).toBe(250);
+    });
+
+    // A shown window is at least as long as the last import, the first document's too.
+    it("waits as long as a forced import took for a text that waits when the page is edited", () => {
+        const throttle = new HostImportThrottle<string>();
+        throttle.offer("a", 0);
+        importFor(throttle, 0, 10);
+        throttle.startForced(20);
+        throttle.ended(1220);
+        throttle.offer("b", 1230, "hidden");
+
+        expect(throttle.pageEdited(1240)).toEqual({ kind: "waitUntil", at: 1240 + 1200 });
     });
 
     it("keeps the window of the last pushed import across an import that no push offered", () => {
         const throttle = new HostImportThrottle<string>();
         throttle.offer("a", 0);
         importFor(throttle, 0, 10);
-        throttle.startForced();
+        throttle.startForced(0);
         throttle.offer("b", 20);
 
         expect(throttle.ended(30)).toEqual({ kind: "waitUntil", at: 10 + IMPORT_THROTTLE_MIN_MS });
@@ -154,7 +184,7 @@ describe("HostImportThrottle", () => {
     it("leaves a push held behind a forced import to the import already queued for it", () => {
         const throttle = new HostImportThrottle<string>();
         throttle.offer("a", 0);
-        throttle.startForced();
+        throttle.startForced(0);
 
         expect(throttle.ended(10)).toBeUndefined();
         expect(throttle.start(10)).toEqual({ item: "a" });
