@@ -96,11 +96,11 @@ describe("HiddenPageParking", () => {
         expect(rendered).toEqual([]);
     });
 
-    it("keeps script-tab edits back from the page while it flushes", async () => {
+    it("keeps script-tab edits back from the page while it flushes, for the core to write", async () => {
         const parked = parking.park(editor.id);
         await settled();
 
-        const whileFlushing = await host.store.postUnlessUnloaded(
+        const whileFlushing = await host.store.postEdit(
             editor.id,
             new UpdateScriptContentQuery("Task_Ship", "script-task", undefined, "edit"),
         );
@@ -123,7 +123,7 @@ describe("HiddenPageParking", () => {
         expect(rendered).toEqual([editor.id]);
         expect(editor.postedOfType("ReleaseDocumentFlushQuery")).toHaveLength(1);
         await expect(
-            host.store.postUnlessUnloaded(
+            host.store.postEdit(
                 editor.id,
                 new UpdateScriptContentQuery("Task_Ship", "script-task", undefined, "edit"),
             ),
@@ -199,7 +199,7 @@ describe("HiddenPageParking", () => {
             expect(editor.parkCount).toBe(0);
             expect(rendered).toEqual([editor.id]);
             await expect(
-                host.store.postUnlessUnloaded(
+                host.store.postEdit(
                     editor.id,
                     new UpdateScriptContentQuery("Task_Ship", "script-task", undefined, "edit"),
                 ),

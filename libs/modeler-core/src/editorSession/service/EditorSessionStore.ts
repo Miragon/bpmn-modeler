@@ -25,6 +25,18 @@ export interface DocumentRenderPost {
     readonly parks?: boolean;
 }
 
+/** A park that flushes the page's edits; it settles once the park blanked or kept the page. */
+interface ParkRun {
+    readonly settled: Promise<void>;
+    readonly settle: () => void;
+}
+
+function parkRun(): ParkRun {
+    let settle = (): void => undefined;
+    const settled = new Promise<void>((resolve) => (settle = resolve));
+    return { settled, settle };
+}
+
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
 interface SessionState {
     /** Keeps ordering-sensitive work scoped to the editor session that caused it. */
@@ -37,8 +49,8 @@ interface SessionState {
     readonly payers: Map<OwedPost, () => void>;
     /** The page restarts, or was parked, and drops what it is posted until the new page asks for its document. */
     reloading?: boolean;
-    /** A park flushes the page's edits; renders and what `postUnlessUnloaded` holds back wait until it is done. */
-    parking?: boolean;
+    /** A park flushes the page's edits: the page takes posts until the host blanks it, but no render or edit. */
+    park?: ParkRun;
     imports: PageImports;
 }
 
@@ -97,7 +109,7 @@ export class EditorSessionStore {
         // current and leaves the open count and the command target alone.
         this.editors.set(handle.id, handle);
         if (replaced && replaced !== handle) {
-            this.sessions.delete(replaced);
+            this.forgetSession(replaced);
             // Retire the exact old session before the replacement's participants
             // register URI-keyed services and subscriptions.
             replaced.dispose();
@@ -423,13 +435,14 @@ export class EditorSessionStore {
     /**
      * Posts something a webview asks for again once it is shown: a page torn
      * down while hidden is no failure, it restarts and catches up by itself.
-     * A page kept alive while hidden takes the post; a page that reloads does
-     * not, until it asks for its document.
+     * A page kept alive while hidden takes the post, also while a park flushes
+     * it, since it lives until the host blanks it; a page that reloads or was
+     * parked does not, until it asks for its document.
      *
      * @throws If the post fails for any other reason.
      */
     async postUnlessUnloaded(editorId: string, message: Command | Query): Promise<PostOutcome> {
-        if (this.takesNoPosts(this.sessions.get(this.requireHandle(editorId)))) return "unloaded";
+        if (this.sessions.get(this.requireHandle(editorId))?.reloading) return "unloaded";
         try {
             return (await this.postMessage(editorId, message)) ? "sent" : "undelivered";
         } catch (error) {
@@ -438,6 +451,33 @@ export class EditorSessionStore {
             }
             throw error;
         }
+    }
+
+    /**
+     * Posts a message that edits the page's diagram as
+     * {@link postUnlessUnloaded} does. While a park flushes the page, an edit
+     * it took would go with it once the host blanks it: the edit answers
+     * `unloaded` then, and the caller writes it into the document itself, or,
+     * `waitsForPark`, it is posted once the park kept or blanked the page.
+     *
+     * @throws If the post fails for any other reason.
+     */
+    async postEdit(
+        editorId: string,
+        message: Command | Query,
+        { waitsForPark = false }: { waitsForPark?: boolean } = {},
+    ): Promise<PostOutcome> {
+        const handle = this.requireHandle(editorId);
+        for (
+            let park = this.sessions.get(handle)?.park;
+            park;
+            park = this.sessions.get(handle)?.park
+        ) {
+            if (!waitsForPark) return "unloaded";
+            await park.settled;
+        }
+        if (this.editors.get(editorId) !== handle) return "unloaded";
+        return this.postUnlessUnloaded(editorId, message);
     }
 
     /**
@@ -457,7 +497,7 @@ export class EditorSessionStore {
     ): Promise<RenderOutcome> {
         const handle = this.requireHandle(editorId);
         const state = this.sessions.get(handle);
-        if (state?.parking) return "parked";
+        if (state?.park) return "parked";
         const delivery = state?.owedPosts.postDocument(handle.pageVisibility?.current(), {
             hostParks: parks && handle.park !== undefined,
             heavy: state.imports.heavy,
@@ -483,7 +523,11 @@ export class EditorSessionStore {
         const handle = this.editors.get(editorId);
         const state = handle && this.sessions.get(handle);
         if (!state) return false;
-        return this.takesNoPosts(state) || state.owedPosts.isOwed("document");
+        return (
+            state.reloading === true ||
+            state.park !== undefined ||
+            state.owedPosts.isOwed("document")
+        );
     }
 
     /**
@@ -516,36 +560,37 @@ export class EditorSessionStore {
     }
 
     /**
-     * A park of this exact session starts: no document render or post that
-     * {@link postUnlessUnloaded} holds back reaches the page from here on.
-     * `false`, and nothing starts, while another park of it runs.
+     * A park of this exact session starts: no document render or
+     * {@link postEdit} reaches the page from here on. `false`, and nothing
+     * starts, while another park of it runs.
      */
     beginPark(editorId: string, session: object): boolean {
         const state = this.stateOf(editorId, session);
-        if (!state || state.parking) return false;
-        state.parking = true;
+        if (!state || state.park) return false;
+        state.park = parkRun();
         return true;
     }
 
     /**
      * Has the host blank the page of this exact session, which then takes no
-     * posts until the booted page asks for its document. `false`, and posts
-     * reach the page again, when the host kept it since its tab is shown.
+     * posts until the booted page asks for its document. `false`, and renders
+     * and edits reach the page again, when the host kept it since its tab is
+     * shown.
      */
     completePark(editorId: string, session: object): boolean {
         const handle = this.editors.get(editorId);
         const state = handle === session ? this.sessions.get(handle) : undefined;
-        if (!handle || !state?.parking) return false;
-        state.parking = false;
+        if (!handle || !state?.park) return false;
         const parked = handle.park?.() ?? false;
         if (parked) state.reloading = true;
+        this.endPark(state);
         return parked;
     }
 
-    /** The park of this exact session is given up: the page takes posts again. */
+    /** The park of this exact session is given up: renders and edits reach the page again. */
     abortPark(editorId: string, session: object): void {
         const state = this.stateOf(editorId, session);
-        if (state) state.parking = false;
+        if (state) this.endPark(state);
     }
 
     /** The editor's page reported importing `documentRevision` in `importMs`. */
@@ -581,6 +626,7 @@ export class EditorSessionStore {
 
     dispose(): void {
         this.activeEditorListeners.clear();
+        this.sessions.forEach((state) => this.endPark(state));
         this.sessions.clear();
     }
 
@@ -589,7 +635,7 @@ export class EditorSessionStore {
         if (!handle || (expected && handle !== expected)) return false;
         handle.dispose();
         this.editors.delete(editorId);
-        this.sessions.delete(handle);
+        this.forgetSession(handle);
 
         this.onOpenCountChanged(this.editors.size);
 
@@ -610,8 +656,16 @@ export class EditorSessionStore {
         return this.sessions.get(handle)?.owedPosts.post("language", page) === "owe";
     }
 
-    private takesNoPosts(state: SessionState | undefined): boolean {
-        return (state?.reloading ?? false) || (state?.parking ?? false);
+    // Wakes an edit waiting for the session's park; it posts nowhere then.
+    private forgetSession(handle: EditorHandle): void {
+        const state = this.sessions.get(handle);
+        if (state) this.endPark(state);
+        this.sessions.delete(handle);
+    }
+
+    private endPark(state: SessionState): void {
+        state.park?.settle();
+        state.park = undefined;
     }
 
     private stateOf(editorId: string, session: object): SessionState | undefined {

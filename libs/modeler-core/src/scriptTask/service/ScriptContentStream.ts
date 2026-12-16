@@ -73,7 +73,7 @@ export class ScriptContentStream {
     private async send(tabPath: string, tab: OpenScriptTab, content: string): Promise<void> {
         const { editorId, elementId, kind, listenerIndex } = tab;
         try {
-            const outcome = await this.store.postUnlessUnloaded(
+            const outcome = await this.store.postEdit(
                 editorId,
                 new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),
             );
