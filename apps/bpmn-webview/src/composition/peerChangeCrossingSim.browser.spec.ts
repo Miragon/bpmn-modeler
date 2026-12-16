@@ -1,59 +1,88 @@
 import type { Hunk } from "@miragon/bpmn-modeler-shared";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
-import type EventBus from "diagram-js/lib/core/EventBus";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { commands } from "vitest/browser";
 
-import { exponentialTimes, mulberry32, parseSeeds, pick } from "../testing/crossingSchedule";
+import { type CrossingCounts, criteriaViolations } from "../testing/crossingCriteria";
+import type { OpEffect } from "../testing/crossingOps";
+import {
+    mulberry32,
+    type OpKind,
+    type OpMix,
+    parseSeeds,
+    planRun,
+    scheduleDigest,
+    type TargetFocus,
+    TIMED_MIX,
+    type TimedOp,
+} from "../testing/crossingSchedule";
 import type { EmulatedExtensionHost } from "../testing/emulatedExtensionHost";
+import type { ImportLog } from "../testing/importLog";
 import { edgesTouchTheirShapes, isWellFormed, misplacedElements } from "../testing/mergedModel";
+import { changedFacts, type ElementFacts, elementFacts } from "../testing/modelFacts";
+import { type ModelGraph, modelGraph } from "../testing/modelGraph";
+import { NOTICE_DELAY_MS } from "../testing/noticeFold";
+import type { LandedOp, Relation } from "../testing/placementOracle";
+import type { Quiescence } from "../testing/syncTiming";
 import type { WebviewUnderTest } from "../testing/webviewUnderTest";
 
 /**
- * How often a live-sync peer's write crosses a local edit and loses it, and
- * whether a three-way line merge would have kept the lost edit. It runs the
- * real webview against the emulated extension host in real time, with
- * simulated peers, 20 ms latency each way and designIQ's saves, so it is
- * skipped unless VITE_PEER_SIM=1 and needs an otherwise idle machine: a busy
- * one delays the timers and changes the crossings. From the repository root:
+ * How often a live-sync peer's write crosses a local edit and what becomes of
+ * it, in real time. It runs the real webview against the emulated extension
+ * host with simulated peers, 20 ms latency each way and designIQ's saves, so
+ * it is skipped unless VITE_PEER_SIM=1 and needs an otherwise idle machine: a
+ * busy one delays the timers and changes the crossings. From the repository
+ * root:
  *
- *   VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours$' VITE_PEER_SIM_SEEDS=1 \
+ *   VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours-clustered$' VITE_PEER_SIM_SEEDS=1 \
  *     corepack yarn vitest run --project bpmn-webview-browser --silent=false \
  *     apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts
  *
+ * `corepack yarn workspace @miragon/bpmn-modeler-webview test:crossing` runs
+ * this file alone; the nightly workflow `crossing-sim.yml` runs it so.
+ *
  * - VITE_PEER_SIM_ONLY: a regex on the configuration names,
- *   `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`;
- *   all of them when unset. The baseline is
- *   '^(small|medium500|large2000)-n[24]-P(3|10)s-ours$'. '^pairs$' runs the
- *   timing-free pairs of edits instead and logs `PEER_PAIRS_RESULT`: a move,
- *   rename, append, flow label, bend point or first extension element on
- *   each element it applies to, merged with every other by each strategy;
- *   it took 19 s.
+ *   `<model>-n<people>-P<seconds between a peer's writes>s-<peer serializer>`
+ *   and `-clustered` where the people work near each other
+ *   (`crossingSchedule.ts`, `TargetFocus`); all of them when unset. The
+ *   baseline is '^(small|medium500|large2000)-n[24]-P(3|10)s-ours$'.
+ *   '^pairs$' runs the timing-free pairs of edits instead and logs
+ *   `PEER_PAIRS_RESULT`: a move, rename, append, flow label, bend point or
+ *   first extension element on each element it applies to, merged with every
+ *   other by each strategy; it took 19 s.
  * - VITE_PEER_SIM_SEEDS: the seeds, `1,2,3,4,5` by default, a range as `0-30`;
  *   each one run per configuration.
  * - VITE_PEER_SIM_DURATION_MS: how long each run edits, 60000 by default; a
  *   local edit comes every 3 s on average.
+ * - VITE_PEER_SIM_KINDS: the edit kinds, comma-separated, `TIMED_MIX`'s by
+ *   default; `rename` replays the runs before the structural edits.
  * - VITE_PEER_SIM_MERGE: `0` has the host drop a write made against a replaced
- *   revision, as before the host merged it and as IntelliJ still does. When
- *   the host merges, only the writes it dropped are merged offline.
+ *   revision, as before the host merged it and as IntelliJ still does.
+ * - VITE_PEER_SIM_OUT: a folder, relative to apps/bpmn-webview, that gets each
+ *   run's result as `<config>-seed<seed>.json`.
  *
- * The offline merge strategies are designIQ's line merges (`lineMerge`,
- * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` before
- * the host's gate).
+ * Every person draws edits from `TIMED_MIX`: the local one through bpmn-js,
+ * the peers as the text the same edit writes (`crossingOps.ts`). A run is
+ * judged by the facts each edit must leave (`placementOracle.ts`) and fails on
+ * the epic's Stage A criteria (`crossingCriteria.ts`), with a loss visible
+ * only where a shown notice names it. Counts of losses stay report-only: they
+ * depend on timing. Undo is measured as imports per minute that emptied a
+ * non-empty command stack and the undo depth at each local edit; at the end
+ * an undo of everything the page can undo may revert only the page's own
+ * edits since its last import.
  *
- * Line presence (`both=`, a marker in the final text) does not show where an
- * edit landed. `misplacedElements` does: a pair's `placed=` and `totals`, a
- * run's `mergedWrites` for each text the host merged. It does not flag a
- * doubled child that holds no elements, such as two `zeebe:taskDefinition`. A run's `misplaced`
- * counts kept local edits whose marker is not in their element's name. A run
- * only renames, so it cannot make the append-and-label shape the pairs find.
+ * Dropped writes are merged offline by designIQ's line merges (`lineMerge`,
+ * `webCanvas`, `liveHost`) and ours (`ourHost`: `mergeCrossingEdit` before the
+ * host's gate), each merge checked by the facts of both sides' edits and by an
+ * import in our editor.
  *
  * Each run logs one `PEER_SIM_RESULT {json}` line. Its `usedJSHeapSizeMB` is
  * stale and bucketed unless Chromium starts with --enable-precise-memory-info,
- * which the command above does not set. A run takes its duration
- * plus the boots and an import check per merged text: one 60 s run on the
- * small model took 66 s, a 20 s run on the 2000-node model 29 s (measured on
- * a loaded machine). 600 local edits, about 30 runs of 60 s, take about
- * 33 minutes per configuration.
+ * which the command above does not set. A run takes its duration plus the
+ * boots, the settle and the judging: one 60 s run on the small model took
+ * about 75 s, a 20 s run on the 2000-node model 29 s (measured on a loaded
+ * machine). 600 local edits, about 30 runs of 60 s, take about 40 minutes per
+ * configuration.
  */
 
 const SIM_ENABLED = import.meta.env.VITE_PEER_SIM === "1";
@@ -61,14 +90,13 @@ const DURATION_MS = Number(import.meta.env.VITE_PEER_SIM_DURATION_MS ?? 60_000);
 const SEEDS = parseSeeds(String(import.meta.env.VITE_PEER_SIM_SEEDS ?? "1,2,3,4,5"));
 const ONLY = new RegExp(String(import.meta.env.VITE_PEER_SIM_ONLY ?? ""));
 const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
+const OUT_DIR: string | undefined = import.meta.env.VITE_PEER_SIM_OUT || undefined;
+const MIX: OpMix = mixOf(import.meta.env.VITE_PEER_SIM_KINDS);
 
 // VS Code's webview postMessage hop to the extension host and back is a few
 // ms on an idle machine; 20 ms each way is a conservative stand-in.
 const LATENCY = { hostToWebviewMs: 20, webviewToHostMs: 20 };
 const LOCAL_MEAN_MS = 3000;
-// A sync leaves with its edit, a throttled import waits an import plus 300 ms at most, and
-// designIQ saves 300 ms after a change.
-const SETTLE_MS = 2500;
 
 // Every model but medium500raw opens as our webview writes it; medium500raw
 // opens the generator's text, whose Camunda attribute order our first export rewrites.
@@ -81,6 +109,14 @@ interface SimConfig {
     readonly people: number;
     readonly peerMeanMs: number;
     readonly serializer: PeerSerializer;
+    readonly focus: TargetFocus;
+}
+
+function mixOf(kinds: string | undefined): OpMix {
+    if (!kinds) return TIMED_MIX;
+    return Object.fromEntries(
+        kinds.split(",").map((kind) => [kind.trim(), TIMED_MIX[kind.trim() as OpKind] ?? 1]),
+    );
 }
 
 function config(
@@ -88,13 +124,17 @@ function config(
     people: number,
     peerMeanMs: number,
     serializer: PeerSerializer,
+    focus: TargetFocus = "uniform",
 ): SimConfig {
+    // Uniform keeps the name it had before clustered targets, so a baseline's name keeps its meaning.
+    const suffix = focus === "uniform" ? "" : `-${focus}`;
     return {
-        name: `${model}-n${people}-P${peerMeanMs / 1000}s-${serializer}`,
+        name: `${model}-n${people}-P${peerMeanMs / 1000}s-${serializer}${suffix}`,
         model,
         people,
         peerMeanMs,
         serializer,
+        focus,
     };
 }
 
@@ -111,6 +151,9 @@ const CONFIGS: SimConfig[] = [
     ...everyCrowd("small", "foreign"),
     config("medium500raw", 4, 3000, "ours"),
     config("medium500raw", 4, 3000, "foreign"),
+    config("small", 4, 3000, "ours", "clustered"),
+    config("medium500", 4, 3000, "ours", "clustered"),
+    config("large2000", 4, 3000, "ours", "clustered"),
 ].filter((candidate) => ONLY.test(candidate.name));
 
 // A large model takes seconds to draw; the small one boots within the harness's default.
@@ -118,18 +161,36 @@ function readyTimeoutFor(model: ModelName): number | undefined {
     return model === "small" ? undefined : 60_000;
 }
 
-// Loaded only once a simulation runs, so a skipped file loads no webview and no generator.
+// The page imports a merged 2000-node text in about a second; a run's last writes may queue several.
+function settleTimeoutFor(model: ModelName): number {
+    return model === "small" ? 15_000 : 60_000;
+}
+
+// Loaded only once a simulation runs, so a skipped file loads no webview, no bpmn-js and no generator.
 async function loadSimulation() {
-    const [shared, fixture, lineMerge, peerEdits, syncTiming, webviewUnderTest, composition] =
-        await Promise.all([
-            import("@miragon/bpmn-modeler-shared"),
-            import("../__fixtures__/c7-order-process"),
-            import("../testing/lineMerge"),
-            import("../testing/peerEdits"),
-            import("../testing/syncTiming"),
-            import("../testing/webviewUnderTest"),
-            import("./bootstrap"),
-        ]);
+    const [
+        shared,
+        fixture,
+        lineMerge,
+        peerEdits,
+        syncTiming,
+        webviewUnderTest,
+        composition,
+        crossingOps,
+        placementOracle,
+        importLog,
+    ] = await Promise.all([
+        import("@miragon/bpmn-modeler-shared"),
+        import("../__fixtures__/c7-order-process"),
+        import("../testing/lineMerge"),
+        import("../testing/peerEdits"),
+        import("../testing/syncTiming"),
+        import("../testing/webviewUnderTest"),
+        import("./bootstrap"),
+        import("../testing/crossingOps"),
+        import("../testing/placementOracle"),
+        import("../testing/importLog"),
+    ]);
     return {
         lineChanges: shared.lineChanges,
         patchText: shared.patchText,
@@ -151,11 +212,20 @@ async function loadSimulation() {
         } satisfies Record<string, MergeStrategy>,
         smallModelXml: fixture.C7_ORDER_PROCESS_XML,
         foreignSerialization: peerEdits.foreignSerialization,
-        nameIn: peerEdits.nameIn,
-        renameElement: peerEdits.renameElement,
         pause: syncTiming.pause,
+        untilQuiescent: syncTiming.untilQuiescent,
         WebviewUnderTest: webviewUnderTest.WebviewUnderTest,
         bootstrap: composition.bootstrap,
+        applyLocalEdit: crossingOps.applyLocalEdit,
+        applyPeerEdit: crossingOps.applyPeerEdit,
+        isSkipped: crossingOps.isSkipped,
+        holds: crossingOps.holds,
+        judgePlacement: placementOracle.judgePlacement,
+        relationOf: placementOracle.relationOf,
+        visibilityOf: placementOracle.visibilityOf,
+        driftBetween: placementOracle.driftBetween,
+        unexplained: placementOracle.unexplained,
+        ImportLog: importLog.ImportLog,
     };
 }
 
@@ -185,25 +255,33 @@ interface XmlSaver {
     saveXML(options: { format: boolean }): Promise<{ xml?: string }>;
 }
 
-interface LocalEdit {
-    readonly n: number;
-    readonly marker: string;
-    readonly elementId: string;
-    readonly plannedAt: number;
-    madeAt?: number;
-    skipped?: string;
-    wipedByImport?: number;
+interface CommandStack {
+    canUndo(): boolean;
+    undo(): void;
 }
 
-interface PeerWrite {
-    readonly peer: number;
-    readonly k: number;
-    readonly marker: string;
-    readonly elementId: string;
-    readonly plannedAt: number;
-    at?: number;
-    revision?: number;
-    retries: number;
+type FactsOf = (text: string) => ReadonlyMap<string, ElementFacts>;
+
+interface LocalRecord {
+    readonly op: TimedOp;
+    /** The first of the document's texts the edit could reach. */
+    readonly historyFrom: number;
+    /** How many imports the page had begun when the edit was made. */
+    readonly importsBefore: number;
+    /** The edits the page could undo when this one was made. */
+    readonly undoDepth: number;
+    readonly madeAt: number;
+    readonly effect: OpEffect;
+}
+
+interface PeerRecord {
+    readonly op: TimedOp;
+    readonly historyFrom: number;
+    readonly effect: OpEffect;
+    /** `performance.now()` when the host took the write. */
+    readonly at: number;
+    readonly revision: number;
+    readonly retries: number;
 }
 
 interface FileReceipt {
@@ -211,17 +289,30 @@ interface FileReceipt {
     readonly revision: number;
 }
 
-interface ImportRecord {
+interface OpenedModel {
+    readonly sourceXml: string;
+    readonly sourceAsOurs: string;
+    readonly sourceAsForeign: string;
+    readonly openedXml: string;
+}
+
+interface TimedRun {
+    readonly host: EmulatedExtensionHost;
+    readonly imports: ImportLog;
+    readonly locals: readonly LocalRecord[];
+    readonly peers: readonly PeerRecord[];
+    readonly skipped: readonly string[];
+    readonly receipts: readonly FileReceipt[];
+    readonly elementCount: number;
     readonly startedAt: number;
-    readonly revision: number;
-    readonly receiptAt: number | undefined;
-    readonly wiped: number[];
-    readonly base: string | undefined;
-    readonly baseRevision: number;
-    readonly incoming: string;
-    readonly ours: Promise<string> | undefined;
-    doneAt?: number;
-    error?: string;
+    /** Milliseconds from the start until the run settled. */
+    readonly endedAfter: number;
+    readonly quiescence: Quiescence;
+    readonly final: string;
+    readonly canvas: string;
+    readonly undone: number;
+    readonly undoReverts: readonly string[];
+    readonly foreignSerializeMs: readonly number[];
 }
 
 interface MergeAttempt {
@@ -234,28 +325,16 @@ interface MergeAttempt {
 }
 
 interface MergeCase {
-    readonly source: "crossing" | "droppedSync" | "droppedFlush";
-    readonly localMarkers: string[];
-    readonly peerMarkers: string[];
+    readonly source: "droppedSync" | "droppedFlush";
+    readonly local: readonly OpEffect[];
+    readonly peer: readonly OpEffect[];
     readonly sameElement: boolean;
-    readonly oursNonMarkerLines: number;
-    readonly theirsNonMarkerLines: number;
     readonly attempts: Record<MergeStrategyName, MergeAttempt>;
     readonly note?: string;
 }
 
-function markersIn(text: string, prefix: "L" | "P"): string[] {
-    return [...text.matchAll(new RegExp(`\\[${prefix}\\d+(?:\\.\\d+)?\\]`, "g"))].map(
-        (match) => match[0],
-    );
-}
-
-/**
- * Changed lines between two texts outside the runs that carry one of
- * `markers`; past the line diff's bound, a negative count of the lines of
- * `after` that `before` lacks.
- */
-function churnLines(before: string, after: string, markers: readonly string[]): number {
+/** Changed lines between two texts; past the line diff's bound, a negative count of the lines `after` adds. */
+function churnLines(before: string, after: string): number {
     const changes = sim.lineChanges(before, after);
     if (!changes) {
         const remaining = new Map<string, number>();
@@ -268,9 +347,10 @@ function churnLines(before: string, after: string, markers: readonly string[]): 
         }
         return -missing;
     }
-    return changes
-        .filter((change) => !change.added.some((line) => markers.some((m) => line.includes(m))))
-        .reduce((sum, change) => sum + Math.max(change.removed.length, change.added.length), 0);
+    return changes.reduce(
+        (sum, change) => sum + Math.max(change.removed.length, change.added.length),
+        0,
+    );
 }
 
 function stats(values: readonly number[]): Record<string, number> | undefined {
@@ -288,6 +368,12 @@ function stats(values: readonly number[]): Record<string, number> | undefined {
     };
 }
 
+function countBy<T>(items: readonly T[], key: (item: T) => string): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const item of items) counts[key(item)] = (counts[key(item)] ?? 0) + 1;
+    return counts;
+}
+
 // Chromium reports a stale, bucketed figure unless launched with
 // --enable-precise-memory-info; --js-flags=--expose-gc collects first.
 function usedHeapMB(): number | undefined {
@@ -296,43 +382,29 @@ function usedHeapMB(): number | undefined {
     return memory && Math.round(memory.usedJSHeapSize / 2 ** 20);
 }
 
+/** Parses each text once per run: the judging reads the document's history several times. */
+function factsCache(): FactsOf {
+    const cache = new Map<string, ReadonlyMap<string, ElementFacts>>();
+    return (text) => {
+        let facts = cache.get(text);
+        if (!facts) {
+            facts = elementFacts(text) ?? new Map();
+            cache.set(text, facts);
+        }
+        return facts;
+    };
+}
+
+function holdsAll(facts: ReadonlyMap<string, ElementFacts>, effect: OpEffect): boolean {
+    return effect.expects.every((expectation) => sim.holds(facts, expectation));
+}
+
 /**
  * The last text the document held at `revision`, from its whole history: the
  * host's own `textAt` forgets as the core does, which the analysis must not.
  */
 function lastHeldText(host: EmulatedExtensionHost, revision: number): string | undefined {
     return host.history.findLast((version) => version.revision === revision)?.text;
-}
-
-function heldAt(host: EmulatedExtensionHost, revision: number, text: string): boolean {
-    return host.history.some((version) => version.revision === revision && version.text === text);
-}
-
-function tryMerges(
-    base: string,
-    theirs: string,
-    ours: string,
-    localMarkers: readonly string[],
-    peerMarkers: readonly string[],
-): Record<MergeStrategyName, MergeAttempt> {
-    const attempts = {} as Record<MergeStrategyName, MergeAttempt>;
-    for (const [name, strategy] of Object.entries(sim.mergeStrategies) as Array<
-        [MergeStrategyName, MergeStrategy]
-    >) {
-        const hunks = strategy(base, theirs, ours);
-        if (!hunks) {
-            attempts[name] = { clean: false };
-            continue;
-        }
-        const merged = sim.patchText(theirs, hunks);
-        attempts[name] = {
-            clean: true,
-            wellFormed: isWellFormed(merged),
-            bothChanges: [...localMarkers, ...peerMarkers].every((m) => merged.includes(m)),
-            merged,
-        };
-    }
-    return attempts;
 }
 
 /** Our webview's serialization of `xml`, so the run starts from text we would write. */
@@ -352,6 +424,649 @@ async function ourSerialization(
         webview.dispose();
     }
 }
+
+async function exportOf(webview: WebviewUnderTest): Promise<string> {
+    return (await webview.surface.get<XmlSaver>("bpmnjs").saveXML({ format: true })).xml ?? "";
+}
+
+/** Whether `xml` imports in our editor without an error and keeps the facts of `effects`. */
+async function importsWith(
+    signal: AbortSignal,
+    xml: string,
+    effects: readonly OpEffect[],
+    readyTimeoutMs?: number,
+): Promise<{ imports: boolean; note?: string }> {
+    // Outside the try: its catch would record a timed-out run's abort as a failed import.
+    signal.throwIfAborted();
+    let checker: WebviewUnderTest | undefined;
+    try {
+        checker = await sim.WebviewUnderTest.boot(sim.bootstrap, { xml, readyTimeoutMs });
+        const facts = elementFacts(await exportOf(checker)) ?? new Map();
+        const missing = effects.filter((effect) => !holdsAll(facts, effect));
+        const errors = checker.host.loggedErrors.map((message) => message.slice(0, 120));
+        const imports = missing.length === 0 && errors.length === 0;
+        const note = imports
+            ? undefined
+            : `missing ${missing.map((effect) => effect.edit.tag).join(" ")}, errors ${errors.join(" | ")}`;
+        return { imports, note };
+    } catch (error) {
+        return { imports: false, note: String(error).slice(0, 160) };
+    } finally {
+        checker?.dispose();
+    }
+}
+
+async function openModel(simConfig: SimConfig, signal: AbortSignal): Promise<OpenedModel> {
+    const sourceXml = await sourceXmlOf(simConfig.model);
+    const sourceAsOurs = await ourSerialization(
+        signal,
+        sourceXml,
+        readyTimeoutFor(simConfig.model),
+    );
+    return {
+        sourceXml,
+        sourceAsOurs,
+        sourceAsForeign: await sim.foreignSerialization(sourceXml),
+        openedXml: simConfig.model === "medium500raw" ? sourceXml : sourceAsOurs,
+    };
+}
+
+/** Plays `plan` in real time on a webview opened on `openedXml`, then settles and undoes everything. */
+async function playTimed(
+    simConfig: SimConfig,
+    seed: number,
+    openedXml: string,
+    plan: readonly TimedOp[],
+    signal: AbortSignal,
+): Promise<TimedRun> {
+    signal.throwIfAborted();
+    const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, {
+        xml: openedXml,
+        designIqSaves: true,
+        latency: LATENCY,
+        readyTimeoutMs: readyTimeoutFor(simConfig.model),
+        crossingEdits: HOST_MERGES ? "merge" : "drop",
+    });
+    const { host, surface } = webview;
+    await sim.pause(500);
+    const elementCount = surface.get<ElementRegistry>("elementRegistry").getAll().length;
+    const imports = new sim.ImportLog(surface, host);
+    const receipts: FileReceipt[] = [];
+    const onMessage = (event: MessageEvent): void => {
+        const data = event.data as { type?: string; documentRevision?: number };
+        if (data?.type === "BpmnFileQuery") {
+            receipts.push({ at: performance.now(), revision: data.documentRevision ?? 0 });
+        }
+    };
+    window.addEventListener("message", onMessage, true);
+
+    const locals: LocalRecord[] = [];
+    const peers: PeerRecord[] = [];
+    const skipped: string[] = [];
+    const foreignSerializeMs: number[] = [];
+    const startedAt = performance.now();
+    try {
+        for (const [index, op] of plan.entries()) {
+            const wait = startedAt + op.at - performance.now();
+            if (wait > 0) await sim.pause(wait);
+            signal.throwIfAborted();
+            if (op.actor === 0) {
+                const record = makeLocal(webview, imports, op, mulberry32(seed * 1_000 + index));
+                if (sim.isSkipped(record)) skipped.push(`${op.tag} ${record.skipped}`);
+                else locals.push({ ...record, madeAt: performance.now() - startedAt });
+            } else {
+                const record = await writePeer(host, op, simConfig.serializer, foreignSerializeMs);
+                if (sim.isSkipped(record)) skipped.push(`${op.tag} ${record.skipped}`);
+                else peers.push(record);
+            }
+        }
+        const quiescence = await sim.untilQuiescent(
+            webview,
+            () => imports.representedRevision,
+            settleTimeoutFor(simConfig.model),
+        );
+        // A drop of the last writes opens its notice only after the fold's delay.
+        await sim.pause(NOTICE_DELAY_MS);
+        const endedAfter = performance.now() - startedAt;
+        const final = host.text;
+        const canvas = await exportOf(webview);
+        const undo = await undoAll(webview, imports, locals, seed);
+        return {
+            host,
+            imports,
+            locals,
+            peers,
+            skipped,
+            receipts,
+            elementCount,
+            startedAt,
+            endedAfter,
+            quiescence,
+            final,
+            canvas,
+            ...undo,
+            foreignSerializeMs,
+        };
+    } finally {
+        window.removeEventListener("message", onMessage, true);
+        webview.dispose();
+    }
+}
+
+function makeLocal(
+    webview: WebviewUnderTest,
+    imports: ImportLog,
+    op: TimedOp,
+    random: () => number,
+): Omit<LocalRecord, "madeAt"> | { readonly skipped: string } {
+    const historyFrom = webview.host.history.length;
+    const importsBefore = imports.records.length;
+    const undoDepth = imports.undoDepth;
+    const outcome = sim.applyLocalEdit(webview.surface, op, random);
+    return sim.isSkipped(outcome)
+        ? outcome
+        : { op, historyFrom, importsBefore, undoDepth, effect: outcome };
+}
+
+/** A peer edits the document as it stands; designIQ's room would merge a write that landed meanwhile. */
+async function writePeer(
+    host: EmulatedExtensionHost,
+    op: TimedOp,
+    serializer: PeerSerializer,
+    foreignSerializeMs: number[],
+): Promise<PeerRecord | { readonly skipped: string }> {
+    for (let retries = 0; ; retries++) {
+        const text = host.text;
+        const outcome = sim.applyPeerEdit(text, op);
+        if (sim.isSkipped(outcome)) return outcome;
+        const serializeFrom = performance.now();
+        const next =
+            serializer === "foreign" ? await sim.foreignSerialization(outcome.text) : outcome.text;
+        if (serializer === "foreign") foreignSerializeMs.push(performance.now() - serializeFrom);
+        if (host.text !== text && retries < 5) continue;
+        const historyFrom = host.history.length;
+        host.peerWrite(next);
+        return {
+            op,
+            historyFrom,
+            effect: outcome.effect,
+            at: performance.now(),
+            revision: host.revision,
+            retries,
+        };
+    }
+}
+
+/**
+ * Undoes all the page can undo after one closing local edit the document
+ * never gets, so the undo has something to undo even where the run ended in
+ * an import. Names the facts the undo changed beyond the page's own edits
+ * since its last import.
+ */
+async function undoAll(
+    webview: WebviewUnderTest,
+    imports: ImportLog,
+    locals: readonly LocalRecord[],
+    seed: number,
+): Promise<{ undone: number; undoReverts: string[] }> {
+    webview.host.holdPageWrites();
+    const target = modelGraph(webview.host.text).nodes[0]?.id ?? "";
+    const closing = makeLocal(
+        webview,
+        imports,
+        { tag: "L_undo", actor: 0, kind: "rename", target, dy: 0, at: 0 },
+        mulberry32(seed),
+    );
+    const before = await exportOf(webview);
+    const commandStack = webview.surface.get<CommandStack>("commandStack");
+    let undone = 0;
+    for (; commandStack.canUndo() && undone < 1_000; undone++) commandStack.undo();
+    const after = await exportOf(webview);
+    const imported = imports.records.length;
+    const own = [...locals, ...(sim.isSkipped(closing) ? [] : [closing])].filter(
+        (record) => record.importsBefore === imported,
+    );
+    const reverts = sim.unexplained(
+        changedFacts(elementFacts(before) ?? new Map(), elementFacts(after) ?? new Map()),
+        own.map((record) => record.effect),
+    );
+    return { undone, undoReverts: reverts.map(({ id, fact }) => `${id} ${fact}`) };
+}
+
+/**
+ * The edits in the order they reached the document: each where the first of
+ * the document's texts since it was made holds its facts, an edit that never
+ * did after all others.
+ */
+function inLandingOrder(run: TimedRun, factsOf: FactsOf): LandedOp[] {
+    const history = run.host.history;
+    const landedAt = (effect: OpEffect, from: number) => {
+        for (let index = from; index < history.length; index++) {
+            if (holdsAll(factsOf(history[index].text), effect)) return index;
+        }
+        return Number.POSITIVE_INFINITY;
+    };
+    return [
+        ...run.locals.map((record) => ({ ...record, madeAt: record.madeAt })),
+        ...run.peers.map((record) => ({ ...record, madeAt: record.at - run.startedAt })),
+    ]
+        .map((record) => ({ record, at: landedAt(record.effect, record.historyFrom) }))
+        .sort((a, b) => a.at - b.at || a.record.madeAt - b.record.madeAt)
+        .map(({ record }) => ({ effect: record.effect, historyFrom: record.historyFrom }));
+}
+
+const CLOSENESS: readonly Relation[] = ["same", "adjacent", "different"];
+
+/**
+ * What became of a lost local edit: the first page write that carried it,
+ * the peer writes that reached the document between the revision that write
+ * was made on and the host taking it, and how the user learnt of it. A loss
+ * no write carried crossed nothing it can be classified by.
+ */
+function lossOf(run: TimedRun, record: LocalRecord, graph: ModelGraph, factsOf: FactsOf) {
+    const madeAt = run.startedAt + record.madeAt;
+    const carrier = [
+        ...run.host.syncs.map((sync) => ({ ...sync, via: "sync" })),
+        ...run.host.flushes.flatMap((flush) =>
+            flush.content === undefined ? [] : [{ ...flush, content: flush.content, via: "flush" }],
+        ),
+    ]
+        .filter((write) => write.at >= madeAt && holdsAll(factsOf(write.content), record.effect))
+        .sort((a, b) => a.at - b.at)[0];
+    const crossing = carrier
+        ? run.peers.filter(
+              (peer) => peer.revision > (carrier.documentRevision ?? 0) && peer.at <= carrier.at,
+          )
+        : [];
+    const relations = crossing.map((peer) => sim.relationOf(record.effect, peer.effect, graph));
+    const relation: Relation | "unclassified" = carrier
+        ? (CLOSENESS.find((candidate) => relations.includes(candidate)) ?? "different")
+        : "unclassified";
+    return {
+        tag: record.op.tag,
+        kind: record.op.kind,
+        target: record.op.target,
+        relation,
+        visibility: sim.visibilityOf(record.effect, run.host.droppedWrites, run.host.notices),
+        cause: carrier ? `${carrier.via} ${carrier.outcome}` : "never sent",
+        crossedBy: crossing.map((peer) => `${peer.op.kind} ${peer.op.target}`),
+        madeAt: Math.round(record.madeAt),
+    };
+}
+
+function judgeRun(opened: string, run: TimedRun, factsOf: FactsOf) {
+    const { host } = run;
+    const graph = modelGraph(run.final);
+    const verdict = sim.judgePlacement(
+        opened,
+        run.final,
+        inLandingOrder(run, factsOf),
+        host.history.map((version) => version.text),
+    );
+    const localByEffect = new Map(run.locals.map((record) => [record.effect, record]));
+    const localVerdicts = verdict.ops.filter((op) => op.effect.edit.actor === 0);
+    const losses = localVerdicts.flatMap((op) => {
+        const record = localByEffect.get(op.effect);
+        return op.verdict === "lost" && record ? [lossOf(run, record, graph, factsOf)] : [];
+    });
+    const canvasDrift = sim.driftBetween(run.final, run.canvas);
+    const countOf = <T>(items: readonly T[], keep: (item: T) => boolean) =>
+        items.filter(keep).length;
+    const counts: CrossingCounts = {
+        made: localVerdicts.length,
+        kept: countOf(localVerdicts, (op) => op.verdict === "kept"),
+        superseded: countOf(localVerdicts, (op) => op.verdict === "superseded"),
+        lost: losses.length,
+        sameLost: countOf(losses, (loss) => loss.relation === "same"),
+        adjacentLost: countOf(losses, (loss) => loss.relation === "adjacent"),
+        // A loss no crossing explains counts against C2.
+        differentLost: countOf(
+            losses,
+            (loss) => loss.relation === "different" || loss.relation === "unclassified",
+        ),
+        silentLost: countOf(losses, (loss) => loss.visibility === "silent"),
+        coveredLost: countOf(losses, (loss) => loss.visibility === "covered"),
+        peerLost: countOf(verdict.ops, (op) => op.effect.edit.actor !== 0 && op.verdict === "lost"),
+        partial: countOf(verdict.ops, (op) => op.verdict === "partial"),
+        phantom: verdict.phantom.length,
+        canvasDrift: canvasDrift.length + (run.quiescence.settled ? 0 : 1),
+        importErrors: countOf(run.imports.records, (record) => record.error !== undefined),
+        pageErrors: host.loggedErrors.length,
+        undoRevertsPeer: run.undoReverts.length,
+        crossings:
+            countOf(host.history, (version) => version.cause === "mergedWrite") +
+            host.droppedWrites.length,
+    };
+    return { verdict, losses, canvasDrift, counts };
+}
+
+function tryMerges(
+    base: string,
+    theirs: string,
+    ours: string,
+    wanted: readonly OpEffect[],
+): Record<MergeStrategyName, MergeAttempt> {
+    const attempts = {} as Record<MergeStrategyName, MergeAttempt>;
+    for (const [name, strategy] of Object.entries(sim.mergeStrategies) as Array<
+        [MergeStrategyName, MergeStrategy]
+    >) {
+        const hunks = strategy(base, theirs, ours);
+        if (!hunks) {
+            attempts[name] = { clean: false };
+            continue;
+        }
+        const merged = sim.patchText(theirs, hunks);
+        const facts = elementFacts(merged);
+        attempts[name] = {
+            clean: true,
+            wellFormed: isWellFormed(merged),
+            bothChanges: facts !== undefined && wanted.every((effect) => holdsAll(facts, effect)),
+            merged,
+        };
+    }
+    return attempts;
+}
+
+/** Each write the host dropped, merged offline by every strategy and imported where clean. */
+async function offlineMerges(
+    run: TimedRun,
+    graph: ModelGraph,
+    factsOf: FactsOf,
+    signal: AbortSignal,
+    readyTimeoutMs: number | undefined,
+): Promise<MergeCase[]> {
+    const cases: MergeCase[] = [];
+    for (const write of run.host.droppedWrites) {
+        // Without the merge, no later write of the page lands at a revision it dropped at.
+        const base = write.base ?? lastHeldText(run.host, write.documentRevision ?? 0);
+        if (!base) continue;
+        const [baseFacts, ourFacts, theirFacts] = [base, write.content, write.hostText].map(
+            factsOf,
+        );
+        const carried = (facts: ReadonlyMap<string, ElementFacts>, effect: OpEffect) =>
+            holdsAll(facts, effect) && !holdsAll(baseFacts, effect);
+        const local = run.locals
+            .map((record) => record.effect)
+            .filter((effect) => carried(ourFacts, effect));
+        const peer = run.peers
+            .map((record) => record.effect)
+            .filter((effect) => carried(theirFacts, effect));
+        cases.push({
+            source: write.via === "sync" ? "droppedSync" : "droppedFlush",
+            local,
+            peer,
+            sameElement: local.some((ours) =>
+                peer.some((theirs) => sim.relationOf(ours, theirs, graph) === "same"),
+            ),
+            attempts: tryMerges(base, write.hostText, write.content, [...local, ...peer]),
+            note: write.reason,
+        });
+    }
+    const importChecks = new Map<string, { imports: boolean; note?: string }>();
+    for (const mergeCase of cases) {
+        for (const attempt of Object.values(mergeCase.attempts)) {
+            if (!attempt.clean || !attempt.wellFormed || !attempt.merged) continue;
+            let check = importChecks.get(attempt.merged);
+            if (!check) {
+                check = await importsWith(
+                    signal,
+                    attempt.merged,
+                    [...mergeCase.local, ...mergeCase.peer],
+                    readyTimeoutMs,
+                );
+                importChecks.set(attempt.merged, check);
+            }
+            attempt.imports = check.imports;
+            attempt.importNote = check.note;
+        }
+    }
+    return cases;
+}
+
+function mergeSummaryOf(cases: readonly MergeCase[]) {
+    return Object.fromEntries(
+        (Object.keys(sim.mergeStrategies) as MergeStrategyName[]).map((name) => {
+            const attempts = cases
+                .map((mergeCase) => mergeCase.attempts[name])
+                .filter((attempt): attempt is MergeAttempt => attempt !== undefined);
+            return [
+                name,
+                {
+                    cases: attempts.length,
+                    clean: attempts.filter((a) => a.clean).length,
+                    conflicts: attempts.filter((a) => !a.clean).length,
+                    notWellFormed: attempts.filter((a) => a.clean && !a.wellFormed).length,
+                    imports: attempts.filter((a) => a.imports).length,
+                    bothChanges: attempts.filter((a) => a.bothChanges).length,
+                    rescued: attempts.filter(
+                        (a) => a.clean && a.wellFormed && a.imports && a.bothChanges,
+                    ).length,
+                },
+            ];
+        }),
+    );
+}
+
+/** How soon each local edit reached the document, through which write. */
+function acceptanceOf(run: TimedRun, factsOf: FactsOf) {
+    const accepted = [
+        ...run.host.syncs
+            .filter((sync) => sync.outcome === "accepted" || sync.outcome === "merged")
+            .map((sync) => ({ at: sync.at, content: sync.content, via: "sync" })),
+        ...run.host.flushes.flatMap((flush) =>
+            (flush.outcome === "accepted" || flush.outcome === "merged") && flush.content
+                ? [{ at: flush.at, content: flush.content, via: "flush" }]
+                : [],
+        ),
+    ].sort((a, b) => a.at - b.at);
+    const firsts = run.locals.flatMap((record) => {
+        const madeAt = run.startedAt + record.madeAt;
+        const write = accepted.find(
+            (candidate) =>
+                candidate.at >= madeAt && holdsAll(factsOf(candidate.content), record.effect),
+        );
+        return write ? [{ latency: write.at - madeAt, via: write.via }] : [];
+    });
+    return {
+        acceptLatency: stats(firsts.map((first) => first.latency)),
+        acceptVia: countBy(firsts, (first) => first.via),
+    };
+}
+
+/** The undo the page offers: how often an import took it, and how deep it was at each edit. */
+function undoOf(run: TimedRun) {
+    const minutes = run.endedAfter / 60_000;
+    return {
+        importsPerMinute: Number((run.imports.records.length / minutes).toFixed(1)),
+        undoClearsPerMinute: Number((run.imports.undoClears / minutes).toFixed(1)),
+        undoDepthAtEdit: stats(run.locals.map((record) => record.undoDepth)),
+        undone: run.undone,
+    };
+}
+
+function timingOf(run: TimedRun) {
+    const records = run.imports.records.filter((record) => record.doneAt !== undefined);
+    const receiptToImportDone = records.flatMap((record) => {
+        const receipt = run.receipts.findLast(
+            (candidate) =>
+                candidate.at <= record.startedAt && candidate.revision === record.revision,
+        );
+        return receipt ? [(record.doneAt ?? 0) - receipt.at] : [];
+    });
+    return {
+        importMs: stats(records.map((record) => (record.doneAt ?? 0) - record.startedAt)),
+        receiptToImportDoneMs: stats(receiptToImportDone),
+    };
+}
+
+async function serializationLinesOf(
+    opened: OpenedModel,
+    run: TimedRun,
+    signal: AbortSignal,
+    readyTimeoutMs: number | undefined,
+) {
+    const peerTexts = run.host.history
+        .filter((version) => version.cause === "outsideChange")
+        .map((version) => version.text);
+    // Lines our export changes in a peer's text when nobody edits: the first, middle and last.
+    const sampled = [...new Set([0, Math.floor(peerTexts.length / 2), peerTexts.length - 1])]
+        .map((index) => peerTexts[index])
+        .filter((text): text is string => text !== undefined);
+    const oursOnPeerTexts: number[] = [];
+    for (const text of sampled) {
+        oursOnPeerTexts.push(
+            churnLines(text, await ourSerialization(signal, text, readyTimeoutMs)),
+        );
+    }
+    return {
+        oursOnSource: churnLines(opened.sourceXml, opened.sourceAsOurs),
+        foreignOnSource: churnLines(opened.sourceXml, opened.sourceAsForeign),
+        foreignOnOurs: churnLines(
+            opened.sourceAsOurs,
+            await sim.foreignSerialization(opened.sourceAsOurs),
+        ),
+        oursOnPeerTexts,
+    };
+}
+
+async function runTimed(simConfig: SimConfig, seed: number, signal: AbortSignal) {
+    const wallFrom = performance.now();
+    const readyTimeoutMs = readyTimeoutFor(simConfig.model);
+    const opened = await openModel(simConfig, signal);
+    const plan = planRun({
+        seed,
+        graph: modelGraph(opened.openedXml),
+        people: simConfig.people,
+        durationMs: DURATION_MS,
+        localMeanMs: LOCAL_MEAN_MS,
+        peerMeanMs: simConfig.peerMeanMs,
+        focus: simConfig.focus,
+        mix: MIX,
+    });
+    const run = await playTimed(simConfig, seed, opened.openedXml, plan, signal);
+    const factsOf = factsCache();
+    const judged = judgeRun(opened.openedXml, run, factsOf);
+    const graph = modelGraph(run.final);
+    const mergeCases = await offlineMerges(run, graph, factsOf, signal, readyTimeoutMs);
+    const { host } = run;
+    const mergedWrites = host.history.flatMap((version) =>
+        version.sides
+            ? [
+                  misplacedElements(
+                      version.sides.base,
+                      version.sides.ours,
+                      version.sides.theirs,
+                      version.text,
+                  ) ?? ["(does not parse)"],
+              ]
+            : [],
+    );
+    return {
+        config: simConfig.name,
+        seed,
+        focus: simConfig.focus,
+        digest: scheduleDigest(plan),
+        hostMerges: HOST_MERGES,
+        durationS: Number((run.endedAfter / 1000).toFixed(1)),
+        planned: countBy(plan, (op) => (op.actor === 0 ? "local" : "peer")),
+        localByKind: countBy(run.locals, (record) => record.op.kind),
+        peerWrites: run.peers.length,
+        peerRetries: run.peers.reduce((sum, record) => sum + record.retries, 0),
+        skipped: run.skipped,
+        counts: judged.counts,
+        violations: criteriaViolations(judged.counts),
+        lossRate: Number((judged.counts.lost / (judged.counts.made || 1)).toFixed(3)),
+        losses: judged.losses,
+        lostByRelation: countBy(judged.losses, (loss) => loss.relation),
+        lostCauses: countBy(judged.losses, (loss) => loss.cause),
+        partial: judged.verdict.ops
+            .filter((op) => op.verdict === "partial")
+            .map((op) => ({ tag: op.effect.edit.tag, failed: op.failed })),
+        phantom: judged.verdict.phantom,
+        canvasDrift: judged.canvasDrift,
+        settled: run.quiescence.settled,
+        settleMs: Math.round(run.quiescence.waitedMs),
+        undo: { ...undoOf(run), reverts: run.undoReverts },
+        ...acceptanceOf(run, factsOf),
+        ...timingOf(run),
+        mergedWrites: {
+            count: mergedWrites.length,
+            misplaced: mergedWrites.filter((ids) => ids.length > 0).length,
+            ids: [...new Set(mergedWrites.flat())],
+        },
+        notices: host.notices.length,
+        dropReasons: countBy(
+            host.droppedWrites,
+            (write) => `${write.via}/${write.reason}/${write.admission}`,
+        ),
+        syncs: countBy(host.syncs, (sync) => sync.outcome),
+        flushes: countBy(host.flushes, (flush) => `${flush.status}/${flush.outcome}`),
+        imports: run.imports.records.length,
+        importErrors: run.imports.records.flatMap((record) => record.error ?? []),
+        logErrors: host.loggedErrors.map((message) => message.slice(0, 120)),
+        serializationLines: await serializationLinesOf(opened, run, signal, readyTimeoutMs),
+        foreignSerializeMs:
+            simConfig.serializer === "foreign" ? stats(run.foreignSerializeMs) : undefined,
+        merges: mergeSummaryOf(mergeCases),
+        mergeCases: mergeCases.map((mergeCase) => ({
+            source: mergeCase.source,
+            local: mergeCase.local.map((effect) => effect.edit.tag).join(" "),
+            peer: mergeCase.peer.map((effect) => effect.edit.tag).join(" "),
+            sameElement: mergeCase.sameElement,
+            note: mergeCase.note,
+            ...Object.fromEntries(
+                Object.entries(mergeCase.attempts).map(([name, attempt]) => [
+                    name,
+                    attempt.clean
+                        ? `clean wf=${attempt.wellFormed} both=${attempt.bothChanges} imports=${attempt.imports}${attempt.importNote ? ` (${attempt.importNote})` : ""}`
+                        : "conflict",
+                ]),
+            ),
+        })),
+        elementCount: run.elementCount,
+        wallS: Math.round((performance.now() - wallFrom) / 1000),
+        usedJSHeapSizeMB: usedHeapMB(),
+    };
+}
+
+async function publish(result: Awaited<ReturnType<typeof runTimed>>): Promise<void> {
+    console.log(`PEER_SIM_RESULT ${JSON.stringify(result)}`);
+    if (OUT_DIR) {
+        await commands.writeFile(
+            `${OUT_DIR}/${result.config}-seed${result.seed}.json`,
+            `${JSON.stringify(result, null, 2)}\n`,
+        );
+    }
+}
+
+describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
+    "peer writes crossing local edits (simulation)",
+    () => {
+        beforeAll(async () => {
+            sim = await loadSimulation();
+        });
+
+        // A timed-out run keeps going in the background; this frees the slot it holds.
+        afterEach(() => {
+            sim.WebviewUnderTest.disposeLive();
+        });
+
+        const cases = CONFIGS.flatMap((simConfig) => SEEDS.map((seed) => ({ simConfig, seed })));
+
+        it.for(cases)(
+            "$simConfig.name seed $seed",
+            { timeout: DURATION_MS + 15 * 60_000 },
+            async ({ simConfig, seed }, { signal }) => {
+                const result = await runTimed(simConfig, seed, signal);
+                // A timed-out run would print its result under the next seed's label.
+                if (!signal.aborted) await publish(result);
+
+                expect(result.counts.made).toBeGreaterThan(0);
+                expect(result.violations).toEqual([]);
+            },
+        );
+    },
+);
 
 async function importsInEditor(
     signal: AbortSignal,
@@ -381,639 +1096,6 @@ async function importsInEditor(
         checker?.dispose();
     }
 }
-
-describe.skipIf(!SIM_ENABLED || CONFIGS.length === 0)(
-    "peer writes crossing local edits (simulation)",
-    () => {
-        beforeAll(async () => {
-            sim = await loadSimulation();
-        });
-
-        // A timed-out run keeps going in the background; this frees the slot it holds.
-        afterEach(() => {
-            sim.WebviewUnderTest.disposeLive();
-        });
-
-        const cases = CONFIGS.flatMap((simConfig) => SEEDS.map((seed) => ({ simConfig, seed })));
-
-        it.for(cases)(
-            "$simConfig.name seed $seed",
-            { timeout: DURATION_MS + 15 * 60_000 },
-            async ({ simConfig, seed }, { signal }) => {
-                const readyTimeoutMs = readyTimeoutFor(simConfig.model);
-                const sourceXml = await sourceXmlOf(simConfig.model);
-                const sourceAsOurs = await ourSerialization(signal, sourceXml, readyTimeoutMs);
-                const sourceAsForeign = await sim.foreignSerialization(sourceXml);
-                const openedXml = simConfig.model === "medium500raw" ? sourceXml : sourceAsOurs;
-
-                signal.throwIfAborted();
-                const webview = await sim.WebviewUnderTest.boot(sim.bootstrap, {
-                    xml: openedXml,
-                    designIqSaves: true,
-                    latency: LATENCY,
-                    readyTimeoutMs,
-                    crossingEdits: HOST_MERGES ? "merge" : "drop",
-                });
-                const { host, surface } = webview;
-                await sim.pause(500);
-
-                const registry = surface.get<ElementRegistry>("elementRegistry");
-                const elementCount = registry.getAll().length;
-                const candidates = (registry.getAll() as unknown as NamedElement[])
-                    .filter(
-                        (element) =>
-                            element.type !== "label" &&
-                            element.businessObject?.$instanceOf?.("bpmn:FlowNode"),
-                    )
-                    .map((element) => element.id)
-                    .sort();
-
-                // --- schedule, reproducible from the seed ---
-                const localRandom = mulberry32(seed * 7919 + 1);
-                const localEdits: LocalEdit[] = exponentialTimes(
-                    localRandom,
-                    LOCAL_MEAN_MS,
-                    DURATION_MS,
-                ).map((plannedAt, index) => ({
-                    n: index + 1,
-                    marker: `[L${index + 1}]`,
-                    elementId: pick(localRandom, candidates),
-                    plannedAt,
-                }));
-                const peerWrites: PeerWrite[] = [];
-                for (let peer = 1; peer < simConfig.people; peer++) {
-                    const peerRandom = mulberry32(seed * 7919 + 1 + peer);
-                    exponentialTimes(peerRandom, simConfig.peerMeanMs, DURATION_MS).forEach(
-                        (plannedAt, index) =>
-                            peerWrites.push({
-                                peer,
-                                k: index + 1,
-                                marker: `[P${peer}.${index + 1}]`,
-                                elementId: pick(peerRandom, candidates),
-                                plannedAt,
-                                retries: 0,
-                            }),
-                    );
-                }
-                const events: Array<
-                    | { at: number; local: LocalEdit; peer?: never }
-                    | { at: number; local?: never; peer: PeerWrite }
-                > = [
-                    ...localEdits.map((edit) => ({ at: edit.plannedAt, local: edit })),
-                    ...peerWrites.map((write) => ({ at: write.plannedAt, peer: write })),
-                ].sort((a, b) => a.at - b.at);
-
-                // --- observers ---
-                const receipts: FileReceipt[] = [];
-                const onMessage = (event: MessageEvent): void => {
-                    const data = event.data as { type?: string; documentRevision?: number };
-                    if (data?.type === "BpmnFileQuery") {
-                        receipts.push({
-                            at: performance.now(),
-                            revision: data.documentRevision ?? 0,
-                        });
-                    }
-                };
-                window.addEventListener("message", onMessage, true);
-
-                const eventBus = surface.get<EventBus>("eventBus");
-                const saver = surface.get<XmlSaver>("bpmnjs");
-                const imports: ImportRecord[] = [];
-                let representedRevision = 0;
-                const canvasHas = (edit: LocalEdit): boolean =>
-                    (
-                        registry.get(edit.elementId) as NamedElement | undefined
-                    )?.businessObject?.name?.includes(edit.marker) ?? false;
-                eventBus.on("import.parse.start", 10_000, (event: { xml: string }) => {
-                    const startedAt = performance.now();
-                    const revision =
-                        [...receipts]
-                            .reverse()
-                            .find((receipt) => heldAt(host, receipt.revision, event.xml))
-                            ?.revision ?? -1;
-                    // Where the host merges, it restores a wiped edit itself; no offline merge is needed.
-                    const wiped = localEdits.filter(
-                        (edit) =>
-                            edit.madeAt !== undefined &&
-                            edit.wipedByImport === undefined &&
-                            canvasHas(edit) &&
-                            !event.xml.includes(edit.marker),
-                    );
-                    // saveXML serializes synchronously; at parse start the old definitions are still live.
-                    const ours =
-                        wiped.length && !HOST_MERGES
-                            ? saver.saveXML({ format: true }).then(({ xml }) => xml ?? "")
-                            : undefined;
-                    for (const edit of wiped) edit.wipedByImport = imports.length;
-                    imports.push({
-                        startedAt,
-                        revision,
-                        receiptAt: receipts.at(-1)?.at,
-                        wiped: wiped.map((edit) => edit.n),
-                        base:
-                            wiped.length && !HOST_MERGES
-                                ? lastHeldText(host, representedRevision)
-                                : undefined,
-                        baseRevision: representedRevision,
-                        incoming: event.xml,
-                        ours,
-                    });
-                });
-                eventBus.on("import.done", (event: { error?: unknown }) => {
-                    const record = imports.at(-1);
-                    if (!record) return;
-                    record.doneAt = performance.now();
-                    if (event.error) record.error = String(event.error).slice(0, 160);
-                    else if (record.revision >= 0) representedRevision = record.revision;
-                });
-
-                // --- run ---
-                const foreignSerializeMs: number[] = [];
-                const startedAt = performance.now();
-                for (const event of events) {
-                    const wait = startedAt + event.at - performance.now();
-                    if (wait > 0) await sim.pause(wait);
-                    signal.throwIfAborted();
-                    if (event.local) {
-                        const edit = event.local;
-                        const element = registry.get(edit.elementId) as NamedElement | undefined;
-                        if (!element?.businessObject) {
-                            edit.skipped = "element not on the canvas";
-                            continue;
-                        }
-                        const name = element.businessObject.name ?? "";
-                        surface
-                            .get<LabelModeling>("modeling")
-                            .updateLabel(element, `${name} ${edit.marker}`.trim());
-                        edit.madeAt = performance.now() - startedAt;
-                    } else if (event.peer) {
-                        const write = event.peer;
-                        for (;;) {
-                            const text = host.text;
-                            const renamed = sim.renameElement(
-                                text,
-                                write.elementId,
-                                `${sim.nameIn(text, write.elementId) ?? ""} ${write.marker}`.trim(),
-                            );
-                            const serializeFrom = performance.now();
-                            const next =
-                                simConfig.serializer === "foreign"
-                                    ? await sim.foreignSerialization(renamed)
-                                    : renamed;
-                            foreignSerializeMs.push(performance.now() - serializeFrom);
-                            // The peer edited what it saw; designIQ's room would merge a write that landed meanwhile.
-                            if (host.text !== text && write.retries < 5) {
-                                write.retries++;
-                                continue;
-                            }
-                            host.peerWrite(next);
-                            write.at = performance.now() - startedAt;
-                            write.revision = host.revision;
-                            break;
-                        }
-                    }
-                }
-                await sim.pause(SETTLE_MS);
-                await vi.waitFor(() => expect(host.hasMessagesInFlight()).toBe(false), {
-                    timeout: 10_000,
-                    interval: 50,
-                });
-                await sim.pause(500);
-                const runEndedAt = performance.now() - startedAt;
-                window.removeEventListener("message", onMessage, true);
-
-                // --- outcome ---
-                const finalText = host.text;
-                const { xml: canvasXml = "" } = await saver.saveXML({ format: true });
-                const made = localEdits.filter((edit) => edit.madeAt !== undefined);
-                const lost = made.filter((edit) => !finalText.includes(edit.marker));
-                const written = peerWrites.filter((write) => write.at !== undefined);
-                const peerLost = written.filter((write) => !finalText.includes(write.marker));
-                const canvasOnly = markersIn(canvasXml, "L")
-                    .concat(markersIn(canvasXml, "P"))
-                    .filter((m) => !finalText.includes(m));
-                // Kept, but not in the name of the element it was made on.
-                const outOfPlace = (edit: { marker: string; elementId: string }) =>
-                    finalText.includes(edit.marker) &&
-                    !(sim.nameIn(finalText, edit.elementId) ?? "").includes(edit.marker);
-                const misplaced = made.filter(outOfPlace);
-                const peerMisplaced = written.filter(outOfPlace);
-                const mergedWrites = host.history.flatMap((version) =>
-                    version.sides
-                        ? [
-                              misplacedElements(
-                                  version.sides.base,
-                                  version.sides.ours,
-                                  version.sides.theirs,
-                                  version.text,
-                              ) ?? ["(does not parse)"],
-                          ]
-                        : [],
-                );
-
-                const toRun = (at: number) => at - startedAt;
-                const acceptedWrites = [
-                    ...host.syncs
-                        .filter((sync) => sync.outcome === "accepted" || sync.outcome === "merged")
-                        .map((sync) => ({
-                            at: toRun(sync.at),
-                            content: sync.content,
-                            via: "sync",
-                        })),
-                    ...host.flushes
-                        .filter(
-                            (flush) =>
-                                (flush.outcome === "accepted" || flush.outcome === "merged") &&
-                                flush.content,
-                        )
-                        .map((flush) => ({
-                            at: toRun(flush.at),
-                            content: flush.content ?? "",
-                            via: "flush",
-                        })),
-                ].sort((a, b) => a.at - b.at);
-                const landed = made
-                    .filter((edit) => !lost.includes(edit))
-                    .map((edit) => {
-                        const write = acceptedWrites.find(
-                            (candidate) =>
-                                candidate.at >= (edit.madeAt ?? 0) &&
-                                candidate.content.includes(edit.marker),
-                        );
-                        return {
-                            edit,
-                            acceptLatency: write ? write.at - (edit.madeAt ?? 0) : undefined,
-                            via: write?.via,
-                        };
-                    });
-
-                const lostDetails = lost.map((edit) => {
-                    const record =
-                        edit.wipedByImport === undefined ? undefined : imports[edit.wipedByImport];
-                    const madeAt = edit.madeAt ?? 0;
-                    const receiptAt =
-                        record?.receiptAt === undefined ? undefined : toRun(record.receiptAt);
-                    const droppedWith = host.droppedWrites.find((write) =>
-                        write.content.includes(edit.marker),
-                    );
-                    const madeWhilePeerTextWaited = receiptAt !== undefined && madeAt > receiptAt;
-                    // A pending sync is no longer cancelled by an update: a count there is a bug.
-                    const cause = !record
-                        ? "not wiped by an import"
-                        : madeWhilePeerTextWaited && droppedWith
-                          ? `${droppedWith.via} sent while the peer text waited for its import, dropped by the host`
-                          : madeWhilePeerTextWaited
-                            ? "made after the peer text reached the webview, before its import"
-                            : droppedWith
-                              ? `${droppedWith.via} dropped by the host`
-                              : "pending sync cancelled by the incoming update";
-                    const firstPeerAfterBase = written.find(
-                        (write) => (write.revision ?? 0) === (record?.baseRevision ?? 0) + 1,
-                    );
-                    return {
-                        n: edit.n,
-                        elementId: edit.elementId,
-                        cause,
-                        madeAt: Math.round(madeAt),
-                        peerWriteOffset:
-                            firstPeerAfterBase?.at === undefined
-                                ? undefined
-                                : Math.round(firstPeerAfterBase.at - madeAt),
-                        importRevision: record?.revision,
-                    };
-                });
-
-                // The core tells the user of every write it drops whose text the document lacks
-                // (DroppedEditNotices.watchWrite); the page of a label the import changed.
-                const lostTexts = host.lostEdits.map((loss) => JSON.stringify(loss));
-                const losses = lost.map((edit) => {
-                    const dropped = host.droppedWrites.find(
-                        (write) =>
-                            write.content.includes(edit.marker) &&
-                            !(write.base ?? "").includes(edit.marker),
-                    );
-                    const visible =
-                        dropped !== undefined ||
-                        lostTexts.some((loss) => loss.includes(edit.marker));
-                    const base =
-                        dropped &&
-                        (dropped.base ?? lastHeldText(host, dropped.documentRevision ?? 0));
-                    if (!dropped || !base) return { edit, visible, element: "unclassified" };
-                    const basePeerMarkers = new Set(markersIn(base, "P"));
-                    const crossingElements = written
-                        .filter(
-                            (write) =>
-                                dropped.hostText.includes(write.marker) &&
-                                !basePeerMarkers.has(write.marker),
-                        )
-                        .map((write) => write.elementId);
-                    return {
-                        edit,
-                        visible,
-                        element: crossingElements.includes(edit.elementId) ? "same" : "different",
-                    };
-                });
-                const countBy = <T>(items: readonly T[], key: (item: T) => string) =>
-                    Object.fromEntries(
-                        [...new Set(items.map(key))].map((value) => [
-                            value,
-                            items.filter((item) => key(item) === value).length,
-                        ]),
-                    );
-                const restoreMs = localEdits.flatMap((edit) => {
-                    if (edit.wipedByImport === undefined || !finalText.includes(edit.marker)) {
-                        return [];
-                    }
-                    const wipe = imports[edit.wipedByImport];
-                    const restore = imports
-                        .slice(edit.wipedByImport + 1)
-                        .find((record) => record.incoming.includes(edit.marker));
-                    return restore?.doneAt === undefined ? [] : [restore.doneAt - wipe.startedAt];
-                });
-
-                const importDurations = imports
-                    .filter((record) => record.doneAt !== undefined)
-                    .map((record) => (record.doneAt ?? 0) - record.startedAt);
-                const receiptToImportDone = imports
-                    .filter(
-                        (record) => record.doneAt !== undefined && record.receiptAt !== undefined,
-                    )
-                    .map((record) => (record.doneAt ?? 0) - (record.receiptAt ?? 0));
-
-                // --- merges, offline ---
-                const mergeCases: MergeCase[] = [];
-                for (const record of imports.filter(
-                    (candidate) => candidate.wiped.length > 0 && !HOST_MERGES,
-                )) {
-                    const ours = (await record.ours) ?? "";
-                    const wipedEdits = localEdits.filter((edit) => record.wiped.includes(edit.n));
-                    const localMarkers = wipedEdits.map((edit) => edit.marker);
-                    if (!record.base) {
-                        mergeCases.push({
-                            source: "crossing",
-                            localMarkers,
-                            peerMarkers: [],
-                            sameElement: false,
-                            oursNonMarkerLines: Number.NaN,
-                            theirsNonMarkerLines: Number.NaN,
-                            attempts: {} as Record<MergeStrategyName, MergeAttempt>,
-                            note: "no base",
-                        });
-                        continue;
-                    }
-                    const base = record.base;
-                    const theirs = record.incoming;
-                    const basePeerMarkers = new Set(markersIn(base, "P"));
-                    const peerMarkers = markersIn(theirs, "P").filter(
-                        (m) => !basePeerMarkers.has(m),
-                    );
-                    const peerElements = written
-                        .filter((write) => peerMarkers.includes(write.marker))
-                        .map((write) => write.elementId);
-                    mergeCases.push({
-                        source: "crossing",
-                        localMarkers,
-                        peerMarkers,
-                        sameElement: wipedEdits.some((edit) =>
-                            peerElements.includes(edit.elementId),
-                        ),
-                        oursNonMarkerLines: churnLines(base, ours, localMarkers),
-                        theirsNonMarkerLines: churnLines(base, theirs, peerMarkers),
-                        attempts: tryMerges(base, theirs, ours, localMarkers, peerMarkers),
-                    });
-                }
-                for (const write of host.droppedWrites) {
-                    // Without the merge, no later write of the page lands at a revision it dropped at.
-                    const base = write.base ?? lastHeldText(host, write.documentRevision ?? 0);
-                    if (!base) continue;
-                    const localMarkers = markersIn(write.content, "L").filter(
-                        (m) => !base.includes(m),
-                    );
-                    const basePeerMarkers = new Set(markersIn(base, "P"));
-                    const peerMarkers = markersIn(write.hostText, "P").filter(
-                        (m) => !basePeerMarkers.has(m),
-                    );
-                    const localElements = localEdits
-                        .filter((edit) => localMarkers.includes(edit.marker))
-                        .map((edit) => edit.elementId);
-                    const peerElements = written
-                        .filter((candidate) => peerMarkers.includes(candidate.marker))
-                        .map((candidate) => candidate.elementId);
-                    mergeCases.push({
-                        source: write.via === "sync" ? "droppedSync" : "droppedFlush",
-                        localMarkers,
-                        peerMarkers,
-                        sameElement: localElements.some((id) => peerElements.includes(id)),
-                        oursNonMarkerLines: churnLines(base, write.content, localMarkers),
-                        theirsNonMarkerLines: churnLines(base, write.hostText, peerMarkers),
-                        attempts: tryMerges(
-                            base,
-                            write.hostText,
-                            write.content,
-                            localMarkers,
-                            peerMarkers,
-                        ),
-                        note: write.reason,
-                    });
-                }
-
-                const peerTexts = host.history
-                    .filter((version) => version.cause === "outsideChange")
-                    .map((version) => version.text);
-
-                webview.dispose();
-
-                // Lines our export changes in a peer's text when nobody edits: the first, middle and last.
-                const sampledPeerTexts = [
-                    ...new Set([0, Math.floor(peerTexts.length / 2), peerTexts.length - 1]),
-                ]
-                    .map((index) => peerTexts[index])
-                    .filter((text): text is string => text !== undefined);
-                const oursOnPeerText: number[] = [];
-                for (const text of sampledPeerTexts) {
-                    oursOnPeerText.push(
-                        churnLines(text, await ourSerialization(signal, text, readyTimeoutMs), []),
-                    );
-                }
-
-                // --- do the clean merges import in our editor? ---
-                const importChecks = new Map<string, { imports: boolean; note?: string }>();
-                for (const mergeCase of mergeCases) {
-                    for (const attempt of Object.values(mergeCase.attempts)) {
-                        if (!attempt.clean || !attempt.wellFormed || !attempt.merged) continue;
-                        let check = importChecks.get(attempt.merged);
-                        if (!check) {
-                            check = await importsInEditor(
-                                signal,
-                                attempt.merged,
-                                [...mergeCase.localMarkers, ...mergeCase.peerMarkers],
-                                elementCount,
-                                readyTimeoutMs,
-                            );
-                            importChecks.set(attempt.merged, check);
-                        }
-                        attempt.imports = check.imports;
-                        attempt.importNote = check.note;
-                    }
-                }
-
-                const mergeSummary = Object.fromEntries(
-                    (Object.keys(sim.mergeStrategies) as MergeStrategyName[]).map((name) => {
-                        const attempts = mergeCases
-                            .map((mergeCase) => mergeCase.attempts[name])
-                            .filter((attempt): attempt is MergeAttempt => attempt !== undefined);
-                        return [
-                            name,
-                            {
-                                cases: attempts.length,
-                                clean: attempts.filter((a) => a.clean).length,
-                                conflicts: attempts.filter((a) => !a.clean).length,
-                                notWellFormed: attempts.filter((a) => a.clean && !a.wellFormed)
-                                    .length,
-                                imports: attempts.filter((a) => a.imports).length,
-                                bothChanges: attempts.filter((a) => a.bothChanges).length,
-                                rescued: attempts.filter(
-                                    (a) => a.clean && a.wellFormed && a.imports && a.bothChanges,
-                                ).length,
-                            },
-                        ];
-                    }),
-                );
-
-                const durationS = runEndedAt / 1000;
-                const peerRatePerMs = written.length / DURATION_MS;
-                const acceptLatencies = landed
-                    .map((entry) => entry.acceptLatency)
-                    .filter((value): value is number => value !== undefined);
-                const meanAccept =
-                    acceptLatencies.reduce((sum, v) => sum + v, 0) / (acceptLatencies.length || 1);
-                const meanPre =
-                    receiptToImportDone.reduce((sum, v) => sum + v, 0) /
-                        (receiptToImportDone.length || 1) +
-                    LATENCY.hostToWebviewMs;
-                const predicted = (windowMs: number) =>
-                    Number((1 - Math.exp(-peerRatePerMs * windowMs)).toFixed(3));
-
-                const summary = {
-                    config: simConfig.name,
-                    seed,
-                    durationS: Number(durationS.toFixed(1)),
-                    localPlanned: localEdits.length,
-                    localMade: made.length,
-                    localSkipped: localEdits.filter((edit) => edit.skipped).length,
-                    localLost: lost.length,
-                    lossRate: Number((lost.length / (made.length || 1)).toFixed(3)),
-                    peerWrites: written.length,
-                    peerRetries: written.reduce((sum, write) => sum + write.retries, 0),
-                    peerLost: peerLost.map((write) => write.marker),
-                    canvasOnlyMarkers: canvasOnly,
-                    misplaced: misplaced.length,
-                    misplacedEdits: misplaced.map((edit) => `${edit.marker} ${edit.elementId}`),
-                    peerMisplaced: peerMisplaced.map(
-                        (write) => `${write.marker} ${write.elementId}`,
-                    ),
-                    mergedWrites: {
-                        count: mergedWrites.length,
-                        misplaced: mergedWrites.filter((ids) => ids.length > 0).length,
-                        ids: [...new Set(mergedWrites.flat())],
-                    },
-                    lostCauses: Object.fromEntries(
-                        [...new Set(lostDetails.map((detail) => detail.cause))].map((cause) => [
-                            cause,
-                            lostDetails.filter((detail) => detail.cause === cause).length,
-                        ]),
-                    ),
-                    lostDetails,
-                    acceptLatency: stats(acceptLatencies),
-                    acceptVia: {
-                        sync: landed.filter((entry) => entry.via === "sync").length,
-                        flush: landed.filter((entry) => entry.via === "flush").length,
-                    },
-                    importMs: stats(importDurations),
-                    receiptToImportDoneMs: stats(receiptToImportDone),
-                    windowMs: { pre: Math.round(meanPre), post: Math.round(meanAccept) },
-                    predictedLoss: {
-                        postOnly: predicted(meanAccept),
-                        preAndPost: predicted(meanAccept + meanPre),
-                    },
-                    hostMerges: HOST_MERGES,
-                    lostByElement: {
-                        different: losses.filter((loss) => loss.element === "different").length,
-                        same: losses.filter((loss) => loss.element === "same").length,
-                        unclassified: losses.filter((loss) => loss.element === "unclassified")
-                            .length,
-                    },
-                    invisibleLosses: losses
-                        .filter((loss) => !loss.visible)
-                        .map((loss) => loss.edit.marker),
-                    dropReasons: countBy(
-                        host.droppedWrites,
-                        (write) => `${write.via}/${write.reason}`,
-                    ),
-                    noBase: host.droppedWrites.filter((write) => write.reason === "noBase").length,
-                    restoredAfterWipe: restoreMs.length,
-                    wipedThenLost: lost.filter((edit) => edit.wipedByImport !== undefined).length,
-                    restoreMs: stats(restoreMs),
-                    syncs: countBy(host.syncs, (sync) => sync.outcome),
-                    flushes: Object.fromEntries(
-                        [
-                            ...new Set(
-                                host.flushes.map((flush) => `${flush.status}/${flush.outcome}`),
-                            ),
-                        ].map((key) => [
-                            key,
-                            host.flushes.filter(
-                                (flush) => `${flush.status}/${flush.outcome}` === key,
-                            ).length,
-                        ]),
-                    ),
-                    imports: imports.length,
-                    importErrors: imports
-                        .filter((record) => record.error)
-                        .map((record) => record.error),
-                    logErrors: host.loggedErrors.map((message) => message.slice(0, 120)),
-                    serializationLines: {
-                        oursOnSource: churnLines(sourceXml, sourceAsOurs, []),
-                        foreignOnSource: churnLines(sourceXml, sourceAsForeign, []),
-                        foreignOnOurs: churnLines(
-                            sourceAsOurs,
-                            await sim.foreignSerialization(sourceAsOurs),
-                            [],
-                        ),
-                        oursOnPeerTexts: oursOnPeerText,
-                    },
-                    foreignSerializeMs:
-                        simConfig.serializer === "foreign" ? stats(foreignSerializeMs) : undefined,
-                    merges: mergeSummary,
-                    mergeCases: mergeCases.map((mergeCase) => ({
-                        source: mergeCase.source,
-                        local: mergeCase.localMarkers.join(" "),
-                        peer: mergeCase.peerMarkers.join(" "),
-                        sameElement: mergeCase.sameElement,
-                        oursNonMarkerLines: mergeCase.oursNonMarkerLines,
-                        theirsNonMarkerLines: mergeCase.theirsNonMarkerLines,
-                        note: mergeCase.note,
-                        ...Object.fromEntries(
-                            Object.entries(mergeCase.attempts).map(([name, attempt]) => [
-                                name,
-                                attempt.clean
-                                    ? `clean wf=${attempt.wellFormed} both=${attempt.bothChanges} imports=${attempt.imports}${attempt.importNote ? ` (${attempt.importNote})` : ""}`
-                                    : "conflict",
-                            ]),
-                        ),
-                    })),
-                    usedJSHeapSizeMB: usedHeapMB(),
-                };
-                // A timed-out run would print its result under the next seed's label.
-                if (!signal.aborted) console.log(`PEER_SIM_RESULT ${JSON.stringify(summary)}`);
-
-                expect(made.length).toBeGreaterThan(0);
-                expect(summary.peerLost).toEqual([]);
-                expect(summary.canvasOnlyMarkers).toEqual([]);
-            },
-        );
-    },
-);
 
 // Each kind on the elements it applies to; append with label or waypoint can land an edge's line in the peer's new edge.
 type PairKind = "move" | "rename" | "append" | "label" | "waypoint" | "extension";
