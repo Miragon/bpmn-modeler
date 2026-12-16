@@ -32,9 +32,9 @@ export interface PlacementVerdict {
 /**
  * Judges `landed`, the edits in the order they reached the document, by
  * `final`. An edit whose facts the final text lacks is superseded where one
- * of `history`'s texts since the edit held them all and a later edit may have
- * overwritten each, lost where none held them, partial where the final text
- * holds some.
+ * of `history`'s texts since the edit held them all and a later edit that
+ * landed itself, kept or superseded, may have overwritten each; lost where
+ * none held them, partial where the final text holds some.
  */
 export function judgePlacement(
     opened: string,
@@ -44,9 +44,13 @@ export function judgePlacement(
 ): PlacementVerdict {
     const [openedFacts, finalFacts] = [factsOf(opened), factsOf(final)];
     const heldFacts = history.map(factsOf);
-    const ops = landed.map(({ effect, historyFrom }, index): JudgedOp => {
+    const judged: JudgedOp[] = [];
+    // Last first, so each edit sees whether the later ones landed.
+    for (const { effect, historyFrom } of [...landed].reverse()) {
         const failed = effect.expects.filter((expectation) => !holds(finalFacts, expectation));
-        const later = landed.slice(index + 1).flatMap((other) => other.effect.writes);
+        const later = judged
+            .filter((other) => other.verdict === "kept" || other.verdict === "superseded")
+            .flatMap((other) => other.effect.writes);
         const overwritten = failed.every((expectation) =>
             later.some((write) => covers(write, expectation)),
         );
@@ -61,8 +65,9 @@ export function judgePlacement(
                   : failed.length === effect.expects.length
                     ? "lost"
                     : "partial";
-        return { effect, verdict, failed };
-    });
+        judged.push({ effect, verdict, failed });
+    }
+    const ops = judged.reverse();
     const phantom = unexplained(
         changedFacts(openedFacts, finalFacts),
         landed.map(({ effect }) => effect),
@@ -86,9 +91,12 @@ export type Relation = "same" | "adjacent" | "different";
  * element or neighbouring ones in `graph`, `different` otherwise.
  */
 export function relationOf(a: OpEffect, b: OpEffect, graph: ModelGraph): Relation {
+    // A label bpmn-js laid out again is no fact the person changed.
+    const changed = (effect: OpEffect) =>
+        effect.writes.filter((write) => write.fact !== "di.label");
     if (
-        a.writes.some((write) =>
-            b.writes.some((other) => write.id === other.id && overlaps(write, other)),
+        changed(a).some((write) =>
+            changed(b).some((other) => write.id === other.id && overlaps(write, other)),
         )
     ) {
         return "same";

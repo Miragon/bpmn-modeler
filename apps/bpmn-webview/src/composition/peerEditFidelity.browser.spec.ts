@@ -1,10 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { C7_ORDER_PROCESS_XML } from "../__fixtures__/c7-order-process";
-import { applyLocalEdit, applyPeerEdit, type Edit, isSkipped } from "../testing/crossingOps";
-import { mulberry32, OP_KINDS, type OpKind } from "../testing/crossingSchedule";
+import {
+    applyLocalEdit,
+    applyPeerEdit,
+    type Edit,
+    type EditKind,
+    isSkipped,
+    type OpEffect,
+} from "../testing/crossingOps";
+import { mulberry32, OP_KINDS } from "../testing/crossingSchedule";
 import { changedFacts, elementFacts } from "../testing/modelFacts";
 import { modelGraph } from "../testing/modelGraph";
+import { unexplained } from "../testing/placementOracle";
 import { WebviewUnderTest } from "../testing/webviewUnderTest";
 import { bootstrap } from "./bootstrap";
 
@@ -54,12 +62,13 @@ describe("a peer's text edits against the same edits in the editor", () => {
         webview.dispose();
     });
 
-    const inEditor = async (base: string, edit: Edit) => {
+    const editedInEditor = async (base: string, edit: Edit) => {
         await saver.importXML(base);
         const outcome = applyLocalEdit(webview.surface, edit, mulberry32(1));
         if (isSkipped(outcome)) throw new Error(outcome.skipped);
-        return (await saver.saveXML({ format: true })).xml ?? "";
+        return { text: (await saver.saveXML({ format: true })).xml ?? "", effect: outcome };
     };
+    const inEditor = async (base: string, edit: Edit) => (await editedInEditor(base, edit)).text;
     const asPeer = (base: string, edit: Edit) => {
         const outcome = applyPeerEdit(base, edit);
         if (isSkipped(outcome)) throw new Error(outcome.skipped);
@@ -70,7 +79,7 @@ describe("a peer's text edits against the same edits in the editor", () => {
         return (await saver.saveXML({ format: true })).xml ?? "";
     };
 
-    const targetsOf = (kind: OpKind, text: string): string[] => {
+    const targetsOf = (kind: EditKind, text: string): string[] => {
         const graph = modelGraph(text);
         if (kind === "waypoint") return graph.flows.map((flow) => flow.id);
         if (kind === "replace")
@@ -122,4 +131,23 @@ describe("a peer's text edits against the same edits in the editor", () => {
             expect(changedBy(peerText, await readBack(peerText))).toEqual([]);
         }
     });
+
+    // A write wider than the edit hides a change moved into its element from the phantom check.
+    it.for([...OP_KINDS.filter((kind) => kind !== "remove"), "removeAndUndo"] as const)(
+        "%s in the editor changes only the facts its writes name, on each element it applies to",
+        async (kind) => {
+            for (const target of targetsOf(kind, opened)) {
+                const edit: Edit = { tag: "L1", actor: 0, kind, target, dy: -60 };
+                const { text, effect } = await editedInEditor(opened, edit);
+
+                expect(unexplainedBy(opened, text, effect), `${kind} ${target}`).toEqual([]);
+            }
+        },
+    );
 });
+
+function unexplainedBy(before: string, after: string, effect: OpEffect): string[] {
+    return unexplained(changedFacts(factsOf(before), factsOf(after)), [effect]).map(
+        ({ id, fact }) => `${id} ${fact}`,
+    );
+}

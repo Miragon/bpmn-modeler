@@ -390,7 +390,16 @@ export function holds(facts: ReadonlyMap<string, ElementFacts>, expectation: Exp
     return value?.includes(expectation.includes) ?? false;
 }
 
+// bpmn-js lays an element's external label out again on any change of it.
 function writesOf(
+    edit: Edit,
+    flowsAt: readonly GraphFlow[],
+    created: readonly string[],
+): FactWrite[] {
+    return [{ id: edit.target, fact: "di.label" }, ...ownWritesOf(edit, flowsAt, created)];
+}
+
+function ownWritesOf(
     edit: Edit,
     flowsAt: readonly GraphFlow[],
     created: readonly string[],
@@ -402,26 +411,19 @@ function writesOf(
     ]);
     switch (edit.kind) {
         case "rename":
-            return [
-                { id: target, fact: "attr:name" },
-                { id: target, fact: "di.label" },
-            ];
+            return [{ id: target, fact: "attr:name" }];
         case "move":
-            return [
-                { id: target, fact: "di.bounds" },
-                { id: target, fact: "di.label" },
-                ...flowGeometry,
-            ];
+            return [{ id: target, fact: "di.bounds" }, ...flowGeometry];
         case "documentation":
             return [{ id: target, fact: "child:documentation" }];
         case "waypoint":
-            return [
-                { id: target, fact: "di.waypoints" },
-                { id: target, fact: "di.label" },
-            ];
+            return [{ id: target, fact: "di.waypoints" }];
+        // The small model's tasks carry no attribute their replacement drops
+        // (peerEditFidelity); bpmn-js docks the flows at the new shape again.
         case "replace":
+            return [{ id: target, fact: "tag" }, { id: target, fact: "di.id" }, ...flowGeometry];
         case "removeAndUndo":
-            return [{ id: target, fact: "*" }, ...flowGeometry];
+            return [];
         case "append":
             return [
                 { id: target, fact: "child:outgoing" },

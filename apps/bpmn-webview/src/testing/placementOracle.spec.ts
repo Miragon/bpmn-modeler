@@ -43,6 +43,29 @@ describe("judgePlacement", () => {
         expect(judged([later.text])).toEqual(["lost", "kept"]);
     });
 
+    it("loses an edit a later one overwrote where that one did not land either", () => {
+        const later = edited(move.text, { tag: "P1_3", kind: "move", target: "Task_CheckOrder" });
+
+        expect(
+            judgePlacement(OPENED, OPENED, inOrder(move.effect, later.effect), [
+                move.text,
+                later.text,
+                OPENED,
+            ]).ops.map((op) => op.verdict),
+        ).toEqual(["lost", "lost"]);
+    });
+
+    it("loses a name a later replace of its element did not write", () => {
+        const replace = edited(OPENED, { tag: "P1_3", kind: "replace", target: "Task_CheckOrder" });
+
+        expect(
+            judgePlacement(OPENED, replace.text, inOrder(rename.effect, replace.effect), [
+                rename.text,
+                replace.text,
+            ]).ops.map((op) => op.verdict),
+        ).toEqual(["lost", "kept"]);
+    });
+
     it("keeps an edit in part where only some of its facts landed", () => {
         const append = edited(OPENED, { tag: "L4", kind: "append", target: "Task_CheckOrder" });
         const unnamed = append.text.replace('name="[L4]"', 'name="other"');
@@ -55,6 +78,21 @@ describe("judgePlacement", () => {
 
         expect(
             judgePlacement(OPENED, intoTwin, inOrder(rename.effect), [intoTwin]).phantom,
+        ).toEqual([{ id: "Task_ShipOrder", fact: "attr:name" }]);
+    });
+
+    it("names a change moved into an element a replace changed too as a phantom", () => {
+        const intoTwin = renameElement(OPENED, "Task_ShipOrder", "Ship order [L1]");
+        const replace = edited(intoTwin, {
+            tag: "P1_3",
+            kind: "replace",
+            target: "Task_ShipOrder",
+        });
+
+        expect(
+            judgePlacement(OPENED, replace.text, inOrder(rename.effect, replace.effect), [
+                replace.text,
+            ]).phantom,
         ).toEqual([{ id: "Task_ShipOrder", fact: "attr:name" }]);
     });
 
@@ -82,6 +120,7 @@ describe("relationOf", () => {
         ["same", "move", "Task_CheckOrder", "waypoint", "Flow_ToShip"],
         ["adjacent", "rename", "Task_CheckOrder", "rename", "Task_ShipOrder"],
         ["adjacent", "documentation", "Task_CheckOrder", "rename", "Task_CheckOrder"],
+        ["adjacent", "move", "EndEvent_OrderShipped", "rename", "EndEvent_OrderShipped"],
         ["different", "rename", "StartEvent_OrderReceived", "rename", "EndEvent_OrderShipped"],
     ] as const)("%s: %s %s against %s %s", (relation, kindA, targetA, kindB, targetB) => {
         expect(
