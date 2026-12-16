@@ -235,6 +235,31 @@ as "nothing leaks". It is precise only when Chromium starts with
 first), set for the measurement as `playwright({ launchOptions: { args } })`
 in `packages/bpmn-modeler/vitest.aliases.ts` and not committed.
 
+Two crossing specs run in every `test` with no variable. Both are seeded and
+replay the same way; each logs one result line.
+
+- `peerChangeCrossingSteps.browser.spec.ts` (`PEER_STEPS_RESULT`): 28 steps
+  from `planSteps` (`src/testing/crossingSchedule.ts`), every structural edit
+  kind against every crossing kind. `holdPageWrites` and `holdPushes` on the
+  emulated host force a crossing; `untilQuiescent` (`syncTiming.ts`) waits for
+  the page to settle. Edits are made through bpmn-js (`applyLocalEdit`) and as
+  a peer's text (`applyPeerEdit`, both in `crossingOps.ts`);
+  `peerEditFidelity.browser.spec.ts` pins that the two change the same facts.
+  `judgePlacement` (`placementOracle.ts`) reads the facts each edit must leave
+  (`modelFacts.ts`), and the spec fails on `criteriaViolations`
+  (`crossingCriteria.ts`). Every step ends in an import, so
+  `importsClearingUndo` equals the steps; one closing local edit, held from
+  the document, gives the undo-all of the C9 check something to undo
+  (`undone` 1). `VITE_PEER_STEPS_SEEDS=1-20` runs more seeds.
+- `crossingMergeEdits.browser.spec.ts` (`CROSSING_MERGE_RESULT`): random
+  pairs of real edits on separate halves of a twin-task chain and the C8
+  example, merged by `mergeCrossingEdit` and the emulated gate; every admitted
+  merge must pass `misplacedFacts`. `VITE_CROSSING_MERGE_SEEDS` runs more
+  seeds.
+
+A failing seed replays alone: its log line names the edits. To read why an
+edit was judged lost, log `judgePlacement`'s `ops` with their `failed` facts.
+
 A run takes its duration plus the boots and an import check per merged text:
 one 60 s run on the small model took 66 s, a 20 s run on the 2000-node model
 29 s (measured on a loaded machine). 600 local edits per configuration, about

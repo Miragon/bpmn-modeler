@@ -435,6 +435,48 @@ describe("misplacedElements", () => {
         expect(misplacedElements(base, sourceMovedDown, targetMovedUp, bothRoutes)).toEqual([]);
     });
 
+    it("passes a process one side reordered by moving a block while the peer added a child", () => {
+        const movedBlock = model(
+            [...START, FLOW_1, ...TASK_1],
+            [...SHAPES, EDGE_1_OPEN, ...EDGE_1_WAYPOINTS, EDGE_CLOSE],
+        );
+        const merged = model(
+            [...START, FLOW_1, ...TASK_1_TO_2, ...TASK_2, FLOW_2],
+            [
+                ...SHAPES,
+                EDGE_1_OPEN,
+                ...EDGE_1_WAYPOINTS,
+                EDGE_CLOSE,
+                ...TASK_2_AND_EDGE_2_OPEN,
+                EDGE_CLOSE,
+            ],
+        );
+
+        expect(misplacedElements(BASE, movedBlock, PEER_APPENDS_TASK_2, merged)).toEqual([]);
+    });
+
+    it("flags a process whose merge undid the order one side gave two of its children", () => {
+        const movedBlock = model(
+            [...START, FLOW_1, ...TASK_1],
+            [...SHAPES, EDGE_1_OPEN, ...EDGE_1_WAYPOINTS, EDGE_CLOSE],
+        );
+        const merged = model(
+            [...START, ...TASK_1_TO_2, ...TASK_2, FLOW_1, FLOW_2],
+            [
+                ...SHAPES,
+                EDGE_1_OPEN,
+                ...EDGE_1_WAYPOINTS,
+                EDGE_CLOSE,
+                ...TASK_2_AND_EDGE_2_OPEN,
+                EDGE_CLOSE,
+            ],
+        );
+
+        expect(misplacedElements(BASE, movedBlock, PEER_APPENDS_TASK_2, merged)).toEqual([
+            "Process_1",
+        ]);
+    });
+
     it("flags an element neither side changed that the merge changed", () => {
         const merged = BASE.replace('<bpmn:task id="Task_1">', '<bpmn:task id="Task_1" name="x">');
 

@@ -1,0 +1,50 @@
+{
+    "noticeDelayMs": 1000,
+    "noticeReopenAfterMs": 30000,
+    "cases": [
+        {
+            "name": "folds every drop within a second of the window's first into one notice",
+            "steps": [
+                { "add": 0, "expect": { "kind": "openWindow", "dueAt": 1000 } },
+                { "add": 200, "expect": { "kind": "joinWindow" } },
+                { "add": 999, "expect": { "kind": "joinWindow" } },
+                { "open": 1000, "expect": 3 }
+            ]
+        },
+        {
+            "name": "covers a drop while a notice is open, until 30 s after it opened",
+            "steps": [
+                { "add": 0, "expect": { "kind": "openWindow", "dueAt": 1000 } },
+                { "open": 1000, "expect": 1 },
+                { "add": 1010, "expect": { "kind": "coveredByOpenNotice" } },
+                { "add": 30999, "expect": { "kind": "coveredByOpenNotice" } },
+                { "add": 31000, "expect": { "kind": "openWindow", "dueAt": 32000 } },
+                { "open": 32000, "expect": 1 }
+            ]
+        },
+        {
+            "name": "opens a new window once the open notice closed",
+            "steps": [
+                { "add": 0, "expect": { "kind": "openWindow", "dueAt": 1000 } },
+                { "open": 1000, "expect": 1 },
+                { "close": 1 },
+                { "add": 1010, "expect": { "kind": "openWindow", "dueAt": 2010 } }
+            ]
+        },
+        {
+            "name": "ignores the close of a notice a newer one replaced",
+            "steps": [
+                { "add": 0, "expect": { "kind": "openWindow", "dueAt": 1000 } },
+                { "open": 1000, "expect": 1 },
+                { "add": 31000, "expect": { "kind": "openWindow", "dueAt": 32000 } },
+                { "open": 32000, "expect": 1 },
+                { "close": 1 },
+                { "add": 32010, "expect": { "kind": "coveredByOpenNotice" } }
+            ]
+        },
+        {
+            "name": "opens nothing without a window",
+            "steps": [{ "open": 0, "expect": null }]
+        }
+    ]
+}

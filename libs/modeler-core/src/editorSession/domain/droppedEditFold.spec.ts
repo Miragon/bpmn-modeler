@@ -1,7 +1,24 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { DroppedEdit } from "./droppedEdit";
 import { DroppedEditFold, NOTICE_DELAY_MS, NOTICE_REOPEN_AFTER_MS } from "./droppedEditFold";
+
+type FoldStep =
+    | { readonly add: number; readonly expect: { readonly kind: string; readonly dueAt?: number } }
+    | { readonly open: number; readonly expect: number | null }
+    | { readonly close: number };
+
+// The emulated host in apps/bpmn-webview restates this fold (noticeFold.ts) and runs these rows too.
+const TABLE = JSON.parse(
+    readFileSync(resolve(__dirname, "droppedEditFold.cases.json"), "utf8"),
+) as {
+    readonly noticeDelayMs: number;
+    readonly noticeReopenAfterMs: number;
+    readonly cases: ReadonlyArray<{ readonly name: string; readonly steps: readonly FoldStep[] }>;
+};
 
 const STALE: DroppedEdit = { cause: "staleRevision" };
 const REFUSED: DroppedEdit = { cause: "writeRefused" };
@@ -31,6 +48,29 @@ function noticesFor(dropTimes: readonly number[]): DroppedEdit[][] {
 }
 
 describe("DroppedEditFold", () => {
+    it("has the case table's delays", () => {
+        expect([NOTICE_DELAY_MS, NOTICE_REOPEN_AFTER_MS]).toEqual([
+            TABLE.noticeDelayMs,
+            TABLE.noticeReopenAfterMs,
+        ]);
+    });
+
+    it.each(TABLE.cases)("$name", ({ steps }) => {
+        const fold = new DroppedEditFold();
+        const noticeIds: number[] = [];
+        for (const step of steps) {
+            if ("add" in step) {
+                expect(fold.add(STALE, step.add)).toEqual(step.expect);
+            } else if ("open" in step) {
+                const opened = fold.open(step.open);
+                if (opened) noticeIds.push(opened.noticeId);
+                expect(opened?.drops.length ?? null).toBe(step.expect);
+            } else {
+                fold.close(noticeIds[step.close - 1]);
+            }
+        }
+    });
+
     it("is due one second after the first drop of a window", () => {
         const fold = new DroppedEditFold();
 

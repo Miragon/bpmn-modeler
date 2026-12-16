@@ -28,6 +28,7 @@ import {
     type HostTextVersion,
 } from "./hostDocument";
 import { type DocumentFlushRecord, HostSaveFlush } from "./hostSaveFlush";
+import { type NoticeAdmission, NoticeFold } from "./noticeFold";
 import { OrderedDelivery } from "./orderedDelivery";
 
 export interface DocumentSyncRecord {
@@ -48,6 +49,20 @@ export interface DroppedWebviewWrite {
     readonly reason: DropReason;
     /** The text the write was merged against, when the host kept one. */
     readonly base: string | undefined;
+    /** How the core's notice took the drop; `documentHolds` when the document already held the write, which it does not report. */
+    readonly admission: NoticeAdmission["kind"] | "documentHolds";
+}
+
+/** A dropped edit the host's notice reported, or the page's report of an edit it lost. */
+export type NoticedLoss =
+    | { readonly via: "hostDrop"; readonly write: DroppedWebviewWrite }
+    | { readonly via: "pageLoss"; readonly loss: PageEditLoss };
+
+/** A warning the core's `DroppedEditNotices` would show; nobody answers it, so it stays open. */
+export interface HostNotice {
+    /** `performance.now()` when it showed. */
+    readonly at: number;
+    readonly losses: readonly NoticedLoss[];
 }
 
 export interface MessageLatency {
@@ -88,6 +103,7 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
     readonly syncs: DocumentSyncRecord[] = [];
     readonly droppedWrites: DroppedWebviewWrite[] = [];
     readonly receivedCommands: BpmnWebviewCommand[] = [];
+    readonly notices: HostNotice[] = [];
 
     private webviewState: WebviewState | undefined;
     private readonly document: HostDocument;
@@ -111,6 +127,8 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         },
     };
     private closed = false;
+    private readonly noticeFold = new NoticeFold<NoticedLoss>();
+    private noticeTimer: ReturnType<typeof setTimeout> | undefined;
     private readonly fileOffer: HostFileOffer;
     private pageHidden = false;
     private displayedWhileHidden = false;
@@ -193,6 +211,16 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.toHost.delayMs = latency.webviewToHostMs ?? this.toHost.delayMs;
     }
 
+    /** Keeps the page's messages from the host until the returned release, which delivers them in order. */
+    holdPageWrites(): () => void {
+        return this.toHost.hold();
+    }
+
+    /** Keeps the host's messages from the page until the returned release, which delivers them in order. */
+    holdPushes(): () => void {
+        return this.toWebview.hold();
+    }
+
     /** Whether a message is still on its way in either direction. */
     hasMessagesInFlight(): boolean {
         return this.toWebview.hasPending() || this.toHost.hasPending();
@@ -270,11 +298,28 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
         this.toHost.clear();
         this.saves.close();
         this.designIq?.dispose();
+        clearTimeout(this.noticeTimer);
     }
 
     private handle(command: BpmnWebviewCommand): void {
         this.receivedCommands.push(command);
+        if (command.type === "LogWarningCommand" && command.lostEdit) {
+            this.notice({ via: "pageLoss", loss: command.lostEdit });
+        }
         routePreviewCommand(this.commands, command, this.previewSession);
+    }
+
+    // DroppedEditNotices.add and show in libs/modeler-core, on performance.now().
+    private notice(loss: NoticedLoss): NoticeAdmission["kind"] {
+        const now = performance.now();
+        const admission = this.noticeFold.add(loss, now);
+        if (admission.kind === "openWindow") {
+            this.noticeTimer = setTimeout(() => {
+                const opened = this.noticeFold.open(performance.now());
+                if (opened) this.notices.push({ at: performance.now(), losses: opened.items });
+            }, admission.dueAt - now);
+        }
+        return admission.kind;
     }
 
     private display(): void {
@@ -318,15 +363,22 @@ export class EmulatedExtensionHost implements BpmnWebviewHost {
             baseContent,
         });
         if (written.outcome === "dropped") {
-            this.droppedWrites.push({
-                via,
-                documentRevision,
-                content,
-                hostText: textBefore,
-                hostRevision: this.document.revision,
-                reason: written.reason,
-                base: written.base,
-            });
+            const dropped: { -readonly [K in keyof DroppedWebviewWrite]: DroppedWebviewWrite[K] } =
+                {
+                    via,
+                    documentRevision,
+                    content,
+                    hostText: textBefore,
+                    hostRevision: this.document.revision,
+                    reason: written.reason,
+                    base: written.base,
+                    admission: "documentHolds",
+                };
+            // DroppedEditNotices.watchWrite reports no drop the document already holds.
+            if (content !== this.document.text) {
+                dropped.admission = this.notice({ via: "hostDrop", write: dropped });
+            }
+            this.droppedWrites.push(dropped);
         }
         // The core pushes the merged text itself: its echo guard keeps the change event from doing it.
         if (written.outcome === "merged") this.display();
