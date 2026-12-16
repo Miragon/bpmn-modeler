@@ -67,7 +67,7 @@ import type { WebviewUnderTest } from "../testing/webviewUnderTest";
  * the epic's Stage A criteria (`crossingCriteria.ts`), with a loss visible
  * only where a shown notice names it. Counts of losses stay report-only: they
  * depend on timing. Undo is measured as imports per minute that emptied a
- * non-empty command stack and the undo depth at each local edit; at the end
+ * non-empty command stack and the undo steps held at each local edit; at the end
  * an undo of everything the page can undo may revert only the page's own
  * edits since its last import.
  *

@@ -461,7 +461,7 @@ epic's Stage A criteria: no silent loss, no lost edit of another element, no
 peer change reverted, every edit in its own element, the canvas showing the
 document, no editor error, and undo reverting only the page's own edits. Loss
 counts and the undo figures (imports per minute that cleared the undo
-history, the undo depth at each edit) are reported, not asserted.
+history, the undo steps held at each edit) are reported, not asserted.
 
 Two deterministic parts run in every `yarn test` and PR. The real-time part
 is skipped unless `VITE_PEER_SIM=1`; run it on an otherwise idle machine:

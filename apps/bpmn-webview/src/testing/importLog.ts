@@ -6,7 +6,7 @@ import type { SurfaceServices } from "./surfaceServices";
 export interface ImportRecord {
     /** The host revision whose text the page imports; -1 for a text the host never held. */
     readonly revision: number;
-    /** The page's undoable edits when the import began, which the import clears. */
+    /** The undo steps the page held when the import began, which the import clears. */
     readonly undoDepth: number;
     /** `performance.now()` when the import began. */
     readonly startedAt: number;
@@ -15,7 +15,14 @@ export interface ImportRecord {
 }
 
 interface CommandStackInternals {
+    readonly _stack: ReadonlyArray<{ readonly id: unknown }>;
     readonly _stackIdx: number;
+}
+
+// One undo reverts every command of one id: an edit and those it nests.
+function undoStepsOf(commandStack: CommandStackInternals): number {
+    const undoable = commandStack._stack.slice(0, commandStack._stackIdx + 1);
+    return new Set(undoable.map((action) => action.id)).size;
 }
 
 /** Every import of the live surface, and the host revision the page shows. */
@@ -35,7 +42,7 @@ export class ImportLog {
             this.records.push({
                 revision:
                     host.history.findLast((version) => version.text === event.xml)?.revision ?? -1,
-                undoDepth: commandStack._stackIdx + 1,
+                undoDepth: undoStepsOf(commandStack),
                 startedAt: performance.now(),
             });
         });
@@ -58,9 +65,9 @@ export class ImportLog {
         return this.represented;
     }
 
-    /** The edits the page can undo now. */
+    /** The undo steps the page holds now. */
     get undoDepth(): number {
-        return this.commandStack._stackIdx + 1;
+        return undoStepsOf(this.commandStack);
     }
 
     /** Imports that cleared edits the page could still undo. */
