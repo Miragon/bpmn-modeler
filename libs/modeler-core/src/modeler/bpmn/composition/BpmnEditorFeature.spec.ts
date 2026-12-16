@@ -44,6 +44,7 @@ import { QuestionQueue } from "../../../kernel/service/QuestionQueue";
 import { EditorSessionParticipant } from "../../../editorSession/domain/EditorSessionParticipant";
 import { NOTICE_DELAY_MS } from "../../../editorSession/domain/droppedEditFold";
 import { DocumentFlushService } from "../../../editorSession/service/DocumentFlushService";
+import { PARK_FLUSH_TIMEOUT_MS } from "../../../editorSession/service/HiddenPageParking";
 import { PendingEditsFlush } from "../../../editorSession/service/PendingEditsFlush";
 import { MessageRoute } from "../../../editorSession/service/WebviewMessageRouter";
 import { DocumentRenderParticipant } from "../../../editorSession/service/DocumentRenderParticipant";
@@ -1638,6 +1639,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             { bootedAt = 0, importMs }: { bootedAt?: number; importMs?: number } = {},
         ) {
             let read = bootedAt;
+            const takenAhead = new Set<FakeEditorHandle["posted"][number]>();
             let xml = "";
             let revision = 0;
             let base: string | undefined;
@@ -1647,6 +1649,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 xml = content;
             };
             const take = (message: FakeEditorHandle["posted"][number]): void => {
+                if (takenAhead.has(message)) return;
                 if (message instanceof BpmnFileQuery) {
                     xml = message.content ?? "";
                     revision = message.documentRevision ?? 0;
@@ -1686,6 +1689,18 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         const message = editor.posted[read++];
                         if (!(message instanceof BpmnFileQuery)) take(message);
                         else if (message.documentRevision === revision) return take(message);
+                    }
+                },
+                /** Takes the script edits posted to the page while its import of a file posted before them waits for its hidden window. */
+                takeEditsAhead(): void {
+                    for (const message of editor.posted.slice(read)) {
+                        if (
+                            message instanceof UpdateScriptContentQuery &&
+                            !takenAhead.has(message)
+                        ) {
+                            take(message);
+                            takenAhead.add(message);
+                        }
                     }
                 },
                 /** An edit the user made in the page. */
@@ -2279,6 +2294,45 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                     ).toBe(editor.content);
                     expect(await noticesAfter(opened)).toEqual([]);
                 });
+
+                // The page's import of the core's write waits for its hidden window: it would apply the edit to its older text.
+                it.each(["the flush timed out", "the tab was shown meanwhile"])(
+                    "writes the next tab edit into the document once the park gave up after the core wrote one (%s)",
+                    async (why) => {
+                        const opened = await openSlowPage();
+                        const { host, editor, page } = opened;
+                        editor.hidePage({ keep: true });
+                        await outsideChange(
+                            opened,
+                            renamed(scripted("edit 0"), "Check order", "Verify order"),
+                        );
+                        const flush = editor
+                            .postedOfType<FlushDocumentQuery>("FlushDocumentQuery")
+                            .at(-1)!;
+                        await typeInTab(opened, "edit 1");
+                        if (why === "the flush timed out") {
+                            await vi.advanceTimersByTimeAsync(PARK_FLUSH_TIMEOUT_MS);
+                        } else {
+                            editor.showPage();
+                            editor.hidePage({ keep: true });
+                            editor.receive(
+                                new DocumentFlushedCommand(flush.token, undefined, "clean", 0),
+                            );
+                            await settled();
+                        }
+                        await host.store.waitForEditorQueue(editor.id);
+
+                        await typeInTab(opened, "edit 2");
+                        page.takeEditsAhead();
+                        await settled();
+                        await host.store.waitForEditorQueue(editor.id);
+
+                        expect(editor.parkCount).toBe(0);
+                        expect(scriptOf(editor.content)).toBe("edit 2");
+                        expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
+                        expect(await noticesAfter(opened)).toEqual([]);
+                    },
+                );
 
                 it("unlocks the field of a tab closed while the park flushes on the page the park kept since its tab was shown", async () => {
                     const opened = await openSlowPage();
