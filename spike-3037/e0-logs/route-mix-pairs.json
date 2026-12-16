@@ -1,0 +1,1350 @@
+{
+  "strategy": "ourHost",
+  "source": "/tmp/claude-1000/-home-dev-orca-workspaces-bpmn-modeler-volute/5c4012ff-8074-4c0f-a8f8-c026f1c2d103/scratchpad/e0/pairs-all.jsonl",
+  "models": {
+    "small": {
+      "flows": {
+        "Flow_ToCheck": [
+          "StartEvent_OrderReceived",
+          "Task_CheckOrder"
+        ],
+        "Flow_ToShip": [
+          "Task_CheckOrder",
+          "Task_ShipOrder"
+        ],
+        "Flow_ToEnd": [
+          "Task_ShipOrder",
+          "EndEvent_OrderShipped"
+        ]
+      },
+      "silentMix": [
+        {
+          "local": "move EndEvent_OrderShipped",
+          "peer": "move Task_ShipOrder",
+          "class": "move/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move EndEvent_OrderShipped",
+          "peer": "waypoint Flow_ToEnd",
+          "class": "move/waypoint",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_OrderReceived",
+          "peer": "move Task_CheckOrder",
+          "class": "move/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_OrderReceived",
+          "peer": "waypoint Flow_ToCheck",
+          "class": "move/waypoint",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "move StartEvent_OrderReceived",
+          "class": "move/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "move Task_ShipOrder",
+          "class": "move/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "waypoint Flow_ToCheck",
+          "class": "move/waypoint",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "waypoint Flow_ToShip",
+          "class": "move/waypoint",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "move EndEvent_OrderShipped",
+          "class": "move/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "move Task_CheckOrder",
+          "class": "move/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "waypoint Flow_ToEnd",
+          "class": "move/waypoint",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "waypoint Flow_ToShip",
+          "class": "move/waypoint",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToCheck",
+          "peer": "move StartEvent_OrderReceived",
+          "class": "waypoint/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToCheck",
+          "peer": "move Task_CheckOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToEnd",
+          "peer": "move EndEvent_OrderShipped",
+          "class": "waypoint/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToEnd",
+          "peer": "move Task_ShipOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToShip",
+          "peer": "move Task_CheckOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToShip",
+          "peer": "move Task_ShipOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        }
+      ],
+      "routePairs": [
+        {
+          "local": "move EndEvent_OrderShipped",
+          "peer": "move Task_ShipOrder",
+          "class": "move/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move EndEvent_OrderShipped",
+          "peer": "waypoint Flow_ToEnd",
+          "class": "move/waypoint",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_OrderReceived",
+          "peer": "move Task_CheckOrder",
+          "class": "move/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_OrderReceived",
+          "peer": "waypoint Flow_ToCheck",
+          "class": "move/waypoint",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "move StartEvent_OrderReceived",
+          "class": "move/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "move Task_ShipOrder",
+          "class": "move/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "waypoint Flow_ToCheck",
+          "class": "move/waypoint",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_CheckOrder",
+          "peer": "waypoint Flow_ToShip",
+          "class": "move/waypoint",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "move EndEvent_OrderShipped",
+          "class": "move/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "move Task_CheckOrder",
+          "class": "move/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "waypoint Flow_ToEnd",
+          "class": "move/waypoint",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_ShipOrder",
+          "peer": "waypoint Flow_ToShip",
+          "class": "move/waypoint",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToCheck",
+          "peer": "move StartEvent_OrderReceived",
+          "class": "waypoint/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToCheck",
+          "peer": "move Task_CheckOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToCheck",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToCheck.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToEnd",
+          "peer": "move EndEvent_OrderShipped",
+          "class": "waypoint/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToEnd",
+          "peer": "move Task_ShipOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToEnd",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToEnd.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToShip",
+          "peer": "move Task_CheckOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_ToShip",
+          "peer": "move Task_ShipOrder",
+          "class": "waypoint/move",
+          "flow": "Flow_ToShip",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_ToShip.di.waypoint[]=neither"
+        }
+      ]
+    },
+    "lanes": {
+      "flows": {
+        "Flow_1": [
+          "StartEvent_Received",
+          "Task_Check"
+        ],
+        "Flow_2": [
+          "Task_Check",
+          "Task_Ship"
+        ],
+        "Flow_3": [
+          "Task_Ship",
+          "EndEvent_Shipped"
+        ]
+      },
+      "silentMix": [
+        {
+          "local": "move EndEvent_Shipped",
+          "peer": "move Task_Ship",
+          "class": "move/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "move EndEvent_Shipped",
+          "peer": "waypoint Flow_3",
+          "class": "move/waypoint",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "move Task_Check",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "move StartEvent_Received",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "move Task_Ship",
+          "class": "move/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "waypoint Flow_2",
+          "class": "move/waypoint",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "move EndEvent_Shipped",
+          "class": "move/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "move Task_Check",
+          "class": "move/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "waypoint Flow_2",
+          "class": "move/waypoint",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "waypoint Flow_3",
+          "class": "move/waypoint",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move StartEvent_Received",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move Task_Check",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_2",
+          "peer": "move Task_Check",
+          "class": "waypoint/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_2",
+          "peer": "move Task_Ship",
+          "class": "waypoint/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_3",
+          "peer": "move EndEvent_Shipped",
+          "class": "waypoint/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_3",
+          "peer": "move Task_Ship",
+          "class": "waypoint/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        }
+      ],
+      "routePairs": [
+        {
+          "local": "move EndEvent_Shipped",
+          "peer": "move Task_Ship",
+          "class": "move/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "move EndEvent_Shipped",
+          "peer": "waypoint Flow_3",
+          "class": "move/waypoint",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "move Task_Check",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "move StartEvent_Received",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "move Task_Ship",
+          "class": "move/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Check",
+          "peer": "waypoint Flow_2",
+          "class": "move/waypoint",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "move EndEvent_Shipped",
+          "class": "move/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "move Task_Check",
+          "class": "move/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "waypoint Flow_2",
+          "class": "move/waypoint",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Ship",
+          "peer": "waypoint Flow_3",
+          "class": "move/waypoint",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move StartEvent_Received",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move Task_Check",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_2",
+          "peer": "move Task_Check",
+          "class": "waypoint/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_2",
+          "peer": "move Task_Ship",
+          "class": "waypoint/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_3",
+          "peer": "move EndEvent_Shipped",
+          "class": "waypoint/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_3",
+          "peer": "move Task_Ship",
+          "class": "waypoint/move",
+          "flow": "Flow_3",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=neither"
+        }
+      ]
+    },
+    "gateway": {
+      "flows": {
+        "Flow_1": [
+          "StartEvent_Received",
+          "Task_Review"
+        ],
+        "Flow_2": [
+          "Task_Review",
+          "Gateway_Approved"
+        ],
+        "Flow_3": [
+          "Gateway_Approved",
+          "Task_Fulfil"
+        ],
+        "Flow_4": [
+          "Task_Fulfil",
+          "EndEvent_Fulfilled"
+        ],
+        "Flow_5": [
+          "Gateway_Approved",
+          "EndEvent_Rejected"
+        ]
+      },
+      "silentMix": [
+        {
+          "local": "move EndEvent_Fulfilled",
+          "peer": "move Task_Fulfil",
+          "class": "move/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move EndEvent_Fulfilled",
+          "peer": "waypoint Flow_4",
+          "class": "move/waypoint",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Gateway_Approved",
+          "peer": "waypoint Flow_2",
+          "class": "move/waypoint",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "move Task_Review",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Fulfil",
+          "peer": "move EndEvent_Fulfilled",
+          "class": "move/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Fulfil",
+          "peer": "waypoint Flow_4",
+          "class": "move/waypoint",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Review",
+          "peer": "move StartEvent_Received",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Review",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move StartEvent_Received",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move Task_Review",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_2",
+          "peer": "move Gateway_Approved",
+          "class": "waypoint/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_4",
+          "peer": "move EndEvent_Fulfilled",
+          "class": "waypoint/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_4",
+          "peer": "move Task_Fulfil",
+          "class": "waypoint/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        }
+      ],
+      "routePairs": [
+        {
+          "local": "move EndEvent_Fulfilled",
+          "peer": "move Task_Fulfil",
+          "class": "move/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move EndEvent_Fulfilled",
+          "peer": "waypoint Flow_4",
+          "class": "move/waypoint",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move EndEvent_Rejected",
+          "peer": "move Gateway_Approved",
+          "class": "move/move",
+          "flow": "Flow_5",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:EndEvent_Rejected.di.Bounds",
+          "clash": "Flow_5.di.waypoint[]=peer"
+        },
+        {
+          "local": "move EndEvent_Rejected",
+          "peer": "waypoint Flow_5",
+          "class": "move/waypoint",
+          "flow": "Flow_5",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:EndEvent_Rejected.di.Bounds",
+          "clash": "Flow_5.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Gateway_Approved",
+          "peer": "move EndEvent_Rejected",
+          "class": "move/move",
+          "flow": "Flow_5",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Gateway_Approved.di.Bounds",
+          "clash": "Flow_5.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Gateway_Approved",
+          "peer": "move Task_Fulfil",
+          "class": "move/move",
+          "flow": "Flow_3",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_2.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds",
+          "clash": "Flow_3.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Gateway_Approved",
+          "peer": "move Task_Review",
+          "class": "move/move",
+          "flow": "Flow_2",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_3.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds",
+          "clash": "Flow_2.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Gateway_Approved",
+          "peer": "waypoint Flow_2",
+          "class": "move/waypoint",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Gateway_Approved",
+          "peer": "waypoint Flow_3",
+          "class": "move/waypoint",
+          "flow": "Flow_3",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_2.di.waypoint[],local:Flow_5.di.waypoint[],local:Gateway_Approved.di.Bounds",
+          "clash": "Flow_3.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Gateway_Approved",
+          "peer": "waypoint Flow_5",
+          "class": "move/waypoint",
+          "flow": "Flow_5",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_2.di.waypoint[],local:Flow_3.di.waypoint[],local:Gateway_Approved.di.Bounds",
+          "clash": "Flow_5.di.waypoint[]=peer"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "move Task_Review",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move StartEvent_Received",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Fulfil",
+          "peer": "move EndEvent_Fulfilled",
+          "class": "move/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Fulfil",
+          "peer": "move Gateway_Approved",
+          "class": "move/move",
+          "flow": "Flow_3",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_4.di.waypoint[],local:Task_Fulfil.di.Bounds",
+          "clash": "Flow_3.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Task_Fulfil",
+          "peer": "waypoint Flow_3",
+          "class": "move/waypoint",
+          "flow": "Flow_3",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_4.di.waypoint[],local:Task_Fulfil.di.Bounds",
+          "clash": "Flow_3.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Task_Fulfil",
+          "peer": "waypoint Flow_4",
+          "class": "move/waypoint",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Review",
+          "peer": "move Gateway_Approved",
+          "class": "move/move",
+          "flow": "Flow_2",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_1.di.waypoint[],local:Task_Review.di.Bounds",
+          "clash": "Flow_2.di.waypoint[]=peer"
+        },
+        {
+          "local": "move Task_Review",
+          "peer": "move StartEvent_Received",
+          "class": "move/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Review",
+          "peer": "waypoint Flow_1",
+          "class": "move/waypoint",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "move Task_Review",
+          "peer": "waypoint Flow_2",
+          "class": "move/waypoint",
+          "flow": "Flow_2",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "local:Flow_1.di.waypoint[],local:Task_Review.di.Bounds",
+          "clash": "Flow_2.di.waypoint[]=peer"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move StartEvent_Received",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_1",
+          "peer": "move Task_Review",
+          "class": "waypoint/move",
+          "flow": "Flow_1",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_1.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_2",
+          "peer": "move Gateway_Approved",
+          "class": "waypoint/move",
+          "flow": "Flow_2",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_2",
+          "peer": "move Task_Review",
+          "class": "waypoint/move",
+          "flow": "Flow_2",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "-",
+          "clash": "Flow_2.di.waypoint[]=peer"
+        },
+        {
+          "local": "waypoint Flow_3",
+          "peer": "move Gateway_Approved",
+          "class": "waypoint/move",
+          "flow": "Flow_3",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=peer"
+        },
+        {
+          "local": "waypoint Flow_3",
+          "peer": "move Task_Fulfil",
+          "class": "waypoint/move",
+          "flow": "Flow_3",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "-",
+          "clash": "Flow_3.di.waypoint[]=peer"
+        },
+        {
+          "local": "waypoint Flow_4",
+          "peer": "move EndEvent_Fulfilled",
+          "class": "waypoint/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_4",
+          "peer": "move Task_Fulfil",
+          "class": "waypoint/move",
+          "flow": "Flow_4",
+          "category": "silentMix",
+          "relation": "adjacent",
+          "outcome": "clean",
+          "lost": "-",
+          "clash": "Flow_4.di.waypoint[]=neither"
+        },
+        {
+          "local": "waypoint Flow_5",
+          "peer": "move EndEvent_Rejected",
+          "class": "waypoint/move",
+          "flow": "Flow_5",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "-",
+          "clash": "Flow_5.di.waypoint[]=peer"
+        },
+        {
+          "local": "waypoint Flow_5",
+          "peer": "move Gateway_Approved",
+          "class": "waypoint/move",
+          "flow": "Flow_5",
+          "category": "refused:sameLines",
+          "relation": "adjacent",
+          "outcome": "conflict",
+          "lost": "-",
+          "clash": "Flow_5.di.waypoint[]=peer"
+        }
+      ]
+    }
+  }
+}

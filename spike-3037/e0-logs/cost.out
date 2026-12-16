@@ -1,0 +1,12 @@
+run 1 19:27:17 load 0.17, 0.64, 0.64
+exit 0
+MERGE_COST {"nodes":500,"characters":281011,"firstMs":93,"cleanMedianMs":45,"cleanMaxMs":60,"warningMedianMs":66,"warningMaxMs":69,"routeMedianMs":40,"routeMaxMs":56}
+MERGE_COST {"nodes":2000,"characters":1142161,"firstMs":144,"cleanMedianMs":139,"cleanMaxMs":148,"warningMedianMs":276,"warningMaxMs":309,"routeMedianMs":163,"routeMaxMs":175}
+run 2 19:27:26 load 0.45, 0.69, 0.66
+exit 0
+MERGE_COST {"nodes":500,"characters":281011,"firstMs":83,"cleanMedianMs":36,"cleanMaxMs":46,"warningMedianMs":62,"warningMaxMs":67,"routeMedianMs":40,"routeMaxMs":56}
+MERGE_COST {"nodes":2000,"characters":1142161,"firstMs":145,"cleanMedianMs":137,"cleanMaxMs":144,"warningMedianMs":258,"warningMaxMs":286,"routeMedianMs":159,"routeMaxMs":177}
+run 3 19:27:34 load 0.49, 0.69, 0.66
+exit 0
+MERGE_COST {"nodes":500,"characters":281011,"firstMs":90,"cleanMedianMs":38,"cleanMaxMs":48,"warningMedianMs":67,"warningMaxMs":81,"routeMedianMs":43,"routeMaxMs":60}
+MERGE_COST {"nodes":2000,"characters":1142161,"firstMs":136,"cleanMedianMs":136,"cleanMaxMs":147,"warningMedianMs":270,"warningMaxMs":301,"routeMedianMs":173,"routeMaxMs":179}

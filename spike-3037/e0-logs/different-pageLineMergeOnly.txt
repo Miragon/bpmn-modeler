@@ -1,0 +1,38 @@
+== small pageLineMergeOnly different-element properties: {'same': 696}
+== small pageLineMergeOnly different-element misplaced (strategy, today): {('placed', 'placed'): 696}
+   strategy misplaced 0: new (today placed) 0, misplaced today too 0, today unchecked 0; fixed (today misplaced, strategy placed) 0
+== lanes pageLineMergeOnly different-element properties: {'same': 696}
+== lanes pageLineMergeOnly different-element misplaced (strategy, today): {('placed', 'placed'): 694, ('misplaced', 'misplaced'): 2}
+   strategy misplaced 2: new (today placed) 0, misplaced today too 2, today unchecked 0; fixed (today misplaced, strategy placed) 0
+    append Task_Ship x append StartEvent_Received (apart): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    append Task_Ship x append Task_Check (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+== gateway pageLineMergeOnly different-element properties: {'same': 1972}
+== gateway pageLineMergeOnly different-element misplaced (strategy, today): {('placed', 'placed'): 1945, ('misplaced', 'misplaced'): 27}
+   strategy misplaced 27: new (today placed) 0, misplaced today too 27, today unchecked 0; fixed (today misplaced, strategy placed) 0
+    move EndEvent_Rejected x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move EndEvent_Rejected x label Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move EndEvent_Rejected x waypoint Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move EndEvent_Rejected x labelMove Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x move EndEvent_Rejected (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x label Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x label Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x waypoint Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x waypoint Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x labelMove Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Gateway_Approved x labelMove Flow_5 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x label Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x waypoint Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Fulfil x labelMove Flow_3 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Review x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    move Task_Review x waypoint Flow_2 (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    rename Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    rename Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    label Flow_3 x move Gateway_Approved (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    label Flow_3 x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    documentation Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    documentation Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    attribute Gateway_Approved x move Task_Fulfil (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)
+    attribute Gateway_Approved x move Task_Review (adjacent): strategy misplaced, today misplaced (from pageLineMergeOnly, ourHost conflict)

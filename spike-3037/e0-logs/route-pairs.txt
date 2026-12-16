@@ -1,0 +1,68 @@
+== small ourHost: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+     silentMix move/move      move EndEvent_OrderShipped x move Task_ShipOrder (Flow_ToEnd)
+     silentMix move/waypoint  move EndEvent_OrderShipped x waypoint Flow_ToEnd (Flow_ToEnd)
+     silentMix move/move      move StartEvent_OrderReceived x move Task_CheckOrder (Flow_ToCheck)
+     silentMix move/waypoint  move StartEvent_OrderReceived x waypoint Flow_ToCheck (Flow_ToCheck)
+     silentMix move/move      move Task_CheckOrder x move StartEvent_OrderReceived (Flow_ToCheck)
+     silentMix move/move      move Task_CheckOrder x move Task_ShipOrder (Flow_ToShip)
+     silentMix move/waypoint  move Task_CheckOrder x waypoint Flow_ToCheck (Flow_ToCheck)
+     silentMix move/waypoint  move Task_CheckOrder x waypoint Flow_ToShip (Flow_ToShip)
+     silentMix move/move      move Task_ShipOrder x move EndEvent_OrderShipped (Flow_ToEnd)
+     silentMix move/move      move Task_ShipOrder x move Task_CheckOrder (Flow_ToShip)
+     silentMix move/waypoint  move Task_ShipOrder x waypoint Flow_ToEnd (Flow_ToEnd)
+     silentMix move/waypoint  move Task_ShipOrder x waypoint Flow_ToShip (Flow_ToShip)
+     silentMix waypoint/move  waypoint Flow_ToCheck x move StartEvent_OrderReceived (Flow_ToCheck)
+     silentMix waypoint/move  waypoint Flow_ToCheck x move Task_CheckOrder (Flow_ToCheck)
+     silentMix waypoint/move  waypoint Flow_ToEnd x move EndEvent_OrderShipped (Flow_ToEnd)
+     silentMix waypoint/move  waypoint Flow_ToEnd x move Task_ShipOrder (Flow_ToEnd)
+     silentMix waypoint/move  waypoint Flow_ToShip x move Task_CheckOrder (Flow_ToShip)
+     silentMix waypoint/move  waypoint Flow_ToShip x move Task_ShipOrder (Flow_ToShip)
+== lanes ourHost: 18 route pairs at the two ends of one flow
+   move/move      {'silentMix': 6}
+   move/waypoint  {'silentMix': 6}
+   waypoint/move  {'silentMix': 6}
+   other merged rows with a mixed value (any relation): 0
+   total {'silentMix': 18}
+     silentMix move/move      move EndEvent_Shipped x move Task_Ship (Flow_3)
+     silentMix move/waypoint  move EndEvent_Shipped x waypoint Flow_3 (Flow_3)
+     silentMix move/move      move StartEvent_Received x move Task_Check (Flow_1)
+     silentMix move/waypoint  move StartEvent_Received x waypoint Flow_1 (Flow_1)
+     silentMix move/move      move Task_Check x move StartEvent_Received (Flow_1)
+     silentMix move/move      move Task_Check x move Task_Ship (Flow_2)
+     silentMix move/waypoint  move Task_Check x waypoint Flow_1 (Flow_1)
+     silentMix move/waypoint  move Task_Check x waypoint Flow_2 (Flow_2)
+     silentMix move/move      move Task_Ship x move EndEvent_Shipped (Flow_3)
+     silentMix move/move      move Task_Ship x move Task_Check (Flow_2)
+     silentMix move/waypoint  move Task_Ship x waypoint Flow_2 (Flow_2)
+     silentMix move/waypoint  move Task_Ship x waypoint Flow_3 (Flow_3)
+     silentMix waypoint/move  waypoint Flow_1 x move StartEvent_Received (Flow_1)
+     silentMix waypoint/move  waypoint Flow_1 x move Task_Check (Flow_1)
+     silentMix waypoint/move  waypoint Flow_2 x move Task_Check (Flow_2)
+     silentMix waypoint/move  waypoint Flow_2 x move Task_Ship (Flow_2)
+     silentMix waypoint/move  waypoint Flow_3 x move EndEvent_Shipped (Flow_3)
+     silentMix waypoint/move  waypoint Flow_3 x move Task_Ship (Flow_3)
+== gateway ourHost: 30 route pairs at the two ends of one flow
+   move/move      {'refused:sameLines': 6, 'silentMix': 4}
+   move/waypoint  {'refused:sameLines': 5, 'silentMix': 5}
+   waypoint/move  {'refused:sameLines': 5, 'silentMix': 5}
+   other merged rows with a mixed value (any relation): 0
+   total {'refused:sameLines': 16, 'silentMix': 14}
+     silentMix move/move      move EndEvent_Fulfilled x move Task_Fulfil (Flow_4)
+     silentMix move/waypoint  move EndEvent_Fulfilled x waypoint Flow_4 (Flow_4)
+     silentMix move/waypoint  move Gateway_Approved x waypoint Flow_2 (Flow_2)
+     silentMix move/move      move StartEvent_Received x move Task_Review (Flow_1)
+     silentMix move/waypoint  move StartEvent_Received x waypoint Flow_1 (Flow_1)
+     silentMix move/move      move Task_Fulfil x move EndEvent_Fulfilled (Flow_4)
+     silentMix move/waypoint  move Task_Fulfil x waypoint Flow_4 (Flow_4)
+     silentMix move/move      move Task_Review x move StartEvent_Received (Flow_1)
+     silentMix move/waypoint  move Task_Review x waypoint Flow_1 (Flow_1)
+     silentMix waypoint/move  waypoint Flow_1 x move StartEvent_Received (Flow_1)
+     silentMix waypoint/move  waypoint Flow_1 x move Task_Review (Flow_1)
+     silentMix waypoint/move  waypoint Flow_2 x move Gateway_Approved (Flow_2)
+     silentMix waypoint/move  waypoint Flow_4 x move EndEvent_Fulfilled (Flow_4)
+     silentMix waypoint/move  waypoint Flow_4 x move Task_Fulfil (Flow_4)

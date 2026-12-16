@@ -1,0 +1,51 @@
+== model small (pageS 537)
+  proof pageLineMergeOnly vs ourHost: {'pairs': 841, 'same lost+clash+refusal': 841, 'same lost+clash (raw ids)': 836, 'ourHost refused': 64, 'page host dropped': 64, 'hostDiffers': 2, 'baseWrong': 0, 'openedDiffers': 0, 'madeDiffers': 87, 'firstSyncAt mismatch': 0}
+  composite: no none rows
+  gates pageLineMergeOnly (841 rows): {'SILENT mixed value': 18, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 2, 'local lost (same)': 38, 'madeDiffers': 87, 'openedDiffers': 0}
+    SILENT mixed value: move EndEvent_OrderShipped x move Task_ShipOrder: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_OrderShipped x waypoint Flow_ToEnd: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_OrderReceived x move Task_CheckOrder: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_OrderReceived x waypoint Flow_ToCheck: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x move StartEvent_OrderReceived: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x move Task_ShipOrder: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x waypoint Flow_ToCheck: Flow_ToCheck.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_CheckOrder x waypoint Flow_ToShip: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x move EndEvent_OrderShipped: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x move Task_CheckOrder: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x waypoint Flow_ToEnd: Flow_ToEnd.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_ShipOrder x waypoint Flow_ToShip: Flow_ToShip.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 6 more
+== model lanes (pageS 535)
+  proof pageLineMergeOnly vs ourHost: {'pairs': 841, 'same lost+clash+refusal': 841, 'same lost+clash (raw ids)': 834, 'ourHost refused': 66, 'page host dropped': 66, 'hostDiffers': 2, 'baseWrong': 0, 'openedDiffers': 0, 'madeDiffers': 87, 'firstSyncAt mismatch': 0}
+  composite: no none rows
+  gates pageLineMergeOnly (841 rows): {'SILENT mixed value': 18, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 2, 'local lost (adjacent)': 1, 'local lost (apart)': 1, 'local lost (same)': 38, 'madeDiffers': 87, 'openedDiffers': 0}
+    SILENT mixed value: move EndEvent_Shipped x move Task_Ship: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_Shipped x waypoint Flow_3: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x move Task_Check: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x move Task_Ship: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Check x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x move EndEvent_Shipped: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x move Task_Check: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Ship x waypoint Flow_3: Flow_3.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 6 more
+== model gateway (pageS 1372)
+  proof pageLineMergeOnly vs ourHost: {'pairs': 2209, 'same lost+clash+refusal': 2209, 'same lost+clash (raw ids)': 2201, 'ourHost refused': 178, 'page host dropped': 178, 'hostDiffers': 1, 'baseWrong': 0, 'openedDiffers': 0, 'madeDiffers': 188, 'firstSyncAt mismatch': 0}
+  composite: no none rows
+  gates pageLineMergeOnly (2209 rows): {'SILENT mixed value': 14, 'baseWrong': 0, 'firstSyncAt mismatch': 0, 'hostDiffers': 1, 'local lost (adjacent)': 31, 'local lost (same)': 98, 'madeDiffers': 188, 'openedDiffers': 0}
+    SILENT mixed value: move EndEvent_Fulfilled x move Task_Fulfil: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move EndEvent_Fulfilled x waypoint Flow_4: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Gateway_Approved x waypoint Flow_2: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x move Task_Review: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move StartEvent_Received x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Fulfil x move EndEvent_Fulfilled: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Fulfil x waypoint Flow_4: Flow_4.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Review x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: move Task_Review x waypoint Flow_1: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_1 x move StartEvent_Received: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_1 x move Task_Review: Flow_1.di.waypoint[]=neither | host=merged
+    SILENT mixed value: waypoint Flow_2 x move Gateway_Approved: Flow_2.di.waypoint[]=neither | host=merged
+    SILENT mixed value: ... 2 more
