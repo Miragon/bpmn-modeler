@@ -471,8 +471,8 @@ export class EditorSessionStore {
      * Posts a message that edits the page's diagram as
      * {@link postUnlessUnloaded} does, to a page that takes edits. While a
      * park flushes the page, an edit it took would go with it once the host
-     * blanks it; a page that has not imported the core's last write of its
-     * edits would sync the edit over it. The edit answers `unloaded` then,
+     * blanks it; a page that has not imported the text the core left when it
+     * handled an edit would sync the edit over that text. The edit answers `unloaded` then,
      * and the caller writes it into the document itself. `waitsForPark`
      * waits for the park to end first: it is posted to the page the park
      * kept, if that page takes edits, and answers `unloaded` otherwise.
@@ -500,8 +500,9 @@ export class EditorSessionStore {
     }
 
     /**
-     * Whether the page imported the core's last write of its edits, if any:
-     * one that did not still holds, and reports, an older text.
+     * Whether the page imported the text the core left when it last handled
+     * an edit, if it did: one that did not still holds, and reports, an
+     * older text.
      */
     pageTakesEdits(editorId: string): boolean {
         const handle = this.editors.get(editorId);
@@ -628,10 +629,10 @@ export class EditorSessionStore {
         if (state) state.imports = state.imports.imported(documentRevision, importMs);
     }
 
-    /** The core wrote an edit its page did not take at the document's current revision. */
-    coreWroteEdit(editorId: string, session: object): void {
+    /** The core handled an edit its page did not take, and left the document at its current revision. */
+    coreHandledEdit(editorId: string, session: object): void {
         const state = this.stateOf(editorId, session);
-        if (state) state.imports = state.imports.coreWroteEdit(state.hostDocumentRevision);
+        if (state) state.imports = state.imports.coreHandled(state.hostDocumentRevision);
     }
 
     /** The editor's page booted: a page that reloaded or was parked takes posts again. */

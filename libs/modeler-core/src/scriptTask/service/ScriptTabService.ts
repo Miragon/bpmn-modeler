@@ -126,10 +126,10 @@ export class ScriptTabService {
 
     /**
      * The model side wins: a changed script replaces what its tab holds, a
-     * removed one closes it. A page that has not imported the core's last
-     * write of its edits reports an import of that write or of an older
-     * text, so the document's script stands for its report, and leaves the
-     * tab as it is where the script came from the tab.
+     * removed one closes it. A page that has not imported the text the core
+     * left when it handled an edit reports an import of an older text, so the
+     * document's script stands for its report, and leaves the tab as it is
+     * where the script came from the tab.
      */
     async applyModelChange(editorId: string, change: ScriptSourceChange): Promise<void> {
         const found = this.tabs.find(editorId, change);

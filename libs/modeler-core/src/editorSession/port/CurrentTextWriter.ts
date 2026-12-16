@@ -24,7 +24,8 @@ export interface CurrentTextWriter {
      * writes the text it returns at that text's revision, advances the
      * revision and renders it. A write the document moved past runs `rewrite`
      * again on the newer text, so it never writes over a change it did not see.
-     * The page takes edits again once it imported the write.
+     * Whatever its outcome, failures included, the page takes edits again only
+     * once it imported the text the document is left at, or booted.
      */
     rewriteCurrentText<T>(
         editorId: string,

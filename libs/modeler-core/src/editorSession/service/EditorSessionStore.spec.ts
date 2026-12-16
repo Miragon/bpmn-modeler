@@ -1230,7 +1230,7 @@ describe("EditorSessionStore", () => {
             await expect(store.postUnlessUnloaded(A_ID, anotherCommand)).resolves.toBe("unloaded");
         });
 
-        describe("after the core wrote an edit the page did not take", () => {
+        describe("after the core handled an edit the page did not take", () => {
             /** The core wrote an edit at revision 2 while a park flushed the page, and the park gave up. */
             async function behindTheCore() {
                 const opened = await openImported();
@@ -1239,7 +1239,7 @@ describe("EditorSessionStore", () => {
                 store.beginPark(A_ID, session);
                 store.markHostDocumentUpdated(A_ID);
                 store.markHostDocumentUpdated(A_ID);
-                store.coreWroteEdit(A_ID, session);
+                store.coreHandledEdit(A_ID, session);
                 store.abortPark(A_ID, session);
                 return opened;
             }
@@ -1293,7 +1293,7 @@ describe("EditorSessionStore", () => {
                 store.pageAskedForDocument(A_ID);
                 store.markHostDocumentUpdated(A_ID);
 
-                store.coreWroteEdit(A_ID, session);
+                store.coreHandledEdit(A_ID, session);
 
                 await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("unloaded");
             });
@@ -1303,7 +1303,7 @@ describe("EditorSessionStore", () => {
                 const replacement = new FakeEditorHandle(A_PATH);
                 store.register(replacement);
 
-                store.coreWroteEdit(A_ID, session);
+                store.coreHandledEdit(A_ID, session);
 
                 await expect(store.postEdit(A_ID, anotherCommand)).resolves.toBe("sent");
             });
