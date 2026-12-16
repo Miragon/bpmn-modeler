@@ -450,6 +450,45 @@ its retry is not silent: the run's log, a warning on the pull request and the
 job summary name it as flaky. The playground suite does not retry, because a
 row's second attempt would start from the allowances its first one stored.
 
+### Crossing simulation
+
+The crossing simulation measures what live sync does to a person's edits
+while peers write the same file: a seeded schedule of renames, moves,
+appends, documentation, bend points, replaced task types and removes, the
+local edits made through bpmn-js in the real BPMN webview, the peers' as
+text into an emulated extension host. Each run fails on the collaboration
+epic's Stage A criteria: no silent loss, no lost edit of another element, no
+peer change reverted, every edit in its own element, the canvas showing the
+document, no editor error, and undo reverting only the page's own edits. Loss
+counts and the undo figures (imports per minute that cleared the undo
+history, the undo depth at each edit) are reported, not asserted.
+
+Two deterministic parts run in every `yarn test` and PR. The real-time part
+is skipped unless `VITE_PEER_SIM=1`; run it on an otherwise idle machine:
+
+```bash
+VITE_PEER_SIM=1 VITE_PEER_SIM_ONLY='^small-n4-P3s-ours-clustered$' VITE_PEER_SIM_SEEDS=1 \
+  corepack yarn workspace @miragon/bpmn-modeler-webview test:crossing
+```
+
+`VITE_PEER_SIM_ONLY` picks configurations by name (`<model>-n<people>-P<seconds
+between a peer's writes>s-<serializer>`, `-clustered` where people work near
+each other), `VITE_PEER_SIM_SEEDS` takes a list or a range (`0-30`), and
+`VITE_PEER_SIM_OUT=<folder>` writes each run's result as JSON under
+`apps/bpmn-webview`. Each run also logs one `PEER_SIM_RESULT` line. One 60 s
+run takes about 70 s; the full list of variables is in the header of
+`apps/bpmn-webview/src/composition/peerChangeCrossingSim.browser.spec.ts`.
+
+The **Crossing simulation** workflow (`.github/workflows/crossing-sim.yml`,
+not a required check) runs the clustered small and 500-node configurations
+on seeds 1-3 every night and the uniform baseline of the small, 500-node and
+2000-node models on seeds 0-30 every Monday, one runner per configuration.
+Its job summary has one row per configuration, then the criteria each failed
+run missed; the result files are uploaded as an artifact. Start it by hand
+from the Actions tab with your own `only`, `seeds` and `duration-ms`. To
+look into a red run, replay its configuration and seed locally with the
+command above.
+
 ### Real-chain soak with designIQ
 
 `soak:real-chain` checks live sync with designIQ end to end: our packaged
@@ -771,6 +810,7 @@ Common types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`.
 |---------------------|----------------------------------------------------------|-------------------------------------------------------------------------------|
 | **Build**           | every push / PR                                          | lint → test → build, full install (apt-step for Theia native modules); when the bridge changes, the rule package gate smoke under the Bun pinned in `apps/modeler-bridge/.bun-version` |
 | **VS Code smoke**   | PR touching the extension or what it bundles, weekly, manual | packaged extension in a real VS Code (not a required check)             |
+| **Crossing simulation** | nightly, weekly, manual, PR touching it              | the real-time crossing simulation of live sync (not a required check)        |
 | **PR Labeler**      | PR opened / updated                                      | auto-labels PRs by changed workspace                                          |
 | **Prepare Release ***| manual (`workflow_dispatch`)                            | bump version, sanity build, commit, tag, create GitHub Release                |
 | **Publish ***       | `release: published` (or `workflow_dispatch` + dry-run)  | build artefact, attach to release, push to Marketplace / GitHub Release        |

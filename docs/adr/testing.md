@@ -1,7 +1,7 @@
 # Testing
 
 - Status: accepted
-- Last reviewed: 2026-12-07
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -39,31 +39,36 @@ uncovered. A separate Playwright test runner would duplicate the Vite module gra
 aliases and conventions.
 
 - The webview's browser specs boot its real `bootstrap` against an emulated
-  extension host in its `testing/`, which restates the core's revision, echo and
-  save-flush rules and designIQ's save policy, citing their lines: the core's
-  entries reach Node's `path`, a webview does not import the core, and designIQ is
-  another repository. The cost is drift no check catches, so the host's side keeps
-  its own specs. While a webview is live its error listener takes uncaught page
+  extension host in its `testing/`, which restates the core's revision, echo,
+  save-flush and dropped-edit notice rules and designIQ's save policy, citing their
+  lines: the core's entries reach Node's `path`, a webview does not import the core,
+  and designIQ is another repository. The cost is drift no check catches, so the
+  host's side keeps its own specs; only the notice fold is pinned to the core, by
+  `droppedEditFold.cases.json`, which both sides' specs read. While a webview is live its error listener takes uncaught page
   errors, which then fail no test unless a spec reads the ones it forwarded.
 - The crossing simulation (`peerChangeCrossingSim.browser.spec.ts`) runs on that
   harness and is skipped unless `VITE_PEER_SIM=1`: it runs in real time, about a
-  minute per run and hours for a baseline, and needs an idle machine. A spec
+  minute per run and hours for a baseline, and needs an idle runner. A spec
   rather than a script reuses the harness and the Vite module graph; it loads
-  its modules only once it runs, so a skipped file loads no webview. Two
-  deterministic parts run in every `test` and so in each PR's browser leg:
-  `peerChangeCrossingSteps` plays 28 seeded steps, each local edit crossing a
-  peer's write in a way forced by holding messages rather than by timing, and
-  judges the result against the epic's Stage A criteria. Its C9 check (undo
-  never reverts a peer's change) is narrow: every step ends in an import,
-  which clears the undo history, so its count of imports that cleared undo is
-  one per step by construction and undo can only take back one closing local
-  edit made after the last import. How often undo is lost in real use, which
-  only the timed simulation could count, is not measured yet.
-  `crossingMergeEdits` merges random pairs of real editor edits and checks
-  that each element stays as the side that changed it made it. They cost
-  about 30 s and 40 s of the leg on a loaded machine, and the kit they share
-  with the simulation is exercised in every PR. The timed simulation still
-  runs only for a measurement.
+  its modules only once it runs, so a skipped file loads no webview. Runs fail
+  on the epic's Stage A criteria, which hold in every interleaving if the
+  product is right; loss counts depend on timing and stay report-only. A loss
+  is visible only where a notice the emulated host showed names it. The
+  non-required [`crossing-sim.yml`](../../.github/workflows/crossing-sim.yml)
+  runs it nightly (clustered small and 500-node models, three seeds) and
+  weekly (the uniform baseline of three sizes, seeds 0-30), one runner per
+  configuration so no other test changes its crossings; a red run is a seed to
+  replay, not a gate.
+- Two deterministic parts run in every `test` and so in each PR's browser leg,
+  about 30 s and 40 s on a loaded machine: `peerChangeCrossingSteps` forces
+  each crossing by holding messages rather than by timing and judges 28 seeded
+  steps by the same criteria; `crossingMergeEdits` merges random pairs of real
+  editor edits and checks each element stays as the side that changed it made it.
+- C9 (undo never reverts a peer's change) undoes all the page can undo after
+  one closing local edit the document never gets; only the page's own edits
+  since its last import may change. The timed runs count imports per minute
+  that cleared the undo history and the undo depth at each edit. VS Code's own
+  document undo (#3071) is out of reach: the emulated host has none.
 - Every workspace config resolves `@miragon/*` through the aliases
   [`vitest.shared.ts`](../../vitest.shared.ts) generates from `tsconfig.base.json`
   paths, so test resolution cannot drift from the build's. They are anchored
