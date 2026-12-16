@@ -542,16 +542,6 @@ export class EditorSessionStore {
     }
 
     /**
-     * Whether the page imported the text the core left when it last handled
-     * an edit, if it did: one that did not still holds, and reports, an
-     * older text.
-     */
-    pageTakesEdits(editorId: string): boolean {
-        const handle = this.editors.get(editorId);
-        return (handle && this.sessions.get(handle)?.imports.takesEdits) ?? true;
-    }
-
-    /**
      * Posts the document's render, marked hidden for a page kept hidden, which
      * imports it at the hidden cadence: the store reports
      * {@link subscribeToOwedPostEvent} once the page is shown, and the caller

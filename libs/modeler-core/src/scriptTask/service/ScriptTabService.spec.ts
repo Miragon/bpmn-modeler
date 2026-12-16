@@ -809,7 +809,7 @@ describe("ScriptTabService", () => {
             // The core handles another tab's edit while the page is parked: revision 1.
             host.store.markHostDocumentUpdated(diagram.id);
             host.store.coreHandledEdit(diagram.id, host.store.captureEditorSession(diagram.id)!);
-            const behind = !host.store.pageTakesEdits(diagram.id);
+            const behind = !(await host.pageTakesEdit(diagram.id));
             // File: Revert returns the script to what the tab opened on; the page imports it.
             diagram.content = scripted("x = 1");
             host.store.markHostDocumentUpdated(diagram.id);

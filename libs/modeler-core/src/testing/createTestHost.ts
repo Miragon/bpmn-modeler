@@ -1,3 +1,5 @@
+import { LanguageQuery } from "@miragon/bpmn-modeler-shared";
+
 import { EditorSessionParticipant } from "../editorSession/domain/EditorSessionParticipant";
 import { DroppedEditNotices } from "../editorSession/service/DroppedEditNotices";
 import { EditorSessionDocuments } from "../editorSession/service/EditorSessionDocuments";
@@ -134,6 +136,10 @@ export function createTestHost(options: TestHostOptions = {}) {
         },
         async reseedSession(editorId: string): Promise<void> {
             await lifecycles.get(editorId)?.reseed(editorId);
+        },
+        /** Whether an edit posted now reaches the editor's page, as a probe the page ignores shows. */
+        async pageTakesEdit(editorId: string): Promise<boolean> {
+            return (await store.postEdit(editorId, new LanguageQuery("en"))) === "sent";
         },
     };
 }

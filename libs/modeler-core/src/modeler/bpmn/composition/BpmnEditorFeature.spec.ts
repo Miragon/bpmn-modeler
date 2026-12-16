@@ -653,7 +653,7 @@ describe("BpmnEditorFeature", () => {
         await feature.router.dispatch(new DocumentImportedCommand(1, 1200), editor.id);
 
         expect(calls).toEqual(["script page imported"]);
-        expect(host.store.pageTakesEdits(editor.id)).toBe(true);
+        expect(await host.pageTakesEdit(editor.id)).toBe(true);
     });
 
     it("stores a changed linting choice without pushing the lint state again", async () => {
@@ -2545,7 +2545,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         const afterWrite = editor.content;
                         await vi.advanceTimersByTimeAsync(PARK_FLUSH_TIMEOUT_MS);
                         await host.store.waitForEditorQueue(editor.id);
-                        const takesEdits = host.store.pageTakesEdits(editor.id);
+                        const takesEdits = await host.pageTakesEdit(editor.id);
 
                         await typeInTab(opened, next);
                         page.takeEditsAhead();
@@ -2687,7 +2687,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         editor.refusesWrites = true;
                         await typeInTab(opened, "mine 2");
                         editor.refusesWrites = false;
-                        const behind = !host.store.pageTakesEdits(editor.id);
+                        const behind = !(await host.pageTakesEdit(editor.id));
 
                         // The file is reverted outside: the script is back to what the tab opened on.
                         await outsideChange(opened, scripted("edit 0"));
