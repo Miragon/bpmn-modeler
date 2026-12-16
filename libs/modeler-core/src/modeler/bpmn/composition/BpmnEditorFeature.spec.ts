@@ -2412,6 +2412,27 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
                         expect(await noticesAfter(opened)).toEqual([]);
                     });
+
+                    it("shows the tab an outside change of its script once the page reports importing an older text", async () => {
+                        const opened = await behindTheCore();
+                        const { editor, page, scriptEditor, tabPath } = opened;
+                        await outsideChange(
+                            opened,
+                            renamed(scripted("theirs"), "Check order", "Verify order"),
+                        );
+
+                        page.takeNextFile();
+                        await settled();
+                        await opened.host.store.waitForEditorQueue(editor.id);
+
+                        expect(scriptEditor.contentUpdates).toEqual([
+                            { tabPath, content: "theirs" },
+                        ]);
+                        await typeInTab(opened, "theirs and mine");
+                        await pageSettled(opened);
+                        expect(scriptOf(editor.content)).toBe("theirs and mine");
+                        expect(await noticesAfter(opened)).toEqual([]);
+                    });
                 });
 
                 it("unlocks the field of a tab closed while the park flushes on the page the park kept since its tab was shown", async () => {

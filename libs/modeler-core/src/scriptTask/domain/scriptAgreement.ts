@@ -48,13 +48,18 @@ export class ScriptAgreement {
         );
     }
 
+    /** Whether the document holding `script` came from the tab: the script they agreed on, or an edit a page took. */
+    fromTab(script: string): boolean {
+        return [this.agreed, ...this.postedScripts].some(
+            (own) => own !== undefined && sameScript(own, script),
+        );
+    }
+
     /** `inDocument` is the document's script, or `undefined` where it has none. */
     decide(inDocument: string | undefined, edit: string): ScriptWriteDecision {
         if (inDocument === undefined) return { kind: "gone" };
         if (sameScript(inDocument, edit)) return { kind: "held" };
-        if (this.agreed === undefined) return { kind: "write" };
-        const known = [this.agreed, ...this.postedScripts];
-        return known.some((script) => sameScript(script, inDocument))
+        return this.agreed === undefined || this.fromTab(inDocument)
             ? { kind: "write" }
             : { kind: "refused", documentScript: inDocument };
     }

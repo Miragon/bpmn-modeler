@@ -87,6 +87,40 @@ describe("ScriptAgreement", () => {
         expect(agreement().decide(inDocument, edit)).toEqual(decision);
     });
 
+    it.each<[string, () => ScriptAgreement, string, boolean]>([
+        ["the script the tab opened on", openedOnA, "a", true],
+        ["a script changed outside", openedOnA, "x", false],
+        ["an edit a page took", () => openedOnA().posted("p"), "p", true],
+        [
+            "the script agreed on before an edit a page took",
+            () => openedOnA().posted("p"),
+            "a",
+            true,
+        ],
+        ["the script the core wrote last", () => openedOnA().agreedOn("c"), "c", true],
+        ["a script agreed on before the last", () => openedOnA().agreedOn("c"), "a", false],
+        [
+            "an edit a page took before the last agreement",
+            () => openedOnA().posted("p").agreedOn("c"),
+            "p",
+            false,
+        ],
+        ["a script where nothing is agreed", () => ScriptAgreement.unknown(), "x", false],
+        [
+            "an edit a page took where nothing was agreed",
+            () => ScriptAgreement.unknown().posted("p"),
+            "p",
+            true,
+        ],
+        ["the script in other line endings", () => ScriptAgreement.on("a\r\nb"), "a\nb", true],
+        ["an empty script agreed on", () => ScriptAgreement.on(""), "", true],
+    ])(
+        "says whether the document holding %s comes from the tab",
+        (_case, agreement, script, own) => {
+            expect(agreement().fromTab(script)).toBe(own);
+        },
+    );
+
     it("keeps the newest edits a page took, up to its bound", () => {
         let agreement = openedOnA();
         for (let edit = 0; edit <= MAX_POSTED_SCRIPTS; edit++) {
@@ -96,6 +130,7 @@ describe("ScriptAgreement", () => {
         expect(agreement.decide("p0", "b")).toEqual({ kind: "refused", documentScript: "p0" });
         expect(agreement.decide("p1", "b")).toEqual({ kind: "write" });
         expect(agreement.decide(`p${MAX_POSTED_SCRIPTS}`, "b")).toEqual({ kind: "write" });
+        expect([agreement.fromTab("p0"), agreement.fromTab("p1")]).toEqual([false, true]);
     });
 
     it("keeps eight edits a page took", () => {

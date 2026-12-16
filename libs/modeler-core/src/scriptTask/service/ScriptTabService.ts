@@ -6,6 +6,7 @@ import {
 } from "../../editorSession/domain/droppedEditNotice";
 import {
     CurrentTextWriter,
+    CurrentTextWriteResult,
     UnwrittenScriptReport,
 } from "../../editorSession/port/CurrentTextWriter";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
@@ -123,21 +124,34 @@ export class ScriptTabService {
         return { kind: "written" };
     }
 
-    /** The model side wins: a changed script replaces what its tab holds, a removed one closes it. */
+    /**
+     * The model side wins: a changed script replaces what its tab holds, a
+     * removed one closes it. A page that has not imported the core's last
+     * write of its edits reports an import of that write or of an older
+     * text, so the document's script stands for its report, and leaves the
+     * tab as it is where the script came from the tab.
+     */
     async applyModelChange(editorId: string, change: ScriptSourceChange): Promise<void> {
         const found = this.tabs.find(editorId, change);
         if (!found) {
             return;
         }
-        const [tabPath] = found;
-        if (change.content === undefined) {
+        const [tabPath, tab] = found;
+        let content = change.content;
+        if (this.writer && !this.store.pageTakesEdits(editorId)) {
+            const read = await this.documentScriptOf(this.writer, tab);
+            if (read.write === "closed" || this.tabs.get(tabPath) !== tab) return;
+            content = read.result;
+            if (content !== undefined && this.agreements.get(tabPath)?.fromTab(content)) return;
+        }
+        if (content === undefined) {
             this.forget(tabPath);
             this.broadcastOpenScripts(editorId);
             await this.scriptEditor.closeTab(tabPath);
             return;
         }
-        this.showDocumentScript(tabPath, change.content);
-        await this.scriptEditor.updateTabContent(tabPath, change.content);
+        this.showDocumentScript(tabPath, content);
+        await this.scriptEditor.updateTabContent(tabPath, content);
     }
 
     /** The editor's webview (re)loaded: locks its open scripts again and streams its tabs' unwritten edits. */
@@ -259,6 +273,16 @@ export class ScriptTabService {
         }
         const tabPath = await this.scriptEditor.tabPathOf(editorId, resolved.uri.toString());
         return { tabPath, editorId, uri: resolved.uri, language: resolved.language };
+    }
+
+    /** Read in the editor queue, after the writes ahead of it. */
+    private documentScriptOf(
+        writer: CurrentTextWriter,
+        tab: OpenScriptTab,
+    ): Promise<CurrentTextWriteResult<string | undefined>> {
+        return writer.rewriteCurrentText(tab.editorId, async (text) => ({
+            result: await this.scriptXml.readScript(text, tab),
+        }));
     }
 
     /** Writes an edit no page took into the document, over the script the tab last agreed on. */
