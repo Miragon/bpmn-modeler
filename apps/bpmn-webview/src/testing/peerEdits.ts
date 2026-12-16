@@ -195,10 +195,11 @@ export function appendTask(
     const lastShape = shapes.at(-1);
     if (!lastShape || lastShape.index === undefined) {
         const planeAgain = matchOrThrow(withEdge, PLANE, "No plane");
+        const openEnd = planeAgain.source.indexOf(">") + 1;
         return splice(
             withEdge,
             planeAgain,
-            planeAgain.source.replace(/>/, () => `>\n${shape}`),
+            `${planeAgain.source.slice(0, openEnd)}\n${shape}${planeAgain.source.slice(openEnd)}`,
         );
     }
     const at = plane.start + lastShape.index + lastShape[0].length;
