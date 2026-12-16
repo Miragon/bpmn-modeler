@@ -93,7 +93,7 @@ These still undo the file's last change, whoever made it, so they can take back 
 - If their change arrives in the same moment, the save keeps the file with their change. Your edit then goes the usual
   way: combined with theirs, or dropped with the warning.
 - With designIQ 5.21 and earlier, a save can fail with "The content of the file is newer" and leave the tab unsaved,
-  and a rare timing lets a save write over a co-writer's change. The next designIQ release after 5.21 fixes both.
+  and a rare timing lets a save write over a co-writer's change. Update designIQ to 5.22 or later, which fixes both.
 
 ## Limits
 
