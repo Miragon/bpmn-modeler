@@ -304,6 +304,93 @@ describe("ElementIdReviewService with the host's own review panel", () => {
         });
     });
 
+    // The page would apply the rename to an older text than the core's write and sync it over that write.
+    describe("renaming on a live page that has not imported the core's last write", () => {
+        async function behindReview() {
+            const opened = await openReview();
+            const { host, editor } = opened;
+            host.store.pageImported(editor.id, 0, 1200);
+            editor.hidePage({ keep: true });
+            const session = host.store.captureEditorSession(editor.id)!;
+            host.store.markHostDocumentUpdated(editor.id);
+            host.store.coreHandledEdit(editor.id, session);
+            editor.showPage();
+            return opened;
+        }
+
+        it("renames on the page once it imported the core's text, and asks the user for nothing", async () => {
+            const { service, host, editor, panel } = await behindReview();
+
+            const applying = service.apply();
+            await Promise.resolve();
+            const postedBeforeImport = [...editor.posted];
+            host.store.pageImported(editor.id, 1, 1200);
+            await applying;
+
+            expect({
+                message: panel.last?.message,
+                postedBeforeImport,
+                posted: editor.posted,
+            }).toEqual({
+                message: undefined,
+                postedBeforeImport: [],
+                posted: [new ApplyElementIdsQuery(["Process_1"])],
+            });
+        });
+
+        it("renames nothing on a page that imported only an older text", async () => {
+            const { service, host, editor } = await behindReview();
+
+            const applying = service.apply();
+            host.store.pageImported(editor.id, 0, 1200);
+            await Promise.resolve();
+            await Promise.resolve();
+
+            expect(editor.posted).toEqual([]);
+            host.store.pageImported(editor.id, 1, 1200);
+            await applying;
+            expect(editor.posted).toEqual([new ApplyElementIdsQuery(["Process_1"])]);
+        });
+
+        it("asks the user to show the diagram once the page restarted meanwhile", async () => {
+            const { service, host, editor, panel } = await behindReview();
+
+            const applying = service.apply();
+            await Promise.resolve();
+            host.store.reload(editor.id);
+            await applying;
+
+            expect(editor.posted.filter((m) => m instanceof ApplyElementIdsQuery)).toEqual([]);
+            expect(panel.last?.message).toBe("Show order.bpmn to change its IDs.");
+        });
+
+        it("asks the user to show the diagram once a park blanked the page meanwhile", async () => {
+            const { service, host, editor, panel } = await behindReview();
+            editor.hidePage({ keep: true });
+
+            const applying = service.apply();
+            await Promise.resolve();
+            const session = host.store.captureEditorSession(editor.id)!;
+            host.store.beginPark(editor.id, session);
+            host.store.completePark(editor.id, session);
+            await applying;
+
+            expect(editor.posted).toEqual([]);
+            expect(panel.last?.message).toBe("Show order.bpmn to change its IDs.");
+        });
+
+        it("renames nothing once the editor closed meanwhile", async () => {
+            const { service, host, editor } = await behindReview();
+
+            const applying = service.apply();
+            await Promise.resolve();
+            host.store.unregister(editor.id, host.store.captureEditorSession(editor.id)!);
+            await applying;
+
+            expect(editor.posted).toEqual([]);
+        });
+    });
+
     it("asks a restarted page for the rows again, and no page without a review", async () => {
         const { service, host, editor } = await openReview();
         const other = host.openEditor("/work/other.bpmn");
