@@ -15,6 +15,8 @@ export type PendingEditsFlushResult =
 
 export interface PendingEditsFlushOptions {
     destructive?: boolean;
+    /** How long the page may take to answer; the flush's default otherwise. */
+    timeoutMs?: number;
 }
 
 type DocumentSyncer = Pick<ModelerDocumentService, "sync">;

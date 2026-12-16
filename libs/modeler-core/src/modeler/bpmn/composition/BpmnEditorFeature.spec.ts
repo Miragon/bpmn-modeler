@@ -21,6 +21,7 @@ import {
     BpmnPluginsQuery,
     Command,
     DocumentFlushedCommand,
+    DocumentImportedCommand,
     FlushDocumentQuery,
     GetBpmnFileCommand,
     HiddenElementTemplatesQuery,
@@ -253,6 +254,8 @@ function createFeature(
                               servedExtensions.push(
                                   heldEdits ? `${extension} after its held edits` : extension,
                               ),
+                          flushIntoDocument: async () => ({ status: "unavailable" }),
+                          release: () => undefined,
                       },
                       droppedEdits: host.droppedEdits,
                   },
@@ -1626,9 +1629,13 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
          * The page as far as it matters here: it imports what it is sent, sends
          * the imported text with its first sync after an import, and syncs each
          * script edit at the revision it last imported. A page booted later reads
-         * only what is posted after it.
+         * only what is posted after it. Given `importMs`, it reports each import
+         * as taking that long and answers a flush.
          */
-        function pageOf(editor: FakeEditorHandle, { bootedAt = 0 } = {}) {
+        function pageOf(
+            editor: FakeEditorHandle,
+            { bootedAt = 0, importMs }: { bootedAt?: number; importMs?: number } = {},
+        ) {
             let read = bootedAt;
             let xml = "";
             let revision = 0;
@@ -1643,6 +1650,14 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                     xml = message.content ?? "";
                     revision = message.documentRevision ?? 0;
                     base = xml;
+                    if (importMs !== undefined) {
+                        editor.receive(new DocumentImportedCommand(revision, importMs));
+                    }
+                } else if (message instanceof FlushDocumentQuery && importMs !== undefined) {
+                    // Every edit went out with its sync, so nothing waits.
+                    editor.receive(
+                        new DocumentFlushedCommand(message.token, undefined, "clean", revision),
+                    );
                 } else if (message instanceof UpdateScriptContentQuery) {
                     sync(
                         xml.replace(
@@ -1679,7 +1694,8 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
 
         async function openWithScriptTab({
             rendering = "on-host-document-change",
-        }: { rendering?: BpmnEditorHostExtensions["rendering"] } = {}) {
+            importMs,
+        }: { rendering?: BpmnEditorHostExtensions["rendering"]; importMs?: number } = {}) {
             let scripts:
                 { feature: ScriptEditorFeature; editor: RecordingScriptEditor } | undefined;
             const { host, feature, pendingEdits } = createFeature("full", rendering, undefined, {
@@ -1711,7 +1727,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 content: scripted("edit 0"),
                 router: feature.router,
             });
-            const page = pageOf(editor);
+            const page = pageOf(editor, { importMs });
             await feature.bpmnService.display(editor.id);
             page.takePosts();
             await scripts!.feature.scriptTabs.open(editor.id, {
@@ -2193,6 +2209,108 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 expect(await noticesAfter(opened)).toEqual([
                     "Your edit of the script of Task_Ship in order.bpmn could not be written to the file: the script tab still shows it.",
                 ]);
+            });
+
+            describe("on a page parked while hidden, since its imports are slow", () => {
+                async function openSlowPage() {
+                    const opened = await openWithScriptTab({ importMs: 1200 });
+                    await pageSettled(opened);
+                    return opened;
+                }
+
+                it("writes a parked page's script edits into the document, and the booted page imports them and locks the open script", async () => {
+                    const opened = await openSlowPage();
+                    const { host, editor } = opened;
+                    editor.hidePage({ keep: true });
+                    await outsideChange(
+                        opened,
+                        renamed(scripted("edit 0"), "Check order", "Verify order"),
+                    );
+                    await pageSettled(opened);
+                    const parkedPage = editor.page;
+
+                    await typeInTab(opened, "edit 1");
+                    const bootedAt = editor.posted.length;
+                    await pageBoots(opened);
+                    const afterBoot = editor.posted.slice(bootedAt);
+
+                    expect(parkedPage).toBe("unloaded");
+                    expect(editor.parkCount).toBe(1);
+                    expect(scriptOf(editor.content)).toBe("edit 1");
+                    expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
+                    expect(afterBoot.filter((message) => message instanceof BpmnFileQuery)).toEqual(
+                        [expect.objectContaining({ content: editor.content })],
+                    );
+                    expect(afterBoot.map(({ type }) => type)).toContain(
+                        "UpdateOpenScriptEditorsQuery",
+                    );
+                    expect(editor.postedOfType("UpdateScriptContentQuery")).toEqual([]);
+                    expect(await noticesAfter(opened)).toEqual([]);
+                    expect(host.notifier.logged("warning")).toEqual([]);
+                });
+
+                it("keeps an edit typed while the park flushes", async () => {
+                    const opened = await openSlowPage();
+                    const { editor } = opened;
+                    editor.hidePage({ keep: true });
+                    await outsideChange(
+                        opened,
+                        renamed(scripted("edit 0"), "Check order", "Verify order"),
+                    );
+                    const flushPending = editor
+                        .postedOfType<FlushDocumentQuery>("FlushDocumentQuery")
+                        .at(-1)?.destructive;
+
+                    await typeInTab(opened, "edit 1");
+                    await pageSettled(opened);
+                    await pageBoots(opened);
+
+                    expect(flushPending).toBe(true);
+                    expect(editor.parkCount).toBe(1);
+                    expect(scriptOf(editor.content)).toBe("edit 1");
+                    expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
+                    expect(
+                        editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)?.content,
+                    ).toBe(editor.content);
+                    expect(await noticesAfter(opened)).toEqual([]);
+                });
+
+                it("keeps importing at the hidden cadence a page whose imports are quick", async () => {
+                    const opened = await openWithScriptTab({ importMs: 200 });
+                    const { editor } = opened;
+                    await pageSettled(opened);
+                    editor.hidePage({ keep: true });
+
+                    await outsideChange(
+                        opened,
+                        renamed(scripted("edit 0"), "Check order", "Verify order"),
+                    );
+                    await pageSettled(opened);
+
+                    expect(editor.parkCount).toBe(0);
+                    expect(editor.postedOfType<BpmnFileQuery>("BpmnFileQuery").at(-1)).toEqual(
+                        expect.objectContaining({ content: editor.content, hidden: true }),
+                    );
+                });
+
+                it("parks no page where the host counts the revisions", async () => {
+                    const opened = await openWithScriptTab({
+                        rendering: "host-driven",
+                        importMs: 1200,
+                    });
+                    const { host, editor } = opened;
+                    await pageSettled(opened);
+                    editor.hidePage({ keep: true });
+
+                    editor.changeDocument(
+                        renamed(scripted("edit 0"), "Check order", "Verify order"),
+                    );
+                    host.store.markHostDocumentUpdated(editor.id);
+                    await opened.feature.bpmnService.display(editor.id);
+                    await pageSettled(opened);
+
+                    expect(editor.parkCount).toBe(0);
+                });
             });
 
             describe("saved within the pause after the last keystroke", () => {

@@ -114,6 +114,8 @@ export class DocumentFlushService {
         return promise;
     }
 
+    async settled(_editorId: string): Promise<void> {}
+
     /** Releases a mutation lock held by a successful destructive flush. */
     releaseFlush(editorId: string, session: object): void {
         const lock = this.locked.get(editorId);

@@ -15,6 +15,15 @@ import { EditorHandle } from "../port/EditorHandle";
 /** What became of a message: delivered, kept back from a page torn down while hidden, or dropped by the host. */
 export type PostOutcome = "sent" | "unloaded" | "undelivered";
 
+/** What became of a document render: posted as a message is, or nothing posted since the page is to be parked. */
+export type RenderOutcome = PostOutcome | "parked";
+
+/** The render's revision, and whether it may park the page instead. */
+export interface DocumentRenderPost {
+    readonly revision?: number;
+    readonly parks?: boolean;
+}
+
 /** What the store keeps for one exact session; it is created on register and dropped as one. */
 interface SessionState {
     /** Keeps ordering-sensitive work scoped to the editor session that caused it. */
@@ -437,7 +446,8 @@ export class EditorSessionStore {
     postDocumentRender(
         editorId: string,
         render: (delivery: { hidden: boolean }) => Command | Query,
-    ): Promise<PostOutcome> {
+        _post: DocumentRenderPost = {},
+    ): Promise<RenderOutcome> {
         const handle = this.requireHandle(editorId);
         const delivery = this.sessions
             .get(handle)
@@ -482,6 +492,16 @@ export class EditorSessionStore {
         const state = this.sessions.get(handle);
         if (state && !handle.reloadsAfterFlush) state.reloading = true;
     }
+
+    beginPark(_editorId: string, _session: object): void {}
+
+    completePark(_editorId: string, _session: object): boolean {
+        return false;
+    }
+
+    abortPark(_editorId: string, _session: object): void {}
+
+    pageImported(_editorId: string, _documentRevision: number, _importMs: number): void {}
 
     /** The editor's page booted: a page that reloaded takes posts again. */
     pageAskedForDocument(editorId: string): void {

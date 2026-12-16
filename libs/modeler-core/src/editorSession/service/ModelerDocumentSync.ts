@@ -9,7 +9,7 @@ import { PendingEditsFlush } from "./PendingEditsFlush";
  */
 export interface ModelerDocumentSync {
     readonly flushes: DocumentFlushService;
-    readonly pendingEdits: Pick<PendingEditsFlush, "serve">;
+    readonly pendingEdits: Pick<PendingEditsFlush, "serve" | "flushIntoDocument" | "release">;
     readonly droppedEdits: Pick<
         DroppedEditNotices,
         "watchWrite" | "reportFailedExport" | "reportPageLoss" | "reportUnwrittenScript"

@@ -71,6 +71,9 @@ export class FakeEditorHandle implements EditorHandle {
     refusesSaves = false;
     saveCount = 0;
     reloadCount = 0;
+    parkCount = 0;
+    /** Like the IntelliJ bridge, the host cannot blank a hidden page. */
+    parksNoPage = false;
     /** Like the IntelliJ bridge, the old page takes posts until the host flushed and reloaded it. */
     reloadsAfterFlush = false;
     disposed = false;
@@ -152,6 +155,10 @@ export class FakeEditorHandle implements EditorHandle {
 
     reload(): void {
         this.reloadCount++;
+    }
+
+    get park(): (() => boolean) | undefined {
+        return this.parksNoPage ? undefined : () => false;
     }
 
     get webviewUrlOf(): ((path: string) => string) | undefined {
