@@ -154,6 +154,12 @@ export class ScriptTabService {
         await this.scriptEditor.updateTabContent(tabPath, content);
     }
 
+    pageImported(_editorId: string, _revision: number): Promise<void> {
+        return Promise.resolve();
+    }
+
+    pageBooted(_editorId: string): void {}
+
     /** The editor's webview (re)loaded: locks its open scripts again and streams its tabs' unwritten edits. */
     resync(editorId: string): Promise<void> {
         this.broadcastOpenScripts(editorId);

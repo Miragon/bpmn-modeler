@@ -12,6 +12,15 @@ export type ScriptWriteDecision =
     | { readonly kind: "refused"; readonly documentScript: string }
     | { readonly kind: "gone" };
 
+/** What a page reports of a script in its model, and the document revision that model stood on, where it says. */
+export interface ScriptReport {
+    readonly revision: number | undefined;
+    /** `undefined` where the model has no such script any more. */
+    readonly content: string | undefined;
+}
+
+export type ScriptReportVerdict = "stale" | "echo" | "change";
+
 /** How many edits a page took are kept; a page syncs them within a debounce, so few are ever unsynced. */
 export const MAX_POSTED_SCRIPTS = 8;
 
@@ -36,8 +45,26 @@ export class ScriptAgreement {
         return new ScriptAgreement(script, []);
     }
 
-    agreedOn(script: string): ScriptAgreement {
+    agreedOn(script: string, _revision?: number): ScriptAgreement {
         return ScriptAgreement.on(script);
+    }
+
+    report(
+        _report: ScriptReport,
+        _pageEditsFrom?: number,
+    ): {
+        verdict: ScriptReportVerdict;
+        next: ScriptAgreement;
+    } {
+        return { verdict: "change", next: this };
+    }
+
+    importedAt(_revision: number): ScriptReport | undefined {
+        return undefined;
+    }
+
+    pageReloaded(): ScriptAgreement {
+        return this;
     }
 
     /** A page took `script` and syncs it into the document itself. */

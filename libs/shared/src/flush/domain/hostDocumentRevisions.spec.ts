@@ -134,6 +134,58 @@ describe("HostDocumentRevisions", () => {
             expect(revisions.representedRevision).toBe(7);
         });
     });
+    describe("modelRevision", () => {
+        type Step = { receive: number } | { start: number } | { import: number } | "fail" | "edit";
+
+        const modelRevisionAfter = (steps: Step[]) => {
+            const revisions = new HostDocumentRevisions();
+            for (const step of steps) {
+                if (step === "edit") revisions.markEdited();
+                else if (step === "fail") revisions.importFailed();
+                else if ("receive" in step) revisions.receive(step.receive);
+                else if ("start" in step) revisions.startImport(step.start);
+                else revisions.markImported(step.import);
+            }
+            return revisions.modelRevision;
+        };
+
+        it.each<[string, Step[], number]>([
+            ["stands on no revision before the first import", [{ receive: 3 }], 0],
+            [
+                "stands on the revision an import brings while it runs",
+                [{ receive: 3 }, { start: 3 }],
+                3,
+            ],
+            [
+                "stands on the imported revision once the import ended",
+                [{ receive: 3 }, { start: 3 }, { import: 3 }],
+                3,
+            ],
+            [
+                "stands on the revision it imported for an edit made since",
+                [{ receive: 3 }, { start: 3 }, { import: 3 }, { receive: 4 }, "edit"],
+                3,
+            ],
+            [
+                "stands on the newer revision while it imports a host push",
+                [{ receive: 3 }, { start: 3 }, { import: 3 }, { receive: 4 }, { start: 4 }],
+                4,
+            ],
+            [
+                "stands on the revision it held before an import that failed",
+                [{ receive: 3 }, { start: 3 }, { import: 3 }, { receive: 4 }, { start: 4 }, "fail"],
+                3,
+            ],
+            [
+                "stands on the revision an import brings after one that failed",
+                [{ receive: 3 }, { start: 3 }, "fail", { receive: 4 }, { start: 4 }],
+                4,
+            ],
+        ])("%s", (_name, steps, expected) => {
+            expect(modelRevisionAfter(steps)).toBe(expected);
+        });
+    });
+
     describe("isEditedSinceImport", () => {
         type Step = { receive: number } | { import: number } | "edit";
 

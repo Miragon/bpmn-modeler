@@ -84,6 +84,7 @@ function createDefinitionSearchRequests(host: HostChannel): {
 export function createProtocolCapabilities(
     host: HostChannel,
     getSurface: () => SurfaceHandle,
+    _modelRevision?: () => number,
 ): ProtocolCapabilities {
     const formReferences = new FormReferenceAvailability();
     let formPreviewAutomatic = DEFAULT_FORM_PREVIEW_AUTOMATIC;

@@ -1329,6 +1329,43 @@ describe("WebviewDocumentSync's import reports", () => {
     });
 });
 
+describe("WebviewDocumentSync's model revision", () => {
+    // A modeler reports what an import changed from inside the import, before it ends.
+    it("stands on the revision an import brings from inside the import, and keeps it for an edit made after it", async () => {
+        const seenDuringImport: number[] = [];
+        const { sync } = createSync({
+            importDocument: async () => {
+                seenDuringImport.push(sync.modelRevision());
+            },
+        });
+        sync.receive(1);
+        await sync.importNow("<a/>", 1);
+        sync.receive(2);
+        await sync.importOnArrival("<b/>", 2);
+        sync.scheduleSync();
+
+        expect({ seenDuringImport, afterEdit: sync.modelRevision() }).toEqual({
+            seenDuringImport: [1, 2],
+            afterEdit: 2,
+        });
+    });
+
+    it("stands on the revision it held before an import that failed", async () => {
+        const { sync } = createSync({
+            importDocument: async (content) => {
+                if (content === "<broken/>") throw new Error("unreadable");
+            },
+        });
+        sync.receive(1);
+        await sync.importNow("<a/>", 1);
+        sync.receive(2);
+
+        await expect(sync.importOnArrival("<broken/>", 2)).rejects.toThrow("unreadable");
+
+        expect(sync.modelRevision()).toBe(1);
+    });
+});
+
 describe("WebviewDocumentSync's host channel", () => {
     type DocumentSyncChannel = ConstructorParameters<typeof WebviewDocumentSync>[0];
 

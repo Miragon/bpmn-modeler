@@ -1632,8 +1632,8 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
          * The page as far as it matters here: it imports what it is sent, sends
          * the imported text with its first sync after an import, and syncs each
          * script edit at the revision it last imported. An import that changes
-         * the script of a tab it was told is open reports the new script, as
-         * its script source watcher does. A page booted later reads only what
+         * the script of a tab it was told is open reports the new script at the
+         * imported revision, as its script source watcher does. A page booted later reads only what
          * is posted after it. Given `importMs`, it reports each import as
          * taking that long and answers a flush.
          */
@@ -1668,6 +1668,7 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                                 "script-task",
                                 undefined,
                                 scriptIn(xml),
+                                revision,
                             ),
                         );
                     }
@@ -1904,6 +1905,45 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
             );
             expect(await noticesAfter(opened)).toEqual([]);
             expect(host.notifier.logged("warning")).toEqual([]);
+        });
+
+        describe("on a shown page whose sync of a keystroke crosses a peer's change", () => {
+            const scriptIn = (xml: string) => /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(xml)?.[1];
+            const checkName = (xml: string) => /id="Task_Check" name="([^"]*)"/.exec(xml)?.[1];
+
+            // The page imports the peer's text, which lacks the keystroke, before the merge that holds it.
+            it("keeps the tab and a keystroke typed meanwhile while the page imports the peer's text and then the merge", async () => {
+                const opened = await openWithScriptTab();
+                const { host, editor, page, scriptEditor, tabPath } = opened;
+                const received = vi.spyOn(editor, "receive");
+                scriptEditor.typeByUser(tabPath, "mine 1");
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await host.store.waitForEditorQueue(editor.id);
+                // The peer's change lands before the page's sync of the keystroke reaches the core.
+                await outsideChange(
+                    opened,
+                    renamed(scripted("edit 0"), "Check order", "Verify order"),
+                );
+                scriptEditor.typeByUser(tabPath, "mine 2");
+
+                page.takePosts();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+                page.takePosts();
+                await settled();
+                await host.store.waitForEditorQueue(editor.id);
+                const reports = received.mock.calls.flatMap(([message]) =>
+                    message instanceof UpdateScriptSourceCommand ? [message.content] : [],
+                );
+                await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                await pageSettled(opened);
+
+                expect(reports).toEqual(["edit 0", "mine 1"]);
+                expect(scriptEditor.contentUpdates).toEqual([]);
+                expect(scriptIn(editor.content)).toBe("mine 2");
+                expect(checkName(editor.content)).toBe("Verify order");
+                expect(await noticesAfter(opened)).toEqual([]);
+            });
         });
 
         describe("at a revision the page imported but never synced at", () => {
@@ -2503,7 +2543,8 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         expect(await noticesAfter(opened)).toEqual([]);
                     });
 
-                    it("shows the tab an outside change of its script once the page reports importing an older text", async () => {
+                    // The page imports the core's writes first, which change nothing in the tab.
+                    it("shows the tab an outside change of its script once the page imports it", async () => {
                         const opened = await behindTheCore();
                         const { editor, page, scriptEditor, tabPath } = opened;
                         await outsideChange(
@@ -2514,7 +2555,10 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         page.takeNextFile();
                         await settled();
                         await opened.host.store.waitForEditorQueue(editor.id);
+                        const shownOnOlderImport = [...scriptEditor.contentUpdates];
+                        await pageSettled(opened);
 
+                        expect(shownOnOlderImport).toEqual([]);
                         expect(scriptEditor.contentUpdates).toEqual([
                             { tabPath, content: "theirs" },
                         ]);
@@ -2522,6 +2566,74 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                         await pageSettled(opened);
                         expect(scriptOf(editor.content)).toBe("theirs and mine");
                         expect(await noticesAfter(opened)).toEqual([]);
+                    });
+
+                    // A page folds the texts its hidden window held back and imports only the newest.
+                    it("shows the tab an outside change back to the script the page held, imported in one fold past the core's write", async () => {
+                        const opened = await behindTheCore();
+                        const { editor, page, scriptEditor } = opened;
+                        await outsideChange(
+                            opened,
+                            renamed(scripted("edit 0"), "Check order", "Verify order"),
+                        );
+                        const reverted = opened.host.store.currentHostDocumentRevision(editor.id);
+
+                        page.foldTo(reverted);
+                        await settled();
+                        await opened.host.store.waitForEditorQueue(editor.id);
+                        const shown = scriptEditor.contentUpdates.map(({ content }) => content);
+                        await typeInTab(opened, "edit 0 and mine");
+                        await pageSettled(opened);
+
+                        expect(shown).toEqual(["edit 0"]);
+                        expect(scriptOf(editor.content)).toBe("edit 0 and mine");
+                        expect(nameOf(editor.content, "Task_Check")).toBe("Verify order");
+                        expect(await noticesAfter(opened)).toEqual([]);
+                    });
+
+                    it("shows the tab an outside change back to the script the tab opened on, reported while the page is behind the core", async () => {
+                        const opened = await openSlowPage();
+                        const { host, editor, page, scriptEditor } = opened;
+                        // The shown page takes the tab's edit and syncs it.
+                        await typeInTab(opened, "mine 1");
+                        await pageSettled(opened);
+                        expect(scriptOf(editor.content)).toBe("mine 1");
+
+                        // Hidden, a render parks the page; the host refuses the core's write of the next edit.
+                        editor.hidePage({ keep: true });
+                        await outsideChange(
+                            opened,
+                            renamed(scripted("mine 1"), "Check order", "Verify order"),
+                        );
+                        editor.refusesWrites = true;
+                        await typeInTab(opened, "mine 2");
+                        editor.refusesWrites = false;
+                        const behind = !host.store.pageTakesEdits(editor.id);
+
+                        // The file is reverted outside: the script is back to what the tab opened on.
+                        await outsideChange(opened, scripted("edit 0"));
+                        await vi.advanceTimersByTimeAsync(PARK_FLUSH_TIMEOUT_MS);
+                        await host.store.waitForEditorQueue(editor.id);
+                        page.takeNextFile();
+                        await settled();
+                        await host.store.waitForEditorQueue(editor.id);
+                        const shownInTab = scriptEditor.contentUpdates.map(
+                            ({ content }) => content,
+                        );
+
+                        await typeInTab(opened, "mine 3");
+                        await pageSettled(opened);
+
+                        expect(behind).toBe(true);
+                        expect({
+                            shownInTab,
+                            script: scriptOf(editor.content),
+                            notices: await noticesAfter(opened),
+                        }).toEqual({
+                            shownInTab: ["edit 0"],
+                            script: "mine 3",
+                            notices: expect.any(Array),
+                        });
                     });
                 });
 

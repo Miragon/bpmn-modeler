@@ -33,6 +33,14 @@ export class HostDocumentRevisions {
         this.editedSinceImport = true;
     }
 
+    startImport(_revision: number): void {}
+
+    importFailed(): void {}
+
+    get modelRevision(): number {
+        return 0;
+    }
+
     // An import a newer push overtook shows its own revision, not that push's.
     markImported(revision: number): void {
         this.editedSinceImport = false;

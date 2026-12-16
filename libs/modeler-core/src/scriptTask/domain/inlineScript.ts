@@ -11,4 +11,5 @@ export interface InlineScript extends ScriptIdentity {
 /** A change the model made to an inline script; `content` is `undefined` once it is gone. */
 export interface ScriptSourceChange extends ScriptIdentity {
     readonly content: string | undefined;
+    readonly documentRevision?: number;
 }

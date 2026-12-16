@@ -1165,17 +1165,21 @@ export class UpdateScriptSourceCommand extends Command<"UpdateScriptSourceComman
 
     public readonly content: string | undefined;
 
+    public readonly documentRevision?: number;
+
     constructor(
         elementId: string,
         kind: ScriptKind,
         listenerIndex: number | undefined,
         content: string | undefined,
+        documentRevision?: number,
     ) {
         super("UpdateScriptSourceCommand");
         this.elementId = elementId;
         this.kind = kind;
         this.listenerIndex = listenerIndex;
         this.content = content;
+        if (documentRevision !== undefined) this.documentRevision = documentRevision;
     }
 }
 

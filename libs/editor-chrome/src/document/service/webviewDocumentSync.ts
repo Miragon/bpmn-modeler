@@ -200,6 +200,10 @@ export class WebviewDocumentSync implements FlushSource {
         return this.revisions.representedRevision;
     }
 
+    modelRevision(): number {
+        return this.revisions.representedRevision;
+    }
+
     beginDestructiveFlush(): void {
         this.flushLock.acquire();
     }
