@@ -1,7 +1,7 @@
 # Webview protocol and sync
 
 - Status: accepted
-- Last reviewed: 2026-12-15
+- Last reviewed: 2026-12-16
 
 ## Context
 
@@ -35,11 +35,13 @@ in-repo hosts in one change; the public contract is the factory/handle API.
   or a query; a protocol command on no surface fails a spec (an unposted command is
   deleted, not kept routed). The
   [webview command scan](../../tools/repo-checks/src/webviewCommands.spec.ts) type-checks
-  every workspace program that constructs `HostApiImpl` (the one class that calls
+  every workspace program that constructs `HostApiImpl` (the one webview class that calls
   `acquireVsCodeApi()`), so a webview counts whatever its directory is called, and fails on
   a `Command` construction whose type is not a literal or is on no surface. It misses a
   message posted without a construction and a webview that never constructs `HostApiImpl`;
   such a webview drops out without a sign, and the spec fails only when no webview is left.
+  VS Code's blank parked BPMN page is one: its inline script posts only a flush reply, built
+  from `DocumentFlushedCommand` and `FlushDocumentQuery` so the compiler checks it instead.
 - A diff pane posts through its own list. The BPMN pane's is the handshake plus
   `BPMN_DIFF_PANE_COMMAND_TYPES`: the pane list and the element XML diff's two commands, where an empty element id, `NO_DIFF_SELECTION` beside `SHOW_ALL_CURSOR`, means no single selection
   ([element XML diff](element-xml-diff.md)). The DMN pane's list spreads the commands every diff pane posts and adds its own, and
@@ -118,6 +120,16 @@ edit to it (85 % of the losses measured on
   the post that shows it again imports what waits at once, and nothing when the page already holds
   that revision ([BPMN editor undo](bpmn-editor-undo.md)). The core sends only hidden or shown,
   never a window, so the numbers live in one place (`importWindowMs`, `libs/editor-chrome`).
+- **A BPMN page reports each import** (`DocumentImportedCommand`: the revision and how long it
+  took, the first document's too), so the core can park a hidden page whose imports are slow once
+  it imported all it was sent ([BPMN editor undo](bpmn-editor-undo.md)). A park flushes the page
+  destructively and takes only an answer that drained every edit (`drainedEveryEdit`): a page
+  whose host text waits keeps that text and an edit made meanwhile with it. The host then swaps
+  the page for a blank one, whose one nonce'd script answers a `FlushDocumentQuery` `clean`:
+  Theia's frontend flushes the iframe itself before a shutdown or a window move and waits. The
+  core counts the blanked page as torn down until the page booted on show asks for its document.
+  The script tabs read it too (a script report, below); hosts without a park or script tabs
+  (Orca) ignore it.
 - **Cost.** An edit made while a throttled import waits is sent at the revision the page shows, and
   an export a push overtook at the revision it was made against: both cross the push. On VS Code and
   the standalone app the core merges a BPMN one by line in the editor queue, against the text the
@@ -130,6 +142,14 @@ edit to it (85 % of the losses measured on
 - **Base of an edit.** A BPMN page syncs at the revision it last imported and sends the text it
   imported with its first sync after the import and every save flush before it, which such an
   export is merged against ([Crossing edits](crossing-edits.md#base-of-a-page-edit)).
+- **A script report carries its revision.** `UpdateScriptSourceCommand` carries the revision the
+  page's model stood on when it saw the change: the one an import brings, read from inside that
+  import, or the one it last imported for a canvas undo. The core ignores a report made on a text
+  older than the newest one it knows holds the tab's script ([BPMN editor
+  undo](bpmn-editor-undo.md)). The field is optional: a page that counts no revisions sends none,
+  and its report counts as a change. Why a field rather than ordering: the page's sync of an edit
+  and its report of an import made before it cross on the way, so only the revision tells which
+  text the report describes. The browser preview answers it with no script editor.
 
 Before a document is persisted, `PendingEditsFlush` asks the webview for edits not yet in the
 document (panel input in its debounce, a sync a running import holds back) and writes them through

@@ -279,6 +279,10 @@ thing that survives a hide (`VsCodeEditorHandle.postMessage` throws for such a
 hidden panel because the webview is gone). A hidden BPMN page takes posts; its
 document render goes out marked `hidden`, so the page imports at the slower
 hidden cadence, and once more unmarked on show (`EditorSessionStore.postDocumentRender`).
+A heavy hidden BPMN page is parked instead (`EditorHandle.park`): its HTML is
+swapped for `parkedEditorHtml`, a blank page that only answers a flush, so the
+handle reads `unloaded` and `postMessage` throws for it as for a torn-down page
+until the tab is shown and the page boots again.
 The two side bar views set `retainContextWhenHidden: true` too
 (`DeploymentController.ts`, `AddOnsViewProvider.ts`); they use
 `registerWebviewViewProvider`, and the core posts nothing to a hidden one.

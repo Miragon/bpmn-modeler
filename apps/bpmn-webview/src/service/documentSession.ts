@@ -7,6 +7,7 @@ import {
 } from "@miragon/bpmn-modeler-editor-chrome";
 import {
     type BpmnFileQuery,
+    DocumentImportedCommand,
     type FlushDocumentQuery,
     type FocusElementQuery,
     type LanguageQuery,
@@ -97,6 +98,8 @@ export class BpmnDocumentSession {
             isReady: () => this.initialized,
             onReadabilityChanged,
             sendsEditBase: true,
+            onTextImported: (documentRevision, importMs) =>
+                host.postMessage(new DocumentImportedCommand(documentRevision, importMs)),
         });
         this.engineReloadLock = pageInertLocks.createLock();
     }
@@ -108,6 +111,11 @@ export class BpmnDocumentSession {
     /** The document the live surface holds, as last imported or synced; `undefined` before the first import. */
     get latestDocument(): { readonly content: string | undefined } | undefined {
         return this.document.lastDocument();
+    }
+
+    /** The document revision the live model stands on, the one it imports while an import runs. */
+    modelRevision(): number {
+        return this.document.modelRevision();
     }
 
     get isReloadingForEngine(): boolean {

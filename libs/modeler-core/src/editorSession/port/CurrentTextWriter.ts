@@ -17,13 +17,15 @@ export interface CurrentTextWriteResult<T> {
     readonly result?: T;
 }
 
-/** Writes into an editor's document where the core counts its revisions. */
+/** Writes edits no page took into an editor's document where the core counts its revisions. */
 export interface CurrentTextWriter {
     /**
      * Runs `rewrite` in the editor queue on the document's current text,
      * writes the text it returns at that text's revision, advances the
      * revision and renders it. A write the document moved past runs `rewrite`
      * again on the newer text, so it never writes over a change it did not see.
+     * Whatever its outcome, failures included, the page takes edits again only
+     * once it imported the text the document is left at, or booted.
      */
     rewriteCurrentText<T>(
         editorId: string,

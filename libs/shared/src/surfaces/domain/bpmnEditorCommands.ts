@@ -8,6 +8,7 @@ import type { MessageOfType, ProtocolCommandType } from "../../protocol/domain/p
 export const BPMN_EDITOR_COMMAND_TYPES = [
     "SyncDocumentCommand",
     "DocumentFlushedCommand",
+    "DocumentImportedCommand",
     "LogDebugCommand",
     "LogInfoCommand",
     "LogWarningCommand",

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     canReceivePosts,
     documentDelivery,
+    HiddenPageCost,
     PageVisibility,
     pageVisibility,
     postsNow,
@@ -20,6 +21,18 @@ describe("pageVisibility", () => {
         "calls a page with visible $visible and kept when hidden $keptWhenHidden $page",
         ({ visible, keptWhenHidden, page }) => {
             expect(pageVisibility({ visible, keptWhenHidden })).toBe(page);
+        },
+    );
+
+    // The host blanked the page while hidden; it boots again once shown.
+    it.each([
+        { visible: false, keptWhenHidden: true, parked: true, page: "unloaded" },
+        { visible: false, keptWhenHidden: true, parked: false, page: "keptHidden" },
+        { visible: true, keptWhenHidden: true, parked: true, page: "shown" },
+    ])(
+        "calls a page with visible $visible and parked $parked $page",
+        ({ visible, keptWhenHidden, parked, page }) => {
+            expect(pageVisibility({ visible, keptWhenHidden, parked })).toBe(page);
         },
     );
 });
@@ -54,6 +67,51 @@ describe("documentDelivery", () => {
         { page: undefined, delivery: "shown" },
     ])("imports the document of a $page page at the $delivery cadence", ({ page, delivery }) => {
         expect(documentDelivery(page)).toBe(delivery);
+    });
+
+    const PARKABLE: HiddenPageCost = { hostParks: true, heavy: true, caughtUp: true };
+
+    it.each<{
+        case: string;
+        page: PageVisibility | undefined;
+        cost: HiddenPageCost;
+        delivery: string;
+    }>([
+        {
+            case: "a heavy caught-up page kept hidden",
+            page: "keptHidden",
+            cost: PARKABLE,
+            delivery: "park",
+        },
+        {
+            case: "a page kept hidden whose host cannot park it",
+            page: "keptHidden",
+            cost: { ...PARKABLE, hostParks: false },
+            delivery: "hidden",
+        },
+        {
+            case: "a light page kept hidden",
+            page: "keptHidden",
+            cost: { ...PARKABLE, heavy: false },
+            delivery: "hidden",
+        },
+        // It may hold an edit made during an import, or a text still waiting for one.
+        {
+            case: "a page kept hidden that has not imported the last text it was sent",
+            page: "keptHidden",
+            cost: { ...PARKABLE, caughtUp: false },
+            delivery: "hidden",
+        },
+        { case: "a shown heavy page", page: "shown", cost: PARKABLE, delivery: "shown" },
+        { case: "an unloaded heavy page", page: "unloaded", cost: PARKABLE, delivery: "shown" },
+        {
+            case: "a heavy page of a host without visibility",
+            page: undefined,
+            cost: PARKABLE,
+            delivery: "shown",
+        },
+    ])("delivers the document of $case as $delivery", ({ page, cost, delivery }) => {
+        expect(documentDelivery(page, cost)).toBe(delivery);
     });
 });
 

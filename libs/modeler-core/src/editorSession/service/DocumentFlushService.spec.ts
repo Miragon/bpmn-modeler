@@ -45,6 +45,24 @@ describe("DocumentFlushService", () => {
         await expect(promise).resolves.toEqual({ status: "flushed", content: "<xml/>" });
     });
 
+    it("settles once the flush on its way to the page is answered", async () => {
+        const settledAt: string[] = [];
+        void svc.requestFlush(E1);
+        const settled = svc.settled(E1).then(() => settledAt.push("settled"));
+        await Promise.resolve();
+        settledAt.push("before the reply");
+
+        svc.handleReply(new DocumentFlushedCommand(tokenFor(editor), "<xml/>"), E1);
+        await settled;
+
+        expect(settledAt).toEqual(["before the reply", "settled"]);
+    });
+
+    it("settles at once when no flush is on its way", async () => {
+        await expect(svc.settled(E1)).resolves.toBeUndefined();
+        await expect(svc.settled("file:///w/unknown.bpmn")).resolves.toBeUndefined();
+    });
+
     it("preserves the document revision of flushed content", async () => {
         const promise = svc.requestFlush(E1);
         svc.handleReply(new DocumentFlushedCommand(tokenFor(editor), "<xml/>", "flushed", 3), E1);

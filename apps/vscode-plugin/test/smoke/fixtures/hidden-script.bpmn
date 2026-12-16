@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Hidden" targetNamespace="http://bpmn.io/schema/bpmn" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:process id="Process_Hidden" name="Hidden" isExecutable="true" camunda:historyTimeToLive="180">
+    <bpmn:startEvent id="Start_Order" name="Order received">
+      <bpmn:outgoing>Flow_To_Check</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_Check" name="Check order">
+      <bpmn:incoming>Flow_To_Check</bpmn:incoming>
+      <bpmn:outgoing>Flow_To_Script</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:scriptTask id="Task_Script" name="Sum" scriptFormat="javascript">
+      <bpmn:incoming>Flow_To_Script</bpmn:incoming>
+      <bpmn:script>var sum = 1 + 1;</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:sequenceFlow id="Flow_To_Check" sourceRef="Start_Order" targetRef="Task_Check" />
+    <bpmn:sequenceFlow id="Flow_To_Script" sourceRef="Task_Check" targetRef="Task_Script" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Hidden">
+    <bpmndi:BPMNPlane id="Plane_Hidden" bpmnElement="Process_Hidden">
+      <bpmndi:BPMNShape id="Start_Order_di" bpmnElement="Start_Order">
+        <dc:Bounds x="162" y="102" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Check_di" bpmnElement="Task_Check">
+        <dc:Bounds x="250" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Script_di" bpmnElement="Task_Script">
+        <dc:Bounds x="400" y="80" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_To_Check_di" bpmnElement="Flow_To_Check">
+        <di:waypoint x="198" y="120" />
+        <di:waypoint x="250" y="120" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_To_Script_di" bpmnElement="Flow_To_Script">
+        <di:waypoint x="350" y="120" />
+        <di:waypoint x="400" y="120" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -36,6 +36,8 @@ export interface WebviewDocumentSyncOptions {
      * for a host that merges an edit made against a replaced revision.
      */
     readonly sendsEditBase?: boolean;
+    /** Hears the revision and length of each import that succeeded, the first document's too. */
+    readonly onTextImported?: (documentRevision: number, importMs: number) => void;
 }
 
 type DocumentSyncMessage = SyncDocumentCommand | DocumentFlushedCommand | LogErrorCommand;
@@ -61,6 +63,7 @@ export class WebviewDocumentSync implements FlushSource {
     private runningImport: Promise<void> | undefined;
     private readonly readability: HostDocumentReadability | undefined;
     private readonly onReadabilityChanged: ((change: ReadabilityChange) => void) | undefined;
+    private readonly onTextImported: WebviewDocumentSyncOptions["onTextImported"];
 
     private readonly serializedOperation = serializeAsync(
         async (operation: () => Promise<void>): Promise<void> => operation(),
@@ -68,6 +71,9 @@ export class WebviewDocumentSync implements FlushSource {
     private readonly hostImports = new HostImportScheduler({
         runExclusive: (operation) => this.serializedOperation(operation),
         importText: (content, documentRevision) => this.importText(content, documentRevision),
+        imported: (documentRevision, importMs) => {
+            if (!this.disposed) this.onTextImported?.(documentRevision, importMs);
+        },
     });
     private readonly outbound = new OutboundSync({
         send: () => this.sendChanges(),
@@ -87,8 +93,10 @@ export class WebviewDocumentSync implements FlushSource {
             isReady,
             onReadabilityChanged,
             sendsEditBase = false,
+            onTextImported,
         }: WebviewDocumentSyncOptions,
     ) {
+        this.onTextImported = onTextImported;
         this.surface = surface;
         this.sendsEditBase = sendsEditBase;
         this.flushLock = flushLock;
@@ -192,6 +200,11 @@ export class WebviewDocumentSync implements FlushSource {
         return this.revisions.representedRevision;
     }
 
+    /** The revision the modeler's model stands on, the one it imports while an import runs. */
+    modelRevision(): number {
+        return this.revisions.modelRevision;
+    }
+
     beginDestructiveFlush(): void {
         this.flushLock.acquire();
     }
@@ -230,6 +243,7 @@ export class WebviewDocumentSync implements FlushSource {
         this.runningImport = new Promise<void>((resolve) => {
             ended = resolve;
         });
+        this.revisions.startImport(documentRevision);
         try {
             await this.surface.importDocument(content);
             this.latestDocument = { content };
@@ -237,6 +251,7 @@ export class WebviewDocumentSync implements FlushSource {
             this.revisions.markImported(documentRevision);
             this.followReadability(this.readability?.textImported());
         } catch (error) {
+            this.revisions.importFailed();
             const cause = unreadableCauseOf(error);
             if (cause) this.followReadability(this.readability?.textRejected(cause));
             throw error;

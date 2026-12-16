@@ -61,7 +61,23 @@ export class CoreTextWrite {
         return rewritten ?? { write: "closed" };
     }
 
+    // Whatever became of the rewrite, the edit or tab it decided holds the text the document is left at.
     private async rewriteInQueue<T>(
+        editorId: string,
+        session: object,
+        rewrite: (text: string) => Promise<CurrentTextRewrite<T>>,
+    ): Promise<CurrentTextWriteResult<T>> {
+        let rewritten: CurrentTextWriteResult<T>;
+        try {
+            rewritten = await this.writeAttempts(editorId, session, rewrite);
+        } finally {
+            this.store.coreHandledEdit(editorId, session);
+        }
+        if (rewritten.write === "written") await this.display(editorId);
+        return rewritten;
+    }
+
+    private async writeAttempts<T>(
         editorId: string,
         session: object,
         rewrite: (text: string) => Promise<CurrentTextRewrite<T>>,
@@ -74,10 +90,7 @@ export class CoreTextWrite {
             result = rewritten.result;
             if (rewritten.text === undefined) return { write: "unchanged", result };
             const written = await this.writeOver(editorId, snapshot, rewritten.text);
-            if (written === "written") {
-                await this.display(editorId);
-                return { write: "written", result };
-            }
+            if (written === "written") return { write: "written", result };
             // Only a change the core heard of is worth a rewrite on the newer text.
             if (written === "refused" && snapshot.isCurrent()) return { write: "refused", result };
         }

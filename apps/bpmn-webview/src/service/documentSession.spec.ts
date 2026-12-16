@@ -8,6 +8,7 @@ import {
 import {
     BpmnFileQuery,
     type Command,
+    DocumentImportedCommand,
     FlushDocumentQuery,
     FocusElementQuery,
     isMessageOfType,
@@ -352,6 +353,32 @@ describe("BpmnDocumentSession", () => {
                 ["<queued />"],
             ]);
             expect(context.page.reloadPage).toHaveBeenCalledOnce();
+        });
+    });
+
+    describe("import reports", () => {
+        it("reports its imports to the host as DocumentImportedCommand", async () => {
+            const context = setup({
+                importDocument: vi.fn(
+                    () => new Promise<void>((resolve) => setTimeout(resolve, 1200)),
+                ),
+            });
+            void context.session.receiveHostFile(hostFile("<initial />", 4));
+            const opened = context.session.openInitialDocument(
+                await context.session.waitForInitialHostFile(),
+            );
+            await vi.advanceTimersByTimeAsync(1200);
+            await opened;
+            context.session.markInitialized();
+
+            const pushed = context.session.receiveHostFile(hiddenHostFile("<hidden />", 5));
+            await vi.advanceTimersByTimeAsync(1200);
+            await pushed;
+
+            expect(postedOfType(context.posted, "DocumentImportedCommand")).toEqual([
+                new DocumentImportedCommand(4, 1200),
+                new DocumentImportedCommand(5, 1200),
+            ]);
         });
     });
 

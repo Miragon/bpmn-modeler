@@ -1,4 +1,5 @@
 import {
+    DocumentImportedCommand,
     GetBpmnModelerSettingCommand,
     OpenScriptEditorCommand,
     OpenScriptEditorsCommand,
@@ -10,12 +11,15 @@ import { NotifierPort, PickerPort } from "../../kernel/port/hostPorts";
 import { CoreWrittenEdits } from "../../editorSession/port/CurrentTextWriter";
 import { EditorContribution } from "../../editorSession/service/EditorContribution";
 import { EditorSessionStore } from "../../editorSession/service/EditorSessionStore";
+import { MessageHandler } from "../../editorSession/service/WebviewMessageRouter";
 import { ScriptEditorPort } from "../port/ScriptEditorPort";
 import { ScriptVariableStore } from "../domain/ScriptVariableStore";
 import {
     openScriptEditorHandler,
     openScriptEditorsHandler,
     resyncScriptEditorsHandler,
+    scriptPageBootedHandler,
+    scriptPageImportedHandler,
     updateScriptSourceHandler,
     updateScriptVariablesHandler,
 } from "../adapter/in/scriptMessageHandlers";
@@ -50,9 +54,12 @@ export class ScriptEditorFeature {
         | UpdateScriptSourceCommand
         | UpdateScriptVariablesCommand
         | GetBpmnModelerSettingCommand
+        | DocumentImportedCommand
     > & {
         /** The script tabs' edits no page takes, written by the BPMN editor that owns the document. */
         readonly document: CoreWrittenEdits;
+        /** Runs before the other handlers of a (re)load's `GetBpmnModelerSettingCommand`. */
+        readonly pageBooted: MessageHandler<GetBpmnModelerSettingCommand>;
     };
 
     constructor({
@@ -83,7 +90,9 @@ export class ScriptEditorFeature {
                 UpdateScriptSourceCommand: updateScriptSourceHandler(scriptTabs),
                 UpdateScriptVariablesCommand: updateScriptVariablesHandler(scriptTabs, variables),
                 GetBpmnModelerSettingCommand: resyncScriptEditorsHandler(scriptTabs),
+                DocumentImportedCommand: scriptPageImportedHandler(scriptTabs),
             },
+            pageBooted: scriptPageBootedHandler(scriptTabs),
             participant: new ScriptEditorParticipant(scriptTabs, variables),
             document: {
                 serve: (report, writer) => scriptTabs.serveDocument(report, writer),

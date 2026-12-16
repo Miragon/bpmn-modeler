@@ -26,6 +26,8 @@ type ContentSender = AsyncDebounced<(tab: OpenScriptTab, content: string) => Pro
  */
 export class ScriptContentStream {
     private readonly senders = new Map<string, ContentSender>();
+    /** Per tab path: the newest edit on its way, behind any earlier one. */
+    private readonly sending = new Map<string, Promise<void>>();
 
     constructor(
         private readonly store: EditorSessionStore,
@@ -47,6 +49,11 @@ export class ScriptContentStream {
         await this.senders.get(tabPath)?.flush();
     }
 
+    /** Resolves once the edits of the tab already on their way reached a page or the core is done with them. */
+    sent(tabPath: string): Promise<void> {
+        return this.sending.get(tabPath) ?? Promise.resolve();
+    }
+
     /** Whether an edit of the tab waits or is on its way. */
     pending(tabPath: string): boolean {
         return this.senders.get(tabPath)?.pending() ?? false;
@@ -56,6 +63,7 @@ export class ScriptContentStream {
     stop(tabPath: string): void {
         this.cancel(tabPath);
         this.senders.delete(tabPath);
+        this.sending.delete(tabPath);
     }
 
     private senderOf(tabPath: string): ContentSender {
@@ -64,16 +72,28 @@ export class ScriptContentStream {
             const send = serializeAsync((tab: OpenScriptTab, content: string) =>
                 this.send(tabPath, tab, content),
             );
-            sender = asyncDebounce(send, SCRIPT_STREAM_DEBOUNCE_MS);
+            sender = asyncDebounce(
+                (tab: OpenScriptTab, content: string) => this.onItsWay(tabPath, send(tab, content)),
+                SCRIPT_STREAM_DEBOUNCE_MS,
+            );
             this.senders.set(tabPath, sender);
         }
         return sender;
     }
 
+    private onItsWay(tabPath: string, sending: Promise<void>): Promise<void> {
+        this.sending.set(tabPath, sending);
+        const done = (): void => {
+            if (this.sending.get(tabPath) === sending) this.sending.delete(tabPath);
+        };
+        sending.then(done, done);
+        return sending;
+    }
+
     private async send(tabPath: string, tab: OpenScriptTab, content: string): Promise<void> {
         const { editorId, elementId, kind, listenerIndex } = tab;
         try {
-            const outcome = await this.store.postUnlessUnloaded(
+            const outcome = await this.store.postEdit(
                 editorId,
                 new UpdateScriptContentQuery(elementId, kind, listenerIndex, content),
             );

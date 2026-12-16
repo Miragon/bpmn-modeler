@@ -43,6 +43,7 @@ for (const keep of [true, false]) {
             keepsPageWhenHidden: keep,
             hideTab: () => handle.hidePage({ keep }),
             showTab: () => handle.showPage(),
+            ...(keep && { parkTab: () => void handle.park?.() }),
         };
     });
 }

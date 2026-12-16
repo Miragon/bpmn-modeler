@@ -405,11 +405,11 @@ describe("BridgeScriptEditor materialise + adopt-on-open", () => {
 
             // 2. Element deletion requests a close — the file deletion is deferred
             //    to the host's didClose ack.
-            scriptTabs.applyModelChange(
+            void scriptTabs.applyModelChange(
                 FULL_EDITOR,
                 new UpdateScriptSourceCommand("Task_1", "script-task", undefined, undefined),
             );
-            expect(scriptTabs.editorOfTab(scriptId)).toBeUndefined();
+            await vi.waitFor(() => expect(scriptTabs.editorOfTab(scriptId)).toBeUndefined());
 
             // 3. The script re-opens inside that window: the pending ack is
             //    cancelled and the next didClose is armed to be swallowed.

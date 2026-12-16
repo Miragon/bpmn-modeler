@@ -2,6 +2,7 @@ import {
     UpdateOpenScriptEditorsQuery,
     UpdateScriptContentQuery,
 } from "@miragon/bpmn-modeler-shared";
+import type CommandStack from "diagram-js/lib/command/CommandStack";
 import type ElementRegistry from "diagram-js/lib/core/ElementRegistry";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -40,6 +41,16 @@ function fromHost(query: object): void {
 function scriptSourcesSentToTab(webview: WebviewUnderTest): Array<string | undefined> {
     return webview.host.receivedCommands.flatMap((command) =>
         command.type === "UpdateScriptSourceCommand" ? [command.content] : [],
+    );
+}
+
+function scriptReportsSentToTab(
+    webview: WebviewUnderTest,
+): Array<{ content: string | undefined; documentRevision: number | undefined }> {
+    return webview.host.receivedCommands.flatMap((command) =>
+        command.type === "UpdateScriptSourceCommand"
+            ? [{ content: command.content, documentRevision: command.documentRevision }]
+            : [],
     );
 }
 
@@ -271,6 +282,25 @@ describe("Task_ShipOrder's inline script when a peer changes the document", () =
             expect(opened.host.text).toContain('name="Check 2"');
             expect(scriptSourcesSentToTab(opened).slice(sourcesBefore)).toEqual([]);
             expect(opened.host.lostEdits).toEqual([]);
+        });
+
+        // The core tells a report made on an older text from a change of the script by it.
+        it("reports a script an import changed at the revision it imports, and one a canvas undo changed at the revision the page holds", async () => {
+            const opened = await openScriptTab();
+            await peerWrites(opened, opened.host.text.replace('print("ship")', 'print("peer")'));
+            await untilSyncsSettle(opened);
+            const peerRevision = opened.host.revision;
+            typeInScriptTab('print("tab")');
+            await untilSyncsSettle(opened);
+
+            opened.surface.get<CommandStack>("commandStack").undo();
+            await untilSyncsSettle(opened);
+
+            expect(peerRevision).toBeGreaterThan(0);
+            expect(scriptReportsSentToTab(opened)).toEqual([
+                { content: 'print("peer")', documentRevision: peerRevision },
+                { content: 'print("peer")', documentRevision: peerRevision },
+            ]);
         });
 
         it("writes a keystroke the tab sends after the change into the re-imported task", async () => {

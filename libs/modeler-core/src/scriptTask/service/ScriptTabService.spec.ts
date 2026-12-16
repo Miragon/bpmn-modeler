@@ -747,6 +747,205 @@ describe("ScriptTabService", () => {
         });
     });
 
+    describe("a page's report of a script, by the revision it was made on", () => {
+        const scripted = (script: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" isExecutable="true">
+    <bpmn:scriptTask id="Task_1" name="Check order" scriptFormat="groovy">
+      <bpmn:script>${script}</bpmn:script>
+    </bpmn:scriptTask>
+  </bpmn:process>
+</bpmn:definitions>`;
+        const scriptOf = (xml: string) => /<bpmn:script>([^<]*)<\/bpmn:script>/.exec(xml)?.[1];
+
+        /** A service whose writes advance the revision and hold the page's edits back, as the BPMN editor's own writer does. */
+        function createCountingService({
+            beforeWrite = () => Promise.resolve(),
+        }: { beforeWrite?: () => Promise<void> } = {}) {
+            const setup = createService();
+            const { host, diagram, scriptTabs } = setup;
+            diagram.content = scripted("x = 1");
+            const writer: CurrentTextWriter = {
+                rewriteCurrentText: async (editorId, rewrite) => {
+                    const session = host.store.captureEditorSession(editorId)!;
+                    await beforeWrite();
+                    try {
+                        const { text, result } = await rewrite(diagram.content);
+                        if (text === undefined) return { write: "unchanged", result };
+                        diagram.content = text;
+                        host.store.markHostDocumentUpdated(editorId);
+                        return { write: "written", result };
+                    } finally {
+                        host.store.coreHandledEdit(editorId, session);
+                    }
+                },
+            };
+            scriptTabs.serveDocument({ reportUnwrittenScript: () => undefined }, writer);
+            return setup;
+        }
+
+        const reported = (content: string | undefined, documentRevision?: number) => ({
+            ...scriptTask(),
+            content,
+            documentRevision,
+        });
+
+        async function typed(
+            { scriptEditor, taskFile }: ReturnType<typeof createService>,
+            content: string,
+        ) {
+            scriptEditor.typeByUser(taskFile, content);
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+        }
+
+        it("shows an outside change back to the script the tab opened on, reported while the page is behind the core", async () => {
+            const setup = createCountingService();
+            const { host, diagram, scriptEditor, scriptTabs, taskFile } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            // The page takes the tab's edit and syncs it at revision 0.
+            await typed(setup, "taken");
+            diagram.content = scripted("taken");
+            host.store.pageImported(diagram.id, 0, 1200);
+            // The core handles another tab's edit while the page is parked: revision 1.
+            host.store.markHostDocumentUpdated(diagram.id);
+            host.store.coreHandledEdit(diagram.id, host.store.captureEditorSession(diagram.id)!);
+            const behind = !(await host.pageTakesEdit(diagram.id));
+            // File: Revert returns the script to what the tab opened on; the page imports it.
+            diagram.content = scripted("x = 1");
+            host.store.markHostDocumentUpdated(diagram.id);
+
+            await scriptTabs.applyModelChange(diagram.id, reported("x = 1", 2));
+            host.store.pageImported(diagram.id, 2, 1200);
+            const shown = [...scriptEditor.contentUpdates];
+            // The user types on over the script the tab shows now.
+            await typed(setup, "x = 1, more");
+
+            expect(behind).toBe(true);
+            expect({
+                shown,
+                streamed: streamedContents(diagram),
+                notices: host.notifier.logged("warning"),
+            }).toEqual({
+                shown: [{ tabPath: taskFile, content: "x = 1" }],
+                streamed: ["taken", "x = 1, more"],
+                notices: [],
+            });
+        });
+
+        it("shows the same report from a page that takes edits", async () => {
+            const setup = createCountingService();
+            const { host, diagram, scriptEditor, scriptTabs, taskFile } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            await typed(setup, "taken");
+            diagram.content = scripted("x = 1");
+            host.store.markHostDocumentUpdated(diagram.id);
+
+            await scriptTabs.applyModelChange(diagram.id, reported("x = 1", 1));
+
+            expect(scriptEditor.contentUpdates).toEqual([{ tabPath: taskFile, content: "x = 1" }]);
+        });
+
+        it("ignores a report made on a text older than the core's write of the tab's edit, and keeps a keystroke waiting", async () => {
+            const setup = createCountingService();
+            const { diagram, scriptEditor, scriptTabs } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            diagram.page = "unloaded";
+            await typed(setup, "written");
+            await scriptTabs.drain(diagram.id);
+            diagram.page = "shown";
+            scriptEditor.typeByUser(setup.taskFile, "written, more");
+
+            await scriptTabs.applyModelChange(diagram.id, reported("x = 1", 0));
+            await scriptTabs.applyModelChange(diagram.id, reported("written", 1));
+            setup.host.store.pageImported(diagram.id, 1, 1200);
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+
+            expect(scriptEditor.contentUpdates).toEqual([]);
+            expect(streamedContents(diagram)).toEqual(["written, more"]);
+        });
+
+        it("judges a report that arrives while the core writes the tab's edit once the write is done", async () => {
+            let release = (): void => undefined;
+            const gate = new Promise<void>((resolve) => (release = resolve));
+            const setup = createCountingService({ beforeWrite: () => gate });
+            const { diagram, scriptEditor, scriptTabs } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            diagram.page = "unloaded";
+            scriptEditor.typeByUser(setup.taskFile, "written");
+            await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+
+            const judged = scriptTabs.applyModelChange(diagram.id, reported("y = 2", 0));
+            release();
+            await judged;
+
+            expect(scriptOf(diagram.content)).toBe("written");
+            expect(scriptEditor.contentUpdates).toEqual([]);
+        });
+
+        it("closes no tab for a removal reported on a text older than the core's write", async () => {
+            const setup = createCountingService();
+            const { diagram, scriptEditor, scriptTabs } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            diagram.page = "unloaded";
+            await typed(setup, "written");
+            await scriptTabs.drain(diagram.id);
+
+            await scriptTabs.applyModelChange(diagram.id, reported(undefined, 0));
+
+            expect(scriptEditor.closedTabs).toEqual([]);
+            expect(scriptTabs.editorOfTab(setup.taskFile)).toBe(diagram.id);
+        });
+
+        // The page reports only what changed against the script it held; it never held the core's write.
+        it("shows the script a page held through an import of a newer text that reported no change", async () => {
+            const setup = createCountingService();
+            const { diagram, scriptEditor, scriptTabs, taskFile } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            diagram.page = "unloaded";
+            await typed(setup, "written");
+            await scriptTabs.drain(diagram.id);
+            diagram.page = "shown";
+            diagram.content = scripted("x = 1");
+            setup.host.store.markHostDocumentUpdated(diagram.id);
+
+            await scriptTabs.pageImported(diagram.id, 2);
+
+            expect(scriptOf(diagram.content)).toBe("x = 1");
+            expect(scriptEditor.contentUpdates).toEqual([{ tabPath: taskFile, content: "x = 1" }]);
+        });
+
+        it("leaves the tab for an import of the core's write that reported no change", async () => {
+            const setup = createCountingService();
+            const { diagram, scriptEditor, scriptTabs } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            diagram.page = "unloaded";
+            await typed(setup, "written");
+            await scriptTabs.drain(diagram.id);
+            diagram.page = "shown";
+            await scriptTabs.applyModelChange(diagram.id, reported("written", 1));
+
+            await scriptTabs.pageImported(diagram.id, 1);
+            await scriptTabs.pageImported(diagram.id, 2);
+
+            expect(scriptEditor.contentUpdates).toEqual([]);
+        });
+
+        it("reads nothing into the import of a page that loaded again until it reports a script", async () => {
+            const setup = createCountingService();
+            const { diagram, scriptEditor, scriptTabs } = setup;
+            await scriptTabs.open(diagram.id, scriptTask());
+            diagram.page = "unloaded";
+            await typed(setup, "written");
+            await scriptTabs.drain(diagram.id);
+            diagram.page = "shown";
+
+            scriptTabs.pageBooted(diagram.id);
+            await scriptTabs.pageImported(diagram.id, 1);
+
+            expect(scriptEditor.contentUpdates).toEqual([]);
+        });
+    });
+
     it("locks the open scripts of a page that loaded again", async () => {
         const { diagram, scriptTabs } = createService();
         await scriptTabs.open(diagram.id, scriptTask());
