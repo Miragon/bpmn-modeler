@@ -26,6 +26,8 @@ export class EventEmitter<T> {
 /** Present, as in VS Code; Theia's API may lack it. */
 export class TabInputTextDiff {}
 
+export class TabInputCustom {}
+
 export const env = {
     remoteName: undefined as string | undefined,
     appName: "Visual Studio Code",
@@ -88,6 +90,7 @@ export const window = {
     },
     tabGroups: {
         all: [],
+        activeTabGroup: { activeTab: undefined },
         onDidChangeTabs: () => disposable,
         onDidChangeTabGroups: () => disposable,
     },
