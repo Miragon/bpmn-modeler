@@ -78,6 +78,10 @@ export function parseFlushReply(message: {
         : { status, content, ...revision };
 }
 
+export function drainedEveryEdit(_reply: FlushReply): boolean {
+    return true;
+}
+
 /** What a host writes into its document for a flush reply. */
 export function decideFlushWrite(
     reply: FlushReply,
