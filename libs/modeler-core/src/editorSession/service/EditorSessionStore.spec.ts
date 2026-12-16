@@ -803,7 +803,7 @@ describe("EditorSessionStore", () => {
 
             store.reload(A_ID);
             const whileReloading = await store.postUnlessUnloaded(A_ID, aCommand);
-            const render = await store.postDocumentRender(A_ID, aCommand);
+            const render = await store.postDocumentRender(A_ID, () => aCommand);
             store.pageAskedForDocument(A_ID);
             const afterwards = await store.postUnlessUnloaded(A_ID, aCommand);
 
