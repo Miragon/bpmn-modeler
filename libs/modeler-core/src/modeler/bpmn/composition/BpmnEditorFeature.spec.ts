@@ -1960,6 +1960,40 @@ describe("BpmnEditorFeature merging a page sync that crossed an outside change",
                 expect(checkName(editor.content)).toBe("Verify order");
                 expect(await noticesAfter(opened)).toEqual([]);
             });
+
+            // The keystroke would sync on the peer's text, which lacks the merged one.
+            it.each([
+                { typed: "before the page synced", typedLate: false },
+                { typed: "while the import of the merge waits", typedLate: true },
+            ])(
+                "keeps a keystroke typed $typed, posted while the page holds the peer's text and its import of the merge waits",
+                async ({ typedLate }) => {
+                    const opened = await openWithScriptTab();
+                    const { host, editor, page, scriptEditor, tabPath } = opened;
+                    scriptEditor.typeByUser(tabPath, "mine 1");
+                    await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                    await host.store.waitForEditorQueue(editor.id);
+                    await outsideChange(
+                        opened,
+                        renamed(scripted("edit 0"), "Check order", "Verify order"),
+                    );
+                    if (!typedLate) scriptEditor.typeByUser(tabPath, "mine 2");
+                    page.takePosts();
+                    await settled();
+                    await host.store.waitForEditorQueue(editor.id);
+                    if (typedLate) scriptEditor.typeByUser(tabPath, "mine 2");
+                    await vi.advanceTimersByTimeAsync(SCRIPT_STREAM_DEBOUNCE_MS);
+                    page.takeEditsAhead();
+                    await settled();
+                    await host.store.waitForEditorQueue(editor.id);
+                    await pageSettled(opened);
+
+                    expect(scriptEditor.contentUpdates).toEqual([]);
+                    expect(scriptIn(editor.content)).toBe("mine 2");
+                    expect(checkName(editor.content)).toBe("Verify order");
+                    expect(await noticesAfter(opened)).toEqual([]);
+                },
+            );
         });
 
         describe("on a shown page whose report of an outside change waits for the editor queue", () => {
