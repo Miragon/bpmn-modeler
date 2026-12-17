@@ -106,7 +106,7 @@ describe("mergeTagLine", () => {
         [
             "does not align a start tag that one side closed",
             TASK,
-            TASK.replace(">", " />"),
+            '    <bpmn:task id="Task_1" name="Check" camunda:jobPriority="1" />',
             TASK.replace("Check", "Peer"),
             { kind: "notAligned" },
         ],
