@@ -5,7 +5,8 @@ name: Desktop app smoke
 # New BPMN Model, a diagram behind another tab and its script tab. A workflow
 # of its own and not a required check, like the VS Code smoke. The app bundles
 # the extension and every webview, so the paths are as wide as theirs; the
-# weekly run catches a Theia plugin download breaking the app.
+# weekly run catches a Theia plugin download breaking the app, and main runs
+# after every merge it covers.
 on:
   pull_request:
     paths:
@@ -53,7 +54,7 @@ permissions: {}
 
 concurrency:
   group: standalone-smoke-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   standalone-smoke:
