@@ -197,7 +197,7 @@ async function loadSimulation() {
             ourHost: crossingStrategy((sides) => {
                 const merge = shared.mergeCrossingEdit(sides);
                 if (merge.kind !== "merged") return merge;
-                return gate.admitMergedBpmn(merge.text, sides) === "admitted"
+                return gate.admitMergedBpmn(merge, sides) === "admitted"
                     ? merge
                     : { kind: "sameLines" };
             }),
@@ -207,7 +207,7 @@ async function loadSimulation() {
             ourHostDerivedRoute: crossingStrategy((sides) => {
                 const merge = shared.mergeCrossingEdit(sides, DERIVE_ROUTES);
                 if (merge.kind !== "merged") return merge;
-                return gate.admitMergedBpmn(merge.text, sides, DERIVE_ROUTES) === "admitted"
+                return gate.admitMergedBpmn(merge, sides) === "admitted"
                     ? merge
                     : { kind: "sameLines" };
             }),
@@ -2171,11 +2171,10 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                           merged,
                                       ) ?? -1)
                                     : -1;
-                                const gate = sim.admitMerged(merged, {
-                                    base: opened,
-                                    ours: local.text,
-                                    theirs: peer.text,
-                                });
+                                const gate = sim.admitMerged(
+                                    { kind: "merged", text: merged, routesNotDerived: [] },
+                                    { base: opened, ours: local.text, theirs: peer.text },
+                                );
                                 Object.assign(checks, {
                                     drawn: check?.drawn ?? false,
                                     labelsNear,

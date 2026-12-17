@@ -93,17 +93,16 @@ async function loadOracle() {
             import("../__fixtures__/pairModels"),
             import("../testing/webviewUnderTest"),
             import("./bootstrap"),
-            import(
-                "../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules"
-            ),
-            import(
-                "../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/moddle/ModdleBpmnTextParser"
-            ),
+            import("../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/BpmnCrossingEditRules"),
+            import("../../../../libs/modeler-core/src/modeler/bpmn/adapter/out/moddle/ModdleBpmnTextParser"),
         ]);
     return {
         shared,
         admitMergedBpmn: gate.admitMergedBpmn,
-        coreRules: new rules.BpmnCrossingEditRules(new parser.ModdleBpmnTextParser(), DERIVE_ROUTES),
+        coreRules: new rules.BpmnCrossingEditRules(
+            new parser.ModdleBpmnTextParser(),
+            DERIVE_ROUTES,
+        ),
         models: {
             small: fixture.C7_ORDER_PROCESS_XML,
             gateway: pairModels.GATEWAY_DETAILED_PAIRS_XML,
@@ -217,18 +216,18 @@ async function judge(page: Page, base: string, oracleCase: OracleCase) {
     const theirs = await played(page, base, [peer]);
     const ours = await played(page, base, [local]);
     const peerFirst = await played(page, base, [peer, local]);
-    const oracleText = cls === "waypoint/move" ? await played(page, base, [local, peer]) : peerFirst;
+    const oracleText =
+        cls === "waypoint/move" ? await played(page, base, [local, peer]) : peerFirst;
     const sides: CrossingEditSides = { base, ours, theirs };
     const plan = oracle.shared.crossingFlowRoutes(sides).find((route) => route.flowId === flowId);
 
     const today = oracle.shared.mergeCrossingEdit(sides);
     const todayVerdict =
-        today.kind === "merged" ? oracle.admitMergedBpmn(today.text, sides) : today.kind;
+        today.kind === "merged" ? oracle.admitMergedBpmn(today, sides) : today.kind;
     const merge = oracle.shared.mergeCrossingEdit(sides, DERIVE_ROUTES);
-    const verdict =
-        merge.kind === "merged" ? oracle.admitMergedBpmn(merge.text, sides, DERIVE_ROUTES) : merge.kind;
+    const verdict = merge.kind === "merged" ? oracle.admitMergedBpmn(merge, sides) : merge.kind;
     const coreVerdict =
-        merge.kind === "merged" ? await oracle.coreRules.admitMerged(merge.text, sides) : merge.kind;
+        merge.kind === "merged" ? await oracle.coreRules.admitMerged(merge, sides) : merge.kind;
     const merged = merge.kind === "merged" && verdict === "admitted" ? merge.text : undefined;
 
     const oracleRoute = edgeRoutes(oracleText).get(flowId);
@@ -255,7 +254,10 @@ async function judge(page: Page, base: string, oracleCase: OracleCase) {
         outcome,
         verdict,
         coreVerdict,
-        today: todayVerdict === "admitted" ? classifyToday(today, sides, flowId) : `refused:${todayVerdict}`,
+        today:
+            todayVerdict === "admitted"
+                ? classifyToday(today, sides, flowId)
+                : `refused:${todayVerdict}`,
         plan: plan === undefined ? "none" : plan.route === undefined ? "notDerivable" : "derived",
         otherEdgesSame,
         oracle: routeText(oracleRoute),
@@ -359,14 +361,51 @@ describe.skipIf(!ORACLE_ENABLED)("a derived route against bpmn-js playing both e
                 });
                 for (const flow of flows) {
                     const [s, t] = [flow.source!.id, flow.target!.id];
-                    const name = (cls: string, l: string, p: string) => `${model} ${cls} ${l} x ${p}`;
+                    const name = (cls: string, l: string, p: string) =>
+                        `${model} ${cls} ${l} x ${p}`;
                     cases.push(
-                        { name: name("move/move", s, t), flowId: flow.id, cls: "move/move", local: move(s, 1), peer: move(t, -1) },
-                        { name: name("move/move", t, s), flowId: flow.id, cls: "move/move", local: move(t, 1), peer: move(s, -1) },
-                        { name: name("move/waypoint", s, flow.id), flowId: flow.id, cls: "move/waypoint", local: move(s, 1), peer: bend(flow.id, -1) },
-                        { name: name("move/waypoint", t, flow.id), flowId: flow.id, cls: "move/waypoint", local: move(t, 1), peer: bend(flow.id, -1) },
-                        { name: name("waypoint/move", flow.id, s), flowId: flow.id, cls: "waypoint/move", local: bend(flow.id, 1), peer: move(s, -1) },
-                        { name: name("waypoint/move", flow.id, t), flowId: flow.id, cls: "waypoint/move", local: bend(flow.id, 1), peer: move(t, -1) },
+                        {
+                            name: name("move/move", s, t),
+                            flowId: flow.id,
+                            cls: "move/move",
+                            local: move(s, 1),
+                            peer: move(t, -1),
+                        },
+                        {
+                            name: name("move/move", t, s),
+                            flowId: flow.id,
+                            cls: "move/move",
+                            local: move(t, 1),
+                            peer: move(s, -1),
+                        },
+                        {
+                            name: name("move/waypoint", s, flow.id),
+                            flowId: flow.id,
+                            cls: "move/waypoint",
+                            local: move(s, 1),
+                            peer: bend(flow.id, -1),
+                        },
+                        {
+                            name: name("move/waypoint", t, flow.id),
+                            flowId: flow.id,
+                            cls: "move/waypoint",
+                            local: move(t, 1),
+                            peer: bend(flow.id, -1),
+                        },
+                        {
+                            name: name("waypoint/move", flow.id, s),
+                            flowId: flow.id,
+                            cls: "waypoint/move",
+                            local: bend(flow.id, 1),
+                            peer: move(s, -1),
+                        },
+                        {
+                            name: name("waypoint/move", flow.id, t),
+                            flowId: flow.id,
+                            cls: "waypoint/move",
+                            local: bend(flow.id, 1),
+                            peer: move(t, -1),
+                        },
                     );
                 }
                 const results = [];
@@ -390,10 +429,23 @@ describe.skipIf(!ORACLE_ENABLED)("a derived route against bpmn-js playing both e
         { timeout: 3_600_000 },
         async () => {
             const random = seeded(FUZZ_SEED);
-            const pick = <T,>(items: readonly T[]): T => items[Math.floor(random() * items.length)];
-            const between = (low: number, high: number) => Math.round(low + random() * (high - low));
-            const sourceTypes = ["bpmn:Task", "bpmn:StartEvent", "bpmn:ExclusiveGateway", "bpmn:IntermediateThrowEvent", "bpmn:ParallelGateway"];
-            const targetTypes = ["bpmn:Task", "bpmn:EndEvent", "bpmn:ExclusiveGateway", "bpmn:IntermediateThrowEvent", "bpmn:InclusiveGateway"];
+            const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)];
+            const between = (low: number, high: number) =>
+                Math.round(low + random() * (high - low));
+            const sourceTypes = [
+                "bpmn:Task",
+                "bpmn:StartEvent",
+                "bpmn:ExclusiveGateway",
+                "bpmn:IntermediateThrowEvent",
+                "bpmn:ParallelGateway",
+            ];
+            const targetTypes = [
+                "bpmn:Task",
+                "bpmn:EndEvent",
+                "bpmn:ExclusiveGateway",
+                "bpmn:IntermediateThrowEvent",
+                "bpmn:InclusiveGateway",
+            ];
             const layouts = ["straight", "orthogonal", "orthogonal", "backward"] as const;
             const { webview, page } = await bootPage(oracle.models.small);
             const results = [];
@@ -406,7 +458,9 @@ describe.skipIf(!ORACLE_ENABLED)("a derived route against bpmn-js playing both e
                     const targetType = pick(targetTypes);
                     const start = { x: between(150, 350), y: between(200, 450) };
                     const end = {
-                        x: start.x + (layout === "backward" ? -between(200, 350) : between(220, 450)),
+                        x:
+                            start.x +
+                            (layout === "backward" ? -between(200, 350) : between(220, 450)),
                         y: start.y + (layout === "straight" ? 0 : pick([-1, 1]) * between(60, 220)),
                     };
                     const root = page.root();
@@ -425,14 +479,26 @@ describe.skipIf(!ORACLE_ENABLED)("a derived route against bpmn-js playing both e
                         offset: pick([-1, 1]) * between(15, 70),
                         segment: between(0, Math.max(0, (flow.waypoints?.length ?? 2) - 2)),
                     });
-                    const cls = (["move/move", "move/waypoint", "waypoint/move"] as const)[index % 3];
-                    const [localEnd, peerEnd] = random() < 0.5 ? [source.id, target.id] : [target.id, source.id];
+                    const cls = (["move/move", "move/waypoint", "waypoint/move"] as const)[
+                        index % 3
+                    ];
+                    const [localEnd, peerEnd] =
+                        random() < 0.5 ? [source.id, target.id] : [target.id, source.id];
                     const local: OracleEdit =
-                        cls === "waypoint/move" ? bend() : { kind: "move", elementId: localEnd, delta: delta() };
+                        cls === "waypoint/move"
+                            ? bend()
+                            : { kind: "move", elementId: localEnd, delta: delta() };
                     const peer: OracleEdit =
                         cls === "move/waypoint"
                             ? bend()
-                            : { kind: "move", elementId: cls === "waypoint/move" ? pick([source.id, target.id]) : peerEnd, delta: delta() };
+                            : {
+                                  kind: "move",
+                                  elementId:
+                                      cls === "waypoint/move"
+                                          ? pick([source.id, target.id])
+                                          : peerEnd,
+                                  delta: delta(),
+                              };
                     const name = `fuzz ${index} ${layout} ${sourceType.slice(5)}->${targetType.slice(5)}`;
                     const result = {
                         model: "fuzz",

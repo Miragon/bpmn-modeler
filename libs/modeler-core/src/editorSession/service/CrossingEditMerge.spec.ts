@@ -1,4 +1,4 @@
-import type { CrossingEditSides } from "@miragon/bpmn-modeler-shared";
+import type { CrossingEditSides, MergedCrossingEdit } from "@miragon/bpmn-modeler-shared";
 import { describe, expect, it, vi } from "vitest";
 
 import { createTestHost, FakeEditorHandle, holdNext } from "../../testing";
@@ -19,7 +19,10 @@ class RecordingRules implements CrossingEditDocumentRules {
     verdict: MergedTextVerdict = "admitted";
     readonly admitted: Array<{ merged: string } & CrossingEditSides> = [];
 
-    async admitMerged(merged: string, sides: CrossingEditSides): Promise<MergedTextVerdict> {
+    async admitMerged(
+        { text: merged }: MergedCrossingEdit,
+        sides: CrossingEditSides,
+    ): Promise<MergedTextVerdict> {
         this.admitted.push({ merged, ...sides });
         return this.verdict;
     }
@@ -245,7 +248,7 @@ describe("merging a page sync that crossed an outside change", () => {
     it("gives up on a document that keeps changing while the gate parses", async () => {
         const { rules, sync, editor } = openWithMerge();
         outsideChange(sync, editor, PEER);
-        rules.admitMerged = async (merged, sides) => {
+        rules.admitMerged = async ({ text: merged }, sides) => {
             rules.admitted.push({ merged, ...sides });
             editor.content = `${sides.theirs}<!-- ${rules.admitted.length} -->\n`;
             return "admitted";

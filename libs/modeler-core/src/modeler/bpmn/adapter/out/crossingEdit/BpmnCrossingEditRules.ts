@@ -3,8 +3,8 @@ import {
     type CrossingEditSides,
     elementsMisplacedByMerge,
     flowsDetachedByMerge,
+    type MergedCrossingEdit,
     mixedBpmnProperties,
-    routesNotDerived,
 } from "@miragon/bpmn-modeler-shared";
 import { detectEngineWithNamespaceFallback } from "@miragon/bpmn-modeler-types/domain";
 
@@ -20,8 +20,8 @@ import { BpmnTextParserPort } from "../../../port/bpmnPorts";
 /**
  * A merged BPMN text must keep the diagram's engine, hold each element's
  * documentation and each flow's bend points as one side wrote them, leave no
- * flow detached from the shapes both sides drew it on, parse with the
- * engine's moddle without a warning neither side had, and hold each element
+ * flow detached from the shapes both sides drew it on, hold no route the
+ * merge could not derive (`routesNotDerived`), parse with the engine's moddle without a warning neither side had, and hold each element
  * one side changed as that side made it. The list check comes before the
  * flow check: a route both sides changed may also be detached, and
  * `sameProperty` names its cause. The sides are parsed only when the merged
@@ -34,25 +34,23 @@ export class BpmnCrossingEditRules implements CrossingEditDocumentRules {
     ) {}
 
     async admitMerged(
-        merged: string,
+        merge: MergedCrossingEdit,
         sides: CrossingEditSides,
     ): Promise<MergedTextVerdict> {
-        const verdict = await this.parsedVerdict(merged, sides);
+        const verdict = await this.parsedVerdict(merge, sides);
         if (verdict !== "admitted") return verdict;
-        return elementsMisplacedByMerge(merged, sides).length > 0 ? "invalidMerge" : "admitted";
+        return elementsMisplacedByMerge(merge.text, sides).length > 0 ? "invalidMerge" : "admitted";
     }
 
     private async parsedVerdict(
-        merged: string,
+        { text: merged, routesNotDerived }: MergedCrossingEdit,
         sides: CrossingEditSides,
     ): Promise<MergedTextVerdict> {
         const { ours, theirs } = sides;
         if (!mergeKeepsEngine(merged, theirs)) return "invalidMerge";
         if (mixedBpmnProperties(merged, sides).length > 0) return "sameProperty";
         if (flowsDetachedByMerge(merged, sides).length > 0) return "invalidMerge";
-        if (this.mergeOptions.deriveRoutes && routesNotDerived(merged, sides).length > 0) {
-            return "invalidMerge";
-        }
+        if (routesNotDerived.length > 0) return "invalidMerge";
         const engine = detectEngineWithNamespaceFallback(theirs);
         const mergedParse = await this.parser.parse(merged, engine);
         if (parsedCleanly(mergedParse)) return "admitted";

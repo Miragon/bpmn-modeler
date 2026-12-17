@@ -1,8 +1,7 @@
 import { normalizeLineEndings } from "@miragon/bpmn-modeler-types/domain";
 
-import { crossingFlowRoutes, flowRoutesIn, withFlowRoutes } from "./crossingFlowRoutes";
+import { crossingRouteSides } from "./crossingFlowRoutes";
 import { lineMergeOf, patchText } from "./lineMerge";
-import type { RoutePoint } from "./relaidFlowRoute";
 
 /** The three texts of a page edit that crossed a change of the document on its way. */
 export interface CrossingEditSides {
@@ -19,11 +18,21 @@ export type CrossingEditVerdict =
     "admitted" | "invalidMerge" | "sameProperty" | "unreadableDocument";
 
 export type CrossingEditMerge =
-    | { readonly kind: "merged"; readonly text: string }
+    | MergedCrossingEdit
     /** The document already holds the edit, or the edit changed nothing. */
     | { readonly kind: "alreadyMerged" }
     | { readonly kind: "sameLines" }
     | { readonly kind: "lineBound" };
+
+export interface MergedCrossingEdit {
+    readonly kind: "merged";
+    readonly text: string;
+    /**
+     * Flows both sides re-drew whose route `deriveRoutes` could not derive:
+     * their waypoints are merged by line, and the gate refuses the merge.
+     */
+    readonly routesNotDerived: readonly string[];
+}
 
 /**
  * The page's edit merged line by line into the document's current text, or
@@ -38,26 +47,24 @@ export function mergeCrossingEdit(
     sides: CrossingEditSides,
     options: CrossingEditMergeOptions = {},
 ): CrossingEditMerge {
-    const base = normalizeLineEndings(sides.base);
-    const ours = normalizeLineEndings(sides.ours);
-    const theirs = normalizeLineEndings(sides.theirs);
-    const derived = new Map<string, RoutePoint[]>();
-    if (options.deriveRoutes) {
-        for (const { flowId, route } of crossingFlowRoutes({ base, ours, theirs })) {
-            if (route) derived.set(flowId, route);
-        }
-    }
-    // Both sides hold the peer's route while the lines merge, so the derived one replaces it alone.
-    const theirsRoutes = flowRoutesIn(theirs, derived.keys());
-    const outcome = lineMergeOf(
-        withFlowRoutes(base, theirsRoutes),
-        theirs,
-        withFlowRoutes(ours, theirsRoutes),
-        { sameOnce: true, slideDown: true, sameStartClash: true },
-    );
+    const normalized = {
+        base: normalizeLineEndings(sides.base),
+        ours: normalizeLineEndings(sides.ours),
+        theirs: normalizeLineEndings(sides.theirs),
+    };
+    const { base, ours, theirs, routesNotDerived } = options.deriveRoutes
+        ? crossingRouteSides(normalized)
+        : { ...normalized, routesNotDerived: [] };
+    const outcome = lineMergeOf(base, theirs, ours, {
+        sameOnce: true,
+        slideDown: true,
+        sameStartClash: true,
+    });
     if (outcome.kind !== "merged") return outcome;
-    const text = withFlowRoutes(patchText(theirs, outcome.hunks), derived);
-    return text === theirs ? { kind: "alreadyMerged" } : { kind: "merged", text };
+    const text = patchText(theirs, outcome.hunks);
+    return text === normalized.theirs
+        ? { kind: "alreadyMerged" }
+        : { kind: "merged", text, routesNotDerived };
 }
 
 export interface CrossingEditMergeOptions {

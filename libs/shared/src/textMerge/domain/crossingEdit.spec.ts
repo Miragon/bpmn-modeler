@@ -58,6 +58,7 @@ describe("mergeCrossingEdit", () => {
             },
             {
                 kind: "merged",
+                routesNotDerived: [],
                 text: renamed(
                     renamed(BASE, "Check order", "Verify order"),
                     "Ship order",
@@ -72,7 +73,11 @@ describe("mergeCrossingEdit", () => {
                 ours: movedShip(BASE),
                 theirs: renamed(BASE, "Check order", "Verify order"),
             },
-            { kind: "merged", text: movedShip(renamed(BASE, "Check order", "Verify order")) },
+            {
+                kind: "merged",
+                routesNotDerived: [],
+                text: movedShip(renamed(BASE, "Check order", "Verify order")),
+            },
         ],
         [
             "refuses renames of the same element as a change of the same lines",
@@ -102,6 +107,7 @@ describe("mergeCrossingEdit", () => {
             },
             {
                 kind: "merged",
+                routesNotDerived: [],
                 text: renamed(
                     renamed(BASE, "Check order", "Verify order"),
                     "Ship order",
@@ -130,7 +136,7 @@ describe("mergeCrossingEdit", () => {
                 ours: withTask(movedShip(BASE), "Task_New"),
                 theirs: withTask(BASE, "Task_New"),
             },
-            { kind: "merged", text: withTask(movedShip(BASE), "Task_New") },
+            { kind: "merged", routesNotDerived: [], text: withTask(movedShip(BASE), "Task_New") },
         ],
     ])("%s", (_case, sides, outcome) => {
         expect(mergeCrossingEdit(sides)).toEqual(outcome);

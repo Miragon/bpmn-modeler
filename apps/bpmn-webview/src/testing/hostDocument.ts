@@ -2,6 +2,7 @@ import {
     type CrossingEditMergeOptions,
     type CrossingEditSides,
     type CrossingEditVerdict,
+    type MergedCrossingEdit,
     mergeCrossingEdit,
 } from "@miragon/bpmn-modeler-shared";
 
@@ -49,11 +50,10 @@ export interface PageWrite {
 export interface HostDocumentOptions {
     readonly crossingEdits?: CrossingEdits;
     readonly admitMerged?: (
-        merged: string,
+        merge: MergedCrossingEdit,
         sides: CrossingEditSides,
-        options: CrossingEditMergeOptions,
     ) => CrossingEditVerdict;
-    /** Spike #3037 E3c: the stand-in merge's options, which its gate is handed as well. */
+    /** Spike #3037 E3c: the stand-in merge's options. */
     readonly mergeOptions?: CrossingEditMergeOptions;
 }
 
@@ -238,7 +238,7 @@ export class HostDocument {
         const merge = mergeCrossingEdit({ base, ours, theirs }, this.mergeOptions);
         if (merge.kind === "alreadyMerged") return { outcome: "alreadyMerged" };
         if (merge.kind !== "merged") return { outcome: "dropped", reason: merge.kind, base };
-        const verdict = this.admitMerged(merge.text, { base, ours, theirs }, this.mergeOptions);
+        const verdict = this.admitMerged(merge, { base, ours, theirs });
         if (verdict !== "admitted") return { outcome: "dropped", reason: verdict, base };
         this.currentRevision += 1;
         this.change(merge.text, "mergedWrite", { base, ours, theirs });

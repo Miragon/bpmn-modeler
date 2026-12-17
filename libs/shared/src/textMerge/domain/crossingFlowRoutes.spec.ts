@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { mergeCrossingEdit } from "./crossingEdit";
-import { crossingFlowRoutes, routesNotDerived } from "./crossingFlowRoutes";
+import { crossingFlowRoutes, crossingRouteSides } from "./crossingFlowRoutes";
 
 type Xy = readonly [number, number];
 
@@ -35,7 +35,10 @@ function bpmn({
 }: Drawing = {}): string {
     const waypoints = (points: readonly Xy[]) =>
         points.map(([x, y]) => `        <di:waypoint x="${x}" y="${y}" />`).join("\n");
-    const shape = (id: string, [x, y]: Xy) => `      <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}">
+    const shape = (
+        id: string,
+        [x, y]: Xy,
+    ) => `      <bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}">
         <dc:Bounds x="${x}" y="${y}" width="100" height="80" />
       </bpmndi:BPMNShape>`;
     return `<?xml version="1.0" encoding="UTF-8"?>
@@ -217,22 +220,30 @@ ${route.map(([x, y]) => `        <di:waypoint x="${x}" y="${y}" />`).join("\n")}
 
 const task = (x: number, y: number): FlowEnd => ({ type: "task", bounds: [x, y, 100, 80] });
 
+const LANES_ROUTE: readonly Xy[] = [
+    [310, 230],
+    [310, 450],
+    [420, 450],
+];
+
+/** The lanes pair `move Task_Check x waypoint Flow_2`: bpmn-js lays the peer's bend away on the page's move. */
+const lanesDroppedBend = {
+    base: oneFlow(task(260, 150), task(420, 410), LANES_ROUTE),
+    // The page moved the source down 80; bpmn-js shortened the first segment.
+    ours: oneFlow(task(260, 230), task(420, 410), [[310, 310], ...LANES_ROUTE.slice(1)]),
+    // The pairs harness's bend: the ends' midpoint, 30 up.
+    theirs: oneFlow(task(260, 150), task(420, 410), [
+        LANES_ROUTE[0],
+        [365, 310],
+        ...LANES_ROUTE.slice(1),
+    ]),
+};
+
 describe("crossingFlowRoutes where bpmn-js lays a bend away", () => {
     it("move × bend: has no route where the re-laid end drops the peer's bend (lanes: move Task_Check x bend Flow_2)", () => {
-        const route: Xy[] = [
-            [310, 230],
-            [310, 450],
-            [420, 450],
-        ];
-        const sides = {
-            base: oneFlow(task(260, 150), task(420, 410), route),
-            // The page moved the source down 80; bpmn-js shortened the first segment.
-            ours: oneFlow(task(260, 230), task(420, 410), [[310, 310], ...route.slice(1)]),
-            // The pairs harness's bend: the ends' midpoint, 30 up.
-            theirs: oneFlow(task(260, 150), task(420, 410), [route[0], [365, 310], ...route.slice(1)]),
-        };
-
-        expect(crossingFlowRoutes(sides)).toEqual([{ flowId: "Flow_1", route: undefined }]);
+        expect(crossingFlowRoutes(lanesDroppedBend)).toEqual([
+            { flowId: "Flow_1", route: undefined },
+        ]);
     });
 
     it("move × bend and bend × move: has no route where the re-laid end drops the bend (fuzz seed 3037, case 31)", () => {
@@ -274,7 +285,7 @@ describe("mergeCrossingEdit with derived routes", () => {
         const sides = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
         const merge = mergeCrossingEdit(sides, { deriveRoutes: true });
 
-        expect(merge.kind).toBe("merged");
+        expect(merge).toMatchObject({ kind: "merged", routesNotDerived: [] });
         const text = merge.kind === "merged" ? merge.text : "";
         expect(text).toContain(`<bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
         <di:waypoint x="200" y="220" />
@@ -284,23 +295,47 @@ describe("mergeCrossingEdit with derived routes", () => {
       </bpmndi:BPMNEdge>`);
         expect(text).toContain('<dc:Bounds x="100" y="180" width="100" height="80" />');
         expect(text).toContain('<dc:Bounds x="300" y="20" width="100" height="80" />');
-        expect(routesNotDerived(text, sides)).toEqual([]);
     });
 
-    it("leaves the line merge's mixed route to the gate without the option", () => {
+    it("merges the route by line and names no flow without the option", () => {
         const sides = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
-        const merge = mergeCrossingEdit(sides);
 
-        expect(merge.kind === "merged" && routesNotDerived(merge.text, sides)).toEqual(["Flow_1"]);
+        expect(mergeCrossingEdit(sides)).toMatchObject({ kind: "merged", routesNotDerived: [] });
     });
 
-    it("names a flow whose route cannot be derived", () => {
-        const resized = oursMovedSource.replace(
-            'x="100" y="180" width="100"',
-            'x="100" y="180" width="120"',
-        );
-        const sides = { base, ours: resized, theirs: theirsBent };
+    it("names a flow whose route cannot be derived, for the gate to refuse", () => {
+        expect(mergeCrossingEdit(lanesDroppedBend, { deriveRoutes: true })).toMatchObject({
+            kind: "merged",
+            routesNotDerived: ["Flow_1"],
+        });
+    });
 
-        expect(routesNotDerived(theirsBent, sides)).toEqual(["Flow_1"]);
+    it("writes each derived route into all three sides, so the line merge leaves it alone", () => {
+        const sides = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
+
+        expect(crossingRouteSides(sides)).toEqual({
+            base: base.replace(BASE_FLOW_1, DERIVED_FLOW_1),
+            ours: oursMovedSource.replace(
+                /<bpmndi:BPMNEdge id="Flow_1_di"[\s\S]*?<\/bpmndi:BPMNEdge>/,
+                DERIVED_FLOW_1,
+            ),
+            theirs: theirsMovedTarget.replace(
+                /<bpmndi:BPMNEdge id="Flow_1_di"[\s\S]*?<\/bpmndi:BPMNEdge>/,
+                DERIVED_FLOW_1,
+            ),
+            routesNotDerived: [],
+        });
     });
 });
+
+const BASE_FLOW_1 = `<bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="200" y="140" />
+        <di:waypoint x="300" y="140" />
+      </bpmndi:BPMNEdge>`;
+
+const DERIVED_FLOW_1 = `<bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="200" y="220" />
+        <di:waypoint x="250" y="220" />
+        <di:waypoint x="250" y="60" />
+        <di:waypoint x="300" y="60" />
+      </bpmndi:BPMNEdge>`;

@@ -40,6 +40,7 @@ export {
     type CrossingEditMergeOptions,
     type CrossingEditSides,
     type CrossingEditVerdict,
+    type MergedCrossingEdit,
     mergeCrossingEdit,
 } from "./textMerge/domain/crossingEdit";
 export {
@@ -52,9 +53,4 @@ export {
     bpmnElementIdsChangedBetween,
     elementsMisplacedByMerge,
 } from "./textMerge/domain/bpmnElementBlocks";
-export {
-    type CrossingFlowRoute,
-    crossingFlowRoutes,
-    flowRoutesIn,
-    routesNotDerived,
-} from "./textMerge/domain/crossingFlowRoutes";
+export { type CrossingFlowRoute, crossingFlowRoutes } from "./textMerge/domain/crossingFlowRoutes";
