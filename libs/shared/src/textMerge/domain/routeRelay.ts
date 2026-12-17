@@ -1,7 +1,6 @@
-export interface RoutePoint {
-    readonly x: number;
-    readonly y: number;
-}
+import type { PolylinePoint } from "@miragon/bpmn-modeler-types/domain";
+
+export type RoutePoint = PolylinePoint;
 
 export interface RouteBox {
     readonly x: number;

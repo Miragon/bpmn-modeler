@@ -56,7 +56,7 @@ export interface HostDocumentOptions {
         merge: MergedCrossingEdit,
         sides: CrossingEditSides,
     ) => CrossingEditVerdict;
-    /** The layout the merge derives crossed routes with: the core's, as VS Code composes it. */
+    /** The layout the merge derives crossed routes with; the core's by default. */
     readonly routeLayout?: FlowRouteLayoutPort;
 }
 

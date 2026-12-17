@@ -16,6 +16,8 @@ on:
       - 'apps/bpmn-webview/src/testing/emulatedExtensionHost.ts'
       - 'apps/bpmn-webview/src/testing/hostDocument.ts'
       - 'libs/modeler-core/src/modeler/bpmn/adapter/out/crossingEdit/upstreamInternals/**'
+      - 'libs/shared/src/textMerge/**'
+      - 'apps/bpmn-webview/src/testing/mergedTextGate.ts'
       - '.github/scripts/crossing-sim-summary.mjs'
       - '.github/workflows/crossing-sim.yml'
   schedule:
