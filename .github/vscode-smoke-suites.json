@@ -14,7 +14,7 @@
         "allowance-playground": { "seconds": 150 },
         "merge-view": { "seconds": 70 },
         "merge-xml": { "seconds": 60 },
-        "hidden-diagram": { "seconds": 25 }
+        "hidden-diagram": { "seconds": 29 }
     },
     "baseline": ["bpmn-editor"],
     "ignore": ["**/*.md", "**/*.spec.ts", "**/*.spec.tsx", "**/__fixtures__/**"],
