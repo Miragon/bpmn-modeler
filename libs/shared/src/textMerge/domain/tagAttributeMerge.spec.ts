@@ -197,6 +197,13 @@ describe("mergeTagLine", () => {
             },
         ],
         [
+            "names only the attributes of a clashing property that a side changed",
+            '<bpmn:serviceTask id="Task_1" camunda:type="external" camunda:topic="mail" />',
+            '<bpmn:serviceTask id="Task_1" camunda:type="external" camunda:topic="post" />',
+            '<bpmn:serviceTask id="Task_1" camunda:type="external" camunda:topic="mail" camunda:class="org.Mail" />',
+            { kind: "conflict", attributes: ["camunda:topic", "camunda:class"] },
+        ],
+        [
             "refuses a form key against the peer's linked form",
             '<bpmn:userTask id="Task_1" name="Check" />',
             '<bpmn:userTask id="Task_1" name="Check" camunda:formKey="embedded:app:check.html" />',

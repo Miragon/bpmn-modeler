@@ -184,6 +184,12 @@ describe("mergedLabelBounds", () => {
             OURS_RENAMED,
         ],
         [
+            "refuses a move of the owner down off whole pixels",
+            sides(EVENT, EVENT, moved(EVENT, 0, 80.5)),
+            sides(LABEL, RENAMED, moved(LABEL, 0, 80.5)),
+            OURS_RENAMED,
+        ],
+        [
             "refuses two different moves of the owner",
             sides(EVENT, moved(EVENT, 0, 80), moved(EVENT, 0, -80)),
             sides(LABEL, moved(LABEL, 0, 80), moved(LABEL, 0, -80)),

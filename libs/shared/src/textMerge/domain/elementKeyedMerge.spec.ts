@@ -472,21 +472,101 @@ describe("elementKeyedMerge", () => {
         ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Start_1"] });
     });
 
-    it("refuses a label both sides changed where its owner's bounds cannot be read", () => {
-        const base = replaced(
-            '<dc:Bounds x="152" y="102" width="36" height="36" />',
-            '<dc:Bounds x="152" y="102" width="36" />',
-        )(BASE);
-        const ours = edits(
+    describe("a label both sides changed whose bounds cannot all be read", () => {
+        const OWNER = '<dc:Bounds x="152" y="102" width="36" height="36" />';
+        const withoutHeight = (bounds: string) =>
+            replaced(bounds, bounds.replace(/ height="\d+"/, ""));
+        const LABEL_BASE = '<dc:Bounds x="146" y="145" width="48" height="14" />';
+        const renameAndMeasure = edits(
             replaced('name="Order in"', 'name="Order received"'),
             replaced('x="146" y="145" width="48"', 'x="134" y="145" width="72"'),
-        )(base);
-        const theirs = replaced('x="146" y="145" width="48"', 'x="146" y="165" width="48"')(base);
+        );
+        const labelDown = replaced('x="146" y="145" width="48"', 'x="146" y="165" width="48"');
+        const none: Edit = (text) => text;
 
-        expect(elementKeyedMerge({ base, ours, theirs })).toEqual({
-            kind: "conflict",
-            reason: "sameProperty",
-            elementIds: ["Start_1_di"],
+        it.each<[string, Edit, Edit, Edit]>([
+            ["the owner's on every side", withoutHeight(OWNER), none, none],
+            ["the label's on every side", withoutHeight(LABEL_BASE), none, none],
+            ["the owner's on our side", none, withoutHeight(OWNER), none],
+            ["the owner's on the peer's side", none, none, withoutHeight(OWNER)],
+            [
+                "the label's on our side",
+                none,
+                replaced(' width="72" height="14"', ' width="72"'),
+                none,
+            ],
+            [
+                "the label's on the peer's side",
+                none,
+                none,
+                replaced('y="165" width="48" height="14"', 'y="165" width="48"'),
+            ],
+        ])("refuses it where %s cannot be read", (_name, inBase, inOurs, inTheirs) => {
+            const base = inBase(BASE);
+            expect(
+                elementKeyedMerge({
+                    base,
+                    ours: inOurs(renameAndMeasure(base)),
+                    theirs: inTheirs(labelDown(base)),
+                }),
+            ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Start_1_di"] });
+        });
+    });
+
+    it("refuses a re-measure of a label against the peer's move of it by hand", () => {
+        expect(
+            merge(
+                remeasureStart,
+                replaced('x="146" y="145" width="48"', 'x="146" y="165" width="48"'),
+            ),
+        ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Start_1_di"] });
+    });
+
+    describe("children an element holds once", () => {
+        // After the outgoing flow, where bpmn-js writes an event definition.
+        const defined = (definition: string) =>
+            replaced(
+                "      <bpmn:outgoing>Flow_1</bpmn:outgoing>\n    </bpmn:startEvent>",
+                `      <bpmn:outgoing>Flow_1</bpmn:outgoing>\n      ${definition}\n    </bpmn:startEvent>`,
+            );
+        const priorityStart = replaced(
+            'id="Start_1" name="Order in"',
+            'id="Start_1" name="Order in" camunda:jobPriority="2"',
+        );
+        const renameStartOnly = replaced('name="Order in"', 'name="Order received"');
+        const documented = documentTaskA(BASE);
+
+        it("keeps an event definition both sides added alike beside a rename and an attribute", () => {
+            const message = defined('<bpmn:messageEventDefinition id="Def_M" />');
+            expect(
+                elementKeyedMerge({
+                    base: BASE,
+                    ours: edits(message, renameStartOnly)(BASE),
+                    theirs: edits(message, priorityStart)(BASE),
+                }),
+            ).toEqual({
+                kind: "merged",
+                text: edits(message, priorityStart, renameStartOnly)(BASE),
+            });
+        });
+
+        it("keeps our change of a documentation beside the peer's attribute of its element", () => {
+            const changed = replaced(/>\[L\]</, ">[L2]<");
+            expect(
+                elementKeyedMerge({
+                    base: documented,
+                    ours: changed(documented),
+                    theirs: priorityTaskA(documented),
+                }),
+            ).toEqual({ kind: "merged", text: edits(changed, priorityTaskA)(documented) });
+        });
+
+        it("keeps a line our side added to a documentation over lines beside the peer's attribute", () => {
+            const base = replaced(/>\[L\]</, ">first\nsecond<")(documented);
+            const added = replaced("first\nsecond", "first\nmiddle\nsecond");
+            expect(
+                elementKeyedMerge({ base, ours: added(base), theirs: priorityTaskA(base) }),
+            ).toEqual({ kind: "merged", text: edits(added, priorityTaskA)(base) });
         });
     });
 
