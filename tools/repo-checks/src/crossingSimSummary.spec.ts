@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+    type CrossingFuzzResult,
+    type CrossingPairsResult,
     type CrossingSimResult,
     readResults,
     summaryMarkdown,
@@ -35,6 +37,9 @@ function result(overrides: Partial<CrossingSimResult> = {}): CrossingSimResult {
             phantom: 0,
             partial: 0,
             canvasDrift: 0,
+            labelsDisplaced: 1,
+            labelsResized: 0,
+            farLabels: 1,
         },
         violations: [],
         undo: {
@@ -63,7 +68,7 @@ describe("summaryMarkdown", () => {
         ]);
 
         expect(markdown).toContain(
-            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 51.5 | 11.6 | 1 / 9 | 2.2 |",
+            "| small-n4-P3s-ours-clustered | 2 | 0 | 50 | 3 (6.0 %) | 2 / 1 / 0 | 0 / 2 | 0 / 0 / 0 | 2 / 0 / 2 | 51.5 | 11.6 | 1 / 9 | 2.2 |",
         );
     });
 
@@ -78,8 +83,72 @@ describe("summaryMarkdown", () => {
         );
     });
 
+    it("shows a dash for a run that did not judge its labels", () => {
+        const counts = {
+            ...result().counts,
+            labelsDisplaced: undefined,
+            labelsResized: undefined,
+            farLabels: undefined,
+        };
+
+        expect(summaryMarkdown([result({ counts })])).toContain("| 0 / 0 / 0 | – | 52.5 |");
+    });
+
     it("says so when no run wrote a result", () => {
         expect(summaryMarkdown([])).toContain("No run wrote a result");
+    });
+});
+
+const LABELS = { cleanMerges: 40, judged: 38, displaced: 3, resized: 1, unmatched: 0, far: 2 };
+
+function pairs(overrides: Partial<CrossingPairsResult> = {}): CrossingPairsResult {
+    return {
+        kind: "pairs",
+        model: "unnamed",
+        edits: 12,
+        labels: { ourHost: LABELS, lineMerge: { ...LABELS, displaced: 5 } },
+        ...overrides,
+    };
+}
+
+function fuzz(overrides: Partial<CrossingFuzzResult> = {}): CrossingFuzzResult {
+    return {
+        kind: "fuzz",
+        seed: 2,
+        cases: 1000,
+        labels: { ...LABELS, cleanMerges: 610, judged: 600 },
+        undocked: 0,
+        importWarnings: 0,
+        ...overrides,
+    };
+}
+
+describe("the labels against bpmn-js", () => {
+    it("adds a row per pairs model and strategy, and one per fuzz seed", () => {
+        const markdown = summaryMarkdown([pairs(), fuzz()]);
+
+        expect(markdown).toContain("### Labels against bpmn-js");
+        expect(markdown).toContain("| unnamed | ourHost | 40 | 38 | 3 | 1 | 0 | 2 |");
+        expect(markdown).toContain("| unnamed | lineMerge | 40 | 38 | 5 | 1 | 0 | 2 |");
+        expect(markdown).toContain("| 2 | 1000 | 610 | 600 | 3 | 1 | 0 | 2 | 0 | 0 |");
+    });
+
+    it("keeps the timed table to the timed runs", () => {
+        const markdown = summaryMarkdown([result(), pairs()]);
+
+        expect(markdown).toContain("| small-n4-P3s-ours-clustered | 1 | 0 |");
+        expect(markdown).not.toContain("| undefined |");
+    });
+
+    it("writes no label tables without pairs or fuzz results", () => {
+        expect(summaryMarkdown([result()])).not.toContain("Labels against bpmn-js");
+    });
+
+    it("writes no timed table where only pairs ran", () => {
+        const markdown = summaryMarkdown([pairs()]);
+
+        expect(markdown).not.toContain("| Configuration |");
+        expect(markdown).not.toContain("No run wrote a result");
     });
 });
 
@@ -115,6 +184,12 @@ describe("the crossing simulation workflow", () => {
 
         expect(scripts).toEqual(["test:crossing"]);
         expect(Object.keys(manifest.scripts)).toContain("test:crossing");
+    });
+
+    it("runs the pairs and the seeded fuzz in a leg of their own, through the script", () => {
+        expect(workflow.text).toMatch(/VITE_PEER_SIM_PAIR_MODELS: \$\{\{ matrix\.pairModels/);
+        expect(workflow.text).toMatch(/VITE_CROSSING_FUZZ: \$\{\{ matrix\.fuzz/);
+        expect(manifest.scripts["test:crossing"]).toContain("src/composition/crossingEditFuzz");
     });
 
     it("summarizes the folder the simulation writes to", () => {

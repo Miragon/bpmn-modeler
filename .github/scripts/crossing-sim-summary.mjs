@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Writes the crossing simulation's step summary from the result files its
-// runs wrote (VITE_PEER_SIM_OUT), one row per configuration, then the
-// criteria each failed run missed.
+// runs wrote (VITE_PEER_SIM_OUT): one row per timed configuration, then the
+// criteria each failed run missed, then the merged labels judged against one
+// bpmn-js playing both edits, per pairs model and strategy and per fuzz seed.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { argv, stdout } from "node:process";
@@ -26,19 +27,29 @@ const HEADER = [
     "Same / adjacent / different",
     "Silent / covered",
     "Phantom / partial / drift",
+    "Labels displaced / resized / far",
     "Imports/min",
     "Undo clears/min",
     "Undo depth p50 / p90",
     "Wall min",
 ];
 
+const LABEL_CELLS = ["Clean merges", "Judged", "Displaced", "Resized", "Unmatched", "Far (new)"];
+
 export function summaryMarkdown(results) {
-    const lines = ["## Crossing simulation", ""];
+    const lines = ["## Crossing simulation"];
     if (results.length === 0) {
-        lines.push("No run wrote a result: see the step log.");
+        lines.push("", "No run wrote a result: see the step log.");
         return `${lines.join("\n")}\n`;
     }
-    lines.push(`| ${HEADER.join(" | ")} |`, `| ${HEADER.map(() => "---").join(" | ")} |`);
+    const timed = results.filter((result) => result.kind === undefined);
+    if (timed.length > 0) lines.push("", ...timedTable(timed));
+    lines.push(...labelTables(results));
+    return `${lines.join("\n")}\n`;
+}
+
+function timedTable(results) {
+    const lines = [tableRow(HEADER), tableRow(HEADER.map(() => "---"))];
     for (const [config, runs] of byConfig(results)) lines.push(rowOf(config, runs));
     const failed = results.filter((result) => result.violations.length > 0);
     if (failed.length > 0) {
@@ -49,7 +60,59 @@ export function summaryMarkdown(results) {
             }
         }
     }
-    return `${lines.join("\n")}\n`;
+    return lines;
+}
+
+function labelTables(results) {
+    const pairs = results.filter((result) => result.kind === "pairs");
+    const fuzz = results.filter((result) => result.kind === "fuzz");
+    if (pairs.length === 0 && fuzz.length === 0) return [];
+    const lines = [
+        "",
+        "### Labels against bpmn-js",
+        "",
+        "Clean merges judged against one bpmn-js playing both edits, each counted where a label of it is displaced (its centre or the edge nearest its owner more than 1 px off), resized (only its size off), unmatched (no label in the play) or far (more than 20 px from its owner, where neither side had it so). Report-only.",
+    ];
+    if (pairs.length > 0) {
+        const header = ["Pairs model", "Strategy", ...LABEL_CELLS];
+        lines.push("", tableRow(header), tableRow(header.map(() => "---")));
+        for (const result of pairs) {
+            for (const [strategy, labels] of Object.entries(result.labels)) {
+                lines.push(tableRow([result.model, strategy, ...labelCells(labels)]));
+            }
+        }
+    }
+    if (fuzz.length > 0) {
+        const header = ["Fuzz seed", "Cases", ...LABEL_CELLS, "Undocked", "Import warnings"];
+        lines.push("", tableRow(header), tableRow(header.map(() => "---")));
+        for (const result of fuzz) {
+            lines.push(
+                tableRow([
+                    result.seed,
+                    result.cases,
+                    ...labelCells(result.labels),
+                    result.undocked,
+                    result.importWarnings,
+                ]),
+            );
+        }
+    }
+    return lines;
+}
+
+function labelCells(labels) {
+    return [
+        labels.cleanMerges,
+        labels.judged,
+        labels.displaced,
+        labels.resized,
+        labels.unmatched,
+        labels.far,
+    ];
+}
+
+function tableRow(cells) {
+    return `| ${cells.join(" | ")} |`;
 }
 
 function byConfig(results) {
@@ -61,7 +124,7 @@ function byConfig(results) {
 }
 
 function rowOf(config, runs) {
-    const sum = (count) => runs.reduce((total, run) => total + run.counts[count], 0);
+    const sum = (count) => runs.reduce((total, run) => total + (run.counts[count] ?? 0), 0);
     const mean = (value) => runs.reduce((total, run) => total + value(run), 0) / runs.length;
     const made = sum("made");
     const lost = sum("lost");
@@ -77,12 +140,15 @@ function rowOf(config, runs) {
         `${sum("sameLost")} / ${sum("adjacentLost")} / ${sum("differentLost")}`,
         `${sum("silentLost")} / ${sum("coveredLost")}`,
         `${sum("phantom")} / ${sum("partial")} / ${sum("canvasDrift")}`,
+        runs.every((run) => run.counts.labelsDisplaced === undefined)
+            ? "–"
+            : `${sum("labelsDisplaced")} / ${sum("labelsResized")} / ${sum("farLabels")}`,
         mean((run) => run.undo.importsPerMinute).toFixed(1),
         mean((run) => run.undo.undoClearsPerMinute).toFixed(1),
         `${depthP50} / ${depthP90}`,
         (runs.reduce((total, run) => total + run.wallS, 0) / 60).toFixed(1),
     ];
-    return `| ${cells.join(" | ")} |`;
+    return tableRow(cells);
 }
 
 if (isEntryPoint(import.meta.url)) stdout.write(summaryMarkdown(readResults(argv[2] ?? ".")));

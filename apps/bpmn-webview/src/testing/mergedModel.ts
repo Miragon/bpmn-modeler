@@ -5,6 +5,23 @@ const BPMNDI_NS = "http://www.omg.org/spec/BPMN/20100524/DI";
 const DC_NS = "http://www.omg.org/spec/DD/20100524/DC";
 const DI_NS = "http://www.omg.org/spec/DD/20100524/DI";
 
+export interface Box {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+/** The box a `dc:Bounds` element gives. */
+export function boxOf(bounds: Element): Box {
+    return {
+        x: Number(bounds.getAttribute("x")),
+        y: Number(bounds.getAttribute("y")),
+        width: Number(bounds.getAttribute("width")),
+        height: Number(bounds.getAttribute("height")),
+    };
+}
+
 export function isWellFormed(xml: string): boolean {
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
     return parsed.getElementsByTagName("parsererror").length === 0;
@@ -16,18 +33,12 @@ export function isWellFormed(xml: string): boolean {
  */
 export function edgesTouchTheirShapes(xml: string): boolean {
     const parsed = new DOMParser().parseFromString(xml, "application/xml");
-    const bounds = new Map<string, { x: number; y: number; width: number; height: number }>();
+    const bounds = new Map<string, Box>();
     for (const shape of parsed.getElementsByTagNameNS(BPMNDI_NS, "BPMNShape")) {
         const own = [...shape.children].find(
             (child) => child.namespaceURI === DC_NS && child.localName === "Bounds",
         );
-        if (!own) continue;
-        bounds.set(shape.getAttribute("bpmnElement") ?? "", {
-            x: Number(own.getAttribute("x")),
-            y: Number(own.getAttribute("y")),
-            width: Number(own.getAttribute("width")),
-            height: Number(own.getAttribute("height")),
-        });
+        if (own) bounds.set(shape.getAttribute("bpmnElement") ?? "", boxOf(own));
     }
     const flows = new Map<string, { source: string; target: string }>();
     for (const flow of parsed.getElementsByTagNameNS(MODEL_NS, "*")) {
