@@ -1,0 +1,43 @@
+cases 1000 skipped 0
+path {'line': 536, 'element': 445, 'alreadyMerged': 19}
+e3c {'alreadyMerged:alreadyMerged': 19, 'refused:invalidMerge': 8, 'refused:sameLines': 445, 'refused:sameProperty': 18, 'written:admitted': 510}
+way4 {'alreadyMerged:alreadyMerged': 19, 'refused:invalidMerge': 8, 'refused:sameLines': 379, 'refused:sameProperty': 18, 'written:admitted': 576}
+element merge {'deleteModify': 202, 'sameProperty': 125, 'merged': 66, 'sameLines': 52}
+gained (E3c refused, Way4 wrote): 66
+e3c silent (label-oracle excused): 0 cases, by path {}; strict (+labelAsOracle) 0 cases
+way4 silent (label-oracle excused): 0 cases, by path {}; strict (+labelAsOracle) 3 cases
+   labelAsOracle 131 rename End_2 x labelMove End_2 21,13 element: ['peer:End_2.di.label']
+   labelAsOracle 631 labelMove End_2 -13,9 x attribute End_2 element: ['local:End_2.di.label']
+   labelAsOracle 864 labelMove End_2 -22,-21 x documentation End_2 element: ['local:End_2.di.label']
+delete x modify same: 176; way4 {'refused:sameLines': 176}; e3c {'refused:sameLines': 176}
+any case with a delete: 335; way4 {'refused': 213, 'written': 103, 'alreadyMerged': 19}; way4 silent 0
+  element merge on delete cases: {'deleteModify': 202, 'line': 105, 'alreadyMerged': 19, 'sameProperty': 1, 'sameLines': 8}
+opens, written way4 576 (element path 66): warnings>0 0, edgesBroken 0, labelsFarNew(E2 check) 10 by path {'line': 10}
+  verify registry: undocked 0 by path {}; far labels not far on a side 4 by path {'line': 4}
+  labels way4 synthOk: 29 of 576 by path {'element': 29}
+  labels way4 synthOff: 0 of 576 by path {}
+  labels way4 bothOff: 50 of 576 by path {'line': 36, 'element': 14}
+  labels way4 offOracle: 50 of 576 by path {'line': 36, 'element': 14}
+  labels e3c synthOk: 0 of 510 by path {}
+  labels e3c synthOff: 0 of 510 by path {}
+  labels e3c bothOff: 36 of 510 by path {'line': 36}
+  labels e3c offOracle: 36 of 510 by path {'line': 36}
+way4 written with a text other than E3c's: 66; offOracle 14; synthOff 0; bothOff 14
+   137 attribute End_1 x move End_1 76,-39 (same) element: off ['End_1'] synthOff [] bothOff ['End_1'] silent []
+   260 documentation Gateway_1 x move Gateway_1 0,29 (same) element: off ['Gateway_1'] synthOff [] bothOff ['Gateway_1'] silent []
+   275 documentation End_2 x labelMove End_2 -17,29 (same) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   282 attribute End_1 x labelMove End_1 -13,6 (same) element: off ['End_1'] synthOff [] bothOff ['End_1'] silent []
+   434 documentation Gateway_1 x move Gateway_1 0,-112 (same) element: off ['Gateway_1'] synthOff [] bothOff ['Gateway_1'] silent []
+   436 documentation End_2 x move End_2 -38,66 (same) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   518 attribute Gateway_1 x move Gateway_1 0,-30 (same) element: off ['Gateway_1'] synthOff [] bothOff ['Gateway_1'] silent []
+   552 attribute End_2 x move End_2 77,0 (same) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   603 documentation Start_1 x labelMove Start_1 -30,17 (same) element: off ['Start_1'] synthOff [] bothOff ['Start_1'] silent []
+   660 attribute End_2 x labelMove End_2 -6,18 (linked) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   665 attribute End_2 x labelMove End_2 17,8 (same) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   748 attribute Gateway_1 x labelMove Gateway_1 -18,15 (same) element: off ['Gateway_1'] synthOff [] bothOff ['Gateway_1'] silent []
+   889 attribute End_1 x labelMove End_1 24,18 (same) element: off ['End_1'] synthOff [] bothOff ['End_1'] silent []
+   979 documentation Start_1 x labelMove Start_1 20,29 (same) element: off ['Start_1'] synthOff [] bothOff ['Start_1'] silent []
+   opens 227 move Sub_Start 64,0 x rename Sub_Start line: far ['Sub_Start'] undocked []
+   opens 383 move Sub_Start -101,0 x rename Sub_Start line: far ['Sub_Start'] undocked []
+   opens 770 move Sub_End 0,-67 x rename Sub_End line: far ['Sub_End'] undocked []
+   opens 905 rename Sub_Start x move Sub_Start -83,0 line: far ['Sub_Start'] undocked []

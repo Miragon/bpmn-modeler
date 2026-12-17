@@ -1,0 +1,35 @@
+cases 1000 skipped 0
+path {'element': 399, 'line': 575, 'alreadyMerged': 26}
+e3c {'alreadyMerged:alreadyMerged': 26, 'refused:invalidMerge': 12, 'refused:sameLines': 399, 'refused:sameProperty': 15, 'written:admitted': 548}
+way4 {'alreadyMerged:alreadyMerged': 26, 'refused:invalidMerge': 12, 'refused:sameLines': 349, 'refused:sameProperty': 15, 'written:admitted': 598}
+element merge {'deleteModify': 174, 'sameProperty': 130, 'sameLines': 45, 'merged': 50}
+gained (E3c refused, Way4 wrote): 50
+e3c silent (label-oracle excused): 0 cases, by path {}; strict (+labelAsOracle) 0 cases
+way4 silent (label-oracle excused): 0 cases, by path {}; strict (+labelAsOracle) 3 cases
+   labelAsOracle 163 labelMove End_2 28,-16 x rename End_2 element: ['local:End_2.di.label']
+   labelAsOracle 509 labelMove End_2 -15,-10 x documentation End_2 element: ['local:End_2.di.label']
+   labelAsOracle 965 labelMove End_2 -25,22 x attribute End_2 element: ['local:End_2.di.label']
+delete x modify same: 150; way4 {'refused:sameLines': 150}; e3c {'refused:sameLines': 150}
+any case with a delete: 315; way4 {'refused': 187, 'alreadyMerged': 25, 'written': 103}; way4 silent 0
+  element merge on delete cases: {'deleteModify': 174, 'alreadyMerged': 25, 'line': 103, 'sameProperty': 5, 'sameLines': 8}
+opens, written way4 598 (element path 50): warnings>0 0, edgesBroken 0, labelsFarNew(E2 check) 9 by path {'line': 8, 'element': 1}
+  verify registry: undocked 0 by path {}; far labels not far on a side 3 by path {'element': 1, 'line': 2}
+  labels way4 synthOk: 25 of 598 by path {'element': 25}
+  labels way4 synthOff: 1 of 598 by path {'element': 1}
+  labels way4 bothOff: 28 of 598 by path {'line': 22, 'element': 6}
+  labels way4 offOracle: 29 of 598 by path {'line': 22, 'element': 7}
+  labels e3c synthOk: 0 of 548 by path {}
+  labels e3c synthOff: 0 of 548 by path {}
+  labels e3c bothOff: 22 of 548 by path {'line': 22}
+  labels e3c offOracle: 22 of 548 by path {'line': 22}
+way4 written with a text other than E3c's: 50; offOracle 7; synthOff 1; bothOff 6
+   65 documentation Start_1 x move Start_1 0,52 (same) element: off ['Start_1'] synthOff [] bothOff ['Start_1'] silent []
+   172 move End_2 -107,-80 x rename End_2 (same) element: off ['End_2'] synthOff ['End_2'] bothOff [] silent []
+   252 documentation End_1 x labelMove End_1 -11,-30 (same) element: off ['End_1'] synthOff [] bothOff ['End_1'] silent []
+   279 documentation End_2 x labelMove End_2 -6,19 (same) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   453 attribute End_2 x move End_2 -63,21 (same) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   769 documentation End_1 x labelMove End_1 -12,6 (same) element: off ['End_1'] synthOff [] bothOff ['End_1'] silent []
+   833 documentation End_2 x move End_2 -27,92 (linked) element: off ['End_2'] synthOff [] bothOff ['End_2'] silent []
+   opens 172 move End_2 -107,-80 x rename End_2 element: far ['End_2'] undocked []
+   opens 226 move Sub_End 52,0 x rename Sub_End line: far ['Sub_End'] undocked []
+   opens 232 move Sub_End -117,0 x rename Sub_End line: far ['Sub_End'] undocked []

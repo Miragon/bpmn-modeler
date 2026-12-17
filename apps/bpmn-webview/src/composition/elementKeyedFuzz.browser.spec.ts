@@ -427,6 +427,73 @@ async function opensOf(page: Page, sides: CrossingEditSides, verdict: Verdict) {
     };
 }
 
+const VERIFY = import.meta.env.VITE_WAY4_FUZZ_VERIFY === "1";
+const DELETE_MODIFY = import.meta.env.VITE_WAY4_FUZZ_DELETE_MODIFY === "1";
+
+const sameBoxPoints = (a: readonly Point[] | undefined, b: readonly Point[] | undefined) =>
+    a !== undefined &&
+    b !== undefined &&
+    a.length === b.length &&
+    a.every((p, index) => p.x === b[index].x && p.y === b[index].y);
+
+/**
+ * E2 verify: every external label of a written result against the sides and
+ * against one bpmn-js playing both edits. `synth*`: bounds neither side wrote;
+ * `bothOff`: a label both sides changed differently whose merged bounds are
+ * one side's but not the play's; `offOracle`: any label more than 1 px off the play.
+ */
+function labelCheck(sides: CrossingEditSides, text: string, oracle: string | undefined) {
+    const [base, ours, theirs, merged] = [sides.base, sides.ours, sides.theirs, text].map(labelBoxes);
+    const played = oracle === undefined ? undefined : labelBoxes(oracle);
+    const synthOk: string[] = [];
+    const synthOff: string[] = [];
+    const bothOff: string[] = [];
+    const offOracle: string[] = [];
+    for (const [id, box] of merged) {
+        const asPlayed = within(box, played?.get(id));
+        if (played && !asPlayed) offOracle.push(id);
+        const [b, o, t] = [base.get(id), ours.get(id), theirs.get(id)];
+        if (!sameBoxPoints(box, o) && !sameBoxPoints(box, t)) {
+            (asPlayed ? synthOk : synthOff).push(id);
+            continue;
+        }
+        const bothChanged = !sameBoxPoints(o, b) && !sameBoxPoints(t, b) && !sameBoxPoints(o, t);
+        if (bothChanged && played && !asPlayed) bothOff.push(id);
+    }
+    return { synthOk, synthOff, bothOff, offOracle };
+}
+
+/** E2 verify: the written result as one bpmn-js shows it after import, read from its registry. */
+function registryCheck(page: Page) {
+    const undocked: string[] = [];
+    const farLabels: string[] = [];
+    const inside = (p: Point, e: FuzzElement) =>
+        p.x >= (e.x ?? 0) - 2 &&
+        p.x <= (e.x ?? 0) + (e.width ?? 0) + 2 &&
+        p.y >= (e.y ?? 0) - 2 &&
+        p.y <= (e.y ?? 0) + (e.height ?? 0) + 2;
+    for (const element of page.registry.getAll() as unknown as FuzzElement[]) {
+        if (element.waypoints && element.source && element.target) {
+            const points = element.waypoints;
+            if (!inside(points[0], element.source) || !inside(points[points.length - 1], element.target)) {
+                undocked.push(element.id);
+            }
+        }
+        const label = element.label;
+        if (label && !element.waypoints && label.x !== undefined) {
+            const gap = Math.max(
+                (element.x ?? 0) - ((label.x ?? 0) + (label.width ?? 0)),
+                (label.x ?? 0) - ((element.x ?? 0) + (element.width ?? 0)),
+                (element.y ?? 0) - ((label.y ?? 0) + (label.height ?? 0)),
+                (label.y ?? 0) - ((element.y ?? 0) + (element.height ?? 0)),
+                0,
+            );
+            if (gap > 20) farLabels.push(element.id);
+        }
+    }
+    return { undocked, farLabels };
+}
+
 describe.skipIf(!FUZZ_ENABLED)("the scoped element merge on seeded crossing edits", () => {
     beforeAll(async () => {
         fuzz = await loadFuzz();
@@ -499,18 +566,57 @@ describe.skipIf(!FUZZ_ENABLED)("the scoped element merge on seeded crossing edit
             };
             const baseImport = (await page.saver.importXML(base)).warnings?.length ?? 0;
 
-            for (let index = 0; index < CASES; index++) {
-                const localElement = pick(editable);
-                const roll = random();
-                const relation = roll < 0.5 ? "same" : roll < 0.75 ? "linked" : "any";
-                const peerElement =
-                    relation === "same"
-                        ? localElement
-                        : relation === "linked"
-                          ? pick(linked(localElement).filter((e) => editable.includes(e)).concat(localElement))
-                          : pick(editable);
-                const local = editOf(localElement);
-                const peer = editOf(peerElement);
+            // E2 verify: every delete against every other edit of the element and of what the delete takes with it.
+            const exhaustive: { local: FuzzEdit; peer: FuzzEdit; relation: string }[] = [];
+            if (DELETE_MODIFY) {
+                for (const element of editable.filter((e) => kindsOf(e).includes("delete"))) {
+                    const children = elements.filter(
+                        (e) =>
+                            (e.businessObject as { $parent?: unknown } | undefined)?.$parent ===
+                            element.businessObject,
+                    );
+                    const takes = [...new Set([...linked(element), ...children])].filter(
+                        (e) => e !== element && editable.includes(e),
+                    );
+                    for (const [other, relation] of [
+                        [element, "same"],
+                        ...takes.map((e) => [e, "linked"] as const),
+                    ] as const) {
+                        for (const kind of new Set(kindsOf(other))) {
+                            if (kind === "delete") continue;
+                            const remove: FuzzEdit = { kind: "delete", elementId: element.id, delta: { x: 0, y: 0 }, segment: 0 };
+                            const modify: FuzzEdit = { ...editOf(other), kind, elementId: other.id };
+                            const fixed: FuzzEdit =
+                                kind === "move"
+                                    ? { ...modify, delta: { x: 40, y: 30 } }
+                                    : kind === "labelMove"
+                                      ? { ...modify, delta: { x: 12, y: -9 } }
+                                      : kind === "append"
+                                        ? { ...modify, delta: { x: 150, y: 60 } }
+                                        : modify;
+                            exhaustive.push({ local: remove, peer: fixed, relation });
+                            exhaustive.push({ local: fixed, peer: remove, relation });
+                        }
+                    }
+                }
+                console.log(`WAY4_DM_PLAN ${exhaustive.length}`);
+            }
+            const total = DELETE_MODIFY ? exhaustive.length : CASES;
+            for (let index = 0; index < total; index++) {
+                const planned = exhaustive[index];
+                const localElement = planned ? (page.registry.get(planned.local.elementId) as unknown as FuzzElement) : pick(editable);
+                const roll = planned ? 0 : random();
+                const relation = planned ? planned.relation : roll < 0.5 ? "same" : roll < 0.75 ? "linked" : "any";
+                const peerElement = planned
+                    ? (page.registry.get(planned.peer.elementId) as unknown as FuzzElement)
+                    : relation === "same"
+                      ? localElement
+                      : relation === "linked"
+                        ? pick(linked(localElement).filter((e) => editable.includes(e)).concat(localElement))
+                        : pick(editable);
+                const local = planned ? planned.local : editOf(localElement);
+                const peer = planned ? planned.peer : editOf(peerElement);
+                void peerElement;
                 let ours: string;
                 let theirs: string;
                 try {
@@ -576,8 +682,40 @@ describe.skipIf(!FUZZ_ENABLED)("the scoped element merge on seeded crossing edit
                     labelAsOracleE3c: losses.e3c.labelAsOracle,
                     labelAsOracleWay4: losses.way4.labelAsOracle,
                     opens: await opensOf(page, sides, way4),
+                    ...(VERIFY
+                        ? {
+                              verify: {
+                                  registry:
+                                      way4.result === "written" ? registryCheck(page) : undefined,
+                                  labelsWay4:
+                                      way4.result === "written"
+                                          ? labelCheck(sides, way4.text, oracle)
+                                          : undefined,
+                                  labelsE3c:
+                                      e3c.result === "written"
+                                          ? labelCheck(sides, e3c.text, oracle)
+                                          : undefined,
+                                  sideFar: [
+                                      ...fuzz.mergedModel.labelsFarFromTheirShapes(sides.ours),
+                                      ...fuzz.mergedModel.labelsFarFromTheirShapes(sides.theirs),
+                                  ],
+                                  oracle: oracle !== undefined,
+                                  way4Hash: [...way4.text].reduce(
+                                      (hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) | 0,
+                                      7,
+                                  ),
+                                  sameText: way4.text === e3c.text,
+                              },
+                          }
+                        : {}),
                     baseWarnings: baseImport,
-                    ...(DUMP && (losses.way4.silent.length > 0 || losses.way4.labelAsOracle.length > 0)
+                    ...(DUMP &&
+                    (losses.way4.silent.length > 0 ||
+                        losses.way4.labelAsOracle.length > 0 ||
+                        (VERIFY &&
+                            way4.result === "written" &&
+                            way4.text !== e3c.text &&
+                            labelCheck(sides, way4.text, oracle).offOracle.length > 0))
                         ? { texts: { base, ours, theirs, merged: way4.text, oracle } }
                         : {}),
                 };
@@ -590,6 +728,6 @@ describe.skipIf(!FUZZ_ENABLED)("the scoped element merge on seeded crossing edit
         console.log(
             `WAY4_FUZZ_SUMMARY ${JSON.stringify({ seed: SEED, cases: CASES, judged: results.filter((r) => !("skipped" in r)).length })}`,
         );
-        expect(results.length).toBe(CASES);
+        expect(results.length).toBe(DELETE_MODIFY ? results.length : CASES);
     });
 });

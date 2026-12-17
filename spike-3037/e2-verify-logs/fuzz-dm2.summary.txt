@@ -1,0 +1,22 @@
+cases 696 skipped 0
+path {'element': 400, 'line': 296}
+e3c {'refused:invalidMerge': 16, 'refused:sameLines': 400, 'refused:sameProperty': 6, 'written:admitted': 274}
+way4 {'refused:invalidMerge': 16, 'refused:sameLines': 400, 'refused:sameProperty': 6, 'written:admitted': 274}
+element merge {'deleteModify': 336, 'sameProperty': 20, 'sameLines': 44}
+gained (E3c refused, Way4 wrote): 0
+e3c silent (label-oracle excused): 0 cases, by path {}; strict (+labelAsOracle) 0 cases
+way4 silent (label-oracle excused): 0 cases, by path {}; strict (+labelAsOracle) 0 cases
+delete x modify same: 168; way4 {'refused:sameLines': 168}; e3c {'refused:sameLines': 168}
+any case with a delete: 696; way4 {'refused': 422, 'written': 274}; way4 silent 0
+  element merge on delete cases: {'deleteModify': 336, 'line': 296, 'sameProperty': 20, 'sameLines': 44}
+opens, written way4 274 (element path 0): warnings>0 0, edgesBroken 0, labelsFarNew(E2 check) 0 by path {}
+  verify registry: undocked 0 by path {}; far labels not far on a side 0 by path {}
+  labels way4 synthOk: 0 of 274 by path {}
+  labels way4 synthOff: 0 of 274 by path {}
+  labels way4 bothOff: 0 of 274 by path {}
+  labels way4 offOracle: 0 of 274 by path {}
+  labels e3c synthOk: 0 of 274 by path {}
+  labels e3c synthOff: 0 of 274 by path {}
+  labels e3c bothOff: 0 of 274 by path {}
+  labels e3c offOracle: 0 of 274 by path {}
+way4 written with a text other than E3c's: 0; offOracle 0; synthOff 0; bothOff 0

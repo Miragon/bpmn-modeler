@@ -25,6 +25,34 @@ import { BpmnCrossingEditRules } from "./BpmnCrossingEditRules";
  */
 
 const RUNS = Number(process.env.MERGE_COST_RUNS ?? 21);
+const VERIFY_CASES = process.env.MERGE_COST_VERIFY === "1";
+
+const withBentFlow = (xml: string) =>
+    xml.replace(
+        /<bpmndi:BPMNEdge id="f_0_1_di" bpmnElement="f_0_1">.*<\/bpmndi:BPMNEdge>/,
+        [
+            '<bpmndi:BPMNEdge id="f_0_1_di" bpmnElement="f_0_1">',
+            '        <di:waypoint x="360" y="120" />',
+            '        <di:waypoint x="390" y="120" />',
+            '        <di:waypoint x="390" y="120" />',
+            '        <di:waypoint x="420" y="120" />',
+            "      </bpmndi:BPMNEdge>",
+        ].join("\n"),
+    );
+
+const movedSource = (base: string) =>
+    base
+        .replace(
+            '<bpmndi:BPMNShape id="svc_0_1_di" bpmnElement="svc_0_1"><dc:Bounds x="260" y="80"',
+            '<bpmndi:BPMNShape id="svc_0_1_di" bpmnElement="svc_0_1"><dc:Bounds x="260" y="90"',
+        )
+        .replace('<di:waypoint x="360" y="120" />', '<di:waypoint x="360" y="130" />');
+
+const movedBend = (base: string) =>
+    base.replace(
+        '<di:waypoint x="390" y="120" />\n        <di:waypoint x="420"',
+        '<di:waypoint x="390" y="140" />\n        <di:waypoint x="420"',
+    );
 
 function renamedLine(text: string, lineIndex: number, suffix: string): string {
     const lines = text.split("\n");
@@ -71,11 +99,26 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of the scoped element 
             .split("\n")
             .flatMap((line, index) => (/<bpmn:\w+ id="[^"]+" name="/.test(line) ? [index] : []));
         const [early, late] = [namedLines[10], namedLines[namedLines.length - 10]];
+        // E2 verify: a derived route alone, a derived route behind the element merge, and 200 elements both sides changed.
+        const bent = withBentFlow(xml);
+        const lateBent = bent.split("\n").findIndex((line, index) => index > 0 && line === xml.split("\n")[late]);
+        const wide = namedLines.filter((_, index) => index % Math.floor(namedLines.length / 200) === 0).slice(0, 200);
+        const extraCases = VERIFY_CASES
+            ? {
+                  route: [movedSource(bent), movedBend(bent), bent],
+                  routeScoped: [attributeLine(movedSource(bent), lateBent), renamedLine(movedBend(bent), lateBent, "ours"), bent],
+                  wide: [
+                      wide.reduce((text, line) => attributeLine(text, line), xml),
+                      wide.reduce((text, line) => renamedLine(text, line, "ours"), xml),
+                  ],
+              }
+            : {};
         const cases = {
             clean: [renamedLine(xml, early, "peer"), renamedLine(xml, late, "ours")],
             scoped: [attributeLine(xml, late), renamedLine(xml, late, "ours")],
             refused: [renamedLine(xml, late, "peer"), renamedLine(xml, late, "ours")],
-        } as const;
+            ...extraCases,
+        } as Record<string, readonly string[]>;
         const rules = {
             e3c: new BpmnCrossingEditRules(new ModdleBpmnTextParser(), { deriveRoutes: true }),
             way4: new BpmnCrossingEditRules(new ModdleBpmnTextParser(), {
@@ -85,18 +128,18 @@ describe.skipIf(process.env.MERGE_COST !== "1")("the cost of the scoped element 
         };
         const runs: Record<string, number[]> = {};
         const outcomes: Record<string, string[]> = {};
-        for (const [name, [theirs, ours]] of Object.entries(cases)) {
+        for (const [name, [theirs, ours, base = xml]] of Object.entries(cases)) {
             for (const [variant, rule] of Object.entries(rules)) {
-                await mergeMs(rule, xml, theirs, ours, []);
+                await mergeMs(rule, base, theirs, ours, []);
                 runs[`${name}/${variant}`] = [];
                 outcomes[`${name}/${variant}`] = [];
             }
         }
         for (let run = 0; run < RUNS; run++) {
-            for (const [name, [theirs, ours]] of Object.entries(cases)) {
+            for (const [name, [theirs, ours, base = xml]] of Object.entries(cases)) {
                 for (const [variant, rule] of Object.entries(rules)) {
                     const key = `${name}/${variant}`;
-                    runs[key].push(await mergeMs(rule, xml, theirs, ours, outcomes[key]));
+                    runs[key].push(await mergeMs(rule, base, theirs, ours, outcomes[key]));
                 }
             }
         }
