@@ -142,7 +142,6 @@ function alignedMerge(key: string, node: ThreeSides<Lines>, renamed: Renamed): L
     const ourHunks = hunksOf(node.base, node.ours, true);
     const theirHunks = hunksOf(node.base, node.theirs, false);
     if (!ourHunks || !theirHunks) return conflict("sameLines", [key]);
-    const labelAt = labelBoundsAt(node.base);
     const hunks = [...theirHunks, ...ourHunks].sort((a, b) => a.start - b.start || a.end - b.end);
     const out: string[] = [];
     let at = 0;
@@ -161,30 +160,45 @@ function alignedMerge(key: string, node: ThreeSides<Lines>, renamed: Renamed): L
         }
         const theirHunk = cluster.find((hunk) => !hunk.ours);
         const ourHunk = cluster.find((hunk) => hunk.ours);
-        const lineForLine =
-            cluster.length === 2 &&
-            theirHunk !== undefined &&
-            ourHunk !== undefined &&
-            theirHunk.start === ourHunk.start &&
-            theirHunk.end === ourHunk.end &&
-            theirHunk.lines.length === end - start &&
-            ourHunk.lines.length === end - start;
-        if (!lineForLine) return conflict("sameLines", [key]);
-        for (let offset = 0; offset < end - start; offset++) {
-            const line = start + offset;
-            if (line !== 0 && line !== labelAt) return conflict("sameLines", [key]);
-            const merged = mergeTagLine(
-                node.base[line],
-                ourHunk.lines[offset],
-                theirHunk.lines[offset],
-                line === labelAt ? labelResolver(node, renamed) : undefined,
-            );
-            if (merged.kind === "notAligned") return conflict("sameLines", [key]);
-            if (merged.kind === "conflict") return conflict("sameProperty", [key]);
-            out.push(merged.line);
+        if (cluster.length !== 2 || !theirHunk || !ourHunk || !replacedAlike(ourHunk, theirHunk)) {
+            return conflict("sameLines", [key]);
         }
+        const merged = replacedLines(key, node, { ours: ourHunk, theirs: theirHunk }, renamed);
+        if (!Array.isArray(merged)) return merged as Conflict;
+        out.push(...merged);
     }
     out.push(...node.base.slice(at));
+    return out;
+}
+
+/** Whether both hunks replace the same lines one for one. */
+const replacedAlike = (a: LineHunk, b: LineHunk): boolean =>
+    a.start === b.start &&
+    a.end === b.end &&
+    a.lines.length === a.end - a.start &&
+    b.lines.length === b.end - b.start;
+
+/** Lines both sides replaced one for one, merged tag by tag on the start tag and the label bounds only. */
+function replacedLines(
+    key: string,
+    node: ThreeSides<Lines>,
+    hunks: Omit<ThreeSides<LineHunk>, "base">,
+    renamed: Renamed,
+): Lines | Conflict {
+    const labelAt = labelBoundsAt(node.base);
+    const out: string[] = [];
+    for (let line = hunks.ours.start; line < hunks.ours.end; line++) {
+        if (line !== 0 && line !== labelAt) return conflict("sameLines", [key]);
+        const merged = mergeTagLine(
+            node.base[line],
+            hunks.ours.lines[line - hunks.ours.start],
+            hunks.theirs.lines[line - hunks.theirs.start],
+            line === labelAt ? labelResolver(node, renamed) : undefined,
+        );
+        if (merged.kind === "notAligned") return conflict("sameLines", [key]);
+        if (merged.kind === "conflict") return conflict("sameProperty", [key]);
+        out.push(merged.line);
+    }
     return out;
 }
 
