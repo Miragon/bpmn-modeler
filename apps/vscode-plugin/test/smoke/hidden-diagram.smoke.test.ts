@@ -46,7 +46,6 @@ async function startStubEngine(): Promise<StubEngine> {
     return { server, deployments };
 }
 
-/** Names the stub engine as the workspace's only deployment target. */
 async function writeDeploymentTarget(directory: string, { port }: AddressInfo): Promise<void> {
     const targets = {
         targets: [
@@ -100,7 +99,8 @@ const suite = smokeSuite({
 const { vscode } = suite;
 
 afterAll(async () => {
-    await new Promise((closed) => engine?.server.close(closed));
+    const server = engine?.server;
+    if (server) await new Promise((closed) => server.close(closed));
 });
 
 async function documentText(file: string): Promise<string | undefined> {
@@ -292,6 +292,7 @@ describe("a BPMN diagram hidden behind its script tab in a real VS Code", () => 
             .toBe(true);
         expect(await documentHolds(file, "// typed while parked")).toBe(true);
     });
+
     it("merges an edit typed after twenty outside changes", async () => {
         const file = suite.file(SMALL_FILE);
         const frameName = await hideBehindScriptTab(SMALL_FILE, diagramRendered);
@@ -352,12 +353,17 @@ describe("a BPMN diagram hidden behind its script tab in a real VS Code", () => 
         const deployed = engine?.deployments.length ?? 0;
 
         await vscode().runCommand("Deploy Diagram");
-        await quickPick()
-            .locator(".monaco-list-row")
-            .filter({ hasText: DEPLOYMENT_TARGET })
-            .click();
 
-        await expect.poll(() => engine?.deployments.length).toBe(deployed + 1);
+        // A retry finds the target its first attempt picked kept, and no picker.
+        const target = quickPick()
+            .locator(".monaco-list-row")
+            .filter({ hasText: DEPLOYMENT_TARGET });
+        await expect
+            .poll(async () => {
+                if (await target.isVisible()) await target.click();
+                return engine?.deployments.length;
+            })
+            .toBe(deployed + 1);
         expect(engine?.deployments.at(-1)).toContain("// typed before the deploy");
         expect(await readFile(file, "utf8")).toContain("// typed before the deploy");
     });
