@@ -23,6 +23,12 @@ const executable = path.join(unpackedDirectory(), "miragon-bpmn-modeler");
 const results = path.resolve(appDirectory, "../../test-results/standalone-smoke");
 const TIMEOUT_MS = 120_000;
 const PROMPT_ATTEMPT_MS = 10_000;
+/** A hidden page imports no sooner than `max(4 s, 6 × its last import)` after its last one. */
+const HIDDEN_IMPORT_MS = 15_000;
+const SCRIPT_FIXTURE = path.resolve(
+    appDirectory,
+    "../vscode-plugin/test/smoke/fixtures/hidden-script.bpmn",
+);
 
 /** electron-builder names the folder after the architecture except on x64: `linux-arm64-unpacked`. */
 function unpackedDirectory() {
@@ -127,6 +133,28 @@ function editorTab(page, fileName) {
     return page.locator("#theia-main-content-panel .lm-TabBar-tab", { hasText: fileName });
 }
 
+function isCurrentTab(page, fileName) {
+    return editorTab(page, fileName).evaluate((tab) => tab.classList.contains("lm-mod-current"));
+}
+
+/** Opens a workspace file through Quick Open, as a user does with Ctrl+P. */
+async function openFile(page, fileName) {
+    const quickInput = page.locator(".quick-input-widget");
+    await poll(`Quick Open of ${fileName}`, async () => {
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Control+p");
+        await quickInput.waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
+        await page.keyboard.type(fileName);
+        await quickInput
+            .locator(".monaco-list-row", { hasText: fileName })
+            .first()
+            .waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
+        await page.keyboard.press("Enter");
+        await editorTab(page, fileName).waitFor({ state: "visible", timeout: PROMPT_ATTEMPT_MS });
+        return true;
+    });
+}
+
 /** The start event's label as the page lays it out; `undefined` while it has none. */
 async function startEventLabel(canvas) {
     const label = canvas.locator('.djs-element[data-element-id="StartEvent_1_label"] text');
@@ -148,6 +176,7 @@ describe("the packaged standalone app", () => {
         mkdirSync(results, { recursive: true });
         home = mkdtempSync(path.join(tmpdir(), "standalone-smoke-home-"));
         workspace = mkdtempSync(path.join(tmpdir(), "standalone-smoke-workspace-"));
+        writeFileSync(path.join(workspace, "script.bpmn"), readFileSync(SCRIPT_FIXTURE));
 
         app = await electron.launch({
             executablePath: executable,
@@ -209,7 +238,7 @@ describe("the packaged standalone app", () => {
         await page.screenshot({ path: path.join(results, "new-bpmn.png") });
     });
 
-    it("draws a change made on disk behind another tab once its tab is shown, and keeps its undo across a tab switch", async () => {
+    it("draws a change made on disk in a diagram behind another tab while it stays hidden, and keeps its undo across a tab switch", async () => {
         const first = path.join(workspace, "smoke.bpmn");
         const second = path.join(workspace, "second.bpmn");
         const firstCanvas = await bpmnCanvasFrame(page);
@@ -242,20 +271,17 @@ describe("the packaged standalone app", () => {
             "the shown tab drawing its outside change",
             async () => (await startEventLabel(secondCanvas))?.text === "Changed beside",
         );
-        // Longer than the page's import throttle.
-        await delay(1_500);
-        assert.equal(firstCanvas.isDetached(), false, "the hidden tab keeps its page");
-        assert.equal(
-            await startEventLabel(firstCanvas),
-            undefined,
-            "the hidden page imports nothing",
+        // Theia hides a tab with `visibility: hidden`, so a hidden import lays the label out.
+        await poll(
+            "the hidden tab drawing its outside change with a laid-out label",
+            async () => {
+                const label = await startEventLabel(firstCanvas);
+                return label?.text === "Changed outside" && label.width > 0;
+            },
+            HIDDEN_IMPORT_MS,
         );
+        assert.equal(await isCurrentTab(page, "smoke.bpmn"), false, "the diagram stayed hidden");
         await editorTab(page, "smoke.bpmn").click();
-
-        await poll("the outside change drawn with a laid-out label", async () => {
-            const label = await startEventLabel(firstCanvas);
-            return label?.text === "Changed outside" && label.width > 0;
-        });
 
         await firstCanvas.locator('.djs-shape[data-element-id="StartEvent_1"] > .djs-hit').click();
         await firstCanvas.locator('.djs-context-pad .entry[data-action="delete"]').click();
@@ -271,5 +297,48 @@ describe("the packaged standalone app", () => {
             .locator('.djs-shape[data-element-id="StartEvent_1"]')
             .waitFor({ state: "attached" });
         await page.screenshot({ path: path.join(results, "undo-after-tab-switch.png") });
+    });
+
+    it("writes typing in a script tab into the diagram's file while the diagram is hidden behind another tab", async () => {
+        const diagram = path.join(workspace, "script.bpmn");
+        const typed = "// typed while the diagram is hidden";
+        await openFile(page, "script.bpmn");
+        const canvas = await poll("the script diagram drawn", async () => {
+            for (const frame of page.frames()) {
+                if (
+                    (await frame.locator('.djs-shape[data-element-id="Task_Script"]').count()) > 0
+                ) {
+                    return frame;
+                }
+            }
+            return undefined;
+        });
+        await canvas.locator('.djs-shape[data-element-id="Task_Script"] > .djs-hit').click();
+        // Quick Open does not list the script's file under `.camunda/tmp`; the modeler's key opens it.
+        await page.keyboard.press("o");
+        await editorTab(page, "Task_Script.js").waitFor({ state: "visible" });
+        await editorTab(page, "smoke.bpmn").click();
+        await poll(
+            "the diagram behind another tab",
+            async () => !(await isCurrentTab(page, "script.bpmn")),
+        );
+
+        const lines = page.locator(
+            "#theia-main-content-panel .monaco-editor .view-lines >> visible=true",
+        );
+        await poll("the script in its tab", async () =>
+            (await lines.textContent())?.includes("sum"),
+        );
+        await lines.click();
+        await page.locator("#theia-main-content-panel .monaco-editor.focused").waitFor();
+        await page.keyboard.press("Control+End");
+        await page.keyboard.type(` ${typed}`);
+
+        // The app saves after a delay, so the file shows what the diagram's document holds.
+        await poll("the diagram's file with the typing", async () =>
+            readFileSync(diagram, "utf8").includes(typed),
+        );
+        assert.equal(await isCurrentTab(page, "script.bpmn"), false, "the diagram stayed hidden");
+        await page.screenshot({ path: path.join(results, "script-tab-hidden-diagram.png") });
     });
 });
