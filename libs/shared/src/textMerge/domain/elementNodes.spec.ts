@@ -42,6 +42,23 @@ describe("elementNodeTree", () => {
         expect(node(ROOT_NODE)).toHaveLength(1);
     });
 
+    it("keeps a blank line and a line that starts with text as lines of their owner", () => {
+        const text = TEXT.replace(
+            '      <bpmn:task id="Task_B" name="Pack" />\n',
+            '      <bpmn:task id="Task_B" name="Pack" />\n\n      text <bpmn:task id="Task_X" />\n',
+        );
+        const tree = elementNodeTree(text)!;
+
+        expect(tree.nodes.get("Sub_1")?.map((line) => line.trim())).toEqual([
+            '<bpmn:subProcess id="Sub_1">',
+            childLine("Task_B"),
+            "",
+            'text <bpmn:task id="Task_X" />',
+            "</bpmn:subProcess>",
+        ]);
+        expect(tree.nodes.has("Task_X")).toBe(false);
+    });
+
     it("names the element each shape or edge draws", () => {
         expect(elementNodeTree(TEXT)!.drawn).toEqual(new Map([["Task_A_di", "Task_A"]]));
     });

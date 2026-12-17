@@ -230,6 +230,40 @@ describe("elementKeyedMerge", () => {
             ),
         ],
         [
+            "keeps the peer's rename against our move, its label at the moved place",
+            moveStart,
+            renameStart,
+            edits(
+                moveStart,
+                replaced('name="Order in"', 'name="Order received"'),
+                replaced(
+                    '<dc:Bounds x="176" y="225" width="48" height="14" />',
+                    '<dc:Bounds x="164" y="225" width="72" height="14" />',
+                ),
+            ),
+        ],
+        [
+            "keeps the peer's rename's size against our documentation, re-measure and move",
+            edits(
+                documentStart,
+                moveStart,
+                replaced(
+                    '<dc:Bounds x="176" y="225" width="48" height="14" />',
+                    '<dc:Bounds x="176" y="225" width="49" height="14" />',
+                ),
+            ),
+            renameStart,
+            edits(
+                documentStart,
+                moveStart,
+                replaced('name="Order in"', 'name="Order received"'),
+                replaced(
+                    '<dc:Bounds x="176" y="225" width="48" height="14" />',
+                    '<dc:Bounds x="164" y="225" width="72" height="14" />',
+                ),
+            ),
+        ],
+        [
             "leaves the peer's text where our side changed nothing",
             (text) => text,
             renameTaskB,
@@ -345,6 +379,15 @@ describe("elementKeyedMerge", () => {
             moveTaskB,
             { kind: "conflict", reason: "sameProperty", elementIds: ["Task_B_di"] },
         ],
+        [
+            "refuses a shape's label removed on one side from a shape the other side moved",
+            replaced(
+                '        <bpmndi:BPMNLabel>\n          <dc:Bounds x="146" y="145" width="48" height="14" />\n        </bpmndi:BPMNLabel>\n',
+                "",
+            ),
+            moveStart,
+            { kind: "conflict", reason: "sameProperty", elementIds: ["Start_1_di"] },
+        ],
     ])("%s", (_name, ours, theirs, expected) => {
         expect(merge(ours, theirs)).toEqual(expected);
     });
@@ -361,6 +404,29 @@ describe("elementKeyedMerge", () => {
                 theirs: labelled.replace('x="360" y="102"', 'x="360" y="80"'),
             }),
         ).toEqual({ kind: "conflict", reason: "sameProperty", elementIds: ["Flow_2_di"] });
+    });
+
+    it("merges two lines both sides changed line for line, attribute by attribute", () => {
+        const base = replaced(
+            "      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2",
+            '      <bpmn:extensionElements>\n        <camunda:properties>\n          <camunda:property name="a" value="1" />\n          <camunda:property name="b" value="2" />\n        </camunda:properties>\n      </bpmn:extensionElements>\n      <bpmn:incoming>Flow_1</bpmn:incoming>\n      <bpmn:outgoing>Flow_2',
+        )(BASE);
+        const ours = edits(
+            replaced('name="a" value="1"', 'name="a" value="1 [L]"'),
+            replaced('name="b" value="2"', 'name="b" value="2 [L]"'),
+        )(base);
+        const theirs = edits(
+            replaced('name="a" value="1"', 'name="a [P]" value="1"'),
+            replaced('name="b" value="2"', 'name="b [P]" value="2"'),
+        )(base);
+
+        expect(elementKeyedMerge({ base, ours, theirs })).toEqual({
+            kind: "merged",
+            text: edits(
+                replaced('name="a" value="1"', 'name="a [P]" value="1 [L]"'),
+                replaced('name="b" value="2"', 'name="b [P]" value="2 [L]"'),
+            )(base),
+        });
     });
 
     it("refuses a rename against a move of an event whose label is not below it", () => {

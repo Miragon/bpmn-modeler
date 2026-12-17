@@ -110,6 +110,58 @@ describe("mergeTagLine", () => {
             TASK.replace("Check", "Peer"),
             { kind: "notAligned" },
         ],
+        [
+            "does not align a line where our side added a tag",
+            '<a x="1" />',
+            '<a x="1" /><b />',
+            '<a x="2" />',
+            { kind: "notAligned" },
+        ],
+        [
+            "does not align a line where the peer added a tag",
+            '<a x="1" />',
+            '<a x="3" />',
+            '<a x="1" /><b />',
+            { kind: "notAligned" },
+        ],
+        [
+            "adds our attributes to a self-closing tag, before its close",
+            '      <bpmn:task id="Task_1" name="Check" />',
+            '      <bpmn:task id="Task_1" name="Check" camunda:asyncBefore="true" camunda:jobPriority="2" />',
+            '      <bpmn:task id="Task_1" name="Peer" />',
+            {
+                kind: "merged",
+                line: '      <bpmn:task id="Task_1" name="Peer" camunda:asyncBefore="true" camunda:jobPriority="2" />',
+            },
+        ],
+        [
+            "keeps the peer's single quotes on a value our side changed",
+            "<a x='1' y='2' />",
+            "<a x='3' y='2' />",
+            "<a x='1' y='4' />",
+            { kind: "merged", line: "<a x='3' y='4' />" },
+        ],
+        [
+            "quotes our value that holds the peer's quote with the other quote",
+            '<a x="1" y="2" />',
+            `<a x='say "hi"' y="2" />`,
+            '<a x="1" y="4" />',
+            { kind: "merged", line: `<a x='say "hi"' y="4" />` },
+        ],
+        [
+            "keeps the peer's spacing around the attributes it did not change",
+            '<a x="1"  y="2" />',
+            '<a x="1"  y="3" />',
+            '<a  x="5"  y="2" />',
+            { kind: "merged", line: '<a  x="5"  y="3" />' },
+        ],
+        [
+            "leaves out an attribute the peer removed where our side changed another",
+            TASK,
+            TASK.replace("Check", "Check [L]"),
+            '    <bpmn:task id="Task_1" name="Check">',
+            { kind: "merged", line: '    <bpmn:task id="Task_1" name="Check [L]">' },
+        ],
     ])("%s", (_name, base, ours, theirs, expected) => {
         expect(mergeTagLine(base, ours, theirs)).toEqual(expected);
     });

@@ -630,9 +630,7 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"B\" name=\"Pack\" />"
@@ -694,9 +692,7 @@
         },
         {
             "name": "writes nothing for an added element the document added with another",
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />",
@@ -710,9 +706,7 @@
         },
         {
             "name": "merges the rest of the elements added where the document added the first of them",
-            "base": [
-                "<bpmn:task id=\"A\" name=\"Check\" />"
-            ],
+            "base": ["<bpmn:task id=\"A\" name=\"Check\" />"],
             "theirs": [
                 "<bpmn:task id=\"A\" name=\"Check\" />",
                 "<bpmn:task id=\"X\" name=\"Pay\" />"
@@ -3524,15 +3518,9 @@
         },
         {
             "name": "merges a rename and an attribute of one task, whose start tag both changed",
-            "base": [
-                "<bpmn:task id=\"Task_1\" name=\"Check\" />"
-            ],
-            "theirs": [
-                "<bpmn:task id=\"Task_1\" name=\"Check\" camunda:asyncBefore=\"true\" />"
-            ],
-            "ours": [
-                "<bpmn:task id=\"Task_1\" name=\"Check order\" />"
-            ],
+            "base": ["<bpmn:task id=\"Task_1\" name=\"Check\" />"],
+            "theirs": ["<bpmn:task id=\"Task_1\" name=\"Check\" camunda:asyncBefore=\"true\" />"],
+            "ours": ["<bpmn:task id=\"Task_1\" name=\"Check order\" />"],
             "expected": {
                 "merged": [
                     "<bpmn:task id=\"Task_1\" name=\"Check order\" camunda:asyncBefore=\"true\" />"
@@ -3575,19 +3563,11 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": [
-                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
-            ],
-            "theirs": [
-                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
-            ],
-            "ours": [
-                "<bpmn:startEvent id=\"Start_1\" name=\"Order received\" />"
-            ],
+            "base": ["<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"],
+            "theirs": ["<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"],
+            "ours": ["<bpmn:startEvent id=\"Start_1\" name=\"Order received\" />"],
             "expected": {
-                "merged": [
-                    "<bpmn:startEvent id=\"Start_1\" name=\"Order received\" />"
-                ]
+                "merged": ["<bpmn:startEvent id=\"Start_1\" name=\"Order received\" />"]
             }
         },
         {
@@ -3626,12 +3606,8 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": [
-                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
-            ],
-            "theirs": [
-                "<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"
-            ],
+            "base": ["<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"],
+            "theirs": ["<bpmn:startEvent id=\"Start_1\" name=\"Order in\" />"],
             "ours": [
                 "<bpmn:startEvent id=\"Start_1\" name=\"Order in\">",
                 "  <bpmn:documentation>Placed online</bpmn:documentation>",
@@ -3655,9 +3631,7 @@
                 "<bpmn:task id=\"Task_1\" name=\"Check\" />",
                 "<bpmn:task id=\"Task_2\" name=\"Pack order\" />"
             ],
-            "ours": [
-                "<bpmn:task id=\"Task_1\" name=\"Check\" />"
-            ],
+            "ours": ["<bpmn:task id=\"Task_1\" name=\"Check\" />"],
             "expected": {
                 "refused": "sameLines"
             }
@@ -3690,17 +3664,13 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": [
-                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
-            ],
+            "base": ["<bpmn:endEvent id=\"End_2\" name=\"Done\" />"],
             "theirs": [
                 "<bpmn:endEvent id=\"End_2\" name=\"Done\">",
                 "  <bpmn:documentation>Archived</bpmn:documentation>",
                 "</bpmn:endEvent>"
             ],
-            "ours": [
-                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
-            ],
+            "ours": ["<bpmn:endEvent id=\"End_2\" name=\"Done\" />"],
             "expected": {
                 "refused": "sameLines"
             }
@@ -3733,15 +3703,9 @@
                     "</bpmndi:BPMNShape>"
                 ]
             },
-            "base": [
-                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
-            ],
-            "theirs": [
-                "<bpmn:endEvent id=\"End_2\" name=\"Done [P]\" />"
-            ],
-            "ours": [
-                "<bpmn:endEvent id=\"End_2\" name=\"Done\" />"
-            ],
+            "base": ["<bpmn:endEvent id=\"End_2\" name=\"Done\" />"],
+            "theirs": ["<bpmn:endEvent id=\"End_2\" name=\"Done [P]\" />"],
+            "ours": ["<bpmn:endEvent id=\"End_2\" name=\"Done\" />"],
             "expected": {
                 "refused": "sameLines"
             }

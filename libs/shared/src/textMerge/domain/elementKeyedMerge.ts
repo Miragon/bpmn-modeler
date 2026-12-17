@@ -6,7 +6,7 @@ import { type AttributeValues, type ClashResolver, mergeTagLine } from "./tagAtt
 import type { ThreeSides } from "./threeSides";
 import { xmlAttribute } from "./xmlTags";
 
-export type ElementKeyedConflict =
+type ElementKeyedConflict =
     /** Both sides changed one attribute, text, bounds, route or label of an element differently. */
     | "sameProperty"
     /** Both sides changed the same lines of one element, and no tag merge aligns them. */

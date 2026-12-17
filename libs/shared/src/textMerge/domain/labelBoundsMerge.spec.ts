@@ -79,6 +79,13 @@ describe("mergedLabelBounds", () => {
             box(765, 166, 44, 14),
         ],
         [
+            "takes a label that touches its owner as in its default place",
+            sides(EVENT, EVENT, moved(EVENT, 40, 80)),
+            sides(box(146, 138, 48, 14), box(140, 138, 60, 14), box(186, 218, 48, 14)),
+            OURS_RENAMED,
+            box(180, 218, 60, 14),
+        ],
+        [
             "takes a re-measure within a pixel as no move",
             sides(EVENT, EVENT, moved(EVENT, 0, 80)),
             sides(LABEL, box(147, 145, 47, 14), moved(LABEL, 0, 80)),
@@ -123,6 +130,18 @@ describe("mergedLabelBounds", () => {
             OURS_RENAMED,
         ],
         [
+            "refuses a label moved sideways by hand against a move of its owner",
+            sides(EVENT, EVENT, moved(EVENT, 0, 80)),
+            sides(LABEL, moved(LABEL, 30, 0), moved(LABEL, 0, 80)),
+            NOT_RENAMED,
+        ],
+        [
+            "refuses a label moved straight down by hand against a move of its owner",
+            sides(EVENT, EVENT, moved(EVENT, 0, 80)),
+            sides(LABEL, moved(LABEL, 0, 20), moved(LABEL, 0, 80)),
+            NOT_RENAMED,
+        ],
+        [
             "refuses a label beside its owner",
             sides(EVENT, EVENT, moved(EVENT, 0, 80)),
             sides(box(200, 110, 48, 14), box(200, 110, 49, 14), box(200, 190, 48, 14)),
@@ -138,6 +157,12 @@ describe("mergedLabelBounds", () => {
             "refuses two renames",
             sides(EVENT, EVENT, moved(EVENT, 0, 80)),
             sides(LABEL, RENAMED, box(130, 225, 80, 27)),
+            { ours: true, theirs: true },
+        ],
+        [
+            "refuses two renames measured to one size",
+            sides(EVENT, EVENT, moved(EVENT, 0, 80)),
+            sides(LABEL, RENAMED, moved(RENAMED, 0, 80)),
             { ours: true, theirs: true },
         ],
         [
@@ -160,6 +185,26 @@ describe("mergedLabelBounds", () => {
         ["takes our label where the peer left it", sides(LABEL, RENAMED, LABEL), RENAMED],
         ["takes the peer's label where our side left it", sides(LABEL, LABEL, RENAMED), RENAMED],
         ["takes a label both changed alike", sides(LABEL, RENAMED, RENAMED), RENAMED],
+        [
+            "takes our label moved down by hand where the peer left it",
+            sides(LABEL, moved(LABEL, 0, 20), LABEL),
+            moved(LABEL, 0, 20),
+        ],
+        [
+            "takes our label grown a line where the peer left it",
+            sides(LABEL, box(146, 145, 48, 27), LABEL),
+            box(146, 145, 48, 27),
+        ],
+        [
+            "takes the peer's label moved by hand where our side left it",
+            sides(LABEL, LABEL, moved(LABEL, 30, -60)),
+            moved(LABEL, 30, -60),
+        ],
+        [
+            "takes a label both moved alike by hand",
+            sides(LABEL, moved(LABEL, 30, -60), moved(LABEL, 30, -60)),
+            moved(LABEL, 30, -60),
+        ],
     ])("%s", (_name, label, expected) => {
         expect(mergedLabelBounds(sides(EVENT, EVENT, EVENT), label, NOT_RENAMED)).toEqual(expected);
     });
