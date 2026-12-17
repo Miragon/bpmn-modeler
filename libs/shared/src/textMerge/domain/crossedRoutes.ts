@@ -21,12 +21,25 @@ export interface CrossedRoutes {
     /** Each side's drawing; `undefined` where a side changed no route, so none crossed. */
     readonly drawings: RouteDrawings | undefined;
     readonly relays: readonly RouteRelay[];
+    /** For each relay, the relaying side's move, to be laid alone on the base route. */
+    readonly movesAlone: readonly MoveAlone[];
     /** The flows whose route cannot be derived: the merge is refused. */
     readonly notDerivable: readonly string[];
 }
 
-/** The route laid for each relay by its flow id; `undefined` where it could not be laid. */
-export type LaidRoutes = ReadonlyMap<string, readonly RoutePoint[] | undefined>;
+/**
+ * The relaying side's move of an end, as a relay of the base route, and the
+ * route that side drew. A side whose route is not its move laid alone also
+ * bent the flow, and the relay of its move onto the kept route would drop
+ * that bend. The kept side's bends stay in the kept route.
+ */
+export interface MoveAlone {
+    readonly relay: RouteRelay;
+    readonly drawn: readonly RoutePoint[];
+}
+
+/** The route laid for each relay, a move alone's included; `undefined` where it could not be laid. */
+export type LaidRoutes = ReadonlyMap<RouteRelay, readonly RoutePoint[] | undefined>;
 
 /**
  * The flows both sides re-drew where at least one side moved one of its
@@ -34,46 +47,65 @@ export type LaidRoutes = ReadonlyMap<string, readonly RoutePoint[] | undefined>;
  * the other: move × move plays the peer first (the peer's route, the end the
  * page moved re-laid); move × bend and bend × move play the bend side first
  * (the bent route, the other side's moved end re-laid). A route bpmn-js
- * re-laid on a move is no edit of the flow. Two bends, and a move of one end
- * by both sides, are left to the other rules. A resized end, a side that
- * moved both ends, a reconnected flow, an end the base does not draw, a flow
- * other than a sequence flow and a boundary event's flow cannot be derived.
+ * re-laid on a move is no edit of the flow. The re-laid side's move is also
+ * laid alone on the base route, to tell whether that side bent the flow too.
+ * Two bends, and a move of one end by both sides, are left to the other
+ * rules. A resized end, a side that moved both ends, a reconnected flow, an
+ * end the base does not draw, a flow other than a sequence flow and a
+ * boundary event's flow cannot be derived.
  */
 export function crossedRoutesOf(sides: CrossingEditSides): CrossedRoutes {
     const drawings = routeDrawingsOf(sides);
     const relays: RouteRelay[] = [];
+    const movesAlone: MoveAlone[] = [];
     const notDerivable: string[] = [];
     if (drawings) {
         for (const [flowId, plan] of plannedRoutes(drawings)) {
-            if (plan === "notDerivable") notDerivable.push(flowId);
-            else relays.push(plan);
+            if (plan === "notDerivable") {
+                notDerivable.push(flowId);
+            } else {
+                relays.push(plan.relay);
+                movesAlone.push(plan.moveAlone);
+            }
         }
     }
-    return { sides, drawings, relays, notDerivable };
+    return { sides, drawings, relays, movesAlone, notDerivable };
 }
 
 /**
  * The sides with each laid route written into all three, in each side's own
  * waypoint format at the places its drawing found, so a line merge holds it as
- * no side's change. A route the layout could not lay, or one that leaves out
- * a bend point the bend side added (±1 px), is not written: its flow is named
- * in `routesNotDerived`, and the merge is refused.
+ * no side's change; its flow is named in `routesDerived`. A route is not
+ * written, and its flow is named in `routesNotDerived`, which refuses the
+ * merge, where the layout could not lay it, where it leaves out a bend point
+ * the bend side added, or where the relaying side drew another route than its
+ * move laid alone (±1 px): that side bent the flow too.
  */
 export function routeSidesOf(crossed: CrossedRoutes, laid: LaidRoutes): CrossingRouteSides {
     const { sides, drawings } = crossed;
     const routesNotDerived = [...crossed.notDerivable];
     const derived = new Map<string, readonly RoutePoint[]>();
+    const bentWithAMove = new Set(
+        crossed.movesAlone
+            .filter(({ relay, drawn }) => !sameRoute(laid.get(relay), drawn))
+            .map(({ relay }) => relay.flowId),
+    );
     for (const relay of crossed.relays) {
-        const route = laid.get(relay.flowId);
-        if (route && !dropsABend(route, relay)) derived.set(relay.flowId, route);
-        else routesNotDerived.push(relay.flowId);
+        const route = laid.get(relay);
+        if (route && !bentWithAMove.has(relay.flowId) && !dropsABend(route, relay)) {
+            derived.set(relay.flowId, route);
+        } else {
+            routesNotDerived.push(relay.flowId);
+        }
     }
-    if (!drawings || derived.size === 0) return { ...sides, routesNotDerived };
+    const routesDerived = [...derived.keys()];
+    if (!drawings || derived.size === 0) return { ...sides, routesNotDerived, routesDerived };
     return {
         base: withFlowRoutes(sides.base, drawings.base, derived),
         ours: withFlowRoutes(sides.ours, drawings.ours, derived),
         theirs: withFlowRoutes(sides.theirs, drawings.theirs, derived),
         routesNotDerived,
+        routesDerived,
     };
 }
 
@@ -91,7 +123,14 @@ const sameBox = (a: RouteBox, b: RouteBox) =>
 
 const sameSize = (a: RouteBox, b: RouteBox) => a.width === b.width && a.height === b.height;
 
-function* plannedRoutes(drawings: RouteDrawings): Generator<[string, RouteRelay | "notDerivable"]> {
+interface PlannedRoute {
+    readonly relay: RouteRelay;
+    readonly moveAlone: MoveAlone;
+}
+
+function* plannedRoutes(
+    drawings: RouteDrawings,
+): Generator<[string, PlannedRoute | "notDerivable"]> {
     const { base, ours, theirs } = drawings;
     for (const [flowId, baseEdge] of base.edges) {
         const oursEdge = ours.edges.get(flowId);
@@ -123,7 +162,7 @@ function plannedRoute(
     ends: FlowEnds,
     drawings: RouteDrawings,
     routes: Readonly<Record<"base" | Side, readonly RoutePoint[]>>,
-): RouteRelay | "notDerivable" | "unrelated" {
+): PlannedRoute | "notDerivable" | "unrelated" {
     const { base } = drawings;
     const endIds = [ends.source, ends.target] as const;
     const baseShapes = endIds.map((id) => base.shapes.get(id));
@@ -163,7 +202,7 @@ function plannedRoute(
             ...(movedSide ? { movedBy: movedSide === relaying ? "relaying" : "kept" } : {}),
         });
     }
-    return {
+    const relay: RouteRelay = {
         flowId,
         flowType: ends.type,
         baseRoute: routes.base,
@@ -172,12 +211,29 @@ function plannedRoute(
         target: relaidEnds[1],
         horizontal: isHorizontalAt(base, ends.source),
     };
+    const alone = (end: RelaidEnd): RelaidEnd => {
+        const { movedBy, ...unmoved } = end;
+        return movedBy === "relaying" ? end : { ...unmoved, after: end.before };
+    };
+    const moveAlone = {
+        relay: {
+            ...relay,
+            keptRoute: routes.base,
+            source: alone(relay.source),
+            target: alone(relay.target),
+        },
+        drawn: routes[relaying],
+    };
+    return { relay, moveAlone };
 }
 
 const POINT_TOLERANCE = 1;
 
 const near = (a: RoutePoint, b: RoutePoint) =>
     Math.abs(a.x - b.x) <= POINT_TOLERANCE && Math.abs(a.y - b.y) <= POINT_TOLERANCE;
+
+const sameRoute = (laid: readonly RoutePoint[] | undefined, drawn: readonly RoutePoint[]) =>
+    laid?.length === drawn.length && laid.every((point, index) => near(point, drawn[index]));
 
 /**
  * Whether `laid` leaves out a bend point the kept side added or moved: an
@@ -211,8 +267,8 @@ function withFlowRoutes(
             .get(flowId)!
             .map(({ x, y }) =>
                 edge.firstTag
-                    .replace(/(\sx\s*=\s*")[^"]*"/, `$1${x}"`)
-                    .replace(/(\sy\s*=\s*")[^"]*"/, `$1${y}"`),
+                    .replace(/(\sx\s*=\s*)(["'])[^"']*\2/, `$1$2${x}$2`)
+                    .replace(/(\sy\s*=\s*)(["'])[^"']*\2/, `$1$2${y}$2`),
             )
             .join(edge.separator);
         written = written.slice(0, edge.start) + waypoints + written.slice(edge.end);

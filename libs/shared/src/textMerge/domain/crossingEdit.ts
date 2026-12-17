@@ -19,10 +19,12 @@ export type CrossingEditVerdict =
 /**
  * The three sides with the route of each flow both sides re-drew after a
  * move written into all of them as one modeler draws it after both edits
- * (`routeSidesOf`), and the flows whose route could not be derived.
+ * (`routeSidesOf`), with the flows whose route was derived and those whose
+ * route could not be.
  */
 export interface CrossingRouteSides extends CrossingEditSides {
     readonly routesNotDerived: readonly string[];
+    readonly routesDerived: readonly string[];
 }
 
 export interface MergedCrossingEdit {
@@ -30,6 +32,8 @@ export interface MergedCrossingEdit {
     readonly text: string;
     /** Flows whose route was not derived: their waypoints merged by line, and the gate refuses the merge. */
     readonly routesNotDerived: readonly string[];
+    /** Flows whose route was derived: neither side drew it, and the gate does not hold it to one. */
+    readonly routesDerived: readonly string[];
 }
 
 export type CrossingEditMerge =
@@ -67,6 +71,7 @@ export function mergeCrossingEdit(
     const document = normalizeLineEndings(sides.theirs);
     const { base, ours, theirs } = routes ?? normalizedSides(sides);
     const routesNotDerived = routes?.routesNotDerived ?? [];
+    const routesDerived = routes?.routesDerived ?? [];
     const outcome = lineMergeOf(base, theirs, ours, {
         sameOnce: true,
         slideDown: true,
@@ -76,5 +81,5 @@ export function mergeCrossingEdit(
     const text = patchText(theirs, outcome.hunks);
     return text === document && routesNotDerived.length === 0
         ? { kind: "alreadyMerged" }
-        : { kind: "merged", text, routesNotDerived };
+        : { kind: "merged", text, routesNotDerived, routesDerived };
 }

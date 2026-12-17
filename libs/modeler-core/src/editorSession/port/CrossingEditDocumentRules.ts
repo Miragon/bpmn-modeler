@@ -23,6 +23,10 @@ export interface CrossingEditDocumentRules {
 /** What merging a crossing edit calls out to. */
 export interface CrossingEditPorts {
     readonly rules: CrossingEditDocumentRules;
-    /** Given for a document whose flows a modeler re-lays on a move: the merge derives their routes. */
+    /**
+     * Given for a document whose flows a modeler re-lays on a move: the merge
+     * derives their routes. Without it, a route both sides re-drew is merged
+     * by line, and the gate refuses it as no derived route.
+     */
     readonly routes?: FlowRouteLayoutPort;
 }

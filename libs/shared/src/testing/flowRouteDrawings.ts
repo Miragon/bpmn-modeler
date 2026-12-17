@@ -107,15 +107,26 @@ ${waypoints(route)}
 /** The base, with Task_A, Task_B and Task_C side by side. */
 export const base = threeTasks();
 
+/** What bpmn-js lays for Flow_1 on the base after a move of Task_A down 80 alone. */
+export const MOVED_SOURCE_ROUTE: readonly Xy[] = [
+    [200, 220],
+    [250, 220],
+    [250, 140],
+    [300, 140],
+];
+
+/** What bpmn-js lays for Flow_1 on the base after a move of Task_B up 80 alone. */
+export const MOVED_TARGET_ROUTE: readonly Xy[] = [
+    [200, 140],
+    [250, 140],
+    [250, 60],
+    [300, 60],
+];
+
 /** The peer moved Task_B up 80; bpmn-js laid Flow_1 h:h and Flow_2 from its new start. */
 export const theirsMovedTarget = threeTasks({
     target: [300, 20],
-    route: [
-        [200, 140],
-        [250, 140],
-        [250, 60],
-        [300, 60],
-    ],
+    route: MOVED_TARGET_ROUTE,
     otherRoute: [
         [400, 60],
         [450, 60],
@@ -125,15 +136,7 @@ export const theirsMovedTarget = threeTasks({
 });
 
 /** The page moved Task_A down 80; bpmn-js laid Flow_1 from its new start. */
-export const oursMovedSource = threeTasks({
-    source: [100, 180],
-    route: [
-        [200, 220],
-        [250, 220],
-        [250, 140],
-        [300, 140],
-    ],
-});
+export const oursMovedSource = threeTasks({ source: [100, 180], route: MOVED_SOURCE_ROUTE });
 
 export const theirsBent = threeTasks({
     route: [

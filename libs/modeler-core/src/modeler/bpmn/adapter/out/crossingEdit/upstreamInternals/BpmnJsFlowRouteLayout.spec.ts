@@ -164,6 +164,8 @@ describe("BpmnJsFlowRouteLayout", () => {
     it.each([
         ["an end of a type it cannot draw", relay({ source: { ...task(100, 100, [100, 180]), type: "dataStoreReference" } })],
         ["a boundary event's flow", relay({ source: { ...task(100, 100, [100, 180]), type: "boundaryEvent" } })],
+        ["an end named as an object's built-in key", relay({ source: { ...task(100, 100, [100, 180]), type: "toString" } })],
+        ["an end named as an object's constructor", relay({ source: task(100, 100, [100, 180]), target: { ...task(300, 100), type: "constructor" } })],
         ["a message flow", relay({ flowType: "messageFlow", source: task(100, 100, [100, 180]) })],
         ["both ends moved by the relaying side", relay({ source: task(100, 100, [100, 180]), target: task(300, 100, [300, 180]) })],
         ["no end moved by the relaying side", relay({})],

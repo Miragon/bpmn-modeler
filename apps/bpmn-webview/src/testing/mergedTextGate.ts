@@ -34,10 +34,11 @@ const REFERENCE_ELEMENTS = new Set([
 /**
  * The emulator's stand-in for the core's gate (`BpmnCrossingEditRules`): a
  * merge that changes the engine is refused, then one that mixes both sides'
- * documentation or bend points of one element, then one that detaches a flow,
- * then one that holds a route the merge could not derive, then one that does
- * not parse or holds a fault neither side had, then one
- * that holds an element as neither side made it, in the core gate's order.
+ * documentation or bend points of one element, a route the merge decided
+ * aside, then one that detaches a flow, then one that holds a route the merge
+ * could not derive, then one that does not parse or holds a fault neither
+ * side had, then one that holds an element as neither side made it, in the
+ * core gate's order.
  * bpmn-moddle warns for a duplicate id and an unresolved reference; this
  * checks the references above, as attributes and as element text, and no other.
  */
@@ -51,14 +52,15 @@ export function admitMergedBpmn(
 }
 
 function parsedVerdict(
-    { text: merged, routesNotDerived }: MergedCrossingEdit,
+    { text: merged, routesNotDerived, routesDerived }: MergedCrossingEdit,
     sides: CrossingEditSides,
 ): CrossingEditVerdict {
     const { ours, theirs } = sides;
     if (detectEngineWithNamespaceFallback(merged) !== detectEngineWithNamespaceFallback(theirs)) {
         return "invalidMerge";
     }
-    if (mixedBpmnProperties(merged, sides).length > 0) return "sameProperty";
+    const routesOfTheMerge = [...routesDerived, ...routesNotDerived];
+    if (mixedBpmnProperties(merged, sides, routesOfTheMerge).length > 0) return "sameProperty";
     if (flowsDetachedByMerge(merged, sides).length > 0) return "invalidMerge";
     if (routesNotDerived.length > 0) return "invalidMerge";
     const mergedFaults = faultsOf(merged);

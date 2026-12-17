@@ -58,11 +58,11 @@ why, so the core reads a refusal as stale when its revision moved during the wri
   a flow's waypoints, both sides having changed them, as neither side wrote them: two
   documentations, of which the properties panel shows the first, or a route neither drew
   ([#3147](https://github.com/Miragon/bpmn-modeler/issues/3147)). A list is read under its
-  element's base id, which a renamed element's DI node keeps. A route a side changed with a move of
-  the flow's source or target is left out: the move rewrote it, so the two edited different
-  elements, and the merge derives it or names it in `routesNotDerived`, which the gate refuses as
-  `invalidMerge` after the flow rule. A data association's ends are its holder and the elements its `sourceRef` and
-  `targetRef` children name. `flowsDetachedByMerge` then refuses as `invalidMerge` a merge that
+  element's base id, which a renamed element's DI node keeps. A route the merge derived
+  (`routesDerived`) or named in `routesNotDerived` is left out: the merge decided it, and the gate
+  refuses the latter as `invalidMerge` after the flow rule. Any other route both changed is held to
+  one side, a moved end or not, so one the merge does not plan (a renamed flow) is refused.
+  `flowsDetachedByMerge` then refuses as `invalidMerge` a merge that
   draws a flow off its shapes although each side drawing it drew its first and last waypoint in
   its source's and target's bounds (2 px tolerance): a move of a task crossing an append to it
   kept the new flow at the task's old place ([#3148](https://github.com/Miragon/bpmn-modeler/issues/3148)).

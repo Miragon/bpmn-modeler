@@ -25,13 +25,15 @@ class RecordingRules implements CrossingEditDocumentRules {
     verdict: MergedTextVerdict = "admitted";
     readonly admitted: Array<{ merged: string } & CrossingEditSides> = [];
     readonly routesNotDerived: Array<readonly string[]> = [];
+    readonly routesDerived: Array<readonly string[]> = [];
 
     async admitMerged(
-        { text: merged, routesNotDerived }: MergedCrossingEdit,
+        { text: merged, routesNotDerived, routesDerived }: MergedCrossingEdit,
         sides: CrossingEditSides,
     ): Promise<MergedTextVerdict> {
         this.admitted.push({ merged, ...sides });
         this.routesNotDerived.push(routesNotDerived);
+        this.routesDerived.push(routesDerived);
         return this.verdict;
     }
 
@@ -44,15 +46,20 @@ class RecordingRules implements CrossingEditDocumentRules {
     }
 }
 
-/** Lays every route it is asked for as `route`. */
+/** Lays a crossed route as `route`, and a move alone on the base route as `alone` lays it. */
 class RecordingLayout implements FlowRouteLayoutPort {
     readonly relays: RouteRelay[] = [];
 
-    constructor(private readonly route: readonly RoutePoint[] | undefined) {}
+    constructor(
+        private readonly route: readonly RoutePoint[] | undefined,
+        private readonly alone: (relay: RouteRelay) => readonly RoutePoint[] | undefined = () =>
+            undefined,
+    ) {}
 
     relaidRoute(relay: RouteRelay): readonly RoutePoint[] | undefined {
         this.relays.push(relay);
-        return this.route;
+        const alone = JSON.stringify(relay.keptRoute) === JSON.stringify(relay.baseRoute);
+        return alone ? this.alone(relay) : this.route;
     }
 }
 
@@ -453,8 +460,21 @@ const drawn = (source: number, target: number, ...route: [number, number][]) =>
 
 const ROUTE_OPENED = drawn(100, 100, [200, 140], [300, 140]);
 // The page moved Task_A down 80, the peer Task_B up 80; bpmn-js re-laid Flow_1 on each.
-const ROUTE_OURS = drawn(180, 100, [200, 220], [250, 220], [250, 140], [300, 140]);
-const ROUTE_PEER = drawn(100, 20, [200, 140], [250, 140], [250, 60], [300, 60]);
+const MOVED_SOURCE: [number, number][] = [
+    [200, 220],
+    [250, 220],
+    [250, 140],
+    [300, 140],
+];
+const MOVED_TARGET: [number, number][] = [
+    [200, 140],
+    [250, 140],
+    [250, 60],
+    [300, 60],
+];
+const ROUTE_OURS = drawn(180, 100, ...MOVED_SOURCE);
+const ROUTE_PEER = drawn(100, 20, ...MOVED_TARGET);
+const points = (route: [number, number][]) => route.map(([x, y]) => ({ x, y }));
 const LAID: [number, number][] = [
     [200, 220],
     [250, 220],
@@ -464,15 +484,18 @@ const LAID: [number, number][] = [
 
 describe("merging a page sync that crossed an outside change, with a route layout", () => {
     it("hands the gate the route the layout laid for a flow both sides re-drew", async () => {
-        const layout = new RecordingLayout(LAID.map(([x, y]) => ({ x, y })));
+        const layout = new RecordingLayout(points(LAID), (relay) =>
+            points(relay.source.movedBy ? MOVED_SOURCE : MOVED_TARGET),
+        );
         const { rules, sync, editor } = openWithMerge(ROUTE_OPENED, layout);
         outsideChange(sync, editor, ROUTE_PEER);
 
         const outcome = await sync.sync(editor.id, ROUTE_OURS, 0, ROUTE_OPENED);
 
         expect(outcome).toBe("merged");
-        expect(layout.relays.map((relay) => relay.flowId)).toEqual(["Flow_1"]);
+        expect(layout.relays.map((relay) => relay.flowId)).toEqual(["Flow_1", "Flow_1"]);
         expect(rules.routesNotDerived).toEqual([[]]);
+        expect(rules.routesDerived).toEqual([["Flow_1"]]);
         expect(editor.content).toBe(drawn(180, 20, ...LAID));
     });
 
@@ -495,6 +518,7 @@ describe("merging a page sync that crossed an outside change, with a route layou
         await sync.sync(editor.id, ROUTE_OURS, 0, ROUTE_OPENED);
 
         expect(rules.routesNotDerived).toEqual([[]]);
+        expect(rules.routesDerived).toEqual([[]]);
         expect(rules.admitted[0]?.merged).not.toBe(drawn(180, 20, ...LAID));
     });
 });

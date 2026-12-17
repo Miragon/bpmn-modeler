@@ -16,12 +16,14 @@ import { bootstrap } from "./bootstrap";
  * The route the host derives for a flow whose two ends, or one end and the
  * route, two sides changed, against one bpmn-js that plays both edits: move ×
  * move plays the peer's first, move × bend and bend × move the bend first.
- * The merged route must equal the played one ±1 px, or the gate refuses it
- * with a notice; it never differs, never leaves its ends and never drops a
- * bend silently. The emulated gate runs here; the case table holds the core's
- * gate to the same verdicts. Logs one `ROUTE_ORACLE_SUMMARY {json}` line per
- * model and one `ROUTE_ORACLE_RESULT {json}` line per case that is not
- * identical. VITE_ROUTE_ORACLE_FUZZ and VITE_ROUTE_ORACLE_SEED widen the fuzz.
+ * A side may also move an end and bend the flow. The merged route must equal
+ * the played one ±1 px, or the gate refuses it with a notice; it never
+ * differs, never leaves its ends and never drops a bend silently, and the
+ * one-edit cases stay as often identical as today. The emulated gate runs
+ * here; the case table holds the core's gate to the same verdicts. Logs one
+ * `ROUTE_ORACLE_SUMMARY {json}` line per model and one `ROUTE_ORACLE_RESULT
+ * {json}` line per case that is not identical. VITE_ROUTE_ORACLE_FUZZ and
+ * VITE_ROUTE_ORACLE_SEED widen the fuzz.
  */
 
 const FUZZ_CASES = Number(import.meta.env.VITE_ROUTE_ORACLE_FUZZ ?? 60);
@@ -70,14 +72,21 @@ type Edit =
           readonly segment?: number;
       };
 
-type CaseClass = "move/move" | "move/bend" | "bend/move";
+type CaseClass =
+    | "move/move"
+    | "move/bend"
+    | "bend/move"
+    | "move+bend/bend"
+    | "bend/move+bend"
+    | "move/move+bend"
+    | "move+bend/move";
 
 interface OracleCase {
     readonly name: string;
     readonly flowId: string;
     readonly cls: CaseClass;
-    readonly local: Edit;
-    readonly peer: Edit;
+    readonly local: readonly Edit[];
+    readonly peer: readonly Edit[];
 }
 
 type Outcome = "identical" | "refused" | "differs";
@@ -88,8 +97,12 @@ interface CaseResult {
     readonly outcome: Outcome;
     readonly verdict: string;
     readonly relaid: boolean;
-    /** Why the merge named the flow underived: bpmn-js dropped a bend, or laid no route. */
-    readonly notDerived?: "bendDropped" | "notLaid";
+    /**
+     * Why the merge named the flow underived: bpmn-js laid no route, a side's
+     * route was not its move alone (it bent the flow too), or the laid route
+     * dropped a bend.
+     */
+    readonly notDerived?: "notLaid" | "sideBentToo" | "bendDropped";
     readonly undocked: boolean;
     readonly bendLost: boolean;
     readonly played: string;
@@ -157,35 +170,44 @@ async function played(page: Page, base: string, edits: readonly Edit[]): Promise
     return (await page.saver.saveXML({ format: true })).xml ?? "";
 }
 
-/** The bend points the bending side added: in its route, in no route of the base. */
+const onlyBends = (edits: readonly Edit[]) => edits.every(({ kind }) => kind === "bend");
+
+/** The bend points a side that only bent added: in its route, in no route of the base. */
 function addedBends(sides: CrossingEditSides, oracleCase: OracleCase): Point[] {
-    if (oracleCase.cls === "move/move") return [];
-    const bent = oracleCase.cls === "bend/move" ? sides.ours : sides.theirs;
     const baseRoute = edgeRoutes(sides.base).get(oracleCase.flowId) ?? [];
-    const route = edgeRoutes(bent).get(oracleCase.flowId) ?? [];
-    return route.slice(1, -1).filter((point) => !baseRoute.some((old) => near(old, point)));
+    return (["ours", "theirs"] as const)
+        .filter((side) => onlyBends(side === "ours" ? oracleCase.local : oracleCase.peer))
+        .flatMap((side) => (edgeRoutes(sides[side]).get(oracleCase.flowId) ?? []).slice(1, -1))
+        .filter((point) => !baseRoute.some((old) => near(old, point)));
 }
 
 async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<CaseResult> {
     const { local, peer, flowId, cls } = oracleCase;
-    const theirs = await played(page, base, [peer]);
-    const ours = await played(page, base, [local]);
+    const theirs = await played(page, base, peer);
+    const ours = await played(page, base, local);
+    const bendFirst = onlyBends(local) && !onlyBends(peer);
     const playedText = await played(
         page,
         base,
-        cls === "bend/move" ? [local, peer] : [peer, local],
+        bendFirst ? [...local, ...peer] : [...peer, ...local],
     );
     const sides: CrossingEditSides = { base, ours, theirs };
 
     const laid = new Map<string, readonly RoutePoint[] | undefined>();
+    const laidAlone: (readonly RoutePoint[] | undefined)[] = [];
     const layout = new BpmnJsFlowRouteLayout();
     const merge = mergeCrossingEditDerivingRoutes(sides, {
         relaidRoute: (relay) => {
             const route = layout.relaidRoute(relay);
-            laid.set(relay.flowId, route);
+            if (sameRoute(relay.keptRoute, relay.baseRoute)) laidAlone.push(route);
+            else laid.set(relay.flowId, route);
             return route;
         },
     });
+    const drawnRoutes = [ours, theirs].map((text) => edgeRoutes(text).get(flowId));
+    const sideBentToo = laidAlone.some(
+        (route) => !drawnRoutes.some((drawn) => sameRoute(route, drawn)),
+    );
     const mergedText = merge.kind === "alreadyMerged" ? theirs : undefined;
     const verdict = merge.kind === "merged" ? admitMergedBpmn(merge, sides) : merge.kind;
     const written = merge.kind === "merged" && verdict === "admitted" ? merge.text : mergedText;
@@ -204,7 +226,7 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
         verdict,
         relaid: laid.has(flowId),
         ...(merge.kind === "merged" && merge.routesNotDerived.includes(flowId)
-            ? { notDerived: laid.get(flowId) ? "bendDropped" : "notLaid" }
+            ? { notDerived: notDerivedReason(laid.get(flowId), sideBentToo) }
             : {}),
         undocked: written !== undefined && !edgesTouchTheirShapes(written),
         bendLost:
@@ -215,6 +237,14 @@ async function judge(page: Page, base: string, oracleCase: OracleCase): Promise<
         played: routeText(playedRoute),
         merged: routeText(mergedRoute),
     };
+}
+
+function notDerivedReason(
+    laid: readonly RoutePoint[] | undefined,
+    sideBentToo: boolean,
+): CaseResult["notDerived"] {
+    if (!laid) return "notLaid";
+    return sideBentToo ? "sideBentToo" : "bendDropped";
 }
 
 async function bootPage(xml: string): Promise<{ webview: WebviewUnderTest; page: Page }> {
@@ -256,6 +286,16 @@ function expectHeldToThePlay(results: readonly CaseResult[]): void {
     expect(results.filter(({ outcome, relaid }) => outcome === "identical" && !relaid)).toEqual([]);
 }
 
+const ONE_EDIT_CLASSES: ReadonlySet<CaseClass> = new Set(["move/move", "move/bend", "bend/move"]);
+
+const identicalOneEditCases = (results: readonly CaseResult[]) =>
+    results.filter(({ cls, outcome }) => ONE_EDIT_CLASSES.has(cls) && outcome === "identical")
+        .length;
+
+// Pinned, so that a layout or bpmn-js change that refuses more is judged again.
+const IDENTICAL_PAIRS: Readonly<Record<string, number>> = { small: 18, gateway: 24, lanes: 17 };
+const IDENTICAL_FUZZ_SHARE = 0.9;
+
 const PAIR_MODELS: Readonly<Record<string, string>> = {
     small: C7_ORDER_PROCESS_XML,
     gateway: GATEWAY_PAIRS_XML,
@@ -271,20 +311,29 @@ function pairCases(model: string, flow: PageElement): OracleCase[] {
         delta: { x: 0, y: 80 * sign },
     });
     const bend = (sign: number): Edit => ({ kind: "bend", elementId: flow.id, offset: 30 * sign });
-    const oracleCase = (cls: CaseClass, local: Edit, peer: Edit): OracleCase => ({
-        name: `${model} ${cls} ${local.elementId} x ${peer.elementId}`,
+    const names = (edits: readonly Edit[]) => edits.map(({ elementId }) => elementId).join("+");
+    const oracleCase = (
+        cls: CaseClass,
+        local: readonly Edit[],
+        peer: readonly Edit[],
+    ): OracleCase => ({
+        name: `${model} ${cls} ${names(local)} x ${names(peer)}`,
         flowId: flow.id,
         cls,
         local,
         peer,
     });
     return [
-        oracleCase("move/move", move(source, 1), move(target, -1)),
-        oracleCase("move/move", move(target, 1), move(source, -1)),
-        oracleCase("move/bend", move(source, 1), bend(-1)),
-        oracleCase("move/bend", move(target, 1), bend(-1)),
-        oracleCase("bend/move", bend(1), move(source, -1)),
-        oracleCase("bend/move", bend(1), move(target, -1)),
+        oracleCase("move/move", [move(source, 1)], [move(target, -1)]),
+        oracleCase("move/move", [move(target, 1)], [move(source, -1)]),
+        oracleCase("move/bend", [move(source, 1)], [bend(-1)]),
+        oracleCase("move/bend", [move(target, 1)], [bend(-1)]),
+        oracleCase("bend/move", [bend(1)], [move(source, -1)]),
+        oracleCase("bend/move", [bend(1)], [move(target, -1)]),
+        oracleCase("move+bend/bend", [move(source, 1), bend(1)], [bend(-1)]),
+        oracleCase("bend/move+bend", [bend(1)], [move(source, -1), bend(-1)]),
+        oracleCase("move/move+bend", [move(source, 1)], [move(target, -1), bend(-1)]),
+        oracleCase("move+bend/move", [move(source, 1), bend(1)], [move(target, -1)]),
     ];
 }
 
@@ -310,8 +359,9 @@ describe("a route both sides re-drew, against bpmn-js playing both edits", () =>
                     results.push(await judge(page, base, oracleCase));
                 }
                 report(model, results);
-                expect(results.length).toBe(flows.length * 6);
+                expect(results.length).toBe(flows.length * 10);
                 expectHeldToThePlay(results);
+                expect(identicalOneEditCases(results)).toBe(IDENTICAL_PAIRS[model]);
             } finally {
                 webview.dispose();
             }
@@ -394,7 +444,13 @@ describe("a route both sides re-drew, against bpmn-js playing both edits", () =>
                               };
                     const name = `fuzz ${index} ${layout} ${sourceType.slice(5)}->${targetType.slice(5)}`;
                     results.push(
-                        await judge(page, base, { name, flowId: flow.id, cls, local, peer }),
+                        await judge(page, base, {
+                            name,
+                            flowId: flow.id,
+                            cls,
+                            local: [local],
+                            peer: [peer],
+                        }),
                     );
                 }
             } finally {
@@ -403,6 +459,9 @@ describe("a route both sides re-drew, against bpmn-js playing both edits", () =>
             report(`fuzz seed ${FUZZ_SEED}`, results);
             expect(results.length).toBe(FUZZ_CASES);
             expectHeldToThePlay(results);
+            expect(identicalOneEditCases(results) / FUZZ_CASES).toBeGreaterThanOrEqual(
+                IDENTICAL_FUZZ_SHARE,
+            );
         },
     );
 });

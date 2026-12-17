@@ -6,6 +6,8 @@ import {
     fuzzCase31,
     lanesDroppedBend,
     MOVED_BOTH_ENDS_ROUTE,
+    MOVED_SOURCE_ROUTE,
+    MOVED_TARGET_ROUTE,
     oneFlow,
     oursBent,
     oursMovedSource,
@@ -16,8 +18,15 @@ import {
     threeTasks,
     type Xy,
 } from "../../testing/flowRouteDrawings";
-import { crossedRoutesOf, type LaidRoutes, routeSidesOf } from "./crossedRoutes";
-import type { RelaidEnd, RoutePoint } from "./routeRelay";
+import {
+    type CrossedRoutes,
+    crossedRoutesOf,
+    type LaidRoutes,
+    type MoveAlone,
+    routeSidesOf,
+} from "./crossedRoutes";
+import type { CrossingEditSides } from "./crossingEdit";
+import type { RelaidEnd, RoutePoint, RouteRelay } from "./routeRelay";
 
 const box = (x: number, y: number, width = 100, height = 80) => ({ x, y, width, height });
 
@@ -31,10 +40,38 @@ const taskEnd = (before: Xy, after: Xy, movedBy?: RelaidEnd["movedBy"]): RelaidE
 
 const routeOf = (points: readonly Xy[]) => points.map(point);
 
-const laidAs = (route: readonly RoutePoint[] | undefined): LaidRoutes =>
-    new Map([["Flow_1", route]]);
+type Layout<T> = (laid: T) => readonly RoutePoint[] | undefined;
+
+const asDrawn: Layout<MoveAlone> = (move) => move.drawn;
+
+const laidAs = (
+    crossed: CrossedRoutes,
+    route: Layout<RouteRelay>,
+    alone: Layout<MoveAlone> = asDrawn,
+): LaidRoutes =>
+    new Map([
+        ...crossed.relays.map((relay) => [relay, route(relay)] as const),
+        ...crossed.movesAlone.map((move) => [move.relay, alone(move)] as const),
+    ]);
+
+/** The route sides with each crossed route laid as `route`, and each side's move alone as `alone` lays it. */
+function routeSidesLaid(
+    sides: CrossingEditSides,
+    route: readonly RoutePoint[] | undefined,
+    alone: Layout<MoveAlone> = asDrawn,
+) {
+    const crossed = crossedRoutesOf(sides);
+    return routeSidesOf(
+        crossed,
+        laidAs(crossed, () => route, alone),
+    );
+}
 
 const bendRoute = (bend: Xy) => [BASE_ROUTE[0], bend, BASE_ROUTE[1]];
+
+/** What bpmn-js lays on the base route for the page's move of Task_A alone, or the peer's of Task_B. */
+const movedAlone: Layout<MoveAlone> = ({ relay }) =>
+    routeOf(relay.source.movedBy === "relaying" ? MOVED_SOURCE_ROUTE : MOVED_TARGET_ROUTE);
 
 /** Flow_1's tag in `text`, with its waypoints. */
 const edgeOf = (text: string) =>
@@ -93,6 +130,51 @@ describe("crossedRoutesOf", () => {
                 keptRoute: routeOf(bendRoute([250, 170])),
                 source: taskEnd([100, 100], [100, 100]),
                 target: taskEnd([300, 100], [300, 180], "relaying"),
+            },
+        ]);
+    });
+
+    it("move × bend: lays the page's move alone on the base route, to hold against the route the page drew", () => {
+        const crossed = crossedRoutesOf({ base, ours: oursMovedSource, theirs: theirsBent });
+
+        expect(crossed.movesAlone).toEqual([
+            {
+                relay: {
+                    flowId: "Flow_1",
+                    flowType: "sequenceFlow",
+                    baseRoute: routeOf(BASE_ROUTE),
+                    keptRoute: routeOf(BASE_ROUTE),
+                    source: taskEnd([100, 100], [100, 180], "relaying"),
+                    target: taskEnd([300, 100], [300, 100]),
+                    horizontal: true,
+                },
+                drawn: routeOf(MOVED_SOURCE_ROUTE),
+            },
+        ]);
+    });
+
+    it("move × move: lays only the page's move alone: the peer's route is kept as drawn", () => {
+        const crossed = crossedRoutesOf({ base, ours: oursMovedSource, theirs: theirsMovedTarget });
+
+        expect(crossed.movesAlone).toMatchObject([
+            {
+                relay: {
+                    keptRoute: routeOf(BASE_ROUTE),
+                    source: taskEnd([100, 100], [100, 180], "relaying"),
+                    target: taskEnd([300, 100], [300, 100]),
+                },
+                drawn: routeOf(MOVED_SOURCE_ROUTE),
+            },
+        ]);
+    });
+
+    it("bend × move: lays only the peer's move alone", () => {
+        const crossed = crossedRoutesOf({ base, ours: oursBent, theirs: theirsMovedTarget });
+
+        expect(crossed.movesAlone).toMatchObject([
+            {
+                relay: { target: taskEnd([300, 100], [300, 20], "relaying") },
+                drawn: routeOf(MOVED_TARGET_ROUTE),
             },
         ]);
     });
@@ -173,6 +255,13 @@ describe("crossedRoutesOf", () => {
         [
             "a flow the side reconnected",
             oursMovedSource.replace('targetRef="Task_B" />', 'targetRef="Task_C" />'),
+        ],
+        [
+            "a flow the side reconnected at its source",
+            oursMovedSource.replace(
+                'sourceRef="Task_A" targetRef="Task_B"',
+                'sourceRef="Task_C" targetRef="Task_B"',
+            ),
         ],
         [
             "a flow whose end the base does not draw",
@@ -296,25 +385,23 @@ describe("routeSidesOf", () => {
         const sides = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
         const derived = edgeOf(threeTasks({ route: MOVED_BOTH_ENDS_ROUTE }));
 
-        const routeSides = routeSidesOf(
-            crossedRoutesOf(sides),
-            laidAs(routeOf(MOVED_BOTH_ENDS_ROUTE)),
-        );
+        const routeSides = routeSidesLaid(sides, routeOf(MOVED_BOTH_ENDS_ROUTE));
 
         expect(routeSides).toEqual({
             base: base.replace(edgeOf(base)!, derived!),
             ours: oursMovedSource.replace(edgeOf(oursMovedSource)!, derived!),
             theirs: theirsMovedTarget.replace(edgeOf(theirsMovedTarget)!, derived!),
             routesNotDerived: [],
+            routesDerived: ["Flow_1"],
         });
     });
 
     it("writes the route in each side's own waypoint format", () => {
         const theirs = theirsMovedTarget.replaceAll("<di:waypoint ", "<omgdi:waypoint ");
 
-        const routeSides = routeSidesOf(
-            crossedRoutesOf({ base, ours: oursMovedSource, theirs }),
-            laidAs(routeOf(MOVED_BOTH_ENDS_ROUTE)),
+        const routeSides = routeSidesLaid(
+            { base, ours: oursMovedSource, theirs },
+            routeOf(MOVED_BOTH_ENDS_ROUTE),
         );
 
         expect(edgeOf(routeSides.theirs)).toBe(
@@ -326,12 +413,51 @@ describe("routeSidesOf", () => {
         expect(edgeOf(routeSides.ours)).toBe(edgeOf(threeTasks({ route: MOVED_BOTH_ENDS_ROUTE })));
     });
 
+    it("writes the route in single quotes where a side quotes its waypoints so", () => {
+        const singleQuoted = (text: string) =>
+            text.replace(/<di:waypoint x="(\d+)" y="(\d+)" \/>/g, "<di:waypoint x='$1' y='$2' />");
+        const sides = {
+            base: singleQuoted(base),
+            ours: singleQuoted(oursMovedSource),
+            theirs: theirsMovedTarget,
+        };
+
+        const routeSides = routeSidesLaid(sides, routeOf(MOVED_BOTH_ENDS_ROUTE));
+
+        expect(edgeOf(routeSides.ours)).toBe(
+            singleQuoted(edgeOf(threeTasks({ route: MOVED_BOTH_ENDS_ROUTE }))!),
+        );
+        expect(edgeOf(routeSides.theirs)).toBe(
+            edgeOf(threeTasks({ route: MOVED_BOTH_ENDS_ROUTE })),
+        );
+    });
+
+    it("writes the route where a side spaces its waypoint attributes", () => {
+        const spaced = (text: string) =>
+            text.replace(
+                /<di:waypoint x="(\d+)" y="(\d+)" \/>/g,
+                '<di:waypoint x = "$1" y = "$2" />',
+            );
+        const sides = {
+            base: spaced(base),
+            ours: spaced(oursMovedSource),
+            theirs: theirsMovedTarget,
+        };
+
+        const routeSides = routeSidesLaid(sides, routeOf(MOVED_BOTH_ENDS_ROUTE));
+
+        expect(edgeOf(routeSides.ours)).toBe(
+            spaced(edgeOf(threeTasks({ route: MOVED_BOTH_ENDS_ROUTE }))!),
+        );
+    });
+
     it("names a flow whose route the layout could not lay, and writes nothing for it", () => {
         const sides = { base, ours: oursMovedSource, theirs: theirsMovedTarget };
 
-        expect(routeSidesOf(crossedRoutesOf(sides), laidAs(undefined))).toEqual({
+        expect(routeSidesLaid(sides, undefined)).toEqual({
             ...sides,
             routesNotDerived: ["Flow_1"],
+            routesDerived: [],
         });
     });
 
@@ -349,15 +475,16 @@ describe("routeSidesOf", () => {
         expect(routeSidesOf(crossedRoutesOf(sides), new Map())).toEqual({
             ...sides,
             routesNotDerived: ["Flow_1"],
+            routesDerived: [],
         });
     });
 
     it("keeps a laid route that holds every bend point the bend side added", () => {
         const laid = [point([186, 180]), point([250, 110]), point([300, 125])];
 
-        const routeSides = routeSidesOf(
-            crossedRoutesOf({ base, ours: oursMovedSource, theirs: theirsBent }),
-            laidAs(laid),
+        const routeSides = routeSidesLaid(
+            { base, ours: oursMovedSource, theirs: theirsBent },
+            laid,
         );
 
         expect(routeSides.routesNotDerived).toEqual([]);
@@ -369,10 +496,8 @@ describe("routeSidesOf", () => {
         const laid = [point([186, 180]), point([251, 109]), point([300, 125])];
 
         expect(
-            routeSidesOf(
-                crossedRoutesOf({ base, ours: oursMovedSource, theirs: theirsBent }),
-                laidAs(laid),
-            ).routesNotDerived,
+            routeSidesLaid({ base, ours: oursMovedSource, theirs: theirsBent }, laid)
+                .routesNotDerived,
         ).toEqual([]);
     });
 
@@ -383,9 +508,10 @@ describe("routeSidesOf", () => {
             [420, 450],
         ]);
 
-        expect(routeSidesOf(crossedRoutesOf(lanesDroppedBend), laidAs(laid))).toEqual({
+        expect(routeSidesLaid(lanesDroppedBend, laid)).toEqual({
             ...lanesDroppedBend,
             routesNotDerived: ["Flow_1"],
+            routesDerived: [],
         });
     });
 
@@ -398,12 +524,136 @@ describe("routeSidesOf", () => {
         ]);
         const swapped = { base: fuzzCase31.base, ours: fuzzCase31.theirs, theirs: fuzzCase31.ours };
 
-        expect(routeSidesOf(crossedRoutesOf(fuzzCase31), laidAs(laid)).routesNotDerived).toEqual([
-            "Flow_1",
+        expect(routeSidesLaid(fuzzCase31, laid).routesNotDerived).toEqual(["Flow_1"]);
+        expect(routeSidesLaid(swapped, laid).routesNotDerived).toEqual(["Flow_1"]);
+    });
+
+    it.each([
+        [
+            "the page moved the source and bent the flow too, the peer bent it",
+            threeTasks({
+                source: [100, 180],
+                route: [
+                    [200, 220],
+                    [250, 220],
+                    [250, 170],
+                    [280, 170],
+                    [280, 140],
+                    [300, 140],
+                ],
+            }),
+            theirsBent,
+        ],
+        [
+            "the peer moved the source and bent the flow too, the page bent it",
+            oursBent,
+            threeTasks({
+                source: [100, 180],
+                route: [
+                    [200, 220],
+                    [250, 220],
+                    [250, 110],
+                    [280, 110],
+                    [280, 140],
+                    [300, 140],
+                ],
+            }),
+        ],
+        [
+            "the page moved the source and dragged the route's middle segment, the peer bent it",
+            threeTasks({
+                source: [100, 180],
+                route: [
+                    [200, 220],
+                    [270, 220],
+                    [270, 140],
+                    [300, 140],
+                ],
+            }),
+            theirsBent,
+        ],
+        [
+            "move × move: the page moved the source and bent the flow too",
+            threeTasks({
+                source: [100, 180],
+                route: [
+                    [200, 220],
+                    [250, 220],
+                    [250, 170],
+                    [280, 170],
+                    [280, 140],
+                    [300, 140],
+                ],
+            }),
+            theirsMovedTarget,
+        ],
+    ])(
+        "names the flow where %s: the route that side drew is not its move alone, so the merge would drop its bend",
+        (_case, ours, theirs) => {
+            const laid = [
+                point([186, 180]),
+                point([250, 110]),
+                point([250, 170]),
+                point([300, 125]),
+            ];
+
+            expect(routeSidesLaid({ base, ours, theirs }, laid, movedAlone)).toEqual({
+                base,
+                ours,
+                theirs,
+                routesNotDerived: ["Flow_1"],
+                routesDerived: [],
+            });
+        },
+    );
+
+    it("move × move: keeps the route where the peer, whose route is kept, also bent the flow", () => {
+        const theirs = threeTasks({
+            target: [300, 20],
+            route: [
+                [200, 140],
+                [230, 140],
+                [230, 100],
+                [250, 100],
+                [250, 60],
+                [300, 60],
+            ],
+        });
+        const laid = routeOf([
+            [200, 220],
+            [230, 220],
+            [230, 100],
+            [250, 100],
+            [250, 60],
+            [300, 60],
         ]);
-        expect(routeSidesOf(crossedRoutesOf(swapped), laidAs(laid)).routesNotDerived).toEqual([
-            "Flow_1",
-        ]);
+
+        expect(
+            routeSidesLaid({ base, ours: oursMovedSource, theirs }, laid, movedAlone),
+        ).toMatchObject({ routesNotDerived: [], routesDerived: ["Flow_1"] });
+    });
+
+    it("keeps a route where the relaying side's move alone lays within a pixel of the route it drew", () => {
+        const alone: Layout<MoveAlone> = (move) =>
+            movedAlone(move)?.map(({ x, y }) => ({ x: x + 1, y: y - 1 }));
+
+        expect(
+            routeSidesLaid(
+                { base, ours: oursMovedSource, theirs: theirsMovedTarget },
+                routeOf(MOVED_BOTH_ENDS_ROUTE),
+                alone,
+            ).routesNotDerived,
+        ).toEqual([]);
+    });
+
+    it("names the flow where a side's move alone cannot be laid", () => {
+        expect(
+            routeSidesLaid(
+                { base, ours: oursMovedSource, theirs: theirsBent },
+                [point([186, 180]), point([250, 110]), point([300, 125])],
+                () => undefined,
+            ).routesNotDerived,
+        ).toEqual(["Flow_1"]);
     });
 
     it("move × move: keeps a laid route that leaves out a bend point, since no side bent the flow", () => {
@@ -418,9 +668,9 @@ describe("routeSidesOf", () => {
         });
 
         expect(
-            routeSidesOf(
-                crossedRoutesOf({ base, ours: oursMovedSource, theirs: peerRoute }),
-                laidAs(routeOf(MOVED_BOTH_ENDS_ROUTE)),
+            routeSidesLaid(
+                { base, ours: oursMovedSource, theirs: peerRoute },
+                routeOf(MOVED_BOTH_ENDS_ROUTE),
             ).routesNotDerived,
         ).toEqual([]);
     });
@@ -429,10 +679,8 @@ describe("routeSidesOf", () => {
         const laid = [point([186, 180]), point([250, 200]), point([300, 125])];
 
         expect(
-            routeSidesOf(
-                crossedRoutesOf({ base, ours: oursMovedSource, theirs: theirsBent }),
-                laidAs(laid),
-            ).routesNotDerived,
+            routeSidesLaid({ base, ours: oursMovedSource, theirs: theirsBent }, laid)
+                .routesNotDerived,
         ).toEqual(["Flow_1"]);
     });
 
@@ -457,10 +705,7 @@ describe("routeSidesOf", () => {
         });
         const laid = [point([186, 180]), point([280, 100]), point([300, 125])];
 
-        expect(
-            routeSidesOf(crossedRoutesOf({ base: baseBent, ours, theirs }), laidAs(laid))
-                .routesNotDerived,
-        ).toEqual([]);
+        expect(routeSidesLaid({ base: baseBent, ours, theirs }, laid).routesNotDerived).toEqual([]);
     });
 
     it("move × move: keeps a laid route without the peer's re-laid points where the peer moved the source", () => {
@@ -489,9 +734,7 @@ describe("routeSidesOf", () => {
             [300, 220],
         ]);
 
-        expect(
-            routeSidesOf(crossedRoutesOf({ base, ours, theirs }), laidAs(laid)).routesNotDerived,
-        ).toEqual([]);
+        expect(routeSidesLaid({ base, ours, theirs }, laid).routesNotDerived).toEqual([]);
     });
 
     it("writes two laid routes into one text, each at its own place", () => {
@@ -523,17 +766,19 @@ describe("routeSidesOf", () => {
             [450, 220],
             [500, 220],
         ];
-        const laid: LaidRoutes = new Map([
+        const laid = new Map([
             ["Flow_1", routeOf(flow1)],
             ["Flow_2", routeOf(flow2)],
         ]);
+        const crossed = crossedRoutesOf({ base, ours, theirs: theirsMovedTarget });
 
         const routeSides = routeSidesOf(
-            crossedRoutesOf({ base, ours, theirs: theirsMovedTarget }),
-            laid,
+            crossed,
+            laidAs(crossed, (relay) => laid.get(relay.flowId)),
         );
 
         expect(routeSides.routesNotDerived).toEqual([]);
+        expect(routeSides.routesDerived).toEqual(["Flow_1", "Flow_2"]);
         expect(routeSides.base).toBe(threeTasks({ route: flow1, otherRoute: flow2 }));
     });
 
@@ -543,6 +788,7 @@ describe("routeSidesOf", () => {
         expect(routeSidesOf(crossedRoutesOf(sides), new Map())).toEqual({
             ...sides,
             routesNotDerived: [],
+            routesDerived: [],
         });
     });
 });

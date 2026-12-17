@@ -26,8 +26,13 @@ the route one bpmn-js lays after both edits (`crossedRoutesOf`, `routeSidesOf`):
 - **Move × bend**: the bend first, then the move re-lays the bent route. That is the peer first
   where the page moved, and the page first where the page bent: a bend in a text is a waypoint
   list, not an operation that could be replayed after the move.
-- **Bend × bend** stays `sameProperty` ([gate](crossing-edits.md#decision)), and so do a move of
-  the same end by both sides and a route both changed without a move.
+- **Bend × bend** stays `sameProperty` ([gate](crossing-edits.md#decision)), as does a route both
+  changed without a move; a move of the same end by both sides clashes on its `Bounds` line and
+  stays `sameLines`.
+- **A side that moved an end and bent the flow too** keeps its bends where its route is the kept
+  one (move × move, the peer's). Where its move is the one re-laid, the merge lays that move alone
+  on the base route as well; a route of that side's that differs (±1 px) holds a bend the re-lay
+  would drop, and the flow is not derived.
 
 The derived route is written into all three texts, in each side's waypoint format, before the line
 merge, so the merge holds it as no side's change. The gate refuses as `invalidMerge`, with the
@@ -35,7 +40,7 @@ notice, a merge whose `routesNotDerived` names a flow:
 
 - **A bend the layout drops.** A bend point the bending side added that the laid route misses by
   more than 1 px: bpmn-js's `removeOverlapping` takes a bend that lies on a straight segment after
-  the move, and the merge would lose it silently.
+  the move, and the merge would lose it silently. So does a re-laid side that also bent the flow.
 - **A route that cannot be laid.** A reconnected flow, a resized end, one side moving both ends,
   an end missing in the base, a boundary event's flow, a message flow or another non-sequence flow,
   or an end that does not dock.
@@ -48,10 +53,10 @@ holds for a list or route nobody would have drawn.
 The plan and the write are pure, in `libs/shared`'s `textMerge/domain/`. The re-lay needs
 bpmn-js's layouter and cropping, which load diagram-js and are not pure, so it sits behind
 `FlowRouteLayoutPort` (`textMerge/port/`), synchronous because it is geometry only. The service
-`mergeCrossingEditDerivingRoutes` (`textMerge/service/`) reads each text once, lays each route once
-and hands the gate the flows it could not derive. It is exported from
-`@miragon/bpmn-modeler-shared/crossingEdit`, not the root entry, which must stay pure
-([domain imports](role-folders.md#domain-imports)).
+`mergeCrossingEditDerivingRoutes` (`textMerge/service/`) reads each text once, lays each route and
+the re-laid side's move alone once, and hands the gate the flows it derived and those it could not.
+It is exported from `@miragon/bpmn-modeler-shared/crossingEdit`, not the root entry, which must
+stay pure ([domain imports](role-folders.md#domain-imports)).
 
 There is one adapter, `BpmnJsFlowRouteLayout` in the core's
 `modeler/bpmn/adapter/out/crossingEdit/upstreamInternals/`: the docking bpmn-js takes on import,
@@ -66,8 +71,10 @@ simulation measures the core's rule.
 
 - `derivedRouteOracle.browser.spec.ts`, on every PR that touches the BPMN webview, the core, the
   shared library or `yarn.lock`: one bpmn-js plays both edits of every move and bend pair at the
-  ends of each flow of three models, and a seeded fuzz of new flows; the merged route equals the
-  played one ±1 px or the gate refuses it, never differs, never leaves its ends, never drops a bend.
+  ends of each flow of three models, also with one side moving an end and bending the flow, and a
+  seeded fuzz of one edit per side; the merged route equals the played one ±1 px or the gate
+  refuses it, never differs, never leaves its ends, never drops a bend. The one-edit pairs' count
+  of identical routes is pinned, and the fuzz's share may not fall below 90 %.
 - `crossingBpmnEdit.cases.json`, which the core's gate and the emulator's both answer.
 - `crossedRoutes.spec.ts` and the adapter's spec, with the routes bpmn-js lays as values.
 - The repo-level architecture spec: the domain imports no bpmn-js, without an exception.
@@ -90,7 +97,8 @@ simulation measures the core's rule.
 - A derived route is neither side's text: its waypoints are bpmn-js's, which a peer on another
   bpmn-js version may lay otherwise.
 - About 3 % of the route pairs in the oracle's fuzz are refused for a dropped bend, and about 1–2 %
-  more stay `sameLines` (a gateway's two flows rewritten on one line).
+  more stay `sameLines` (a gateway's two flows rewritten on one line). A re-laid side that also
+  bent the flow is refused: its bend was drawn on its own moved route and cannot be replayed.
 - A merge that derives a route takes about 10 ms more at 500 nodes and 40 ms more at 2000; a merge
   without a crossed route reads the route lines of two texts, a few ms at 2000 nodes
   (`BpmnCrossingEditRules.cost.spec.ts`).

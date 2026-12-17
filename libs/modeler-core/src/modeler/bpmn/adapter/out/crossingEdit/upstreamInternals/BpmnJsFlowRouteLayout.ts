@@ -22,7 +22,7 @@ const TASK_BORDER_RADIUS = 10;
 
 const DOCKING_TOLERANCE = 1;
 
-const SUPER_TYPES: Readonly<Record<string, readonly string[]>> = {
+const SUPER_TYPES: ReadonlyMap<string, readonly string[]> = new Map(Object.entries({
     task: ["Activity"],
     userTask: ["Activity"],
     serviceTask: ["Activity"],
@@ -44,7 +44,7 @@ const SUPER_TYPES: Readonly<Record<string, readonly string[]>> = {
     parallelGateway: ["Gateway"],
     complexGateway: ["Gateway"],
     eventBasedGateway: ["Gateway"],
-};
+}));
 
 type Docked = RoutePoint & { original?: RoutePoint };
 
@@ -68,7 +68,7 @@ const standInOf = (localName: string, supers: readonly string[] = []): StandInEl
 
 /** BpmnRenderer.getShapePath for the types a sequence flow can end at. */
 function shapePath(shape: StandInShape): string {
-    const supers = SUPER_TYPES[shape.type] ?? [];
+    const supers = SUPER_TYPES.get(shape.type) ?? [];
     if (supers.includes("Event")) return getCirclePath(shape);
     if (supers.includes("Activity")) return getRoundRectPath(shape, TASK_BORDER_RADIUS);
     if (supers.includes("Gateway")) return getDiamondPath(shape);
@@ -94,8 +94,8 @@ const withoutDockings = (route: readonly RoutePoint[]): Docked[] => route.map(({
 function importedDockings(route: readonly RoutePoint[], source: RouteBox, target: RouteBox): RoutePoint[] {
     let fix: ((event: { element: unknown }) => void) | undefined;
     new ImportDockingFix({
-        on: (_event: string, listener: typeof fix) => {
-            fix = listener;
+        on: (event: string, listener: typeof fix) => {
+            if (event === "bpmnElement.added") fix = listener;
         },
     } as never);
     const connection = { source, target, waypoints: withoutDockings(route) };
@@ -119,7 +119,7 @@ export class BpmnJsFlowRouteLayout implements FlowRouteLayoutPort {
         if (flowType !== "sequenceFlow" || keptRoute.length < 2 || baseRoute.length < 2) {
             return undefined;
         }
-        if (!(source.type in SUPER_TYPES) || !(target.type in SUPER_TYPES)) return undefined;
+        if (!SUPER_TYPES.has(source.type) || !SUPER_TYPES.has(target.type)) return undefined;
         const relaying = [source, target].filter((end) => end.movedBy === "relaying");
         if (relaying.length !== 1) return undefined;
         const parent = {
@@ -127,7 +127,7 @@ export class BpmnJsFlowRouteLayout implements FlowRouteLayoutPort {
             di: { isHorizontal: horizontal },
         };
         const shapeOf = (end: RelaidEnd) => ({
-            ...standInOf(end.type, SUPER_TYPES[end.type]),
+            ...standInOf(end.type, SUPER_TYPES.get(end.type)),
             type: end.type,
             ...end.after,
             di: { isExpanded: end.expanded },

@@ -16,7 +16,7 @@ const TASK_A = '<bpmn:task id="Task_A" name="A" />';
 const FLOW_TO_T = '<bpmn:sequenceFlow id="Flow_1" sourceRef="Task_A" targetRef="Task_T" />';
 
 const mergeOf = (text: string, routesNotDerived: readonly string[] = []) =>
-    ({ kind: "merged", text, routesNotDerived }) as const;
+    ({ kind: "merged", text, routesNotDerived, routesDerived: [] }) as const;
 
 const documented = (text: string) =>
     `<bpmn:task id="Task_A" name="A">\n<bpmn:documentation>${text}</bpmn:documentation>\n</bpmn:task>`;

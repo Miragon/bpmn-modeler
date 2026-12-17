@@ -68,6 +68,7 @@ describe("mergeCrossingEdit", () => {
             {
                 kind: "merged",
                 routesNotDerived: [],
+                routesDerived: [],
                 text: renamed(
                     renamed(BASE, "Check order", "Verify order"),
                     "Ship order",
@@ -85,6 +86,7 @@ describe("mergeCrossingEdit", () => {
             {
                 kind: "merged",
                 routesNotDerived: [],
+                routesDerived: [],
                 text: movedShip(renamed(BASE, "Check order", "Verify order")),
             },
         ],
@@ -117,6 +119,7 @@ describe("mergeCrossingEdit", () => {
             {
                 kind: "merged",
                 routesNotDerived: [],
+                routesDerived: [],
                 text: renamed(
                     renamed(BASE, "Check order", "Verify order"),
                     "Ship order",
@@ -145,7 +148,12 @@ describe("mergeCrossingEdit", () => {
                 ours: withTask(movedShip(BASE), "Task_New"),
                 theirs: withTask(BASE, "Task_New"),
             },
-            { kind: "merged", routesNotDerived: [], text: withTask(movedShip(BASE), "Task_New") },
+            {
+                kind: "merged",
+                routesNotDerived: [],
+                routesDerived: [],
+                text: withTask(movedShip(BASE), "Task_New"),
+            },
         ],
     ])("%s", (_case, sides, outcome) => {
         expect(mergeCrossingEdit(sides)).toEqual(outcome);
@@ -167,9 +175,13 @@ describe("mergeCrossingEdit with derived routes", () => {
         threeTasks({ route: MOVED_BOTH_ENDS_ROUTE }),
     )![0];
     const sides = { base: threeTasksBase, ours: oursMovedSource, theirs: theirsMovedTarget };
+    const crossed = crossedRoutesOf(sides);
     const routes = routeSidesOf(
-        crossedRoutesOf(sides),
-        new Map([["Flow_1", MOVED_BOTH_ENDS_ROUTE.map(point)]]),
+        crossed,
+        new Map([
+            ...crossed.relays.map((relay) => [relay, MOVED_BOTH_ENDS_ROUTE.map(point)] as const),
+            ...crossed.movesAlone.map((move) => [move.relay, move.drawn] as const),
+        ]),
     );
 
     it("writes the derived route of a flow whose two ends the sides moved", () => {
@@ -178,6 +190,7 @@ describe("mergeCrossingEdit with derived routes", () => {
         expect(merge).toEqual({
             kind: "merged",
             routesNotDerived: [],
+            routesDerived: ["Flow_1"],
             text: threeTasks({
                 source: [100, 180],
                 target: [300, 20],
@@ -196,7 +209,7 @@ describe("mergeCrossingEdit with derived routes", () => {
     it("merges the route by line without derived sides, into one neither side drew", () => {
         const merge = mergeCrossingEdit(sides);
 
-        expect(merge).toMatchObject({ kind: "merged", routesNotDerived: [] });
+        expect(merge).toMatchObject({ kind: "merged", routesNotDerived: [], routesDerived: [] });
         expect(merge.kind === "merged" && merge.text).not.toContain(derivedEdge);
     });
 
@@ -208,7 +221,11 @@ describe("mergeCrossingEdit with derived routes", () => {
         };
 
         expect(
-            mergeCrossingEdit(renames, { ...renames, routesNotDerived: ["Flow_9"] }),
+            mergeCrossingEdit(renames, {
+                ...renames,
+                routesNotDerived: ["Flow_9"],
+                routesDerived: [],
+            }),
         ).toMatchObject({
             kind: "merged",
             routesNotDerived: ["Flow_9"],
@@ -229,6 +246,7 @@ describe("mergeCrossingEdit with derived routes", () => {
                 ours: withDerived(oursMovedSource),
                 theirs,
                 routesNotDerived: [],
+                routesDerived: ["Flow_1"],
             }),
         ).toEqual({ kind: "alreadyMerged" });
     });
@@ -240,10 +258,13 @@ describe("mergeCrossingEdit with derived routes", () => {
             theirs: renamed(BASE, "Ship order", "Send order"),
         };
 
-        expect(mergeCrossingEdit(held, { ...held, routesNotDerived: ["Flow_1"] })).toEqual({
+        expect(
+            mergeCrossingEdit(held, { ...held, routesNotDerived: ["Flow_1"], routesDerived: [] }),
+        ).toEqual({
             kind: "merged",
             text: held.theirs,
             routesNotDerived: ["Flow_1"],
+            routesDerived: [],
         });
     });
 });
