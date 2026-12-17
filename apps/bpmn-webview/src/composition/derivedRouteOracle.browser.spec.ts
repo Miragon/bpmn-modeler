@@ -165,6 +165,15 @@ function within(a: readonly Point[] | undefined, b: readonly Point[] | undefined
     );
 }
 
+/** FNV-1a of a text: two runs wrote the same merged text where their hashes agree. */
+function textHash(text: string): string {
+    let hash = 0x811c9dc5;
+    for (let index = 0; index < text.length; index++) {
+        hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;
+    }
+    return `${text.length}:${hash.toString(16)}`;
+}
+
 const routeText = (points: readonly Point[] | undefined) =>
     points ? points.map(({ x, y }) => `${x},${y}`).join(" ") : "-";
 
@@ -254,6 +263,8 @@ async function judge(page: Page, base: string, oracleCase: OracleCase) {
         outcome,
         verdict,
         coreVerdict,
+        mergeKind: merge.kind,
+        mergedHash: merge.kind === "merged" ? textHash(merge.text) : undefined,
         today:
             todayVerdict === "admitted"
                 ? classifyToday(today, sides, flowId)

@@ -93,7 +93,9 @@ const HOST_MERGES = import.meta.env.VITE_PEER_SIM_MERGE !== "0";
 // Only a page strategy's receiveFromHost writes at a replaced revision; the edits never do.
 const PAIRS_HOST_CROSSING_EDITS =
     import.meta.env.VITE_PEER_SIM_PAIRS_HOST_MERGE === "1" ? "merge" : "drop";
-const PAGE_STRATEGY_FILTER = new RegExp(String(import.meta.env.VITE_PEER_SIM_PAGE_STRATEGIES ?? ""));
+const PAGE_STRATEGY_FILTER = new RegExp(
+    String(import.meta.env.VITE_PEER_SIM_PAGE_STRATEGIES ?? ""),
+);
 const CORE_MERGE = import.meta.env.VITE_PEER_SIM_CORE_MERGE === "1";
 const REPLAY_ON_REFUSAL = import.meta.env.VITE_PEER_SIM_REPLAY_ON_REFUSAL === "1";
 const PAIR_MODEL_NAMES = String(
@@ -1322,7 +1324,39 @@ interface PairTally {
     clean: number;
     placed: number;
     misplaced: number;
+    /** Spike #3037 E3c: misplaced only in a route bpmn-js lays as the oracle does (decision 1). */
+    derived: number;
 }
+
+/** Each flow's waypoints in `xml`, by the flow's id. */
+function flowRoutes(xml: string): Map<string, Point[]> {
+    const parsed = new DOMParser().parseFromString(xml, "application/xml");
+    const routes = new Map<string, Point[]>();
+    for (const edge of parsed.getElementsByTagNameNS("*", "BPMNEdge")) {
+        routes.set(
+            edge.getAttribute("bpmnElement") ?? "",
+            [...edge.children]
+                .filter((child) => child.localName === "waypoint")
+                .map((child) => ({
+                    x: Number(child.getAttribute("x")),
+                    y: Number(child.getAttribute("y")),
+                })),
+        );
+    }
+    return routes;
+}
+
+const ROUTE_TOLERANCE = 1;
+
+const sameRoute = (a: readonly Point[] | undefined, b: readonly Point[] | undefined) =>
+    a !== undefined &&
+    b !== undefined &&
+    a.length === b.length &&
+    a.every(
+        (point, index) =>
+            Math.abs(point.x - b[index].x) <= ROUTE_TOLERANCE &&
+            Math.abs(point.y - b[index].y) <= ROUTE_TOLERANCE,
+    );
 
 /** Same-element pairs of one kind pair on one class of element, by what the merge kept. */
 interface KindTally {
@@ -1971,6 +2005,69 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                     }
                 }
                 const pageS = Math.round((performance.now() - pageStartedAt) / 1000);
+
+                // Spike #3037 E3c, decision 1: the route of each flow a move pair or a move and a
+                // bend share, as one modeler lays it after both edits. Move x move plays the peer
+                // first; a bend against a move plays the bend side first, then the move.
+                const flowsBetween = (local: PairEdit, peer: PairEdit): PairElement[] => {
+                    const [localElement, peerElement] = [local, peer].map(
+                        (edit) => registry.get(edit.elementId) as unknown as PairElement,
+                    );
+                    if (local.kind === "move" && peer.kind === "move") {
+                        return [
+                            ...(localElement.outgoing ?? []),
+                            ...(localElement.incoming ?? []),
+                        ].filter(
+                            (flow) => flow.source === peerElement || flow.target === peerElement,
+                        );
+                    }
+                    const [moved, bent] =
+                        local.kind === "move"
+                            ? [localElement, peerElement]
+                            : [peerElement, localElement];
+                    return bent.source === moved || bent.target === moved ? [bent] : [];
+                };
+                const oracleRoutes = new Map<string, Map<string, Point[]>>();
+                surface.get<EventBus>("eventBus").on(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
+                for (const [localIndex, local] of edits.L.entries()) {
+                    for (const [peerIndex, peer] of edits.P.entries()) {
+                        const kinds = [local.kind, peer.kind];
+                        if (
+                            !kinds.includes("move") ||
+                            kinds.some((kind) => kind !== "move" && kind !== "waypoint")
+                        )
+                            continue;
+                        if (local.elementId === peer.elementId) continue;
+                        await saver.importXML(opened);
+                        const flows = flowsBetween(local, peer);
+                        if (flows.length === 0) continue;
+                        const order: Array<readonly [PairEdit, "L" | "P"]> =
+                            local.kind === "waypoint"
+                                ? [
+                                      [local, "L"],
+                                      [peer, "P"],
+                                  ]
+                                : [
+                                      [peer, "P"],
+                                      [local, "L"],
+                                  ];
+                        for (const [edit, tag] of order) {
+                            makeEdit(
+                                edit.kind,
+                                registry.get(edit.elementId) as unknown as PairElement,
+                                tag,
+                            );
+                        }
+                        const routes = flowRoutes(
+                            (await saver.saveXML({ format: true })).xml ?? "",
+                        );
+                        oracleRoutes.set(
+                            `${localIndex} ${peerIndex}`,
+                            new Map(flows.map((flow) => [flow.id, routes.get(flow.id) ?? []])),
+                        );
+                    }
+                }
+                surface.get<EventBus>("eventBus").off(LOCAL_EDIT_REPLAY_SWITCH_EVENT, NO_REPLAY);
                 webview.dispose();
 
                 const controls = [...edits.L, ...edits.P];
@@ -2076,6 +2173,7 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                         clean: 0,
                                         placed: 0,
                                         misplaced: 0,
+                                        derived: 0,
                                     }),
                             );
                             const kindTally =
@@ -2136,14 +2234,36 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                     importChecks.set(merged, check);
                                 }
                                 const imports = check?.imports;
-                                const misplaced = wellFormed
+                                const misplacedAny = wellFormed
                                     ? (misplacedElements(opened, local.text, peer.text, merged) ??
                                       [])
                                     : [];
+                                // Decision 1: a misplaced flow DI whose merged route is the oracle's is derived.
+                                const oracle = oracleRoutes.get(`${localIndex} ${peerIndex}`);
+                                const mergedRoutes =
+                                    oracle && misplacedAny.length > 0
+                                        ? flowRoutes(merged)
+                                        : undefined;
+                                const isDerived = (id: string) => {
+                                    const flowId = id.replace(/_di$/, "");
+                                    return (
+                                        id.endsWith("_di") &&
+                                        oracle?.has(flowId) === true &&
+                                        sameRoute(mergedRoutes?.get(flowId), oracle.get(flowId))
+                                    );
+                                };
+                                const derived = misplacedAny.filter(isDerived);
+                                const misplaced = misplacedAny.filter((id) => !isDerived(id));
                                 for (const tally of tallies) {
                                     tally.clean++;
-                                    if (wellFormed && misplaced.length === 0) tally.placed++;
+                                    if (
+                                        wellFormed &&
+                                        misplaced.length === 0 &&
+                                        derived.length === 0
+                                    )
+                                        tally.placed++;
                                     if (misplaced.length > 0) tally.misplaced++;
+                                    else if (derived.length > 0) tally.derived++;
                                 }
                                 if (misplaced.length > 0) {
                                     const kinds = `${local.kind}/${peer.kind}`;
@@ -2156,10 +2276,15 @@ describe.skipIf(!SIM_ENABLED || !ONLY.test("pairs"))(
                                     `wf=${wellFormed}`,
                                     `imports=${imports ?? false}`,
                                     `both=${wanted.every((line) => lines.has(line))}`,
-                                    `placed=${wellFormed && misplaced.length === 0}`,
+                                    `placed=${
+                                        wellFormed && misplaced.length === 0 && derived.length > 0
+                                            ? "derived"
+                                            : wellFormed && misplaced.length === 0
+                                    }`,
                                     ...(misplaced.length
                                         ? [`misplaced=${misplaced.join(",")}`]
                                         : []),
+                                    ...(derived.length ? [`derived=${derived.join(",")}`] : []),
                                     `edgesTouch=${edgesTouch}`,
                                 ].join(" ");
                                 const labelsNear = wellFormed && labelsNearTheirShapes(merged);

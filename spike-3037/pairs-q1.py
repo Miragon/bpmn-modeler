@@ -11,8 +11,9 @@ Sets, as plan.md section 5 Q1 names them (both orders of each kind pair count):
      is printed on its own line.
 A D pair is kept when its row has lost "-" and clash "-". An S pair is a peer win when it
 lost nothing and every clash names `peer`; `local` and `neither` are printed apart.
-Different-element pairs: misplaced (placed=false among clean rows) and regressions against
-ourHost (ourHost lost nothing, the strategy lost something).
+Different-element pairs: misplaced (placed=false among clean rows), derived (placed=derived: misplaced
+only in a flow DI whose merged route equals the harness's oracle route, E3c decision 1) and regressions
+against ourHost (ourHost lost nothing, the strategy lost something).
 Q3 over clean rows: drawn, import warnings, edgesTouch, labelsNear, churn, gate.
 """
 
@@ -99,6 +100,7 @@ def main():
                 print(f"     {group:30s} {counts}  ({share:.1%})")
             print(f"     different-element: pairs {len(different)}, "
                   f"misplaced {sum('placed=false' in r['outcome'] for r in different)}, "
+                  f"derived {sum('placed=derived' in r['outcome'] for r in different)}, "
                   f"regressions vs ourHost {sum(our_lost.get((r['local'], r['peer'])) == '-' and r['lost'] != '-' for r in different)}")
             print(f"     Q3 over {len(clean)} clean rows: wf=false {sum('wf=false' in r['outcome'] for r in clean)}, "
                   f"not drawn {sum(not r.get('drawn') for r in clean)}, "
